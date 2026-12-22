@@ -7,12 +7,12 @@ to make decisions during gameplay.
 
 import random
 import time
-from typing import Literal, Optional, TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 
 from .evaluator import BoardEvaluator
 from .heuristics import Heuristics
 from .scoring import ActionCandidateScore, ActionScoreBreakdown
-from .strategies import AIStrategy, AggroStrategy, ControlStrategy, MidrangeStrategy
+from .strategies import AIStrategy, MidrangeStrategy
 from .tracing import AITraceRecorder, DecisionTraceEvent, board_trace_summary
 
 if TYPE_CHECKING:
@@ -125,6 +125,8 @@ class AIEngine:
         analysis = evaluator.analyze(player_id)
 
         scored_actions = self._score_actions_staged(legal_actions, state, evaluator, player_id)
+        if not scored_actions:
+            return PlayerAction(type=ActionType.PASS, player_id=player_id)
 
         # Chance to make a mistake (pick second-best option)
         if len(scored_actions) >= 2 and random.random() < self.settings['mistake_chance']:
@@ -190,9 +192,6 @@ class AIEngine:
         attacks = self.strategy.plan_attacks(
             state, player_id, evaluator, legal_attackers
         )
-        attacks = self.strategy.refine_attack_plan(
-            state, player_id, evaluator, legal_attackers, attacks
-        )
 
         # Easy difficulty might not attack with everything
         if self.difficulty == 'easy':
@@ -254,9 +253,6 @@ class AIEngine:
         blocks = self.strategy.plan_blocks(
             state, player_id, evaluator, attackers, legal_blockers
         )
-        blocks = self.strategy.refine_block_plan(
-            state, player_id, evaluator, attackers, legal_blockers, blocks
-        )
 
         # Apply blocking skill based on difficulty
         if self.difficulty == 'easy':
@@ -292,108 +288,6 @@ class AIEngine:
             ))
 
         return blocks
-
-    def get_mulligan_decision(
-        self,
-        hand: list['GameObject'],
-        mulligan_count: int
-    ) -> Literal['keep', 'mulligan']:
-        """
-        Decide whether to mulligan.
-
-        Args:
-            hand: The current hand
-            mulligan_count: How many times already mulliganed
-
-        Returns:
-            'keep' or 'mulligan'
-        """
-        # Always keep at 4 cards or fewer
-        if len(hand) <= 4:
-            return 'keep'
-
-        # Use heuristics to evaluate hand
-        is_good = Heuristics.is_good_opening_hand(hand, mulligan_count)
-
-        # Adjust based on difficulty
-        strictness = self.settings['mulligan_strictness']
-        threshold = self.strategy.mulligan_threshold(mulligan_count)
-
-        # Easy AI keeps more hands
-        adjusted_threshold = threshold * strictness
-
-        if is_good:
-            return 'keep'
-        elif random.random() > adjusted_threshold:
-            return 'keep'
-        else:
-            return 'mulligan'
-
-    def choose_targets(
-        self,
-        ability,
-        legal_targets: list[str],
-        state: 'GameState'
-    ) -> list[str]:
-        """
-        Choose targets for a spell or ability.
-
-        Args:
-            ability: The ability requiring targets
-            legal_targets: List of legal target IDs
-            state: Current game state
-
-        Returns:
-            List of chosen target IDs
-        """
-        if not legal_targets:
-            return []
-
-        started = time.perf_counter()
-
-        # Determine how many targets needed
-        # Default to 1 if not specified
-        num_targets = 1
-        if hasattr(ability, 'num_targets'):
-            num_targets = ability.num_targets
-
-        # Use heuristics to choose best targets
-        chosen = []
-        remaining_targets = list(legal_targets)
-
-        for _ in range(min(num_targets, len(remaining_targets))):
-            # Determine if we prefer creatures or players
-            prefer_creatures = self._should_target_creature(ability, state)
-
-            best_target = Heuristics.get_best_target(
-                remaining_targets,
-                state,
-                prefer_creatures=prefer_creatures
-            )
-
-            if best_target:
-                chosen.append(best_target)
-                remaining_targets.remove(best_target)
-
-        # Easy difficulty might choose suboptimally
-        if self.difficulty == 'easy' and len(legal_targets) > 1:
-            if random.random() < 0.3:
-                chosen = [random.choice(legal_targets)]
-
-        if self.trace_recorder:
-            player_id = getattr(ability, "controller", "") or getattr(ability, "player_id", "")
-            self.trace_recorder.record(DecisionTraceEvent(
-                decision_type="target",
-                player_id=player_id,
-                turn=getattr(state, "turn_number", 0),
-                phase=self._phase_name(state),
-                duration_ms=(time.perf_counter() - started) * 1000,
-                legal_count=len(legal_targets),
-                candidates=[{"target_id": target_id, "selected": target_id in chosen} for target_id in legal_targets],
-                selected={"target_ids": chosen},
-                selected_targets=chosen,
-            ))
-        return chosen
 
     def make_choice(
         self,
@@ -597,6 +491,7 @@ class AIEngine:
     ) -> float:
         """Score a target for selection priority."""
         from src.engine import CardType
+        from src.engine.queries import has_ability
 
         evaluator = BoardEvaluator(state)
         layers = None
@@ -647,15 +542,14 @@ class AIEngine:
             toughness = obj.characteristics.toughness or 0
             score += power * 2 + toughness
 
-            # Keywords make it more threatening
-            keywords = obj.characteristics.keywords or set()
-            if "flying" in keywords:
+            # Keywords make it more threatening, printed ones too.
+            if has_ability(obj, "flying", state):
                 score += 2
-            if "lifelink" in keywords:
+            if has_ability(obj, "lifelink", state):
                 score += 2
-            if "deathtouch" in keywords:
+            if has_ability(obj, "deathtouch", state):
                 score += 3
-            if "trample" in keywords:
+            if has_ability(obj, "trample", state):
                 score += 1
 
         # Planeswalkers are high priority
@@ -1096,6 +990,7 @@ class AIEngine:
     ) -> float:
         """Score a target for damage allocation priority."""
         from src.engine import CardType
+        from src.engine.queries import has_ability
 
         obj = state.objects.get(target_id)
         if not obj:
@@ -1120,15 +1015,14 @@ class AIEngine:
             toughness = obj.characteristics.toughness or 0
             score += power * 3 + toughness
 
-            # Keywords make it more threatening
-            keywords = obj.characteristics.keywords or set()
-            if "flying" in keywords:
+            # Keywords make it more threatening, printed ones too.
+            if has_ability(obj, "flying", state):
                 score += 5
-            if "lifelink" in keywords:
+            if has_ability(obj, "lifelink", state):
                 score += 5
-            if "deathtouch" in keywords:
+            if has_ability(obj, "deathtouch", state):
                 score += 8
-            if "trample" in keywords:
+            if has_ability(obj, "trample", state):
                 score += 3
 
         return score
@@ -1292,16 +1186,6 @@ class AIEngine:
                         count += 1
         return count
 
-    def _score_action(
-        self,
-        action: 'LegalAction',
-        state: 'GameState',
-        evaluator: BoardEvaluator,
-        player_id: str
-    ) -> float:
-        """Score an action with reactive awareness."""
-        return self._score_action_candidate(action, state, evaluator, player_id).final_score
-
     def _score_actions_staged(
         self,
         legal_actions: list['LegalAction'],
@@ -1309,10 +1193,32 @@ class AIEngine:
         evaluator: BoardEvaluator,
         player_id: str
     ) -> list[ActionCandidateScore]:
-        """Fast first-pass scoring followed by deeper scoring of retained candidates."""
+        """Fast first-pass scoring followed by deeper scoring of retained candidates.
+
+        A mana ability is not a candidate when auto-pay taps its source
+        (``ManaSystem.taps_when_paying``: lands, and permanents that only tap
+        for one mana): the source is tapped when a spell or ability is paid
+        for, so activating it on its own only floats mana. Nor is one whose
+        source is off the battlefield, where it cannot be activated. A source
+        that makes more than one mana or carries a condition (Bloom Tender,
+        Heritage Druid) keeps its mana ability as a candidate.
+        """
+        from src.engine import ManaSystem
+
+        mana_system = ManaSystem(state)
+        battlefield = state.zones.get('battlefield')
+        on_battlefield = set(battlefield.objects) if battlefield else set()
+
+        def paid_when_casting(action: 'LegalAction') -> bool:
+            if not str(action.ability_id or "").startswith("mana:"):
+                return False
+            source = state.objects.get(action.source_id)
+            return source is None or source.id not in on_battlefield or mana_system.taps_when_paying(source)
+
         candidates = [
             self._score_action_candidate(action, state, evaluator, player_id)
             for action in legal_actions
+            if not paid_when_casting(action)
         ]
 
         retained = self._retain_for_deep_scoring(candidates)
@@ -1366,7 +1272,7 @@ class AIEngine:
         player_id: str
     ) -> ActionCandidateScore:
         """Score an action and retain the named terms for tracing."""
-        from src.engine import ActionType, CardType
+        from src.engine import ActionType, CardType, ManaCost
         from src.ai.reactive import ReactiveEvaluator
 
         breakdown = ActionScoreBreakdown()
@@ -1461,7 +1367,8 @@ class AIEngine:
                     except Exception:
                         mana_value = None
                 if mana_value is None:
-                    mana_value = self._get_mana_value(src)
+                    printed_cost = src.characteristics.mana_cost
+                    mana_value = ManaCost.parse(printed_cost).mana_value if printed_cost else 0
 
                 # Treat as "playing a creature" value.
                 if CardType.CREATURE in src.characteristics.types:
@@ -2030,13 +1937,6 @@ class AIEngine:
 
         return bonus
 
-    def _get_opponent_id(self, player_id: str, state: 'GameState') -> str:
-        """Get the opponent's player ID."""
-        for pid in state.players:
-            if pid != player_id:
-                return pid
-        return None
-
     def _has_adventure(self, card) -> bool:
         """Check if card has an adventure face."""
         if not card or not card.card_def:
@@ -2303,25 +2203,6 @@ class AIEngine:
                 return pid
         return None
 
-    def _should_target_creature(self, ability, state: 'GameState') -> bool:
-        """Determine if we should prefer targeting creatures over players."""
-        # Check if ability text suggests creature targeting
-        if hasattr(ability, 'text'):
-            text = ability.text.lower()
-            if 'creature' in text:
-                return True
-            if 'player' in text and 'creature' not in text:
-                return False
-
-        # Default: prefer creatures for removal, players for damage
-        if hasattr(ability, 'effect_type'):
-            if ability.effect_type in ['destroy', 'exile', 'bounce']:
-                return True
-            if ability.effect_type == 'damage':
-                return False
-
-        return True
-
     def _phase_name(self, state: 'GameState') -> str:
         phase = getattr(state, "phase", None)
         if phase is None and hasattr(state, "turn_state"):
@@ -2475,150 +2356,14 @@ class AIEngine:
             print("Using heuristic layers instead of LLM.")
             return None
 
-    def prepare_for_match_sync(
-        self,
-        our_deck_cards: list[str],
-        card_defs: dict,
-        opponent_deck_cards: Optional[list[str]] = None
-    ):
-        """
-        Synchronous wrapper for prepare_for_match.
-
-        Use this if you're not in an async context.
-        """
-        import asyncio
-
-        try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # Can't use run_until_complete in running loop
-                import concurrent.futures
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(
-                        asyncio.run,
-                        self.prepare_for_match(our_deck_cards, card_defs, opponent_deck_cards)
-                    )
-                    future.result()
-            else:
-                loop.run_until_complete(
-                    self.prepare_for_match(our_deck_cards, card_defs, opponent_deck_cards)
-                )
-        except RuntimeError:
-            asyncio.run(
-                self.prepare_for_match(our_deck_cards, card_defs, opponent_deck_cards)
-            )
-
-    # === Convenience Factory Methods ===
-
-    @classmethod
-    def create_aggro_bot(cls, difficulty: str = 'medium') -> 'AIEngine':
-        """Create an AI with aggro strategy."""
-        return cls(strategy=AggroStrategy(), difficulty=difficulty)
-
-    @classmethod
-    def create_control_bot(cls, difficulty: str = 'medium') -> 'AIEngine':
-        """Create an AI with control strategy."""
-        return cls(strategy=ControlStrategy(), difficulty=difficulty)
-
-    @classmethod
-    def create_midrange_bot(cls, difficulty: str = 'medium') -> 'AIEngine':
-        """Create an AI with midrange strategy."""
-        return cls(strategy=MidrangeStrategy(), difficulty=difficulty)
-
-    @classmethod
-    def create_random_strategy_bot(cls, difficulty: str = 'medium') -> 'AIEngine':
-        """Create an AI with a randomly chosen strategy."""
-        strategies = [AggroStrategy(), ControlStrategy(), MidrangeStrategy()]
-        return cls(strategy=random.choice(strategies), difficulty=difficulty)
-
-    @classmethod
-    def create_hard_bot(cls, strategy: Optional[AIStrategy] = None) -> 'AIEngine':
-        """
-        Create a Hard AI with programmatic layer scoring.
-
-        Uses strategy layers for improved decision-making but
-        doesn't require LLM - uses heuristic layer generation.
-        """
-        return cls(strategy=strategy or MidrangeStrategy(), difficulty='hard')
-
     @classmethod
     def create_ultra_bot(cls, llm_config: Optional['LLMConfig'] = None) -> 'AIEngine':
         """
-        Create an Ultra AI with LLM-guided decisions.
+        Create an Ultra AI: an archetype pilot plus layer bonuses.
 
-        Uses all three strategy layers with LLM-generated guidance.
-        Falls back to heuristics if LLM is unavailable.
-
-        Args:
-            llm_config: LLM configuration (defaults to Ollama with qwen2.5:3b)
+        Its layers come from ``prepare_for_match``, which asks the configured
+        LLM provider and falls back to heuristic layers.
         """
         from .strategies import UltraStrategy
-        from .llm import LLMConfig, OllamaProvider
 
-        config = llm_config or LLMConfig()
-
-        # Try to get provider
-        provider = None
-        try:
-            from .llm.api_provider import get_provider
-            provider = get_provider(config)
-        except RuntimeError:
-            print("Warning: No LLM provider available. Ultra AI will use heuristics.")
-
-        strategy = UltraStrategy(provider=provider, config=config)
-        return cls(strategy=strategy, difficulty='ultra', llm_config=config)
-
-
-def create_ai_action_handler(ai_engine: AIEngine):
-    """
-    Create an action handler function compatible with the priority system.
-
-    Usage:
-        ai = AIEngine(difficulty='hard')
-        game.set_ai_action_handler(create_ai_action_handler(ai))
-    """
-    def handler(player_id: str, state: 'GameState', legal_actions: list) -> 'PlayerAction':
-        return ai_engine.get_action(player_id, state, legal_actions)
-    return handler
-
-
-def create_ai_attack_handler(ai_engine: AIEngine):
-    """
-    Create an attack handler function compatible with the combat manager.
-
-    Usage:
-        ai = AIEngine(difficulty='hard')
-        game.set_attack_handler(create_ai_attack_handler(ai))
-    """
-    def handler(player_id: str, legal_attackers: list[str]):
-        # We need the game state, but the handler signature doesn't include it
-        # This is a limitation - in practice, you'd need to get state from game
-        # For now, return all attackers (basic behavior)
-        from src.engine import AttackDeclaration
-        return [
-            AttackDeclaration(
-                attacker_id=attacker_id,
-                defending_player_id='',  # Would need opponent ID
-                is_attacking_planeswalker=False
-            )
-            for attacker_id in legal_attackers
-        ]
-    return handler
-
-
-def create_ai_block_handler(ai_engine: AIEngine):
-    """
-    Create a block handler function compatible with the combat manager.
-
-    Usage:
-        ai = AIEngine(difficulty='hard')
-        game.set_block_handler(create_ai_block_handler(ai))
-    """
-    def handler(
-        player_id: str,
-        attackers: list['AttackDeclaration'],
-        legal_blockers: list[str]
-    ):
-        # Similar limitation as attack handler
-        return []
-    return handler
+        return cls(strategy=UltraStrategy(), difficulty='ultra', llm_config=llm_config)

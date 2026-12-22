@@ -319,7 +319,7 @@ def build_hybrid_aggro_deck() -> list[CardDefinition]:
 
     # --- {2} Orders (4) ---      32
     deck += c("Quote Stuffing Burst", 2)        # +3/+0 + Alpha Strike grant
-    deck += c("Sub-Penny Intercept", 2)         # -2/-0 to attacking Trader
+    deck += c("Sub-Penny Intercept", 2)         # -2/-0 to an opposing Trader
 
     # --- {2} Assets (4) ---      36
     deck += c("HFT Feed Colocation", 2)         # static +1/+0 to Alpha Strike Traders

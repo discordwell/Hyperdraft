@@ -11,6 +11,7 @@ from .._shared import (
     _exile_instead_of_graveyard_active,
     _parse_duration_turns,
 )
+from ...turn_state import _get_rng
 
 
 def _handle_exile_from_top(event: Event, state: GameState):
@@ -342,8 +343,7 @@ def _bottom_others_in_random_order(
     Removes each card from its current zone first (in case it was placed in
     EXILE during the discover scan) and clears any temporary exile marker.
     """
-    import random as _rnd
-    _rnd.shuffle(others)
+    _get_rng(state).shuffle(others)
     for cid in others:
         obj = state.objects.get(cid)
         if obj is None:

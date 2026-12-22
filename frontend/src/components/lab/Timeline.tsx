@@ -1,11 +1,10 @@
 /**
- * Timeline — one widget, three jobs (HD-CRIT 17).
+ * Timeline — one widget, two jobs (HD-CRIT 17).
  *
- * The same scrubber is the lobby ticker ("currently at turn 4 of HD-8F4A"),
- * the in-board read-only rail ("you are at T4"), and the replay scrubber
- * on the post-match page. Compact mode strips the labels for use inside
- * other lab Plate cards; full mode adds the match ID + turn count above
- * the bar.
+ * The same scrubber is the in-board read-only rail ("you are at T4") and
+ * the replay scrubber on the post-match page. Compact mode strips the
+ * labels for use inside other lab Plate cards; full mode adds the match
+ * ID + turn count above the bar.
  *
  * Visual (mirrors HD-ART-03 right-rail replay scrubber):
  *   ┌────────────────────────────────────────────────────┐
