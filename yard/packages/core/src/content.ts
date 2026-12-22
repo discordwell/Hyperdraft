@@ -175,10 +175,11 @@ export type RelicDef = {
  * The place a relic comes from (run/rewards.ts):
  * - `case`: the relic choice of these fights always has it, until the run holds it; `too`: it is dealt anywhere as well;
  * - `prize`: one of a prize stop's relics is always from those that say so;
+ * - `road`: it is what a side road holds (`Detour.holds`), and nothing else gives it;
  * - `none`: nothing gives it any more, and a run that holds it keeps it.
  * A place with nothing left to give deals an ordinary relic.
  */
-export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "none" };
+export type RelicPlace = { readonly at: "case"; readonly cases: readonly CaseId[]; readonly too?: true } | { readonly at: "prize" } | { readonly at: "road" } | { readonly at: "none" };
 
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
@@ -1350,9 +1351,18 @@ export type MapRules = {
  * A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind
  * of each of its stops in order. `ways`: the places in `road` (from 0) with a way out to the page's next row too, beside
  * the road's own next stop, so a player may leave before its end. `mouths`: "row", every stop of the row before it leads
- * down to it, so no route passes by without the choice; absent, that row's last stop alone.
+ * down to it, so no route passes by without the choice; absent, that row's last stop alone. `holds`: what is to be had at
+ * its last stop and nowhere else, one of these a run, drawn with the map and shown on it from the start; the fight there
+ * pays it beside its own pay. `met`: only on a road this case stands on.
  */
-export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[]; readonly mouths?: "row" };
+export type Detour = {
+  readonly act: ActNo;
+  readonly from: number;
+  readonly road: NonEmpty<StopKind>;
+  readonly ways?: readonly number[];
+  readonly mouths?: "row";
+  readonly holds?: readonly { readonly relic: RelicId; readonly met?: CaseId }[];
+};
 
 /**
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from

@@ -61,7 +61,7 @@ export function lineSuits(game: Game, run: RunState): (relic: RelicId) => boolea
   return (relic) => {
     const fit = fitOf(relic, held, t);
     const key = partKey(relic);
-    return fit !== null && key !== null && ((fit.now !== null && PART_ROWS[key].now!(held, t.parts) >= (PART_ROWS[key].least ?? 1)) || fit.lit >= Math.max(FEWEST, (PART_ROWS[key].wants ?? SHARE) * held.size));
+    return fit !== null && key !== null && PART_ROWS[key].tidies !== true && ((fit.now !== null && PART_ROWS[key].now!(held, t.parts) >= (PART_ROWS[key].least ?? 1)) || fit.lit >= Math.max(FEWEST, (PART_ROWS[key].wants ?? SHARE) * held.size));
   };
 }
 

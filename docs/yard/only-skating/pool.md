@@ -241,6 +241,7 @@ Where a part comes from is half of what it does.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
 - **The rest** can turn up at any shop or hard fight. A shop asks 200 coin for a common part, 300 for an uncommon and 400 for a rare.
 - **A boss** also takes a card out of her deck, one she picks.
+- **The Undercity** holds one of its own three a run, past Old No, and nobody else has it: the part that is somebody (below).
 
 A list with nothing left to give deals an ordinary part.
 
@@ -269,7 +270,7 @@ A part that only does something beside something else you have is not offered to
 | **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 1 fewer each turn. | any boss | The hand is a pocket, and it fills. |  |
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
-| **Training Wheels** | rare | You can't wipe out. Your multiplier stops at 4. | the run list | Safety with a ceiling. A deck that wins some other way does not care. |  |
+| **Training Wheels** | rare | You can't wipe out. Your multiplier stops at 4, plus 5 for each ride on this line. | the run list | Safety with a ceiling that a long ride lifts. A deck that lands at once stays under it. |  |
 | **Dumpster Key** | uncommon | When you skip a card, throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to. |  |
 | **Sponsor's Sticker** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
 | **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |
@@ -310,6 +311,18 @@ A part that only does something beside something else you have is not offered to
 | **Unbending Plate** | rare | Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, for a deck that builds one. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
+
+### Who comes up from the Undercity
+
+One of the Management has had enough and quits: it waits past Old No, large, on the map from the run's first stop, and whoever beats Old No takes it along beside what he pays. It is one of the ones met on the way down, and it does in every fight after it, for him, what it did down there to him. It stands behind him in every fight and has its count over its head. Each takes hold of another moment of a turn, so each asks for another deck (`mechanics/line/company.ts`; `content/map.ts` `detours.holds`).
+
+| Part | Who | Says | What it does to a run |
+|---|---|---|---|
+| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every fight starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins at the start of every fight there is, and the deck gets smaller as the bar gets longer. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it keeps the last card left in your hand. The next fight starts with all of them in your hand, free. | The dear cards are the ones to be left with, and every turn asks: now, or free next time. |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each time you beat your best landing, the last trick in it is free for good. | Which trick goes last, and whether to ride once more to beat the number. |
+
+Put aside: a card no page above shows (in a fight of two or three turns it is in hand half the time, so half the nights he paid for it, it is not there) and a door in Act 2 (nothing changes for the eight stops until then).
 
 ### The parts from before
 
