@@ -39,7 +39,8 @@ const DRAWN_NAME = { "--name": `url("data:image/svg+xml,${encodeURIComponent(dra
 
 /**
  * The name stands at one height on both pages, whatever stands under it (`top`, in parts of the box), and on a desk how
- * hard stands where NEW RUN did: as far under the name as the title's sentence takes.
+ * hard stands where NEW RUN did: as far under the name as the title's sentence takes. The bright button is the one he most
+ * likely wants: CONTINUE when a run waits, NEW RUN otherwise.
  */
 const DRESS = `
 html { background: ${WATER}; }
@@ -58,7 +59,7 @@ body { background: none; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
 [data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
 [data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
-[data-title-words] :is([data-control="new-run"], [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+[data-title-words] :is([data-control="continue"], [data-control="new-run"]:not([data-control="continue"] ~ *), [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
 
 /** What his pointer or his keys are on: the page it is on, the control, and its middle in the window. */
