@@ -105,6 +105,56 @@ async def test_only_a_few_bot_games_run_at_a_time(site, monkeypatch):
     assert (await asyncio.wait_for(going, 30)).status_code == 200
 
 
+@pytest.mark.parametrize("way", ["bot-game", "match"])
+async def test_a_bot_game_gives_its_place_back_after_the_longest_time(site, monkeypatch, way):
+    """Found 2026-12-22: four matches between two decks of 5000 lands held all four places for hours."""
+    async def never_ends(session):
+        await asyncio.sleep(3600)
+
+    monkeypatch.setattr(bot_room, "LONGEST", 0.2)
+    monkeypatch.setattr(GameSession, "start_game", never_ends)
+    going, address = await _start(site, way)
+    assert (await asyncio.wait_for(going, 30)).status_code == 200
+    assert not bot_room._playing
+    assert (await site.get(address + "/state")).json()["is_game_over"]
+
+
+@pytest.mark.parametrize("game", ["mtg", "hearthstone"])
+async def test_a_bot_match_ends_after_its_most_turns(site, monkeypatch, game):
+    """Found 2026-12-22: a match between two decks of lands had no last turn, and the server's memory grew by a gigabyte
+    a minute."""
+    monkeypatch.setattr(bot_room, "MOST_TURNS", 2)
+    made = (await site.post("/match/create", json={**MAGIC, "game_mode": game})).json()["match_id"]
+    assert (await site.post(f"/match/{made}/start")).status_code == 200
+    state = (await site.get(f"/match/{made}/state")).json()
+    assert (state["is_game_over"], state["winner"], state["turn_number"]) == (True, None, 3)
+
+
+async def test_only_the_last_bot_games_stay_in_memory(site, monkeypatch):
+    """Found 2026-12-22: every bot game stayed with its whole replay until the server ended."""
+    async def over_at_once(session):
+        session.is_finished = True
+
+    monkeypatch.setattr(bot_room, "KEPT", 2)
+    monkeypatch.setattr(GameSession, "start_game", over_at_once)
+    played = []
+    for way in ("bot-game", "match", "bot-game", "match"):
+        going, address = await _start(site, way)
+        await asyncio.wait_for(going, 30)
+        played.append(address)
+    assert [(await site.get(a + "/state")).status_code for a in played] == [404, 404, 200, 200]
+
+
+@pytest.mark.parametrize("address, asked", [
+    ("/match/create", {**MAGIC, "player_deck": ["Forest"] * 5000}),
+    ("/match/create", {**MAGIC, "player_name": "x" * 100_000}),
+    ("/bot-game/start", {"bot1_deck": ["Forest"] * 5000}),
+    ("/bot-game/start", {"mode": "cats", "bot1_name": "x" * 100_000}),
+])
+async def test_an_endless_deck_or_name_is_refused(site, address, asked):
+    assert (await site.post(address, json=asked)).status_code == 422
+
+
 @pytest.mark.parametrize("deck, ending", [(["Lightning Bolt"], "action"), ([], "concede")])
 async def test_a_match_that_ends_at_the_opening_hand_ends_its_start_request_well(site, deck, ending):
     """The start request runs the match behind its answer: when it failed, the visitor's connection was closed under their

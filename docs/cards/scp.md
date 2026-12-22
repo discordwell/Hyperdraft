@@ -50,7 +50,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 |---|---|---|
 | The Graves Job | Felicity Graves: a stolen monster brings 3 money | A breaker for every kind of door, and then several cells in one turn |
 | The Red Rite | Sister Redline: once a turn, burn 2 cards to walk through any closed door | Cards that like to burn |
-| The Wreckers | Captain Ferro Kane: the first door broken each turn is wrecked | A site without doors and guards without money |
+| The Wrecking Crew | Captain Ferro Kane: the first door broken each turn is wrecked | A site without doors and guards without money |
 | The Serpent's Hand | Serpent-Speaker Ilya: once a turn, for 1 money, look at a laid card | To know which cell to open |
 
 ## What the board must show

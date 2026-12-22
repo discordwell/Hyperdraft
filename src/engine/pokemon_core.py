@@ -126,7 +126,7 @@ class Mon:
 
 class Seat:
     __slots__ = ("deck", "hand", "prizes", "discard", "active", "bench", "attached", "supporter", "stadium",
-                 "stadium_used", "retreated", "once", "fell", "boost", "seen", "looked")
+                 "stadium_used", "retreated", "once", "fell", "boost", "seen", "looked", "barred")
 
     def __init__(self, deck: list[str]):
         self.deck = deck
@@ -138,8 +138,9 @@ class Seat:
         self.attached = self.supporter = self.stadium = self.stadium_used = self.retreated = False
         self.once: tuple[str, ...] = ()  # the shared Abilities used this turn
         self.fell = 0  # the last turn of the other seat's in which one of these Pokémon was Knocked Out
-        self.boost = 0  # more damage to an Active ex this turn (Kieran)
+        self.boost = 0  # more damage to an Active ex this turn (Kieran, Black Belt's Training)
         self.seen: tuple[str, ...] = ()  # cards of this hand the other seat has been shown
+        self.barred = 0  # the turn in which it may play no Stadium (Scorching Earth)
         self.looked = False  # it has looked through its deck, so it knows which cards are its Prize cards
 
     def copied(self) -> "Seat":
@@ -148,7 +149,8 @@ class Seat:
         s.active, s.bench = self.active, self.bench[:]
         s.attached, s.supporter, s.stadium, s.stadium_used, s.retreated = \
             self.attached, self.supporter, self.stadium, self.stadium_used, self.retreated
-        s.once, s.fell, s.boost, s.seen, s.looked = self.once, self.fell, self.boost, self.seen, self.looked
+        s.once, s.fell, s.boost, s.seen, s.looked, s.barred = \
+            self.once, self.fell, self.boost, self.seen, self.looked, self.barred
         return s
 
     def mons(self) -> list[Mon]:
@@ -303,17 +305,23 @@ class Game:
         return max(0, self.max_hp(m) - m.damage)
 
     def ability(self, m: Mon) -> Optional[Ability]:
-        """The Ability it has now: none while the other seat's Active silences it (Midnight Fluttering)."""
-        own = self.face(m).ability
+        """The Ability it has now: none while an Active silences it (Midnight Fluttering, Initialization)."""
+        card = self.face(m)
+        own = card.ability
         if own is None or own.name == "Midnight Fluttering":
             return own
+        ruled = ("ex" in card.tags or "radiant" in card.tags) and "future" not in card.tags
         for i in (0, 1):
-            if self.seats[i].active is m:
-                other = self.seats[1 - i].active
-                if other is not None:
-                    theirs = self.face(other).ability
-                    if theirs is not None and theirs.name == "Midnight Fluttering":
-                        return None
+            front = self.seats[i].active
+            if front is None:
+                continue
+            theirs = self.face(front).ability
+            if theirs is None:
+                continue
+            if theirs.name == "Midnight Fluttering" and self.seats[1 - i].active is m:
+                return None
+            if ruled and theirs.name == "Initialization" and self.ability(front) is not None:
+                return None
         return own
 
     def has(self, m: Mon, name: str) -> bool:
@@ -396,6 +404,14 @@ class Game:
         return BENCH - len(self.seats[me].bench)
 
     # ------------------------------------------------------------ damage
+    def weakness(self, side: int, card: Card) -> str:
+        """The type that hits this card of ``side`` twice as hard: Psychic for a Dragon that faces a Fairy Zone."""
+        if card.type == "N":
+            for m in self.seats[1 - side].mons():
+                if self.has(m, "Fairy Zone"):
+                    return "P"
+        return card.weak
+
     def dealt(self, me: int, source: Mon, target: Mon, amount: int) -> int:
         """What ``amount`` from ``source`` does to ``target`` once everything between them has counted."""
         if amount <= 0:
@@ -403,6 +419,8 @@ class Game:
         foe = self.seats[1 - me]
         card, to = self.face(source), self.face(target)
         front = target is foe.active
+        if to.ability is not None and to.ability.name == "Safeguard" and "ex" in card.tags and self.has(target, "Safeguard"):
+            return 0
         if front:
             if source.tool:
                 tool = self.cards[source.tool].name
@@ -410,13 +428,15 @@ class Game:
                     amount += 30
                 elif tool == "Maximum Belt" and "ex" in to.tags:
                     amount += 50
+                elif tool == "Vitality Band":
+                    amount += 10
             if self.seats[me].boost and "ex" in to.tags:
                 amount += self.seats[me].boost
-            if to.weak and to.weak == card.type:
+            if card.type == self.weakness(1 - me, to):
                 amount *= WEAKNESS
             if to.resist and to.resist == card.type:
                 amount -= RESISTANCE
-        elif "tera" in to.tags:
+        elif "tera" in to.tags or any(self.has(m, "Wave Veil") for m in foe.mons()):
             return 0
         return max(0, amount)
 
@@ -441,7 +461,7 @@ class Game:
             to.damage += done
             self.struck += (to.id,)
         self.beat("damage", on=to.id, n=done, left=self.left(to), by=source.id,
-                  weak=to is foe.active and self.face(to).weak == self.face(source).type)
+                  weak=to is foe.active and self.weakness(1 - me, self.face(to)) == self.face(source).type)
         return done
 
     def hurt(self, m: Mon, amount: int, why: str = "counters") -> None:
@@ -900,6 +920,8 @@ def why_play(g: Game, me: int, cid: str) -> Optional[str]:
     elif card.kind == STADIUM:
         if s.stadium:
             return "One Stadium a turn"
+        if s.barred == g.turn:
+            return "Scorching Earth: no Stadium this turn"
         if g.stadium_name() == card.name:
             return f"{card.name} is already in play"
     elif card.kind == TOOL and all(m.tool for m in s.mons()):
