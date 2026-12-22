@@ -1397,7 +1397,8 @@ function Explanation(props: {
   const card = depth === 1 ? cardFaceOf(anchor) : null;
   // A card's own words are the explanation of the card itself; an anchor round a card shows them once held.
   const cardOwn = card !== null && card.el === anchor;
-  const cardShown = card !== null && (held || cardOwn);
+  // Beside a picture the anchor's card is the page's: its words stand there, and what it becomes is not the picture's.
+  const cardShown = card !== null && o.words.beside === undefined && (held || cardOwn);
   const by = useRef("");
   // How large its upgrades' faces had to be drawn, for the card it is of: another card's start from the least size again.
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
@@ -1406,7 +1407,7 @@ function Explanation(props: {
   const store = useContext(StoreContext);
   const own = store?.skin.card?.upgrade;
   const scale = useContext(BoxContext)?.scale ?? 1;
-  const becomes = card === null || !held ? null : upgradesOf(store, card.face);
+  const becomes = held && cardShown ? upgradesOf(store, card.face) : null;
   // A card offered says what it says on the page and nowhere else: what each upgrade changes is marked. A hand's says its
   // numbers as they are this turn, which its upgrade's, as printed, would be marked against for nothing.
   const ups = becomes !== null && card !== null && card.el.hasAttribute("data-pick") ? against(card.face, becomes) : becomes;
@@ -1533,7 +1534,7 @@ function Explanation(props: {
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
         {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} ups={ups} words={o.words.beside === undefined && (cardOwn || line.trim() !== card.face.text.trim())} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
+        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}

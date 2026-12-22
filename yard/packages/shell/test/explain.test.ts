@@ -427,8 +427,9 @@ describe("a held card's explanation (rule 7)", () => {
       expect(m).toContain("Now: Strike");
       expect(tagsWith(m, { "data-now": "" })).toHaveLength(1);
       expect(m).not.toContain("Made better: Deal 9");
-      // What it would become stands on the page, as large.
+      // What it would become stands on the page, as large, and what that becomes in turn is not said of the card as it is.
       expect(m).not.toContain("Deal 9 damage.");
+      expect(m).not.toContain("No further upgrade.");
     }
   });
 
