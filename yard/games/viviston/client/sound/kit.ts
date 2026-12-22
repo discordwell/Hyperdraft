@@ -107,10 +107,17 @@ export class Bench {
     return list[Math.floor(this.rng() * list.length)]!;
   }
 
-  gain(v: number, to: AudioNode = this.out): GainNode {
+  /** `to` has no default: what only moves a number (`into`) was once heard as well. */
+  gain(v: number, to: AudioNode | null): GainNode {
     const g = this.ctx.createGain();
     g.gain.value = v;
-    g.connect(to);
+    if (to !== null) g.connect(to);
+    return g;
+  }
+  /** Something that moves a number and is not heard: so much of it, into that number. */
+  into(v: number, p: AudioParam): GainNode {
+    const g = this.gain(v, null);
+    g.connect(p);
     return g;
   }
 

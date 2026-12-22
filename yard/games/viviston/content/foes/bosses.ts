@@ -7,7 +7,7 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
-  act: 1, hull: 56, pull: 14, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", n: { first: 6, big: 10, small: 3, clerks: 2, one: 1, both: 2, half: 2 },
+  act: 1, hull: 50, pull: 13, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", n: { first: 6, big: 10, small: 3, clerks: 2, one: 1, both: 2, half: 2 },
   text: "What we do first each turn happens next turn. Once it's half gone, the first {both:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -24,7 +24,7 @@ export const usualChannels = foe({
 
 /** Somebody else who was in the queue. */
 export const clerk = foe({
-  act: 0, hull: 7, pull: 3, wreck: 4, parts: ["letterbox", "frontDoor"], n: { hit: 4 },
+  act: 0, hull: 7, pull: 3, wreck: 4, parts: ["letterbox", "frontDoor"], n: { hit: 3 },
   text: "Comes to see what's keeping us.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

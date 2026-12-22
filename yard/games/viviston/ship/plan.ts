@@ -14,7 +14,7 @@ import { Sculpt, add, inFrame, mul, rng, smooth, unit } from './sculpt.ts';
 import type { Part } from './index.ts';
 
 /** A part with its place found. */
-export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number; /** the middle of its palm, for an arm */ readonly tip: V3 };
+export type Placed = { readonly part: Part; readonly index: number; readonly at: number; readonly around: number; readonly frame: Frame; readonly root: V3; /** it sits in one of the sixteen bays */ readonly bay: boolean; readonly mid: V3; readonly reach: number; /** the middle and size of all of it, for the eye */ readonly seen: V3; readonly wide: number; /** the middle of its palm, for an arm */ readonly tip: V3; /** points on its outside, to frame a picture by */ readonly cloud: readonly V3[] };
 export type Plan = {
   readonly prims: Float32Array; readonly tables: Float32Array; readonly crates: readonly Crate[]; readonly placed: readonly Placed[];
   readonly sculpt: Sculpt; readonly body: Body; readonly g: number; readonly tone: number; readonly arms: readonly V3[];
@@ -92,7 +92,7 @@ function reachOf(B: Body, out: 'up' | 'down' | undefined, bay: V3, row: number, 
   if (out === 'up') return B.frame(bay[0], 0.3, z * 0.92);
   if (out === 'down' && row === 1) return B.frame(bay[0], 2.3, z * 0.95);
   const n = unit([0, 0.1, 1]), f: V3 = [1, 0, 0], k = z * 0.74;
-  return { o: [bay[0], bay[1], bay[2] + 0.12], f, n, s: [0, -n[2], n[1]], z: k };
+  return { o: [bay[0], bay[1], bay[2] + 0.2], f, n, s: [0, -n[2], n[1]], z: k };
 }
 /** What lies in the bay itself: folded flesh that has filled the place of a crate and taken hold of the frames, and a cord to what it reaches out with. */
 function organ(S: Sculpt, c: V3, kind: string, metal: boolean, out: 'up' | 'down' | undefined, F: Frame, r: () => number): void {
@@ -106,8 +106,11 @@ function organ(S: Sculpt, c: V3, kind: string, metal: boolean, out: 'up' | 'down
     const e = F.o, m: V3 = [(c[0] + e[0]) / 2 - 0.1, (c[1] + e[1]) / 2, Math.max(c[2], e[2]) + 0.34];
     for (const d of [-0.2, 0.05, 0.26]) S.tube([at(d, 0, 0.24), [m[0] + d * 0.8, m[1], m[2]], [e[0] + d * 0.6, e[1], e[2] + 0.05]], [0.05, 0.075, 0.09], { is: d > 0 ? 'tendon' : 'skin', k: 0.12, fine: 4 });
   }
-  // to the frames on either side
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.3 * r(), u = Math.cos(a), v = Math.sin(a); S.tube([at(u * 0.68, v * 0.46, 0.3), at(u * 0.52, v * 0.33, 0.27), at(u * 0.3, v * 0.2, metal ? 0.2 : 0.25)], [0.085, 0.055, 0.02], { is: i % 2 ? 'tendon' : 'skin', k: 0.12, fine: 3 }); }
+  // cords to the frames on either side, tight and thin in the middle, and a web of skin in the corners
+  for (const e of [1, -1]) for (let i = 0; i < 4; i++) {
+    const y = [-0.42, -0.14, 0.16, 0.44][i]! + 0.1 * (r() - 0.5), q = 0.75 + 0.5 * r(), sag = -0.05 - 0.05 * r();
+    S.tube([at(e * 0.2, y * 0.55, metal ? 0.1 : 0.16), at(e * 0.4, y * 0.8 + sag, 0.32), at(e * 0.53, y * 1.05, 0.46), at(e * 0.63, y * 1.3, 0.5)], [0.13 * q, 0.045 * q, 0.05 * q, 0.1 * q], { is: (i + (e > 0 ? 1 : 0)) % 2 ? 'tendon' : 'skin', k: 0.1, fine: 4, own: 0.75 });
+  }
 }
 
 export function plan(parts: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
@@ -121,12 +124,13 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
     const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0));
     const slot = racked(part) ? racks.find((k) => k.part === index)?.slot : undefined, r = rng(part.id), bay = slot === undefined ? null : bayOf(body, slot);
     const F = bay === null ? body.frame(alongX(at), (around * Math.PI) / 2, z) : reachOf(body, out, bay, slot! & 1, z);
-    if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, bay: true, mid: q, reach: 0.55, seen: q, wide: 0.6, tip: q }; }
+    if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, bay: true, mid: q, reach: 0.55, seen: q, wide: 0.6, tip: q, cloud: [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-1, 1].map((d): V3 => [q[0] + a * 0.55, q[1] + b * 0.38, q[2] + d * 0.4]))) }; }
     S.part = index; S.palm = null;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
     const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape,
-      on: (dx, phi, r = 1) => body.at(F.o[0] + dx, phi, r), phi: bay === null ? (around * Math.PI) / 2 : 1.35 };
-    const from = S.forms.length;
+      on: (dx, phi, r = 1) => body.at(F.o[0] + dx, phi, r), phi: bay === null ? (around * Math.PI) / 2 : 1.35, bay: bay !== null && out === undefined };
+    S.seat = { o: F.o, n: F.n, z: F.z };
+    const from = S.forms.length, soup = S.threads.n, skins = S.sheets.n;
     if (gone) { // a scar: a puckered hollow with ridges drawn into it
       mound(G, 0.6, 0.16, 0.5); roots(G, 8, 0.7, 0.07, { is: 'raw' });
       S.sac(p(0, 0.2, 0), F.f, F.n, 0.34 * z, 0.14 * z, 0.2 * z, { is: 'wet', layer: LAYER.CUT, k: 0.12 });
@@ -136,13 +140,21 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
       const way = part.way ?? ((part.level ?? 0) > 0 && own ? (own.metal ? 'metal' : 'own') : undefined);
       if (way) further(T, G, way, part.level ?? 1);
     }
+    const end = S.forms.length; S.seat = null;
     if (bay !== null) organ(S, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);
     // its middle, for the pointer and the camera
+    const cloud: V3[] = [];
+    for (let k = from; k < end; k++) {
+      const f = S.forms[k]!; if (f[AT.own]! < 0.8 || f[AT.layer] === LAYER.CUT) continue;
+      const c: V3[] = f[AT.type] === FORM.SEG ? [[f[AT.p]!, f[AT.p + 1]!, f[AT.p + 2]!], [f[AT.p + 3]!, f[AT.p + 4]!, f[AT.p + 5]!]] : [[f[AT.bx]!, f[AT.by]!, f[AT.bz]!]], q = f[AT.type] === FORM.SEG ? Math.max(f[AT.p + 6]!, f[AT.p + 7]!) : f[AT.br]! * 0.8;
+      for (const m of c) for (const e of [q, -q]) cloud.push([m[0] + e, m[1], m[2]], [m[0], m[1] + e, m[2]], [m[0], m[1], m[2] + e]);
+    }
+    for (const [T, n0] of [[S.threads, soup], [S.sheets, skins]] as const) for (let k = n0; k < T.n; k += 5) cloud.push([T.pos[k * 3]!, T.pos[k * 3 + 1]!, T.pos[k * 3 + 2]!]);
     let lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];
-    for (let k = from; k < S.forms.length; k++) { const f = S.forms[k]!; if (f[AT.own]! < 0.8) continue; const q = f[AT.br]! * 0.6; lo = [Math.min(lo[0], f[AT.bx]! - q), Math.min(lo[1], f[AT.by]! - q), Math.min(lo[2], f[AT.bz]! - q)]; hi = [Math.max(hi[0], f[AT.bx]! + q), Math.max(hi[1], f[AT.by]! + q), Math.max(hi[2], f[AT.bz]! + q)]; }
+    for (const c of cloud) { lo = [Math.min(lo[0], c[0]), Math.min(lo[1], c[1]), Math.min(lo[2], c[2])]; hi = [Math.max(hi[0], c[0]), Math.max(hi[1], c[1]), Math.max(hi[2], c[2])]; }
     if (lo[0] > hi[0]) { lo = add(F.o, [-z / 2, -z / 2, -z / 2]); hi = add(F.o, [z / 2, z / 2, z / 2]); }
     const seen = mul(add(lo, hi), 0.5), wide = Math.max(0.35 * z, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
-    return { part, index, at, around, frame: F, root: bay ?? F.o, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide, tip: S.palm ?? seen };
+    return { part, index, at, around, frame: F, root: bay ?? F.o, bay: bay !== null, mid: bay === null ? seen : [bay[0], bay[1], bay[2] + 0.3] as V3, reach: bay === null ? wide : 0.55, seen, wide, tip: S.palm ?? seen, cloud };
   });
 
   // in the order they join; a chain stays together

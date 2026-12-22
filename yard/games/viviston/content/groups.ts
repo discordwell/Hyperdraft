@@ -30,8 +30,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   lanesButterfingers: fight(1, "limpet", "greaser", "greaser"),
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
   lanesNothingToday: fight(1, "bumboat", "picket", "tagalong", "picket"),
-  // Two want what is held, and one can't be.
-  lanesInventory: fight(1, "bailiff", "greaser", "picket", "greaser"),
+  // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all.
+  lanesInventory: fight(1, "bailiff", "greaser", "picket"),
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),

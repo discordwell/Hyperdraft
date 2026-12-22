@@ -111,6 +111,18 @@ function romp(seed: number, look: (s: State, key: string, how: () => string) => 
 const hooksOf = (who: string, on: object | undefined): string[] => Object.keys(on ?? {}).map((h) => `${who} ${h}`);
 /** A part's hook that both its ways replace never runs in the part itself but as it is. */
 const partHooks = (p: Part): string[] => [...hooksOf(`${p.id} -`, p.on), ...hooksOf(`${p.id} own`, p.own?.on), ...hooksOf(`${p.id} metal`, p.metal?.on)];
+const printed = (t: string): string[] => [...t.matchAll(/\{(\w+)/g)].map((m) => m[1] as string).filter((x) => x !== "grip" && x !== "places");
+/** Said, and right, though no hook reads them. */
+const SAID: Readonly<Record<string, string>> = {
+  "greenThumb second": "x times `times`, worked out beside them", "greenThumb third": "the same once more",
+  "lap x": "the engine calls a held person's hooks once more for each hand that holds them", "milkTeeth one": "the grip of a finger, which is a part of its own",
+  "goodBoots acts": "one act, and one to spare",
+};
+/** What of this part, dealt this way, has not come up yet: hooks that have not run, printed numbers that nothing has read. */
+const unseen = (p: Part, way: "own" | "metal" | null): string[] => {
+  const its = way === null ? p : p[way];
+  return [...hooksOf(`${p.id} ${way ?? "-"}`, its?.on).filter((h) => !ran.has(h)), ...printed(its?.text ?? "").map((x) => `${p.id} ${x}`).filter((x) => !read.has(x) && !(x in SAID))];
+};
 const TIME = 180_000;
 /** How often each comparison was made, so that none stands on nothing. */
 const compared = { acts: 0, ends: 0, wins: 0 };
@@ -138,9 +150,10 @@ beforeAll(() => {
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }
   });
-  // What needs a rare moment gets a deck of its own.
-  const rare = Object.values(BOOK.parts).filter((p) => !p.brief).flatMap((p) => FACES.slice(0, 3).filter((way) => partHooks(p).some((h) => h.startsWith(`${p.id} ${way ?? "-"} `) && !ran.has(h))).map((way) => ({ id: p.id, way })));
-  for (const { id, way } of rare) for (let seed = 1; seed <= 60; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id, way })), ...deckOf(seed).slice(0, 7)]);
+  // What needs a rare moment gets decks of its own until it comes.
+  for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
+    for (let seed = 1; seed <= 400 && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);
+  }
 }, TIME);
 
 describe("any fight", () => {
@@ -189,9 +202,8 @@ describe("every rule", () => {
     for (const p of Object.values(BOOK.parts)) for (const way of FACES) expect(() => textOf(p, way), p.id).not.toThrow();
   });
   it("reads every number that a part prints", () => {
-    const printed = (t: string): string[] => [...t.matchAll(/\{(\w+)/g)].map((m) => m[1] as string).filter((x) => x !== "grip" && x !== "places");
     const all = Object.values(BOOK.parts).flatMap((p) => [p.text, p.own?.text ?? "", p.metal?.text ?? ""].flatMap(printed).map((x) => `${p.id} ${x}`));
-    expect([...new Set(all)].filter((x) => !read.has(x))).toEqual([]);
+    expect([...new Set(all)].filter((x) => !read.has(x) && !(x in SAID))).toEqual([]);
   });
 });
 

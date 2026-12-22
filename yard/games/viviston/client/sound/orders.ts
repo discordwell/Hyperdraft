@@ -89,6 +89,43 @@ export const ORDERS = {
   "gun.1": gun(0),
   "gun.2": gun(1),
   "gun.3": gun(2),
+  /** Something lands on a hull of theirs, which rings, and holds. */
+  dent: {
+    bus: "effects", takes: 3, ms: 1300, level: -4,
+    draw: (b, take, out) => {
+      const g = b.gain(1, out);
+      g.connect(b.filter("highpass", 150, 0.6, b.room("water", 0.22, b.filter("lowpass", 1700, 0.5, out))));
+      thud(b, 0, 190 - take * 12, 92, 0.16, 0.42, b.strain(1.5, g));
+      gust(b, [[0, 0], [0.002, 0.8], [0.06, 0.2], [0.13, 0]], "bandpass", 900, 0.7, g);
+      strike(b, 0.002, 1.5, { freq: [152, 134, 171][take]!, ratios: PLATE, ring: 0.8, secs: 1, hard: 0.5 }, g);
+      // What was on the shelves.
+      for (let i = 0; i < 4; i++) click(b, 0.13 + i * b.between(0.05, 0.11), b.between(700, 1300), 0.4 * 0.8 ** i, g);
+    },
+  },
+  /** Held fast: the hull locks, the engine goes on trying for a while, and is told to stop. */
+  caught: {
+    bus: "effects", takes: 2, ms: 2900, level: -3,
+    draw: (b, take, out) => {
+      const g = b.gain(1, out);
+      g.connect(b.filter("highpass", 120, 0.6, b.room("water", 0.3, b.filter("lowpass", 1500, 0.5, out))));
+      thud(b, 0, 124, 48, 0.3, 0.9, g);
+      strike(b, 0.004, 0.75, { freq: 66 + take * 7, ratios: PLATE, ring: 1.3, secs: 1.5, hard: 0.24 }, g);
+      strike(b, 0.21, 0.5, { freq: 91 + take * 7, ratios: PLATE, ring: 0.9, secs: 1.1, hard: 0.24 }, g);
+      const turns: Points = [[0.25, 58], [0.95, 96 + take * 6], [1.3, 88], [1.95, 34]];
+      const work = b.gain(0, g);
+      line(work.gain, [[0.25, 0], [0.5, 0.5], [1.1, 0.8], [1.6, 0.6], [1.97, 0]]);
+      const chop = b.gain(0.55, work);
+      const beat = b.osc("sine", 9, 0.25, 1.98, b.into(0.45, chop.gain));
+      line(beat.frequency, [[0.25, 9], [0.95, 17], [1.3, 14], [1.95, 3]]);
+      for (const [f, q, l] of [[210, 1.4, 1], [560, 2.2, 0.6]] as const) {
+        const o = b.osc("sawtooth", 58, 0.25, 1.98, b.filter("bandpass", f, q, b.gain(l, chop)));
+        line(o.frequency, turns);
+      }
+      gust(b, [[0.3, 0], [1, 0.2], [1.9, 0]], "bandpass", [[0.3, 300], [1, 620], [1.9, 200]], 1.2, chop);
+      click(b, 2.12, 760, 0.6, g);
+      silver(b, 2.2, hz(74), 0.16, 0.6, g);
+    },
+  },
   /** A hull breaks: the crack, what it held up, the water coming in, and the clock in the wardroom running down. */
   hull: {
     bus: "effects", takes: 3, ms: 4600, level: 0,
@@ -108,9 +145,7 @@ export const ORDERS = {
       const f = b.filter("bandpass", 300, 1.6, bend);
       const o = b.osc("sawtooth", 82, 0.5, 2.3, f);
       line(o.frequency, [[0.5, 82], [1.3, 74], [2.3, 39]]);
-      const shake = b.gain(9);
-      shake.connect(o.frequency);
-      b.noise(0.5, 2.3, b.filter("lowpass", 24, 0.7, shake), 0.5);
+      b.noise(0.5, 2.3, b.filter("lowpass", 24, 0.7, b.into(9, o.frequency)), 0.5);
       gust(b, [[0.7, 0], [1.5, 0.24], [2.4, 0.17], [4.2, 0]], "bandpass", [[0.7, 700], [2, 360], [4.2, 160]], 0.7, g);
       let t = 2.1;
       for (let i = 0; i < 7; i++) {

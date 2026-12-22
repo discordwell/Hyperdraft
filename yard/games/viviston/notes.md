@@ -45,6 +45,8 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
 - 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
 - The names of parts stand in their records (`name`), so that a part is in one place; `content/names.ts` will read them from there. Foes' and people's names stay in `names.ts`.
 - **hooks wanted** (one line each, with the part that wants it; all asked for until 08:56 are in, see `HOOKS.md`):
+  - (B) 09:16 Boa: `a.turns++` before the loop that counts `f.turns` (step 7), or a foe only its doubling catches never counts as caught.
+  - (B) 09:16 Lights Out: hands that squeeze "late" before `foesDone` (step 5), or a foe in The Night Watch counts as not hurt.
 
 # The fight's page (client/fight/), what it leans on
 
@@ -63,15 +65,13 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 - The first boss counts her grabs, passes and throws of this turn in `s.did`, less those done late as the turn began (`f.memo.late`, set in its `turn` hook). A new verb that uses a hand's act has to be added to `asked` in `bosses.ts`.
 - 08:52 Hands to Yourself pricks nobody while it is caught: the second way round it, for a deck that has nothing left to throw.
 
-# The painted ship (ship-painted/)
+# Her arms and the Orders' ships (ship-painted/)
 
-- `ship-painted/index.ts`: `createShip` with the calls of `ship/`, and `place('rib:0')` to `place('rib:4')`, `wound(rib, size, held?)` (0 closed to 1 wide; `held` 0 to 1 puckers it), `arms(shown)`. A `Part` may carry `art`, the id of its painted picture (`art/part/<id>.webp`); without it her `kind` chooses a stand-in. Sixteen bays: `at` of a container or of a part that joined says which.
-- `ship-painted/arms.ts`: `createArms(canvas)`, exactly `MakeArms` of `client/fight/arms-types.ts`. WebGL 2 on a canvas nobody else asked for a context; it throws where there is none. Hands by name: plain, claw, clamp, maw, hook, seam, tongue, coil, net, small, fist, eye, gun, shield, bell, jaw; the ship's kinds go to the nearest of them.
-- Pictures: `node ship-painted/prep.mjs <folder with ship/ hand/ part/>` makes `art/` out of the painted originals. Run it again when more have come.
-
-## The machine is shared (lead, 09:05)
-
-Load was 54 on 8 cores and no browser got its turn. Long batches: one at a time for each of us, started with `nice -n 15`, at most 2 processes. The run's builder alone measures the balance of the whole game.
+- `arms.ts`: `createArms(canvas)`, exactly `MakeArms` of `client/fight/arms-types.ts`. Hands by name: plain, claw, clamp, maw, hook, seam, tongue, coil, net, small, fist, eye, gun, shield, bell, jaw; the pool's `looks` and the ship's kinds go to the nearest of them (`NEAREST` in `limb.ts`), and one that is not painted yet to the nearest that is (`UNTIL`). With nothing in it and its palm under its root, an arm hangs; `tired` whitens the skin; `metal` brings black steel.
+- `hulls.ts`: `createHulls(canvas)`, exactly `MakeHulls` of `client/fight/hulls-types.ts`: painting `art/foe/<kind>.webp`, or a stand-in, always the same for the same kind. `hullPicture({ kind, id, wreck, hurt }, w, h)` gives one of them alone as a data URL; the same `id` is torn the same way everywhere.
+- Both want a canvas nobody else has asked for a context, and throw where there is no WebGL 2.
+- Pictures: `node ship-painted/prep.mjs <folder with hand/ foe/ concept/> [name ...]` makes `art/` out of the painted originals. Run it again when more have come; nothing else changes.
+- The bench: `node ship-painted/build.mjs --serve 5199`, then `bench.html`.
 
 # Measure first (parts whose value is in doubt, the most doubtful at the head)
 
@@ -80,4 +80,5 @@ Load was 54 on 8 cores and no browser got its turn. Long batches: one at a time 
 - **Hug, Smother** (`hug+own`): won no more than plain Hug (81% each, 48 fights of act 1, two copies).
 - **Keep Dry** (person; added by people D): 57 blood left of 60 against 47 with nobody aboard, and a container fewer a fight (19 fights of act 1). Too strong?
 - **Fatoumata** (person): one more hand each turn, but what she takes is often the only wreck of the fight: 9 wrecks paid in 19 fights, 25 with nobody.
+- **The Night Watch** (arm, first boss): its hand squeezes twice a turn since 09:14. Look at Great Arm in it with Mother on it.
 - **Ifeoma** (person): she never woke in 19 fights begun at 60 blood. Measure her in a run, where blood is short.

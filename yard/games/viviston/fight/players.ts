@@ -97,15 +97,16 @@ function dusk(k: Known, s: State): number {
   if (f.s.over === null) f.late();
   return value(k, f.s);
 }
-/** Taking an act back is worth no look, unless some hand has words for letting go. */
-const idle = (f: Fight, key: string): boolean =>
-  key.startsWith("drop:") && f.hand(key.slice(5))?.acted === true && !f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
+/** Whether some hand has words for letting go: then a drop may be the best thing to do. */
+const answersDrops = (f: Fight): boolean => f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
+/** Otherwise taking an act back is worth no look. */
+const idle = (f: Fight, key: string, answers: boolean): boolean => !answers && key.startsWith("drop:") && f.hand(key.slice(5))?.acted === true;
 
 /** Hands that are alike in all that matters now. */
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
 /**
  * What is worth a look now: each act, one for hands that are alike; and as one move, taking a thing and standing it before a shot or
- * throwing it at once, and laying as many hands on a foe as it takes to catch it.
+ * throwing it at once, taking hold and letting go where that has an answer, and laying as many hands on a foe as it takes to catch it.
  */
 function moves(k: Known, s: State): readonly (readonly string[])[] {
   const f = new Fight(k, s);
@@ -123,11 +124,13 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   const bare = comes.flatMap((n, r) => (n > 0 && f.front(r) === undefined ? [r] : [])).sort((p, q) => (comes[q] ?? 0) - (comes[p] ?? 0));
   const out: string[][] = [];
   const crated = new Set<string>();
+  const answers = answersDrops(f);
   for (const key of f.keys()) {
     const [verb, who = "", to = ""] = key.split(":");
-    if (key === "end" || twins.has(who) || idle(f, key)) continue;
+    if (key === "end" || twins.has(who) || idle(f, key, answers)) continue;
     if (verb === "put" && !bare.includes(Number(to))) continue;
     const x = verb === "grab" ? f.thing(to) : undefined;
+    const drop = `drop:${who}`;
     // Off her back one container is like another, but for the rib it lay on.
     if (x?.home != null) {
       const like = `${who} ${x.n} ${bare.includes(x.home) ? x.home : ""}`;
@@ -135,6 +138,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
       crated.add(like);
     }
     out.push([key]);
+    if (answers && verb === "grab") out.push([key, drop]);
     if (!x) continue;
     for (const rib of bare.slice(0, 2)) if (x.home !== rib) out.push([key, `put:${to}:${rib}`]);
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
@@ -207,9 +211,10 @@ function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   for (let i = 0; i < long && !shows && s.over === null; i++) {
     const by = new Map<string, string[]>();
     const f = new Fight(k, s);
+    const answers = answersDrops(f);
     for (const key of f.keys()) {
       const verb = key.slice(0, key.indexOf(":"));
-      if (key === "end" || idle(f, key)) continue;
+      if (key === "end" || idle(f, key, answers)) continue;
       const had = by.get(verb);
       if (had) had.push(key);
       else by.set(verb, [key]);

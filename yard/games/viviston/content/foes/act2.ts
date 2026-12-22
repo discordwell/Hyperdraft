@@ -18,13 +18,14 @@ export const boom = foe({
 
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
-  act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: {},
-  text: "Has no gun. While nobody has caught it, everybody else shoots twice.",
+  act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: { times: 2 },
+  text: "Has no gun. While nobody has caught it, everybody else shoots {times:times}.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
-    turn: (c, f) => {
+    turn: (c, f, n) => {
       for (const g of c.s.foes) {
-        const again = g.kind === "bosun" ? [] : g.acts.filter((a) => a.t === "shot" && a.if === undefined);
+        const own = g.kind === "bosun" ? [] : g.acts.filter((a) => a.t === "shot" && a.if === undefined);
+        const again = Array.from({ length: n.times - 1 }, () => own).flat();
         if (again.length > 0) c.setActs(g, [...g.acts, ...again.map((a) => ({ ...a, rib: c.roll(5), if: f.id }))]);
       }
     },

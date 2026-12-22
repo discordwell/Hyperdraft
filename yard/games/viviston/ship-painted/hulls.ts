@@ -33,7 +33,7 @@ in vec2 uv,flat1;in vec3 dent;out vec4 o;uniform sampler2D skin,relief;uniform v
 uniform vec4 gun;/* x, y of the muzzle, how it glows before, how it flashes */
 const vec3 COLD=vec3(.46,.62,.74);
 void main(){vec2 in1=step(vec2(0),uv)*step(uv,vec2(1));float t=tear.w==0.?1.:torn(flat1)*tear.w;
- if(fat>0.){float s=textureLod(skin,clamp(uv,0.,1.),5.).a*smoothstep(-.12,.0,-max(abs(uv.x-.5),abs(uv.y-.5))+.5+.06);if(tear.w!=0.)s*=smoothstep(-.02,.14,t);s*=.42*alpha;o=vec4(vec3(.01,.02,.025)*s,s);return;}
+ if(fat>0.){vec2 over=max(-uv,uv-1.);float s=textureLod(skin,clamp(uv,0.,1.),4.6).a*(1.-smoothstep(-.03,.05,max(over.x,over.y)));if(tear.w!=0.)s*=smoothstep(-.02,.14,t);s*=.42*alpha;o=vec4(vec3(.01,.02,.025)*s,s);return;}
  vec4 c=texture(skin,uv),r=texture(relief,uv);float a=c.a*in1.x*in1.y;if(tear.w!=0.)a*=smoothstep(-.004,.006,t);
  /* what blows took off its edge, in bites */
  float bite=fbm(uv*vec2(8.,8.)+seed*31.)+r.b*.55;float gone=smoothstep(.35,1.,hurt)*.44;a*=smoothstep(gone-.015,gone+.015,bite);if(a<.01)discard;
@@ -101,7 +101,7 @@ class Yard {
   private half(cut: string): Half | undefined { return this.halves.find((x) => x.cut === cut); }
   private one(h: Hull, now: number, calm: boolean, cut: string, side: -1 | 0 | 1, hot: number, m: Memory | null): void {
     const { gl } = this, name = pictureOf(h.kind), pic = name === null ? null : this.pics.now(name) ?? (STANDS[0] === undefined ? null : this.pics.now(STANDS[0])); if (pic === null || h.alpha < 0.004) return;
-    const seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm), big = Math.max(pic.w, pic.h), k = (h.r * 2.16) / big * (h.wreck ? 1.42 : 1), hw = (pic.w * k) / 2, hh = (pic.h * k) / 2, R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
+    const seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm), big = Math.max(pic.w, pic.h), k = (h.r * 2.4) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), hw = (pic.w * k) / 2, hh = (pic.h * k) / 2, R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
     // Aiming, it turns its side to where it will fire; held, it strains against the hands, and once it is caught it lies over and only shivers.
     const aim = h.aims === null ? null : Math.atan2(h.aims.y - h.at.y, h.aims.x - h.at.x), strain = h.gripped * (1 - h.gripped * 0.7) * still, caught = smooth(0.85, 1, h.gripped);
     const to = aim === null ? 0 : Math.cos(aim) * 0.34; if (m !== null) m.yaw += (to - m.yaw) * (calm ? 1 : 0.06);

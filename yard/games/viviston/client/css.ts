@@ -133,7 +133,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-hide[data-family="start"] .fill { fill: var(--game-bone); } .hf-hide[data-family="start"] .rim { stroke: #a99c8c; stroke-width: 1.6; }
 .hf-hide[data-family="taken"] .fill { fill: #252c35; } .hf-hide[data-family="taken"] .rim { stroke: #75889a; stroke-width: 1.6; }
 .hf-card[data-family="taken"] { color: #e6ebee; }
-.hf-pic { position: absolute; left: 7%; top: 4.5%; background-size: cover; background-position: center; opacity: 0; transition: opacity .3s; mask-image: radial-gradient(72% 76% at 50% 50%, #000 62%, transparent 100%); }
+.hf-pic { position: absolute; left: 7%; top: 4.5%; background-size: cover; background-position: center; opacity: 0; transition: opacity .3s; mask-image: linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent), linear-gradient(transparent, #000 12%, #000 80%, transparent); mask-composite: intersect; }
 .hf-pic[data-ready="true"] { opacity: 1; }
 .hf-pic[data-painted="true"] { background-size: contain; background-repeat: no-repeat; mask-image: none; filter: drop-shadow(0 5px 7px ${T("ink", 34)}); }
 .hf-card[data-family="taken"] .hf-pic[data-painted="true"] { filter: drop-shadow(0 0 1px ${T("chalk", 55)}) drop-shadow(0 6px 9px #000a); }

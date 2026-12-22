@@ -20,7 +20,7 @@ const { numbers, cards } = book;
 const ALL = PART_IDS;
 const shown = new Set(partsOf(book));
 type From = keyof typeof PARTS_SAY.from;
-const pools = { port: new Set(poolOf(book, "port")), graveyard: new Set(poolOf(book, "graveyard")), quiet: new Set(poolOf(book, "quiet")) };
+const pools = { port: new Set(poolOf(book, "port")), graveyard: new Set(ACTS.flatMap((_, i) => poolOf(book, "graveyard", i + 1))), quiet: new Set(poolOf(book, "quiet")) };
 /** Signals that hand it over and that anybody can meet. */
 const openSignals = (id: string): string[] => signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
 /** Signals show parts of a family and a rarity; a few parts are never among them. */
@@ -106,11 +106,13 @@ function Sources({ id }: { readonly id: string }) {
   const { port } = numbers, rarity = cards[id]?.rarity as Shown;
   const starts = book.starter.filter((x) => x === id).length;
   const carriers = shown.has(id) ? carriersOf(id).map((f) => ({ f, p: among(book, book.foes[f]?.parts ?? [], showsOf(book, rankOf(f))).get(id) ?? 0 })).sort((a, b) => (actsOf(a.f)[0] ?? 0) - (actsOf(b.f)[0] ?? 0) || b.p - a.p) : [];
-  const at = (kind: "port" | "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? (among(book, poolOf(book, kind), n).get(id) ?? 0) : null);
+  /** Graveyards of the later acts hold more, so an act without it does not count. */
+  const grave = ACTS.findIndex((_, i) => poolOf(book, "graveyard", i + 1).includes(id)) + 1;
+  const at = (kind: "port" | "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? (among(book, poolOf(book, kind, grave), n).get(id) ?? 0) : null);
   const rows: { readonly to: string; readonly p: number; readonly line: string }[] = [];
   const add = (to: string, p: number | null, line: string): void => { if (p !== null) rows.push({ to, p, line }); };
   add("t:port", at("port", port.deals.part), PARTS_SAY.perPort(...(port.part[rarity] ?? [0, 0]), numbers.furthered.some((x) => x > 0) ? port.furthered : 0));
-  add("t:graveyard", at("graveyard", numbers.graveyard.parts), PARTS_SAY.perGrave(numbers.graveyard.hands[rarity] ?? 0));
+  add("t:graveyard", at("graveyard", numbers.graveyard.parts), PARTS_SAY.perGrave(numbers.graveyard.hands[rarity] ?? 0, grave > 1 ? (ACTS[grave - 1] ?? null) : null));
   add("t:quiet", at("quiet", numbers.rules.grown), PARTS_SAY.perGrow);
   return (
     <section className="hb-sources">

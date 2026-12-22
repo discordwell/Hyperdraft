@@ -498,11 +498,16 @@ describe("shyOne", () => {
 });
 
 describe("nightWatch", () => {
-  it("squeezes after they have fired", () => {
-    const o: Board = { hand: ["palm"], foes: [shoots(shot(2, 2))], wounds: { 2: 4 }, on: { a0: "w2" } };
-    expect([night(board(o)).blood, wounds(night(board(o)))[2]]).toEqual([69, 3]);
-    const late = night(board({ ...o, places: ["nightWatch", "plain", "plain", "plain", "plain"] }));
-    expect([late.blood, wounds(late)[2]]).toEqual([66, 3]);
+  const places = ["nightWatch", "plain", "plain", "plain", "plain"];
+  it("squeezes as always, and once more after they have fired", () => {
+    const o: Board = { hand: ["palm"], foes: [shoots(shot(2, 6))], wounds: { 2: 4 }, on: { a0: "w2" } };
+    expect([night(board(o)).blood, wounds(night(board(o)))[2]]).toEqual([69, 7]);
+    const s = night(board({ ...o, places }));
+    expect([s.blood, wounds(s)[2]]).toEqual([69, 4]);
+  });
+  it("squeezes a foe twice, and only the hand in it does", () => {
+    const s = night(board({ hand: ["palm", "palm"], foes: [POST, POST], on: { a0: "f1", a1: "f2" }, places }));
+    expect(s.foes.map((f) => f.hull)).toEqual([94, 97]);
   });
 });
 

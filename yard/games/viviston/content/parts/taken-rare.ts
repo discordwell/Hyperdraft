@@ -189,19 +189,19 @@ export const bilgePump = part({
 // With one place of their own.
 
 export const paperweight = part({
-  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 9, more: 2 },
+  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 9, more: 5 },
   text: "Cannot grab. Any hand can hold it, as a thing of {x}.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
     drawn: (c, a, n) => {
       // `fell`: how often it was thrown or broke in this fight.
-      const x = c.asThing(a, has(a, "paperweight", "metal") ? n.x * n.more ** Number(a.ever["fell"] ?? 0) : n.x);
+      const x = c.asThing(a, n.x + (has(a, "paperweight", "metal") ? n.more * Number(a.ever["fell"] ?? 0) : 0));
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
   },
   own: { name: "Pocketed", text: "Held, it takes no place." },
-  metal: { name: "Heavier", text: "Each time it breaks or is thrown it is {more:times} as large." },
+  metal: { name: "Heavier", text: "Each time it breaks or is thrown it comes round {more} larger." },
 });
 
 export const politeCough = part({
@@ -353,8 +353,11 @@ export const churchOrgan = part({
   metal: { name: "Encore", text: "What her other hands hold flies as well." },
 });
 
-/** What Never Let Go has kept, as it lies between two fights: a hand by its part, with what that holds, or a thing with its own number. */
-type Kept = { readonly uid: string; readonly holds: readonly Kept[] } | { readonly kind: string; readonly of: string | null; readonly n: number; readonly bag: readonly string[] };
+/**
+ * What Never Let Go has kept, as it lies between two fights: a hand by its part, with what that holds, or a thing with its
+ * own number. `was`: the thing's id then, so that two hands on one thing have one again. `paid`: it paid as that fight ended.
+ */
+type Kept = { readonly uid: string; readonly holds: readonly Kept[] } | { readonly kind: string; readonly of: string | null; readonly n: number; readonly bag: readonly string[]; readonly was: string; readonly paid: boolean };
 const keeps = (c: C, a: Hand, deep: boolean, pays: boolean): Kept[] =>
   c.held(a).flatMap((id): Kept[] => {
     const h = c.hand(id);
@@ -362,8 +365,10 @@ const keeps = (c: C, a: Hand, deep: boolean, pays: boolean): Kept[] =>
     const x = c.thing(id);
     if (!x || x.kind === "shell") return [];
     if (x.card !== null) return x.card.uid === null ? [] : [{ uid: x.card.uid, holds: [] }];
-    if (!pays && x.kind !== "crate") c.pays(x, 0);
-    return [{ kind: x.kind, of: x.of, n: c.own(x), bag: x.bag }];
+    // A wreck that is held from fight to fight would pay without end: having paid, it pays nothing the next time.
+    const paid = x.kind !== "crate" && x.memo["paid"] !== 1 && (pays || c.holders(id).some((b) => has(b, "neverLetGo", "metal")));
+    if (!paid && x.kind !== "crate") c.pays(x, 0);
+    return [{ kind: x.kind, of: x.of, n: c.own(x), bag: x.bag, was: id, paid }];
   });
 /** Several that were made one, made one again: the ship it counts as comes first. With a wreck in it, its containers were never hers. */
 const bundled = (c: C, k: { readonly kind: string; readonly of: string | null; readonly n: number; readonly bag: readonly string[] }): SeenThing | undefined => {
@@ -383,18 +388,24 @@ const lays = (c: C, a: Hand, k: Kept): void => {
     for (const l of k.holds) lays(c, h, l);
     return;
   }
-  const x = k.bag.length > 0 ? bundled(c, k) : k.kind === "crate" ? topCrate(c) : undefined;
-  if (x) c.give(a, x.id);
-  else if (k.kind === "wreck") c.wreck(k.of ?? "", k.n, { in: a });
-  else if (k.kind === "plate") c.guard(null, k.n, { in: a });
-  else if (k.kind === "gun") c.gun(k.n, k.of, { in: a });
-  else if (k.kind === "scrap") c.scrap(k.n, { in: a });
+  const there = c.s.things.find((y) => y.memo["was"] === k.was) ?? (k.bag.length > 0 ? bundled(c, k) : k.kind === "crate" ? topCrate(c) : undefined);
+  if (there) c.give(a, there.id);
+  const x = there
+    ?? (k.kind === "wreck" ? c.wreck(k.of ?? "", k.n, { in: a })
+      : k.kind === "plate" ? c.guard(null, k.n, { in: a })
+      : k.kind === "gun" ? c.gun(k.n, k.of, { in: a })
+      : k.kind === "scrap" ? c.scrap(k.n, { in: a })
+      : undefined);
+  if (!x) return;
+  c.memo(x, "was", k.was);
+  if (k.paid) c.memo(x, "paid", 1);
 };
 export const neverLetGo = part({
   id: "neverLetGo", name: "Never Let Go", family: "grown", rarity: "rare", looks: "clamp", grip: 4, places: 1, n: {},
-  text: "What it holds when a fight ends, it still holds when the next begins.",
+  text: "Things never tire it. What it holds as a fight ends, it holds in the next.",
   job: "joins one fight to the next",
   on: {
+    tire: (c, a, _n, t) => (c.held(a).every((id) => c.thing(id)) ? Math.min(0, t) : t),
     fightEnd: (c, a) => {
       if (a.uid === null || isLast(c)) return;
       const all = keeps(c, a, has(a, "neverLetGo", "own"), has(a, "neverLetGo", "metal"));
@@ -410,7 +421,7 @@ export const neverLetGo = part({
     },
   },
   own: { name: "Whole Arm", text: "With all that hangs on it." },
-  metal: { name: "Have It Both Ways", text: "A wreck in it pays, too." },
+  metal: { name: "Have It Both Ways", text: "A wreck in it pays, too: the first time, and then every other fight." },
 });
 
 const isPerson = (id: string): boolean => id[0] === "q";

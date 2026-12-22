@@ -50,7 +50,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
   const h = Math.round(w * tall);
   const long = face.text.length;
   if (wide) {
-    const size = Math.max(10.5, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16));
+    const size = Math.max(w < 200 ? 10 : 14, Math.min(h * (long > 90 ? 0.098 : 0.112), w * 0.058, 16));
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
         <Hide family={face.family} id={card.id} w={w} h={h} />
@@ -61,10 +61,10 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
     );
   }
   // The words take what they need and the picture has the rest: so many lines of about so many letters.
-  const size = w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084);
+  const size = Math.max(w < 170 ? 9 : 14, w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084));
   const lines = (of: string, em: number): number => Math.ceil((of.length * em * 0.56) / (w * 0.8));
   const words = lines(face.text, size) * size * 1.26 + (lines(face.name, size * 1.35) + (face.way === null ? 0 : 0.8)) * size * 1.4 + size * 1.6;
-  const pic = Math.max(0.3, Math.min(0.62, 1 - words / h - 0.075));
+  const pic = Math.max(0.24, Math.min(0.62, 1 - words / h - 0.075));
   return (
     <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
       <Hide family={face.family} id={card.id} w={w} h={h} />

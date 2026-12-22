@@ -58,6 +58,20 @@ export function firstAct(by: readonly (readonly [string, readonly Played[]])[]):
   return `${columns(rows)}\n\n${ways.map((w) => `  ${w.who} was lost to: ${w.killers.map(([k, n]) => `${k} ${n}`).join(", ") || "nobody"}`).join("\n")}`;
 }
 
+/** What each group took from her, the dearest first within its act and rank: for whoever sets the foes' numbers. */
+export function byGroup(played: readonly Played[]): string {
+  const fights = played.flatMap((p) => p.fights);
+  const groups = [...new Set(fights.map((f) => f.group))].map((group) => {
+    const xs = fights.filter((f) => f.group === group);
+    const won = xs.filter((f) => f.won);
+    const [one] = xs as [(typeof xs)[number]];
+    const lost = won.map((f) => f.from - f.to);
+    return { group, act: one.act, rank: one.rank, n: xs.length, dies: 1 - won.length / xs.length, lost, from: mean(xs.map((f) => f.from)), turns: mean(xs.map((f) => f.turns)), held: mean(won.map((f) => f.held)), foes: one.foes };
+  }).sort((a, b) => a.act - b.act || RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || b.dies * 60 + mean(b.lost) - a.dies * 60 - mean(a.lost));
+  return columns([["", "act", "rank", "met", "sinks her", "blood before", "takes when won", "low tenth, middle, high tenth", "turns", "wrecks held"],
+    ...groups.map((g) => [g.group, `${g.act}`, g.rank, `${g.n}`, pct(g.dies), f1(g.from), f1(mean(g.lost)), spread(g.lost), f1(g.turns), `${f1(g.held)} of ${g.foes}`])]);
+}
+
 export function tableOf(played: readonly Played[]) {
   const n = played.length;
   const acts = [1, 2, 3].map((act) => played.flatMap((p) => p.acts.filter((a) => a.act === act)));
@@ -139,6 +153,9 @@ export function tableOf(played: readonly Played[]) {
     "",
     "WHAT A FIGHT COSTS   of the fights won",
     columns([["", "met a run", "blood before", "blood lost", "lost", "turns", "wrecks held", "containers thrown"], ...kinds.map((k) => [`act ${k.act} ${k.rank}`, k.met.toFixed(2), f1(k.from), f1(k.lost), pct(k.dies), f1(k.turns), `${f1(k.held)} of ${f1(k.of)}`, f1(k.thrown)])]),
+    "",
+    "EACH GROUP",
+    byGroup(played),
     "",
     `THE LAST FIGHT, BY LIGHTS   ${byLights.map((b) => `${b.lo === b.hi ? b.lo : `${b.lo}-${b.hi}`}: ${pct(b.xs.filter((f) => f.won).length / b.xs.length)} won of ${b.xs.length}`).join("   ")}`,
     `RUNS WON   ${winners.length}: ${f1(won)} containers arrive, ${f1(mean(winners.map((p) => p.end.lights)))} lights, ${f1(mean(winners.map((p) => p.end.deck.length)))} cards, ${f1(mean(winners.map((p) => p.end.people.length)))} people, day ${f1(mean(winners.map((p) => p.end.day)))}`,

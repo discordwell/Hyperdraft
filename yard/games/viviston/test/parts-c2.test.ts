@@ -171,11 +171,14 @@ describe("Paperweight", () => {
     expect(places("")).toBe(2);
     expect(places("+own")).toBe(1);
   });
-  it("Heavier: twice as large each time it was thrown or broke, and not when it was only let go", () => {
+  it("Heavier: five more each time it was thrown or broke, and not when it was only let go", () => {
     const s = board({ hand: ["paperweight+metal", "palm", "palm"], foes: [{}] });
     const id = lies(s)?.id;
     expect(lies(press(s, "end"))?.n).toBe(9);
-    expect(lies(press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`, "end"))?.n).toBe(18);
+    const again = press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`, "end");
+    expect(lies(again)?.n).toBe(9 + 5);
+    const by = again.arms.find((a) => a.on === null)?.id;
+    expect(lies(press(again, `grab:${by}:${lies(again)?.id}`, "end", `throw:${lies(again)?.id}:f2`, "end"))?.n).toBe(9 + 5 + 5);
   });
 });
 
@@ -362,6 +365,25 @@ describe("Never Let Go", () => {
       expect(holding(n, "u0")?.on).toBe(holding(n, "u1")?.id);
       expect(thing(n, holding(n, "u1")?.on)?.kind).toBe(kind);
     }
+  });
+  it("a thing never tires it; a foe, a wound and a hand do", () => {
+    const grip = (on: string): number | undefined => arm(press(board({ hand: ["neverLetGo", "palm"], foes: [{}], crates: 2, wounds: { 2: 40 } }), "grab:a1:c1", `grab:a0:${on}`, "end"), "a0")?.grip;
+    expect(["c0", "f1", "w2", "a1"].map(grip)).toEqual([4, 3, 3, 3]);
+  });
+  it("two of them on one wreck still hold one wreck", () => {
+    const hand = ["neverLetGo+metal", "neverLetGo+metal", "palm"];
+    const s = board({ hand, foes: [{ hull: 3 }], things: [{ kind: "wreck", n: 20 }] });
+    const n = next(press(s, `grab:a0:${s.things[0]?.id}`, `grab:a1:${s.things[0]?.id}`, "grab:a2:f1", "end"), hand);
+    expect([n.things.filter((x) => x.kind === "wreck").length, holding(n, "u1")?.on]).toEqual([1, holding(n, "u0")?.on]);
+  });
+  it("Have It Both Ways: after the first time the same wreck pays every other fight", () => {
+    const hand = ["neverLetGo+metal"];
+    // Every fight after the first is won without a wreck of its own.
+    const over = (s: State): State => press({ ...s, foes: [], arms: s.arms.filter((a) => a.uid === "u0") }, "end");
+    let s = press(board({ hand, foes: [{ hull: 4 }] }), "grab:a0:f1", "end");
+    const pay = [paid(s)];
+    for (let i = 0; i < 4; i++) pay.push(paid(s = over(next(s, hand))));
+    expect(pay).toEqual([1, 0, 1, 0, 1]);
   });
   it("Have It Both Ways: the wreck pays, too", () => {
     const won = (way: string): State => press(board({ hand: [`neverLetGo${way}`], foes: [{ hull: 4 }] }), "grab:a0:f1", "end");

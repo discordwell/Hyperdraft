@@ -87,7 +87,7 @@ export class Stage {
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
   /** When somebody last did anything, and the movement being shown to one who has not. */
-  private stirred = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: Line | null = null;
+  private fast = new Set<string>(); private stirred = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: Line | null = null;
   private readonly vista: HTMLImageElement | null;
 
   private readonly host: HTMLElement;
@@ -120,6 +120,7 @@ export class Stage {
     if (s.played !== null && s.played.n !== this.played) {
       this.played = s.played.n;
       this.playing = play(s.played.events, this.at());
+      if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); this.playing = null; }
     } else if (this.playing === null && s.see !== was.see) this.view = clone(s.see);
@@ -174,7 +175,7 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     if (this.grab !== null && at.has(this.grab.id)) at.set(this.grab.id, this.mouse);
     // Her hands: the empty ones hang under her, the others are at what they hold.
-    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 62 : 152 * this.k);
+    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 74 : 200 * this.k);
     row.forEach((id, i) => at.set(`slot${id}`, { x: this.w * (this.phone ? 0.47 : 0.48) + (i - (row.length - 1) / 2) * step, y: low }));
     const tip = (a: Hand, deep: number): void => {
       if (at.has(a.id) || deep > 9) return;
@@ -268,6 +269,7 @@ export class Stage {
     if (this.busy || this.shown === null || this.shown.see.over !== null) return;
     if (this.grab?.stuck === true) { this.release(); return; }
     const id = this.under(at);
+    if (id !== null && this.legalFor(id).length === 0) this.o.say({ t: "refused", id });
     if (id !== null && this.legalFor(id).length > 0) { this.grab = { id, from: at, stuck: false, moved: false }; this.o.say({ t: "touch" }); }
   }
   up(at: Spot): void {
@@ -356,6 +358,12 @@ export class Stage {
     if (t === null && p.begun) { p.rest(this, this.view as Fight); this.playing = null; this.view = clone(s.see); return; }
     if (t !== null) p.to(t, this, this.view as Fight);
   }
+  /** Says once that a ship is held fast. No event of the rules says it: it is what the hands on it add up to. */
+  private hold(v: Fight): void {
+    const now = new Set(v.foes.filter((f) => this.o.rules.caught(v, f)).map((f) => f.id));
+    for (const id of now) if (!this.fast.has(id)) this.o.say({ t: "caught", id });
+    this.fast = now;
+  }
   /** Of the playing turn (play.ts). */
   add(fx: Fx): void { if (this.fx.length < 90) this.fx.push(fx); }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
@@ -374,6 +382,7 @@ export class Stage {
     const o = busy || (this.shown as Shown).see.over !== null ? null : this.look(), then = o?.then ?? v, end = o?.end ?? null;
     this.hot = this.grab !== null || busy ? null : this.under(this.mouse);
     this.aimed = o?.key ?? null;
+    this.hold(v);
     const focus = this.hot ?? null, about = this.about(v, focus);
     for (const c of [g, t]) c.clearRect(0, 0, this.w, this.h);
     g.save(); t.save();
@@ -546,7 +555,7 @@ export class Stage {
       t.save(); t.globalAlpha = a.limp ? 0.45 : about !== null && !about.has(a.id) ? 0.55 : 1;
       write(t, rules.power(v, a), p.x, p.y, s * 1.12);
       if (a.on === null && this.grab?.id !== a.id) {
-        const wide = Math.min(178 * z, (this.w * 0.62) / Math.max(1, v.arms.length) - 12), y = slot.y + (this.phone ? 34 : 76 * k(this));
+        const wide = Math.min(178 * z, (this.w * 0.62) / Math.max(1, v.arms.length) - 12), y = slot.y + (this.phone ? 52 : 122 * k(this));
         write(t, rules.name(a), slot.x, y, (this.phone ? 13 : 20 * z), C.chalk);
         if (!this.phone) fold(t, rules.words(v, a), wide, 14.5 * z).slice(0, 3).forEach((line, n) => write(t, line, slot.x, y + (20 + 16 * n) * z, 14.5 * z, C.bone, "center", "sans", 400));
         if (!this.phone) write(t, i + 1, p.x + s * 1.25, p.y - s * 0.9, 15 * z, C.lagoon, "center", "sans");

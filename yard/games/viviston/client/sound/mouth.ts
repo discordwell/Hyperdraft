@@ -74,6 +74,8 @@ export const sound = {
   // Her hands.
   arm: (how?: How): void => say("arm", how),
   grip: (how?: How): void => say("grip", how),
+  /** `harm`: what it took off the hull. */
+  squeeze: (harm = 6, how: How = {}): void => say("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
   letGo: (how?: How): void => say("letGo", how),
   // Her wounds. `harm`: the blood it cost.
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
@@ -93,6 +95,10 @@ export const sound = {
   clicks: (how?: How): void => say("clicks", how),
   chord: (how?: How): void => say("chord", how),
   gun: (harm = 8, how: How = {}): void => say(`gun.${size(harm, 7, 15)}`, { dip: harm >= 7 ? 4 : 0, ...how }),
+  /** Something lands on them, and they hold: what it took off the hull. */
+  dent: (harm = 8, how: How = {}): void => say("dent", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how }),
+  /** A ship is held fast, and does nothing now. */
+  caught: (how: How = {}): void => say("caught", { dip: 4, ...how }),
   hull: (how: How = {}): void => say("hull", { dip: 6, ...how }),
   dreadnought: (how: How = {}): void => say("dreadnought", { dip: 5, ...how }),
   // The page.

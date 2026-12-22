@@ -1,4 +1,4 @@
-// A few parts, or ways of parts, on trial: the same fights fought without them and with them.
+// A few parts, ways of parts, or people, on trial: the same fights fought without them and with them.
 //
 //   node players/bench.ts goodRiddance/own,goodRiddance/metal,hug,hug/own [--fights 90] [--who STRONG] [--acts 1]
 //                         [--seed 1] [--workers 3] [--seconds 300] [--copies 1]
@@ -54,7 +54,9 @@ function fight(x: FightSetup, who: Fighter): Fought {
   return { blood: r.blood, won: door.over(f) === "won", turns: r.turns, wrecks: r.wrecks.length };
 }
 
+/** Somebody aboard, or a part in the deck. */
 const added = (x: FightSetup, what: string, copies: number): FightSetup => {
+  if (book.people[what]) return x.people.some((h) => h.id === what) ? x : { ...x, people: [...x.people, { id: what, counts: {} }] };
   const [id = "", way] = what.split("/");
   const more = Array.from({ length: copies }, (_, i): CardInDeck => ({ uid: `try${i}`, id, level: way ? 1 : 0, way: (way as Way | undefined) ?? null, from: "start" }));
   return { ...x, deck: [...x.deck, ...more] };
@@ -99,8 +101,8 @@ const flag = (name: string, or: string): string => {
 if (!isMainThread && workerData && "tries" in (workerData as object)) work(workerData as Job);
 else if (import.meta.main && isMainThread) {
   const tries = (process.argv[2] ?? "").split(",").filter(Boolean);
-  for (const t of tries) if (!book.cards[t.split("/")[0] as string]) throw new Error(`there is no part "${t}"`);
-  const workers = Math.min(3, Number(flag("workers", "3")));
+  for (const t of tries) if (!book.cards[t.split("/")[0] as string] && !book.people[t]) throw new Error(`there is no part and nobody "${t}"`);
+  const workers = Number(flag("workers", "3"));
   const trials: Trial[] = [];
   await Promise.all(Array.from({ length: workers }, (_, i) => new Promise<void>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { tries, who: flag("who", "STRONG") as Fighter, acts: Number(flag("acts", "1")), copies: Number(flag("copies", "1")), first: Number(flag("seed", "1")) + i, step: workers, fights: Math.ceil(Number(flag("fights", "90")) / workers), until: Date.now() + Number(flag("seconds", "300")) * 1000 } satisfies Job });

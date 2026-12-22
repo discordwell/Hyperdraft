@@ -8,3 +8,6 @@ export const USUAL: readonly { readonly stops: readonly Exclude<StopKind, "gate"
   { stops: ["fight", "lifeboat", "hard", "graveyard", "fight", "port", "signal", "quiet", "fight", "boss"], length: { least: 7, mean: 10, most: 15 } },
   { stops: ["fight", "signal", "hard", "port", "lifeboat", "fight", "quiet", "quiet", "boss"], length: { least: 6, mean: 9, most: 15 } },
 ];
+
+/** The long check of the odds (test/wiki.test.ts, `WIKI_RUNS`): runs dealt, and the widest gap in points. */
+export const CHECKED = { runs: 40_000, points: 1 } as const;

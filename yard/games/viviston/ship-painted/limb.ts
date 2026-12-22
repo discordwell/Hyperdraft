@@ -1,4 +1,4 @@
-// An arm of hers: a painted arm laid on a ribbon along a curve, and a painted hand at its end that closes. Used over the fight and for the arms that hang from her.
+// An arm of hers: a painted arm laid on a ribbon along a curve, and a painted hand at its end that closes. Used over the fight.
 import type { Reach } from "../client/fight/arms-types.ts";
 import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, grid, pictures, program, sizeOf } from "./gl.ts";
@@ -23,7 +23,7 @@ void main(){float f=at.x*float(N-1);int i=int(min(floor(f),float(N-2)));float t=
 const ARM_F = `${NOISE}${LIGHT}
 in vec2 uv;in vec2 way;in float along;in float px;out vec4 o;uniform sampler2D skin,relief;uniform float fat,tired,lit1,seed,pull,now,root;uniform vec3 tint;
 void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
- if(fat>0.){float s=1.-smoothstep(.45,1.,abs(v));float a=s*.62*smoothstep(0.,root,along);o=vec4(vec3(.004,.008,.012)*a,a);return;}
+ if(fat>0.){float s=1.-smoothstep(.45,1.,abs(v));float a=s*.62*smoothstep(root*.7,root*2.2,along);o=vec4(vec3(.004,.008,.012)*a,a);return;}
  float u=abs(mod(uv.x*.21+seed*3.,2.)-1.);vec2 q=vec2(u,.5-v*.485);vec4 c=texture(skin,q),r=texture(relief,q);if(mod(uv.x*.21+seed*3.,2.)<1.)r.x=1.-r.x;
  float g=clamp(v,-1.,1.);vec3 n0=normalize(unpack(r)*vec3(1.,.55,1.)+vec3(0,g*.75,0)),n=n0;
  float cord=sin(uv.x*1.7-now*2.2)*pull;n.x+=cord*.25;n=normalize(n);
@@ -57,7 +57,6 @@ void main(){float m=smoothstep(.30,.70,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
 
 /** What an arm remembers from one frame to the next, so that what follows the hand comes after it. */
 type Memory = { c1x: number; c1y: number; c2x: number; c2y: number; v: Float32Array; turn: number; spin: number; last: number; shut: number; px: number; py: number; seen: number };
-export type Limb = Reach & { /** How far she has darkened, 0..1. */ readonly dark?: number; /** Half the arm's width where it leaves her, against the wrist's; 1.7 if not said. */ readonly thick?: number; /** Hangs down and is not drawn to its palm by force. */ readonly hangs?: boolean };
 
 export class Limbs {
   private readonly arm: Program; private readonly hand: Program; private readonly ribbon: Grid; private readonly leaf: Grid;
@@ -67,20 +66,20 @@ export class Limbs {
     this.gl = gl; this.pics = pics; this.arm = program(gl, ARM_V, ARM_F); this.hand = program(gl, HAND_V, HAND_F); this.ribbon = grid(gl, 96, 10); this.leaf = grid(gl, 22, 26);
   }
   /** Brings the pictures that will be wanted. */
-  async ready(looks: readonly string[]): Promise<void> { await Promise.all([...new Set(looks.flatMap((l) => { const k = handOf(l); return [`hand/${k}-open`, `hand/${k}-shut`]; })), "hand/arm-pale", "hand/arm-dark", "hand/arm-metal"].filter((n) => pictures.includes(n)).map((n) => this.pics.get(n))); }
-  draw(arms: readonly Limb[], now: number, calm: boolean, w: number, h: number): void { for (const a of arms) this.one(a, now, calm, w, h); for (const [id, m] of this.had) if (now - m.seen > 4) this.had.delete(id); }
+  async ready(looks: readonly string[]): Promise<void> { await Promise.all([...new Set(looks.flatMap((l) => { const k = handOf(l); return [`hand/${k}-open`, `hand/${k}-shut`]; })), "hand/arm-pale", "hand/arm-metal"].filter((n) => pictures.includes(n)).map((n) => this.pics.get(n))); }
+  draw(arms: readonly Reach[], now: number, calm: boolean, w: number, h: number): void { for (const a of arms) this.one(a, now, calm, w, h); for (const [id, m] of this.had) if (now - m.seen > 4) this.had.delete(id); }
 
-  private one(a: Limb, now: number, calm: boolean, w: number, h: number): void {
-    const { gl, pics } = this, kind = handOf(a.looks), open = pics.now(`hand/${kind}-open`) ?? pics.now("hand/plain-open"), shutPic = pics.now(`hand/${kind}-shut`) ?? open, skin = pics.now(a.metal ? "hand/arm-metal" : (a.dark ?? 0) > 0.5 ? "hand/arm-dark" : "hand/arm-pale") ?? pics.now("hand/arm-pale");
+  private one(a: Reach, now: number, calm: boolean, w: number, h: number): void {
+    const { gl, pics } = this, kind = handOf(a.looks), open = pics.now(`hand/${kind}-open`) ?? pics.now("hand/plain-open"), shutPic = pics.now(`hand/${kind}-shut`) ?? open, skin = pics.now(a.metal ? "hand/arm-metal" : "hand/arm-pale") ?? pics.now("hand/arm-pale");
     if (open === null || shutPic === null || skin === null) return;
     const shape = sizeOf(`hand/${kind}-open`)?.hand ?? [0.5, 1, 0.08, 0.5, 0.6, 0.13], other = sizeOf(`hand/${kind}-shut`)?.hand ?? shape, g = (i: number): number => shape[i] as number;
     const seed = hashed(a.id), side = hashed(`${a.id}s`) > 0.45 ? 1 : -1, still = calm ? 0 : 1, palmR = clamp(g(5), 0.11, 0.17), px = a.size / palmR, palmUp = clamp(g(1) - g(4), 0.16, 0.6), wristR = clamp(g(2), 0.05, 0.12) * px;
     const dx = a.palm.x - a.root.x, dy = a.palm.y - a.root.y, far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
     // In use it leaves her outwards, bows to one side, and comes to the palm from a little below. With nothing to do it hangs under her, the hand open and down.
-    const rest = a.hangs === true || (a.on === null && a.lit < 0.5) ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) : 0;
-    let m = this.had.get(a.id); const out = a.hangs === true ? 1 : -1, slack = Math.max(0, a.size * 11 - far) * 0.6 + far * (a.hangs === true ? 0.34 + 0.3 * hashed(`${a.id}b`) : 0.30), bow = side * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
+    const rest = a.on === null && a.lit < 0.5 ? clamp((dy - far * 0.25) / (far * 0.45 + 1)) : 0;
+    let m = this.had.get(a.id); const slack = Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, bow = side * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
     const grow = (1 - 0.06 * a.tired) * (1 - 0.17 * rest), reach = palmUp * px * grow, mix = (u: number, v: number): number => u + (v - u) * rest, lean = clamp(dx / far, -0.6, 0.6) * 0.5 + (seed - 0.5) * 0.22 + 0.05 * Math.sin(now * 0.6 + seed * 8) * still;
-    const t1x = mix(a.root.x + ux * far * 0.24 - uy * bow * 1.25, a.root.x - side * a.size * 0.55), t1y = mix(a.root.y + uy * far * 0.24 + ux * bow * 1.25 + out * (a.hangs === true ? 0 : a.size * 0.8), a.root.y + far * 0.42);
+    const t1x = mix(a.root.x + ux * far * 0.24 - uy * bow * 1.25, a.root.x - side * a.size * 0.55), t1y = mix(a.root.y + uy * far * 0.24 + ux * bow * 1.25 - a.size * 0.8, a.root.y + far * 0.42);
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
     const up = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2) - Math.PI / 2, down = Math.PI + lean, aim = up + Math.atan2(Math.sin(down - up), Math.cos(down - up)) * rest;
     const t2x = a.palm.x + Math.sin(aim) * (reach + far * 0.24), t2y = a.palm.y + Math.cos(aim) * (reach + far * 0.24) + a.limp * a.size * 2;
@@ -94,7 +93,7 @@ export class Limbs {
     const vx = dt > 0 ? (a.palm.x - m.px) / dt : 0, vy = dt > 0 ? (a.palm.y - m.py) / dt : 0; m.px = a.palm.x; m.py = a.palm.y;
     const shake = a.tremble * still * a.size, jx = shake * 0.055 * (Math.sin(now * 71 + seed * 40) + Math.sin(now * 53 + seed * 17)), jy = shake * 0.055 * (Math.sin(now * 64 + seed * 23) + Math.sin(now * 47)), turn = m.turn + 0.035 * Math.sin(now * 0.8 + seed * 7) * still + shake * 0.0012 * Math.sin(now * 58);
     const sx = a.palm.x + jx + Math.sin(turn) * reach, sy = a.palm.y + jy + Math.cos(turn) * reach, ex = sx - Math.sin(turn) * 0.13 * px, ey = sy - Math.cos(turn) * 0.13 * px, bone = this.bone, pull = clamp((a.on === null ? 0.15 : 0.7) * (1 - a.limp) + a.tremble * 0.3);
-    const wide = wristR * (1 - 0.18 * a.tired), thick = a.thick ?? 2.1; const run0 = far * 1.15; let run = 0, lx = a.root.x, ly = a.root.y;
+    const wide = wristR * (1 - 0.18 * a.tired), thick = 2.1; const run0 = far * 1.15; let run = 0, lx = a.root.x, ly = a.root.y;
     // The last stretch lies along the hand, so that arm and wrist are one thing.
     const w2x = ex + Math.sin(turn) * far * 0.2, w2y = ey + Math.cos(turn) * far * 0.2, k2x = (m.c2x + w2x) / 2, k2y = (m.c2y + w2y) / 2;
     for (let i = 0; i < POINTS; i++) {
@@ -105,7 +104,7 @@ export class Limbs {
       const flare = 1 + 0.55 * Math.exp((-u * run0) / (a.size * 0.9)), taper = thick + (1 - thick) * Math.pow(u, 0.6), muscle = 1 + pull * (0.17 * Math.exp(-(((u - 0.72) / 0.12) ** 2)) + 0.13 * Math.exp(-(((u - 0.36) / 0.14) ** 2)) + 0.05 * Math.sin(now * 3.1 - u * 13)) - 0.05 * Math.sin(u * 9 + seed * 6);
       const r = wide * taper * (1 + (flare - 1) * (1 - u)) * (u > 0.97 ? 1 : muscle); bone.set([x, y, r, run / (wide * thick * 0.8)], i * 4);
     }
-    const tint = (p: Program): void => { const d = a.dark ?? 0, c = 1 - a.limp * 0.25; gl.uniform3f(p.at("tint"), c * (1 - 0.35 * d), c * (1 - 0.45 * d), c * (1 - 0.36 * d)); };
+    const tint = (p: Program): void => { const c = 1 - a.limp * 0.25; gl.uniform3f(p.at("tint"), c, c, c); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
     gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.5) / Math.max(1, run), 0.04, 0.45)); tint(p);
     const q = this.hand; const seat = (): void => {

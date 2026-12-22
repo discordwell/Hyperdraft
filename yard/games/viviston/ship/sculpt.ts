@@ -201,6 +201,58 @@ export class Sculpt {
     }
   }
 
+  /** where a hard thing is set in her: it is darker down there */
+  seat: { o: V3; n: V3; z: number } | null = null;
+  private hard(pos: readonly V3[], nor: readonly V3[], q: readonly V3[], idx: readonly number[], o: Opt): void {
+    const T = this.threads, base = T.n, m = STUFF[o.is ?? 'metal'], metal = (o.is ?? 'metal') === 'metal' ? 1 : 0, e = this.seat;
+    pos.forEach((p, i) => {
+      const n = nor[i]!, h = e ? smooth(-0.05, 0.75, dot(sub(p, e.o), e.n) / e.z) : 1;
+      T.pos.push(...p); T.nor.push(...n); T.q.push(...q[i]!); T.mat.push(m[0], m[1], m[2], metal); T.bake.push(lerp(0.5, 1, h), 0, 0.55, o.glow ?? 0);
+      T.anim.push(o.u0 ?? 0, this.part === 0 ? 0 : 1, o.ink ?? 0, this.part);
+    });
+    for (const i of idx) T.idx.push(base + i);
+  }
+  /** A cut block with its edges taken off, tapering along x: what is made, not grown, has true edges. */
+  block(c: V3, x: V3, y: V3, a: number, b: number, d: number, round: number, ty = 0, tz = 0, o: Opt = {}): void {
+    const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y), r = Math.min(round, a * 0.45, b * 0.45 * (1 - Math.abs(ty) * 0.6), d * 0.45 * (1 - Math.abs(tz) * 0.6)), pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [], id = new Map<string, number>();
+    const world = (v: V3): V3 => add(mul(X, v[0]), add(mul(Y, v[1]), mul(Z, v[2])));
+    for (const sx of [1, -1]) for (const sy of [1, -1]) for (const sz of [1, -1]) for (let f = 0; f < 3; f++) {
+      const B = b * (1 + ty * sx), D = d * (1 + tz * sx), l: V3 = [sx * (f === 0 ? a : a - r), sy * Math.max(0.002, f === 1 ? B : B - r), sz * Math.max(0.002, f === 2 ? D : D - r)];
+      id.set(`${sx}${sy}${sz}${f}`, pos.length); pos.push(add(c, world(l))); nor.push(world(f === 0 ? [sx, 0, 0] : unit(f === 1 ? [-ty * b / a, sy, 0] : [-tz * d / a, 0, sz]))); q.push(l);
+    }
+    const g = (sx: number, sy: number, sz: number, f: number) => id.get(`${sx}${sy}${sz}${f}`)!;
+    const tri = (i: number, j: number, k: number) => { const n = cross(sub(pos[j]!, pos[i]!), sub(pos[k]!, pos[i]!)), out = add(add(nor[i]!, nor[j]!), nor[k]!); if (dot(n, out) > 0) idx.push(i, j, k); else idx.push(i, k, j); };
+    const quad = (i: number, j: number, k: number, l: number) => { tri(i, j, k); tri(i, k, l); };
+    for (const s of [1, -1]) { quad(g(s, 1, 1, 0), g(s, -1, 1, 0), g(s, -1, -1, 0), g(s, 1, -1, 0)); quad(g(1, s, 1, 1), g(-1, s, 1, 1), g(-1, s, -1, 1), g(1, s, -1, 1)); quad(g(1, 1, s, 2), g(-1, 1, s, 2), g(-1, -1, s, 2), g(1, -1, s, 2)); }
+    for (const s of [1, -1]) for (const t of [1, -1]) { quad(g(1, s, t, 1), g(-1, s, t, 1), g(-1, s, t, 2), g(1, s, t, 2)); quad(g(s, 1, t, 0), g(s, -1, t, 0), g(s, -1, t, 2), g(s, 1, t, 2)); quad(g(s, t, 1, 0), g(s, t, -1, 0), g(s, t, -1, 1), g(s, t, 1, 1)); for (const u of [1, -1]) tri(g(s, t, u, 0), g(s, t, u, 1), g(s, t, u, 2)); }
+    this.hard(pos, nor, q, idx, o);
+  }
+  /** Turned on a lathe: [how far along x, radius] from end to end. A corner stays a corner. */
+  turn(c: V3, x: V3, line: readonly (readonly [number, number])[], o: Opt = {}, sides = 22): void {
+    const X = unit(x), e = unit(cross(X, Math.abs(X[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0])), h = cross(X, e), pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [];
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [d0, r0] = line[i]!, [d1, r1] = line[i + 1]!, l = Math.hypot(d1 - d0, r1 - r0); if (l < 1e-5) continue;
+      const nd = -(r1 - r0) / l, nr = (d1 - d0) / l, base = pos.length;
+      for (const [d, r] of [[d0, r0], [d1, r1]] as const) for (let k = 0; k <= sides; k++) { const a = (k / sides) * Math.PI * 2, u = add(mul(e, Math.cos(a)), mul(h, Math.sin(a))); pos.push(add(c, add(mul(X, d), mul(u, r)))); nor.push(add(mul(X, nd), mul(u, nr))); q.push([d, Math.cos(a) * r, Math.sin(a) * r]); }
+      for (let k = 0; k < sides; k++) { const a = base + k, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    }
+    this.hard(pos, nor, q, idx, o);
+  }
+  /** A ring bent of round bar. */
+  loop(c: V3, x: V3, y: V3, R: number, r: number, squash = 1, o: Opt = {}, n = 30, k = 9): void {
+    const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y), pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const a = (i / n) * Math.PI * 2, b = (j / k) * Math.PI * 2, u = add(mul(Y, Math.cos(a)), mul(Z, Math.sin(a) * squash)), w = add(mul(unit(u), Math.cos(b)), mul(X, Math.sin(b))); pos.push(add(c, add(mul(u, R), mul(w, r)))); nor.push(w); q.push([a * R, Math.cos(b) * r, Math.sin(b) * r]); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j, b = a + k + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    this.hard(pos, nor, q, idx, o);
+  }
+  /** A ball, or a lens, or a rivet. */
+  ball(c: V3, x: V3, y: V3, a: number, b: number, d: number, o: Opt = {}): void {
+    const X = unit(x), Y = unit(sub(y, mul(X, dot(y, X)))), Z = cross(X, Y), big = Math.max(a, b, d), n = big < 0.07 ? 8 : big < 0.2 ? 14 : 24, m = n >> 1, pos: V3[] = [], nor: V3[] = [], q: V3[] = [], idx: number[] = [];
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) { const t = (i / m) * Math.PI, f = (j / n) * Math.PI * 2, v: V3 = [Math.cos(t), Math.sin(t) * Math.cos(f), Math.sin(t) * Math.sin(f)]; pos.push(add(c, add(mul(X, v[0] * a), add(mul(Y, v[1] * b), mul(Z, v[2] * d))))); nor.push(unit(add(mul(X, v[0] / a), add(mul(Y, v[1] / b), mul(Z, v[2] / d))))); q.push([v[0] * a, v[1] * b, v[2] * d]); }
+    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const p = i * (n + 1) + j, r = p + n + 1; idx.push(p, r, p + 1, p + 1, r, r + 1); }
+    this.hard(pos, nor, q, idx, o);
+  }
+
   /** A membrane: a surface over (u, v) in 0..1; `edge` says how torn or how thick it is there. */
   sheet(nu: number, nv: number, at: (u: number, v: number) => V3, o: Opt & { free?: (u: number, v: number) => number; fade?: (u: number, v: number) => number } = {}): void {
     const S = this.sheets, base = S.n, m = STUFF[o.is ?? 'wet'];

@@ -90,13 +90,11 @@ export function moan(b: Bench, path: Points, loud: Points, mouth: readonly (read
   const into = mouth.map(([f, q, l]) => b.filter("bandpass", f, q, b.gain(l, g)));
   const w = wave(b.ctx, 40, (k) => 1 / k ** 0.9, b.rng);
   for (const off of [-0.004, 0.005]) {
-    const o = b.osc(w, path[0]![1], from, until, b.gain(0.5));
-    for (const f of into) o.connect(f);
+    const o = b.osc(w, path[0]![1], from, until, into[0]!);
+    for (const f of into.slice(1)) o.connect(f);
     line(o.frequency, path.map(([t, f]) => [t, f * (1 + off)] as const));
     // It is not one throat, and it shakes.
-    const shake = b.gain(path[0]![1] * rough);
-    shake.connect(o.frequency);
-    b.noise(from, until, b.filter("lowpass", 9, 0.7, shake), 0.4);
+    b.noise(from, until, b.filter("lowpass", 9, 0.7, b.into(path[0]![1] * rough, o.frequency)), 0.4);
   }
 }
 /** Some of the people, near enough to hear. */
@@ -187,6 +185,21 @@ export const FLESH = {
       for (const [at, l] of [[0.16, 0.45], [0.33, 0.6], [0.86, 1]] as const) thud(b, at + take * 0.012, 112, 44, 0.26, l * 0.85, g);
       strike(b, 0.87, 0.34, { freq: 96 + take * 9, ratios: PLATE, ring: 0.7, secs: 0.6, hard: 0.16 }, g);
       bubbles(b, 0.1, 0.9, 7, 160, 420, 0.16, g);
+    },
+  },
+  /** And presses: plate that was flat gives a little, and says so. */
+  squeeze: {
+    bus: "effects", takes: 3, ms: 1100, level: -4,
+    draw: (b, take, out) => {
+      const g = b.gain(1, out);
+      g.connect(inside(b, 0.2, out));
+      thud(b, 0.02, 104, 50, 0.24, 0.6, g);
+      stretch(b, 0, 0.62, [[0, 150 + take * 14], [0.4, 236 + take * 20], [0.62, 205]], [[0, 40], [0.3, 120], [0.62, 26]], 0.7, g);
+      wet(b, 0, 0.34, 220, 760, 0.5, g);
+      const bend = b.gain(0, g);
+      line(bend.gain, [[0.06, 0], [0.24, 0.5], [0.5, 0.3], [0.66, 0]]);
+      for (const [r, l] of [[1, 1], [1.48, 0.7], [2.31, 0.45], [3.43, 0.2]] as const) line(b.osc("triangle", 118, 0.06, 0.67, b.gain(l * 0.45, bend)).frequency, [[0.06, (118 + take * 9) * r], [0.3, (104 + take * 9) * r], [0.66, (109 + take * 9) * r]]);
+      strike(b, 0.5, 0.4, { freq: 104 + take * 11, ratios: PLATE, ring: 0.5, secs: 0.55, hard: 0.2 }, g);
     },
   },
   /** And opens: one sucker after another, and the arm falls back. */

@@ -164,7 +164,7 @@ const flag = (name: string, or: string): string => {
 
 if (!isMainThread && workerData && "measures" in (workerData as object)) work(workerData as Job);
 else if (import.meta.main && isMainThread) {
-  const [runs, seed, workers] = [Number(flag("runs", "2000")), Number(flag("seed", "1")), Math.min(3, Number(flag("workers", "3")))];
+  const [runs, seed, workers] = [Number(flag("runs", "2000")), Number(flag("seed", "1")), Number(flag("workers", "3"))];
   const keep = flag("keep", "");
   const all: Told[] = keep !== "" && existsSync(keep) ? readFileSync(keep, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Told) : [];
   const done = new Set(all.map((r) => r.seed));

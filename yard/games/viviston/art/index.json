@@ -1,95 +1,5 @@
 {
- "ship/body-0": {
-  "w": 2048,
-  "h": 1024,
-  "top": 0.1121,
-  "stand": true
- },
- "ship/body-4": {
-  "w": 2048,
-  "h": 1024,
-  "top": 0.0785,
-  "stand": true
- },
- "ship/box-moss": {
-  "w": 512,
-  "h": 384,
-  "top": 0.3151,
-  "stand": true
- },
- "ship/box-brick": {
-  "w": 512,
-  "h": 384,
-  "top": 0.3151,
-  "stand": true
- },
- "ship/box-mustard": {
-  "w": 512,
-  "h": 384,
-  "top": 0.3151,
-  "stand": true
- },
- "ship/box-blue": {
-  "w": 512,
-  "h": 384,
-  "top": 0.3151,
-  "stand": true
- },
- "ship/box-white": {
-  "w": 512,
-  "h": 384,
-  "top": 0.3151,
-  "stand": true
- },
- "ship/box-plum": {
-  "w": 512,
-  "h": 384,
-  "top": 0.3151,
-  "stand": true
- },
- "ship/body-2": {
-  "w": 2048,
-  "h": 1024,
-  "top": 0.1136,
-  "stand": true
- },
- "part/stand-heart": {
-  "w": 512,
-  "h": 512,
-  "top": 0.2229,
-  "stand": true
- },
- "part/stand-coil": {
-  "w": 512,
-  "h": 512,
-  "top": 0.2472,
-  "stand": true
- },
- "part/stand-gun": {
-  "w": 512,
-  "h": 512,
-  "top": 0.1832,
-  "stand": true
- },
- "part/stand-horns": {
-  "w": 512,
-  "h": 512,
-  "top": 0.106,
-  "stand": true
- },
- "part/stand-plates": {
-  "w": 512,
-  "h": 512,
-  "top": 0.2141,
-  "stand": true
- },
  "hand/arm-pale": {
-  "w": 1024,
-  "h": 256,
-  "top": 0.0802,
-  "stand": true
- },
- "hand/arm-dark": {
   "w": 1024,
   "h": 256,
   "top": 0.0802,
@@ -323,6 +233,24 @@
    0.535,
    0.112
   ],
+  "stand": true
+ },
+ "foe/stand-hull-0": {
+  "w": 716,
+  "h": 716,
+  "top": 0.049,
+  "stand": true
+ },
+ "foe/stand-hull-1": {
+  "w": 716,
+  "h": 716,
+  "top": 0.049,
+  "stand": true
+ },
+ "foe/stand-hull-2": {
+  "w": 716,
+  "h": 716,
+  "top": 0.0494,
   "stand": true
  }
 }

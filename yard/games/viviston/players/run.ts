@@ -20,7 +20,7 @@ import { stopOf } from "../rules/chart.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
 import { plan, TAKES } from "./road.ts";
-import { firstAct, tableOf } from "./table.ts";
+import { byGroup, firstAct, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
@@ -150,12 +150,12 @@ else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
   const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))) };
-  const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Math.min(3, Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")), tried: flag("try", "") };
+  const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Number(flag("workers", "2")), seconds: Number(flag("seconds", "55")), tried: flag("try", "") };
   const side = flag("act1", "").split(",").filter(Boolean) as Fighter[];
   if (side.length > 0) {
     const by: [string, Played[]][] = [];
     for (const who of side) by.push([who, await many({ ...o, who, acts: 1 })]);
-    console.log(`The first act, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n\n${firstAct(by)}`);
+    console.log(`The first act, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n\n${firstAct(by)}\n\nEACH GROUP, met by ${by[0]?.[0]}\n${byGroup(by[0]?.[1] ?? [])}`);
   } else {
     const played = await many({ ...o, who: flag("who", "TWO") as Fighter, acts: 3 });
     const table = tableOf(played);

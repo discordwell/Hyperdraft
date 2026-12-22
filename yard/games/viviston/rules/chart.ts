@@ -71,8 +71,8 @@ export function journeys(chart: Chart, at: string, been: readonly string[]): Rea
 type Point = { readonly x: number; readonly y: number };
 const far = (a: Point, b: Point): number => Math.hypot((a.x - b.x) * SHAPE, a.y - b.y);
 
-/** A lane longer than the first takes two days, longer than the second three, in shares of the chart's height. */
-export const LONG = { two: 0.35, three: 0.44 };
+/** A lane longer than the first takes two days, longer than the second three, in shares of the chart's height: most take one, and three is the price of a real short cut. */
+export const LONG = { two: 0.44, three: 0.56 };
 const MARGIN = { x: 0.045, y: 0.09 };
 /** No two stops are nearer than this. */
 const APART = 0.19;
@@ -162,7 +162,7 @@ function water(d: Die, n: number): Stop[] | null {
 const round = (n: number): number => Math.round(n * 1000) / 1000;
 
 /** What a chart promises, in days. The rules' tests and the drawing read the same numbers. */
-export const PROMISES: { short: Range; all: Range; kinds: number; haven: number } = { short: [5, 7], all: [19, 24], kinds: 2, haven: 4 };
+export const PROMISES: { short: Range; all: Range; kinds: number; haven: number } = { short: [4, 6], all: [15, 18], kinds: 2, haven: 3 };
 
 /** The days between every two stops, by their places in the chart, without passing the boss, who is the last. */
 type Days = readonly (readonly number[])[];

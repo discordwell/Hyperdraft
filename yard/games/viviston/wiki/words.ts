@@ -26,7 +26,7 @@ export const BOOK = {
   nothing: (what: string): string => `Nothing here is called "${what}".`,
   back: "Back",
   close: "Close",
-  shelves: { parts: "Parts", people: "People", ships: "Ships", stops: "Stops", odds: "Days and lights", how: "How it works" } satisfies Record<Shelf, string>,
+  shelves: { parts: "Parts", people: "People", ships: "Ships", stops: "Stops", odds: "Odds", how: "How it works" } satisfies Record<Shelf, string>,
   page: "Open its page",
 } as const;
 
@@ -50,7 +50,7 @@ export const PARTS_SAY = {
   perWreck: "of its wrecks show it",
   perPort: (lo: number, hi: number, more: number): string => `of ports have it, for ${range(lo, hi)} containers${more > 0 ? `, ${more} more if it has grown further` : ""}`,
   perGrow: "of the times she grows something, it is one of the choices",
-  perGrave: (hands: number): string => `of graveyards have it, for ${s(hands, "hand")}`,
+  perGrave: (hands: number, from: string | null): string => `of graveyards${from === null ? "" : `, from ${from.replace(/^The/, "the")} on,`} have it, for ${s(hands, "hand")}`,
   bySignal: "joins her for a choice made there", bySome: "some of them show parts, and this can be among those",
   start: (n: number): string => `She sets out with ${n === 1 ? "one" : n}. ${n === 1 ? "It takes" : "They take"} no rack.`,
 } as const;
@@ -115,16 +115,31 @@ export const STOPS_SAY = {
   chance: "Chance",
 } as const;
 
+const inline = (act: string): string => act.replace(/^The/, "the");
 export const ODDS_SAY = {
-  title: "Days and lights", hint: "Set the stops you mean to make in each act. She takes the quickest way found through them.",
-  less: (what: string): string => `One less: ${what}`, more: (what: string): string => `One more: ${what}`, usual: "As the test players go", none: "Empty it",
-  act: "Act", days: "Days", left: "Lights left at its end", harder: "Their shots by then", drawing: "Drawing charts",
+  title: "Odds along your way", usual: "As the test players go", none: "Empty it",
+  hint: "Press a stop to change it. The odds below are then those up to that stop.",
+  add: (act: string): string => `Add a stop in ${inline(act)}`, stop: (n: number, act: string): string => `Stop ${n} of ${inline(act)}`, next: (act: string): string => `One more stop in ${inline(act)}`,
+  full: "An act never has more of these", who: "Who stands there", any: "Whoever it is", there: (x: number, act: string): string => `On ${percent(x)} of the charts of ${inline(act)}.`,
+  grown: "Parts grown there", less: "One less", more: "One more", earlier: "Earlier", later: "Later", out: "Take it out", whole: "The whole way",
+  hardFirst: "A hard fight never stands beside the way in: another stop comes before it.",
+  days: "Days", left: "Lights left", harder: "Their shots", drawing: "Drawing charts",
   range, plus: (lo: number, hi: number): string => (hi === 0 ? "as they are" : `${lo === hi ? `${lo}` : `${lo} to ${hi}`} harder`),
   city: "Lights when the last fight begins", still: "Still lit",
   mark: (lights: number, harder: number): string => `${lights}: ${harder} harder`,
-  made: (n: number): string => `Measured on ${n} charts of each act, with a day for the first thing done in each quiet water. The slowest and the quickest tenth are left out.`,
-  extra: (x: number, act: string): string => `On ${percent(x)} of the charts of ${act.replace(/^The/, "the")} one more stop lies in the way and has to be made too.`,
+  made: (n: number): string => `Days are those of the quickest way found through these stops, in any order, on ${n} charts of each act, with a day for the first thing done in each quiet water. The slowest and the quickest tenth are left out.`,
+  extra: (x: number, act: string): string => `On ${percent(x)} of the charts of ${inline(act)} one more stop lies in the way and has to be made too.`,
   dark: (cost: number): string => `At 0 lights the city does not fire in the last fight, and each day costs ${cost} blood.`,
+  as: { seen: "Seen", able: "Could take" },
+  means: "Seen: it lay before her at one of these stops. Could take: she could have had it there, too, if she chose it.",
+  follow: "Follow it", followed: "Followed, stop by stop", nobody: "Press the ring beside a part or a person below. Their odds after every stop then stand here.",
+  upto: (stop: string | null): string => (stop === null ? "After the whole way" : `After ${stop.replace(/^Stop/, "stop")}`),
+  all: (n: number): string => (n === 2 ? "Both" : `All ${n}`), some: "At least one", many: (n: number): string => (n === 0 ? "None" : n === 1 ? "Just one" : `Just ${n}`),
+  shows: "What this way brings", kinds: { part: "Parts", person: "People" },
+  held: "Wrecks she holds when a fight ends", holds: [[1, "All"], [0.75, "Three in four"], [0.5, "Half"]] as readonly (readonly [number, string])[],
+  pays: "Containers she can pay with in a port", never: "Not on this way:",
+  locked: "This shows the odds of people who are locked up in ships. It tells which ships hold them",
+  sums: (runs: number, points: number): string => `Worked out from the lists the game deals from. In ${runs.toLocaleString("en-US")} runs dealt by the game's own rules along the test players' way, no figure was more than ${points} points off.`,
 } as const;
 
 /** The story's own pages, each behind a press that says what it will tell. */
@@ -136,30 +151,6 @@ export const TIP_SAY = {
   part: "A part.", person: "Somebody who may come aboard.", arm: "An arm.", foe: "A ship of the Orders.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
 } as const;
 export const FAR_SAY = (n: number, share: string): string => `${days(n)} from the way in: ${share}`;
-
-/** What the plan page says for this game, beside what its stops give (plan.ts). */
-export const PLAN_SAY = {
-  grip: "Grip", places: "Places", steps: ["As it joins", "Its own way", "The metal's way"],
-  starts: (n: number): string => (n === 1 ? "She sets out with one." : `She sets out with ${n}.`),
-  signal: "Only a signal brings it.",
-  freed: "Whoever is locked up in it comes aboard.", freedBy: "Only the ship they are locked up in brings them.",
-  price: (more: number): string => `Paid in containers. A part that has grown further costs ${more} more.`,
-  passage: (range: string): string => `Somebody who wants a passage, for ${range} containers.`,
-  grown: "All her own kind. Looking takes nothing; growing one takes days.",
-  oneByOne: "They ask one at a time. Whoever is refused is not met again.",
-  arm: "One more arm. A kind passed over does not come back.",
-  wreck: (foe: string): string => `Out of ${foe}, if she holds its wreck when the fight ends. Cutting a part out is one of three things a wreck can give.`,
-  choice: (signal: string, choice: string, price: string, gain: string): string => `${signal}. ${choice}: ${[price, gain].filter((x) => x !== "").join(" ")}`,
-  signalsShut: "This shows every signal that can stand in this act, with what each choice costs and gives",
-  laterShut: "This shows signals that only come after a choice at another",
-  where: ["A stop she has not made cannot be sailed past.", "A hard fight never stands on the shortest way to the way out, nor next to the way in.", "Quiet water or a port is never more than 4 days off."],
-  usual: "As the test players go",
-  ways: [
-    { name: "Nine stops, both hard fights", stops: ["fight", "hard", "port", "fight", "lifeboat", "hard", "quiet", "graveyard", "boss"] },
-    { name: "Nine stops, no hard fight", stops: ["fight", "signal", "port", "fight", "lifeboat", "quiet", "graveyard", "fight", "boss"] },
-  ],
-  taken: "She holds every wreck, and wherever she may take something she takes one. She buys nothing. What a signal brings is left out.",
-} as const;
 
 export const HOW_SAY = { words: "The words on a part", turn: { hers: "Her turn", ends: "When you end the turn, in this order" }, turnOf: "How a turn goes" } as const;
 

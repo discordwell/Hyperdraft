@@ -2,20 +2,17 @@
 // the rules deal, and the answers it gives are what the rules do.
 
 import { describe, expect, it } from "vitest";
-import { held } from "../../../packages/wiki/src/plan/held.ts";
-import { oddsAlong } from "../../../packages/wiki/src/plan/odds.ts";
-import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { book, run, tongue } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
-import { loose } from "../rules/dice.ts";
+import { die, loose } from "../rules/dice.ts";
 import { drawChart } from "../rules/chart.ts";
+import { rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
-import { shownAt } from "../rules/stock.ts";
-import { poolOf, reckon, roll } from "../wiki/odds.ts";
+import { buried, layGraveyard, layPort, layWrecks, show, shownAt, somebody } from "../rules/stock.ts";
+import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { ENTRIES, PART_IDS, STOPS, entryAt, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
-import { deal, plan } from "../wiki/plan.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
@@ -24,6 +21,7 @@ import { QUESTIONS } from "../wiki/words.ts";
 import { begin } from "./quick.ts";
 
 const at = (id: string) => entryAt.get(id)!;
+const START = run.newRun({ seed: 1, difficulty: "hard" });
 
 describe("the wiki", () => {
   it("has a page for every part, person, arm, ship, stop and signal, and says of each what the game says", () => {
@@ -71,10 +69,8 @@ describe("the wiki", () => {
   });
 
   it("says a part can be found where the run shows it, and nowhere else", () => {
-    for (const at of ["port", "quiet", "graveyard"] as const) {
-      const family = { port: null, quiet: "grown", graveyard: "taken" } as const;
-      expect([...poolOf(book, at)].sort(), at).toEqual([...shownAt(book, at, family[at], null)].sort());
-    }
+    for (const [at, family] of [["port", null], ["quiet", "grown"]] as const) expect([...poolOf(book, at)].sort(), at).toEqual([...shownAt(book, at, family, null)].sort());
+    for (let act = 1; act <= book.numbers.acts; act++) expect([...poolOf(book, "graveyard", act)].sort(), `graveyards of act ${act}`).toEqual([...buried(book, act)].sort());
   });
 
   it("finds a thing by its name first", () => {
@@ -89,25 +85,73 @@ describe("the odds", () => {
   const means = { held: 1, containers: book.numbers.start.containers };
   const route: Route = USUAL.map((a) => a.stops.flatMap((kind): Step[] => (kind === "boss" ? [] : [{ kind: kind as Made }])));
 
-  it("worked out are the odds rolled", () => {
-    const said = reckon(book, route, means), rolled = roll(book, route, means, 4000, 5);
+  /** The way of the test players, made `runs` times over on the rules' own charts and with the rules' own deals: how often each thing had been seen, and had been within reach, after each stop. */
+  const dealt = (runs: number): ReadonlyMap<string, { readonly seen: Uint32Array; readonly able: Uint32Array }> => {
+    const turns = turnsOf(route), out = new Map<string, { seen: Uint32Array; able: Uint32Array }>(), { numbers } = book;
+    for (let n = 0; n < runs; n++) {
+      const s = structuredClone(START), d = loose(n + 1), had = { seen: new Set<string>(), able: new Set<string>() };
+      s.dice.seed = n + 1;
+      let k = 0;
+      const note = (id: string | null, can = true): void => {
+        if (id === null) return;
+        const x = out.get(id) ?? { seen: new Uint32Array(turns.length), able: new Uint32Array(turns.length) };
+        out.set(id, x);
+        for (const as of can ? (["seen", "able"] as const) : (["seen"] as const)) if (!had[as].has(id)) { had[as].add(id); for (let i = k; i < turns.length; i++) x[as][i]!++; }
+      };
+      route.forEach((steps, i) => {
+        s.act = i + 1;
+        let made: { kind: StopKind; group: string | null }[] | null = null;
+        while (made === null) {
+          const { stops } = drawChart(die(s.dice, "chart"), book, s.act), left = stops.slice(1), beside = new Set(stops[0]?.lanes.map((l) => l.to));
+          const way = [...steps.map((x) => x.kind), "boss" as const].map((kind, j) => { const fits = left.filter((x) => x.kind === kind && (j > 0 || beside.has(x.id))); const one = fits[Math.floor(d() * fits.length)]; return one && left.splice(left.indexOf(one), 1)[0]; });
+          if (way.every((x) => x !== undefined)) made = way as { kind: StopKind; group: string | null }[];
+        }
+        for (const { kind, group } of made) {
+          if (kind === "fight" || kind === "hard" || (kind === "boss" && s.act < numbers.acts)) {
+            for (const w of layWrecks(book, s, (book.groups[group ?? ""]?.foes ?? []).map((foe) => ({ foe, parts: book.foes[foe]?.parts ?? [] })), kind, rulesOf(book, s).shown)) for (const c of w.parts) note(c.id);
+            const who = kind === "fight" ? null : lockedIn(book, group ?? "");
+            if (who !== null && !s.shown.people.includes(who)) { s.shown.people.push(who); note(who); } else if (kind === "hard") note(somebody(book, s));
+          } else if (kind === "port") for (const { goods, price } of layPort(book, s)) note(goods.kind === "part" ? goods.card.id : goods.kind === "person" ? goods.id : null, price <= means.containers);
+          else if (kind === "quiet") for (const c of show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown)) note(c.id);
+          else if (kind === "graveyard") for (const t of layGraveyard(book, s)) note(t.card?.id ?? null, t.hands <= numbers.start.arms);
+          else if (kind === "lifeboat") for (let j = 0; j < numbers.lifeboat; j++) note(somebody(book, s));
+          k++;
+        }
+      });
+    }
+    return out;
+  };
+
+  // `WIKI_RUNS=40000` makes it the long check, some eight minutes: it prints the widest gap, which wiki/usual.ts keeps for the page.
+  it("are the ones the run deals, after every stop", { timeout: 1_800_000 }, () => {
+    const runs = Number(process.env["WIKI_RUNS"] ?? 300), said = reckon(book, route, means), real = dealt(runs);
+    let widest = { by: 0, at: "" };
+    for (const [id, c] of said) {
+      if (id in book.people && (BORROWED || book.people[id]?.tier === "signal")) continue;
+      for (const as of ["seen", "able"] as const) c[as].forEach((p, k) => {
+        const by = Math.abs((real.get(id)?.[as][k] ?? 0) / runs - p), at = `${id} ${as} after stop ${k + 1}: ${(100 * p).toFixed(1)}%, dealt ${((100 * (real.get(id)?.[as][k] ?? 0)) / runs).toFixed(1)}%`;
+        if (by > widest.by) widest = { by, at };
+        expect(by, at).toBeLessThan(0.004 + 5 * Math.sqrt((p * (1 - p) + 0.002) / runs));
+      });
+    }
+    if (process.env["WIKI_RUNS"] !== undefined) console.log(`${runs} runs, ${said.size} things, widest gap ${(100 * widest.by).toFixed(2)} points: ${widest.at}`);
+  });
+
+  it("rolled in the page are the ones worked out", () => {
+    const said = reckon(book, route, means), rolled = roll(book, route, means, 2500, 5);
     for (const [id, c] of said) {
       if (BORROWED && id in book.people) continue;
-      const first = rolled.first(id, false);
-      const seen = first.reduce((n, x) => n + (x < rolled.turns ? 1 : 0), 0) / rolled.runs;
-      expect(Math.abs(seen - (c.seen.at(-1) ?? 0)), id).toBeLessThan(0.05);
+      for (const able of [false, true]) {
+        const n = rolled.first(id, able).reduce((x, at) => x + (at < rolled.turns ? 1 : 0), 0) / rolled.runs, p = (able ? c.able : c.seen).at(-1) ?? 0;
+        expect(Math.abs(n - p), `${id} ${able}`).toBeLessThan(0.004 + 5 * Math.sqrt((p * (1 - p) + 0.002) / rolled.runs));
+      }
     }
   });
 
-  it("of the plan are the odds the run deals, and the ones worked out here", { timeout: 120_000 }, () => {
-    expect(planFaults(plan)).toEqual([]);
-    expect(held(plan, deal, { runs: 600 }).apart.filter((line) => !(BORROWED && line.includes("r:")))).toEqual([]);
-    const said = reckon(book, route, means);
-    // A few of each kind are enough: the plan's own odds of all of them take seconds.
-    for (const id of ["c:letterbox", "c:whip", ...(BORROWED ? [] : ["r:tam", "r:szabo"])].filter((x) => plan.things.some((t) => t.id === x))) {
-      const p = oddsAlong(plan, usualRoute(plan), id).at(-1)!;
-      expect(Math.abs(p.seen - (said.get(id.slice(2))?.seen.at(-1) ?? 0)), id).toBeLessThan(0.03);
-    }
+  it("know how many fights lie beside the way in", () => {
+    const met = [0, 0, 0], charts = 150;
+    for (let i = 0; i < charts; i++) { const { stops } = drawChart(loose(900 + i), book, 1 + (i % book.numbers.acts)), beside = new Set(stops[0]?.lanes.map((l) => l.to)); met[stops.filter((x) => x.kind === "fight" && beside.has(x.id)).length]!++; }
+    met.forEach((n, i) => expect(Math.abs(n / charts - (BESIDE[i] ?? 0)), `${i} beside`).toBeLessThan(0.16));
   });
 
   it("has a way through every chart that takes no fewer days than the shortest", () => {

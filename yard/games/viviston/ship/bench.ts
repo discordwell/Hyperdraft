@@ -39,7 +39,7 @@ if (q.has('wound')) q.get('wound')!.split(',').forEach((w, i) => ship.wound(i, N
 if (q.has('fold')) ship.arms(false);
 if (q.has('hold')) ship.reach(q.get('hold')!.split(',').map((h) => h.split(':').map(Number)).map(([arm, x, y]) => ({ arm: arm!, x: x!, y: y! })));
 const done = ship.set(parts);
-Object.assign(window, { ship, KINDS, journey, run, ready: done.then(() => true) });
+Object.assign(window, { ship, KINDS, THINGS, FOLK, journey, run, ready: done.then(() => true) });
 
 const far = $<HTMLInputElement>('far'); far.value = String(parts.length); $('n').textContent = far.value;
 far.oninput = () => { $('n').textContent = far.value; };

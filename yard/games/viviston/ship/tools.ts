@@ -18,24 +18,46 @@ export type Marks = { p: V3; d: V3; r: number }[];
 export type HandOpt = { is?: Opt['is']; ink?: number; broad?: number; u?: number; fingers?: number; glow?: number; own?: number; palm?: Opt };
 export type Tools = ReturnType<typeof tools>;
 
+/** made things have true edges: they are meshes of their own; what is grown is in the field */
+const hard = (o: Opt) => o.is === 'metal' && o.layer !== LAYER.METALCUT;
+const HOLE: Opt = { is: 'wet', ink: 1 };
+
 export function tools(g: Grow) {
   const { S, z, r } = g, marks: Marks = [];
   const p = g.p, D = (a: V3): V3 => unit(g.d(a[0], a[1], a[2])), P = (a: V3): V3 => g.p(a[0], a[1], a[2]);
   const T = {
     g, marks, p, D, P, r,
-    tube(pts: readonly V3[], w: readonly number[], o: Opt = {}) { S.tube(pts.map(P), w.map((v) => v * z), { k: 0.08, ...o }); },
+    tube(pts: readonly V3[], w: readonly number[], o: Opt = {}) {
+      // what is made and thinner than the field can hold is swept, not grown
+      if ((o.is === 'metal' || (o.is === 'tendon' && o.ink === 1)) && !o.flat && o.layer !== LAYER.METALCUT && Math.max(...w) * z < 0.085) { S.thread(pts.map(P), w.map((v) => v * z), { fine: 4, sides: 10, ...o, u0: o.u0 ?? 0, u1: o.u1 ?? o.u0 ?? 0 }); return; }
+      if (o.is === 'metal' && o.flat && Math.max(...w) * z < 0.07) { // a blade
+        const A = P(pts[0]!), B = P(pts[pts.length - 1]!), d = sub(B, A), y = o.blade ?? g.F.s, W = Math.max(...w) * z; S.block(mix(A, B, 0.5), d, y, len(d) / 2, W / o.flat, W, 0.006, -0.35, -0.55, o); return;
+      }
+      S.tube(pts.map(P), w.map((v) => v * z), { k: 0.08, ...o });
+    },
     thread(pts: readonly V3[], w: readonly number[], o: Opt & { sides?: number } = {}) { S.thread(pts.map(P), w.map((v) => v * z), { u0: 0, u1: 0.3, ...o }); },
     /** half sizes along f, n and s, or along the two directions given and the third */
-    sac(at: V3, a: number, b: number, c: number, o: Opt = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) { S.sac(P(at), D(x), D(y), a * z, b * z, c * z, { k: 0.08, ...o }); },
-    slab(at: V3, a: number, b: number, c: number, o: Opt & { ty?: number; tz?: number; round?: number } = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) { S.slab(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, o); },
+    sac(at: V3, a: number, b: number, c: number, o: Opt = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) { if (hard(o)) S.ball(P(at), D(x), D(y), a * z, b * z, c * z, o); else S.sac(P(at), D(x), D(y), a * z, b * z, c * z, { k: 0.08, ...o }); },
+    slab(at: V3, a: number, b: number, c: number, o: Opt & { ty?: number; tz?: number; round?: number } = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) {
+      if (o.layer === LAYER.METALCUT) S.block(P(at), D(x), D(y), a * z, b * z, c * z, 0.004, 0, 0, HOLE); else if (o.layer !== undefined || hard({ is: 'metal', ...o })) S.block(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, { ...o, is: o.is ?? 'metal' });
+      else S.slab(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, o);
+    },
     /** a turned pipe from one place to another */
-    pipe(a: V3, b: V3, r0: number, r1 = r0, o: Opt & { groove?: number; grooves?: number; round?: number } = {}) { const A = P(a), B = P(b), d = sub(B, A); S.barrel(mix(A, B, 0.5), unit(d), len(d) / 2, r0 * z, r1 * z, { ...o, round: (o.round ?? 0.012) * z, groove: (o.groove ?? 0) * z, grooves: (o.grooves ?? 0) / z }); },
-    bore(a: V3, b: V3, w: number) { T.pipe(a, b, w, w, { layer: LAYER.METALCUT, k: 0.008 }); },
-    ring(at: V3, x: V3, R: number, w: number, o: Opt & { squash?: number; stretch?: number; fold?: number; folds?: number } = {}) { S.ring(P(at), D(x), Math.abs(x[1]) > 0.8 ? D([1, 0, 0]) : D([0, 1, 0]), R * z, w * z, { k: 0.05, ...o, fold: (o.fold ?? 0) * z, layer: o.layer ?? (o.is === 'metal' ? LAYER.METAL : LAYER.FLESH) }); },
+    pipe(a: V3, b: V3, r0: number, r1 = r0, o: Opt & { groove?: number; grooves?: number; round?: number } = {}) {
+      const A = P(a), B = P(b), d = sub(B, A), L = len(d), q = Math.min((o.round ?? 0.012) * z, L * 0.3, r0 * z * 0.5), line: [number, number][] = [[0, 0.001], [0, r0 * z - q], [q, r0 * z]];
+      const at = (x: number) => lerp(r0, r1, x / L) * z;
+      if (o.groove && o.grooves) { const n = Math.max(1, Math.round((o.grooves / z) * L)); for (let i = 1; i <= n; i++) { const x = (i / (n + 1)) * L, w = Math.min(0.018 * z, L / n / 5), e = o.groove * z; line.push([x - w, at(x)], [x - w * 0.5, at(x) - e], [x + w * 0.5, at(x) - e], [x + w, at(x)]); } }
+      line.push([L - q, r1 * z], [L, r1 * z - q], [L, 0.001]);
+      S.turn(A, d, line, { ...o, is: o.is ?? 'metal' }, Math.max(r0, r1) * z < 0.05 ? 10 : 22);
+    },
+    /** a dark mouth: its bottom is a little below the rim at b's side of it */
+    bore(a: V3, b: V3, w: number) { const A = P(a), B = P(b), d = sub(B, A), L = len(d), e = mix(A, B, 0.72); S.turn(e, d, [[0, w * z * 0.985], [0.004, w * z * 0.9], [0.005, 0.001]], HOLE); void L; },
+    ring(at: V3, x: V3, R: number, w: number, o: Opt & { squash?: number; stretch?: number; fold?: number; folds?: number } = {}) { if (hard(o)) { S.loop(P(at), D(x), Math.abs(x[1]) > 0.8 ? D([1, 0, 0]) : D([0, 1, 0]), R * z, w * z, o.squash ?? 1, o); return; } S.ring(P(at), D(x), Math.abs(x[1]) > 0.8 ? D([1, 0, 0]) : D([0, 1, 0]), R * z, w * z, { k: 0.05, ...o, fold: (o.fold ?? 0) * z, layer: o.layer ?? (o.is === 'metal' ? LAYER.METAL : LAYER.FLESH) }); },
     nail(a: V3, b: V3, c: V3, w: number, o: Opt = {}) { S.tube([P(a), P(b), P(c)], [w * z, w * 0.72 * z, 0.012], { is: 'horn', k: 0.035, fine: 5, tip: true, ...o }); },
     /** the flesh it stands on, and its roots */
     base(a = 0.5, h = 0.24, b = 0.4, n = 6, o: Opt = {}) {
       S.sac(p(0, 0, 0), g.F.f, g.F.n, a * z, h * z, b * z, { k: 0.3 * z, own: 0.5, ...o });
+      if (g.bay) return; // in a bay the frames hold it (plan.ts, organ)
       for (let i = 0; i < n; i++) { const t = ((i + r() * 0.6) / n) * 6.283, c = Math.cos(t) * (1 + 0.5 * Math.abs(Math.cos(t))), s = Math.sin(t), R = a * (1.15 + 0.5 * r()), w = 0.1 * (0.7 + 0.5 * r()); S.tube([p(c * 0.1, h * 0.9, s * 0.1), p(c * R * 0.45, h * 0.45, s * R * 0.45), p(c * R * 0.85, 0, s * R * 0.8), p(c * R * 1.2, -0.1, s * R * 1.1)], [w * z, w * 0.8 * z, w * 0.5 * z, 0.014], { k: 0.15 * z, is: i % 3 === 1 ? 'tendon' : 'skin', own: 0.7, fine: 3 }); }
     },
     /** cords that climb a thing and hold it: from a ring of width R at its foot to `to` */
@@ -59,14 +81,14 @@ export function tools(g: Grow) {
     },
     /** a round iron housing with a light in it, looking along dir */
     lamp(at: V3, dir: V3, w: number, o: Opt = STEEL, light: Opt = LIGHT) {
-      const a = P(at), d = D(dir); S.barrel(a, d, 0.55 * w * z, 0.62 * w * z, 1.0 * w * z, { round: 0.02 * z, ...o }); S.barrel(add(a, mul(d, 0.55 * w * z)), d, 0.12 * w * z, 1.1 * w * z, 1.1 * w * z, { round: 0.02 * z, ...o });
-      S.barrel(add(a, mul(d, 0.62 * w * z)), d, 0.2 * w * z, 0.86 * w * z, 0.9 * w * z, { layer: LAYER.METALCUT, k: 0.01 }); S.sac(add(a, mul(d, 0.42 * w * z)), d, Math.abs(d[1]) > 0.8 ? g.F.f : [0, 1, 0], 0.3 * w * z, 0.84 * w * z, 0.84 * w * z, light);
+      const a = P(at), d = D(dir); const W = w * z; S.turn(a, d, [[-0.62 * W, 0.001], [-0.62 * W, 0.4 * W], [-0.5 * W, 0.6 * W], [0.4 * W, 1.0 * W], [0.4 * W, 1.12 * W], [0.66 * W, 1.12 * W], [0.66 * W, 0.94 * W], [0.5 * W, 0.9 * W]], o, 28);
+      S.ball(add(a, mul(d, 0.46 * W)), d, Math.abs(d[1]) > 0.8 ? g.F.f : [0, 1, 0], 0.16 * W, 0.92 * W, 0.92 * W, light);
     },
-    bolts(at: V3, axis: V3, R: number, n: number, w = 0.03, skip = -1, o: Opt = STEEL) { const a = P(at), x = D(axis), e = unit(cross(x, Math.abs(x[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0])), h = cross(x, e); for (let i = 0; i < n; i++) { if (i === skip) continue; const t = (i / n) * 6.283, c = add(a, add(mul(e, Math.cos(t) * R * z), mul(h, Math.sin(t) * R * z))); S.barrel(c, x, w * 0.8 * z, w * z, w * z, { k: 0.004, ...o }); } },
+    bolts(at: V3, axis: V3, R: number, n: number, w = 0.03, skip = -1, o: Opt = STEEL) { const a = P(at), x = D(axis), e = unit(cross(x, Math.abs(x[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0])), h = cross(x, e); for (let i = 0; i < n; i++) { if (i === skip) continue; const t = (i / n) * 6.283, c = add(a, add(mul(e, Math.cos(t) * R * z), mul(h, Math.sin(t) * R * z))); S.turn(add(c, mul(x, -w * 0.4 * z)), x, [[0, w * z], [w * 0.7 * z, w * z], [w * z, w * 0.7 * z], [w * z, 0.001]], o, 6); } },
     /** figures as painted ones stand: x the way they read, y up */
     figures(text: string, at: V3, x: V3, y: V3, h: number, o: Opt = WHITE) {
       const X = D(x), Y = D(y), N = cross(X, Y), w = h * 0.52, C = P(at);
-      const seg = (a: V3, b: V3) => S.tube([a, b], [h * 0.085 * z, h * 0.085 * z], { layer: LAYER.INNER, k: 0.004, flat: 2, blade: N, fine: 1, ...o });
+      const seg = (a: V3, b: V3) => { const d = sub(b, a), t = h * 0.062 * z; S.block(mix(a, b, 0.5), d, N, len(d) / 2 + t * 0.9, 0.012, t, 0.004, 0, 0, o); };
       [...text].forEach((ch, i) => { const strokes = STROKES[ch.toUpperCase()] ?? ''; const q = (c: string): V3 => { const n = GRID.indexOf(c), u = (n % 3) / 2 - 0.5, v = Math.floor(n / 3) / 4 - 0.5; return add(C, add(mul(X, ((i - (text.length - 1) / 2) * h * 0.86 + u * w) * z), mul(Y, -v * h * z))); }; for (const s of strokes.split(' ')) for (let k = 0; k + 1 < s.length; k++) seg(q(s[k]!), q(s[k + 1]!)); });
     },
   };

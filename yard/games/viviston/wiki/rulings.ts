@@ -94,7 +94,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   tam: ["The hand that gets such a wreck does not let go."],
   norm: ["A Lap doubles none of it. On the Knee takes nothing off."],
   bashir: ["A hand that takes two places is one hand."],
-  colin: ["A wound under a Cork stays as it is."],
+  colin: ["If the largest wound is under a Cork it stays as it is, and no other gets smaller."],
   petty: ["The number it has after the squeeze of the last turn."],
   luis: ["A hand that held several things has slipped once."],
   agnieszka: ["Of two largest wounds that are both held, the one further left bleeds. A wound that does not bleed at all does not bleed more either."],

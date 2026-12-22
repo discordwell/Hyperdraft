@@ -23,6 +23,8 @@ export type Grow = {
   readonly on: (dx: number, phi: number, r?: number) => V3;
   /** how far round she is here */
   readonly phi: number;
+  /** it sits in one of the bays of the cage, not on her skin */
+  readonly bay: boolean;
 };
 type Kind = { readonly origin: Origin; readonly about: string; readonly where: readonly [number, number, readonly number[]]; readonly mass: number; readonly grow: (g: Grow) => void;
   /** in a bay of the cage it reaches out this way: through the frames (missing), up from her back, or down past her keel */
@@ -32,6 +34,7 @@ const TAU = Math.PI * 2;
 
 /** Roots: the flesh that holds a part, running out along her skin so that it seems to have come from inside. */
 function roots(g: Grow, n: number, reach: number, thick: number, o: Opt = {}): void {
+  if (g.bay) return;
   const { S, r, z } = g;
   for (let i = 0; i < n; i++) {
     const a = ((i + r() * 0.6) / n) * TAU, stretch = 1 + 0.7 * Math.abs(Math.cos(a)), R = reach * stretch * (0.75 + 0.5 * r()), c = Math.cos(a), s = Math.sin(a), w = thick * (0.7 + 0.5 * r());

@@ -37,7 +37,8 @@ const strip = (t: number): void => {
   for (let s = t0; s < t; s += 1 / 20) hulls.draw(ships(s), s, false); draw(t);
 };
 Object.assign(globalThis, { strip, ship: { freeze: () => undefined, draw: () => undefined, facts: {} }, hullPicture });
-if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = new Promise((r) => setTimeout(r, 1800)).then(() => strip(num("t", 0) + num("after", 0))); } else {
+if (scene === "pictures") { document.getElementById("side")?.remove(); (globalThis as { ready?: Promise<unknown> }).ready = (async () => { for (const [i, kind] of KINDS.entries()) for (const [j, wreck] of [false, true, true].entries()) { const im = new Image(); im.src = await hullPicture({ kind, id: j === 2 ? `other${i}` : `w${i}`, wreck, hurt: wreck ? 1 : 0 }, 260, 260); im.style.cssText = `position:absolute;left:${20 + i * 280}px;top:${20 + j * 290}px`; document.body.append(im); await im.decode(); } })(); }
+else if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = new Promise((r) => setTimeout(r, 1800)).then(() => strip(num("t", 0) + num("after", 0))); } else {
   let spent = 0; const loop = (ms: number): void => { requestAnimationFrame(loop); const t0 = performance.now(); draw(ms / 1000); spent = spent * 0.95 + (performance.now() - t0) * 0.05; }; requestAnimationFrame(loop); setInterval(() => { el("facts").textContent = `${spent.toFixed(2)} ms of ours a frame`; }, 500);
   const button = (name: string, on: () => void): void => { const b = document.createElement("button"); b.textContent = name; b.onclick = on; el("acts").append(b); };
   button("fire", () => KINDS.forEach((_, i) => hulls.fires(`f${i}`, { x: W / 2, y: H * 0.6 }, 5))); button("break one", () => { const i = KINDS.findIndex((_, n) => !broken.has(n)); if (i < 0) return; hulls.breaks(`f${i}`, `w${i}`); broken.set(i, performance.now() / 1000); });

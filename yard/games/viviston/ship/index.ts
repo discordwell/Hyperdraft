@@ -297,10 +297,16 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     if (from === 'bow' || from === 'stern') dist *= 0.8;
     const p = v.part ? P?.placed.find((q) => q.part.id === v.part) : undefined;
     if (p) {
-      look.set(...p.seen).lerp(new THREE.Vector3(...p.mid), 0.35);
       const n = new THREE.Vector3(...p.frame.n);
       if (from === 'close') { d = n.clone().multiplyScalar(0.62).add(new THREE.Vector3(0.32, 0.22, n.z < -0.2 ? -0.75 : 0.75)).normalize(); if (d.y < -0.35) { d.y = -0.35; d.normalize(); } }
-      dist = Math.max(3.4, (Math.max(p.wide, p.reach) * 1.6) / half / Math.min(1, aspect));
+      d.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
+      // all of it, in the middle, with a little of her round it
+      const X = new THREE.Vector3(0, 1, 0).cross(d).normalize(), Y = d.clone().cross(X), tx = half * aspect * 0.84, ty = half * 0.84, q = new THREE.Vector3();
+      let l = -9e9, r2 = -9e9, t = -9e9, b = -9e9; // the four sides of the picture, each as far back as it must be
+      look.set(...p.seen);
+      for (const c of p.cloud) { q.set(...c).sub(look); const x = q.dot(X), y = q.dot(Y), z = q.dot(d); l = Math.max(l, z + -x / tx); r2 = Math.max(r2, z + x / tx); t = Math.max(t, z + y / ty); b = Math.max(b, z + -y / ty); }
+      if (p.cloud.length > 0) { look.addScaledVector(X, ((r2 - l) / 2) * tx).addScaledVector(Y, ((t - b) / 2) * ty); dist = Math.max(2.4, (l + r2) / 2, (t + b) / 2); } else dist = Math.max(3.4, (p.wide * 1.6) / half);
+      return { dir: d, look, dist: dist / zoom, x: v.x ?? 0, y: v.y ?? 0 };
     }
     d.applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
     return { dir: d, look, dist: dist / zoom, x: v.x ?? 0, y: v.y ?? 0 };

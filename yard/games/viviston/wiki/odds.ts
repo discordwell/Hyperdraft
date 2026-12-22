@@ -287,7 +287,7 @@ const shuffled = <T>(d: Die, of: readonly T[]): T[] => {
 function asDealt(b: Lists, d: Die, all: readonly string[], soft: (g: string) => boolean, first: boolean): string[] {
   const pick = (of: readonly (readonly [number, number])[]): number => { let at = d() * of.reduce((x, [, p]) => x + p, 0); return (of.find(([, p]) => (at -= p) < 0) ?? of.at(-1))?.[0] ?? 0; };
   const near = pick(BESIDE.map((p, n) => [n, first && n === 0 ? 0 : p] as const)), count = pick(fightsIn(b));
-  const beside = all.filter(soft).slice(0, near), others = all.filter((g) => !beside.includes(g));
+  const beside = all.filter(soft).slice(0, near), others = shuffled(d, all.filter((g) => !beside.includes(g)));
   const met = [...(first ? beside.slice(1) : beside), ...others.slice(0, Math.max(0, count - beside.length))];
   return [...others.slice(Math.max(0, count - beside.length)), ...shuffled(d, met), ...(first ? beside.slice(0, 1) : [])];
 }

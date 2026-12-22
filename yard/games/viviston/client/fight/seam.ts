@@ -12,7 +12,7 @@ export type Fight = { readonly turn: number; blood: number; readonly max: number
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
-  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string;
+  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string;
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 

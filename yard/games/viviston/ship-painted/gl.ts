@@ -5,10 +5,9 @@ export type Pic = { readonly w: number; readonly h: number; readonly top: number
 
 type Size = { readonly w: number; readonly h: number; readonly top: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[] };
 const info: Readonly<Record<string, Size>> = Object.values(import.meta.glob<Record<string, Size>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
-const files = import.meta.glob<string>("../art/{ship,hand,part,foe}/*.webp", { eager: true, query: "?url", import: "default" });
-/** The names of the pictures that have come, such as `ship/body-0`. */
+const files = import.meta.glob<string>("../art/{hand,foe}/*.webp", { eager: true, query: "?url", import: "default" });
+/** The names of the pictures that have come, such as `hand/plain-open`. */
 export const pictures: readonly string[] = Object.keys(info).filter((k) => files[`../art/${k}.webp`] !== undefined && files[`../art/${k}.relief.webp`] !== undefined);
-export const urlOf = (name: string): string | undefined => files[`../art/${name}.webp`];
 export const sizeOf = (name: string): Size | undefined => info[name];
 
 export type Program = { readonly it: WebGLProgram; readonly at: (name: string) => WebGLUniformLocation | null };

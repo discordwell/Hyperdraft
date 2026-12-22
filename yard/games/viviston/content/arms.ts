@@ -2,6 +2,7 @@
 // The words and the exact rules: D of the pool.
 
 import { rule } from "../fight/types.ts";
+import type { Hand } from "../fight/types.ts";
 import type { Arm } from "../rules/types.ts";
 
 export const ARMS = {
@@ -22,7 +23,11 @@ export const ARMS = {
   },
   nightWatch: {
     boss: 1, looks: "lamp",
-    fight: rule({ n: {}, text: "The hand in it squeezes after the foes have acted, not before.", on: { worksAt: () => "late" } }),
+    fight: rule({
+      n: {}, text: "The hand in it squeezes once more after the foes have acted.",
+      // A place is told of the hand in it, though the type has nobody there.
+      on: { foesDone: (c, a: Hand | null) => { if (a !== null && a.on !== null && a.stuck === null && a.out <= 0) c.squeeze(a); } },
+    }),
   },
   backDoor: {
     boss: 2, looks: "maw",
