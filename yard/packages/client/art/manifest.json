@@ -1019,11 +1019,11 @@
   "gray_spats": {
    "height": 0.4537,
    "canvas": [
-    906,
-    943
+    643,
+    531
    ],
-   "baseline": 939,
-   "anchor": 470,
+   "baseline": 527,
+   "anchor": 307,
    "facing": "left",
    "poses": [
     "towel"
@@ -1620,6 +1620,24 @@
     0.4823,
     0.2044,
     0.084
+   ]
+  },
+  "man_with_a_bag": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4745,
+    0.1932,
+    0.0884
    ]
   },
   "marshal_odom": {
@@ -2652,6 +2670,24 @@
     0.5726,
     0.2168,
     0.106
+   ]
+  },
+  "the_bailiffs_mover": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4071,
+    0.1771,
+    0.0842
    ]
   },
   "the_butcher": {
@@ -6805,6 +6841,15 @@
    "raining": false
   },
   "bg/case/too_heavy": {
+   "raining": false
+  },
+  "bg/case/he_cant_talk": {
+   "raining": false
+  },
+  "bg/case/nobody_touches_him": {
+   "raining": false
+  },
+  "bg/case/the_pot": {
    "raining": false
   }
  },
