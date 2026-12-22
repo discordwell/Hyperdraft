@@ -28,7 +28,7 @@ def reach(st: State, side: int, more: int = 1) -> int:
         b.form = f
         b.lights = held + ("any",) * more
         for a in f.attacks:
-            if a.cost <= len(b.lights):
+            if C.cost(st, side, a) <= len(b.lights):
                 n = C.force(st, side, b, a) * a.times
                 if n > best:
                     best = n
@@ -78,7 +78,7 @@ def _half(st: State, i: int, w: "Half") -> float:
         grows = C.forms(st, b)
         if grows:
             z += w.near[form.size][min(2, min([C.missing(lights, f.needs) for f in grows]))]
-        if b is front and n < min([a.cost for a in form.attacks], default=9):
+        if b is front and n < min([C.cost(st, i, a) for a in form.attacks], default=9):
             z += w.cannot
     facing = foe.front
     if facing is None:
