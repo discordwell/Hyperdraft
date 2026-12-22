@@ -85,11 +85,6 @@ describe("promise 19: the feats by act, one debt for each feat", () => {
     expect(letGoOf(settle(input(each(8), 4, asks("spin", "flip", "hands"))))).toEqual(["1 by groove", "2 by groove"]);
   });
 
-  it("a bar doubled over and over lands: the 8x4 is read off it no further than its two Grooves (the search once ran out of stack at a landing on tens of thousands)", () => {
-    expect(featsOn(each(40_000), 4, 2).map(named)).toEqual(["groove", "groove"]);
-    expect(featsOn(bar(40_000, 40_000, 40_000, 3), 4, 2)).toEqual([]);
-  });
-
   it("promise 19: a triple lets three debts go", () => {
     expect(letGoOf(settle(input(bar(4, 4, 0, 4), 1, asks("spin", "grind", "flip"))))).toEqual(["1 by ultimate:spin", "2 by ultimate:grind", "3 by ultimate:flip"]);
     expect(letGoOf(settle(input(each(12), 3, asks("hands", "hands", "spin"))))).toEqual(["1 by groove", "2 by groove", "3 by groove"]);

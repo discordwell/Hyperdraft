@@ -72,6 +72,7 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   late_grab: ["handsWithGrip"],
   showboat: ["otherFlips"],
   long_way_round: ["ridden"],
+  let_it_ride: ["ridden"],
   juggling_act: ["inHand"],
   duck: ["coming"],
   steeze: ["styles"],
