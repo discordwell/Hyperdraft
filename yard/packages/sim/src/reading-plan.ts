@@ -25,7 +25,10 @@ export const SHAPE = {
   /** The share of the time by which the plain runs are done, and the drawn ones; the rest is the set runs'. */
   plainUntil: 0.4,
   drawnUntil: 0.75,
-  /** However much time is gone, each player gets this many runs of this build and of the one before, before any other kind starts: they are the first lines. */
+  /**
+   * However much time is gone, so many come first of each in turn: each player's runs of this build and of the one before,
+   * each kind of deck, and the kind that did best once more on other seeds.
+   */
   first: 20,
   /** Then these and the kinds of deck go up together to so many, the one behind next. */
   plainLeast: 40,
@@ -243,15 +246,19 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
     const once = given("deck").flatMap((c) => (c.arm.arm === "deck" && c.arm.again ? [c] : []));
     const best = once[0]?.arm.arm === "deck" ? once[0].arm.deck : kinds.length > 0 && kinds.every((k) => k.has >= SHAPE.first) ? bestDeck(deckFacts(a.played, quick, a.own), kinds.length) : null;
     const from = count(once);
-    if (best !== null) kinds.push({ has: from, most: SHAPE.again, until: 1, chunk: () => ({ file: `deck-again-${from}`, arm: { arm: "deck", who, quick, deck: best, again: true }, seeds: "confirm", from: SHAPE.againFrom + from, runs: Math.min(SHAPE.again - from, SHAPE.deckChunk, chunkSize(rows("deck"))) }) });
+    const again: Part[] = best === null ? [] : [{ has: from, most: SHAPE.again, until: 1, chunk: () => ({ file: `deck-again-${from}`, arm: { arm: "deck", who, quick, deck: best, again: true }, seeds: "confirm", from: SHAPE.againFrom + from, runs: Math.min(SHAPE.again - from, SHAPE.deckChunk, chunkSize(rows("deck"))) }) }];
+    /** Until the best is known no kind gets more: a reading that ends there has runs to name it by and none to say what it wins. */
+    const more = best === null ? [] : [...kinds, ...again];
     const behind = (ps: readonly Part[], enough: number): Part | undefined => ps.filter((p) => p.has < Math.min(enough, p.most)).sort((x, y) => x.has - y.has)[0];
-    if (a.alike.is === "same") return behind(kinds, SHAPE.plainLeast)?.chunk() ?? null;
+    if (a.alike.is === "same") return (behind(kinds, SHAPE.first) ?? behind(again, SHAPE.first) ?? behind([...kinds, ...again], SHAPE.plainLeast))?.chunk() ?? null;
     const next =
       behind(plain, SHAPE.first) ??
       behind(before, SHAPE.first) ??
+      behind(kinds, SHAPE.first) ??
+      behind(again, SHAPE.first) ??
       // As many of each, however little the time: the next chunk takes the one behind.
-      behind([...plain, ...before, ...kinds], SHAPE.plainLeast) ??
-      behind([...before, ...plain, ...kinds].filter((p) => a.gone < p.until), SHAPE.plainEach);
+      behind([...plain, ...before, ...more], SHAPE.plainLeast) ??
+      behind([...before, ...plain, ...kinds, ...again].filter((p) => a.gone < p.until), SHAPE.plainEach);
     if (next !== undefined) return next.chunk();
   }
 

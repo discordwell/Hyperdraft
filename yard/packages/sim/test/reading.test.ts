@@ -678,6 +678,16 @@ describe("which runs are played", () => {
     expect(of("deck") / 2).toBeGreaterThanOrEqual(12);
   });
 
+  it("the kind of deck that did best is played again before any kind gets a second go, and while the kinds are still being played the plain runs go on", () => {
+    const row20 = plain("strongest", 10, 10);
+    const chunk = (deck: string, runs: number): Chunk => ({ file: deck, arm: { ...PLAIN, arm: "deck", deck }, seeds: "confirm", from: 0, runs });
+    const given: Chunk[] = [{ file: "x", arm: PLAIN, seeds: "confirm", from: 0, runs: 20 }, chunk("ember", 20), chunk("tide", 20)];
+    const deck = (name: string, won: number, n: number): Played[] => plain("strongest", won, n - won).map((p) => ({ ...p, arm: { ...PLAIN, arm: "deck", deck: name } }));
+    const ask = (played: readonly Played[]) => next({ whos: ["strongest"], kinds: KINDS, given, played: [...row20, ...played], pilot: { quick: false, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 }, alike: { is: "no" }, before: false, known: () => 0, byDrawn: false, design: null, gone: 0.3 });
+    expect(ask([...deck("ember", 5, 10), ...deck("tide", 9, 20)])).toMatchObject({ arm: PLAIN, from: 20 });
+    expect(ask([...deck("ember", 12, 20), ...deck("tide", 9, 20)])).toMatchObject({ arm: { arm: "deck", deck: "ember", again: true }, from: SHAPE.againFrom });
+  });
+
   it("goes on playing while runs still fit, however long a chunk of many took, and gives out fewer as the time runs out", () => {
     const min = 60_000;
     // Fourteen runs in one chunk took twenty minutes: half an hour is time for that many again, and two minutes for one.

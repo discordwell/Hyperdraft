@@ -235,7 +235,7 @@ function sinceLine(since: Since, was: Before, quick: boolean, fought: boolean): 
           ? `What the fights take has changed since ${theBuildBefore(was)}, and how often runs are won has not moved enough to call`
           : `Nothing moved enough to call since ${theBuildBefore(was)}`;
   const twins = 2 * all.alike < all.now.runs ? "" : `, ${all.alike} came out alike to the last card`;
-  const counts = `of ${runs(all.now.runs)} played on both with the same seeds, ${all.onlyThen || "none"} were won only there and ${all.onlyNow || "none"} only here${twins}`;
+  const counts = `of ${runs(all.now.runs)} played on both with the same seeds, ${all.onlyThen || "none"} ${all.onlyThen === 1 ? "was" : "were"} won only there and ${all.onlyNow || "none"} only here${twins}`;
   const further = longer === null ? `, and a run wins ${all.now.fights} fights where it won ${all.then.fights}` : `. A whole run is ${longer.now} acts now, and was ${longer.then}`;
   const theirs = own.map(({ p }) => `${PLAYER[p.who!]} won ${share(p.now)} where it had won ${p.then.won}${alone.length > 0 && longer === null ? ` (${p.now.fights} fights a run, and ${p.then.fights} then)` : ""}`);
   const moved = called(won) || called(fights) || alone.length > 0;
@@ -318,7 +318,7 @@ function freshLine(f: Fights): string | null {
   const [named, rest] = [bite.slice(0, 4), bite.length - 4];
   const first = named.map((x, i) => `${fightAt(x)} ${i === 0 ? "takes " : ""}${health(x)}${i === 0 ? " health" : ""}${x.ended === 0 ? "" : ` and ended ${x.ended} of the ${x.runs}${i === 0 ? " runs" : ""} that met it`}`);
   const others = rest > 0 ? `; ${number(rest)} more ${rest === 1 ? "takes" : "take"} ${fromTo(bite.slice(4).map(health))}` : "";
-  const nothing = free.length === 0 ? "" : `${bite.length === 0 ? "" : ". "}${capital(list(free.slice(0, 4).map((x) => `${x.name} (Act ${x.act})`)))}${free.length > 4 ? ` and ${number(free.length - 4)} more` : ""} ${free.length === 1 ? "takes" : "take"} next to nothing`;
+  const nothing = free.length === 0 ? "" : `${bite.length === 0 ? "" : ". "}${capital(list([...free.slice(0, 4).map((x) => `${x.name} (Act ${x.act})`), ...(free.length > 4 ? [`${number(free.length - 4)} more`] : [])]))} ${free.length === 1 ? "takes" : "take"} next to nothing`;
   return `New foes: ${list(first)}${others}${nothing}.`;
 }
 const fromTo = (xs: readonly number[]): string => (Math.min(...xs) === Math.max(...xs) ? `${xs[0]!}` : `${Math.min(...xs)} to ${Math.max(...xs)}`);
