@@ -233,24 +233,26 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets that the next door you shut holds a number of things or more. It is used up when played.",
+      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare. It is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
+        "dare-tight",
         "dare-used-up"
       ]
     },
     {
       "id": "dare.door",
       "by": "dare",
-      "text": "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does.",
+      "text": "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare.",
       "kind": "exact",
       "examples": [
         "dare-held",
         "dare-slam",
         "dare-after-slam",
         "dare-hundred",
-        "dare-slam-empty"
+        "dare-slam-empty",
+        "dare-loose"
       ]
     },
     {
@@ -266,10 +268,13 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on, or 15 for a bet on bars to spare. Some also put 14 bars up as your next fight starts.",
       "kind": "exact",
       "examples": [
-        "dare-met"
+        "dare-met",
+        "dare-tight",
+        "dare-ahead",
+        "dare-ahead-up"
       ]
     },
     {
@@ -308,7 +313,7 @@
     {
       "id": "dare.cage",
       "by": "dare",
-      "text": "A dare never touches the cage: it costs you health, or pays you prize money.",
+      "text": "A dare never touches the cage. It costs you health, or pays you prize money, and some also leave bars for your next fight.",
       "kind": "behaviour",
       "examples": [
         "forfeit-bars"
@@ -537,7 +542,11 @@
         "dare-clears-owed",
         "dare-slam-clears",
         "dare-owed-lands",
-        "dare-last-fight"
+        "dare-last-fight",
+        "dare-tight",
+        "dare-loose",
+        "dare-ahead",
+        "dare-ahead-up"
       ]
     },
     {

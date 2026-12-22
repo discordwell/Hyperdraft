@@ -838,12 +838,14 @@ export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorFo
   return { heads, short: by, press, hold, holdOff, takes };
 }
 
-/** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). */
-export function endForecast(es: EncSim): DoorForecast | null {
+/** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22). */
+export function endForecast(es: EncSim): (DoorForecast & { readonly spare: number }) | null {
   // Another defining module (a test's stand-in) keeps a state of its own, with no door to forecast.
   if (es.game.rules.mechanics.defining.rules !== CAGE_RULES) return null;
   const s = stateOf(es);
-  return s === null ? null : doorForecast(s, cagePort(es, null), ctxOf(es));
+  if (s === null) return null;
+  const [port, ctx] = [cagePort(es, null), ctxOf(es)];
+  return { ...doorForecast(s, port, ctx), spare: Math.max(0, s.bars - cagePush(s, port, ctx)) };
 }
 
 /** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */

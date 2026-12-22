@@ -192,6 +192,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
+  // The bars kept for the next fight are the won dare's, heard with it.
+  ahead: null,
   lost: "dare.lost",
   owed: "dare.lost",
   last: "dare.lost",

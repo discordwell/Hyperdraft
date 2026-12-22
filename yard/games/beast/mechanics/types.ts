@@ -387,8 +387,13 @@ export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "f
  */
 export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget", "fade"];
 
-/** A card's word to the dare (6, 13.2): `bet`, n the head count the next door must shut on. */
-export type DareCardEv = "bet";
+/**
+ * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betAhead` n: the same bet, and won it also puts bars up as the next
+ * fight starts (Last to Leave's better face). `betTight` n: the next door shuts, not held, with n bars to spare or fewer
+ * (Double Dare). The last two are the cards round's, 2026-12-22.
+ */
+export const DARE_CARD_EVS = ["bet", "betAhead", "betTight"] as const;
+export type DareCardEv = (typeof DARE_CARD_EVS)[number];
 
 // ---- what the cage's `scales` names (8.7; LN14; B5.24-scales-said) ------------------------------------------------
 
@@ -428,7 +433,9 @@ export const PAYLOADS: readonly DoorPayload[] = ["press", "hold"];
  * before the fight closes. The dare reads the list (`turnMarks`) and writes nothing of it.
  */
 export type TurnMark =
-  | { readonly kind: "door"; readonly heads: number; readonly held: boolean; readonly mid: boolean }
+  // `spare`: the bars there were past the push of what it shut on, where the bars held it (2026-12-22: Double Dare's bet
+  // reads it); absent at a held door and at A Hundred Days', which no bars hold, and in a fight saved before it.
+  | { readonly kind: "door"; readonly heads: number; readonly held: boolean; readonly mid: boolean; readonly spare?: number }
   | { readonly kind: "burst"; readonly out: number };
 
 /**
@@ -720,11 +727,22 @@ export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies };
 // ---- the dare's fight state and run state (6, 13.2) ----------------------------------------------------------------
 
 /**
- * One open dare: the head count it bets on, its forfeit and its pay, the card that took it, and `from`, the number of
+ * One open dare: what it bets on (a head count, or bars to spare where it is `tight`), its forfeit and its pay, the card that took it, and `from`, the number of
  * this turn's marks there were as it was taken (`CageState.marks`): only a mark at that place or after it judges it
  * (13.2; a door shut before a dare never judges it). A dare carried into a later turn reads from 0.
  */
-export type OpenDare = { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly card: number; from: number };
+export type OpenDare = {
+  readonly bet: number;
+  readonly forfeit: number;
+  readonly pays: number;
+  readonly card: number;
+  from: number;
+  // The cards round's bets (2026-12-22), each absent on any other dare, and on every dare of a fight saved before them.
+  /** `bet` is the most bars to spare a door that wins it shuts with, not the heads it shuts on. */
+  readonly tight?: true;
+  /** The bars it puts up as the next fight starts, won. */
+  readonly ahead?: number;
+};
 
 export type DareState = {
   open: OpenDare[];
@@ -732,10 +750,23 @@ export type DareState = {
   due: number[];
   /** The Stunt Mat has taken a forfeit this fight: it takes only the first. */
   mat: boolean;
+  /** The bars this fight's won dares put up as the next fight starts. Absent: none. */
+  ahead?: number;
 };
 
-/** What the run owes: forfeits of dares lost as a room cleared, landing at the next fight's first turn. */
-export type DareRun = { owed: number[] };
+/**
+ * What the dares left for the next fight: the forfeits of dares lost as a room cleared, landing at its first turn, and
+ * the bars won dares put up as it starts (`barsAhead`; 2026-12-22). `ahead` is absent where there are none, as in a run
+ * saved before it.
+ */
+export type DareRun = { owed: number[]; ahead?: number };
+
+/**
+ * The bars the last fight's won dares put up in this one, as the cage reads them where it starts (the dare writes
+ * nothing of the cage's, promise 21). The run keeps them until this fight closes, when the dare writes its own over
+ * them, so each is spent by the one fight after it.
+ */
+export const barsAhead = (es: Pick<EncSim, "run">): number => (es.run.mech?.[DARE] as Partial<DareRun> | null | undefined)?.ahead ?? 0;
 
 /** How one dare is judged by the marks after it (`dare/judge.ts`): won by a door of at least its bet, lost by a smaller door or a burst, or still open. */
 export type Verdict = "won" | "lost" | "open";

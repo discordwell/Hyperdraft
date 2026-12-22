@@ -83,7 +83,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(r.said("crowd:guest")).toEqual([{ ev: "crowd:guest", n: 1, foe: 1 }]);
     r.s.bars = 10;
     const end = endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(end.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+    expect(end.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false, spare: 7 });
     expect(r.s.cells.map((c) => c.heads)).toEqual([2]);
     expect(cellPay(r.s.cells[0]!, false)).toBe(4);
     // It pushes as itself, and the state keeps no guest for a thing gone into its cell.
@@ -95,7 +95,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     const r = room([{ nerve: 8, push: 3, fright: 2 }], ["collector_shelf"]);
     playKind(r, "plus_one", 1);
     r.s.bars = 10;
-    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 1 + CROWD_TROPHIES.shelf, held: false, mid: false });
+    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 1 + CROWD_TROPHIES.shelf, held: false, mid: false, spare: 7 });
   });
 
   it("stays on its thing through a burst, and counts at the door that shuts on it later", () => {
@@ -107,7 +107,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     applyCardEv(r.s, r.port, "scare", 8, 1, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);
     r.s.bars = 10;
-    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 2, held: false, mid: false, spare: 3 });
   });
 
   it("is a count on each thing: read on every thing, set as a card would", () => {
@@ -190,7 +190,7 @@ describe("the heads readers: n for each head in the cage", () => {
   it("Packed House puts up bars for each head, then shuts the door now on the three heads", () => {
     const r = crowded();
     playKind(r, "packed_house");
-    expect(r.s.marks).toEqual([{ kind: "door", heads: 3, held: false, mid: true }]);
+    expect(r.s.marks).toEqual([{ kind: "door", heads: 3, held: false, mid: true, spare: 10 }]);
     expect(r.said("barsUp").map((e) => e.n)).toEqual([4, 4 * 3]);
     expect(r.caged).toEqual([[1, 2]]);
     // Its Loud lands after the door, on what is left.

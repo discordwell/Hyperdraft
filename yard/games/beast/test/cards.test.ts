@@ -295,7 +295,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const after = play(s, uid).state;
     expect(read(after).enc.enemies.map((e) => e.uid)).toEqual([eyes]);
     // A3 r2 (judge-sameness 1.1): the door, then its Fright on what is still loose, then its Loud.
-    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true }], num("slam", t, "scareLoose") + loud("slam", t)]);
+    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true, spare: 6 }], num("slam", t, "scareLoose") + loud("slam", t)]);
     // On short bars nothing shuts, no mark is made, and only its noise lands.
     const short = one("eyes", "slam", t, (es, c) => {
       putIn(es, c, es.enc.enemies[1]!.uid);

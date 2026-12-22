@@ -196,7 +196,7 @@ describe("P-build: the Build's rules, played", () => {
   it("Final Round shuts the door now where the bars hold: a door in the middle of the turn, every bar taken", () => {
     const r = fakeRoom([IN(4), BIG], { inside: [1], s: { bars: 6 } });
     applyCardEv(r.s, r.port, "holdNow", 0, null, r.ctx);
-    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true }], [[1]], 0, 70]);
+    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true, spare: 2 }], [[1]], 0, 70]);
   });
 
   it("Final Round holds a short door now at the door's price a bar short, Brace Yourself's where it is down", () => {

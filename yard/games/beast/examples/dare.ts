@@ -2,14 +2,15 @@
 // and its forfeit, the step, and the dares a cleared room judges. Owed, by id: dare-met, dare-held, dare-burst,
 // dare-forfeit, dare-empty, dare-slam, dare-after-slam, dare-hundred, dare-slam-empty, dare-clears-met,
 // dare-clears-owed, dare-slam-clears, dare-owed-lands, dare-last-fight, dare-three (played twice and more: each dare
-// open raises the next one's forfeit), dare-used-up, forfeit-bars. Which rule each plays and which promise each shows is
+// open raises the next one's forfeit), dare-used-up, forfeit-bars, and since 2026-12-22 dare-tight, dare-loose (a bet on
+// bars to spare), dare-ahead and dare-ahead-up (bars won for the next fight). Which rule each plays and which promise each shows is
 // bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers (Regular): a hall
 // moth's nerve and push are 8 and 4, the Grey Man's 68 and 23 (content/things.ts); a dare's forfeit is 7, 3 more
-// for each dare open, and it pays 5 prize money for each thing it bets on (mechanics/dare/tuning.ts). The dare cards:
+// for each dare open, and it pays 5 prize money for each thing it bets on, or 15 for bars to spare (mechanics/dare/tuning.ts). The dare cards:
 // Last to Leave puts up bars and bets on two; I Bet I Can frightens every loose thing, is Loud 4 and bets on three;
-// Double Dare gives Hype, is Loud 2 and bets on two (mechanics/cage/pool/dares.ts; A3 r1: their numbers are P-dares').
+// Double Dare gives Hype, is Loud 2 and bets on 2 bars to spare or fewer (mechanics/cage/pool/dares.ts; A3 r1: their numbers are P-dares').
 
 import type { DeckEntry, ModuleExample } from "../../../packages/core/src/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -77,6 +78,92 @@ const DARE_MET: ModuleExample = {
         { check: "observed", id: "dare", at: "open", is: [] },
       ],
     },
+  ],
+};
+
+/** One moth in the cage, 5 past its nerve (Double Dare's Loud, then Found You! and its own): it pushes its 4 and 5. */
+const ONE_IN = [card("Double", "double_dare"), card("Found", "found_you"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")];
+const TIGHT = { ...MOTHS, deck: ONE_IN, shuffles: [["Double", "Found", "Steel", "BarsA", "BarsB"], ["Found", "Steel", "BarsA", "BarsB"]] };
+
+// dare.bet, dare.won (the cards round, 2026-12-22): a bet on bars to spare. Steel Bars' 9 hold a push of 9 with none to
+// spare, on one thing alone, and Double Dare pays 15.
+const DARE_TIGHT: ModuleExample = {
+  id: "dare-tight",
+  title: "Double Dare bets on 2 bars to spare or fewer; 9 bars hold a push of 9 on one thing, and it pays 15 prize money",
+  teaches: [],
+  setup: TIGHT,
+  script: [
+    { act: { do: "play", card: "Double", target: null } },
+    {
+      expect: [
+        { check: "events", id: "dare", are: ["taken:2/Double"] },
+        { check: "observed", id: "dare", at: "open", is: [{ bet: 2, forfeit: 7, pays: 15, now: "open", end: null, tight: true }] },
+      ],
+    },
+    { act: { do: "play", card: "Found", target: "M1" } },
+    { act: { do: "play", card: "Steel", target: null } },
+    { expect: [{ check: "observed", id: "dare", at: "open.0.end", is: "won" }] },
+    { act: { do: "endTurn", payload: "press" } },
+    { expect: [{ check: "events", id: "dare", are: ["won:15/Double"] }, { check: "gold", is: 15 }] },
+  ],
+};
+
+// dare.door: a door the bars hold with more to spare than the bet loses it. Put Up Bars twice is 12 against the same 9.
+const DARE_LOOSE: ModuleExample = {
+  id: "dare-loose",
+  title: "The door shuts with 3 bars to spare, one too many for Double Dare, and its forfeit lands",
+  teaches: [],
+  setup: TIGHT,
+  script: [
+    { act: { do: "play", card: "Double", target: null } },
+    { act: { do: "play", card: "Found", target: "M1" } },
+    { act: { do: "play", card: "BarsA", target: null } },
+    { act: { do: "play", card: "BarsB", target: null } },
+    { expect: [{ check: "observed", id: "dare", at: "open.0.end", is: "lost" }] },
+    { act: { do: "endTurn", payload: "press" } },
+    { expect: [{ check: "events", id: "dare", are: ["lost:7/Double", "forfeit:7"] }, { check: "gold", is: 0 }] },
+  ],
+};
+
+// dare.won (the cards round, 2026-12-22): Last to Leave's better face, won as its door clears the room, keeps 14 bars for
+// the next fight (dare-ahead-up plays them going up there).
+const DARE_AHEAD: ModuleExample = {
+  id: "dare-ahead",
+  title: "Last to Leave's better face is won on two: 10 prize money, and 14 bars wait for the next fight",
+  teaches: [],
+  setup: { ...MIRROR, deck: [card("LtL", "last_to_leave", true), ...TWO_OF_THREE.slice(1)], shuffles: [["LtL", "FoundA", "FoundB", "Duck", "Bars"]] },
+  script: [
+    { act: { do: "play", card: "LtL", target: null } },
+    { act: { do: "play", card: "FoundA", target: "M1" } },
+    { act: { do: "play", card: "FoundB", target: "M2" } },
+    { act: { do: "play", card: "Duck", target: null } },
+    { act: { do: "endTurn", payload: "press" } },
+    {
+      expect: [
+        { check: "ended", result: "victory" },
+        { check: "events", id: "dare", are: ["won:10/LtL", "ahead:14/LtL"] },
+        { check: "carried", id: "dare", at: "ahead", is: 14 },
+      ],
+    },
+  ],
+};
+
+// dare.won: the bars wait for one fight. They stand before he plays a card, and nothing is left for the fight after it.
+const DARE_AHEAD_UP: ModuleExample = {
+  id: "dare-ahead-up",
+  title: "The bars a dare won last fight are up as this one starts, and are this fight's alone",
+  teaches: [],
+  setup: {
+    ...TENANT,
+    mech: { dare: { owed: [], ahead: 14 } },
+    deck: [card("Found", "found_you"), card("Steel", "steel_bars"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")],
+    shuffles: [["Found", "Steel", "BarsA", "BarsB", "BarsC"]],
+  },
+  script: [
+    { expect: [{ check: "observed", id: "cage", at: "bars", is: 14 }] },
+    { act: { do: "play", card: "Found", target: "M" } },
+    { act: { do: "endTurn", payload: "press" } },
+    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "", is: { owed: [] } }] },
   ],
 };
 
@@ -466,7 +553,8 @@ const BET_OPEN = { bet: 3, forfeit: 10, pays: 15, now: "open", end: null } as co
 
 // dare.step, played three times (promise 20): each dare open when another is taken raises the new one's forfeit by 3, so
 // the second is at 10 beside the first's 7, and the third at 13 beside both; nothing refuses the third. One door judges
-// all three: on two, it wins the two dares on two and loses the one on three, whose stepped forfeit of 10 lands. A3 r1:
+// all three: on two, with 2 bars to spare, it wins the dare on two and Double Dare's on bars to spare (2026-12-22), and
+// loses the one on three, whose stepped forfeit of 10 lands. A3 r1:
 // on *The Barricade*'s three Night Guards (nerve 14), whom I Bet I Can's spread and Double Dare's Loud leave loose.
 const DARE_THREE: ModuleExample = {
   id: "dare-three",
@@ -485,11 +573,11 @@ const DARE_THREE: ModuleExample = {
     { act: { do: "play", card: "Bet", target: null } },
     { expect: [{ check: "observed", id: "dare", at: "open", is: [LTL_OPEN, BET_OPEN] }, { check: "can", do: { do: "play", card: "Double", target: null }, is: true }] },
     { act: { do: "play", card: "Double", target: null } },
-    { expect: [{ check: "observed", id: "dare", at: "open", is: [LTL_OPEN, BET_OPEN, { bet: 2, forfeit: 13, pays: 10, now: "open", end: null }] }] },
+    { expect: [{ check: "observed", id: "dare", at: "open", is: [LTL_OPEN, BET_OPEN, { bet: 2, forfeit: 13, pays: 15, now: "open", end: null, tight: true }] }] },
     { act: { do: "play", card: "SelfieA", target: "G1" } },
     { act: { do: "play", card: "SelfieB", target: "G2" } },
     { act: { do: "endTurn", payload: "press" } },
-    { expect: [{ check: "events", id: "dare", are: ["won:10/LtL", "lost:10/Bet", "won:10/Double", "forfeit:10"] }, { check: "gold", is: 20 }] },
+    { expect: [{ check: "events", id: "dare", are: ["won:10/LtL", "lost:10/Bet", "won:15/Double", "forfeit:10"] }, { check: "gold", is: 25 }] },
   ],
 };
 
@@ -545,6 +633,10 @@ export const DARE_EXAMPLES: readonly ModuleExample[] = [
   DARE_CLEARS_OWED,
   DARE_SLAM_CLEARS,
   DARE_OWED_LANDS,
+  DARE_TIGHT,
+  DARE_LOOSE,
+  DARE_AHEAD,
+  DARE_AHEAD_UP,
   DARE_LAST_FIGHT,
   DARE_THREE,
   DARE_USED_UP,

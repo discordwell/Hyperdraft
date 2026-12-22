@@ -253,7 +253,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
     if (op.op === "block") make(T.block, now);
     if (op.op === "exhaustFromHand") make(T.used, "after a choice");
     if (op.op !== "mech") continue;
-    if (op.id === "dare" && op.ev === "bet") {
+    if (op.id === "dare") {
       // A dare card opens a dare, and reads those open for its forfeit (dare.step).
       make(T.dare, now);
       reads.push(T.dare);
@@ -814,12 +814,12 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["dares?"],
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
-      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
+      short: `A bet on your next door. Won, it pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Lost, its forfeit of health lands at the start of the next turn, or of your next fight when the door that lost it cleared the room.`,
       page: [
-        "A dare card bets that the next door you shut holds a number of things or more.",
+        "A dare card bets on the next door you shut: that it holds a number of things or more, or that the bars hold it with only a few to spare.",
         "The next door that shuts after you take it judges it, held or not.",
         "A burst before its door loses it.",
-        `Won, a dare pays ${dare.paysPerHead} prize money for each thing it bets on.`,
+        `Won, a dare pays ${dare.paysPerHead} prize money for each thing it bets on, or ${dare.tightPays} for a bet on bars to spare. Some also put ${dare.aheadBars} bars up as your next fight starts.`,
         "Lost, its forfeit of health lands on you at the start of the next turn.",
         "Lost by the door that clears the room, its forfeit lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health.",
       ],

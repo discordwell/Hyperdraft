@@ -149,14 +149,14 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 66 scalers (2026-12-22: Selfie's better face
- * reads Starstruck, and in the cards round Hype Man, Like and Subscribe, Encore and Gift Card read a count; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 67 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck, and in the cards round Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
  * the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 66 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 67 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

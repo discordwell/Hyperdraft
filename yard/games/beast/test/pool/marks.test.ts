@@ -372,7 +372,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
   it("Tally Marks puts up 5 bars for each cell A Hundred Days shut this run: the block's before the fight and this fight's", () => {
     const cell = (hundred: boolean): Cell => ({ heads: 1, kinds: ["thing"], classes: ["safe"], row: 1, hundred });
     const r = room([{ nerve: 30, push: 3 }]);
-    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [cell(true), cell(false), cell(true)] });
+    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [cell(true), cell(false), cell(true)], ahead: 0 });
     r.s.cells.push(cell(true));
     expect(hundredsShut(r.s)).toBe(3);
     playOn(r, "tally_marks", null);

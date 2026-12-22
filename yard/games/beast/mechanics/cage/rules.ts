@@ -315,13 +315,11 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   });
   // A3 r1: a door's heads, its cell's and a dare's count each thing by `headsOf` (Special Guest).
   const heads = views.reduce((n, th) => n + headsOf(s, th, ctx), 0);
-  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid };
-  s.marks.push(mark);
   const before = s.bars;
-  if (!how.hundred) {
-    const push = views.reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
-    s.bars = barsLeftBy(s, ctx, how, push, before);
-  }
+  const push = views.reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
+  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.hundred ? {} : { spare: before - push }) };
+  s.marks.push(mark);
+  if (!how.hundred) s.bars = barsLeftBy(s, ctx, how, push, before);
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
   s.cells.push(cell);
   forget(s, who);

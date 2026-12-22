@@ -29,7 +29,7 @@
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOwed } from "../types.ts";
-import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
+import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { cageCounts } from "./counts.ts";
@@ -252,7 +252,7 @@ export const cage: Mechanic = {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
       const r = es.run.mech?.[CAGE];
-      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: r === null || r === undefined ? [] : blockOf(r).cells });
+      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: r === null || r === undefined ? [] : blockOf(r).cells, ahead: barsAhead(es) });
     }
     return s as unknown as Json;
   },

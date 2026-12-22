@@ -118,8 +118,8 @@ export type FoldCtx = { readonly s: CageState; readonly ctx: RuleCtx };
  * called for a family that leaves it out, so a family that builds nothing changes nothing.
  */
 export type Points = {
-  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, Night-Vision Camera, The Tally Wall, Studio Audience. `block`: the run's cells before this fight. */
-  readonly init?: (p: PointCtx & { readonly block: readonly Cell[] }) => void;
+  /** A fight starts (the cage's `init`, after its empty cage): Creepy Doll, Toolbox, Old Boombox, Night-Vision Camera, The Tally Wall, Studio Audience. `block`: the run's cells before this fight; `ahead`: the bars the last fight's won dares put up in it (types.ts `barsAhead`). */
+  readonly init?: (p: PointCtx & { readonly block: readonly Cell[]; readonly ahead: number }) => void;
   /** A turn starts (rules.ts `turnStartRules`, after the cage's own): the turn's counters back to none, Teleprompter, Echo Chamber, Live Stream, Night Shift. */
   readonly turnStart?: (p: PointCtx & { readonly turn: number }) => void;
   /**
