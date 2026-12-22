@@ -894,7 +894,9 @@ export function script(variant: string | null = null): { readonly frames: readon
 
   moment("Act 1's boss", () => {
     if (atBoss === null) throw new Missed("the run on the plan never stood in Act 1's boss room");
-    let s = fightOut(rested(atBoss));
+    // The frames' player may lose him where no door can be held (2026-12-22): the page after him is framed all the same.
+    const fought = fightOut(rested(atBoss));
+    let s = fought.screen.screen === "over" ? won(atBoss) : fought;
     for (let i = 0; i < 6 && s.screen.screen === "reward" && !offers(s, "bossRelic"); i++) s = press(s, choiceOf(packObs(s), []));
     if (!offers(s, "bossRelic")) throw new Missed(`Act 1's boss won offers no trophies (${s.screen.screen})`);
     push(FRAME.bossTrophies, pastScenes(s));
