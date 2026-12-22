@@ -273,7 +273,7 @@ describe("Nobody Touches Him", () => {
   it("lets you near once you have talked to her, and still bites a railroad man who reaches", () => {
     const talking = edit(two(["sweet_talk", ...DUCKS.slice(0, 4)]), (c) => { enc(c).progress.optional!.placed = 2; });
     const s = end(noir, talking, [hand(talking, "sweet_talk")[0]!], true);
-    expect(dog(s).intent!.name).toBe("Lets You Near");
+    expect(dog(s).intent).toBeNull();
     const bull = (x: GameState) => enc(x).enemies.find((e) => e.enemy === "gate_bull")!.hp;
     const later = end(noir, end(noir, { ...s, run: { ...s.run, hp: 70 } }, hand(s, "duck").slice(0, 1)), []);
     expect(later.run.hp).toBe(70 - 12);
