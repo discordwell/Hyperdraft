@@ -165,11 +165,11 @@ export const REWARD_HEAD_PX = 18;
 export const PAID = { w: 72, h: TAP } as const;
 
 /**
- * The reward on a phone: the heading and what the fight paid over the cards offered (or the fittings), in the content's
- * column; the fight's closing line at the head of the right column; SKIP (or LEAVE) at its foot. A Berth's row, where
+ * The reward on a phone: the heading and what the fight paid over the cards offered, in the content's column (fittings
+ * have a page of their own, find.tsx); the fight's closing line at the head of the right column; SKIP at its foot. A Berth's row, where
  * one waits, stands under the offer in the same column, which scrolls down to it.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
   const f = phoneFrame(size);
   const ways = phoneWays(f.column, need.ways);
   const closeH = Math.min(ways.top - f.column.y, wrap(need.close, 12, f.column.w).lines * lineH(12));
@@ -196,17 +196,9 @@ export function phoneRewardLayout(size: Size, need: { readonly cards: number; re
       if (r.x + r.w <= f.content.x + f.content.w + 0.5 && r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "content" }));
     }
   }
-  // A fitting offered: the shell's ThingOffer, a row on a phone (`phoneOfferWidth`): a row each, a tap's height at least.
-  for (let i = 0; i < need.relics; i++) {
-    const r: Rect = { x: f.content.x, y: y + i * (RELIC_ROW + GAP), w: f.content.w, h: RELIC_ROW };
-    if (r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`fitting ${i + 1}`, "control", r, { in: "content" }));
-  }
   const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
   return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, closeBox, setBox };
 }
-
-/** A fitting's row on a phone: the shell's offer row, its picture, name and words, and the control that takes it. */
-export const RELIC_ROW = 72;
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 

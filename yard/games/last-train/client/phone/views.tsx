@@ -6,7 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { ActionKey, Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Difficulty, ViewProps, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -32,7 +32,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
+import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, trainNow, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -42,7 +42,8 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
+import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
+import { FindPlace, findLayout } from "../find.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -122,8 +123,6 @@ const FINGER: CSSProperties = { minWidth: TAP, minHeight: TAP, justifyContent: "
  */
 const kindSays = (kind: string): string => (KINDS[kind] === undefined ? "" : `${kind[0]!.toUpperCase()}${kind.slice(1)}: ${KINDS[kind]} `);
 
-/** An offer in a column of them: as tall as its words (the shell's offer takes its width as its flex basis, a row's). */
-const OFFER_IN_COLUMN: CSSProperties = { flex: "none" };
 /** A pile's copies under its top a finger's width apart, each pressed by its own strip (pages.tsx `Pile`). */
 const PILE_STEP_PHONE = TAP;
 
@@ -258,23 +257,26 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
 
 // ---- the reward ------------------------------------------------------------------------------------------------------
 
-/** After a fight, on a phone: the heading and what it paid over the cards (or fittings); its closing line and SKIP in the column. */
+/** What a fight paid and healed, each a finger's size. */
+const PaidGold = (props: { readonly n: number }) => <Paid style={FINGER} glyph="gold" n={`+${props.n}`} tip={{ title: `Paid ${props.n}`, line: "The fight's pay, for the Cash Cow's shop." }} />;
+const PaidHeal = (props: { readonly n: number }) => <Paid style={FINGER} glyph="health" n={`+${props.n}`} tip={{ title: `Healed ${props.n}`, line: "Daisy's health, back after the fight." }} />;
+
+/** After a fight, on a phone: the heading and what it paid over the cards; its closing line and SKIP in the column. */
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} send={props.send} />;
   const choice = o.screen.choice;
-  const keyOf = (t: string, id: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && ((l.action.action as { card?: string; relic?: string }).card ?? (l.action.action as { relic?: string }).relic) === id)?.key ?? null;
+  if (choice.choice !== "card") return <PhoneFind {...props} />;
+  const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
-  const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
   const won = m.won ?? null;
   const beaten = won === null ? undefined : Object.values(game.content.cases).find((c) => c.name === won.fight);
   const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o, won!.fight));
   const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
-  const ways = [skip, leave].filter((k): k is ActionKey => k !== null);
   const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on carriage ${m.berthed.flatcar}` : "";
-  const L = phoneRewardLayout(props.box.size, { cards: choice.choice === "card" ? choice.options.length : 0, relics: choice.choice === "card" ? 0 : choice.options.length, paid, ways: ways.length, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}`, set });
+  const L = phoneRewardLayout(props.box.size, { cards: choice.options.length, paid, ways: skip === null ? 0 : 1, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}`, set });
   const f = L.frame;
   const way = (i: number) => L.parts.find((p) => p.name === `way ${i + 1}`)!.r;
   return (
@@ -285,23 +287,15 @@ export function PhoneReward(props: Props) {
             <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
               {won.fight}: beaten
             </h2>
-            {won.gold > 0 && <Paid style={FINGER} glyph="gold" n={`+${won.gold}`} tip={{ title: `Paid ${won.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
-            {won.heal > 0 && <Paid style={FINGER} glyph="health" n={`+${won.heal}`} tip={{ title: `Healed ${won.heal}`, line: "Daisy's health, back after the fight." }} />}
+            {won.gold > 0 && <PaidGold n={won.gold} />}
+            {won.heal > 0 && <PaidHeal n={won.heal} />}
           </div>
         )}
-        {choice.choice === "card" ? (
-          <div data-zone={ZONE.reward} style={{ display: "flex", gap: GAP, justifyContent: L.scrolls ? "flex-start" : "center", ...SCROLLS_ALONG }}>
-            {choice.options.map((c, i) => (
-              <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf("takeCard", c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
-            ))}
-          </div>
-        ) : (
-          <div data-region="options" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-            {choice.options.map((r) => (
-              <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keyOf("takeRelic", r.relic)} width={f.content.w} take={{ title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} moveOn="relic" style={OFFER_IN_COLUMN} />
-            ))}
-          </div>
-        )}
+        <div data-zone={ZONE.reward} style={{ display: "flex", gap: GAP, justifyContent: L.scrolls ? "flex-start" : "center", ...SCROLLS_ALONG }}>
+          {choice.options.map((c, i) => (
+            <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
+          ))}
+        </div>
         {berth.length > 0 && <PhoneBerth berth={berth} o={o} />}
       </div>
       {set !== "" && (
@@ -324,8 +318,68 @@ export function PhoneReward(props: Props) {
           SKIP
         </Way>
       )}
+      <TrainBar model={m} send={props.send} />
+    </>
+  );
+}
+
+/**
+ * Where fittings are found, on a phone (find.tsx): the place over the whole page, the carriage with the fittings on it in
+ * the content's column, and in the column at the right what the page is and who says it, over LEAVE.
+ */
+function PhoneFind(props: Props) {
+  const m = props.model;
+  const o = pageObs(m);
+  const found = fittingsOf(m);
+  if (o === null || found === null) return null;
+  const { size, bleed } = props.box;
+  const berth = berthOf(m);
+  const spread = Math.max(bleed?.left ?? 0, bleed?.right ?? 0);
+  const won = m.won ?? null;
+  const beaten = won === null ? undefined : Object.values(game.content.cases).find((c) => c.name === won.fight);
+  const close = won === null ? { by: FIND_SAID.by, text: FIND_SAID.line } : beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o.inner, won.fight));
+  const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
+  const col = phoneFrame(size).column;
+  const { ways, top } = phoneWays(col, leave === null ? 0 : 1);
+  const l = findLayout({ w: col.x - GAP, h: size.h - BAR_H, bleed: spread, spread: size.w - col.x + GAP, n: found.length, head: 0, phone: true });
+  const words: Rect = { ...col, h: top - col.y };
+  return (
+    <>
+      <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0 }}>
+        <FindPlace l={l} picture={backdropOf(o.inner.run.act)} cars={trainNow(o)} found={found} finder={false} phone />
+        <div aria-hidden="true" style={{ position: "absolute", left: col.x - GAP, right: -spread, top: 0, bottom: 0, background: "color-mix(in srgb, var(--ground) 88%, transparent)" }} />
+      </div>
+      <Abs r={words} style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 6 }}>
+        <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.2 }}>
+          {won === null ? FIND_SAID.title : `${won.fight}: beaten`}
+        </h2>
+        {won !== null && (won.gold > 0 || won.heal > 0) && (
+          <div data-region="haul" style={{ display: "flex", gap: 8 }}>
+            {won.gold > 0 && <PaidGold n={won.gold} />}
+            {won.heal > 0 && <PaidHeal n={won.heal} />}
+          </div>
+        )}
+        {close !== null && (
+          <p data-said={won === null ? "find" : "close"} data-words="story" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
+            <span className="display">{close.by}: </span>
+            {close.text}
+          </p>
+        )}
+        {/* Who says so, where the column has the room under his words. */}
+        {won === null && berth.length === 0 && (
+          <span aria-hidden="true" data-stood="stoker" style={{ flex: "1 1 0", minHeight: 0, maxHeight: 150, marginTop: "auto" }}>
+            <Art artKey="char/stoker/idle" w={col.w} h={150} fit="contain" alt="" style={{ width: "100%", height: "100%", objectPosition: "bottom" }} />
+          </span>
+        )}
+        {/* A Berth still waiting for its card is offered wherever the run stands. */}
+        {berth.length > 0 ? <PhoneBerth berth={berth} o={o.inner} /> : m.berthed !== undefined && (
+          <p data-region="berth-set" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
+            <Words text={`${m.berthed.name} rides on carriage ${m.berthed.flatcar}`} />
+          </p>
+        )}
+      </Abs>
       {leave !== null && (
-        <Way r={way(skip === null ? 0 : 1)} actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave">
+        <Way r={ways[0]!} actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave">
           LEAVE
         </Way>
       )}
