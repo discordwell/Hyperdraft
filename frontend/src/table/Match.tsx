@@ -103,9 +103,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
-    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), END_AFTER_MS);
+    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), game.ends?.(table.steps) ?? END_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [over]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over, game]);
 
   const closeIntro = useCallback(() => {
     markIntro(game.id);

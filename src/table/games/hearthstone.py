@@ -257,7 +257,6 @@ class Hearthstone(TableGame):
                         show("hit", i, source=src, targets=[str(e["id"])], says=f"{card}: {says}" if card else says)
                         out[-1]["was"] = was
             elif i in thrown:
-                first(i)
                 hero = thrown[i][0]
                 show("stone", i, source=str(e["card"]), into=str(hero), of=len(thrown), says=None, down=True, lasts=0.62)
                 self._landed(shown, out[-1]["set"], "you" if e["at"].owner(hero) == me else "foe", thrown[i][1])

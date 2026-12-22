@@ -22,12 +22,12 @@ export interface CardGame {
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'All nine decks can win now.', at: '2026-12-22T14:25:00Z' } },
+    news: { said: 'The last blow breaks a window.', at: '2026-12-22T14:45:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'The loser’s half unravels.', at: '2026-12-22T12:37:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Your AI can draft for you.', at: '2026-12-22T12:41:00Z' } },
+    news: { said: 'Far fewer clicks in their turn.', at: '2026-12-22T14:45:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'See when they can finish you.', at: '2026-12-22T10:41:00Z' } },

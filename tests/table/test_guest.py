@@ -162,7 +162,10 @@ def test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart(tmp_path, monk
             if "YOUR MOVE" in told:
                 handle = told.split("YOUR MOVE")[1].splitlines()[1].split("  ")[0]
                 assert "Would happen" in call("try_moves", code=code, moves=[handle])
-                assert call("play", code=code, moves=[handle], say="mew").startswith("You: ")
+                said = call("play", code=code, moves=[handle], say="mew")
+                if said.startswith("Nothing is played yet"):  # it wins much less often than the best: sent again, it is played
+                    said = call("play", code=code, moves=[handle], say="mew")
+                assert said.startswith("You: ")
         before = client.get(f"/api/table/{page['id']}").json()
         assert before["guest"]["said"]["text"] == "mew"
         table._seated.clear()  # what a restart leaves
