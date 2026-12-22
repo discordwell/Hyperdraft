@@ -174,7 +174,7 @@ export class SearchBot implements Bot {
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
-    if (es.enc.pending !== null && takesOne(es)) return this.take(obs, model, es);
+    if (es.enc.pending !== null && takesOne(es)) return this.take(obs, es);
     if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es, this.params.exactScry === true)).key, steps: 0, search: null };
     const next = followPlan(this.rest, this.game, sample);
     if (next !== null) return { key: legalFor(obs, next).key, steps: 0, search: null };
@@ -189,12 +189,12 @@ export class SearchBot implements Bot {
   }
 
   /** A scry that takes one card (core Choice `take`): the card whose turn searches best, and that turn's plan kept to play. */
-  private take(obs: Observation, model: PublicModel, es: ReturnType<typeof simIn>): Decision {
+  private take(obs: Observation, es: ReturnType<typeof simIn>): Decision {
     const counter: SearchCounter = decisionCounter(this.params);
     const t = takeChoice(es, this.params, counter);
     this.rest = [];
     if (t.result !== null && !this.greedy) {
-      const chosen = pickNear(t.result.plans, (p) => p.value, this.o.fallible, model.key);
+      const chosen = t.result.plans[0]!;
       const actions = planActions(chosen);
       this.rest = [{ key: planKey(this.game, t.state), action: actions[0]! }, ...planRest(this.game, t.state, actions, counter)];
     }
