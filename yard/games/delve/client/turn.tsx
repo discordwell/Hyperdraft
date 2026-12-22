@@ -205,11 +205,13 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
   // row raised it to, showed only after the Work).
   const course = enc?.mech?.[COURSE] as CourseView | undefined;
-  const walls = (course?.blocks ?? []).flatMap((b) => {
+  const robbed = new Map<number, number>();
+  for (const e of f === null ? [] : flat(f.events)) if (e.e === "mech" && e.by === COURSE && e.ev === "robbed" && e.about?.card !== undefined) robbed.set(e.about.card, (robbed.get(e.about.card) ?? 0) + e.n);
+  const walls: Outcome["walls"][number][] = (course?.blocks ?? []).flatMap((b) => {
     const s = b.stands;
     if (s?.wall !== true || s.flat) return [];
     const struck = then.walls.find((w) => w.uid === s.uid);
-    return [{ at: b.at, health: s.health, left: struck?.health ?? s.health, back: struck?.back ?? 0 }];
+    return [{ at: b.at, health: s.health, left: struck?.health ?? s.health, back: struck?.back ?? 0, ...(robbed.has(s.uid) ? { robbed: robbed.get(s.uid)! } : {}) }];
   });
   // And those the Work itself throws down with a Rebuild standing (2026-12-22): none left on the block, and the hand they come back to.
   const stood = new Map((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.blocks.flatMap((b) => (b.stands === null ? [] : [[b.stands.uid, b.at] as const])));
@@ -320,9 +322,9 @@ function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
     const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
     const data = id === undefined ? null : cardData(game, id);
     if (data === null || out.some((i) => i.at === x.at)) continue;
-    // Crust of Bread with nothing to mend, and Bright as Day with nothing to throw (2026-12-22): laid, each does nothing.
+    // Crust of Bread with nothing to mend, and Bright as Day or Edge on Edge with nothing to throw (2026-12-22): laid, each does nothing.
     const spent = data.ops.some((op) => op.op === "mend") && lost + wallsLost === 0;
-    const throws = data.ops.some((op) => op.op === "fireHand") && !p!.fires.some((y) => y.at === FROM_HAND);
+    const throws = data.ops.some((op) => op.op === "fireHand" || op.op === "edgesFromHand") && !p!.fires.some((y) => y.at === FROM_HAND);
     if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
   }
   return out;
@@ -354,7 +356,7 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
 }
 
 /** The ops of a card that acts on the cards left in the hand. */
-const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand", "exhaustJunk"]);
+const ON_HAND: ReadonlySet<CourseOp["op"]> = new Set(["keep", "fireHand", "edgesFromHand", "exhaustJunk"]);
 
 /** `leftOf` with each hand card that acts on the hand laid too, on the first block that takes it, by its uid. */
 function leftIfOf(game: Game, inner: GameState, row: readonly Laid[], spots: Readonly<Record<number, readonly Spot[]>>): Record<number, LeftInHand> {

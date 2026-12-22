@@ -15,7 +15,7 @@ type Kept = { readonly mech?: Readonly<Record<string, Json>>; readonly held?: un
  * has the card's number alone says which card it is by its name and tier; the others' keys stay as they were.
  */
 function withoutCopies(es: EncSim): (key: string, v: unknown) => unknown {
-  // moves.ts `listsMoves`, asked here: this file is laid on builds that have no moves.ts (kit-mend.ts).
+  // moves.ts `listsMoves`, said here: this file is laid into builds that have no moves.ts (kit-mend.ts).
   const named = es.game.rules.mechanics.defining.plays !== undefined;
   return (_key, v) => {
     if (typeof v !== "object" || v === null || Array.isArray(v)) return v;

@@ -163,6 +163,9 @@ describe("why it falls short", () => {
     expect(apart(from(3), from(3), "won")).toMatchObject({ says: "few", differ: 0, starts: 10 });
     const other = foundOf([], many(40, (i) => row(`s${i % 10}`, i % 10 >= 5, Math.floor(i / 10))));
     expect(apart(from(5), other, "won")).toMatchObject({ says: "alike", differ: 10 });
+    // Eight starts of ten won in place of none: the interval of a share of ten things in pairs.
+    const eight = apart(from(8), from(0), "won");
+    expect([eight.more, eight.low, eight.high].map((x) => Math.round(100 * x))).toEqual([80, 54, 100]);
   });
 
   it("names the weightiest card it passes over first", () => {
@@ -365,7 +368,7 @@ describe("the page", () => {
   it("says where being told what cards are worth helps and where it hurts, from the same starts, the fresh seeds among them", () => {
     const players = ["strongest", "told"];
     const with_ = (toldWins: boolean) => pageOf((r) => ({ ...row(r.start, (r.arm === "told") === toldWins, r.salt, other), deck: deck(r.arm === "told" ? 12 : 20) }), { players }).short;
-    expect(with_(false)).toContain("HURTS in A Made-up Game, Hard (0 of 80 against 80 of 80 from the same 50 starts, 50 of which went otherwise; decks of 12 cards against 20).");
+    expect(with_(false)).toContain("HURTS in A Made-up Game, Hard (0 of 80 against 80 of 80 from the same 50 starts, 50 of which went otherwise: -100 points, -100 to -100; decks of 12 cards against 20).");
     expect(with_(true)).toContain("HELPS in A Made-up Game, Hard (80 of 80 against 0 of 80 from the same 50 starts");
     // The fresh seeds are for this comparison alone: they are no starts of the person's, and no deck is looked for on them.
     expect(with_(true)).toContain("the strongest player 0 of 32 ");
@@ -376,7 +379,7 @@ describe("the page", () => {
     const with_ = (freshWon: number) => pageOf((r) => (r.on === "fresh" && freshWon === 0 ? null : row(r.start, r.arm === "told" && (r.on === "fresh" ? r.at < freshWon : r.at < 4), r.salt, other)), { players: ["strongest", "told"] }).short;
     expect(with_(0)).toContain("cannot be judged, since too few starts went otherwise with it, in A Made-up Game, Hard (16 of 40 against 0 of 40 from the same 10 starts, 4 of which went otherwise;");
     expect(with_(0)).not.toContain("no clear difference");
-    expect(with_(29)).toContain("**Being told what cards are worth** HELPS in A Made-up Game, Hard (45 of 80 against 0 of 80 from the same 50 starts, 33 of which went otherwise;");
+    expect(with_(29)).toContain("**Being told what cards are worth** HELPS in A Made-up Game, Hard (45 of 80 against 0 of 80 from the same 50 starts, 33 of which went otherwise: +66 points, +53 to +79;");
     expect(with_(29).indexOf("Being told what")).toBeLessThan(with_(29).indexOf("All games together"));
   });
 
