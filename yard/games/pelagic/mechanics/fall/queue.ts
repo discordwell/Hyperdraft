@@ -5,13 +5,14 @@
 // the event that did it is finished.
 //
 // A verb does its thing at once and calls `happen` for what others may hear. `oneThing` wraps whatever she or the game
-// starts (a card, an Act, an ink, a turn's start, one strike): when it returns, nothing is left to happen, except a look
-// that must be asked (FallState.looks), which waits until then (`askLooks` in verbs/card.ts).
+// starts (a card, an Act, an ink, a turn's start, one strike): when it returns, all that this set off has happened. Inside
+// another it does the same ahead of what already waits, so a strike in the middle of a card has gulped and done what it
+// does as it strikes before it lands. A look that must be asked waits until nothing else does (`askLooks`, verbs/card.ts).
 //
 // Who hears an event is settled as it happens; a line then starts only if its bearer still stands, or if the event is
 // about the bearer itself: one that sinks still does what it does as it sinks.
 
-import type { EncSim, EnemyState } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
@@ -20,8 +21,11 @@ import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, 
 import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
-import { takeLooks } from "./verbs/card.ts";
-import { sink, sinkKin } from "./verbs/join.ts";
+import { playAside } from "./play.ts";
+import { saidOf } from "./say.ts";
+import { comeIn, opens } from "./state.ts";
+import { lies, takeLooks } from "./verbs/card.ts";
+import { lift, sink, sinkKin, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
 export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
@@ -35,7 +39,7 @@ type Waiting = {
   readonly me: Bearer | null;
   readonly cause: Cause;
   readonly n: number;
-  readonly it: Body | null;
+  readonly it: Body | CardRef | null;
   readonly sub: Body | null;
   readonly foe: EnemyState | null;
   readonly blocked: boolean;
@@ -43,8 +47,11 @@ type Waiting = {
   /** The event is about the bearer itself, so it answers though it is gone. */
   readonly own: boolean;
 };
-/** What waits: a line; a floor that must make room; the end of an event, where the dead sink. */
-type Item = Waiting | "room" | "dead";
+/**
+ * What waits: a line; a floor that must make room; the end of an event, where the dead sink; as her turn starts, the cards
+ * set aside whose wait is over; as it ends, those that stay no longer.
+ */
+type Item = Waiting | "room" | "dead" | "aside" | "until";
 type Queue = { busy: boolean; items: Item[]; head: number };
 
 const queues = new WeakMap<FallState, Queue>();
@@ -57,24 +64,16 @@ function queueOf(s: FallState): Queue {
 /** Past this a chain is no chain of the game's: every line stops at LINE_MOST, so only a fault gets here. */
 const STEPS_MOST = 50_000;
 
-/** Tells the log, with whom it is about and what set it off. Costs nothing while the log is off. */
-export function tell(es: EncSim, ev: FallEv, n: number, own: ToldOf): void {
+/** Tells the log something that has happened, with who it is about, what set it off, and the sentence for it. Costs nothing while the log is off. */
+export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldOf): void {
   if (!es.log.enabled) return;
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
-  const card = own.was?.card ?? (own.who !== undefined && "c" in own.who ? own.who.c : undefined);
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
-  emitMech(es, FALL, ev, n, undefined, {
-    ...(card === undefined || card === null ? {} : { card: card as never }),
-    ...(f === undefined ? {} : { block: f }),
-    ...(foe === undefined ? {} : { foe: foe as never }),
-    own: own as never,
-  });
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own });
 }
 
-export const whoIs = (x: Body): Who => (isFoe(x) ? { e: x.uid } : { f: x.id });
-
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */
-const ABOUT_A_BODY: ReadonlySet<What> = new Set<What>(["joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "hostleaves", "noroom", "grows", "survives", "massstrike"]);
+const ABOUT_A_BODY: ReadonlySet<What> = new Set<What>(["joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "hostleaves", "noroom", "grows"]);
 /** Of those, the ones that happen to one body alone. The rest happen to the whole creature, its guests with it. */
 const ONE_BODY: ReadonlySet<What> = new Set<What>(["joins", "leaves", "lifted", "sinks", "hostleaves"]);
 /** Events a card can hear from a pile. */
@@ -99,6 +98,8 @@ function count(s: FallState, ev: Ev, body: Body | null): void {
       if (body !== null && isFoe(body)) return;
       countTurn(l, "sunk");
       return countFight(l, "mysunk");
+    case "strikes":
+      return countTurn(l, "struckcount");
     case "trick":
       return countTurn(l, "tricks");
     case "lays":
@@ -112,8 +113,6 @@ function count(s: FallState, ev: Ev, body: Body | null): void {
     case "vents":
       countTurn(l, "vented");
       return countTurn(l, "burned", ev.n);
-    case "sourcesinks":
-      return countFight(l, "sourcessunk");
     default:
       return;
   }
@@ -151,12 +150,13 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
   const body = x.body ?? bodyOf(es, s, ev.who);
   const foe = x.foe ?? (bodyOf(es, s, ev.foe) as EnemyState | null);
   // In a blow or a mark "it" is the other side: the foe that hit, the foe that was hit.
-  const it = foe ?? body;
+  const it = foe ?? body ?? (ev.who !== null && "c" in ev.who ? { uid: ev.who.c } : null);
   const sub = foe === null ? null : body;
   const add = (lines: readonly CardLine[] | undefined, where: CardLine["where"], me: Bearer | null, f: Follower | null, cause: Cause): void => {
     if (lines === undefined) return;
     for (const line of lines) {
-      if (line.where !== where || !hears(es, s, line, f, ev.what, body)) continue;
+      // "From wherever it is" is the floor too.
+      if ((line.where !== where && !(where === "floor" && line.where === "anywhere")) || !hears(es, s, line, f, ev.what, body)) continue;
       into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, named: body !== null && me === body ? (x.named ?? null) : null, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
     }
   };
@@ -204,10 +204,16 @@ function fromPiles(es: EncSim, what: What, each: (uid: number, words: ReturnType
 export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
   if (es.enc.outcome !== null) return;
   const q = queueOf(s);
+  if (!q.busy) {
+    oneThing(es, s, () => happen(es, s, ev, x));
+    return;
+  }
+  if (ev.what === "starts" && es.enc.turn === 1) opens(es, s);
   count(s, ev, x.body ?? bodyOf(es, s, ev.who));
   gather(es, s, ev, x, q.items);
   q.items.push("dead");
-  if (!q.busy) oneThing(es, s, () => {});
+  if (ev.what === "starts") q.items.push("aside");
+  if (ev.what === "ends") q.items.push("until");
 }
 
 /** The floor makes room once those who heard the last joining have answered (rules 4). */
@@ -215,25 +221,11 @@ export function makeRoom(s: FallState): void {
   queueOf(s).items.push("room");
 }
 
-/**
- * Something happens in the middle of another thing, and what waits for it answers before that goes on: "when it strikes"
- * comes before the strike lands. What the answers set off waits its turn as ever.
- */
-export function atOnce(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
-  if (es.enc.outcome !== null) return;
-  count(s, ev, x.body ?? bodyOf(es, s, ev.who));
-  const now: Item[] = [];
-  gather(es, s, ev, x, now);
-  oneThing(es, s, () => {
-    for (const w of now) if (es.enc.outcome === null) begin(es, s, w as Waiting);
-  });
-}
-
-/** Does `run`, then works through all it set off, and sinks the dead, until nothing waits. Inside another, it joins that one's queue. */
+/** Does `run`, then works through all it set off, and sinks the dead, until nothing of it waits. */
 export function oneThing(es: EncSim, s: FallState, run: () => void): void {
   const q = queueOf(s);
-  if (q.busy) return run();
-  q.busy = true;
+  const { busy, items, head } = q;
+  Object.assign(q, { busy: true, items: [], head: 0 });
   try {
     run();
     let steps = 0;
@@ -243,13 +235,13 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
         const item = q.items[q.head++]!;
         if (item === "dead") sinkTheDead(es, s);
         else if (item === "room") sinkForRoom(es, s);
+        else if (item === "aside") playAside(es, s);
+        else if (item === "until") stayNoLonger(es, s);
         else begin(es, s, item);
       }
-    } while (es.enc.outcome === null && (sinkTheDead(es, s) || (s.flags[ENDED] === 1 && takeLooks(es, s))));
+    } while (es.enc.outcome === null && (sinkTheDead(es, s) || (!busy && ((s.flags[ENDED] === 1 && takeLooks(es, s)) || (s.kitWaiting.length > 0 && comeIn(es, s))))));
   } finally {
-    q.busy = false;
-    q.items = [];
-    q.head = 0;
+    Object.assign(q, { busy, items, head });
   }
 }
 
@@ -257,14 +249,12 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
  * The flag of a round past END TURN: nothing is asked any more. The round sets it as END TURN begins and takes it away as
  * her next turn starts; a look then takes the dearest card by itself.
  */
-export const ENDED = "ended";
+export const ENDED = "turn.ending";
 
 /** Whether a card still lies where its line listens. */
 function listens(es: EncSim, line: CardLine, uid: number): boolean {
-  const { piles } = es.enc;
-  if (piles.discard.includes(uid as never)) return line.where !== "floor";
-  if (line.where === "spent") return false;
-  return piles.hand.some((h) => (h.uid as number) === uid) || piles.window.includes(uid as never) || piles.unseen.includes(uid as never);
+  const at = lies(es, uid);
+  return line.where === "anywhere" ? at !== "floor" : at === (line.where === "spent" ? "spent" : "hand");
 }
 
 const bearerId = (me: Bearer | null): string => (me === null ? "" : isFollower(me) ? (me.card === null ? `f${me.id}` : `c${me.card}`) : "uid" in me ? `c${me.uid}` : `k${me.card}`);
@@ -312,8 +302,30 @@ function begin(es: EncSim, s: FallState, w: Waiting): void {
     }
     if (line.when === "joins" && s.flags[THRICE] === me.id) times = Math.max(times, 3);
   }
-  tell(es, FALL_EV.sounds, 0, { cause: w.cause, ...(me !== null && isFollower(me) ? { who: { f: me.id } } : {}) });
+  tell(es, s, FALL_EV.sounds, 0, { cause: w.cause, ...(me !== null && isFollower(me) ? { who: { f: me.id } } : {}) });
   for (let i = 0; i < times && es.enc.outcome === null; i++) line.run!(c);
+  // One that found nothing to do is not spent (Bit of Amber).
+  if (!c.did && line.once === "oncefight") spent.splice(spent.indexOf(key), 1);
+}
+
+/** Does a line of this body's now, whatever it waits for: "it happens again". */
+export function doLine(es: EncSim, s: FallState, line: CardLine, f: Follower): void {
+  if (es.enc.outcome !== null) return;
+  const c = new Ctx(es, s, causeOf(f));
+  c.me = f;
+  c.it = f;
+  tell(es, s, FALL_EV.sounds, 0, { cause: c.cause, who: { f: f.id } });
+  line.run!(c);
+}
+/** Does all that this body does as it joins, or as it sinks. */
+export function doOwn(es: EncSim, s: FallState, f: Follower, when: "joins" | "sinks"): void {
+  for (const line of wordsNow(es, f).on[when] ?? []) {
+    if (line.whom !== "me") continue;
+    const c = new Ctx(es, s, causeOf(f));
+    c.me = f;
+    c.it = f;
+    if (line.cond === null || line.cond(c)) doLine(es, s, line, f);
+  }
 }
 
 /** Those with no toughness left sink, the kin first. Returns whether any did. */
@@ -337,7 +349,12 @@ function sinkForRoom(es: EncSim, s: FallState): void {
   const f = whoMakesRoom(es, s);
   if (f === null) return;
   const cause: Cause = { by: "rule", key: "room" };
-  tell(es, FALL_EV.room, f.id, { who: { f: f.id }, cause });
+  tell(es, s, FALL_EV.room, f.id, { who: { f: f.id }, cause });
   happen(es, s, { what: "noroom", who: { f: f.id }, n: 0, cause }, { body: f });
   sink(es, s, f, cause);
+}
+
+/** A copy in the ink, once its last turn ends, is gone. */
+function stayNoLonger(es: EncSim, s: FallState): void {
+  for (const f of [...s.followers]) if (f.until !== null && f.until <= es.enc.turn) lift(es, s, f, { by: "rule", key: "until" });
 }
