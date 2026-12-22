@@ -745,7 +745,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const on = (glyph: GlyphName, tip: string): StatusChip => ({ glyph, n: 1, tip, shown: "none" });
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You can't ride, and you can land only on him.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),

@@ -23,7 +23,7 @@ import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
-import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
+import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
@@ -77,6 +77,8 @@ export function payHeld(es: EncSim, s: LineState): void {
  */
 export function rideOn(es: EncSim, s: LineState): void {
   s.rode = true;
+  tearLoose(es, s);
+  if (es.enc.outcome !== null) return;
   // Air (the codex arm's): Block as she rides on, before the closing-in hit and their turn.
   if (blessingWorks(es, "air")) addBlock(es, { unit: "player" }, blessingSize(es, "air", "block", 0));
   // What rides with her happens first: Block it gives meets the closing-in hit.
@@ -151,6 +153,23 @@ export function wipeOut(es: EncSim, s: LineState, now = false): void {
     else stood(es, s, "softFall");
   }
   fire(es, s, "wipeOut", { now });
+}
+
+/** The foe who has her grabbed while he stands, or null. */
+export const grabber = (es: EncSim, s: LineState): EnemyUid | null => (s.grabbedBy !== null && (enemyByUid(es, s.grabbedBy as EnemyUid)?.hp ?? 0) > 0 ? (s.grabbedBy as EnemyUid) : null);
+
+/** Riding on out of a grab: she tears loose for so much Grip, or falls where she has less, and he has her no more. An empty line pulls on nobody. */
+function tearLoose(es: EncSim, s: LineState): void {
+  const by = grabber(es, s);
+  if (by === null || s.cards.length === 0) return;
+  const { grip } = lineTuning(es.game).tearLoose;
+  const pays = s.grip >= grip;
+  s.grabbedBy = null;
+  emitMech(es, LINE, FOE_EV.torn, pays ? grip : 0, () => `You tear loose of ${foeName(es, by)}.`, { foe: by });
+  if (pays) {
+    spendGrip(es, s, grip, true);
+    emitMech(es, LINE, LINE_EV.grip, s.grip);
+  } else wipeOut(es, s, true);
 }
 
 /** What her parts do before the first turn of a fight: her Styles are out already, Slate Tape's Grip is hers; then she falls off Loose Trucks. */

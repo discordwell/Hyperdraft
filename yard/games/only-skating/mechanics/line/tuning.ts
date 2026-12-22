@@ -26,6 +26,8 @@ export const LINE_TUNING: LineTuning = {
   closing: { first: 2, times: 2 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
+  // Out of a grab and on with the ride: a price each kind of deck can pay in its own coin, Grip or a fall.
+  tearLoose: { grip: 2 },
   // 2026-12-19, LN618: the spots' bonuses as given (2.9).
   spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
   // Synthesis 3, the codex arm: each symbol of the longest kind adds 4 times its length, 6 more beside a second kind, 28
