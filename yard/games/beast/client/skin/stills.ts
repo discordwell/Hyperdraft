@@ -198,6 +198,8 @@ export function makePictures(shotOf: (card: string) => Shot): Stills {
     for (let card = waiting.keys().next().value; card !== undefined; card = waiting.keys().next().value) {
       let still: Still = "none";
       try {
+        // A canvas the browser took back draws nothing: a new one.
+        if (set?.renderer.getContext().isContextLost() === true) set = null;
         set ??= await open();
         still = { url: await draw(set, card, shotOf(card)) };
       } catch (error) {

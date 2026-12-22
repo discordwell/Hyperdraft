@@ -693,9 +693,9 @@ export type RunView = {
   readonly difficulty: Difficulty;
   /**
    * The named tuning the run plays under (tunings.ts, BRIEF 5.11), for the top bar: its name, its title ("Extra
-   * loose") and whether it is the game's default. Null for a game with no named tunings.
+   * loose") and whether it is the game's default; for a deal (deals.ts), its face. Null for a game with no named tunings.
    */
-  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean } | null;
+  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean; readonly deal?: string } | null;
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
@@ -1470,7 +1470,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
 
 function tuningView(game: Game): RunView["tuning"] {
   const t = namedTuningOf(game);
-  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game) };
+  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game), ...(t.deal === undefined ? {} : { deal: t.about }) };
 }
 
 export function observe(game: Game, state: GameState): Observation {

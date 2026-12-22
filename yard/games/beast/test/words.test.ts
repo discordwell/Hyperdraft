@@ -86,9 +86,9 @@ describe("a card's words, read from its operations", () => {
 
   it("the starter reads as section 4 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
-      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet."],
+      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. What is past its nerve lands on the loose thing furthest from its nerve. Its noise makes no panic. Loud 1."],
+      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, and 3 more for each thing in the cage with no panic. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway: all panic in it is halved, rounded down. Quiet.", "Calm the cage halfway: all panic in it is halved, rounded down. Gain 5 Block, and 2 more for each panic calmed. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2, and 1 more for each loose thing. Loud 2."],
     };
@@ -137,7 +137,7 @@ describe("a card's words, read from its operations", () => {
     const moved = { ...bars, base: { ...bars.base, effect: bars.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? ({ ...o, n: 13 } as Op) : o.op === "mech" && o.ev === "loud" ? ({ ...o, n: 2 } as Op) : o)) } };
     const g = wordsGame(cage, { [bars.id]: moved });
     expect(textAt("put_up_bars", 0, g)).toBe("Put up 13 bars. Loud 2.");
-    expect(textAt("put_up_bars", 1, g)).toBe("Put up 9 bars. Quiet.");
+    expect(textAt("put_up_bars", 1, g)).toBe(textAt("put_up_bars", 1));
   });
 
   // Regression (A1 r1, the verifier's finding 2): Read Me the Rules (Give It Away now) said only core's put-back, so a second one played
@@ -496,7 +496,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
     bars: 0, push: 0, own: 0, nextDraw: null, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
-    picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
+    picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
 
@@ -514,7 +514,7 @@ describe("the text game's lines for the view", () => {
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
     const loose = { ...moth, fright: 5, panic: 0, push: 4, inCage: false, out: 1, marks: [{ id: "spooked" as const, name: "Spooked", tip: "Every Loud number lands on it twice." }] };
-    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
+    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null, soothe: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
     expect(lines).toEqual([
       "Cage: empty, 6 bars up.",
       "  End of turn: the cage is empty, and its bars stay up.",

@@ -2,7 +2,7 @@
 // (content-noir) builds one `Content` value; the engine never mutates it and
 // state refers to it by id. Rule numbers are bible part 1.
 
-import type { Json } from "./mechanic.ts";
+import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
@@ -1024,7 +1024,16 @@ export type StopDoes =
    * forge), each an act between fights its module lists while the stop waits and marks as one of the stop's choices
    * (mechanic.ts `HubOffer.instead`). The words are what the map says of them, beside what it says of `of`.
    */
-  | { readonly does: "either"; readonly of: readonly EitherDoes[]; readonly acts?: string };
+  | { readonly does: "either"; readonly of: readonly EitherDoes[]; readonly acts?: string }
+  /**
+   * A module's act at the stop (last-train A1; asks T2-herd-count and T2-scene-stop): entering it, the module `id` lists
+   * what the stop offers (its `hub.menu` at `{ screen: "stop", act, stop, opening: false }`, mechanic.ts `HubAt`). One
+   * forced offer and nothing else is taken as the stop is entered (last-train's Pick-up: those waiting always climb
+   * aboard). The stop's day then ends, as a rest's does, and the next day's board lists the offers still to take beside
+   * the next row, a forced one alone until it is taken (last-train's The Offer: a card left on the siding for its price,
+   * or none). One act is taken at a stop (`MapState.acted`), and the run goes on.
+   */
+  | { readonly does: "mech"; readonly id: MechanicId; readonly act: string };
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
@@ -1053,6 +1062,11 @@ export type StopKindDef = {
    * its first piece; the map shows the kind and what its tier pays, and a stop of it walked past holds nothing.
    */
   readonly dealt?: "entered";
+  /**
+   * The acts whose maps hold the kind (last-train A1: The Offer is an Act 2 stop, story 6.2). Absent: every act. A kind's
+   * `counts` and the spacing's rows hold only on the maps of the acts it stands in.
+   */
+  readonly acts?: readonly ActNo[];
 };
 
 /**
@@ -1169,6 +1183,12 @@ export type RowScene = {
   readonly row: number;
   /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
   readonly panels: readonly EndingSlot[];
+  /**
+   * A module's act the scene does as it plays (last-train A1, promise 23: the scene The Back Car takes the back car):
+   * the module's `hub.apply` on `payload`, as the row's day starts, before the row's stops are chosen. It is never a
+   * board action. Absent: the scene only shows.
+   */
+  readonly does?: { readonly id: MechanicId; readonly payload: string };
 };
 
 // ---------------------------------------------------------------------------
@@ -1225,6 +1245,13 @@ export type Content = {
    * `narrated` is, and the hero's own words are drawn under his name.
    */
   readonly narration?: "marked";
+  /**
+   * The deal the run plays under, by its id (deals.ts): set by the deal's own tuning and never by a pack, so content with
+   * none hashes as it did before there were deals. A deal's rule reads it by `playsDeal`.
+   */
+  readonly deal?: string;
+  /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
+  readonly notOffered?: readonly string[];
   /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step

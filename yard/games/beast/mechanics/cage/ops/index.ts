@@ -11,6 +11,7 @@ import { dares } from "../../dare/cage-side.ts";
 import { trophies } from "../trophies.ts";
 import { aims } from "./aims.ts";
 import { build } from "./build.ts";
+import { clean } from "./clean.ts";
 import { crowd } from "./crowd.ts";
 import { dread } from "./dread.ts";
 import type { Family, FoldCtx, PointCtx, Points, TrophyRule } from "./family.ts";
@@ -29,7 +30,8 @@ let byWord: ReadonlyMap<string, Family> | undefined;
 /** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, then the dares' cage side. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
-  const got = [turn, marks, show, volume, dread, crowd, build, giveaway, aims, trophies, dares];
+  // `clean` stands before `build`: a thing There, There settled pushes half, and Cage Match takes its bars' push off that.
+  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, dares];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }
@@ -93,6 +95,8 @@ export const at = {
   prized: run("prized"),
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
+  room: fold("room", "room"),
+  noisePanic: fold("noisePanic", "rough"),
   push: fold("push", "push"),
   heads: fold("heads", "heads"),
   barsLeft: fold("barsLeft", "left"),

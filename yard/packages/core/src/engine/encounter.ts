@@ -191,14 +191,16 @@ export function finishEncounter(es: EncSim): void {
     log.emit({ e: "cardRemoved", card: card.uid });
   }
   enc.pending = null;
+  // The modules close on the fight closed: a card one loses for the run now leaves the deck at once (zones.ts loseForRun).
+  const closed: EncSim = { ...es, closed: true };
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
-    runFightClose(es);
+    runFightClose(closed);
     closeCase(es);
   } else {
     // A lost fight's module state reaches the run too (ask beast T7-lost-cells: the lost ending read the cells of the
     // fights won and left out the fight it was lost in), so the over screen reads the run as it stood. Rule 99.
-    runFightClose(es);
+    runFightClose(closed);
     es.state.screen = { screen: "over", result: "lost" };
     log.emit({ e: "runEnded", result: "lost" });
   }

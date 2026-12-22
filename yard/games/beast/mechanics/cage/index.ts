@@ -26,15 +26,16 @@
 // (types.ts `CaseData` `calls`), each of which comes in at most once, and at the front gate the queue of things walked
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
-import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
-import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOwed } from "../types.ts";
+import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, RuleCtx, StepOwed } from "../types.ts";
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { boxed } from "./box.ts";
 import { cageCounts } from "./counts.ts";
+import { comeBack, firstBlockIsQuiet, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, thingDataOf, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
 import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, short, turnStartRules } from "./rules.ts";
@@ -44,12 +45,18 @@ import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView } from "./gate.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, cageTrophyText, doorForecast, enemyOpText, gateEndName, payloadName } from "./words.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, doorForecast, enemyOpText, gateEndName, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
 /** The block, as the contract hands it over. */
 export const blockOf = (r: Json): CageRun => r as unknown as CageRun;
+
+/** The block the run has kept, or null before it keeps one. */
+function keptOf(es: EncSim): CageRun | null {
+  const r = es.run.mech?.[CAGE];
+  return r === null || r === undefined ? null : blockOf(r);
+}
 
 /** The rules' context in this fight: the game's cage tuning and the run's trophies (data.ts `trophiesOf`). */
 export function ruleCtx(es: EncSim): RuleCtx {
@@ -142,9 +149,9 @@ function swing(es: EncSim, s: CageState, n: number, by: EnemyUid | null): void {
   if (lands > 0) port.emit("swung", lands, by);
 }
 
-/** A face is a quiet Block card: it guards him and its Loud number is none (2.2, promise 13). */
-function quietBlock(face: CardFace | null): boolean {
-  return face !== null && face.effect.some((o) => o.op === "block") && cageOps(face.effect).every((o) => o.ev !== "loud" || o.n === 0);
+/** A face is a quiet Block card: it guards him and its Loud number is none (2.2, promise 13). Where a deal makes every Block card of his first deck loud, any Block card. */
+function quietBlock(game: Game, face: CardFace | null): boolean {
+  return face !== null && face.effect.some((o) => o.op === "block") && (!firstBlockIsQuiet(game) || cageOps(face.effect).every((o) => o.ev !== "loud" || o.n === 0));
 }
 
 /**
@@ -157,7 +164,7 @@ function quietBlock(face: CardFace | null): boolean {
 function openingBlock(es: EncSim, on: boolean): void {
   if (!on) return;
   const pile = es.enc.piles.unseen;
-  const quiet = (i: number): boolean => quietBlock(faceOf(es.game, es.run, pile[i]!));
+  const quiet = (i: number): boolean => quietBlock(es.game, faceOf(es.game, es.run, pile[i]!));
   const n = Math.min(pile.length, es.game.content.tuning.draw, es.game.content.economy.handCap);
   if (n === 0) return;
   for (let i = 0; i < n; i++) if (quiet(i)) return;
@@ -277,12 +284,15 @@ export const cage: Mechanic = {
   writes: [CAGE, "enemies", "statuses", "intents", "defeated", "arrivals", "hand", "health"],
   tuning: CAGE_TUNING,
   rules: CAGE_RULES,
+  rulesAt: cageRulesAt,
   check: cageCheck,
   init: (es: EncSim): Json => {
     const t = cageTuning(es.game);
+    const kept = keptOf(es);
     openingBlock(es, t.firstHandBlock);
     const waiting = queueAt(es);
     const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
+    if (kept?.better !== undefined) s.better = kept.better;
     if (waiting.length > 0) s.waiting = waiting;
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.
     const gate = gateStart(es);
@@ -291,8 +301,7 @@ export const cage: Mechanic = {
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
-      const r = es.run.mech?.[CAGE];
-      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: r === null || r === undefined ? [] : blockOf(r).cells });
+      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: kept?.cells ?? [] });
     }
     return s as unknown as Json;
   },
@@ -307,6 +316,7 @@ export const cage: Mechanic = {
       // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
+      const extra: PaidExtra[] = [];
       if (won) {
         const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
@@ -318,10 +328,20 @@ export const cage: Mechanic = {
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
         // page in place of the prize money just paid (steps.ts).
-        if (s !== null) owed = closeStep(es, cageOf(s), pay + more);
+        const step = s === null ? null : closeStep(es, cageOf(s), pay + more);
+        owed = step?.owed;
+        if (more > 0) extra.push({ from: "trophy", n: more });
+        if (step !== null && step.money > 0) extra.push({ from: "step", n: step.money });
       }
       // A step owed by an earlier fight is gone with its reward page.
-      return { cells: [...blockOf(r).cells, ...cells], ...(owed === undefined ? {} : { owed }) } satisfies CageRun;
+      const better = s === null ? blockOf(r).better : cageOf(s).better;
+      return {
+        cells: [...blockOf(r).cells, ...cells],
+        ...(owed === undefined ? {} : { owed }),
+        ...(extra.length === 0 ? {} : { extra }),
+        ...playedStill(es),
+        ...((better ?? 0) > 0 ? { better: better! } : {}),
+      } satisfies CageRun;
     },
     // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
     // or page, so the line said a number with no job (LN172). Of the block, the things shut in are read, at a fight's
@@ -339,6 +359,9 @@ export const cage: Mechanic = {
     // end (the choice at the open door before the door; what a door that shut his second form leaves, and the script's
     // turn ends, after it).
     turnStart: (es: EncSim, s: Json): void => {
+      if (es.enc.turn === 1) openTrousers(es, keptOf(es));
+      const back = comeBack(es);
+      if (back > 0) cagePort(es, null).emit("back", back);
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);
       gateTurnStart(es, cageOf(s));
     },
@@ -370,6 +393,7 @@ export const cage: Mechanic = {
   cardOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void => {
       if (!CAGE_CARD_EVS.includes(ev as CageCardEv)) throw new Error(`a card says ${ev} to the cage, a word it does not know (cage.check refuses it)`);
+      porridgePlay(es, cageOf(s), at.card);
       applyCardEv(cageOf(s), cagePort(es, at.card), ev as CageCardEv, n, at.target, ruleCtx(es));
       // A4 r3: a door a card shut in the middle of the turn on the Doorman's second form (gate.ts).
       afterDoors(es, cageOf(s));
@@ -387,6 +411,9 @@ export const cage: Mechanic = {
   },
   // Take Cover's Block, and the cards in the Cardboard Box, which core keeps in the exhausted pile (box.ts).
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
+  // Enormous Trousers (deals.ts): his deck is his hand, so all of it stays, and a turn draws what he does not hold.
+  keepsHand: (es: EncSim) => (holdsWholeDeck(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
+  draw: (es: EncSim, _s: Json, chassis: number): number => trousersDraw(es, chassis),
   standing: boxed,
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {

@@ -9,13 +9,14 @@
 // `PROBE_ORDER`); their faces are the pool's. Winner Takes All says P-dread's `creepLoose` (types.ts `POOL_WORDS`).
 
 import type { Kind } from "../kind.ts";
-import { bet, block, c, face, topdeck } from "../kind.ts";
+import { bet, betClean, block, c, face, topdeck } from "../kind.ts";
 
 export const DARE_KINDS = {
   // T5 r7 (the dud census, LN85): a bet on three lost most of its bets in rooms of one to three; the pool's dares bet on
   // two but for I Bet I Can and Winner Takes All, whose act is on the whole room, and Triple Dog Dare, the big risk.
   last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, usedUp: true, rarity: "common", base: face(0, c("dared"), bet(2), c("bars", 14)), upgraded: face(0, c("dared"), bet(2), c("bars", 21)) },
-  dont_flinch: { name: "Don't Flinch", group: "dare", aimed: false, usedUp: true, rarity: "common", base: face(0, c("dared"), bet(2), block(12)), upgraded: face(0, c("dared"), bet(2), block(18)) },
+  // 2026-12-22: the dare on a clean break, where it was a second Last to Leave with Block on it.
+  dont_flinch: { name: "Don't Flinch", group: "dare", aimed: false, usedUp: true, rarity: "common", base: face(0, c("dared"), betClean(), block(12)), upgraded: face(0, c("dared"), betClean(5), block(12)) },
   bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, usedUp: true, rarity: "uncommon", base: face(4, c("dared"), bet(3), c("scareLoose", 5)), upgraded: face(4, c("dared"), bet(3), c("scareLoose", 8)) },
   double_dare: { name: "Double Dare", group: "dare", aimed: false, usedUp: true, rarity: "uncommon", base: face(2, c("dared"), bet(2), c("hype", 6)), upgraded: face(2, c("dared"), bet(2), c("hype", 9)) },
   bet_cant: { name: "Bet You Can't", group: "dare", aimed: true, usedUp: true, rarity: "uncommon", base: face(2, c("dared"), bet(2), c("scare", 14)), upgraded: face(2, c("dared"), bet(2), c("scare", 21)) },
