@@ -612,7 +612,7 @@ export class StageApp {
       const coming = solid && real && bodyState(stance.file) === "coming";
       if (painted) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } } });
         v.root.visible = v.floor.visible = false;
       } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
