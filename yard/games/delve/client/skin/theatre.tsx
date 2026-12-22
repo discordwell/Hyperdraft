@@ -8,7 +8,7 @@ import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import { unitOf, room } from "./rooms.ts";
-import { chamber, doorstep, entrance, titleHero } from "./world.ts";
+import { chamber, doorstep, entrance, homeyard, titleHero } from "./world.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { Raster, cached } from "./voxels.ts";
@@ -114,17 +114,21 @@ function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readonly Fx[]
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the reward room, and Tansy's door. */
-type Scene = "title" | "reward" | "trader";
+/** The scenes painted whole behind a page: the title's mine entrance, the reward room, Tansy's door, and the house at night. */
+type Scene = "title" | "reward" | "trader" | "rest";
 
-/** A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's. */
-function sceneRaster(scene: Scene, w: number, h: number, clear: number) {
+/**
+ * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's. The
+ * rest's: the share free at its left, and at its right the forge's (`right`).
+ */
+function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number) {
   if (scene === "title") return entrance(w, h);
   if (scene === "reward") return chamber(w, h);
+  if (scene === "rest") return homeyard(w, h, Math.floor(w*clear), Math.floor(w*right));
   return doorstep(w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
 }
 
-function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
+function Scenery({ scene, clear = 0, right = 0 }: { scene: Scene; clear?: number; right?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm();
   useLayoutEffect(() => {
@@ -140,7 +144,7 @@ function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear);
+      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right);
       stamp(surface(world), 0, 0, w, h);
       if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
@@ -148,7 +152,7 @@ function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [scene, clear, form]);
+  }, [scene, clear, right, form]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
 }
 
@@ -157,8 +161,8 @@ export function Descent() {
 }
 
 /** A scene under a page's own things, in none of their room. */
-function Behind(props: { readonly scene: Scene; readonly clear?: number }) {
-  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} /></div>;
+function Behind(props: { readonly scene: Scene; readonly clear?: number; readonly right?: number }) {
+  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} right={props.right ?? 0} /></div>;
 }
 
 export function RewardRoom() {
@@ -171,6 +175,11 @@ export function RewardRoom() {
  */
 export function TraderRoom(props: { readonly clear: number }) {
   return <Behind scene="trader" clear={props.clear} />;
+}
+
+/** The house at night, Keld's forge in its yard (world.ts `homeyard`; 2026-12-22): `left` and `right`, the shares of the page's width free at its left and taken by the forge at its right. */
+export function RestYard(props: { readonly left: number; readonly right: number }) {
+  return <Behind scene="rest" clear={props.left} right={props.right} />;
 }
 
 // StageDriver owns the replay clock and motion, including skips and arrivals.

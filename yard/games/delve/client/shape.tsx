@@ -408,8 +408,15 @@ export type Local = {
    * Absent: none.
    */
   readonly gained?: Gained | null;
-  /** The health a rest just taken mended, while the page it left stands (0: none). */
+  /** The health a night asleep just mended, while the page it led to stands (0: none). */
   readonly rested: number;
+  /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
+  readonly spent?: Spent | null;
+  /**
+   * The bunk's list open over its page (2026-12-22): the cards Keld could raise, or the cards that burn, opened by a press
+   * on its choice (`CONTROL.sit`, `CONTROL.burn`), closed by its Back, Escape or any step, with the night still to spend.
+   */
+  readonly night?: NightWork | null;
   /**
    * G2: the card whose next tier is shown on its peek (peek.tsx), by the uid the page draws it under: opened by a
    * right-click or a long press on the card (L118, the owner: "when I right-click on a card, I should be able to see the
@@ -451,6 +458,10 @@ export type Gained = { readonly gold: number; readonly ore: readonly { readonly 
  * looker-first-timer F10: it jumped from fifth place to first). Absent `at`: first.
  */
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
+/** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
+export type NightWork = "sit" | "burn";
+/** A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it). */
+export type Spent = { readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -459,7 +470,9 @@ export type Msg =
   | { readonly t: "peek"; readonly card: number | null }
   | { readonly t: "credits" }
   // ADDENDUM-12 (LN539): the trader's deck opened for her removal, or shut with nothing taken.
-  | { readonly t: "removing"; readonly open: boolean };
+  | { readonly t: "removing"; readonly open: boolean }
+  // The bunk's list opened for one of its nights, or shut with the night still to spend.
+  | { readonly t: "night"; readonly open: NightWork | null };
 
 /**
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
@@ -516,6 +529,9 @@ export type Model = {
   readonly healed?: number;
   readonly gained?: Gained | null;
   readonly rested: number;
+  /** As `Local`'s; absent: none, and shut. */
+  readonly spent?: Spent | null;
+  readonly night?: NightWork | null;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
   readonly hintsDone?: readonly HintId[];
@@ -586,6 +602,10 @@ export const CONTROL = {
   // way back, which shuts it with nothing taken out.
   remove: "remove",
   removeBack: "back",
+  // The bunk's two nights that take a card (2026-12-22), each opening its list over the page, and the list's way back.
+  sit: "sit",
+  burn: "burn",
+  nightBack: "night-back",
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
@@ -729,7 +749,12 @@ export const FRAME = {
   traderRemoved: "trader-removed",
   // ADDENDUM-12 (2026-12-19; LN539): the trader's deck opened over her page for her removal.
   traderRemoving: "trader-removing",
+  /** The bunk's page while its night is still to spend (2026-12-22): asleep, up with Keld, or with a card on the fire. */
   rest: "rest",
+  /** Its two lists open over it, and the page after a night asleep. */
+  restSit: "rest-sit",
+  restBurn: "rest-burn",
+  restSlept: "rest-slept",
   seam: "seam",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
   // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
@@ -787,9 +812,8 @@ export const panelKey = (id: IntroPanel): string => `panel/${id}`;
 export const RUN_ART = "bg/run";
 
 /**
- * G2: the art key the rest's page is drawn over (screens.json, Rest site and Sleeping and the night: the house's bunk,
- * never a place in the ground): the house by day, the final `bg.home.day`, which the art table serves under this key and
- * stands in for in the packet's palette when it is missing (art.tsx).
+ * G2: the art key a won run's ending is drawn over: the house by day, the final `bg.home.day`, which the art table serves
+ * under this key and stands in for in the packet's palette when it is missing (art.tsx).
  */
 export const HOUSE_ART = "bg/house";
 
