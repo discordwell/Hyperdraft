@@ -44,7 +44,7 @@ import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { energyCarryCap, spendLimit } from "./engine/turn.ts";
+import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
@@ -1497,24 +1497,20 @@ function offDutyNotText(game: Game, run: RunState): string | null {
   }
 }
 
-/** `LeadView.ready` for a lead to one hard case: the fight started on a copy of the run, and its first blows read as the fight would show them. */
+/** `LeadView.ready` for a lead to one hard case: the fight started on a copy of the run and its first turn passed with nothing done, so who is there and what they do is the fight's own. */
 function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): { readonly ready?: ReadyView } {
   if (def.target.kind !== "case") return {};
   const kase = caseDef(game.content, def.target.case);
   if (kase.tier !== "elite") return {};
   const copy = cloneState(state);
   startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null });
-  if (copy.screen.screen !== "encounter") return {};
   const es = encSim({ game, state: copy, log: quietLog });
-  const here = es.enc.enemies.length;
-  for (const e of es.enc.enemies) e.justIn = false;
-  const soon = (due: (typeof es.enc.waves)[number]["due"]) => due !== null && (typeof due === "number" ? due : due[0]) <= 2;
-  const there = (s: EnemySlot) => s.ifFlag === undefined || hasFlag(state.run, s.ifFlag);
-  const second = es.enc.waves.reduce((n, w, i) => n + (soon(w.due) ? kase.waves[i]!.enemies.filter(there).length : 0), 0);
+  const blow = () => encounterView(es, []).incoming.total;
+  if (blow() === 0) endTurn(es, "");
   const about = whoItIsAbout(game, kase.id);
-  if (about === null) return {};
+  if (about === null || copy.screen.screen !== "encounter") return {};
   const health = (day: number) => enemyMaxHp(game, { ...state.run, day }, game.content.enemies[about.enemy]!, kase);
-  return { ready: { people: here + second, blow: encounterView(es, []).incoming.total, who: { name: about.name, health: health(state.run.day), tomorrow: health(state.run.day + 1) } } };
+  return { ready: { people: es.enc.enemies.length, blow: blow(), who: { name: about.name, health: health(state.run.day), tomorrow: health(state.run.day + 1) } } };
 }
 
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {

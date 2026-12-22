@@ -556,7 +556,7 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of

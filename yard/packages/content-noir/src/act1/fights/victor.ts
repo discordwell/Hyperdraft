@@ -37,7 +37,7 @@ export const victor: Fight = {
         step("under_his_straw", "What's under his straw", [symbols(4, "lens", "key")], { at: 0.28, pose: "lens" }),
       ),
     ],
-    optional: { key: stepKey("the_honey_cake"), name: "The honey cake", goal: symbols(3, "lips", "key"), reward: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }] },
+    optional: { key: stepKey("the_honey_cake"), name: "The honey cake", goal: symbols(3, "lips", "key"), reward: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }, { op: "reward", grant: { grant: "more", of: "relics", n: 1 } }] },
     rival: null, onClose: [eliteTake], followUps: [],
   },
   lead: {
