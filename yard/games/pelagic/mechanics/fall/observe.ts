@@ -11,6 +11,7 @@ import { fallOf } from "../state.ts";
 import type { Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StrikeRef, Thing, ToldOf } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
+import type { StingAhead } from "./ahead.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
@@ -25,7 +26,7 @@ import { countsRead } from "./scales.ts";
 import { STAGE_WORD, creatureName } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { whoGoes } from "./verbs/join.ts";
-import { costWords, countSaid } from "./words.ts";
+import { actWord, costWords, countSaid } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
 
@@ -81,8 +82,8 @@ type Creature = {
 /** A guest aboard: its own body, which is in its host's numbers. */
 export type GuestView = Creature & { readonly body: Body };
 
-/** Its Act: whether it can now, why not, and at what. */
-export type ActView = { readonly can: boolean; readonly why: string | null; readonly asks: Ask | null; readonly aims: Aims };
+/** Its Act: what it does in a word or two, whether it can now, why not, and at what. */
+export type ActView = { readonly does: string | null; readonly can: boolean; readonly why: string | null; readonly asks: Ask | null; readonly aims: Aims };
 
 /** One follower as the screen draws it, its guests' bodies in its numbers. `order` is the order proposed for it, or null. */
 export type FollowerView = Creature & {
@@ -241,10 +242,14 @@ export type FallView = {
   readonly fallAfter: number | null;
   /** What Maren loses by then, for the orders shown, a dark hunter's strikes left out; null once her turn is over. */
   readonly reaches: number | null;
+  /** What her followers' Sting will take as her next turn starts, for the orders shown, and who sinks of it. */
+  readonly stings: readonly StingAhead[];
   /** The payload the game proposes for this turn's end, while it is her turn; null after. */
   readonly proposed: string | null;
   /** Kit pieces waiting for a place on a full floor, by name. */
   readonly kitWaiting: readonly string[];
+  /** While she looks at the top of her deck: where the cards she does not take go. */
+  readonly look: { readonly letGo: "bottom" | "spent" } | null;
 };
 
 // ---- reading it -------------------------------------------------------------------------------------------------------------
@@ -318,7 +323,7 @@ function actView(es: EncSim, s: FallState, f: Follower): ActView | null {
   const aims = aimsOf(es, s, asks, (target, things) => problem(target, things) === null);
   const plain = problem(null, []);
   const can = plain === null || Object.values(aims).some((x) => x.length > 0);
-  return { can, why: can ? null : plain, asks: asks ?? null, aims };
+  return { does: actWord(face), can, why: can ? null : plain, asks: asks ?? null, aims };
 }
 
 const KEYWORDS: readonly KeywordName[] = ["shoal", "through", "quick", "rise", "guest"];
@@ -450,8 +455,8 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
   return act !== undefined && act.effect.some((op) => op.op === "mech" && op.ev === "eat");
 };
 
-/** What an end of the turn comes to: who will eat, what is left of the food, and what Maren loses by then. */
-export type EndView = { readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number };
+/** What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting still waits for. */
+export type EndView = { readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly stings: readonly StingAhead[] };
 
 /**
  * What comes of it if she ends the turn on this payload: read off the turn run ahead, so what her own side eats, drops
@@ -470,7 +475,7 @@ export function endAhead(es: EncSim, payload: string): EndView | null {
     const n = a.told.reduce((sum, t) => sum + (t.ev === FALL_EV.huntEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid) ? t.n : 0), 0);
     return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0 }];
   });
-  return { eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp) };
+  return { eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp), stings: a.stings };
 }
 
 export function fallView(es: EncSim, s: FallState): FallView {
@@ -518,8 +523,10 @@ export function fallView(es: EncSim, s: FallState): FallView {
     eats: end?.eats ?? [],
     fallAfter: end === null || end.eats.length === 0 ? null : end.left,
     reaches: end?.reaches ?? null,
+    stings: end?.stings ?? [],
     proposed,
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
+    look: es.enc.pending?.choice.choice !== "scryPlace" || s.looks[0] === undefined ? null : { letGo: s.looks[0].spend ? "spent" : "bottom" },
   };
 }
 
@@ -605,7 +612,7 @@ function kinLine(k: KinView, mine: ReadonlyMap<number, string>): string {
 export function fallNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as FallView;
-  const mine = new Map(v.followers.map((f) => [f.id, f.name]));
+  const mine = new Map(v.followers.flatMap((f) => [f, ...f.guests]).map((f) => [f.id, f.name]));
   const lines: string[] = [...hunterLines(v)];
   for (const x of v.strikes) {
     const guards = x.guards.length === 0 ? "nothing guards it" : `guarded by ${andList(x.guards.map((id) => `${mine.get(id) ?? "follower"} ${id}`))}`;
@@ -618,6 +625,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.reaches === null ? [] : [`${v.reaches === 0 ? "nothing" : `${v.reaches} damage`} will reach you${v.hunter?.dark === true ? " beside what the dark hides" : ""}.`]),
     ...v.eats.map((e) => eatSaid(e, v.hunter?.uid ?? null)),
     ...(v.eats.length === 0 ? [] : [`${v.fallAfter === 0 ? "None" : v.fallAfter} of the food will be left.`]),
+    ...(v.stings.length === 0 ? [] : [`As your next turn starts, ${andList(v.stings.map((x) => `${mine.get(x.follower) ?? "one of yours"} ${x.follower} takes ${x.n} from its Sting${x.sinks ? " and sinks" : ""}`))}.`]),
   ];
   if (ends.length > 0) lines.push(`If you end the turn on the orders shown: ${ends.join(" ")}`);
   if (v.misses > 0) lines.push(v.misses === 1 ? "The next strike at Maren misses." : `The next ${v.misses} strikes at Maren miss.`);
@@ -632,6 +640,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   if (v.kitWaiting.length > 0) lines.push(`Waiting for a place: ${v.kitWaiting.join(", ")}.`);
   lines.push(...handLines(v, mine));
   lines.push(`You keep ${v.handLimit} cards as your turn ends.`);
+  if (v.look !== null) lines.push(`The cards you do not take go ${v.look.letGo === "spent" ? "in your spent pile" : "to the bottom of your deck"}.`);
   return lines;
 }
 

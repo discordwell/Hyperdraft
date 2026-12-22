@@ -73,6 +73,11 @@ function playOne(seed: number, on: (a: Action) => void): void {
     expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
     if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
+    // Nothing of the hunt's own turn is told before it begins, and nothing of hers that strikes after.
+    if (pick.action.t === "endTurn" && said!.hunt !== null) {
+      const hunts: ReadonlySet<string> = new Set([FALL_EV.huntEats, FALL_EV.huntGrows, FALL_EV.guard, FALL_EV.reaches]);
+      expect(said!.told.slice(0, said!.hunt).filter((t) => hunts.has(t.ev)), pick.key).toEqual([]);
+    }
     if (pick.action.t === "endTurn" && said!.blind.length === 0) {
       const end = endAhead(read(game, s), pick.action.payload);
       if (end !== null) expect(end.eats.map((e) => e.n).filter((n) => n > 0), pick.key).toEqual(did.told.filter((t) => t.ev === FALL_EV.huntEats && t.n > 0).map((t) => t.n));
