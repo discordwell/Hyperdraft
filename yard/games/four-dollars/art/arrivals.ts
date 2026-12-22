@@ -3,7 +3,7 @@
 //   WORKSHOP=<folder> node games/four-dollars/art/arrivals.ts <folder of raw paintings> [--again <key>]... [--look <folder>]
 //
 // The folder holds raw paintings by their key in an ask list (art-runs/yard-noir/asks/*.json): <key>.webp or <key>.png, a
-// figure cut out with real alpha. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
+// figure or a relic cut out with real alpha, a room or a card whole. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
 // finishes it, at the size the ask list gives, and put into the frozen folder the build reads (packages/client/art/
 // paintings.json `folder`), with its entry in that folder's manifest and its line in that folder's .gitattributes: these
 // go into git as plain files, because not every machine can write to the art server. Of every figure a face is cut from the
@@ -22,11 +22,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
 import type { FinalsRow, FinalsTable, Manifest, Room } from "../../../tools/art/finals.ts";
-import { SQUARE_SIDE, makeFinals } from "../../../tools/art/finals.ts";
+import { finishOfKind, makeFinals } from "../../../tools/art/finals.ts";
 import { ROOM_CUTS } from "./room-cuts.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
-type Ask = { readonly key: string; readonly kind: "char" | "person" | "bust" | "bgCase"; readonly style: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
+type Ask = { readonly key: string; readonly kind: "char" | "person" | "bust" | "bgCase" | "card" | "relic"; readonly style: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
 /** What arrivals.py says of a raw painting. Shares are of the raw picture's own sides. */
 type Seen = {
   readonly key: string;
@@ -53,8 +53,9 @@ const ASKS = join(repo, "art-runs/yard-noir/asks");
 const STYLE = "B";
 /** An ordinary man's `drawn_height` in the ask lists. */
 const ORDINARY = 798;
-/** Where a rooms' paintings are finished to: the size every other room of the folder has. */
+/** What rooms and cards are finished to: the size the others of the folder have. A card shows the middle of its picture. */
 const ROOM = [1400, 788] as const;
+const CARD = [768, 512] as const;
 
 /**
  * A face the model does not find, or finds wrong: its middle and its bust's side as shares of the raw picture's width
@@ -103,6 +104,10 @@ const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 
 const SURE = 0.65;
 const SAME = 0.06;
 
+/** Painted to its frame's edge, with nothing to cut out; and who has a body: a face, a light to read, a way he looks. */
+const WHOLE = /^(?:bg|card)\./;
+const SOMEBODY = /^(?:char|person)\./;
+
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
 const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle", "person.the_tollman": "char.the_tollman.idle", "person.judge_birdsall": "char.judge_birdsall.idle" };
 
@@ -136,7 +141,7 @@ const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(read
 /** The raw paintings on hand by key, each with the start of its hash. */
 const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
 for (const f of readdirSync(from).sort()) {
-  const m = /^((?:char|person|bust|bg)\..+)\.(webp|png)$/.exec(f);
+  const m = /^((?:char|person|bust|bg|card|relic)\..+)\.(webp|png)$/.exec(f);
   const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
   if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key });
 }
@@ -176,7 +181,7 @@ try {
   const rawDir = join(work, `raw/${STYLE}`);
   const out = join(work, "out");
   for (const d of [rawDir, join(work, `matte/${STYLE}`), out]) mkdirSync(d, { recursive: true });
-  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, turned: raw.get(key)!.turned, figure: !key.startsWith("bg."), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null, wipe: WIPES[key] ?? null }));
+  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, turned: raw.get(key)!.turned, cut: !WHOLE.test(key), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null, wipe: WIPES[key] ?? null }));
   save(join(work, "jobs.json"), JSON.stringify(jobs));
   const seen = new Map((JSON.parse(run("python3", [join(here, "arrivals.py"), "open", join(work, "jobs.json"), join(workshop, "models/dw-ll_ucoco_384.onnx")])) as Seen[]).map((s) => [s.key, s]));
 
@@ -204,10 +209,7 @@ try {
   const table: FinalsTable = {
     styles: null,
     rows: () => rows,
-    finish: (r) =>
-      r.kind === "bgCase"
-        ? { matte: false, alpha: false, as: { kind: "flat", size: ROOM, shape: true } }
-        : { matte: true, alpha: true, as: r.kind === "char" ? { kind: "figure" } : r.kind === "person" ? { kind: "person" } : { kind: "square", side: SQUARE_SIDE.bust } },
+    finish: (r) => (WHOLE.test(r.file) ? { matte: false, alpha: false, as: { kind: "flat", size: r.kind === "card" ? CARD : ROOM, shape: true } } : finishOfKind(r.kind)!),
     background: (r) => r.kind === "bgCase",
     height: (id) => height(`char.${id}.idle`),
     person: (id) => height(`person.${id}`),
@@ -258,7 +260,7 @@ try {
   save(attributes, `# Paintings that went in as plain files, not through Git LFS (games/four-dollars/art/arrivals.ts writes this list).\n${[...lines].sort().join("\n")}\n`);
 
   // The relief by which the stage lights a painting, and the reading a body is made from.
-  const figures = todo.filter((k) => k.startsWith("char.") || k.startsWith("person."));
+  const figures = todo.filter((k) => SOMEBODY.test(k));
   for (const k of figures) rmSync(join(workshop, "raw", `${k}.npz`), { force: true });
   if (figures.length > 0) run("python3", [join(client, "tools/relief/relief.py"), pool, join(workshop, "raw"), join(client, "public/relief"), join(workshop, "models/david_l.onnx"), ...figures]);
   save(join(work, "stood.json"), JSON.stringify(figures.map((key) => ({ key, painting: join(pool, `${key}.webp`), reading: join(workshop, "raw", `${key}.npz`), face: FACES[key] === undefined }))));
@@ -271,10 +273,11 @@ try {
     const s = seen.get(key)!;
     const a = asks.get(key)!;
     const said: string[] = [];
-    if (!key.startsWith("bg.")) {
+    if (!WHOLE.test(key)) said.push(`${s.pieces} piece${s.pieces === 1 ? "" : "s"}`, s.touches.length === 0 ? "whole" : `!! CUT at the ${s.touches.join(" and ")}`);
+    if (SOMEBODY.test(key)) {
       const want = key.startsWith("char.") ? "left" : "right";
       const l = stood.get(key)?.light;
-      said.push(`${s.pieces} piece${s.pieces === 1 ? "" : "s"}`, s.touches.length === 0 ? "whole" : `!! CUT at the ${s.touches.join(" and ")}`, s.looks === null ? "no face" : s.looks === want ? `looks ${s.looks}` : `!! looks ${s.looks}, asked ${want}`);
+      said.push(s.looks === null ? "no face" : s.looks === want ? `looks ${s.looks}` : `!! looks ${s.looks}, asked ${want}`);
       if (poses.includes(key)) said.push(`x${sizeOf(key) ?? "1 (not sized)"} of his size as painted`);
       if (l !== undefined) said.push(/^above|left/.test(l) ? `light from ${l}` : `!! light from ${l}`);
     }
