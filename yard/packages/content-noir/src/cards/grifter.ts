@@ -8,7 +8,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Op, StaticMod, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, ifAttacking, ifQuiet } from "../dsl.ts";
+import { allEnemies, apply, chosen, damage, draw, drink, face, fill, ifAttacking, ifQuiet } from "../dsl.ts";
 
 const shakenOnTarget: Count = { count: "statusStacks", status: "shaken", target: chosen };
 const perShaken = (per: number, base: number): Amount => ({ base, per, of: shakenOnTarget });
@@ -27,6 +27,7 @@ const raise: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
 const freezeTarget: Op = { op: "changeIntent", target: chosen, to: "hesitate" };
 
 const subject = { sel: "subject" } as const;
+const talkedDown: Condition = { cond: "targetAtMost", health: perShaken(8, 0) };
 
 // 2026-12-06, BRIEF 5.10 (the owner: "there's just not enough bleed"; a power that spikes in every deck): the Grifter's
 // Demon Form, Spire's Noxious Fumes. With rule 77's decay of 1 a stack grows by 2 a turn, so a boss carries about 10 as
@@ -61,8 +62,9 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
-    base: face(1, [apply("shaken", 1), block(perShaken(4, 0))]),
-    upgraded: face(1, [apply("shaken", 1, allEnemies), block({ base: 0, per: 4, of: { count: "onEnemies", status: "shaken" } })]),
+    // What a pile of Shaken is for: past 8 health for each, he puts the bottle down and walks out, an elite or a boss too.
+    base: face(1, [apply("shaken", 2), { op: "if", cond: talkedDown, then: [{ op: "flee", target: chosen }], else: [] }]),
+    upgraded: face(1, [apply("shaken", 2), { op: "if", cond: talkedDown, then: [{ op: "flee", target: chosen }, fill(2)], else: [] }]),
   },
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
@@ -133,8 +135,9 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("a_little_pressure"), name: "A Little Pressure", rarity: "common", archetype: "grifter", type: "skill", symbols: ["lips", "key"],
-    base: { ...face(1, [apply("bleeding", 2)]), spent: [apply("shaken", 1, allEnemies)] },
-    upgraded: { ...face(1, [apply("bleeding", 4)]), spent: [apply("shaken", 1, allEnemies), apply("exposed", 1, allEnemies)] },
+    // It never leaves the hand while there is energy: a whole turn on one man, or pitched when the turn is done with it.
+    base: face(1, [apply("bleeding", 3), { op: "comeBack", to: "hand" }]),
+    upgraded: face(1, [apply("bleeding", 3), apply("shaken", 1), { op: "comeBack", to: "hand" }]),
   },
   {
     id: cardId("word_gets_around"), name: "Word Gets Around", rarity: "uncommon", archetype: "grifter", type: "habit", symbols: ["lips"],

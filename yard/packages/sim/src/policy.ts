@@ -161,7 +161,7 @@ function countKey(c: Count): string {
 /** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
 const UNREAD: Readonly<Record<string, number>> = {
   spentThisEncounter: 5, turn: 4, comingIn: 0.6, stepsLeft: 2.5, symbolsOnCase: 5, drinksThisEncounter: 2.5, onEnemies: 3, quiet: 0.8, blows: 2, blow: 9,
-  tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, "dealt.over": 6, "exhausted.turn": 1.5,
+  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, "dealt.over": 6, "exhausted.turn": 1.5,
 };
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
@@ -188,6 +188,8 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond["targetDefeated"] ?? 0.3;
     case "targetHurt":
       return 0.4;
+    case "targetAtMost":
+      return 0.35;
     case "targetAboutToAttack": {
       const p = rates.cond["targetAboutToAttack"] ?? 0.6;
       return c.is ? p : 1 - p;
@@ -365,6 +367,15 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // The card again, this turn or next: the draw it would have taken.
         add(x, "draw", mult);
         break;
+      case "takeBack":
+        // Two cards, near enough, of your own choosing.
+        add(x, "draw", 2.2 * mult);
+        if (op.free === true) add(x, "energy", 2 * mult);
+        break;
+      case "flee":
+        // What he had left.
+        add(x, "dmg", 18 * mult);
+        break;
       case "takeGrit":
         // About one man in three has some, and two of it: off him and onto you.
         add(x, "grit", 0.7 * (op.target.sel === "allEnemies" ? enemies : 1) * mult);
@@ -390,6 +401,8 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         if (op.rule === "both") add(x, taught ? "spend" : "misc", 2 * mult);
         else if (op.rule === "hand") add(x, "draw", 2 * KEPT_SHARE * mult);
         else if (op.rule === "block") add(x, "block", 3 * mult);
+        // Two pitched cards whose every symbol fits, less the Hunch they might have been.
+        else if (op.rule === "wild") add(x, "fill", 1.5 * mult);
         else if (!taught) add(x, "misc", 0.4 * mult);
         break;
       case "topdeck":
@@ -670,6 +683,8 @@ export function hookRate(rates: PlayRates, key: string): number | undefined {
   // No census has read who attacks: about six in ten of the enemies on the board, each turn.
   // Nor who plays what Paired: the cards played, by the share of plays that are.
   if (own === undefined && key === "pairedPlayed") return rates.turns * 3 * (rates.cond["paired"] ?? 0.35);
+  // Nor whose first symbol it is: four of the five in a case, whenever it is played (passiveFeatures reads half).
+  if (own === undefined && key === "symbolSpent") return 8;
   if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];
@@ -733,6 +748,8 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates, tuning:
     const face: CardFace = upgraded ? def.upgraded : def.base;
     effectFeatures(face.effect, 1, rates, x);
     if (face.spent !== undefined) effectFeatures(face.spent, SPENT_SHARE, rates, x);
+    // It comes back free at a step filled, where it lies in the discard pile then: twice a case or so, as a card drawn.
+    if (face.returns !== undefined) add(x, "draw", 1.5), add(x, "energy", 1.5);
     add(x, "cost", face.cost);
     if (face.keywords.includes("exhaust")) {
       add(x, "exhaust", 1);

@@ -480,6 +480,10 @@ export type TurnState = {
   drawsPaired?: true;
   handStays?: true;
   blockStays?: true;
+  /** Every symbol on a card in your hand is a wild (the `thisTurn` operation), the Both cards played this turn too. Absent while not so. */
+  allWild?: true;
+  /** The cards spent this turn, those pitched in the middle of it too. Absent for none. */
+  spentNow?: readonly CardUid[];
   /** Where the card being played goes as its play finishes (the `comeBack` operation). Absent: where it goes by itself. */
   comesBack?: "hand" | "drawTop";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
@@ -635,6 +639,12 @@ export type EncounterState = {
   enemies: EnemyState[];
   /** Drink cards whose play has finished this encounter. Absent for none. */
   drinks?: number;
+  /** How often each card that counts its own plays (the `timesPlayed` count) has been played this encounter, by card. Absent for none. */
+  timesPlayed?: Readonly<Record<string, number>>;
+  /** The cards spent last turn, in the order spent (the `takeBack` operation). Absent for none. */
+  spentLast?: readonly CardUid[];
+  /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
+  symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** The health the attack just made on you took; absent outside the hook that reads it. */
   tookFromYou?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */

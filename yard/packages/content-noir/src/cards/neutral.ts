@@ -7,7 +7,7 @@
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the multi-hits and
 // the plain hits hit harder.
 
-import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
+import type { CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
 import { ANY_NUMBER, allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, player, scry, shows } from "../dsl.ts";
 
@@ -33,8 +33,6 @@ const when = (cond: Condition, ...then: Op[]): Op => ({ op: "if", cond, then, el
 const ifDefeated = (...then: Op[]): Op => when({ cond: "targetDefeated" }, ...then);
 const exhaustFromHand = (n: number): Op => ({ op: "exhaustFromHand", n });
 const raiseThisTurn: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
-/** Form F3: your Block, the number on screen. */
-const yourBlock: Amount = per({ count: "block" });
 /** A Habit with a play text of its own (rule 5: in play before that text happens). */
 const habitWith = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });
 const ricochet = (...effect: Op[]): Passives => ({ triggers: [{ on: "cardMissed", when: null, effect }], statics: [] });
@@ -161,8 +159,9 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("closing_in"), name: "Closing In", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(per({ count: "filledSteps" }, 5, 5))]),
-    upgraded: face(1, [damage(per({ count: "filledSteps" }, 5, 5))], ["pocket"]),
+    // Every step of the case brings it back for nothing, spent or played: it wants steps filled one at a time, and often.
+    base: { ...face(1, [damage(9)]), returns: "stepFilled" },
+    upgraded: { ...face(1, [damage(9, { target: allEnemies })]), returns: "stepFilled" },
   },
   {
     id: cardId("night_owl"), name: "Night Owl", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -272,8 +271,9 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
-    base: face(1, [block(yourBlock)]),
-    upgraded: face(1, [block(5), block(yourBlock)]),
+    // Sandbag on sandbag: it is worth a second copy, a thin deck and a long fight.
+    base: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 8))]),
+    upgraded: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 8)), { op: "comeBack", to: "drawTop" }]),
   },
   {
     id: cardId("the_hard_way"), name: "The Hard Way", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],

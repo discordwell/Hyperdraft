@@ -2,9 +2,9 @@
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
 import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
-import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
-import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
+import type { ActNo, CardFace, CastRef, Content, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
 import { lendCaseCards } from "./deals.ts";
@@ -452,6 +452,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     }
   }
   es.enc.turnState.played += 1;
+  if (countsItself(es.game.content, def.id)) es.enc.timesPlayed = { ...es.enc.timesPlayed, [def.id]: (es.enc.timesPlayed?.[def.id] ?? 0) + 1 };
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
   // One the module sent back to the hand or the draw pile is not out: it can be played again (beast, 2026-12-22).
   const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
@@ -468,6 +469,17 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
   runCardDone(es, uid, ctx.target);
+}
+
+/** The cards whose plays some card counts (the `timesPlayed` count), read once a content. */
+const counted = new WeakMap<Content, ReadonlySet<string>>();
+function countsItself(content: Content, card: CardId): boolean {
+  let ids = counted.get(content);
+  if (ids === undefined) {
+    const found = JSON.stringify(Object.values(content.cards)).matchAll(/"count":"timesPlayed","card":"([^"]+)"/g);
+    counted.set(content, (ids = new Set([...found].map((m) => m[1]!))));
+  }
+  return ids.has(card);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */

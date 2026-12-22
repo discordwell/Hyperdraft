@@ -128,7 +128,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ],
     ["Lucky Break", "Draw 1 card.", "Draw 1 card."],
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "If the rival's meter is not full, take 2 boxes off it. Otherwise, Fill 1. Draw 2 cards."],
-    ["Closing In", "Deal 5 damage, plus 5 for each filled step.", "Pocket. Deal 5 damage, plus 5 for each filled step."],
+    ["Closing In", "Deal 9 damage. Whenever a step fills, this comes back to your hand and costs nothing until you use it.", "Deal 9 damage to all enemies. Whenever a step fills, this comes back to your hand and costs nothing until you use it."],
     ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
     // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
@@ -142,7 +142,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Burn the Letter", "Draw 3 cards. Exhaust.", "Draw 3 cards. You may Exhaust a card from your hand. Exhaust."],
     ["Clipping", "Put a card from your hand on top of your draw pile. Gain 5 Block.", "Put a card from your hand on top of your draw pile. Gain 5 Block. Spent: gain 8 Block."],
     ["Run For It", "Gain 15 Block. Next turn, lose 1 energy.", "Costs 0. Gain 15 Block. Next turn, lose 1 energy."],
-    ["Dig In", "Gain Block equal to your Block.", "Gain 5 Block. Gain Block equal to your Block."],
+    ["Dig In", "Gain 8 Block, plus 8 for each Dig In you've played this case.", "Gain 8 Block, plus 8 for each Dig In you've played this case. This goes on top of your draw pile."],
     ["Clean Slate", "Exhaust up to 2 cards from your hand. Your spend limit is 1 higher this turn.", "Exhaust up to 2 cards from your hand. Draw 1 card. Your spend limit is 1 higher this turn."],
     ["Forty Winks", "Gain 6 Block. Spent: your Drunk drops by 2.", "Gain 6 Block. Spent: your Drunk drops by 2 and you gain 6 Block."],
     ["On a Roll", "If you played 3 or more cards this turn, gain 1 energy and draw 2 cards.", "Draw 1 card. If you played 3 or more cards this turn, gain 1 energy and draw 2 cards."],
@@ -405,19 +405,6 @@ describe("uncommons", () => {
     expect(handSize(play(game, begin("n_post", ["beat_him_to_it"]), 1))).toBe(4 + 2);
   });
 
-  it("Closing In deals 5 plus 5 for each filled step, and upgraded waits in the pocket", () => {
-    expect(enemyHp(play(game, begin("n_lips2", ["closing_in"]), 1, 1), 1)).toBe(200 - 5);
-    // Turn 1 spends two lips cards onto the two lips steps; turn 2 draws Closing In.
-    const twoFilled = (card: DeckEntry) => {
-      const s = start(game, { case: "n_lips2", deck: ["n_lips", "n_lips", "n_book", "n_book", "n_book", card, ...pad] });
-      return end(game, s, [1, 2]);
-    };
-    const s = twoFilled("closing_in");
-    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
-    expect(enemyHp(play(game, s, 6, 1), 1)).toBe(200 - 15);
-    expect(e(end(game, begin("n_lips2", [up("closing_in")]))).piles.hand[0]?.uid).toBe(1);
-  });
-
   it("Night Owl played draws 1 and stores nothing", () => {
     const s = play(game, begin("n_post", ["night_owl"]), 1);
     expect([handSize(s), e(s).delayed]).toEqual([4 + 1, []]);
@@ -642,11 +629,6 @@ describe("the doubled pool's other neutral cards", () => {
     expect([me(s).block, me(s).energy, e(s).piles.exhausted]).toEqual([15, left, []]);
     const after = end(game, s);
     expect([me(after).block, me(after).energy, me(end(game, after)).energy]).toEqual([0, 2, 3]);
-  });
-
-  it("Dig In doubles your Block; upgraded, it gains 5 first and then doubles", () => {
-    expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", ["dig_in"]), b), 1)).block)).toEqual([0, 14]);
-    expect([0, 7].map((b) => me(play(game, withBlock(begin("n_post", [up("dig_in")]), b), 1)).block)).toEqual([10, 24]);
   });
 
   it("Clean Slate Exhausts up to 2 and raises this turn's spend limit by 1, for no energy; upgraded, it draws 1 between", () => {
