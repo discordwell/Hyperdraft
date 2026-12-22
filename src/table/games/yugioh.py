@@ -106,7 +106,7 @@ class Yugioh(TableGame):
             if m.pos == SET:
                 now["down"] = True
             if not known:
-                cards[m.id] = {"hidden": True, "kind": Y.MONSTER, **now}
+                cards[m.id] = {"name": "Face-down monster", "hidden": True, "kind": Y.MONSTER, **now}
                 return m.id
             now |= {"atk": Y.attack_of(d, m), "def": Y.defence_of(d, m), "printed": [m.card.atk, m.card.df],
                     "held_by": [b.id for s in (0, 1) for b in d.backs(s) if b.on == m.id],
@@ -124,7 +124,7 @@ class Yugioh(TableGame):
                 now |= {"down": True, "live": b.born < d.turn, "let_pass": [[kind, size] for kind, size in b.seen if kind != Y.NOT],
                         "ruled_out": [what for kind, what in b.seen if kind == Y.NOT]}
                 if side != me and b.id not in d.known:
-                    cards[b.id] = {"hidden": True, "kind": "back", **now}
+                    cards[b.id] = {"name": "Face-down card", "hidden": True, "kind": "back", **now}
                     return b.id
             return face(b.id, **now)
 

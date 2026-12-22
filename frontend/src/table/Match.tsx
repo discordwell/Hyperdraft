@@ -280,13 +280,13 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
   return <Banner words={words} />;
 }
 
-/** Undo and End turn for a board that does not place them itself. */
+/** Undo and End turn for a board that does not place them itself. A board may measure itself first and place them a moment later. */
 function SpareControls() {
-  const { el, table } = usePlay();
+  const { table } = usePlay();
   const [spare, setSpare] = useState(false);
   useEffect(() => {
-    const own = el('controls');
-    setSpare(own === null || !!own.closest('.t-spare'));
-  }, [el, table.step]);
+    const timer = setTimeout(() => setSpare(![...document.querySelectorAll('.t-play .t-controls')].some((own) => !own.closest('.t-spare'))), 0);
+    return () => clearTimeout(timer);
+  }, [table.step]);
   return spare ? <div className="t-spare"><Controls /></div> : null;
 }

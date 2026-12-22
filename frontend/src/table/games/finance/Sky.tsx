@@ -1,0 +1,103 @@
+/** Rain when the Rate is high, a little paper in the air when it is not, and the scraps of a balloon that bursts. */
+import { useEffect, useRef, type MutableRefObject } from 'react';
+import { still } from '../../kit/motion';
+import { sprite } from './art';
+
+export interface Stood { x: number; y: number; w: number; h: number; draw: string; debt: number }
+interface Scrap { img: HTMLImageElement; at: Stood; from: number; to: number; dx: number; dy: number; spin: number; t0: number }
+
+const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
+const LIFE = 900;
+
+export function Sky({ rate, burst, stood }: { rate: number; burst: { ids: string[]; n: number } | null; stood: MutableRefObject<Map<string, Stood>> }) {
+  const own = useRef<HTMLCanvasElement>(null);
+  const scraps = useRef<Scrap[]>([]);
+  const wake = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!burst || still()) return;
+    for (const id of burst.ids) {
+      const at = stood.current.get(id);
+      if (!at) continue;
+      const img = new Image();
+      img.src = sprite(at.draw, at.debt).src;
+      const n = 11;
+      for (let i = 0; i < n; i++) {
+        const a = (i + 0.5) / n * Math.PI * 2, v = 0.35 + ((i * 7) % 5) * 0.09;
+        scraps.current.push({ img, at, from: i / n * Math.PI * 2, to: (i + 1) / n * Math.PI * 2, dx: Math.cos(a) * v, dy: Math.sin(a) * v - 0.22, spin: ((i * 5) % 7 - 3) * 0.0011, t0: performance.now() });
+      }
+    }
+    wake.current();
+  }, [burst, stood]);
+
+  useEffect(() => {
+    const c = own.current;
+    const g = c?.getContext?.('2d');
+    if (!c || !g || still()) return;
+    let frame = 0, last = 0;
+    const wet = rate >= 2;
+    const bits = Array.from({ length: wet ? (rate >= 3 ? 130 : 70) : 16 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6, k: Math.random() }));
+    const draw = (now: number) => {
+      const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const dt = Math.min(50, now - last);
+      last = now;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      if (wet) {
+        g.strokeStyle = 'rgba(214,226,255,.42)';
+        g.lineWidth = 1.3;
+        g.beginPath();
+        for (const b of bits) {
+          b.y += b.v * dt / 620;
+          b.x -= b.v * dt / 9000;
+          if (b.y > 1) { b.y = -0.05; b.x = Math.random() * 1.05; }
+          g.moveTo(b.x * w, b.y * h);
+          g.lineTo(b.x * w - 2.5, b.y * h + 15 * b.v);
+        }
+        g.stroke();
+      } else {
+        bits.forEach((b, i) => {
+          b.y += b.v * dt / 15000;
+          if (b.y > 1) { b.y = -0.03; b.x = Math.random(); }
+          g.save();
+          g.translate(b.x * w + Math.sin(now / 900 + i) * 14, b.y * h);
+          g.rotate(now / 700 * (b.k - 0.5) + i);
+          g.fillStyle = COLOURS[i % COLOURS.length];
+          g.globalAlpha = 0.8;
+          g.fillRect(-3, -5 * Math.abs(Math.cos(now / 500 + i)), 6, 10 * Math.abs(Math.cos(now / 500 + i)));
+          g.restore();
+        });
+      }
+      scraps.current = scraps.current.filter((s) => now - s.t0 < LIFE);
+      for (const s of scraps.current) {
+        const t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
+        if (!s.img.complete || !s.img.naturalWidth) continue;
+        const far = 1 - (1 - k) ** 3;
+        g.save();
+        g.globalAlpha = 1 - k ** 3;
+        g.translate(x + sw / 2 + s.dx * far * 420, y + sh / 2 + s.dy * far * 420 + k * k * 220);
+        g.rotate(s.spin * t);
+        g.beginPath();
+        g.moveTo(0, 0);
+        const mid = (s.from + s.to) / 2, r = Math.max(sw, sh) * 0.75;
+        g.lineTo(Math.cos(s.from) * r, Math.sin(s.from) * r);
+        g.lineTo(Math.cos(mid) * r * 0.62, Math.sin(mid) * r * 0.62);
+        g.lineTo(Math.cos(s.to) * r, Math.sin(s.to) * r);
+        g.closePath();
+        g.clip();
+        g.drawImage(s.img, -sw / 2, -sh / 2, sw, sh);
+        g.restore();
+      }
+      frame = document.hidden ? 0 : requestAnimationFrame(draw);
+    };
+    const start = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); } };
+    wake.current = start;
+    start();
+    document.addEventListener('visibilitychange', start);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', start);
+    };
+  }, [rate]);
+  return <canvas ref={own} className="fi-sky" aria-hidden />;
+}

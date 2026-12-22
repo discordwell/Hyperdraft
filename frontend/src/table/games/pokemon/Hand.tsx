@@ -57,13 +57,11 @@ export function PokemonHand() {
       <span ref={bind('pk:hand:you')} className="pk-hand-mid" aria-hidden />
       {heaps.map((h, i) => {
         const off = i - (n - 1) / 2;
-        const up = raised === h.id || hold?.source === h.id;
-        const x = up ? Math.max(-inside, Math.min(inside, off * step)) : off * step;
         return (
           <Thing
             key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-heap={h.n > 1 ? h.n : undefined} data-picked={h.picked ? '' : undefined}
             data-raised={raised === h.id && hold === null ? '' : undefined}
-            style={{ '--x': `${x}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1 } as CSSProperties}
+            style={{ '--x': `${off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1 } as CSSProperties}
           >
             {h.card ? <Scan card={h.card} width={170} /> : <Back />}
             {h.n > 1 && <b className="pk-heap">×{h.n}</b>}

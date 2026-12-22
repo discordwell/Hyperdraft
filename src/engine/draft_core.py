@@ -249,7 +249,7 @@ class NeedChoice(Exception):
 
 
 _PLAIN = ("seed", "rolls", "count", "turn", "active", "step", "passed", "ask", "over", "cause", "died", "attacked",
-          "fs", "quiet", "wary", "mull", "sorted", "steal", "delayed", "free", "barred")
+          "fs", "quiet", "wary", "mull", "sure", "sorted", "steal", "delayed", "free", "barred")
 _LISTS = ("life", "exile", "bf", "stack", "pending", "att", "lands", "gained", "left", "drawn", "peeks", "wins")
 _PAIRS = ("lib", "hand", "grave")
 
@@ -266,6 +266,7 @@ class Game:
         self.died, self.attacked, self.fs, self.quiet = 0, False, (), None
         self.wary = 0                     # a bit a seat: ask it whenever it could answer, not only where it matters
         self.mull = (0, 0)                # (whose hand is being looked at, how many it has sent back)
+        self.sure: tuple = ()             # the cards that lie in their owner's first hand, whatever is dealt
         self.sorted: tuple = ()           # an attacker's id for each of its blockers whose place in line is settled
         self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
@@ -1984,14 +1985,22 @@ def _mulligan(g: Game) -> None:
     g.ask = Ask(seat, "mulligan")
 
 
+def _deal(g: Game, seat: int) -> None:
+    """Shuffle and draw a first hand. The cards won in a draft are in it, and the other side knows it."""
+    shuffle(g, seat)
+    sure = [i for i in g.sure if g.obj[i].owner == seat]
+    g.lib[seat][:] = sure + [i for i in g.lib[seat] if i not in sure]
+    g.known = tuple(k | set(sure) for k in g.known)
+    draw(g, seat, HAND_SIZE)
+    g.drawn[seat] = 0
+
+
 def _hand_answer(g: Game, kind: str) -> None:
     seat, taken = g.mull
     if kind == "mulligan" and taken < 5:
         for oid in list(g.hand[seat]):
             put_card(g, oid, "lib", shown=False)
-        shuffle(g, seat)
-        draw(g, seat, HAND_SIZE)
-        g.drawn[seat] = 0
+        _deal(g, seat)
         g.mull = (seat, taken + 1)
     else:
         _bottoms(g, seat, taken)
@@ -2018,17 +2027,20 @@ STEP = {"mulligan": _mulligan, "untap": _untap, "draw": _draw_step, "main1": _ma
 STEP_ANSWER = {"trigger": _trigger_target, "order": _order_answer, "cleanup": _cleanup_answer, "bottom": _bottom_answer}
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int) -> Game:
-    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand."""
+def new_game(lists: tuple[list[str], list[str]], seed: int, sure: tuple[Iterable[str], Iterable[str]] = ((), ())) -> Game:
+    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. ``sure``: cards of each list
+    that lie in that hand."""
     g = Game(seed)
     for seat, names in enumerate(lists):
+        held = list(sure[seat])
         for name in rng(g).sample(names, len(names)):       # an id says nothing about its card
             oid = new_id(g)
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)
-        shuffle(g, seat)
-        draw(g, seat, HAND_SIZE)
-    g.drawn = [0, 0]
+            if name in held:
+                held.remove(name)
+                g.sure += (oid,)
+        _deal(g, seat)
     g.log = []
     advance(g)
     return g
