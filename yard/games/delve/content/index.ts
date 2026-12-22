@@ -26,7 +26,7 @@ import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
-import { OPENING, OPENING_DRAW } from "./seeds.ts";
+import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
 import { STATUSES } from "./statuses.ts";
 import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
@@ -193,7 +193,13 @@ const content: Content = {
   map: MAP,
   // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
   // (LN362, LN334): three of the six roads' scalers, drawn by the run's key (content/seeds.ts `OPENING`; promise 31).
-  firstChoice: { at: "start", cards: OPENING.map(kindId), draw: OPENING_DRAW },
+  // 2026-12-22 (BRIEF 5.95): each with a card that feeds it (`PARTNERS`).
+  firstChoice: {
+    at: "start",
+    cards: OPENING.map(kindId),
+    draw: OPENING_DRAW,
+    partners: Object.fromEntries(OPENING.map((k) => [kindId(k), (PARTNERS[k] ?? []).map((p) => ({ card: kindId(p.card), says: p.says }))])),
+  },
   // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
   // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
   narration: "marked",

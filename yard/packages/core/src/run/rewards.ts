@@ -3,10 +3,11 @@
 import type { Action } from "../actions.ts";
 import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import { goldRange } from "../content.ts";
-import type { RelicId } from "../ids.ts";
+import type { CardId, RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
+import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState } from "../state.ts";
+import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollIndex } from "../rng.ts";
@@ -370,12 +371,24 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
     const listed = rs?.cards ?? [];
     for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
     const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw, rngKeys.firstChoice());
-    return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
+    const tier = foundTier(game);
+    const options = cards.map((card): RewardOffer => {
+      const partner = partnerOf(game, run, card);
+      return partner === null ? { card, tier } : { card, tier, partner: { card: partner, tier } };
+    });
+    return { choice: "card", options, opening: true };
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r));
   return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, held, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+}
+
+/** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
+function partnerOf(game: Game, run: RunState, card: CardId): CardId | null {
+  const partners = game.content.firstChoice?.partners?.[card] ?? [];
+  for (const p of partners) if (game.content.cards[p.card] === undefined) throw new Error(`firstChoice offers ${p.card} with ${card}, which is not a card of the content`);
+  return drawFrom(run.seed, rngKeys.firstChoicePartner(card), 0, partners, (p) => p.card)?.card ?? null;
 }
 
 /** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129), in their listed order. */
@@ -531,8 +544,10 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
-    const uid = createCard(sim.state.run, offer.card, offer.tier, "run", gainPlace(sim.state, screen.later.length));
-    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, tier: offer.tier, lifetime: "run" });
+    for (const got of cardsTaken<CardOffer>(offer)) {
+      const uid = createCard(sim.state.run, got.card, got.tier, "run", gainPlace(sim.state, screen.later.length));
+      sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
+    }
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);

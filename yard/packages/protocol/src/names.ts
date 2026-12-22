@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, observe, passSaid, ruleCited, studyBackWord } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -76,8 +76,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "walkBeat":
       return w.passDay;
     case "takeCard": {
-      const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
-      return `take ${offer === undefined ? a.card : cardLabel(offer)}`;
+      const got = facesTaken(obs, a.card);
+      return `take ${got.length === 0 ? a.card : got.map(cardLabel).join(" and ")}`;
     }
     case "skipCard": {
       // Where passing a card pays, the action says exactly what (core rewards.ts `passPay`; the owner, 2026-12-22).

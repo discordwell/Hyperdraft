@@ -49,6 +49,7 @@ import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Msg, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
@@ -544,13 +545,13 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
 }
 
 /** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
-export function NextFight(props: { readonly next: Next }) {
+export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
   // On a phone the heal's tag says the line's own words and takes no press: the line, a finger's height, takes it (verify-r1).
   const phone = useForm() === "phone";
   return (
-    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: props.px ?? "var(--fs-md)", lineHeight: props.px === undefined ? `${NEXT_H}px` : 1.3, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
       {props.next.boss && props.next.act === null && (
         <Tag glyph="boss" ring="var(--hot)" attrs={{ "data-boss-next": "" }}>
@@ -628,7 +629,11 @@ export function rewardParts(m: Model) {
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
   const take = (card: string) => inner.find((x) => x.a.t === "takeCard" && x.a.card === card)?.key ?? null;
   const keep = (relic: RelicId) => inner.find((x) => x.a.t === "takeRelic" && x.a.relic === relic)?.key ?? null;
-  const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i })) : [];
+  // A card's partner (pair.tsx) is numbered on from the cards, so each has a peek of its own.
+  const cards =
+    choice?.choice === "card"
+      ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i, partner: f.partner === undefined ? null : { face: f.partner, uid: 1000 + choice.options.length + i }, says: f.says ?? "" }))
+      : [];
   const relics = choice !== null && choice !== undefined && choice.choice !== "card" ? choice.options.map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
   /** What the skip pays if it is pressed now, or null for nothing. */
@@ -787,7 +792,9 @@ function Reward(props: Props) {
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
   const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
-  const { h } = props.box.size;
+  const { w, h } = props.box.size;
+  const pairBox = deskPair(w);
+  const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
   // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
   // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
@@ -802,7 +809,7 @@ function Reward(props: Props) {
   });
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   const heading = rewardHeading(kind, o.inner);
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate" }}>
@@ -840,9 +847,9 @@ function Reward(props: Props) {
       )}
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          {cards.map((c) => (
-            <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} />
-          ))}
+          {cards.map(({ partner, ...c }) =>
+            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
+          )}
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}

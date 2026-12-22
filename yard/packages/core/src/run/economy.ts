@@ -155,6 +155,7 @@ export function economyFaults(content: Content): readonly string[] {
     for (const c of list ?? []) if (fenceOnly.has(c)) out.push(`${at} offers ${c}, which only the shop sells`);
   };
   offered("firstChoice.cards", content.firstChoice?.cards);
+  for (const [card, partners] of Object.entries(content.firstChoice?.partners ?? {})) offered(`firstChoice.partners.${card}`, partners.map((p) => p.card));
   offered("economy.powers", eco.powers);
   for (const [kind, def] of Object.entries(content.map?.kinds ?? {})) if (def.does.does === "prize") offered(`map.kinds.${kind}`, def.does.cards);
   for (const c of new Set(content.starterDeck)) if (fenceOnly.has(c)) out.push(`starterDeck holds ${c}, which only the shop sells`);

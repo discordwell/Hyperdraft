@@ -6,7 +6,7 @@
 
 import { readFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, Observation } from "@yard/core";
-import { contentHash } from "@yard/core";
+import { contentHash, facesTaken } from "@yard/core";
 import { mix, unit } from "./model.ts";
 import type { RunWeights } from "./policy.ts";
 import { moneyInHealth } from "./policy.ts";
@@ -125,6 +125,12 @@ export function startedRoutes(table: LiftTable, plain: LiftContext | null, deck:
   return table.contexts.filter((r) => r.route !== undefined && Object.keys(r.cards).some((c) => copies(deck, c) > copies(plain?.deck ?? [], c)));
 }
 
+/** What one take adds by a context's lifts: its cards' summed (a card with a partner brings two), a card not read adding nothing; undefined where none was read. */
+function liftOf(cards: LiftContext["cards"], taken: readonly string[]): Pick<CardLift, "lift" | "lo"> | undefined {
+  const read = taken.flatMap((c) => cards[c] ?? []);
+  return read.length === 0 ? undefined : { lift: read.reduce((n, l) => n + l.lift, 0), lo: read.reduce((n, l) => n + l.lo, 0) };
+}
+
 /**
  * The drafter's answer on a card reward: the key of the card it takes, or the skip. Null when the screen is no card
  * reward, or when the run policy's first choice there is not about the card (a module's act between fights). `w`: the run
@@ -156,7 +162,9 @@ export function draftKey(d: Drafter, obs: Observation, first: ActionKey, key: nu
       let best: { readonly key: ActionKey; readonly lift: number } | null = null;
       for (const o of offered) {
         const card = (o.action as Extract<Action, { t: "takeCard" }>).card;
-        for (const l of [ctx?.cards[card], ...started.map((r) => r.cards[card])]) {
+        const got = facesTaken(obs, card).map((c) => c.card as string);
+        for (const read of [ctx, ...started]) {
+          const l = read === null ? undefined : liftOf(read.cards, got.length === 0 ? [card] : got);
           if (l === undefined || !(l.lo > passed)) continue;
           if (best === null || l.lift > best.lift) best = { key: o.key, lift: l.lift };
         }

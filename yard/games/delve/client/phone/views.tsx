@@ -22,6 +22,7 @@ import { PLACE_NAMES } from "../../content/fights.ts";
 import { TopBar, kitDoes } from "../bar.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
+import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, HOUSE_ART, VALUE, keepsakeArt } from "../shape.tsx";
@@ -34,9 +35,10 @@ import type { EventChoiceView } from "../event.ts";
 import { Backdrop, Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, STOCK_INK, Skip, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
 import type { RemovalStock, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
+import { GAP } from "./fight.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import type { WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, phoneEventLayout, phoneRemovalLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, REMOVAL_TAB } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, PAIRS_LINES_PX, phoneEventLayout, phoneRemovalLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, REMOVAL_TAB } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -196,7 +198,7 @@ export function PhoneKitTaken(props: { readonly flag: string }) {
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { cards, relics, skip, pass, leave, tiles, rest } = rewardParts(m);
+  const { cards, relics, skip, pass, leave, forge, tiles, rest } = rewardParts(m);
   const skipTip = useTip(skipWords(pass));
   const leaveTip = useTip({ title: "Skip", line: relics.length === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
@@ -220,25 +222,30 @@ export function PhoneReward(props: Props) {
   ];
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
-  const l = phoneRewardLayout(size, { kind, cards: cards.length, relics: relics.length, gains: gains.length, next: next !== null, skip: ways !== null, tiles: tiles.length, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length });
+  const pairs = cards.some((c) => c.partner !== null);
+  // The first morning's pairs take the forge's room while no raise is open to her, as the desk's opening does.
+  const forged = pairs ? forge.length > 0 : kind !== "opening" || tiles.length > 0;
+  const l = phoneRewardLayout(size, { kind, cards: cards.length, relics: relics.length, gains: gains.length, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs });
+  // The first morning's row (pages.tsx `morningLayout`): the heading, the next fight and the two lines share its height.
+  const morning = pairs && rectOf(l, "skip")?.y === rectOf(l, "heading")?.y;
   const heading = rewardHeading(kind, o.inner);
   const head = rectOf(l, "heading")!;
   const offer = rectOf(l, "offer");
   return (
     <PhonePage {...props} region="reward">
       {heading !== null && (
-        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
+        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
           {kind === "fight" && cards.length > 0 ? ` ${TAKE_LINE}` : null}
         </h2>
       )}
       {next !== null && (
         <div style={{ ...at(rectOf(l, "next")!), display: "flex", alignItems: "center", fontSize: 13, overflow: "hidden" }}>
-          <NextFight next={next} />
+          <NextFight next={next} {...(morning ? { px: 13 } : {})} />
         </div>
       )}
       {kind === "opening" && (
-        <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: 13, lineHeight: 1.3, overflowY: "auto" }}>
+        <div data-opening-lines="" style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: "auto" }}>
           <span data-words="story">{OPENING_STORY}</span>{" "}
           <span data-words="rules">
             <Words text={OPENING_RULE} />
@@ -255,7 +262,16 @@ export function PhoneReward(props: Props) {
       })}
       {cards.length > 0 && offer !== null && (
         <div data-zone="reward" data-glide="" style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
-          {cards.map((c, i) => {
+          {cards.map(({ partner, ...c }, i) => {
+            if (l.pair !== null && partner !== null) {
+              const { w, h } = l.pair.size;
+              const first = rectOf(l, "pair 1")!;
+              return (
+                <div key={c.uid} style={{ position: "absolute", left: first.x - offer.x + i * (w + GAP), top: first.y - offer.y, width: w, height: h }}>
+                  <OfferedPair pair={{ ...c, partner }} o={o.inner} box={l.pair} />
+                </div>
+              );
+            }
             const r = rectOf(l, `card ${i + 1}`) ?? { x: offer.x + i * (l.face.w + 8), y: offer.y, w: l.face.w, h: l.face.h };
             return (
               <div key={c.uid} style={{ position: "absolute", left: r.x - offer.x, top: r.y - offer.y, width: l.face.w, height: l.face.h }}>
@@ -271,7 +287,7 @@ export function PhoneReward(props: Props) {
         const take = rectOf(l, `take ${i + 1}`);
         return pic === null || words === null || take === null ? null : <RelicRow key={r.relic} relic={r.relic} name={r.name} text={r.text} k={r.key} pic={pic} words={words} take={take} />;
       })}
-      {(kind !== "opening" || tiles.length > 0) && <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />}
+      {forged && <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />}
       {ways !== null && rectOf(l, "skip") !== null && (
         <ActionButton actionKey={ways} moveOn="skip" tip={skip !== null ? skipTip : leaveTip} style={{ ...at(rectOf(l, "skip")!), minHeight: TAP }}>
           <Skip pass={skip === null ? null : pass} />

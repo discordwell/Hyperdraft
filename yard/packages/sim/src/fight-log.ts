@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, legalActions, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, gainedOnTheWay, legalActions, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -53,6 +53,7 @@ import { flat } from "./bot.ts";
 import type { Task } from "./task.ts";
 import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
 import { visitCards } from "./players.ts";
+import type { PickOption } from "./policy.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 
@@ -160,7 +161,7 @@ export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
     const def = game.content.cards[c.card];
     if (c.lifetime !== "run" || def === undefined || def.type === "junk") continue;
     cards++;
-    if (c.origin.includes("/")) added++;
+    if (gainedOnTheWay(c)) added++;
     else starting++;
     if (c.tier > 0) upgraded++;
     for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
@@ -708,7 +709,7 @@ export class FightLog {
   private decision(before: GameState, action: Action): void {
     const s = before.screen;
     if (s.screen === "reward" && s.queue[0]?.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
-      const options = s.queue[0].options.map((o) => [o.card, o.tier > 0] as const);
+      const options = s.queue[0].options.map((o): PickOption => (o.partner === undefined ? [o.card, o.tier > 0] : [o.card, o.tier > 0, o.partner.card]));
       const deck = Object.values(before.run.deck).map((c) => [c.card, c.tier > 0] as const);
       const pay = passPay(this.game, before.run, s.queue[0]);
       this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card), ...(pay === null ? {} : { pass: { pay, maxHp: before.run.maxHp } }) });
