@@ -258,10 +258,9 @@ export const REMOVING_TAG = "removing";
 export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
- * Synthesis 11's room and deck on the real module: the Counting Man and two hall moths, Regular, with the starter and
- * four finds (Found You!, Steel Bars, Turn It Up, The Unboxing). The document's fight is the simulation's print "under
- * round 5's cards", and the probes have tuned those cards since (T5 r8: Turn It Up draws for every 4 Hype; T5 r9: Hello,
- * Everybody! is Loud 2), so its turns no longer play as written. The frames play the same room with the same deck by
+ * The frames' long fight on the real module: SCP-173 and two hall moths, Regular, with synthesis 11's deck, the starter
+ * and four finds (Found You!, Steel Bars, Turn It Up, The Unboxing). It was that document's room, Act 1's boss's, until
+ * the moths left it (2026-12-22); the frames need two things that run in beside one that does not. They play it by
  * `playBy`, card by card as the pack stands, and hold no card's name or number: a tuned card changes what the frames
  * show and never whether the script reaches them (T7 r11: round 10's script named each card of each turn, the trunk's
  * tuning stopped it in its first turn, and 8 of this client's tests had no frame of the example to read).
@@ -1022,11 +1021,11 @@ export function script(variant: string | null = null): { readonly frames: readon
     push(FRAME.shelfFight, shelf("fight"));
   });
 
-  // Synthesis 11's room and deck, turn by turn, on the real module: each of the first three turns as it opens
+  // A room of three against synthesis 11's deck, turn by turn, on the real module: each of the first three turns as it opens
   // (`example-<n>`) and with its cards laid (`example-<n>-laid`), the first thing run into the open cage as it stands
   // there (`example-1-in`, whichever turn it comes in), turn 4 as it opens, then by `turnBy` to the room's end.
   moment("the worked example", () => {
-    let s = enter(fight("boss"), { variant, seed: EXAMPLE_SEED, deck: [...STARTER, ...EXAMPLE_FINDS] });
+    let s = enter(fight("room_173"), { variant, seed: EXAMPLE_SEED, deck: [...STARTER, ...EXAMPLE_FINDS] });
     if (thingsIn(s).length !== 3) throw new Missed(`the example's room holds ${thingsIn(s).length} things`);
     const heads = (x: S): number => cageIn(x)?.door.heads ?? 0;
     let ranIn = false;
@@ -1202,7 +1201,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("guard-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
   });
 
-  // The Counting Man's room, his first turn (his line is the dress's caption), and his second, his count on.
+  // The Grey Man's room, his first turn (his line is the dress's caption), and his second, his count on.
   moment("the boss", () => {
     let s = enter(fight("boss"), { variant, seed: RUN_SEED });
     push("boss", s, [composeTag("boss")]);

@@ -314,9 +314,9 @@ function expectPreviewsKept(s: BeastState): void {
 }
 
 describe("a card's preview", () => {
-  it("is the cage and his Block after the play, for every play along the worked example's first turn (synthesis 11)", () => {
+  it("is the cage and his Block after the play, for every play along a first turn against SCP-173 and two moths", () => {
     const deck: KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
-    const s0 = fightOf("boss", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
+    const s0 = fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
     const [m1, m2] = [thing(s0, "moth", 0), thing(s0, "moth", 1)];
     expectPreviewsKept(s0);
     let s = act(s0, playKey(s0, "surprise", m1)).state;

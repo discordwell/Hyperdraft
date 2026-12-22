@@ -97,16 +97,15 @@ describe("what the screen says before the end of the turn, at the edges of the t
 
   it("a forfeit due in the run's last fight, on a short cage whose held door clears its room: next turn on a burst, as the fight closes on a hold", () => {
     // A boss of the last act is the run's last fight (dare/index.ts `lastFight`): the run in Act 3, at Act 1's boss room
-    // for its numbers (A4 r1, the integrator: with one act, Act 1's boss was the last fight). The Counting Man (push 23)
-    // and two Hall Moths (4 each) all in the cage against 28 bars, 3 short, so the hold costs 6; a forfeit of 7 booked
-    // this turn.
-    const boss: ExampleSetup = { ...setup, act: 3, case: fightId("boss"), enemies: { C: 1, M1: 2, M2: 3 }, deck: [card("Bars", "put_up_bars"), card("Duck", "duck")], shuffles: [["Bars", "Duck"]] };
+    // for its numbers (A4 r1, the integrator: with one act, Act 1's boss was the last fight). The Grey Man (push 23)
+    // in the cage against 20 bars, 3 short, so the hold costs 6; a forfeit of 7 booked this turn.
+    const boss: ExampleSetup = { ...setup, act: 3, case: fightId("boss"), enemies: { C: 1 }, deck: [card("Bars", "put_up_bars"), card("Duck", "duck")], shuffles: [["Bars", "Duck"]] };
     const s = edited(buildExampleState(game, boss), (es, c, d) => {
       for (const e of es.enc.enemies) {
         e.hp = 0;
         c.inCage.push(e.uid);
       }
-      c.bars = 28;
+      c.bars = 20;
       d.due.push(7);
     });
     expect(said(s, CAGE).find((l) => l.includes("End of turn"))).toMatch(/^ {2}End of turn: hold the door \(take 6\), and the cell takes every bar, or the cage bursts/);

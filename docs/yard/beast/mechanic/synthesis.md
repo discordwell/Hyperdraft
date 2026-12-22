@@ -825,68 +825,56 @@ its own price here: its noise is on the whole room. SCP-3125's hiding is the sam
 
 ## 11. The example fight, as decided
 
-Printed again from the pack as it stands (A4 r3, the integrator, 2026-12-21; LN701, LN716): the Grey Man stands in the
-Counting Man's place at his size, and his antimemetic field takes a card from the hand at every second card of a turn,
-so A1 r1's line (five turns, 33 health) no longer plays. A1 r1 printed this section from the pack in place of round 5's
-`sim.py` (ask T7-example-stale).
+Printed again from the pack as it stands (the Hard tuning, 2026-12-22): the two hall moths have left the Grey Man's
+room, so the line of A4 r3 no longer plays. The line before that was A1 r1's, printed in place of round 5's `sim.py` (ask
+T7-example-stale).
 
-Act 1's boss room, the Grey Man and two hall moths, played on the pack with dev seed 1,000,024's shuffles, on Regular, with the
-starter and four finds (Found You!, Steel Bars, Turn It Up, The Unboxing): fourteen cards, 70 health. Turns 1, 2, 3
-and 5 are the reference player's (the expert: T2's turn search); on turn 4 the search kept Steel Bars and the last Put
-Up Bars in hand and ended the fight at 17 after a held door, so the line plays Steel Bars there, and the field pays for
-it with that Put Up Bars. The fight is the example `worked-example` (`yard/games/beast/examples/cards.ts`), which
-states the three shuffles (the first two dev seed 1,000,024's, the third the one the example's own seed rolls for the
-cards this line leaves) and plays every step below through the real `step`; the field's picks are the example's own
-seed's, and its checks name each card the field takes. `pnpm play --game beast --example worked-example` deals it. It takes five turns and ends at 33, with 25 money.
+Act 1's boss room, the Grey Man alone, on Regular, with the starter and four finds (Found You!, Steel Bars, Turn It Up,
+The Unboxing): fourteen cards, 70 health. Every turn is the careful player's (`--bot p4`). The fight is the example
+`worked-example` (`yard/games/beast/examples/cards.ts`), which states the three shuffles (the first two dev seed
+1,000,024's, the third the one the example's own seed rolls for the cards this line leaves) and plays every step below
+through the real `step`. The field's picks are the example's own seed's, and its checks name each card the field takes.
+`pnpm play --game beast --example worked-example` deals it. It takes five turns and ends at 41, with 21 money.
 
 | | Nerve | Push, class | Intents, in turn |
 |---|---|---|---|
 | The Grey Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts. His field: every second card played in a turn throws one from the hand, at random |
-| A hall moth | 8 | 4, Safe | hits 4, 6 |
 
 **Turn 1.** Hand: Put Up Bars ×2, Surprise!, Steel Bars, Duck (the shuffle dealt no Duck in the top five, so the first
-one moved up). Shown: the Grey Man 6, each moth 4.
+one moved up). Shown: 6.
 
-- Duck: Block 5. Surprise! on a moth: 6 of 8, and its noise is 1 on the Grey Man and the other moth. **It is the
-  second card: the field takes the second Put Up Bars.**
+- Duck: Block 5. Surprise!: 6 of 68. **It is the second card: the field takes the second Put Up Bars.**
 - Steel Bars and Put Up Bars: bars 15, standing in an empty cage. The fourth card leaves no hand to take from.
-- End turn: the empty cage keeps its bars. 14 into Block 5: health 61.
+- End turn: the empty cage keeps its bars. 6 into Block 5: health 69.
 
-**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: the Grey Man 9.
+**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: 9.
 
-- Found You! on him: 9 and its Loud 2, 12 of 68. Its noise takes the frightened moth to its nerve: **it runs in**,
-  push 4 against 15 bars.
-- The Unboxing on the other moth: 6 for Hype 0, and its noise: 10 of 8. **It runs in too**, and the field takes the
-  last Put Up Bars.
-- Duck calms the cage: push 8, Block 5. Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype), and its
-  noise puts a point of panic back on each moth: push 10.
-- End turn: **the door shuts on both**, one cell of two, and the cell takes every bar. He hits 9 into Block 5: health 57.
+- Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype), and its noise: 7 of 68.
+- The Unboxing reads Hype 3: 6 and 3 for each, 15, and its noise: 23. **The field takes Found You!.**
+- Duck: Block 5. Put Up Bars: bars 21.
+- End turn: 9 into Block 5: health 65.
 
-**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: the Grey Man 6 twice.
+**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: 6 twice.
 
-- Two Surprise!: 26 of 68, and **the field takes the third**. Hello, Everybody!: 30. Put Up Bars: bars 6.
-- End turn: no Duck in hand, so he hits twice into no Block: health 45.
+- Surprise!: 29. Hello, Everybody!: 33, and **the field takes a Surprise!**. The last Surprise!: 39. Put Up Bars: bars 27.
+- End turn: no Duck in hand, so he hits twice into no Block: health 53.
 
-**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: the Grey Man 17.
+**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: 17.
 
-- Found You!: 41. Duck: Block 5, and **the field takes a Put Up Bars**. Turn It Up: Hype 6, **a card drawn** (Steel
-  Bars), and 42.
-- Steel Bars: bars 15, and **the field takes the last Put Up Bars**: the hand is spent.
-- End turn: he hits 17 into Block 5: health 33.
+- Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 40. Found You!: 51, and **the field takes a Put Up Bars**.
+- Duck: Block 5. The bars already hold his 23, so Put Up Bars and Steel Bars stay in hand.
+- End turn: 17 into Block 5: health 41.
 
-**Turn 5.** Hand: Surprise!, The Unboxing, Duck ×2, Steel Bars. Shown: the Grey Man 10.
+**Turn 5.** Hand: Surprise!, The Unboxing, Duck ×2, Steel Bars. Shown: 10.
 
-- The Unboxing reads Hype 6: 6 and 3 for each, 24, and its noise: 67 of 68.
-- Steel Bars: bars 24, and **the field takes a Duck**.
-- Surprise!: 73 of 68. **He runs in**, five past his nerve: push 28 against 24 bars. Duck takes the panic off: push 23,
-  Block 5.
-- End turn: the door shuts on him. The room is clear on turn 5 at 33 of 70: a cell of two and a cell of one, 5 prize
-  money, and 20 for an act's boss.
+- The Unboxing reads Hype 6: 24, and its noise. **He runs in**, eight past his nerve: push 31 against 27 bars.
+- Duck calms him by 4: push 27, Block 5. **The field takes Steel Bars.**
+- End turn: the door shuts on him, to the bar. The room is clear on turn 5 at 41 of 70: a cell of one, 1 prize money,
+  and 20 for an act's boss.
 
-What each turn asked: on turn 1 to build bars and Block before anything is in the cage, with the field taking the
-third card of five; on turn 2 which card to play second, since the card after it goes, and the calm that let Turn It
-Up's noise land; on turns 3 and 4 how much Fright to buy with health while his count grows, with every second card
-costing one of the hand; on turn 5 which card runs him in, and the bars high enough before he does.
+What each turn asked: on turn 1 which card to play second, since one of the hand goes after it, and to build bars while
+the cage is empty; on turns 2 to 4 how much Fright to buy with health while his count grows; on turn 5 what is left in
+hand to calm him once he is past his nerve.
 
 ## 12. The world around the cage
 
