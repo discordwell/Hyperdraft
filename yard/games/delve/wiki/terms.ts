@@ -22,6 +22,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { namedLine } from "./foes.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RUN_PAGES } from "./run.ts";
 
@@ -645,6 +646,7 @@ export const terms: GameTerms = {
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
         "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
         "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat. With a Rebuild standing its card comes back to the hand a tier higher, and the wall just left of the Rebuild is thrown at the front foe at each Work.",
+        ...namedLine("wall", "a wall"),
       ],
       rules: ["course.guard-first", "course.wall-flat"],
     }),
@@ -680,6 +682,7 @@ export const terms: GameTerms = {
         "A card that says it is a light lights every foe while it stands, on its block or beside the course.",
         "Lights lit counts every light standing in this fight, beside the course too. A card that counts as more than one says so.",
         "A foe no light falls on is in the dark, and what the dark does depends on the place.",
+        ...namedLine("light", "a light"),
       ],
       rules: ["light.fell", "light.salt", "light.hall", "course.count"],
     }),
@@ -855,6 +858,7 @@ export const terms: GameTerms = {
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
+        ...namedLine("ore", "ore"),
       ],
       rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
     }),
@@ -1000,7 +1004,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Cracks"],
       short: "As its turn starts, the foe loses 1 health for each point, and Guard does not stop it. Cracks never wear off.",
-      page: [...madeLines("Cracks", T.cracks)],
+      page: [...madeLines("Cracks", T.cracks), ...namedLine("cracks", "Cracks")],
       rules: [],
     }),
     row({
