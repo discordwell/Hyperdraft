@@ -27,7 +27,7 @@ import { TROPHY_NUMBERS } from "../../content/relics.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
-import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
+import { GIVEAWAY_TROPHIES, givenBy } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
@@ -978,6 +978,11 @@ export type CageView = {
   readonly picks: { readonly runNow: number | null; readonly lockOne: number | null };
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
+  /**
+   * While a card that is as loud as the cards given to it asks for them (Jumble Sale; the cards round, 2026-12-22): its
+   * Loud and the cards it would draw, were he to stop here. Absent at every other moment.
+   */
+  readonly giving?: { readonly loud: number; readonly draw: number };
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
@@ -1132,7 +1137,20 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
   const view = cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting);
-  return { ...view, ...(Object.keys(now).length > 0 ? { now } : {}) } as unknown as Json;
+  const giving = givingNow(es, s, port);
+  return { ...view, ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }) } as unknown as Json;
+}
+
+/** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */
+function givingNow(es: EncSim, s: CageState, port: CagePort): NonNullable<CageView["giving"]> | null {
+  const pending = es.enc.pending;
+  if (pending?.choice.choice !== "exhaustFromHand") return null;
+  const ops = cageOps(pending.stack.at(-1)?.effect ?? []);
+  const each = ops.find((o) => o.ev === "loudByGiven");
+  if (each === undefined) return null;
+  const given = givenBy({ s, port });
+  const draw = ops.find((o) => o.ev === "drawByGiven");
+  return { loud: each.n * given, draw: draw === undefined ? 0 : given + draw.n };
 }
 
 /**

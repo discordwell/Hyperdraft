@@ -941,9 +941,11 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
 export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null): TipWords {
-  if (d.now === "won") return { title: "Dare met", line: `Your door shut on ${headWord(d.bet)} or more. It pays ${d.pays} ${MONEY} as the turn ends.` };
-  if (d.now === "lost") return { title: "Dare lost", line: `Your door shut on fewer than ${headWord(d.bet)}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
-  return { title: `Dare: the next door shuts on ${headWord(d.bet)} or more`, line: `If it does, you get ${d.pays} ${MONEY}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+  const spare = `with ${d.bet} bars to spare or fewer`;
+  const pays = `${d.pays} ${MONEY}${d.ahead === undefined ? "" : `, and ${d.ahead} bars up as your next fight starts`}`;
+  if (d.now === "won") return { title: "Dare met", line: `Your door shut ${d.tight === true ? spare : `on ${headWord(d.bet)} or more`}. As the turn ends it pays ${pays}.` };
+  if (d.now === "lost") return { title: "Dare lost", line: `Your door ${d.tight === true ? `did not shut ${spare}` : `shut on fewer than ${headWord(d.bet)}`}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+  return { title: `Dare: the next door shuts${d.tight === true ? `, not held, ${spare}` : ` on ${headWord(d.bet)} or more`}`, line: `If it does, you get ${pays}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
 }
 
 const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: 15, whiteSpace: "nowrap", flex: "none" };
@@ -956,14 +958,37 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
   return (
     <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
       <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
+      {d.tight === true && "≤"}
       <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span>
+      {d.tight === true && <Glyph name="bars" size={14} />}
       <Glyph name="forfeit" size={14} />
       <span data-value-of={VALUE.dareForfeit(props.i)}>{d.forfeit}</span>
       <Glyph name="prize" size={14} />
       <span data-value-of={VALUE.darePays(props.i)}>{d.pays}</span>
+      {d.ahead !== undefined && (
+        <>
+          <Glyph name="bars" size={14} />
+          <span data-dare-ahead="">{d.ahead}</span>
+        </>
+      )}
     </span>
   );
 }
+
+/** The bars won dares put up as the next fight starts, waiting by his plate as a forfeit due does (the cards round, 2026-12-22). */
+function AheadChip(props: { readonly n: number }) {
+  const line = aheadLine(props.n);
+  const tip = useTip({ title: "Bars for your next fight", line });
+  return (
+    <span {...tip} data-thing="t:dare" data-ahead={String(props.n)} role="img" aria-label={line} className="display" style={{ ...DARE_CHIP, border: `1.5px solid ${HIS}` }}>
+      <Glyph name="shut" size={14} />
+      <Glyph name="bars" size={14} />+{props.n}
+    </span>
+  );
+}
+
+/** What the bars a won dare left say, wherever they wait. */
+export const aheadLine = (n: number): string => `A dare you won puts up ${n} bars as your next fight starts.`;
 
 function ForfeitChip(props: { readonly n: number; readonly owed: boolean; readonly mat: DareView["mat"] }) {
   const line = props.owed ? `A dare lost as the last room cleared: a forfeit of ${props.n} health lands at this fight's first turn.` : `A forfeit of ${props.n} health lands at the start of your next turn.${matSaid(props.mat)}`;
@@ -993,7 +1018,7 @@ export function judgedSoFar(open: DareView["open"], told: readonly ("won" | "los
 export function DareChips(props: DareChipsProps) {
   const arrived = useArrived(HERO);
   const v = props.dare;
-  if (v.open.length + v.due.length + props.owed.length === 0) return null;
+  if (v.open.length + v.due.length + props.owed.length === 0 && v.ahead === undefined) return null;
   const open = judgedSoFar(v.open, props.told ?? []);
   return (
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
@@ -1006,6 +1031,7 @@ export function DareChips(props: DareChipsProps) {
       {props.owed.map((n, i) => (
         <ForfeitChip key={`w${i}`} n={n} owed mat={v.mat} />
       ))}
+      {v.ahead !== undefined && <AheadChip n={v.ahead} />}
     </div>
   );
 }

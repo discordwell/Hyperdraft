@@ -55,7 +55,7 @@ import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
+import type { BeastObs, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
@@ -392,8 +392,9 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: numbe
  * pause), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the turn (L100):
  * what to pick, how many are left, and where the card goes (T3-noise-count (2)).
  */
-export function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }; readonly spot: Rect }) {
+export function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }; readonly spot: Rect; readonly giving?: CageView["giving"] | undefined }) {
   const top = props.choice.choice === "topdeck";
+  if (props.giving !== undefined) return <GivingPrompt giving={props.giving} left={props.choice.remaining} spot={props.spot} />;
   const tip = useTip(top ? { title: "Put a card back on top", line: "Pick a card from your hand. It goes on top of your draw pile, so it's the first card you draw next turn." } : { title: "Use a card up", line: "Pick a card from your hand to use up for this fight." }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
@@ -405,6 +406,31 @@ export function ChoicePrompt(props: { readonly choice: { readonly choice: "topde
           First card next turn
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * The prompt of a card that takes as many cards as he likes and is as loud as he gives (Jumble Sale; the cards round,
+ * 2026-12-22): its Loud and the cards it draws, as they would be were he to stop here, so each card given is seen to
+ * raise both.
+ */
+function GivingPrompt(props: { readonly giving: NonNullable<CageView["giving"]>; readonly left: number; readonly spot: Rect }) {
+  const { loud, draw } = props.giving;
+  const said = `Stop now and this card is ${loud === 0 ? "quiet" : `Loud ${loud}`} and draws you ${draw === 1 ? "a card" : `${draw} cards`}.`;
+  const tip = useTip({ title: "Use up any cards", line: `Pick as many cards from your hand as you like to use up for this fight. ${said}` }, { focusable: false });
+  return (
+    <span {...tip} data-region="choice" aria-label={said} className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
+      <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
+        USE UP ANY OF <span data-value-of="choice-left">{props.left}</span>
+      </span>
+      <span data-giving={`${loud}/${draw}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-lg)", lineHeight: 1 }}>
+        <Glyph name={loud === 0 ? "quiet" : "loud"} size={22} />
+        {loud > 0 && loud}
+        <span style={{ width: 6 }} />
+        <Glyph name="draw" size={22} />
+        {draw}
+      </span>
     </span>
   );
 }
@@ -483,6 +509,27 @@ export function ForfeitNote(props: { readonly landed: { readonly n: number; read
       <Glyph name="forfeit" size={22} />
       {/* The Stunt Mat took it all: its trophy, never "−0" (round 1's looker-screen, 2026-12-12). */}
       {props.landed.n === 0 ? <Glyph name="trophy" size={20} /> : <span>−{props.landed.n}</span>}
+    </span>
+  );
+}
+
+/**
+ * The bars the last fight's won dares put up as this one began (the run's `ahead`; the cards round, 2026-12-22), on the
+ * fight's first turn, on the note a landed forfeit has: the bars stand on the cage's plate, and this says whose they are.
+ */
+export function aheadUp(o: Pick<BeastObs, "ahead">, turn: number): { readonly n: number; readonly line: string } | null {
+  const n = o.ahead ?? 0;
+  return turn !== 1 || n === 0 ? null : { n, line: `A dare you won last fight put up ${n} bars as this one began.` };
+}
+
+export function AheadNote(props: { readonly up: { readonly n: number; readonly line: string } | null; readonly style?: CSSProperties }) {
+  const tip = useTip({ title: "Dare won last fight", line: props.up?.line ?? "" });
+  if (props.up === null) return null;
+  return (
+    <span {...tip} data-bars-ahead={String(props.up.n)} role="img" aria-label={props.up.line} className="display" style={{ ...RESTED_CHIP, gap: 6, fontSize: "var(--fs-lg)", ...props.style }}>
+      <Glyph name="dare" size={20} />
+      <Glyph name="bars" size={22} />
+      <span>+{props.up.n}</span>
     </span>
   );
 }
@@ -1610,11 +1657,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const total = (cage?.caged ?? caged.length) + enc.enemies.length;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
+  const ahead = aheadUp(o, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
   const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, choice, done, enemyOf, inCage, total, played, theatre, refusal, say, lens, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
+    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, total, played, theatre, refusal, say, lens, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
   return (
     <div data-region="fight" style={PAGE}>
       <RunBar
@@ -1661,11 +1709,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} title={e.name} line={line} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
-      {(m.rest !== null || landed !== null) && (
+      {(m.rest !== null || landed !== null || ahead !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
             <RestedNote heal={m.rest} />
             <ForfeitNote landed={landed} />
+            <AheadNote up={ahead} />
           </span>
         </div>
       )}
@@ -1673,7 +1722,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
       {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={l.counts} preview={preview} held={pageObs(m)?.hype} />}
-      {dealt && dare !== null && <DareChips dare={dare} owed={o.owed ?? []} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + (o.owed ?? []).length)} told={m.told?.dares ?? []} />}
+      {dealt && dare !== null && <DareChips dare={dare} owed={o.owed ?? []} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + (o.owed ?? []).length + (dare.ahead === undefined ? 0 : 1))} told={m.told?.dares ?? []} />}
       {/* Each shut thing down in its cell; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       {l.cells.map((cell) => {
         const enemies = cell.map((f) => enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
@@ -1840,7 +1889,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (
         <>
-          <ChoicePrompt choice={choice} spot={l.choice} />
+          <ChoicePrompt choice={choice} spot={l.choice} giving={cage?.giving} />
           {done !== null && (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
               DONE
