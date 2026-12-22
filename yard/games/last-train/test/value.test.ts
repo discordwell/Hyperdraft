@@ -98,7 +98,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(runsWorth(trainOn(["steam_hammer"], { heat: 4 }).ctx, leafWith())).toBeCloseTo(FOE_HP * 24, 9);
   });
 
-  it("Drag at the cars it stops: Drag 1 stops the Hammer behind the Shovel; a car laid behind takes it; past the next run a free flatcar takes it; a felled foe Ahead takes it with him", () => {
+  it("Drag at the carriages it stops: Drag 1 stops the Hammer behind the Shovel; a carriage laid behind takes it; past the next run an empty carriage takes it; a felled foe Ahead takes it with him", () => {
     // A full train keeps its Drag: the Hammer never fires.
     expect(runsWorth(trainOn(["coal_shovel", "steam_hammer"], { drag: 1, flatcars: 2 }).ctx, leafWith())).toBe(0);
     // With a free flatcar the next run pays the Drag, and a car laid there takes it after.
@@ -112,7 +112,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(felled.dealt).toBe(0);
   });
 
-  it("a boarder at the car it stops: the Hammer he stands on fires only once the hand's hits, which land on him first, fell him", () => {
+  it("a boarder at the carriage it stops: the Hammer he stands on activates only once the hand's hits, which land on him first, fell him", () => {
     const f = fakeFight([
       { key: "gang", hp: 75, at: "ahead" },
       { key: "rustler", hp: 30, at: "aboard" },
@@ -200,7 +200,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
   // A1 r2 verifier finding 1: the copy's port sent no foe off, so with the Town felled its models stood on, and the copy
   // played every run to HORIZON and charged each one's health; with a Runaway Boiler aboard, the worth near the Town's
   // fall fell by Daisy's whole health.
-  it("the copy ends where the fight does: the Town's fall sends its models off, and under fork F6's arm run the engine's fall sends the hook car off", () => {
+  it("the copy ends where the fight does: the Town's fall sends its models off, and under fork F6's arm run the engine's fall sends the Hook Car off", () => {
     const hand = { hand: STARTER_HAND };
     const boiler = (models: readonly ReturnType<typeof model>[]): TrainCtx => townTrain(models, { town: 9, cars: ["headbutt", "coal_shovel", "runaway_boiler"] }).ctx;
     const ends = [[], [model(2)], [model(16)], [model(40)]].map((m) => playRuns(boiler(m), leafWith(hand)).runs.length);
@@ -220,7 +220,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
   // A1 r2 verifier finding 2: a model the copy felled stood again at once with health that never ran out, so no run
   // reached the Town past it. In the engine a felled model is down, the car's next hit lands on the Town, and the Town
   // builds its next model on its own move, one a turn while fewer than two stand, each 6 bigger (foes.ts `town`).
-  it("a model a run fells stays down, so the car's next hit lands on the Town, as the engine's run does; the Town's next model comes on its move, one a turn, each bigger", () => {
+  it("a model a run fells stays down, so the carriage's next hit lands on the Town, as the engine's run does; the Town's next model comes on its move, one a turn, each bigger", () => {
     const heads: CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt"];
     const engine = townTrain([model(2)], { cars: heads });
     runTrain(engine.ctx, "run");
@@ -459,7 +459,7 @@ describe("the train's value through the engine, on the probe pack", () => {
     expect(laysShovelAhead(game)).toBe(true);
   });
 
-  it("section 9's turn 2: with the train's value the reference player lays a car behind Steam Hammer to take the Drag, and without it the Hammer sits out", () => {
+  it("section 9's turn 2: with the train's value the reference player lays a carriage behind Steam Hammer to take the Drag, and without it the Hammer sits out", () => {
     expect(takesTheDrag(game)).toBe(true);
     expect(takesTheDrag(blind)).toBe(false);
   });
@@ -490,7 +490,7 @@ describe("the train's value through the engine, on the probe pack", () => {
     expect(lays).toBeLessThan(turns);
   });
 
-  it("runWorth prices the hooked cards under fork F6's arms run and flatcar, at the shop's price (a starter at the removal's, as a gain), and nothing under the built arm", () => {
+  it("runWorth prices the hooked cards under fork F6's arms run and carriage, at the shop's price (a starter at the removal's, as a gain), and nothing under the built arm", () => {
     const hooked = (g: Game, keys: readonly CardKey[]) =>
       edit(g, fightOf("a1_hangman", [...STARTER, ...keys], { g }), (_es, t) => {
         t.hook = keys.map((_k, i) => STARTER.length + i + 1);
@@ -563,7 +563,7 @@ describe("the breaks, each caught", () => {
     expect(codes(await contractCheck.run(withTrain(writes), ctx))).toContain("mechanic.value");
   }, 120_000);
 
-  it("break: a value of 0, caught by the behaviour examples: no car laid to take the Drag on section 9's turn 2, no highball through Drag 2", () => {
+  it("break: a value of 0, caught by the behaviour examples: no carriage laid to take the Drag on section 9's turn 2, no highball through Drag 2", () => {
     const zero = withTrain({ ...game.rules.mechanics.defining, value: () => 0 });
     expect(takesTheDrag(zero)).toBe(false);
     expect(highballsThroughDrag(zero)).toBe(false);

@@ -106,7 +106,7 @@ function wordsAtRest(markup: string): string[] {
       continue;
     }
     if (m[1] === "/") skip.pop();
-    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || /\sdata-card="/.test(m[3]!) || m[2] === "svg");
+    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || /\sdata-card="/.test(m[3]!) || m[2] === "svg" || m[2] === "style");
   }
   return atRest;
 }
@@ -123,18 +123,18 @@ describe("the run page's words at rest (L60: no label names what the screen show
     }
   });
 
-  it("draws no forge tile's card name at rest: the name is the tile's tooltip", () => {
+  // The owner's side, 2026-12-22, over G2's choice of 2026-12-12 to leave the names to the tooltips: "the forge's tiles have
+  // no names and up to three pairs of twins". The names are the cards' own words, as on a card's face.
+  it("names each forge tile's card under its picture, and in its tooltip", () => {
     const s = frame("run");
     const o = engine.observe(s);
     const tiles = forgeTiles(o, o.legal);
     expect(tiles.length).toBeGreaterThan(0);
     const page = pageOf(storeOf(s));
     const forge = page.slice(page.indexOf('data-region="forge"'));
-    for (const t of tiles) {
-      const card = "open" in t ? t.open.card! : t.short.card;
-      expect(drawn(forge), card.name).not.toContain(` ${card.name} `);
-      expect(forge, card.name).toContain(`data-tip="${html(`Forge ${card.name} to`)}`);
-    }
+    const names = tiles.map((t) => ("open" in t ? t.open.card! : t.short.card).name);
+    expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
+    for (const name of names) expect(forge, name).toContain(`data-tip="${html(`Forge ${name} to`)}`);
   });
 
   // screen.text-contrast (the gate's verdict at the base): the key's "Trader" stood at 2.07:1 and "Hard fight" at 2.26:1

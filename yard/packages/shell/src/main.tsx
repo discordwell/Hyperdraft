@@ -23,7 +23,7 @@ import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
 import { BrowserClock } from "./stage/clock.ts";
-import { Stage, stagePart } from "./stage/Stage.tsx";
+import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
@@ -156,7 +156,7 @@ if (root === null) throw new Error("no #root");
 void ready.then(() => {
   createRoot(root).render(
     <StoreContext.Provider value={store}>
-      <PartsContext.Provider value={{ Stage }}>
+      <PartsContext.Provider value={{ Stage, load: loadFigures }}>
         <App />
       </PartsContext.Provider>
     </StoreContext.Provider>,

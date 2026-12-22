@@ -9,7 +9,7 @@ import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/re
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Art } from "../ui/Art.tsx";
-import { useFoePicture } from "../ui/Foe.tsx";
+import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer } from "./ask.ts";
@@ -331,10 +331,11 @@ function PagePicture(props: { readonly page: AskPage }) {
   // A figure still being drawn keeps its place, so the words beside it do not move when it comes (BRIEF 5.13).
   if (kind === "foe" && foe === null) return null;
   const side = PICTURE[kind][phone ? "phone" : "desk"];
+  const frame = foeFrame(kind === "foe" ? paintedOf(game, id) : null, side, 1.5);
   return (
-    <span data-wiki-picture={props.page.id} style={{ ...at, width: side, height: side }}>
+    <span data-wiki-picture={props.page.id} style={{ ...at, position: "relative", overflow: "hidden", width: frame.w, height: frame.h }}>
       {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
-      {foe !== null && foe !== "waiting" && <img src={foe.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
+      {foe !== null && foe !== "waiting" && <img src={foe.url} alt="" draggable={false} style={frame.img} />}
     </span>
   );
 }

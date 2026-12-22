@@ -15,6 +15,7 @@ import { actionChips } from "../src/intents.ts";
 import { leftOutOf } from "../src/left-out.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { packWiki } from "../src/pack.ts";
+import type { RunPlan } from "../src/plan/plan.ts";
 import type { GameTerms } from "../src/registry.ts";
 import { visibleText } from "../src/site/html.ts";
 
@@ -89,6 +90,24 @@ describe("a wiki that leaves its last act out", () => {
     const told = check(site({ lastAct: "left out", differ: { ...DIFFER, lede: "Beware the grave keepers." } }))!;
     expect(told.ok).toBe(false);
     expect(told.details).toContain("index.html names The Grave Keeper");
+  });
+
+  // 2026-12-22: Last Train's site could not be built once it had a page to plan a run from, which names Act 3's fights
+  // behind a press.
+  it("lets the page a run is planned from name them behind a press, and nowhere open", () => {
+    const card = { id: "c:scaffold_strike", kind: "card", name: "Strike", rarity: "common", forms: [{ text: "Deal 6." }] };
+    const plan = (more: Partial<RunPlan["acts"][number]>): RunPlan => ({
+      game: "cairn",
+      title: "The Cairn",
+      kinds: [{ id: "card", one: "card", many: "cards" }],
+      things: [card],
+      pools: { all: { holds: [{ id: card.id }] } },
+      stops: [{ id: "fight", name: "Bout", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all" }] }] }],
+      acts: [{ name: "Act 2", holds: { fight: { least: 1, mean: 1, most: 1 } }, ways: [{ name: "The usual way", stops: ["fight"] }], ...more }],
+    });
+    const planned = (p: RunPlan) => check(buildWiki(packWiki({ title: "The Cairn", game }, { differ: DIFFER, lastAct: "left out" }), { seeds: 4, plan: p }))!;
+    expect(planned(plan({ hidden: [{ title: "Who stands at a bout", lines: ["The Long Barrow"] }] })).details).toEqual([]);
+    expect(planned(plan({ who: { fight: [{ name: "The Long Barrow", chance: 1 }] } })).details).toContain("plan.html names The Long Barrow");
   });
 
   it("holds them folded away, as before, where the game does not ask", () => {

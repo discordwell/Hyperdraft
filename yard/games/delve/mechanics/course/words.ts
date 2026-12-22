@@ -11,8 +11,10 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
+import { isLent, risesWith } from "./deals.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
+import { UNBATTERED } from "./ops/walls.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
@@ -139,6 +141,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return `${op.at === "next" ? "a dig in the next block makes" : "digs to the right make"} no noise this Work. Ore shaken loose still does`;
     case "topple":
       // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold, which the words name.
+      if (t.toppleWalls === 1) return `throw down the nearest wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for its health and ${n(op.more)} more. It goes to the discard pile`;
       return `throw down every wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for their health and ${n(op.more)} more. They go to the discard pile`;
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1
@@ -234,8 +237,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.op === "liftEdges") return `. The next card gains ${tiers(n)}, edge or not`;
     if (before.op === "tierKeep") return `, and ${tiers(n)} now`;
   }
-  // 2026-12-22: Gatepost's health is the last of the things it does for the walls to its right; Dig In doubles after it guards.
-  if (op.op === "mendWalls" && before.op === "unbatter") return `, and gain ${say.n(op.size)} health`;
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.
+  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === "right") return ` and ${UNBATTERED}`;
   if (op.op === "doubleGuard" && before.op === "guard") return ", then your Guard doubles";
   // 2026-12-22: Night Eyes, a tier and more for each foe in the dark.
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier" && before.at === op.at) return `, and ${say.n(op.per)} more for each ${countWords(op.count, say)}`;
@@ -247,6 +250,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
+  // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
+  if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${whoObject(op.who)} for what it took from you and your walls`;
   if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
   if (op.op === "guard" && (before.op === "guardPer" || before.op === "guardFrom")) return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
@@ -365,7 +370,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
     if (as !== null) parts.push(as);
     const order = wallOrder(t);
     if (order !== null) parts.push(order);
-    parts.push(wallFlat(t, spike, data.wall.fall));
+    parts.push(data.body === undefined ? wallFlat(t, spike, data.wall.fall) : `If foes break it, it gets up with ${risesWith(sizeAt(t, data.wall.health, tier))} health`);
   }
   // Where it stands: first, but a light says what it does before it says where it goes, as the Lampstone's words did
   // ("After this Work it moves off the course and keeps shining beside it", T5 r1).
@@ -445,6 +450,27 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
 /** Whether a card's numbers change with the tier it fires at, its own metal the same: a card lifted a tier says other words. */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t, undefined, undefined, undefined, undefined, 0) !== courseText(data, 0, t);
 
+/** Whether a raise from `tier` changes the card's words, and so one of its numbers: the forge makes no other. */
+export const raiseTells = (data: CourseCardData, tier: number, t: CourseTuning): boolean => courseText(data, tier + 1, t) !== courseText(data, tier, t);
+
+const neverOf = new WeakMap<object, Map<string, boolean>>();
+/** Whether no raise changes the card at any tier (Struck Lode, Temper), worked out once a content's card. */
+export function neverRaised(game: Game, card: string): boolean {
+  let known = neverOf.get(game.content);
+  if (known === undefined) neverOf.set(game.content, (known = new Map()));
+  let never = known.get(card);
+  if (never === undefined) {
+    const data = cardData(game, card);
+    const t = courseTuning(game);
+    never = data !== null && !Array.from({ length: game.content.tuning.topTier ?? 1 }, (_, tier) => tier).some((tier) => raiseTells(data, tier, t));
+    known.set(card, never);
+  }
+  return never;
+}
+
+/** What the card of such a card says (2026-12-22: a fresh player found it in no list of the forge, and nothing said why). */
+export const NEVER_RAISED = "No forge raises it.";
+
 /** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
 const edgesOf = new WeakMap<object, string>();
 
@@ -459,6 +485,9 @@ export function edgeNames(game: Game): string {
   edgesOf.set(game.content.cards, said);
   return said;
 }
+
+/** What a card the King lent says of itself (deals.ts `isLent`); the client's keyword says what it means. */
+export const ON_LOAN = "On loan.";
 
 /**
  * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open on what
@@ -475,7 +504,7 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   const data = keptData(held, printed, card.id);
   const t = courseTuning(game);
   // A4 r2 (LN456): under Keld's Stamp a Pick says the numbers of the tier it fires at (keepsakes.ts `faceTiers`).
-  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
+  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${neverRaised(game, card.id) ? ` ${NEVER_RAISED}` : ""}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
@@ -514,6 +543,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `${n} ore taken quietly.`;
     case "loosed":
       return `${n} ore is shaken loose.`;
+    case "packed":
+      return `${n} more ore is yours when you win.`;
     case "rang":
       return "A spike rings.";
     case "walled":
@@ -581,7 +612,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "thawed":
       return n === 1 ? "A frozen block thaws." : `${n} frozen blocks thaw.`;
     case "sanded":
-      return n === 1 ? "A block you left empty is sanded for next turn." : `${n} blocks you left empty are sanded for next turn.`;
+      return n === 1 ? "A block is sanded for next turn." : `${n} blocks are sanded for next turn.`;
     case "gapped":
       return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
     case "stayed":
@@ -603,6 +634,14 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "Everything standing fires once more.";
     case "hushed":
       return `The noise falls by ${n}.`;
+    case "raised":
+      return "A card gains a tier for good.";
+    case "returned":
+      return n === 1 ? "A card goes back to the King." : `${n} cards go back to the King.`;
+    case "landed":
+      return `A foe you felled joins your deck: a wall of ${n}.`;
+    case "rose":
+      return `A wall breaks and gets up with ${n} health.`;
     default:
       return null;
   }
@@ -642,6 +681,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} takes ${n} ore quietly.`;
     case "loosed":
       return `${card}${at} shakes ${n} ore loose.`;
+    case "packed":
+      return `${card}${at} finds ${n} more ore, yours when you win.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -662,6 +703,13 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} throws down ${n === 1 ? "a Cairn" : `${n} Cairns`}.`;
     case "rebuilt":
       return `${card} comes back to your hand next turn, ${tiers(n)} higher for the rest of the fight.`;
+    case "raised":
+      return `${card} gains a tier for good.`;
+    // You Broke It, You Keep It (2026-12-22).
+    case "landed":
+      return a.block === undefined ? `${card} joins your deck: a wall of ${n}.` : `${card} joins your deck, and lies on block ${a.block + 1}: a wall of ${n}.`;
+    case "rose":
+      return `${card}${at} breaks and gets up with ${n} health; its block is free.`;
     case "counted":
       return `${card}${at} has counted its last card: that one fires ${timesWord(n)}.`;
     case "barred":
@@ -777,8 +825,12 @@ export type CourseView = {
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
+  /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
+  readonly extra?: number;
   /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
   readonly lost: number;
+  /** The health it took from her walls. */
+  readonly wallsLost: number;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (`CourseState.beyond`), what Burst the Vein counts. The
    * view's builder (course/index.ts, P-rules's) gives it; absent, the page says no count of it.
@@ -929,7 +981,8 @@ export function courseLines(view: Json): string[] {
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${dug > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const found = v.extra ?? 0;
+  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${dug + found > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

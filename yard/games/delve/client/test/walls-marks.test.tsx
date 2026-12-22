@@ -134,6 +134,24 @@ describe("the walls' and stones' marks before Work", () => {
     expect([next.soonest, next.latest]).toEqual([now.soonest + 1, now.latest + 1]);
   });
 
+  it("a wall a Rebuild throws says it comes back, laid now or standing, and no chip gives it a health", () => {
+    const { s, hand } = bear(["wall"], [["rebuild", 1]]);
+    const laid = render(act(s, KEY.lay(hand[0]!, 0)));
+    expect(laid).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a tier higher.");
+    expect(laid).not.toContain("Drystone Wall has 0 health");
+    const stood = render(bear(["brace"], [["wall", 0, 10], ["rebuild", 1]]).s);
+    expect(stood).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a tier higher.");
+    expect(stood).not.toContain("Drystone Wall has 0 health");
+  });
+
+  it("the front foe's tag says what the Guard left hits it for after Get Behind the Wall, and not without it", () => {
+    const { s, hand } = bear(["getbehind", "brace"], [["wall", 5, 90]]);
+    const page = render(act(s, KEY.lay(hand[0]!, 0)));
+    expect(page).toContain("data-after-guarded");
+    expect(page).toContain("Then the Guard you have left hits it for 5.");
+    expect(render(act(s, KEY.lay(hand[1]!, 0)))).not.toContain("data-after-guarded");
+  });
+
   it("a wall the foes' hits bring down says so, and that a Rebuild gives it back", () => {
     const { s } = bear(["brace"], [["rebuild", 0], ["wall", 1, 1]]);
     // The Work gives the wall its gain first; the bear's hit takes the rest.
