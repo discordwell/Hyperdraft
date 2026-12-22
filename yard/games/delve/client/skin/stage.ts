@@ -13,7 +13,7 @@ import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
-import { Foes, type Blow } from "./foes.ts";
+import { Foes, NEARER, OWN_MOVES, passes, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
@@ -114,6 +114,8 @@ export class FightStage {
     const { t, dur } = driver.time.of(d);
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
+      const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
+      if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own, t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
       if (rig === undefined) continue;
@@ -178,14 +180,18 @@ export class FightStage {
     const lively = !reduced && hero !== undefined && actor.moving(now);
     const view: View = { stamp, w, h, unit, k: this.scale(hero?.height ?? 300), floor: hero?.feetY ?? h, t: now };
     if (lively) drawPieces(view, actor, "back");
-    const drawn = (rig: Rig): StageProbe["figures"][number] => {
+    const samples = new Map([...director.rigs.values()].map(rig => {
       if (Number.isNaN(rig.born)) rig.born = now;
-      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 });
+      return [rig, director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 })] as const;
+    }));
+    const passing = passes([...samples].filter(([r]) => r !== hero && r.kind === "fighter").map(([r, s]) => ({ who: r.who, x: s.x, home: r.slot.final(), wide: r.height*figureAspect(r.art) })));
+    const drawn = (rig: Rig): StageProbe["figures"][number] => {
+      const s = samples.get(rig)!;
       const rise = (s.body?.rise ?? 0)*rig.height;
       const pose = this.risingPose(rig.who, now) ?? (rig.kind === "down" ? "defeat" : s.pose);
-      const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now);
+      const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now) + Math.round((passing.steps.get(rig.who) ?? 0)*NEARER*rig.height/unit)*unit;
       // One that lies fallen is out of the light the others stand in.
-      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0);
+      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round((passing.passed.get(rig.who) ?? 0)*2);
       const light = s.flash ? "flash" : s.stone ? "stone" : Math.max(-8,shade);
       if (acting && rig === hero) {
         const at = actor.x(now)+x-rig.slot.final(), act = actor.act(now);
@@ -200,8 +206,9 @@ export class FightStage {
       // remains upright through a strike or recoil.
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
     };
-    // Wren in an act is among the foes: she is drawn over them.
-    const order = [...director.rigs.values()], last = acting ? [...order.filter(r => r !== hero), hero!] : order;
+    // One that goes by another is drawn over it, and Wren in an act, who is among the foes, over them all.
+    const order = [...director.rigs.values()], rank = (r: Rig) => acting && r === hero ? 2 : passing.steps.has(r.who) ? 1 : 0;
+    const last = [...order].sort((a, b) => rank(a)-rank(b));
     const by = new Map(last.map(rig => [rig.who, drawn(rig)]));
     const figures = order.map(r => by.get(r.who)!);
     if (!reduced) {

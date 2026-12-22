@@ -56,6 +56,14 @@ describe("the Masked Man", () => {
     expect([kinds(both), cage(both.after).cells, both.lost]).toEqual([[["burns", { cell: 1 }], ["burns", { cell: 0 }]], [], 12]);
   });
 
+  // Regression (2026-12-22): a prize on the one in front left the second showing his own move, with a cell there to burn.
+  it("a prize on the first leaves the one cell to the second, who shows it at once", () => {
+    const f = foeFight(["masked", "masked", "kennel_dog"], ["prize"], { before: (_es, c) => void c.cells.push({ heads: 1, kinds: ["beast_a2_clerk"], classes: ["safe"], row: 0, hundred: false }) });
+    const given = playIn(f, 0, 0);
+    expect(shows(given)[1]).toBe("Burn It Open");
+    expect(kinds(asShown(given))).toEqual([["burns", { cell: 0 }]]);
+  });
+
   it("one who comes out of a cell has no gas", () => {
     const after = asShown(foeFight(["masked", { key: "masked", in: true }], [], { bars: 20 })).after;
     expect(read(after.s, after.game).enc.enemies.map((e) => cage(after).foes?.[e.uid as number]?.spent)).toEqual([true, true]);

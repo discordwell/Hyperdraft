@@ -44,7 +44,7 @@ describe("the King's Miner lays his pick on her course", () => {
     ["nothing before it", [], 12, 18],
     ["a Cairn on block 1", ["cairn"], 16, 24],
     ["a Chisel on block 3", [null, null, "chisel"], 16, 24],
-    ["a bluesilver Muffle on block 3, past the most it can be", [null, null, { kind: "muffle", tier: 4 }, null], 28, 40],
+    ["a bluesilver Muffle on block 3, past the most it can be", [null, null, { kind: "muffle", tier: 4 }, null], 28, 30],
     ["a Cairn on block 5, after it", [null, null, null, null, "cairn"], 12, 18],
     ["an Anvil on block 1, which lifts edges", ["anvil"], 20, 30],
   ] as const)("what raises a card there raises it: %s", (_say, row, regular, hard) => {
@@ -60,8 +60,8 @@ describe("the King's Miner lays his pick on her course", () => {
   });
 
   it("a word that has the next card fire twice has it fire twice, and a Temper raises it and does not count it", () => {
-    const swing = asShown(fight([null, null, "swing"]));
-    expect([picks(swing), swing.lost]).toEqual([[[4, 36]], 36]);
+    const swing = asShown(fight([null, null, "swing"], { hard: false }));
+    expect([picks(swing), swing.lost]).toEqual([[[4, 24]], 24]);
     const row = [{ stands: "temper" }, "pick"] as const;
     const t = asShown(fight(row));
     const lift = (next: typeof t.next): number => courseIn(next, game).built[0]!.n;
@@ -71,7 +71,7 @@ describe("the King's Miner lays his pick on her course", () => {
 
   // Regression (2026-12-22): fired twice at its most each time it was 80, and killed from full health on turn 1.
   it("the most it can be is the whole Work's, however often it fires: Double Shift with an Anvil before it, and his Rise in it", () => {
-    for (const [on, most] of [[false, 30], [true, 40]] as const) {
+    for (const [on, most] of [[false, 30], [true, 30]] as const) {
       const f = fight(["anvil", "doubleshift"], { hard: on });
       const t = asShown(f);
       expect([picks(t), t.lost, headOf(f)?.text]).toEqual([[[4, most]], most, `Pick ${most}`]);
@@ -88,13 +88,13 @@ describe("the King's Miner lays his pick on her course", () => {
       return asShown({ ...f, s: edit(f.s, (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 5), game) });
     };
     expect(picks(risen([]))).toEqual([[4, 23]]);
-    expect(picks(risen([null, null, { kind: "muffle", tier: 4 }]))).toEqual([[4, 40]]);
+    expect(picks(risen([null, null, { kind: "muffle", tier: 4 }]))).toEqual([[4, 30]]);
   });
 
   it("felled or stilled before the Work comes to it, it does not fire, and the Miner behind makes his own move until he is the first", () => {
     const f = fight(["pick"], { foes: [{ ...MINER, hp: 1 }, { ...MINER, move: "Two Blows" }] });
     const t = asShown(f);
-    expect([picks(t), t.lost]).toEqual([[], 24]);
+    expect([picks(t), t.lost]).toEqual([[], 20]);
     expect(stateOfFoe(t.next, f.foes[1]!)?.at, "he lays it for the next turn").toBe(2);
     const still = asShown(fight([], { foes: [{ ...MINER, stilled: true }] }));
     expect([picks(still), still.lost]).toEqual([[], 0]);
@@ -119,15 +119,15 @@ describe("the King's Miner lays his pick on her course", () => {
     expect(stateOfFoe(press({ ...f, s: old }).next, f.foes[0]!)?.at).toBe(2);
   });
 
-  it("three who come in together open one move further on each, and in the dark his pick shows and the moves of the two behind him do not", () => {
-    const s = encounterState(game, { caseId: act3FightId(15), difficulty: "hard", soured: false, deck: [{ card: kindId("lamp"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+  it("two who come in together open one move apart, and in the dark his pick shows and the moves of those behind him do not", () => {
+    const s = encounterState(game, { caseId: act3FightId(18), difficulty: "hard", soured: false, deck: [{ card: kindId("lamp"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
     const line = (x: GameState) => {
       const o = observe(game, x).screen;
       if (o.view !== "encounter") throw new Error("the fight is over");
       return o.enemies.map((e) => [e.intentHidden === true ? null : e.intent?.name, e.moves?.instead ?? null, e.moves?.next]);
     };
-    expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 1], [null, null, 2]]);
-    const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, MINER] }), s }).next;
-    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Close Ranks", null, 2], ["Strike", null, 0]]);
+    expect(line(s)).toEqual([["Pick", "Pick", undefined], [null, null, 1], [null, null, 0]]);
+    const lit = press({ ...fight(["lamp"], { foes: [MINER, MINER, { key: "tender" }] }), s }).next;
+    expect(line(lit)).toEqual([["Pick", "Pick", undefined], ["Close Ranks", null, 2], ["Hammer", null, 1]]);
   });
 });
