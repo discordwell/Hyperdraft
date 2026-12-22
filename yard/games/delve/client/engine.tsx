@@ -5,11 +5,6 @@
 // and never the pack's state (synthesis 6.1). Every other action is the pack's own, by the pack's own key. The session
 // in the shell is the only holder of the state, and it records the run from the setup and the keys, so `newRun` and
 // `step` are deterministic.
-//
-// G2 (the fixtures unit, 2026-12-12): a state that names a fixture (`DelveState.fixture`, fixtures.ts) is observed and
-// stepped against the pack under its run's tuning with the fixture's content added (fixtures.ts `gameOf`), and every
-// other state against the pack alone, as before. A step keeps the state's fixture; `newRun` and `pack.enter` name none,
-// so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, dealNamed, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
@@ -27,7 +22,6 @@ import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
-import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
@@ -36,6 +30,9 @@ import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
+
+/** The game a state is observed and stepped against: the pack under its run's tuning. */
+const gameOf = (s: Pick<DelveState, "inner">): Game => gameForRun(game, s.inner.run);
 
 /** The turn the view is in, 0 outside a fight. */
 const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
@@ -125,17 +122,14 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
 
 // ---- the steps -------------------------------------------------------------------------------------------------------
 
-/** The state's fixture, as a step keeps it: none where it names none, so a played run's states stay as they were. */
-const fixed = (s: DelveState): Pick<DelveState, "fixture"> => (s.fixture === undefined ? {} : { fixture: s.fixture });
-
 /**
  * The state after a step of the pack's from `s`: the pack's own, the row emptied, the foe that took Wren on a lost run's
- * ending, and `s`'s fixture. A lay or a lift is the client's staging and keeps them. No act seam's pictures are kept: the
+ * ending. A lay or a lift is the client's staging and keeps them. No act seam's pictures are kept: the
  * story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
  */
 function packed(s: DelveState, inner: GameState, events: readonly LogEntry[]): DelveState {
   const took = inner.screen.screen === "over" ? tookOf(gameOf(s), s.inner, events) : undefined;
-  return { inner, row: [], ...(took === undefined ? {} : { took }), ...fixed(s) };
+  return { inner, row: [], ...(took === undefined ? {} : { took }) };
 }
 
 /**
@@ -154,7 +148,7 @@ function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): Delve
   return foe === undefined ? undefined : { name: nameOf(foe), enemy: foe.enemy };
 }
 
-/** The state with a new row laid, the fixture kept. */
+/** The state with a new row laid. */
 const relaid = (s: DelveState, row: readonly Laid[]): DelveState => ({ ...s, row });
 
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
