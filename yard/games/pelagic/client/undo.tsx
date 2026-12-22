@@ -13,7 +13,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { UNDO_KEY } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { undoKey } from "../../../packages/shell/src/app/machine.ts";
 import type { ClientKey, Kept } from "./shape.tsx";
 import { readKey } from "./shape.tsx";
 
@@ -60,7 +60,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: undoWords(depth, session?.undoKey() ?? null, name, kept), key: UNDO_KEY }, { acts: true });
+  const tip = useTip({ title: "Undo", line: undoWords(depth, session?.undoKey() ?? null, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
   const style: CSSProperties = {
     ...at(props.rect),

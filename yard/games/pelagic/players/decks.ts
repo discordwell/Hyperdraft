@@ -25,20 +25,46 @@ const COMMONS = {
   gulp: "sea-cucumber settle grenadier glass-shrimp sea-spider settle",
 } as const;
 
+/** A drafted deck of each build as Act 2 begins, three keepsakes and three cards practised; and what Act 2 adds to it. */
+const DRAFTED = {
+  shoal: {
+    cards: "krill+ krill bristlemouth+ bristlemouth bristlemouth little-fry spawning-run+ herring-ball lantern-shark comb-jelly salp humboldt-squid grouper",
+    keepsakes: "bright_pebble mermaids_purse sea_glass", late: "spawn-and-die cleaner-shrimp octopus-squid", more: "cork torn_sail",
+  },
+  rise: {
+    cards: "lanternfish+ lanternfish glass-shrimp+ snipe-eel nautilus+ moray undertow comb-jelly false-bottom pyrosome krill follow-the-light grouper",
+    keepsakes: "egg_case barnacles cork", late: "salp octopus-squid moray", more: "brass_pulley bill_chip",
+  },
+  bones: {
+    cards: "sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp settle cannonball down-they-go the-bones-rise coelacanth kitefin-shark+",
+    keepsakes: "rusty_bell picked_bones bit_of_amber", late: "immortal-jelly humboldt-squid bone-worm", more: "rib_cage torn_sail",
+  },
+  vent: {
+    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout settle ventworm+ vent-skate giant-larvacean hot-light sea-lily down-they-go",
+    keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab settle", more: "ash_tray bill_chip",
+  },
+  gulp: {
+    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider glass-shrimp settle settle+ humboldt-squid moray sea-pigs handsaw-fish",
+    keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
+  },
+} as const;
+
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
 
 export const DECKS: Readonly<Record<string, Deck>> = {
   starter: starterWith([]),
   ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
-  // A drafted deck of each of the two builds that are whole, as Act 2 begins: three keepsakes, three cards practised.
-  bones: {
-    cards: words("sea-spider king-crab+ swimming-cucumber swimming-cucumber grenadier+ vent-shrimp barrel-shrimp settle cannonball down-they-go the-bones-rise coelacanth kitefin-shark+"),
-    keepsakes: words("rusty_bell picked_bones bit_of_amber"), act: 2,
-  },
-  rise: {
-    cards: words("lanternfish+ lanternfish glass-shrimp+ snipe-eel nautilus+ moray undertow comb-jelly false-bottom pyrosome krill follow-the-light grouper"),
-    keepsakes: words("egg_case barnacles cork"), act: 2,
-  },
+  ...Object.fromEntries(Object.entries(DRAFTED).flatMap(([build, d]) => [
+    [build, { cards: words(d.cards), keepsakes: words(d.keepsakes), act: 2 }],
+    [`${build}-late`, { cards: words(`${d.cards} ${d.late}`), keepsakes: words(`${d.keepsakes} ${d.more}`), act: 3 }],
+  ])),
+};
+
+/** Names for several decks at once, as the measures take them: a deck of each build, for the act it is a deck of. */
+export const DECK_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  first: ["starter", ...Object.keys(COMMONS).map((b) => `${b}-6`)],
+  drafted: Object.keys(DRAFTED),
+  late: Object.keys(DRAFTED).map((b) => `${b}-late`),
 };
 
 /** The whole deck as a run holds it: its cards, then the sources that follow them. */

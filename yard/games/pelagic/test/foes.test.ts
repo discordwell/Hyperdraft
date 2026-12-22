@@ -70,7 +70,10 @@ describe("the hunter", () => {
   it("with a second body it eats the kin that stand and rises, unmarked, and falls for good the second time", () => {
     const h: TestHunt = { health: 3, second: { health: 5, each: 10 }, kin: { squid: { power: 1, toughness: 9 } }, comes: { 2: ["squid"], 3: ["squid"] } };
     const [g, s] = at(h, { floor: [body(8, 8, { clear: true }), body(9, 9)], foes: { 0: { stung: 1 } } });
-    const risen = endTurn(g, s, "1:s").state;
+    const fell = endTurn(g, s, "1:s");
+    const risen = fell.state;
+    // The blow is told before the rise it brings.
+    expect(toldIn(fell.events).map((t) => t.ev).filter((ev) => ev === "strike" || ev === "second")).toEqual(["strike", "second"]);
     // The rest of the blow is gone, and nobody comes to it any more.
     expect(read(g, risen).enc.enemies.map((e) => e.hp)).toEqual([15]);
     expect(fallIn(g, risen).foes[String(foeAt(g, risen, 0)!.uid)]!.stung).toBe(0);

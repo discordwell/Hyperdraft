@@ -27,9 +27,8 @@ export function hit(es: EncSim, s: FallState, at: Hit, n: number, cause: Cause, 
   for (const uid of hunter === null ? kin : [...kin, hunter]) {
     const e = enemyByUid(es, uid);
     if (e === null) continue;
-    const lost = foeTakes(es, s, uid, n, FALL_SOURCE);
+    foeTakes(es, s, uid, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.hit, lost, { who: { e: uid }, cause }) });
     if (isKin(es, e)) hurtFrom(e, cause);
-    if (lost > 0) tell(es, s, FALL_EV.hit, lost, { who: { e: uid }, cause });
   }
   let sunk = 0;
   for (const uid of kin) {

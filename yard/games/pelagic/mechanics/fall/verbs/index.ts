@@ -18,7 +18,7 @@ import { foeGrows } from "../foes.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
 import { castTrick } from "../play.ts";
 import { DID, DID_LAST } from "../ledger.ts";
-import { doLine, doOwn, tell } from "../queue.ts";
+import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { drop, grow, gulp, vent } from "./food.ts";
@@ -123,12 +123,17 @@ export const LAST_BLOW = "lastblow";
 
 const v = (takes: string, need: number, run: Verb["run"]): Verb => ({ takes: takes === "" ? [] : takes.split(" "), need, run });
 
+/** One of the several a line brings or lifts: it joins, is answered and makes room before the next one joins. */
+const inTurn = (c: Ctx, joins: () => void): void => {
+  if (c.es.enc.outcome === null) oneThing(c.es, c.s, joins);
+};
 const fries = (c: Ctx, n: unknown, o: { readonly quick?: boolean; readonly strike?: boolean; readonly growth?: number }): void => {
-  for (let i = 0; i < Math.min(whole(n), 200) && c.es.enc.outcome === null; i++) {
-    const f = join(c.es, c.s, { key: "fry", power: 1, toughness: 1 }, { cause: c.cause, quick: o.quick === true || o.strike === true, growth: o.growth ?? 0 });
-    // One that joins the strike is one more striker of this END TURN's (round.ts reads them from the orders).
-    if (o.strike === true && c.s.flags["turn.ending"] === 1) c.s.orders = [...c.s.orders, { follower: f.id, kind: "s" }];
-  }
+  for (let i = 0; i < Math.min(whole(n), 200); i++)
+    inTurn(c, () => {
+      const f = join(c.es, c.s, { key: "fry", power: 1, toughness: 1 }, { cause: c.cause, quick: o.quick === true || o.strike === true, growth: o.growth ?? 0 });
+      // One that joins the strike is one more striker of this END TURN's (round.ts reads them from the orders).
+      if (o.strike === true && c.s.flags["turn.ending"] === 1) c.s.orders = [...c.s.orders, { follower: f.id, kind: "s" }];
+    });
 };
 const vents = (c: Ctx, n: unknown): number => (c.burnt = vent(c.es, c.s, whole(n), c.cause));
 /** Sinks the laid sources she named, as many as `k`. Returns how many went. */
@@ -150,6 +155,10 @@ const raise = (c: Ctx, uid: number, quick: unknown): Follower => join(c.es, c.s,
 const sunkCards = (c: Ctx): readonly number[] => spentOf(c.es).filter((u) => kindOf(c.es, u) === "follower");
 const takeBack = (c: Ctx, uid: number | null): void => {
   if (uid !== null && lies(c.es, uid, c.s) === "spent") moveCard(c.es, c.s, uid, "hand", c.cause);
+};
+/** Raises these one after another, as far as each still lies in the spent pile when it comes to it. */
+const raiseEach = (c: Ctx, uids: readonly number[], quick: unknown, then: (f: Follower) => void = () => {}): void => {
+  for (const uid of uids) inTurn(c, () => (lies(c.es, uid) === "spent" ? then(raise(c, uid, quick)) : undefined));
 };
 const RAISED = "turn.raised ";
 
@@ -191,21 +200,21 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   rejoin: v("b dp dt", 1, (c, b, dp = 0, dt = 0) => void (isFollower(b) && comeBack(c.es, c.s, b, c.cause, Number(dp), Number(dt)))),
   rejoin_other: v("b", 1, (c, b) => void (isFollower(b) && rejoin(c.es, c.s, b, { cause: c.cause }))),
   rejoin_cheap: v("", 0, (c) => {
-    for (const f of cheaperThan(c, cost(c, me(c)))) rejoin(c.es, c.s, f, { cause: c.cause });
+    for (const f of cheaperThan(c, cost(c, me(c)))) inTurn(c, () => void rejoin(c.es, c.s, f, { cause: c.cause }));
   }),
   rejoin_all: v("", 0, (c) => {
     const top = me(c) === null ? null : topOf(c.s, me(c)!);
-    for (const f of [...c.s.followers]) if (f !== top) rejoin(c.es, c.s, f, { cause: c.cause, growth: true });
+    for (const f of [...c.s.followers]) if (f !== top) inTurn(c, () => void rejoin(c.es, c.s, f, { cause: c.cause, growth: true }));
   }),
   raiseup: v("x quick", 1, (c, x, quick) => {
     const uid = spentAim(c, x);
     if (uid !== null) raise(c, uid, quick);
   }),
   raise_sunk: v("quick", 0, (c, quick) => {
-    for (const uid of sunkCards(c)) if ((c.s.ledger.timesjoined[String(uid)] ?? 0) > 0) raise(c, uid, quick);
+    raiseEach(c, sunkCards(c).filter((uid) => (c.s.ledger.timesjoined[String(uid)] ?? 0) > 0), quick);
   }),
   raise_small: v("most quick", 1, (c, most, quick) => {
-    for (const uid of sunkCards(c)) if (costOf(c.es, uid) <= Number(most)) c.s.flags[`${RAISED}${raise(c, uid, quick).id}`] = 1;
+    raiseEach(c, sunkCards(c).filter((uid) => costOf(c.es, uid) <= Number(most)), quick, (f) => (c.s.flags[`${RAISED}${f.id}`] = 1));
   }),
   sink_raised: v("", 0, (c) => {
     for (const f of [...c.s.followers]) if (c.s.flags[`${RAISED}${f.id}`] === 1) sink(c.es, c.s, f, c.cause);

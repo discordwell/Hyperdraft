@@ -70,13 +70,12 @@ function walk(game: Game, run: RunState, map: MapState, below: (n: number) => nu
   return { way, cases };
 }
 
-/** Where each kind may stand and how many hard fights a map lets him choose, a line for each: the stops by the game's own words. */
+/**
+ * What the table of an act cannot show, a line for each: which kinds never stand twice in a row, and how many hard fights
+ * a map lets him choose. Which stop a kind may stand at, and which one always, the table says.
+ */
 function where(game: Game, act: ActNo, groups: readonly StopGroup[], rows: readonly Tally[], hard: readonly number[]): string[] {
-  const boss = rows.length - 1;
   const here = groups.filter((g) => rows.some((r) => (r[g.id] ?? 0) > 0));
-  const first = new Map(here.map((g) => [g, rows.findIndex((r) => (r[g.id] ?? 0) > 0)]));
-  const always = rows.flatMap((r, i) => here.flatMap((g) => (i < boss && r[g.id] === 1 ? [`Stop ${i + 1}: always ${g.word}.`] : [])));
-  const late = [...new Set(first.values())].filter((i) => i > 0 && i < boss - 1).sort((a, b) => a - b);
   const apart = new Set(spacingOf(actRulesOf(game, act)!, act).notTwice);
   const twice = here.filter((g) => g.kinds.every((k) => apart.has(k)));
   // How many maps let him pass so many hard fights; what every map allows is no news.
@@ -85,8 +84,6 @@ function where(game: Game, act: ActNo, groups: readonly StopGroup[], rows: reado
     return n > 0 && share >= 1 && share < 100 ? [{ n, share }] : [];
   });
   return [
-    ...always,
-    ...late.map((i) => `From stop ${i + 1} on: ${here.filter((g) => first.get(g) === i).map((g) => g.word).join(", ")}.`),
     ...(twice.length === 0 ? [] : [`Never twice in a row: ${twice.map((g) => g.word).join(", ")}.`]),
     ...(past.length === 0 ? [] : [`${past[0]!.share} maps in 100 have a way through ${past[0]!.n} hard ${past[0]!.n === 1 ? "fight" : "fights"}${past.slice(1).map((p) => `, ${p.share} through ${p.n}`).join("")}.`]),
   ];

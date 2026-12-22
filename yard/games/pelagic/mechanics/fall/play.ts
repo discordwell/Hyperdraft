@@ -467,7 +467,8 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
 function cloud(es: EncSim, s: FallState, colour: Colour, cause: Cause): void {
   const t = fallTuning(es.game).ink;
   if (colour === "glow") for (const e of [...es.enc.enemies]) dazzle(es, s, e.uid, cause);
-  else if (colour === "drift") join(es, s, { key: "ghost", power: 0, toughness: t.ghost }, { cause });
+  // Each ghost of an ink joins, is answered and makes room before the next, as with a card that brings several.
+  else if (colour === "drift") oneThing(es, s, () => void join(es, s, { key: "ghost", power: 0, toughness: t.ghost }, { cause }));
   else {
     hit(es, s, "kins", t.kin, cause);
     hit(es, s, "hunter", t.hunter, cause);

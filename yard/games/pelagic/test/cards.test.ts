@@ -395,9 +395,9 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["boil-up+", "cannonball"], floor: ["fry"] }, (w) => w.cast("cannonball", { name: ["fry"] }).cast("boil-up+"), { dealt: 1 + 9, food: 1 }]],
   },
   ventworm: {
-    // As your turn ends, Vent all the food you dropped this turn, your dead's too.
+    // As your turn ends, Vent all the food you dropped this turn, and what your followers left as they sank.
     plain: [[{ floor: ["ventworm", "fry"], hand: ["scraps", "cannonball"], food: 4 }, (w) => w.cast("scraps").cast("cannonball", { name: ["fry"] }).end(), { dealt: 1 + 3 * 3, food: 4 }]],
-    // As your turn ends, Vent all the food you dropped this turn, your dead's too. Your smallest follower grows 1 for each.
+    // As your turn ends, Vent all the food you dropped this turn, and what your followers left as they sank. Your smallest follower grows 1 for each.
     practised: [[{ floor: ["ventworm+", "fry"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6, floor: ["ventworm 1/4", "fry 3/3"] }]],
   },
   "vent-skate": {
@@ -410,9 +410,9 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["vent-skate+", "eelpout+^1"], hand: ["cannonball"], food: 2 }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "pup 3/3"] }]],
   },
   cannonball: {
-    // Sink a follower. The hunter takes its power.
+    // Sink a follower. The hunter takes damage equal to its power.
     plain: [[{ floor: ["wreckfish^1"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["wreckfish"] }), { dealt: 5, floor: [], food: 3, spent: ["cannonball", "wreckfish"] }]],
-    // Sink a follower. The hunter takes its power and its toughness.
+    // Sink a follower. The hunter takes damage equal to its power and its toughness.
     practised: [[{ floor: ["wreckfish^1"], hand: ["cannonball+"] }, (w) => w.cast("cannonball+", { name: ["wreckfish"] }), { dealt: 10, floor: [] }]],
   },
   "squat-lobster": {
@@ -506,12 +506,12 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["giant-larvacean", "wreckfish", "giant-larvacean"], hand: ["argonaut+"] }, (w) => w.cast("argonaut+"), { floor: ["wreckfish 4/4", "argonaut 2/3", "giant-larvacean 1/2", "giant-larvacean 1/2"], food: 6 }]],
   },
   "king-crab": {
-    // When a follower sinks, the hunter takes that one's power, at least 2. (And the cannonball's.)
+    // When a follower sinks, the hunter takes damage equal to its power, at least 2. (And the cannonball's.)
     plain: [
       [{ floor: ["king-crab", "wreckfish"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["wreckfish"] }), { dealt: 4 + 4 }],
       [{ floor: ["king-crab", "fry"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["fry"] }), { dealt: 1 + 2 }],
     ],
-    // When anything sinks, on either side, the hunter takes that one's power, at least 2.
+    // When anything sinks, on either side, the hunter takes damage equal to its power, at least 2.
     practised: [[{ floor: ["king-crab+"], hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }), { dealt: 2 }]],
   },
   "sea-pigs": {
@@ -649,6 +649,18 @@ describe("a count beside its words", () => {
     const { cardText } = game.rules.mechanics.defining;
     expect(mechTextNow(w.es, w.es.enc.piles.hand[0]!.uid, cardText!(game, def, 0)!)).toBe("When it joins, the hunter takes 1 for each follower that sank this fight (4 now).");
     expect(cardText?.(game, def, 0)).toBe("When it joins, the hunter takes 1 for each follower that sank this fight.");
+  });
+
+  it("what a follower does as it joins counts its own joining", () => {
+    const w = new Water({ hand: ["comb-jelly", "nautilus"], turn: { joined: 2 } });
+    const said = w.es.enc.piles.hand.map(({ uid }) => {
+      const def = game.content.cards[w.es.run.deck[uid]!.card]!;
+      return mechTextNow(w.es, uid, game.rules.mechanics.defining.cardText!(game, def, 0)!);
+    });
+    expect(said).toEqual([
+      "When it joins, gain 1 mana of any colour for each follower that joined this turn (3 now).",
+      "Rise. When it joins, draw a card for each time it has joined this fight (1 now).",
+    ]);
   });
 
   it("every sentence that counts what the fight counts is found", () => {

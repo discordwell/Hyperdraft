@@ -21,8 +21,8 @@ export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'
   const {hero,floor,perches}=SET[place];
   const x=(u:number)=>2000*(u-.5), y=(v:number)=>500-1000*v;
   const top=y(hero.y), walk=y(floor), bend=x(.31);
-  const stair=place==='holy-ground', trench=place==='no-mans-land';
-  const stone=stair?P.slate:trench?P.mud:P.dome;
+  const stair=place==='holy-ground', trench=place==='no-mans-land', drain=place==='undercity';
+  const stone=stair?P.slate:trench?P.mud:drain?P.stone:P.dome;
   const r=random(836);
 
   // A raised landing behind a continuous lower tread. The back edge of
@@ -31,7 +31,7 @@ export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'
     const w=right-left, mid=(left+right)/2, z=raised?-18:0;
     const at=h*(1-z/1000);
     box(p,stone,mid,at-205,z-8,w,398,12);
-    box(p,stair||trench?P.nickel:P.chalk,mid,at-5,z+4,w,10,8);
+    box(p,stair||trench?P.nickel:drain?P.moss:P.chalk,mid,at-5,z+4,w,10,8);
     box(p,P.deep,mid,at-16,z+2,w,11,6);
     box(p,P.iron,mid,at-25,z+1,w,7,5);
     if(stair) {
@@ -42,6 +42,13 @@ export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'
     } else if(trench) {
       for(let u=left+18;u<right-16;u+=39)
         box(p,r()<.5?P.stone:P.mud,u,at-35,z,44,22+r()*18,14,2,r()*.3-.15);
+    } else if(drain) {
+      // Slabs over the channel, slime over their edge in runs, and a grating now and then with nothing good under it.
+      for(let u=left+40,i=0;u<right-20;u+=88,i++) {
+        box(p,P.deep,u-44,at-70,z-1,3,150,3);
+        if(i%4===2) for(let k=0;k<7;k++) box(p,k%2?P.iron:P.scrap,u-30+k*10,at-34,z+4,5,44,4);
+        for(let k=0;k<3;k++) { const x=u-36+r()*72, d=14+r()*46; rod(p,P.moss,[x,at-4,z+7],[x+r()*3,at-d,z+6],3.4+r()*2.4,1.2); egg(p,P.moss,x,at-d,z+6,2.6,4.4); }
+      }
     } else {
       for(let u=left+11;u<right;u+=23) box(p,P.tile,u,at-21,z+5,21,18,5,1);
     }
@@ -53,7 +60,7 @@ export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'
   // the far edge projects slightly higher, so a wheel can sit on the top
   // face even when the layout rounds the figure's feet to a whole pixel.
   const start=x(-.04);
-  if(!trench) box(p,stair?P.pewter:P.chalk,(start+bend)/2,top-2,-11,bend-start,4,22);
+  if(!trench&&!drain) box(p,stair?P.pewter:P.chalk,(start+bend)/2,top-2,-11,bend-start,4,22);
   if(stair) {
     // The last post stands on the landing. The rail breaks over the
     // flight and meets a short return on the lower steps.
@@ -68,6 +75,20 @@ export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'
     cord(p,P.iron,bar,9,false);
     cord(p,P.pewter,bar.map(([u,h])=>[u,h+6.5,4]),2.5,false);
     rod(p,P.iron,[bend+142,walk,0],[bend+142,walk+49,0],6);
+  } else if(drain) {
+    // The main she rides: a cast-iron pipe as thick as she is, worn bright along its crown, flanged and bolted, broken
+    // off short with what it carries still coming out of it.
+    const R=62, axis=top-R;
+    tread(-1060,bend+40,walk+8);
+    rod(p,P.iron,[start,axis,-R],[bend,axis,-R],R,R,28);
+    rod(p,P.pewter,[start,top-1.5,-R+4],[bend,top-1.5,-R+4],9);
+    for(let u=bend-6,i=0;u>-1040;u-=212,i++) {
+      for(const d of i?[-9,9]:[0]) rod(p,P.scrap,[u+d-6,axis,-R],[u+d+6,axis,-R],R+11,R+11,28);
+      for(let k=0;k<9;k++) { const a=Math.PI*(.08+k*.105); egg(p,P.bronze,u+(i?16:8),axis+(R+3)*Math.cos(a),-R+(R+3)*Math.sin(a),4.6); }
+      box(p,P.stone,u-106,walk+19,-R,46,Math.max(8,axis-R-walk+12),70,3);
+    }
+    rod(p,P.fissure,[bend,axis,-R],[bend+7,axis,-R],R-9,R-9,28);
+    for(let i=0;i<9;i++) { const z=-R+(i-4)*11, d=60+r()*(top-walk-60); cord(p,i%3?P.moss:P.sulphur,[[bend-4,axis-R*.62,z],[bend+13+r()*10,axis-R*.86,z],[bend+15+r()*12,axis-R-d*.4,z]],5+r()*6); }
   } else if(trench) {
     // Ramp ending in a sheared slab. Two broken courses with steel
     // bar ends hanging into the gap above the crater.

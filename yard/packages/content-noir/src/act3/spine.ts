@@ -17,7 +17,6 @@ export const THE_READING_ROOM = caseId("the_reading_room");
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemySlot["enemy"], name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
-const aimed = (enemy: EnemySlot["enemy"], step: string, name?: string): EnemySlot => ({ enemy, cast: name === undefined ? null : { cast: "fixed", name }, ownStep: stepKey(step) });
 
 // ---------------------------------------------------------------------------
 // The cold open (day 1): The Civic Improvement Ball
@@ -48,7 +47,7 @@ const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
  * the way out into "Back away from the mirror"; he thanks Augie as the step fills, at the lectern (rule 175; the split's
  * ruling 7), and beat 2 opens on one wordless panel, then the same room with its lights out and nobody at the lectern.
  * Every line meets the rupture: the case cannot close before beat 1 fills or the room is cleared, and either brings the
- * wave. The first wave's Usher hushes the way out of the ballroom. No ghost before this case (story section 6). The
+ * wave. No ghost before this case (story section 6). The
  * exhibits start the papers (1 each, up to 3), and lapel_lamp, Act 2's pin, adds 1 more: the doorman's welcome.
  */
 export const theCivicImprovementBall: CaseDef = {
@@ -61,27 +60,27 @@ export const theCivicImprovementBall: CaseDef = {
   // half of Ashworth (the Her Mark 4c look, finding 7). Still before the gilt mirror he goes into. At 0.9 his line's box
   // crossed the mirror's arrivals whenever a spend staged Serve the papers full (pnpm gfx, staged).
   people: [{ who: ASHWORTH_PERSON, at: { x: 0.88, lift: 0.08 }, figure: "person.ashworth_lectern" }, hisPortrait],
-  enemies: [aimed(USHER, "out_of_the_ballroom"), cast(LAMPLIGHTER, "a footman")],
+  enemies: [slot(USHER), cast(LAMPLIGHTER, "a footman")],
   waves: [
     wave([slot(GUEST_FROM_BELOW), slot(MASKED_GUEST)], null, undefined, { via: MIRROR }),
     wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST)], LAST_WAVE_TURN.normal, undefined, { via: SERVICE_DOOR }),
   ],
   scene: { name: "The Band", pattern: null },
   beats: [
-    together(step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], {
+    together(step("serve_the_papers", "Serve the papers", [symbols(5, "boot", "lips")], {
       at: 0.34, pose: "lips", subject: { person: ASHWORTH_PERSON },
       startProgress: [{ flag: LAPEL_LAMP, amount: 1 }],
       startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
-      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(4, "book")]))],
+      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(3, "book")]))],
       line: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Thank you, Mr. Sloane. I'll read every word." },
     })),
     {
-      steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(4, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
+      steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(3, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
       place: ballroomDark,
       people: [hisPortrait],
       panel: "panel.ball",
     },
-    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(4, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
+    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(2, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -106,7 +105,7 @@ export const theReadingRoom: CaseDef = {
   opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
   people: [dotAtTheTable],
   // Rule 185: from day 5 another Lamplighter in the first wave and an Usher in the last; from day 9 a Tenant on turn 2.
-  enemies: [aimed(USHER, "names_for_the_missing", "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  enemies: [cast(USHER, "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [
     wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2),
     // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): two Ushers close the library, without section
@@ -119,7 +118,7 @@ export const theReadingRoom: CaseDef = {
     {
       steps: [
         // Story v2 C8: the books are on Dot's table now, so the marks are read there.
-        step("tuesdays_marks", "Read the marks", [symbols(4, "book")], { at: 0.28, pose: "book", faces: "left", subject: { thing: "the Trust's books", at: 0.1 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
+        step("tuesdays_marks", "Read the marks", [symbols(3, "book")], { at: 0.28, pose: "book", faces: "left", subject: { thing: "the Trust's books", at: 0.1 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
         step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look" }),
       ],
     },

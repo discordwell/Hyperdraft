@@ -170,11 +170,11 @@ export const GOLD: Cards = {
     name: "King Crab", animal: "king crab", rarity: "uncommon", step: 2, builds: ["bones", "shoal"], starts: true,
     cost: cost(0, "drift", "heat"), body: [1, 3],
     plain: {
-      text: "When a follower sinks, the hunter takes that one's power, at least 2.",
+      text: "When a follower sinks, the hunter takes damage equal to its power, at least 2.",
       rule: ["sinks yours: hit(hunter,max(2,pw(it)))"],
     },
     practised: {
-      text: "When anything sinks, on either side, the hunter takes that one's power, at least 2.",
+      text: "When anything sinks, on either side, the hunter takes damage equal to its power, at least 2.",
       rule: ["sinks any: hit(hunter,max(2,pw(it)))"],
     },
     fact: "The young hide under sea pigs until their shells are hard.",

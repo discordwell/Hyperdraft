@@ -40,6 +40,8 @@ export type Behaviour = {
   readonly swapsBack: readonly (readonly [ActionId, ActionId])[];
   /** A case's own swaps of this enemy's actions (swapAction on a step's fill), [to, from]; a subset of swapsBack. */
   readonly caseSwaps?: readonly (readonly [ActionId, ActionId])[];
+  /** Moves the pattern never gives, which the fight itself sets in a turn's place: a turn that shows one says nothing of the pattern. */
+  readonly setByFight: readonly ActionId[];
 };
 
 function tcOf(game: Game): TextCtx {
@@ -189,7 +191,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
   const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
-  return { sentences, claims, swapsBack: changed.swapsBack };
+  return { sentences, claims, swapsBack: changed.swapsBack, setByFight: changed.setByFight };
 }
 
 /**
@@ -254,7 +256,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const swapped = new Set(pattern.swaps.map((w) => w.to));
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
   if (actor === "enemy" && setByFight.length > 0) sentences.push(["When the fight calls for it, instead: ", ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
-  return { sentences, claims, swapsBack };
+  return { sentences, claims, swapsBack, setByFight: setByFight.map((a) => a.id) };
 }
 
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */

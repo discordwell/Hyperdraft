@@ -297,9 +297,8 @@ export function hitsKin(es: EncSim, s: FallState, f: Follower, kin: EnemyState, 
   const cause = causeOf(f);
   const own = { who: { f: f.id }, foe: { e: kin.uid }, cause } as const;
   hurtFrom(kin, cause);
-  const lost = foeTakes(es, s, kin.uid, n, FALL_SOURCE);
+  const lost = foeTakes(es, s, kin.uid, n, FALL_SOURCE, { told: (told) => tell(es, s, FALL_EV.blow, told, own) });
   if (lost <= 0) return [];
-  tell(es, s, FALL_EV.blow, lost, own);
   return [{ what: "hurts", n: lost, ...own, blocked: true }, ...(kin.hp <= 0 ? [{ what: "kills", n: lost, ...own } as const] : [])];
 }
 

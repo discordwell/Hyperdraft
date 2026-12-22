@@ -62,12 +62,9 @@ function numbersHold(at: string, s: GameState): void {
   const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
   // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends strikes for less or not at all.
   if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
-  let hp = s.run.hp;
-  const lands = strikes.map((x) => {
-    const n = Math.min(hp, x.amount);
-    hp -= n;
-    return n;
-  });
+  const lands = strikes.map((x) => x.amount);
+  // What fells her stops at the health she has by then, which a keepsake may have mended as her turn ended.
+  if (lands.reduce((a, b) => a + b, 0) >= s.run.hp) return;
   expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
 }
 

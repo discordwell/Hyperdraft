@@ -6,7 +6,7 @@ import { game } from "../content/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { deedsOf, keepsakeYield, priceOf } from "../mechanics/fall/middling.ts";
-import { fallCardWorth, fallValue } from "../mechanics/fall/value.ts";
+import { fallCardWorth, fallProgress, fallValue } from "../mechanics/fall/value.ts";
 import { DECKS } from "../players/decks.ts";
 import { playFight } from "../players/record.ts";
 import { flagsOf, searcher } from "../players/search.ts";
@@ -48,6 +48,27 @@ describe("a position's worth", () => {
   it("a trick held in an arm that pays each turn is worth something", () => {
     const held = (w: Water): void => void w.s.kept.push({ card: 1, key: idOf("false-bottom"), tier: 0, num: 0 });
     expect(worth({ hand: ["little-fry", "krill"] }, held)).toBeGreaterThan(worth({ hand: ["little-fry", "krill"] }));
+  });
+
+  it("a hunter that will rise again is not nearly dead at 1 health: its second body is still to be felled", () => {
+    const alone = (risen: boolean) => (w: Water): void => {
+      w.es.enc.enemies.splice(1);
+      w.s.risen = risen;
+    };
+    const carmine = (health: number): Given => ({ hunt: "boss-3", health, floor: ["grouper^6", "rockfish^6", "grouper^4"] });
+    expect(worth(carmine(1), alone(true)) - worth(carmine(1), alone(false))).toBeGreaterThan(15);
+    expect(worth(carmine(1), alone(false))).toBeLessThan(worth(carmine(60), alone(true)));
+  });
+
+  it("the fight's progress does not fall as a hunter rises again", () => {
+    const at = (health: number, risen: boolean): number => {
+      const w = new Water({ ...BASE, hunt: "boss-3", health }, every);
+      Object.assign(w.es.enc.enemies[0]!, { maxHp: 90 });
+      w.s.risen = risen;
+      return fallProgress(w.es, w.s);
+    };
+    expect(at(1, false)).toBeLessThan(at(90, true));
+    expect(at(90, true)).toBeLessThan(at(10, true));
   });
 
   it("reads and never changes the fight", () => {
