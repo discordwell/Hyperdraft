@@ -116,7 +116,12 @@ export function checkExamples(model: Model): CheckResult {
 }
 
 /** Each enemy's and each case Scene's claims, checked over the simulated tracks. */
-export type ClaimResults = { readonly enemies: Map<EnemyId, ClaimResult[]>; readonly scenes: Map<CaseId, ClaimResult[]> };
+export type ClaimResults = {
+  readonly enemies: Map<EnemyId, ClaimResult[]>;
+  readonly scenes: Map<CaseId, ClaimResult[]>;
+  /** How often a foe's own rule put a move in where its page gives no sentence of when (`Track.ruled` with no "put" claim), by the foe. */
+  readonly unsaid: ReadonlyMap<EnemyId, number>;
+};
 
 /** A pattern's swaps (rule 139) as action -> the actions that can show in its place. */
 function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
@@ -129,6 +134,12 @@ export function claimResults(model: Model, tracks: Tracks): ClaimResults {
   const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? [] }), b.setByFight));
   return {
     enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
+    unsaid: new Map(
+      model.enemies.flatMap((e) => {
+        const n = e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
+        return n === 0 ? [] : [[e.def.id, n] as const];
+      }),
+    ),
     scenes: new Map(model.cases.flatMap((c) => (c.scene.behaviour === null ? [] : [[c.def.id, check(c.scene.behaviour, tracks.scenes.get(c.def.id) ?? [])] as const]))),
   };
 }
@@ -145,11 +156,12 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
   };
   for (const e of model.enemies) tally(e.def.name, results.enemies.get(e.def.id) ?? []);
   for (const c of model.cases) tally(`${c.def.name} (Scene)`, results.scenes.get(c.def.id) ?? []);
+  const unsaid = model.enemies.flatMap((e) => (results.unsaid.has(e.def.id) ? [`${e.def.name} (${results.unsaid.get(e.def.id)})`] : []));
   return {
     id: "behaviour",
     title: "Enemy and Scene sentences hold in simulated fights",
     ok: bad.length === 0,
-    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points`,
+    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
     details: bad,
   };
 }

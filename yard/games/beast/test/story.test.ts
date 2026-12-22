@@ -129,7 +129,7 @@ describe("a way out", () => {
   // piece and the words its close once used for its step's deed.
   it("never says its optional step was done", () => {
     const deeds: readonly (readonly [string, RegExp])[] = [
-      ["a1-drains", /\bcount/i],
+      ["a1-gym", /\bcount/i],
       ["a2-overtime", /\bprize/i],
       ["a2-lab", /\b(bed|nicer)\b/i],
       // Round 3's referee left this one open: "It still has one day to go." is false for a run that took the step.

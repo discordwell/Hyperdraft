@@ -150,7 +150,8 @@ const extraFur = coat(0x344b72, .34, .08), extraMuzzle = coat(0xf2e5c9, .03, .08
 
 // The Extra Dog — a still deep slate-blue triangle, twin pricked ears over a steel collar and a tail curled round its feet.
 // Tilts its head very slowly without blinking, springs up to snap, flinches once with both ears laid back.
-const extraDog: Build = kit => {
+// `up` (2026-12-22): on its feet, as it stands once it is the only thing loose, its head low and its jaw open.
+const dogOf = (up: boolean): Build => kit => {
   const { body, joint, move } = kit;
   kit.turn(.49);
   const chest = joint(body, 0, 16, -3);
@@ -169,8 +170,11 @@ const extraDog: Build = kit => {
     leg.cord(extraFur, 3.25, [0, -7, 0], [0, -25, 2], [0, -43, 2]);
     paw(leg, extraFur, 0, -43.8, 4);
     move((_time, attack, hit) => {
-      haunch.position.set(side * (13 - 3 * attack), 14 + 12 * attack, -5 + 5 * attack);
-      haunch.rotation.x = -.36 * attack;
+      const rise = up ? 1 : attack;
+      haunch.position.set(side * (13 - 3 * rise), 14 + 12 * rise, -5 + 5 * attack - (up ? 9 : 0));
+      haunch.rotation.x = -.36 * rise;
+      // On its feet its forelegs reach the floor from where its chest then stands.
+      leg.scale.y = up ? 1.38 : 1;
       leg.rotation.x = -1.35 * attack - .22 * hit;
     });
   }
@@ -179,10 +183,11 @@ const extraDog: Build = kit => {
   tail.tuft(extraFur, -5, -7.65, 30, 3.48, 16, PI / 2);
   move((_time, attack, hit) => {
     body.rotation.set(0, -.49, 0); // Even the cast's usual idle sway stops here.
-    chest.position.set(0, 16 + 18 * attack, -3 + 4 * attack);
-    chest.rotation.set(.41 * attack - .11 * hit, 0, .26 * attack - .08 * hit);
-    tail.position.set(6, 11 + 18 * attack, -10 + 4 * attack);
-    tail.rotation.x = .49 * attack;
+    const rise = up ? 1 : attack;
+    chest.position.set(0, 16 + 18 * rise, -3 + 4 * attack);
+    chest.rotation.set(.41 * attack - .11 * hit + (up ? .16 : 0), 0, .26 * attack - .08 * hit);
+    tail.position.set(6, 11 + 18 * rise, -10 + 4 * attack - (up ? 8 : 0));
+    tail.rotation.x = up ? -.62 : .49 * attack;
   });
 };
 
@@ -1105,7 +1110,7 @@ const fog: Build = kit => {
 export const ACT_THREE_FIGURES: Readonly<Record<string, Build>> = {
   // The art tables retain the original style keys alongside the Yard's a3_ fight keys.
   kennel_dog: kennelDog, a3_kennel_dog: kennelDog,
-  a3_extra_dog: extraDog,
+  a3_extra_dog: dogOf(false), a3_extra_dog_up: dogOf(true),
   fence_walker: fenceWalker, a3_fence_walker: fenceWalker,
   a3_gate_guard: gateGuard,
   a3_crawler: shutterCrawler,

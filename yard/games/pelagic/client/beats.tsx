@@ -13,6 +13,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import type { Cause, FallEv, StrikeRef, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
+import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { isHunter, weightOf } from "./foes.ts";
@@ -360,7 +361,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case "mech":
         return e.by === FALL ? fallBeats(e, i, by) : [];
       default:
-        return coreBeats(e);
+        return coreBeats(e, at);
     }
   };
 
@@ -472,8 +473,13 @@ function counted(b: Beat, first: number, lv: MotionLevel | undefined): Beat {
 }
 
 /** The events of the core's that mean the same wherever they come. */
-function coreBeats(e: GameEvent): readonly Beat[] {
+function coreBeats(e: GameEvent, at: At): readonly Beat[] {
   switch (e.e) {
+    // A card taken swims from the page it was offered on into her deck, on the bar.
+    case "cardGained": {
+      const from = offeredAs(at.before ?? at.obs, e.def);
+      return from === null ? [] : [{ beat: "card", ...from, to: "deck" }];
+    }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
     case "encounterStarted":
@@ -500,7 +506,7 @@ export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     const parent = cue.t === "event" || cue.t === "block" ? cue.within.at(-1) : undefined;
     const beside = (x: Kid): readonly Beat[] => (parent === undefined ? [] : (planOf(parent, cue.t === "event" || cue.t === "block" ? cue.within.slice(0, -1) : [], at).at.get(parent.children.indexOf(x)) ?? []));
-    if (cue.t === "event") return parent === undefined ? coreBeats(cue.event) : beside(cue.event);
+    if (cue.t === "event") return parent === undefined ? coreBeats(cue.event, at) : beside(cue.event);
     if (cue.t !== "block") return [];
     const plan = planOf(cue.block, cue.within, at);
     return cue.edge === "start" ? [...beside(cue.block), ...plan.start] : plan.end;

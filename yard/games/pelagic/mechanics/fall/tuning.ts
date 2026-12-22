@@ -22,8 +22,8 @@ export const FALL_TUNING: FallTuning = {
   ink: { ghost: 3, kin: 3, hunter: 1 },
   least: [10, 12, 14],
   stones: [0, 1, 2],
-  // Off until the deck's page can leave a card at home: until then a pass pays nothing.
-  collection: false,
+  // She owns every card she takes and chooses which go down (client/deck.tsx); so a pass pays and the shop sells practice.
+  collection: true,
   pass: { heal: 4, catch: 15 },
   offers: { of: 3, again: 50, bristlemouth: 6 },
   practice: { price: 75, more: 25 },

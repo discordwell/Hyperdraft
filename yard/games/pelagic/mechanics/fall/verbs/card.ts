@@ -45,6 +45,7 @@ export function moveCard(es: EncSim, s: FallState, card: number, to: "hand" | "s
   else toExhausted(es, uid);
 }
 
+/** One card after another: each is heard, and what that set off is done, before the next is drawn, as with the two of each turn. */
 export function draw(es: EncSim, s: FallState, n: number, cause: Cause): void {
   for (let i = 0; i < n && es.enc.outcome === null; i++) {
     const { hand } = es.enc.piles;
@@ -57,7 +58,7 @@ export function draw(es: EncSim, s: FallState, n: number, cause: Cause): void {
       if (drawCards(es, 1) === 0) return;
       uid = hand[hand.length - 1]!.uid;
     }
-    happen(es, s, { what: "draws", who: { c: uid }, n: 1, cause });
+    oneThing(es, s, () => happen(es, s, { what: "draws", who: { c: uid }, n: 1, cause }));
   }
 }
 
