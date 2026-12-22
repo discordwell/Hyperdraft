@@ -180,6 +180,12 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
  */
 export const REST_HOLD_MS = 2500;
 
+type Pace = Extract<Beat, { readonly beat: "pace" }>;
+/** A replay's own speed, which each starts at. */
+const STEADY: Pace = { beat: "pace", rate: 1 };
+/** The pace a cue sets, or null. */
+const paceOf = (c: { readonly beats: readonly Beat[] }): Pace | null => c.beats.findLast((b): b is Pace => b.beat === "pace") ?? null;
+
 /**
  * The replayer the store drives (game.ts `Replayer`). `view()` before the first `reset` throws: a session starts with
  * one.
@@ -197,6 +203,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let factor = 1;
   let lastNow = 0;
   let rate = 1;
+  let pace: Pace = STEADY;
   let skips = 0;
   let running = false;
   let current: Replay<G> | null = null;
@@ -231,6 +238,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     while (next < cues.length && cues[next]!.at <= until) {
       const c = cues[next]!;
       next++;
+      pace = paceOf(c) ?? pace;
       presented = { v: c.view };
       const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }) };
       for (const fn of listeners) fn(d);
@@ -257,6 +265,32 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     for (const fn of settleListeners) fn(s);
   }
 
+  /** When the next cue yet to run that sets a pace is due (`steady`: one a press does not end), or null. */
+  function paceTurns(steady = false): number | null {
+    for (let i = next; i < cues.length; i++) {
+      const p = paceOf(cues[i]!);
+      if (p !== null && !(steady && p.press === "ends")) return cues[i]!.at;
+    }
+    return null;
+  }
+
+  /** The replay's clock moves on by `ms` of the page's, each stretch at its own pace: a frame drawn late runs no slow stretch at the quick one's. */
+  function run(ms: number): void {
+    for (let left = ms; ; ) {
+      deliverUntil(t, false);
+      if (waiting) return;
+      const fast = rate === 1 ? pace.rate : Math.max(rate, pace.rate);
+      const turn = paceTurns();
+      if (turn === null || t + left * fast < turn) {
+        t += left * fast;
+        deliverUntil(t, false);
+        return;
+      }
+      left -= (turn - t) / fast;
+      t = turn;
+    }
+  }
+
   function frame(at: number): boolean {
     if (!running || at !== id) return false;
     if (next < cues.length && waits()) {
@@ -264,9 +298,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       return true;
     }
     const now = clock.now();
-    t += (now - lastNow) * rate;
+    const ms = now - lastNow;
     lastNow = now;
-    deliverUntil(t, false);
+    run(ms);
     // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
     // REST_HOLD_MS of stage time after the last cue.
     if (t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
@@ -296,6 +330,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       next = 0;
       t = 0;
       rate = 1;
+      pace = STEADY;
       skips = 0;
       running = true;
       lastNow = clock.now();
@@ -317,6 +352,13 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       const c = cues.slice(0, next).findLast((x) => x.dur > 0);
       if (c?.beats.some((b) => b.beat === "hold" && b.press === "ends") === true) {
         const to = c.at + c.dur - PRESS_LEAD_MS * factor;
+        if (t < to) {
+          t = to;
+          return;
+        }
+      }
+      if (pace.press === "ends") {
+        const to = paceTurns(true) ?? total;
         if (t < to) {
           t = to;
           return;

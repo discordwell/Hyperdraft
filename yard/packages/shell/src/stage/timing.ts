@@ -95,6 +95,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   scenery: (b, c) => fixed(c.level === "off" ? 0 : Math.max(0, b.ms ?? 0)),
   own: (b) => fixed(Math.max(0, b.ms)),
   sound: () => fixed(0),
+  pace: () => fixed(0),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */

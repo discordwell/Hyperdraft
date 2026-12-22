@@ -217,6 +217,43 @@ describe("the replayer", () => {
     expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
   });
 
+  it("plays each stretch at the pace its cues ask, and what follows at its own, however late a frame comes", () => {
+    const quick = act("e1", "hero", { hits: 2 });
+    const log: Log<FxEvent> = [{ e: "pace", rate: 4 }, ...quick, { e: "pace", rate: 1 }, ...act("e2", "hero")];
+    const { cues, total } = lay(log);
+    // It takes no time itself: every cue stands where it would without it.
+    expect(total).toBe(lay([...quick, ...act("e2", "hero")]).total);
+    const steady = cues.findLast((c) => c.beats.some((b) => b.beat === "pace"))!.at;
+    for (const frame of [16, 400]) {
+      const { clock, r } = make();
+      r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+      let ms = 0;
+      while (r.progress()!.t < steady) {
+        clock.advance(frame);
+        ms += frame;
+      }
+      expect(r.progress()!.t, `a frame every ${frame} ms`).toBeCloseTo(steady + (ms - steady / 4), 5);
+      clock.advance(10);
+      expect(r.progress()!.t).toBeCloseTo(steady + (ms - steady / 4) + 10, 5);
+    }
+  });
+
+  it("goes straight to a quick stretch's end on a press that ends it, and plays what follows at its own speed", () => {
+    const { clock, r, got } = make();
+    const log: Log<FxEvent> = [{ e: "pace", rate: 2, ends: true }, ...act("e1", "hero", { hits: 3 }), { e: "pace", rate: 4, ends: true }, ...act("e1", "hero", { hits: 3 }), { e: "pace", rate: 1 }, ...act("e2", "hero", { hits: 3 })];
+    const steady = lay(log).cues.findLast((c) => c.beats.some((b) => b.beat === "pace"))!.at;
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(20);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(steady + 10, 5);
+    expect(got.every((d) => !d.snap)).toBe(true);
+    // The next press is an ordinary skip.
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(steady + 50, 5);
+  });
+
   it("folds at once at Instant, every cue a snap", () => {
     const { r, got } = make();
     r.setSpeed("instant");

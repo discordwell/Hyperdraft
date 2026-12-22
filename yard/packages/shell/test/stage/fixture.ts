@@ -94,6 +94,8 @@ export type FxEvent =
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A count that a press ends. */
   | { readonly e: "count"; readonly ms: number }
+  /** What follows goes by at `rate`; `ends`: a press ends the stretch. */
+  | { readonly e: "pace"; readonly rate: number; readonly ends?: true }
   /** Several moves in one cue, each begun `after` its start (the pose beat's own). */
   | { readonly e: "line"; readonly who: FigureId; readonly moves: readonly { readonly pose: string; readonly ms: number; readonly after: number }[] }
   | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
@@ -141,6 +143,8 @@ export const fixtureCues: CueTable<FxShape> = {
         return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
       case "count":
         return [{ beat: "hold", ms: e.ms, press: "ends" }];
+      case "pace":
+        return [{ beat: "pace", rate: e.rate, ...(e.ends === true ? { press: "ends" } : {}) } as const];
       case "hp":
         return [];
       case "fall":
