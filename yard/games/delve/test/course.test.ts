@@ -1255,7 +1255,7 @@ describe("the course's words: a card's text from its course data, and the course
     const SECTION_3: Readonly<Partial<Record<KindKey, string>>> = {
       pick: "Edge. Hit the front foe for 5. On the seam's face it digs 2 ore instead.",
       mattock: "Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead.",
-      sledge: "Edge. Hit every foe for 12.",
+      sledge: "Edge. Hit every foe for 15. It counts as two edges.",
       chisel: "Edge. Hit the farthest foe for 5. The next card gains a tier.",
       brace: "Guard 6.",
       swing: "The next card fires twice.",
