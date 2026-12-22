@@ -537,7 +537,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", 12)] },
       end(),
       // Guard2 winds up; the fight goes on.
-      { expect: [events("shut:1", "taken:12"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 70 }] },
+      { expect: [events("shut:1", "taken:12", "sign:15"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 70 }] },
       // Guard2 3, 9, then the last 5 of its nerve and 1 panic: it pushes 6.
       play("SurpriseD", "Guard2"),
       play("SurpriseE", "Guard2"),
@@ -563,7 +563,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BigBars"),
       play("BarsA"),
       end(),
-      { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`), { check: "gold", is: 0 }] },
+      { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`, "sign:15"), { check: "gold", is: 0 }] },
       // The guard at 7: twice 5 and Loud 1 send him in, 5 past his nerve, pushing 10 against 12 bars.
       play("SurpriseC", "Guard"),
       play("SurpriseD", "Guard"),

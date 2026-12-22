@@ -349,8 +349,8 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** What a thing's line already says by its own numbers: its push and its next hit, as the card held leaves them. */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies"];
+/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for. */
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
