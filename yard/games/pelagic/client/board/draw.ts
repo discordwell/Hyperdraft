@@ -143,12 +143,16 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       if (l.past > 0.03) current(g, way, Math.min(way.len - 40, stop + 90), way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34 });
     }
   }
-  // Where a held fish would stand in each of them: a gap in the current; at rest, only its picture.
+  // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
   for (const p of s.places.values()) if (p.order === "g") {
     if (p.lit > 0.02) pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
     else if (b.planning && b.ink !== "stops") {
       const l = [...s.lanes.entries()].find(([ref]) => `g>${ref}` === p.key)?.[1];
-      if (l !== undefined && !l.guarded && l.live) sign(g, "guard", p.cx, p.cy, 15, 0.6 * clamp(l.open), clock);
+      if (l !== undefined && !l.guarded && l.live) {
+        const open = clamp(l.open);
+        pool(g, rim(p.cx, p.cy, p.rx * 0.74, p.ry * 0.86, p.square, clock, null, 0), { x: p.cx, y: p.cy }, p.rx, 0, 0, open);
+        sign(g, "guard", p.cx, p.cy, Math.min(19, p.ry * 0.62), 0.9 * open, clock);
+      }
     }
   }
 

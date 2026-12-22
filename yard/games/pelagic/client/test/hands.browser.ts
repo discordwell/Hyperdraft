@@ -4,7 +4,7 @@
 // the page's numbers are held to the engine's answer for that order, and once let go its draft to the engine's own step.
 // Escape, a press let go where it began and UNDO are held to leave the turn as it was. On a page served by
 // `pnpm yard play --game pelagic --build --port 5301`, from yard/:
-//   node games/pelagic/client/test/hands.browser.ts [--url http://127.0.0.1:5301/] [--turns 12] [--shots DIR]
+//   node games/pelagic/client/test/hands.browser.ts [--url http://127.0.0.1:5301/] [--turns 12] [--form desk|phone] [--shots DIR]
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -22,7 +22,7 @@ import { gameRefOf, loadGame, makeBot } from "../../../../packages/sim/src/index
 import { enginePlayer } from "../../../../loops/player.ts";
 import type { Outcome, PgState, Shape, TurnView } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, turns: { type: "string", default: "12" }, shots: { type: "string" } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, turns: { type: "string", default: "12" }, form: { type: "string" }, shots: { type: "string" } } });
 const manifest = readManifest("pelagic");
 const client = (await loadShellClient(manifest)) as unknown as GameClient<Shape>;
 const { engine } = client;
@@ -87,7 +87,7 @@ function saidBy(s: PgState, x: Outcome): Record<string, unknown> {
 
 const states = turnsOf(Number(o.turns));
 const browser = await launch();
-for (const form of ["desk", "phone"] as const) {
+for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefined || o.form === x)) {
   const touch = form === "phone";
   const ctx = await browser.newContext(touch ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } });
   const page = await ctx.newPage();
@@ -191,7 +191,10 @@ for (const form of ["desk", "phone"] as const) {
           await still(page);
           await page.waitForTimeout(60);
         }
-        if ((await draftNow()) !== from) fault(at, "UNDO left", await draftNow());
+        if ((await draftNow()) !== from) {
+          fault(at, "UNDO left", await draftNow());
+          if (o.shots !== undefined) await page.screenshot({ path: join(o.shots, `fault-${faults}.jpg`), type: "jpeg", quality: 84 });
+        }
         else count(`${form} undone`);
       }
       // Taken up and carried, then Escape; and taken up and put back on itself: nothing is given.

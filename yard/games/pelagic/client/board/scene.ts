@@ -681,6 +681,11 @@ export class Scene {
         const k = by === undefined ? undefined : this.actor(FIG.foe(by));
         g.x = hand.x;
         g.y = hand.y;
+        // Over the two green buttons it hangs above the one it would be let go on, so its picture is read (a stranger could not, 2026-12-22).
+        if (this.mood.two && (kind === "e" || kind === "t")) {
+          g.y -= 66 * clamp(this.mood.down);
+          g.beside = true;
+        }
         g.w = 62;
         g.z = 9;
         g.up = 1;
