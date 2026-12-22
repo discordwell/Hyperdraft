@@ -43,9 +43,8 @@ import { HYPE_UNREAD, PRESS_KEY, endLine, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
-import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine } from "../table.tsx";
+import { BAND_H, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -119,8 +118,9 @@ function bothIn(): BeastState {
 
 // ---- the page as the shell renders it -----------------------------------------------------------------------------------
 
-function boxAt(w: number, h: number): DesignBox {
-  const b = boxFor({ w, h });
+/** The design box of a window; `fills`, as wide as the window, as the game asks for it. */
+function boxAt(w: number, h: number, fills = false): DesignBox {
+  const b = boxFor({ w, h }, "desk", fills);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 }
@@ -227,32 +227,37 @@ describe("the fight's layout", () => {
 
   // Regression (the resize spec, T7 r10, 2026-12-14): the fallen were laid afresh at every size, each at the nearest
   // place clear of what stands, so dragging the window's edge made a body jump 33 to 71 px in a frame while the window
-  // moved 20 (B5.13-resize). Each lies at one share of the stage's width at every size.
-  it("moves the fallen with the window as it is resized, never stepping from one place to another", () => {
+  // moved 20 (B5.13-resize). They lie at the far end of the things' row, whose room for them opens and closes with the
+  // window: neither they nor a thing step from one place to another.
+  it("moves the fallen and the things with the window as it is resized, never stepping from one place to another", () => {
     const r = render(example());
     const fallen = [0.2, 0.55, 0.85].map((at, n): Fallen => ({ id: fallenFigure(n + 1), role: "dclass", who: `D-${4100 + n}`, liked: 3, subscribed: false, at }));
     const obs = { ...r.model.obs!, fallen };
     const m: Model = { ...r.model, obs, shown: obs };
     // The resize sweep's step: the window's edge dragged 20 px a frame. A piece may move 1 px and 1.2 px a pixel of it.
     const STEP = 20;
+    // Down to 1100 wide: narrower, the boss's row changes how it is shared in one step, whoever lies on the floor (shares.ts `sharesOf`).
     for (const h of [900, 768]) {
       let last: ReadonlyMap<string, number> | null = null;
-      for (let w = 1440; w >= 1024; w -= STEP) {
-        const l = fightLayout(DRESS, m, boxAt(w, h))!;
-        expect(l.fallen.length, `${w}x${h}`).toBe(fightLayout(DRESS, m, boxAt(1440, 900))!.fallen.length);
-        expect(l.fallen.length, `${w}x${h}`).toBeGreaterThan(0);
-        const now = new Map(l.fallen.map((p) => [p.figure as string, p.box.x + p.box.w / 2]));
-        if (last !== null) for (const [id, x] of now) expect(Math.abs(x - last.get(id)!), `${id} at ${w}x${h}`).toBeLessThanOrEqual(1 + 1.2 * STEP);
+      let laid = 0;
+      for (let w = 1800; w >= 1100; w -= STEP) {
+        const l = fightLayout(DRESS, m, boxAt(w, h, true))!;
+        laid += l.fallen.length;
+        const now = new Map([...l.fallen, ...l.things].map((p) => [p.figure as string, p.box.x + p.box.w / 2]));
+        if (last !== null) for (const [id, x] of now) if (last.has(id)) expect(Math.abs(x - last.get(id)!), `${id} at ${w}x${h}`).toBeLessThanOrEqual(1 + 1.2 * STEP);
         last = now;
       }
+      expect(laid, `bodies laid at some width, ${h} high`).toBeGreaterThan(0);
     }
   });
 
-  // Regression (the verifier, T7 r10, 2026-12-15): the fallen were laid clear of what stood at that moment, so when both
+  // Regressions (the verifier, T7 r10, 2026-12-15): the fallen were laid clear of what stood at that moment, so when both
   // moths of the worked example's room ran into the cage (run seed 4, 1440 by 900) the body moved 452 px across the floor
   // in the middle of the turn, onto the first moth's empty home, its Fright and push under the body; and on a full floor
-  // a body lay inside the open cage, where a person reads as caged (LN208; the packet, section 18).
-  it("lays the fallen once for the whole fight, out of the open cage and showing at least half of each, at every size", () => {
+  // a body lay inside the open cage, where a person reads as caged (LN208; the packet, section 18). And (the owner, of
+  // his first fight, 2026-12-22) a body lay at the height of the cage's top behind a thing, its intent over his face,
+  // and seemed to float.
+  it("lays the fallen once for the whole fight, on the front of the floor, clear of the cage, every thing, its line and its intent, at every size", () => {
     let s = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"], 4);
     expect((engine.observe(s) as BeastObs).fallen.length).toBeGreaterThan(0);
     const before = render(s);
@@ -261,21 +266,22 @@ describe("the fight's layout", () => {
     s = play(s, "hello");
     const after = render(s);
     expect(after.layout.things.filter((t) => t.stand === "cage")).toHaveLength(2);
-    expect(before.layout.fallen.length).toBeGreaterThan(0);
-    expect(after.layout.fallen).toEqual(before.layout.fallen);
-    for (const [w, h] of SIZE_GRID)
-      for (const m of [before.model, after.model]) {
-        const l = fightLayout(DRESS, m, boxAt(w, h))!;
-        const homes = fightLayout(DRESS, before.model, boxAt(w, h))!.things.map((t) => t.box);
-        for (const p of l.fallen) {
-          const b = p.box;
-          expect(b.x + b.w <= l.cage.x || b.x >= l.cage.x + l.cage.w, `${w}x${h}: ${p.figure} in the open cage`).toBe(true);
-          if (w === 1440 || w >= 1920) {
-            const cover = homes.reduce((a, r) => a + Math.max(0, Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x)) * Math.max(0, Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y)), 0);
-            expect(cover / (b.w * b.h), `${w}x${h}: ${p.figure} under a home`).toBeLessThanOrEqual(1 - SEEN_LEAST + 1e-9);
-          }
+    // The owner's window.
+    expect(fightLayout(DRESS, before.model, boxAt(1728, 934, true))!.fallen.length).toBeGreaterThan(0);
+    for (const [w, h] of [...SIZE_GRID, [1728, 934] as const]) {
+      const [was, is] = [before.model, after.model].map((m) => fightLayout(DRESS, m, boxAt(w, h, true))!);
+      const at = `${w}x${h}`;
+      expect(is!.fallen, at).toEqual(was!.fallen);
+      const hero = was!.stands.get(HERO)!.height;
+      for (const l of [was!, is!])
+        for (const { figure, box: b } of l.fallen) {
+          expect(inside(b, l.window, 1), `${at}: ${figure} inside the window`).toBe(true);
+          // Its lowest edge on the floor at the fighters' feet, a body behind another a little further up.
+          expect(l.ground - (b.y + b.h), `${at}: ${figure} on the front of the floor`).toBeLessThanOrEqual(0.31 * hero);
+          const chips = [...l.stands.values()].map((x) => ({ x: x.intent.x - INTENT_REACH, y: x.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
+          for (const r of [l.cage, l.plate, l.hero.box, ...l.things.map((t) => t.box), ...l.lines.values(), ...chips]) expect(overlap(b, r), `${at}: ${figure} over ${JSON.stringify(r)}`).toBe(false);
         }
-      }
+    }
   });
 
   // Regression (the verifier, T7 r10, 2026-12-15): with a caged thing's intent left over its head, inside the cage's
@@ -743,9 +749,9 @@ describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
   // only a drag or Enter played it; its tooltip said only its name.
   const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
-  it("is picked up by a click and played by the next, and Enter plays it at once", () => {
+  it("is picked up by a click and put back by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
-    expect(cardClick({ ...click, picked: true })).toBe("pass");
+    expect(cardClick({ ...click, picked: true })).toBe("drop");
     expect(cardClick({ ...click, keyboard: true })).toBe("pass");
   });
   // Regression (ADDENDUM 11, 2026-12-19; LN503): the rule read the count of a card's plays, and left a card aimed among
@@ -754,14 +760,14 @@ describe("a card with one play", () => {
   it("picks up a card that takes a thing by a click however many things it can go to, and leaves a choice from the hand to its answer", () => {
     expect(cardClick({ ...click, plays: [{ target: 7 }] })).toBe("aim");
     expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }] })).toBe("aim");
-    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("pass");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("drop");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
     expect(cardClick({ ...click, plays: [] })).toBe("pass");
   });
   it("says how a click plays it, and on what", () => {
-    expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");
-    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Click it twice, or drag it onto Hall Moth.");
-    expect(oneWayTip("Duck", true, null).line).toBe("Click it again to play it.");
+    expect(oneWayTip("Duck", false, null).line).toBe("Drag it into the room, or click it and then the room.");
+    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Drag it onto Hall Moth, or click it and then Hall Moth.");
+    expect(oneWayTip("Duck", true, null).line).toBe("Click the room to play it, or the card to put it back.");
   });
   it("picked up, is played by a click on the cage or on him, which carry its key", () => {
     const s = example();
@@ -955,6 +961,12 @@ describe("a card's face on the cage", () => {
     expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
     expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);
     expect([shareMark(25), shareMark(33), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "⅓", "1", "1½", "30%"]);
+  });
+
+  it("shows the number a count makes now in place of its rule, the floor's in it, on a card of the hand alone", () => {
+    const at = { ...o, turn: null, screen: { ...o.screen, mech: { cage: { now: { 7: [{ op: 2, floor: 1, n: 18 }] } } } } } as unknown as BeastObs;
+    expect(handNumbers(at, { ...face("unboxing"), uid: 7 })).toEqual([{ glyph: "scare", n: 18, now: true }]);
+    expect(handNumbers(at, { ...face("unboxing"), uid: 8 })).toEqual(cardNumbers(o, face("unboxing")));
   });
 
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {

@@ -24,6 +24,7 @@ import { fightId, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
@@ -32,6 +33,7 @@ import { toldAfter } from "../slice.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
 import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
+import { lineChips } from "../phone/marks.tsx";
 import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { engine } from "../engine.tsx";
@@ -558,6 +560,34 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(line(moth!, keyAt(moth!))).toContain(`data-runs-in="${thingFigure(moth!)}"`);
     expect(t.previews[keyAt(other!)]!.runsIn).toEqual([]);
     expect(line(other!, keyAt(other!))).not.toContain("data-runs-in=");
+  });
+
+  // Regression (a first-time player, 2026-12-22): the Creepy Doll puts Creeped Out 2 on everything as a fight begins, and
+  // nothing on the page showed it, so a card that says 5 landed 7 for no reason he could find.
+  it("draw every mark a card puts on a thing with its count, on the desk and on the phone, and what a held card adds", () => {
+    const s = structuredClone(fight([["under_bed", 5], ["duck", 5]], 1, "moths", ["creepy_doll"])) as GameState;
+    const [him, bare] = enemies(s).map((e) => e.uid as number) as [number, number];
+    const c = cageOf(s);
+    c.spooked.push(him, him);
+    famOf(c, "marks").jittery[`${him}`] = 3;
+    famOf(c, "show").cam[`${him}`] = 1;
+    famOf(c, "crowd").guests[`${him}`] = 4;
+    const t = turn(s);
+    const drawn = (uid: number, preview: Parameters<typeof lineChips>[4] = null) => {
+      const thing = t.cage.things.find((x) => x.uid === uid)!;
+      const enemy = enemies(s).find((e) => (e.uid as number) === uid) ?? null;
+      const desk = walk(render(createElement(ThingLine, { thing, enemy, box: BOX, preview, pick: null })));
+      const at = (a: Attrs) => `${a["data-mark"]} ${desk.texts.filter((x) => x.path.includes(a)).map((x) => x.text).join("")}`;
+      return { desk: desk.elements.filter((a) => a["data-mark"] !== undefined).map(at), phone: lineChips(thing, enemy, client.words.block, null, preview).filter((x) => x.key.startsWith("mark-")).map((x) => `${x.attrs["data-mark"]} ${x.n}`) };
+    };
+    const all = ["creeped 2", "guest 4", "jittery 3", "onCamera 1", "spooked 2"];
+    expect(drawn(him).desk.toSorted()).toEqual(all);
+    expect(drawn(him).phone.toSorted()).toEqual(all);
+    expect(drawn(bare).desk).toEqual(["creeped 2"]);
+    // Under the Bed held over the bare moth: the first card's gift lands with it, and four more stay for the turns to come.
+    const key = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === bare && c !== null && s.run.deck[l.action.card]!.card === kindId("under_bed"))!.key as string;
+    expect(t.previews[key]!.things[`${bare}`]!.marks).toEqual({ creeped: 6 });
+    expect(drawn(bare, t.previews[key]!.things[`${bare}`]!).desk.join()).toMatch(/^creeped 2.*6/);
   });
 
   it("say what a burst leaves of a thing's nerve as the burst leaves it", () => {

@@ -44,24 +44,25 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
-import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
+import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, breakPreview, picksOn, endKeyStale, endKeyTaken } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
-import { DRESS, MARK } from "./dress.tsx";
+import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
+import type { BeastObs, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { HAND_WORDS, INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, slotOf, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, comingOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers } from "./table.tsx";
+import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
@@ -686,13 +687,13 @@ export function Copies(props: { readonly n: number; readonly small?: boolean }) 
   );
 }
 
-/** One of a narrow face's or a spine's numbers: its glyph, its number, and what a scaler counts. */
+/** One of a narrow face's or a spine's numbers: its glyph, its number, and what a scaler counts. A number its count makes now (`now`) is underlined, on the phone's tab too (phone/marks.tsx), so the ones that move are told from the printed. */
 function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) {
   const { x, small } = props;
   return (
-    <span data-card-number={x.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+    <span data-card-number={x.glyph} data-now={x.now} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
-      {chipNumber(x)}
+      {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}
     </span>
   );
@@ -966,32 +967,36 @@ export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
   return { ...c, bars: Math.max(0, c.bars - taken), push: 0, door: none, things: c.things.map((x) => (x.inCage ? { ...x, inCage: false } : x)) };
 }
 
-/** A card picked up whose one play aims at no thing: a click on the cage or on him plays it. */
+/** A card picked up whose one play aims at no thing: a click anywhere in the room above the hand plays it. */
 export type FreePlay = { readonly key: ActionKey; readonly name: string };
 
 /**
  * What a pointer's click on a hand card does before its control takes it: "aim" picks it up (drawn picked, its forecast
- * on the lines and the cage, the things it can go to outlined), "pass" leaves the click to its control. Every card with a
- * play is picked up by a pointer's first click, a card that takes a thing however many things it can go to; held, a
- * second click goes to its control, which plays a card with one play and puts down a card with a choice of things. A
- * key's click (Enter on the focused card) goes to its control at once: a card with one play is played, a card with a
- * choice of things is picked up. Regressions: (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15) a card
- * with one play took no click, single or double, and only a drag or Enter played it; (ADDENDUM 11, 2026-12-19) the rule
- * read the count of a card's plays, as Only Skating's did when a card that takes a foe took no click with one foe left.
+ * on the lines and the cage, the things it can go to outlined, or the whole room lit for a card that goes to none),
+ * "drop" puts a card held back in the hand, and "pass" leaves the click to its control. A key's click (Enter on the
+ * focused card) goes to its control at once: a card with one play is played, a card with a choice of things is picked up.
+ *
+ * 2026-12-12, the owner, of every game (BRIEF 5.99): "If I pick a card I should be able to drop it back in my hand unless
+ * I've moved it into the play area (because sometimes I will click on a card and I don't actually want to play it)."
+ * No click or tap on a card in the hand ever plays it, however many plays it has: a card is played where it goes, by a
+ * click there or a full drag. Regressions: (T7 r10 p1, 2026-12-15) a card with one play took no click at all; (until
+ * 2026-12-22) a second click on it played it, so a double click spent a card.
  */
-export function cardClick(c: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: readonly { readonly target: number | null }[]; readonly picked: boolean }): "aim" | "pass" {
+export function cardClick(c: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: readonly { readonly target: number | null }[]; readonly picked: boolean }): "aim" | "drop" | "pass" {
   // LN503 (the owner's rule, 2026-12-19): "A card that takes a foe is played by the gesture a person tries, and the
   // screen shows where it can go while it is held." A pointer's click picks up any card it can play.
-  return c.keyboard || c.choosing || c.picked || c.plays.length === 0 ? "pass" : "aim";
+  if (c.keyboard || c.choosing || c.plays.length === 0) return "pass";
+  return c.picked ? "drop" : "aim";
 }
 
-/** A card with one play: its tooltip says how a click plays it (`cardClick`), and on what (`on`, a thing's name). */
+/** A card with one play: its tooltip says how it is played (`cardClick`), and on what (`on`, a thing's name). */
 export function oneWayTip(name: string, picked: boolean, on: string | null): { readonly title: string; readonly line: string } {
-  if (picked) return { title: `Play ${name}`, line: on === null ? "Click it again to play it." : `Click it again to play it on ${on}.` };
-  return { title: `Play ${name}`, line: on === null ? "Click it twice, or drag it into the room." : `Click it twice, or drag it onto ${on}.` };
+  const where = on ?? "the room";
+  if (picked) return { title: `Play ${name}`, line: `Click ${where} to play it, or the card to put it back.` };
+  return { title: `Play ${name}`, line: `Drag it ${on === null ? "into" : "onto"} ${where}, or click it and then ${where}.` };
 }
 
-/** A card with one play: a click picks it up and a second plays it (`cardClick`, the hand's click capture). */
+/** A card with one play: Enter plays it, and a click only picks it up or puts it back (`cardClick`, the hand's click capture). */
 function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const words = oneWayTip(props.name, props.picked, props.on);
   const tip = useSaid({ ...words, line: raiseLine(words.line, props.raise) }, { anchor: () => handTipAnchor() });
@@ -1008,7 +1013,8 @@ function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKe
  * What a thing's figure says on hover: where it stands, and what takes it into the cage (2.4). Regression (round 1's
  * looker-screen, 2026-12-12): a thing past its nerve said "Loose. Frighten it to its nerve".
  */
-export function figureLine(stand: "loose" | "cage" | "shut", x: { readonly fright: number; readonly nerve: number } | null): string {
+export function figureLine(stand: ThingStand, x: { readonly fright: number; readonly nerve: number } | null): string {
+  if (stand === "coming") return "Not in the fight yet. It comes in when everything here is shut in.";
   if (stand === "shut") return "Caught. It's shut in a cell for the rest of the fight.";
   if (stand === "cage") return "In the cage. No card can aim at it now. When you end the turn, the door shuts on it if the bars hold.";
   if (x === null) return "Loose.";
@@ -1055,6 +1061,34 @@ export function FigureTip(props: { readonly box: Rect; readonly id: string; read
   return <div {...tip} data-figure-tip={props.id} {...(props.thing === undefined ? {} : { "data-thing": props.thing })} aria-hidden="true" style={box} />;
 }
 
+/** What the bar over the hand says: a part for each thing of the fight, and how each stands. */
+export function roomWords(total: number, shut: number, held: number, coming: number): TipWords {
+  const loose = total - shut - held - coming;
+  const said = [[shut, "shut in (pink)"], [held, "in the cage (pale)"], [loose, "loose"], [coming, "still to come (dark)"]].flatMap(([n, w]) => ((n as number) > 0 ? [`${n} ${w}`] : []));
+  return { title: "The room", line: `A part for each thing: ${nameList(said)}. Shut them all in and the fight is won.` };
+}
+
+/** The bar's hover, over the dress's drawing of it, which takes no pointer. */
+function RoomSpot(props: { readonly width: number; readonly words: TipWords }) {
+  const tip = useTip(props.words, { focusable: false });
+  return <div {...tip} data-room-bar="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H, width: props.width, height: 2 * TIMELINE_H }} />;
+}
+
+/** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
+export function ComingSpot(props: { readonly figure: FigureId; readonly name: string; readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
+  const arrived = useArrived(props.figure);
+  const tip = { title: `Next: ${props.name}`, line: figureLine("coming", null) };
+  const words = useTip(tip, { focusable: false });
+  return (
+    <>
+      <div {...words} data-coming={props.figure} aria-hidden="true" style={{ ...at(props.box), ...arrivedStyle(arrived) }} />
+      <span style={{ position: "absolute", left: props.over.x, top: props.over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+        <Count glyph="waits" chip n={null} attrs={{ "data-coming-of": props.figure }} tip={tip} />
+      </span>
+    </>
+  );
+}
+
 /**
  * A thing's plate while a card held can go to it: a control over the whole plate (cage.tsx `ThingLine`'s `play`), so a
  * click there plays the card on it, as a click on its figure does, and pointed at, the plate shows what the card would do
@@ -1093,6 +1127,18 @@ const RING_OUT = 6;
 function AimRing(props: { readonly figure: FigureId; readonly box: Rect; readonly over: boolean }) {
   return <div data-aim-at={props.figure} data-aim-over={props.over ? "true" : undefined} aria-hidden="true" style={{ ...at(props.box), boxSizing: "border-box", borderRadius: "var(--radius)", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, pointerEvents: "none", zIndex: "var(--z-live)" }} />;
 }
+
+/**
+ * The room above the hand while a card that aims at no thing is held or dragged, lit in his chalk to its edges: a click
+ * anywhere in it plays the card held (`roomClick`), and a drag let go in it plays the card dragged. A light, never a
+ * control of its own: he and the cage carry the play for a key.
+ */
+export function RoomLit(props: { readonly rect: Rect; readonly over: boolean; readonly onClick?: () => void }) {
+  return <div data-room-lit={String(props.over)} aria-hidden="true" onClick={props.onClick} style={{ ...at(props.rect), boxSizing: "border-box", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, boxShadow: `inset 0 0 ${props.over ? 90 : 56}px color-mix(in srgb, var(--focus) ${props.over ? 60 : 38}%, transparent)`, borderRadius: "var(--radius)" }} />;
+}
+
+/** Whether a click in the room plays the card held: every click there but one a control of its own takes. */
+export const roomClick = (target: EventTarget | null): boolean => (target as Partial<Element> | null)?.closest?.("button") == null;
 
 /** The smallest box round both, standing `out` px out from them. */
 export const ringAround = (a: Rect, b: Rect, out = RING_OUT): Rect => {
@@ -1548,7 +1594,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const caged = cagedOf(m);
   const said = dress?.captions?.(m) ?? [];
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
-  // A card picked up whose one play aims at no thing: a click on the cage or on him plays it (`cardClick`).
+  // A card picked up whose one play aims at no thing: a click anywhere in the room plays it (`RoomLit`, `roomClick`).
   const aimName = aim === null ? null : (presentedHand(m)?.hand.find((h) => h.uid === aim)?.name ?? null);
   const freeAim: FreePlay | null = aimKeys.length === 1 && aimKeys[0]!.target === null && aimName !== null ? { key: aimKeys[0]!.key, name: aimName } : null;
   const hp = m.view?.hp ?? o.run.hp;
@@ -1564,7 +1610,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
   const pick = heldCard === null ? null : pickOf(o, heldCard);
-  const pickOn = pick === null || cage === null ? null : cage.picks[pick];
+  const pickOn = cage === null ? [] : picksOn(cage, pick);
   const startCardDrag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
       uid,
@@ -1589,6 +1635,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The card held or dragged, and the things it can go to, each outlined (`AimRing`). LN503 (the owner's rule, 2026-12-19).
   const lifted = drag?.uid ?? aim;
   const goesTo = lifted === null ? [] : targetsOf(playsOf(m.legal, lifted));
+  const lit = drag !== null ? playsOf(m.legal, drag.uid).some((p) => p.target === null) : freeAim !== null;
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
@@ -1610,14 +1657,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const enemyOf = (uid: number): string => (enc.enemies.find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? caged.find((c) => c.uid === uid)?.enemy ?? "";
   const band = { left: l.window.x, top: l.bandTop, width: l.window.w, height: l.window.y + l.window.h - l.bandTop };
   const inCage = l.things.filter((t) => t.stand === "cage").length;
-  const total = (cage?.caged ?? caged.length) + enc.enemies.length;
+  const coming = comingOf(m);
+  const total = (cage?.caged ?? caged.length) + enc.enemies.length + coming.length;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
   const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, choice, done, enemyOf, inCage, total, played, theatre, refusal, say, lens, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
+    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, calming, pick, pickOn, things, caged, said, held, heroModel, landed, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
   return (
     <div data-region="fight" style={PAGE}>
       <RunBar
@@ -1636,6 +1684,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
+      <div data-room="" style={{ display: "contents" }} onClick={(e) => freeAim !== null && roomClick(e.target) && act(freeAim.key)}>
+      {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* His channel's mark in the picture's top corner, faint: the fight is his video (LN18, LN26). A picture, never a control. */}
@@ -1653,6 +1703,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const c = caged.find((x) => x.uid === t.uid);
         if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} {...pageOf(c.enemy)} title={c.name} line={figureLine("shut", null)} />;
         if (t.stand === "shut") return null;
+        const next = coming.find((x) => x.uid === t.uid);
+        if (next !== undefined) return <ComingSpot key={`tip-${t.uid}`} figure={t.figure} name={next.name} box={figureBox(s, next.enemy, played)} over={s.intent} />;
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
@@ -1708,7 +1760,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
             {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played, cage?.waiting)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn === uid ? pick : null} play={play} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );
@@ -1727,12 +1779,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}><Words text={refusal.why} /></span>
         </span>
       )}
+      </div>
       <div
         data-region="band"
         style={{ position: "absolute", ...band, background: "var(--ground)", borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
       >
         {/* The video's timeline: played as far as the room is caged, loaded as far as the open cage holds (LN18, LN26). */}
-        {dress?.timeline !== undefined && dress.timeline((cage?.caged ?? caged.length) / Math.max(1, total), band.width, inCage / Math.max(1, total), total)}
+        {dress?.timeline !== undefined && dress.timeline((cage?.caged ?? caged.length) / Math.max(1, total), band.width, inCage / Math.max(1, total), total, coming.length)}
+        <RoomSpot width={band.width} words={roomWords(total, cage?.caged ?? caged.length, inCage, coming.length)} />
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
           {slots.map((r, i) => {
@@ -1749,7 +1803,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const whole = faceOf(h, h.uid, o);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
             const drawn = narrowCard ? (
-              <NarrowCard face={whole} numbers={cardNumbers(o, h)} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
+              <NarrowCard face={whole} numbers={handNumbers(o, h)} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
             ) : loudFace(whole).cost !== null && !r.spine && (whole.cost === null || !loudBesideTitle(whole.title, r.w, whole.upgraded)) ? (
               <LoudOffCard face={whole} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} spine={r.spine} says={says} onPointerDown={down} />
             ) : (
@@ -1788,8 +1842,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               </ActionButton>
             ) : plays.length === 1 ? (
               // The keyboard's one step (LN503, 2026-12-19): Enter plays a card with one play at once, a card that takes
-              // a thing with one thing to go to among them, and so does a second click on it held. A card with a choice
-              // of things is picked up by Enter and put down by a second click (`AimCard`).
+              // a thing with one thing to go to among them. A card with a choice of things is picked up by Enter
+              // (`AimCard`).
               <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} raise={raise} style={style} attrs={fan}>
                 {face}
               </OneWayCard>
@@ -1819,16 +1873,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     e.stopPropagation();
                     return;
                   }
-                  if (cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays, picked: aim === h.uid }) === "pass") return;
+                  const does = cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays, picked: aim === h.uid });
+                  if (does === "pass") return;
                   e.preventDefault();
                   e.stopPropagation();
-                  send({ kind: "local", msg: { t: "aim", card: h.uid } });
+                  send({ kind: "local", msg: does === "drop" ? { t: "drop" } : { t: "aim", card: h.uid } });
                 }}
               >
                 <RaisedFace card={h} uid={h.uid} o={o} w={r.w} h={r.h} side="above">
                   {control}
                 </RaisedFace>
-                {r.spine && <SpineMarks face={whole} numbers={cardNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
+                {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>
             );
           })}

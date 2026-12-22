@@ -20,9 +20,8 @@ import type { CardUid, EncSim, EffectSource } from "../../../../../packages/core
 import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseOp, CourseRun, CourseState, OpOf, OreByMetal, Size, Who } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { withFree } from "../forge.ts";
 import { SCALES } from "../scales.ts";
-import { sizeAt } from "../tiers.ts";
+import { sizeAt, stepsAt } from "../tiers.ts";
 import { FOE_HP } from "../value.ts";
 import type { Reading } from "../value.ts";
 import { work } from "../work.ts";
@@ -65,8 +64,8 @@ export const reachMeetsWalls = (c: CourseState): boolean => rowMarks(c).reach ==
 /** Wren's Guard stays as her next turn starts (Dig In): the chassis reads it once ask A3-guard-stays lands. */
 export const guardKept = (c: CourseState): boolean => rowMarks(c).guard === true;
 
-/** What one Work's row ops want done once it is over (`againAfterWork`). */
-type After = { again: number; readonly back: number[]; keep: number };
+/** What one Work's row ops want done once it is over (`againAfterWork`): `again` holds the tiers higher of each fire more. */
+type After = { readonly again: number[]; readonly back: number[]; keep: number };
 
 /** By the Work's scratch: what its row ops want done once it is over. Gone with the Work. */
 const AFTER = new WeakMap<WorkScratch, After>();
@@ -75,7 +74,7 @@ const AFTER = new WeakMap<WorkScratch, After>();
 function after(x: WorkCtx): After {
   let a = AFTER.get(x.w);
   if (a === undefined) {
-    a = { again: 0, back: [], keep: 0 };
+    a = { again: [], back: [], keep: 0 };
     AFTER.set(x.w, a);
   }
   x.w.again = true;
@@ -153,11 +152,14 @@ export const ROW_OPS: Family<RowOp> = {
   // first, then block by block), as one more Work of no row: a Cairn lifts what stands to its right, a wall mends, a spike
   // grows and rings. Each fire of it is one more such Work, so a Swing Through before it gives two.
   again: op<"again">(
-    {},
-    (_op, x) => {
-      after(x).again += 1;
+    { up: is.opt(is.whole) },
+    (o, x) => {
+      after(x).again.push(stepsAt(o.up ?? 0, x.s.tier));
     },
-    () => "after this Work, everything standing fires once more",
+    (o, s) => {
+      const up = s.n(o.up ?? 0);
+      return `after this Work, everything standing fires once more${up === 0 ? "" : `, ${up === 1 ? "a tier" : `${up} tiers`} higher`}`;
+    },
   ),
 
   // S33 Leave a Gap: the first card past one or more empty blocks to its right fires twice, a tier higher for each empty
@@ -189,35 +191,36 @@ export const ROW_OPS: Family<RowOp> = {
 
   // S34 Second Wind, and Glowworm Jar as it is built.
   drawNext: op<"drawNext">(
-    { n: is.count },
+    { n: is.whole },
     (o, x) => {
-      x.port.drawNext(o.n);
-      x.port.emit("drew", o.n, about(x));
+      const n = stepsAt(o.n, x.s.tier);
+      x.port.drawNext(n);
+      x.port.emit("drew", n, about(x));
     },
-    (o) => `draw ${cards(o.n)} more next turn`,
+    (o, s) => `draw ${cards(s.n(o.n))} more next turn`,
   ),
 
   // S34 Counting Stones: by the count as it fires, so a Cairn built to its left this Work counts.
   drawPer: op<"drawPer">(
-    { count: is.counted, per: is.count },
+    { count: is.counted, per: is.whole },
     (o, x) => {
-      const n = o.per * x.count(o.count, { built: x.self, end: x.end });
+      const n = stepsAt(o.per, x.s.tier) * x.count(o.count, { built: x.self, end: x.end });
       if (n <= 0) return;
       x.port.drawNext(n);
       x.port.emit("drew", n, about(x));
     },
-    (o) => `draw ${cards(o.per)} more next turn for each ${countWords(o.count)}`,
+    (o, s) => `draw ${cards(s.n(o.per))} more next turn for each ${countWords(o.count)}`,
     () => 0,
     (o) => (o.count === "own" ? [] : [SCALES[o.count]]),
   ),
 
   // S34 Set Aside: once the Work is over, the first cards left in the hand that were not laid stay for next turn.
   keep: op<"keep">(
-    { n: is.count },
+    { n: is.whole },
     (o, x) => {
-      after(x).keep += o.n;
+      after(x).keep += stepsAt(o.n, x.s.tier);
     },
-    (o) => `after this Work, the first ${o.n === 1 ? "card" : `${o.n} cards`} left in your hand stay there for next turn`,
+    (o, s) => `after this Work, the first ${s.n(o.n) === 1 ? "card left in your hand stays" : `${s.n(o.n)} cards left in your hand stay`} there for next turn`,
   ),
 
   // S34 Wheelbarrow: the next card comes back for next turn where it would go to the discard pile: a move or an edge
@@ -307,22 +310,22 @@ export const ROW_OPS: Family<RowOp> = {
   // what was dug (`CourseState.extra`, paid as the fight closes): unheard, and no count's. A fell is read off the hits this
   // family makes; a plain `hit` notes none (the report asks for work.ts `strike` to note every hit's fell).
   oreOnFall: op<"oreOnFall">(
-    { n: is.count },
+    { n: is.whole },
     (o, x) => {
       const felled = FELLED.get(x.w);
       const fell = felled?.get(x.s.uid) ?? 0;
       if (fell === 0) return;
       felled!.delete(x.s.uid);
-      x.c.extra = (x.c.extra ?? 0) + o.n * fell;
+      x.c.extra = (x.c.extra ?? 0) + stepsAt(o.n, x.s.tier) * fell;
     },
-    (o) => `for each foe it fells, put ${o.n} ore of the seam's metal in your pack`,
+    (o, s) => `for each foe it fells, put ${s.n(o.n)} ore of the seam's metal in your pack`,
   ),
 
   // S45 Keld's Commission.
   forgeFree: op<"forgeFree">(
-    { n: is.count },
-    (o, x) => x.port.forgeFree(o.n),
-    (o) => `the forge's next ${o.n === 1 ? "raise costs" : `${o.n} raises cost`} no ore`,
+    {},
+    (_o, x) => void (x.c.freeRaise = true),
+    () => "the first raise at the forge after this fight costs no ore",
   ),
 
   // S45 Pay Dirt: the ore is spent from the pack, softest metal first, and only then do its ops fire; with too little ore
@@ -369,10 +372,10 @@ export function againAfterWork(x: WorkCtx): void {
   const a = AFTER.get(x.w);
   if (a === undefined) return;
   AFTER.delete(x.w);
-  for (let k = 0; k < a.again; k++) {
+  for (const up of a.again) {
     if (x.port.over()) return;
     x.port.emit("again", x.c.built.length);
-    work(x.c, [], x.port, x.r);
+    work(x.c, [], x.port, x.r, up);
   }
   if (x.port.over()) return;
   for (const card of a.back) x.port.returnNext(card);
@@ -410,7 +413,7 @@ const isJunk = (es: EncSim, card: CardUid): boolean => es.game.content.cards[es.
 const byMetal = (ore: OreByMetal): [string, number][] => Object.entries(ore).sort(([a], [b]) => Number(a) - Number(b));
 
 /** The real port's row and run verbs (port.ts joins them), over core's verbs on `es`. */
-export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext" | "pull" | "mend" | "exhaustJunk" | "ore" | "spendOre" | "forgeFree" | "guardStays" | "reachToWalls"> => ({
+export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext" | "pull" | "mend" | "exhaustJunk" | "ore" | "spendOre" | "guardStays" | "reachToWalls"> => ({
   drawNext: (n) => drawLater(es, n),
   // The first cards of the hand that were not laid this Work and are not junk, left to right.
   keep: (n) => {
@@ -455,7 +458,6 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext
     setCourseRun(es, { ...r, ore });
     return true;
   },
-  forgeFree: (n) => setCourseRun(es, withFree(courseRun(es) as never, n)),
   guardStays: () => {
     const c = courseState(es);
     if (c !== null) mark(c, { guard: true });

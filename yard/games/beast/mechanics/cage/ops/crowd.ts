@@ -41,7 +41,7 @@ import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
-import type { Family, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
 export type CrowdState = {
@@ -129,6 +129,11 @@ function headsRead(w: WordAct): number {
   if (w.s.inCage.length === 0) w.kit.idle("emptyCage");
   return w.kit.heads();
 }
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+const now = (ev: PoolCardEv, n: number, { fight }: WordNow): number | null => (fight !== null && HEADS.has(ev) ? n * fight.kit.heads() : null);
+/** Its words that count the heads in the cage. */
+const HEADS: ReadonlySet<PoolCardEv> = new Set(["blockByHeads", "hypeByHeads", "barsByHeads", "scareByHeads"]);
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const { s, port, n, aim, ctx, kit } = w;
@@ -457,6 +462,7 @@ export const crowd: Family = {
   apply,
   text,
   worth,
+  now,
   grows: {
     blockByHeads: "heads in the cage",
     hypeByHeads: "heads in the cage",

@@ -45,7 +45,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
 import { withinPart } from "../parts.ts";
 
@@ -94,6 +94,13 @@ export function creepOf(s: CageState, uid: number): number {
 /** n percent of x, rounded down; a third is a third (synthesis 10: the rule computes the share its words say). */
 function share(x: number, n: number): number {
   return n === 33 ? Math.floor(x / 3) : Math.floor((x * n) / 100);
+}
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  if (ev === "creepLooseByNoise") return share(fight.s.noise, n);
+  return ev === "blockByCreep" ? share(fight.kit.loose().reduce((a, th) => a + creepOf(fight.s, th.uid), 0), n) : null;
 }
 
 /**
@@ -697,6 +704,7 @@ export const dread: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,

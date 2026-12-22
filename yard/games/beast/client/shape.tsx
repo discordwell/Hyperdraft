@@ -99,8 +99,8 @@ export type EndOffer = {
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>> };
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly atLeast?: true };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -121,6 +121,9 @@ export type PlayPreview = {
   readonly runsIn: readonly number[];
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
+
+/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), and A Hundred Days' one. */
+export type CardPick = "runNow" | "runTwo" | "lockOne";
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
 export type CageTurn = {
@@ -474,11 +477,13 @@ export const GLYPHS = [
   // the calm (Hold Still takes the panic off everything in the cage, Duck half of it; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
-  "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick",
+  "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick", "loose",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
   // the cards' own marks on a thing: Creeped Out, Jittery, On Camera, Special Guest
   "creeped", "jittery", "onCamera", "guest",
+  // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
+  "mark", "aimed",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
@@ -579,8 +584,8 @@ export const sceneTag = (name: SceneShown): string => `${SCENE_TAG}:${name}`;
 /** A figure's place: its id and its box in design px (feet at the box's bottom middle). */
 export type Placed = { readonly figure: FigureId; readonly box: Rect };
 
-/** A thing as the stage stands it: loose in the room, in the open cage, or shut in a cell this fight (kind `down`). */
-export type ThingStand = "loose" | "cage" | "shut";
+/** A thing as the stage stands it: loose in the room, in the open cage, shut in a cell this fight (kind `down`), or still to come (kind `waiting`). */
+export type ThingStand = "loose" | "cage" | "shut" | "coming";
 
 /**
  * Where everything of a fight stands, in design px. One cage stands open in every fight (2.4): a place on the floor
@@ -666,7 +671,7 @@ export type ThingLineProps = {
   readonly preview: PlayPreview["things"][string] | null;
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
-  readonly pick: "runNow" | "lockOne" | null;
+  readonly pick: CardPick | null;
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
    * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.
