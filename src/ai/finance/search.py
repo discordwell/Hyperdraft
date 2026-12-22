@@ -139,7 +139,7 @@ def steps(f: Floor, seat: int, no_debt: bool = False, repaid: frozenset = frozen
                 continue
         elif kind == "play":
             card = next(c for i, c in s.hand if i == move[1])
-            if (card.name, move[2]) in seen:
+            if (card.name, move[2]) in seen or card.single and any(p.card is card for p in s.fixtures):
                 continue
             seen.add((card.name, move[2]))
         out.append((move,))

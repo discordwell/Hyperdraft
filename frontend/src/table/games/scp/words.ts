@@ -102,6 +102,8 @@ export interface Shown extends Beat {
   place: string;
   n: number;
   burned: string[];
+  /** How many cards it costs the thieves, whatever else came of it. */
+  burns: number;
 }
 type Raw = Record<string, unknown> & { what: string };
 
@@ -111,18 +113,24 @@ function without(board: Scp, burned: string[]): Record<string, unknown> {
   return { [`${thieves}.hand`]: hand.filter((c) => !burned.includes(c)), [`${thieves}.hand_size`]: Math.max(0, size - burned.length) };
 }
 
+/** What came of the card turned up in this beat, up to the next one: the cards it burns are shown with it. */
+const UNTIL = ['open', 'lock', 'run', 'turn'];
+function cameOf(raw: Raw, all: Raw[]): { here: Raw[]; burned: string[]; burns: number } {
+  const after = all.slice(all.indexOf(raw) + 1), until = after.findIndex((b) => UNTIL.includes(b.what));
+  const here = until < 0 ? after : after.slice(0, until), fires = here.filter((b) => b.what === 'burn');
+  return { here, burned: fires.flatMap((b) => (b.cards as string[] | undefined) ?? []), burns: fires.reduce((n, b) => n + Number(b.n ?? 0), 0) };
+}
+
 /** What was behind the last door, and what came of it, as one thing to look at. */
 function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
-  const card = raw.card as string | null, all = step.beats as unknown as Raw[], after = all.slice(all.indexOf(raw) + 1);
+  const card = raw.card as string | null;
   if (!card || !(card in step.board.cards)) return null;
-  const until = after.findIndex((b) => b.what === 'open' || b.what === 'run' || b.what === 'turn');
-  const here = until < 0 ? after : after.slice(0, until), find = (what: string) => here.find((b) => b.what === what);
-  const steal = find('steal'), lie = find('lie'), burn = here.find((b) => b.what === 'burn' && b.why === 'lie');
-  const burned = (burn?.cards as string[] | undefined) ?? [];
+  const { here, burned, burns } = cameOf(raw, step.beats as unknown as Raw[]), find = (what: string) => here.find((b) => b.what === what);
+  const steal = find('steal'), lie = find('lie');
   const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : find('stays') ? 'stays' : 'seen';
   return {
-    kind: 'reveal', shows: card, outcome, sound: outcome === 'lie' ? 'fall' : 'hit', place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burn?.n ?? 0),
-    burned, set: burned.length ? without(board, burned) : undefined,
+    kind: 'reveal', shows: card, outcome, sound: outcome === 'lie' ? 'fall' : 'hit', place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burns),
+    burned, burns, set: burned.length ? without(board, burned) : undefined,
     says: `Behind the last door: ${step.board.cards[card].name}`,
   };
 }
@@ -154,13 +162,17 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const lie = card.kind !== 'monster', tape = board.run?.door !== null ? 'They turn back' : lie ? 'They believed it' : 'They let it lie';
       return { kind: 'back', place: b.place, tape, lasts: 2.2, sound: 'block', set: { run: null }, says: null }; // written on the curtain (`Room`)
     }
-    case 'lock': return {
-      kind: 'reveal', shows: b.card as string, outcome: 'locked', sound: 'block', place: b.place as string, n: Number(b.worth), burned: [],
-      says: `${name(b.card)} is locked up: ${b.worth}`,
-    } satisfies Shown;
+    case 'lock': {
+      const { burned, burns } = cameOf(b, all);
+      return {
+        kind: 'reveal', shows: b.card as string, outcome: 'locked', sound: 'block', place: b.place as string, n: Number(b.worth), burned, burns,
+        set: burned.length ? without(board, burned) : undefined, says: `${name(b.card)} is locked up: ${b.worth}`,
+      } satisfies Shown;
+    }
     case 'burn': {
       const cards = (b.cards as string[] | undefined) ?? [];
-      if (b.why === 'lie' && before.some((x) => x.what === 'open')) return null; // shown with what burned them
+      const turned = [...before].reverse().find((x) => UNTIL.includes(x.what));
+      if (turned && (turned.what === 'open' || turned.what === 'lock') && known(after.cards[turned.card as string])) return null; // shown with what burned them
       return {
         kind: 'burn', cards, n, set: without(board, cards),
         says: cards.length ? `Burned: ${cards.map(name).join(', ')}` : 'There is no card left to burn',
