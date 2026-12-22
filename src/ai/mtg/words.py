@@ -204,7 +204,7 @@ def item_text(game: Any, item: Any) -> str:
     """What a waiting spell or ability does: the card's words, or the one line of them that is this ability."""
     obj = game.state.objects.get(P._source_of(item))
     text = (getattr(getattr(obj, "card_def", None), "text", None) or "") if obj is not None else ""
-    if getattr(item, "card_id", None):
+    if getattr(item, "card_id", None) and "half" not in item.additional_data:
         door = cast_as(obj) if obj is not None else None
         if door is not None:
             return door.text

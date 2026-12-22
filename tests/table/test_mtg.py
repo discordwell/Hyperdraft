@@ -265,7 +265,7 @@ def test_restless_lands_become_creatures_and_attack():
     match = table({"board": ["Hallowed Fountain"] * 3 + ["Restless Anchorage"]}, {"board": ["Sentinel of the Nameless City"]})
     for start in ("Restless Anchorage", "Attack them with Restless Anchorage", "Declare the attack"):
         do(match, start)
-    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map Token"]
+    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map"]
 
 
 def test_the_tokens_every_set_makes_do_what_such_a_token_does():
@@ -363,8 +363,9 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
                   {"board": ["Llanowar Elves"]})
     do(match, "Cast Ugin")
-    assert [s.kind for s in match.steps[2:4]] == ["trigger", "resolve"]
+    since = len(match.steps)
     do(match, "Choose their Llanowar Elves")
+    assert [s.kind for s in match.steps[since:]] == ["choose", "trigger", "resolve", "resolve"]
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 
 
@@ -591,6 +592,153 @@ def test_a_drawn_card_can_do_what_it_does_from_the_hand():
     assert any(l.startswith("Harvester of Misery") for l in labels(match))
 
 
+def test_a_card_found_in_the_library_comes_with_all_it_does():
+    """Ugin, taken with Stock Up, came into play without loyalty and died; a Hellkite found that way and warped did no damage
+    (2026-12-22)."""
+    match = table({"board": ["Island"] * 10, "hand": ["Stock Up"], "library": ["Ugin, Eye of the Storms"] + ["Island"] * 9}, {})
+    for start in ("Cast Stock Up", "Choose Ugin", "Choose Island", "Done", "Cast Ugin"):
+        do(match, start)
+    assert next(c for c in match.board()["cards"].values() if c["name"].startswith("Ugin"))["loyalty"] == 7
+
+
+def test_a_warped_creature_cast_again_from_exile_enters_as_it_did():
+    match = table({"board": ["Mountain"] * 5, "hand": ["Nova Hellkite"]}, {"board": ["Demon Wall"], "library": ["Island"] * 20})
+    do(match, "Cast Nova Hellkite (warp")
+    do(match, "Choose their Demon Wall")
+    do(match, "End turn")
+    while match.board()["active"] == "foe":
+        do(match, "Go on" if "Go on without doing anything" in labels(match) else "No blocks")
+    do(match, "Cast Nova Hellkite")
+    do(match, "Choose their Demon Wall")
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Demon Wall")["damage"] == 1
+
+
+def test_a_class_that_comes_back_begins_at_its_first_level():
+    match = table({"board": ["Island"] * 11, "hand": ["Stormchaser's Talent", "Boomerang Basics"]}, {})
+    for start in ("Cast Stormchaser's Talent", "Stormchaser's Talent: {3}{U}", "Cast Boomerang Basics on your Stormchaser's Talent",
+                  "Cast Stormchaser's Talent", "Stormchaser's Talent: {3}{U}", "Choose your Boomerang Basics in the graveyard"):
+        do(match, start)
+    assert names(match, "you", "hand") == ["Boomerang Basics", "Mountain"]
+
+
+def test_ward_is_asked_for_an_ability_that_goes_off():
+    """Seam Rip took Hexing Squelcher without the 2 life: what an entering card aims at was chosen as it happened (2026-12-22)."""
+    seam_rip = {"board": ["Plains"], "hand": ["Seam Rip"]}
+    for answer, exiled, life in (("Pay 2 life", ["Hexing Squelcher"], 18), ("Don't pay", [], 20)):
+        match = table(seam_rip, {"board": ["Hexing Squelcher"]})
+        do(match, "Cast Seam Rip")
+        do(match, "Choose their Hexing Squelcher")
+        assert match.board()["ask"]["prompt"] == "Pay 2 life? Otherwise Seam Rip's ability is countered"
+        do(match, f"Hexing Squelcher: {answer}")
+        assert (names(match, "foe", "exile"), match.board()["you"]["life"]) == (exiled, life)
+    assert match.steps[-1].label == "Hexing Squelcher: the ability of your Seam Rip countered"
+
+
+def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
+    match = table({"board": ["Mountain", "Demon Wall", "Hired Claw"], "hand": ["Shock"]}, {"board": ["Mountain"] * 5, "hand": ["Nova Hellkite"]},
+                  bot=lambda: Passer(["Cast Nova Hellkite", "Choose your Hired Claw"]))
+    do(match, "End turn")
+    [aimed] = match.board()["stack"]
+    assert aimed["kind"] == "trigger" and [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
+    do(match, "Cast Shock on your Hired Claw")
+    assert names(match, "you", "creatures") == ["Demon Wall"]
+
+
+def test_one_attack_with_two_lizards_goes_off_once_for_each_claw():
+    match = table({"board": ["Hired Claw", "Hired Claw"]}, {})
+    do(match, "Attack with everything")
+    since = len(match.steps)
+    do(match, "Declare the attack")
+    assert sum(step.label == "Hired Claw's ability goes off" for step in match.steps[since:]) == 2
+    assert match.board()["foe"]["life"] == 16
+
+
+def test_coil_and_catch_is_a_spell():
+    """It was an ability: nothing could counter it and no "whenever you cast" saw it (2026-12-22)."""
+    mine = {"board": ["Island"] * 4 + ["Artist's Talent"], "hand": ["Marang River Regent", "Shock"], "library": ["Island"] * 9}
+    coil = "Marang River Regent: Coil and Catch"
+    match = table(mine, {})
+    do(match, coil)
+    assert [(i["name"], i["kind"]) for i in match.board()["stack"]] == [("Coil and Catch", "spell")]
+    do(match, "Artist's Talent: Don't discard")
+    do(match, "Choose your Shock")
+    assert names(match, "you", "hand") == ["Island"] * 3 and names(match, "you", "graveyard") == ["Shock"]
+    assert match.board()["you"]["library"] == 7
+    match = table(mine, {"board": ["Plains", "Island"], "hand": ["No More Lies"]}, bot=lambda: Passer(["Cast No More Lies on"]))
+    do(match, coil)
+    do(match, "Artist's Talent: Don't discard")
+    assert names(match, "you", "exile") == ["Marang River Regent"] and names(match, "you", "hand") == ["Shock"]
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Marang River Regent")["power"] == 6
+
+
+def test_a_spell_cast_from_exile_can_be_kicked():
+    match = table({"board": ["Mountain"] * 6 + ["Tersa Lightshatter"], "hand": ["Mountain"], "graveyard": ["Burst Lightning"] * 7}, {})
+    do(match, "Attack them with Tersa Lightshatter")
+    do(match, "Declare the attack")
+    while match.board()["ask"]["kind"] != "main":
+        do(match, "Go on")
+    do(match, "Cast Burst Lightning (from exile, kicker {4}) on them")
+    assert match.board()["foe"]["life"] == 13
+
+
+def test_the_log_says_what_a_spell_did_and_not_what_was_prevented():
+    match = table({"board": ["Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Sunspine Lynx"]})
+    do(match, "Cast Lightning Helix on them")
+    assert match.steps[-1].label == "Lightning Helix: 3 damage to them"
+    match = table({"board": ["Mountain"] * 2, "hand": ["Sear"]}, {"board": [("Vivien Reid", {"counters": {"loyalty": 5}})]})
+    do(match, "Cast Sear on their Vivien Reid")
+    assert match.steps[-1].label == "Sear: 4 damage to their Vivien Reid"
+    match = table({"board": ["Mistrise Village", "Island", "Mountain"], "hand": ["Shock"]}, {"board": ["Plains", "Island"], "hand": ["No More Lies"]},
+                  bot=lambda: Passer(["Cast No More Lies on"]))
+    do(match, "Mistrise Village")
+    do(match, "Cast Shock on them")
+    assert [step.label for step in match.steps[-2:]] == ["No More Lies happens", "Shock: 2 damage to them"]
+    match = table({"board": ["Island"] * 3 + ["Plains", "Hired Claw"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Cast Three Steps Ahead on your Hired Claw")
+    assert match.steps[-1].label == "Three Steps Ahead: you make Hired Claw"
+
+
+def test_a_spell_whose_targets_are_all_gone_does_nothing_at_all():
+    """Lightning Helix still gave three life, Jeskai Revelation its cards, its Monks and its life (as-printed, 2026-12-22)."""
+    match = table({"board": ["Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Mountain", "Hired Claw"], "hand": ["Shock"]},
+                  bot=lambda: Passer(["Cast Shock on their Hired Claw"]))
+    do(match, "Cast Lightning Helix on their Hired Claw")
+    assert match.steps[-1].label == "Lightning Helix: nothing left to aim at"
+    assert match.board()["you"]["life"] == 20
+
+
+def test_of_two_legends_with_one_name_the_player_keeps_the_one_they_choose():
+    """The newest stayed, unasked: a second Gran-Gran sent the one that could have attacked to the graveyard (as-printed, 2026-12-22)."""
+    match = table({"board": ["Island", "Gran-Gran"], "hand": ["Gran-Gran"]}, {})
+    ready = match.board()["you"]["creatures"]
+    do(match, "Cast Gran-Gran")
+    assert match.board()["ask"]["prompt"] == "You may have only one Gran-Gran: choose which stays"
+    do(match, "Choose your Gran-Gran (1 of 2)")
+    assert match.board()["you"]["creatures"] == ready and "Attack them with Gran-Gran" in labels(match)
+
+
+def test_the_unagi_counts_the_cards_drawn_before_it_came():
+    """It counted from its own arrival: flashed in after their draw, the next card they drew was their first (as-printed, 2026-12-22)."""
+    match = table({"board": ["Island"] * 5, "hand": ["The Unagi of Kyoshi Island"]}, {"board": ["Island"] * 5, "hand": ["Quantum Riddler"]},
+                  active="foe", at="draw", bot=lambda: Passer(["Cast Quantum Riddler"]))
+    do(match, "Cast The Unagi of Kyoshi Island")
+    assert len(names(match, "you", "hand")) == 3, "its two, and the one of your own next turn"
+
+
+def test_a_land_that_is_a_creature_can_be_copied():
+    match = table({"board": ["Island"] * 7 + ["Plains", "Restless Anchorage"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Restless Anchorage: {1}{W}{U}")
+    do(match, "Cast Three Steps Ahead on your Restless Anchorage")
+    assert names(match, "you", "lands").count("Restless Anchorage") == 1 and names(match, "you", "creatures") == ["Restless Anchorage"]
+
+
+def test_what_jeskai_revelation_returns_takes_no_damage_in_the_hand():
+    match = table({"board": ["Island", "Mountain", "Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Demon Wall"]})
+    do(match, "Cast Jeskai Revelation on their Demon Wall")
+    held = [o for o in match.game.state.objects.values() if o.name == "Demon Wall"]
+    assert [(o.zone.name, o.state.damage) for o in held] == [("HAND", 0)]
+
+
 # ---------------------------------------------------------------------------
 # A visiting AI's seat
 # ---------------------------------------------------------------------------
@@ -699,6 +847,15 @@ def test_harmonize_may_tap_a_creature_for_its_power():
     do(match, helped[-1])
     assert match.board()["ask"]["prompt"].startswith("Nature's Rhythm: search"), "one creature is enough for X = 6: nothing to ask"
     assert "Nature's Rhythm" in names(match, "you", "exile")
+
+
+@pytest.mark.parametrize("card, land", [("Harvester of Misery", "Swamp"), ("Marang River Regent", "Island")])
+def test_what_a_card_does_from_the_hand_it_does_not_do_in_play(card, land):
+    match = table({"board": [land] * 10, "hand": [card]}, {"board": ["Ouroboroid"]})
+    assert any(l.startswith(f"{card}") for l in moves(match)), "from the hand it does"
+    do(match, f"Cast {card}")
+    assert card in names(match, "you", "creatures")
+    assert not [l for l in moves(match) if l.startswith(card)], "three cards a turn from the Regent in play"
 
 
 def test_harmonize_without_x_may_tap_a_creature_too():

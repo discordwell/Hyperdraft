@@ -112,7 +112,7 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif asks is not None and (move := moves[seat]).startswith(("Choose ", "Done: ")):
+                elif asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it

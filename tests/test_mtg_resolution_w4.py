@@ -82,7 +82,7 @@ def test_unholy_annex_and_sentinel_make_no_token_as_they_resolve():
     t.lands("Forest", 3)
     t.cast(sentinel)
     t.resolve()
-    assert [o.name for o in t.battlefield() if "Token" in o.name] == ["Map Token"]  # its enters trigger's
+    assert [o.name for o in t.battlefield() if o.state.is_token] == ["Map"]  # its enters trigger's
 
 
 def test_an_instant_with_no_resolve_still_resolves_by_its_text():
