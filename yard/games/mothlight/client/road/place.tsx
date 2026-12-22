@@ -46,7 +46,13 @@ export function Painted({ of }: { readonly of: Picture }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     let gone = false;
-    void paint(of).then(canvas => { if (!gone) ref.current?.replaceChildren(canvas); });
+    const asked = performance.now();
+    void paint(of).then(canvas => {
+      if (gone) return;
+      ref.current?.replaceChildren(canvas);
+      // One that had to be painted first comes up out of the dark.
+      if (performance.now() - asked > 60) canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+    });
     return () => { gone = true; };
   }, [of.key]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;

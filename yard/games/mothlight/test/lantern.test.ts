@@ -35,6 +35,11 @@ function play(state: GameState, ...keys: string[]): GameState {
   return state;
 }
 
+function without(state: GameState, relic: string): GameState {
+  state.run.relics = state.run.relics.filter((r) => r !== relic);
+  return state;
+}
+
 const flame = (state: GameState) => {
   const s = observe(game, state).screen;
   if (s.view !== "encounter") throw new Error(s.view);
@@ -63,6 +68,22 @@ it("a lantern that was never lit stays dark, and the bar says what it carries", 
   expect(observe(game, dark).run.carried).toBeUndefined();
   const lit = play(start(fresh("1_shore"), "1_shore", 5), "play:4", "play:1:e1");
   expect(observe(game, lit).run.carried).toEqual(["lantern lit: next fight starts with 2 Flame"]);
+});
+
+// The lantern once went out when Bleeding or a set blow won the fight after a turn that ended on exactly one energy: by
+// then the unused energy was gone, or the next turn's had come.
+it("reads the energy the turn ended on when the last foe falls before your next play", () => {
+  for (const [plays, last] of [[["play:4", "play:5"], "lit"], [["play:4"], "dark"]] as const) {
+    const bled = start(without(fresh("1_shore"), "moth_jar"), "1_shore", 60);
+    if (bled.screen.screen !== "encounter") throw new Error("no fight");
+    for (const e of bled.screen.enc.enemies) Object.assign(e, { hp: 1, statuses: { ...e.statuses, bleeding: 1 } });
+    expect(lanternOf(play(bled, ...plays, "endTurn:").run).last, "Bleeding").toBe(last);
+
+    const set = start(without(fresh("1_shore"), "moth_jar"), "1_shore", 5);
+    if (set.screen.screen !== "encounter") throw new Error("no fight");
+    set.screen.enc.delayed.push({ effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "allEnemies" } }], source: { src: "case" }, turn: 2 });
+    expect(lanternOf(play(set, ...plays, "endTurn:").run).last, "a set blow").toBe(last);
+  }
 });
 
 // A preview is as exact as the fight. The Choir Gull's badge once said 6 and it hit for 9: the Exposed its own move put
