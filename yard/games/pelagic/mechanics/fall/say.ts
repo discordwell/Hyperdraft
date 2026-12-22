@@ -88,7 +88,7 @@ function thingTyped(typed: string, at: TypedAt): Named | null {
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
   const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
-  const laid = v.sources.find((x) => want === `#${x.card}` || want === plain(`${x.name} #${x.card}`));
+  const laid = v.sources.find((x) => want === `#${x.card}` || want.replace(/ \([a-z]+\)/, "") === plain(`${x.name} #${x.card}`));
   if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
     const uid = at.card(typed);
@@ -116,7 +116,8 @@ const HOW: ReadonlySet<string> = new Set(["young", "aboard", "onto", "acts", "ac
 
 /** What is typed, as the things it names in order: at each place the longest run of words that names one. */
 function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
-  const words = typed.replace(/([,+()]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "" && w !== "(" && w !== ")");
+  // A colour stands in brackets, and so does a card's tier, which is part of its name.
+  const words = typed.replace(/\((glow|drift|heat)\)/gi, " $1 ").replace(/([,+]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "");
   const out: Named[] = [];
   for (let i = 0; i < words.length; ) {
     let next = 0;
