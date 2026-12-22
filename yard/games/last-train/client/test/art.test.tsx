@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
@@ -22,6 +23,7 @@ import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts";
+import { isSkip, skipAs } from "../../../../tools/art/jobs.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardData } from "../../mechanics/types.ts";
@@ -459,7 +461,7 @@ describe("the skin", () => {
 
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
-    const store = { game: { art, words: { title: "Last Train", credits } } } as unknown as Store<GameShape>;
+    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST } as unknown as Store<GameShape>;
     const box = boxFor({ w: 1440, h: 900 });
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;
@@ -596,12 +598,20 @@ describe("a car with no picture of its own (verifier r2 finding 8)", () => {
 describe("the seams' people, as the painter gets them (G1 r3)", () => {
   // G1 r3 (2026-12-20): the art tables had no words for Buck and Clinker, so `bust.ox` and `bust.stoker` waited for words
   // in every handoff and the art check's coverage failed on both each round.
-  it("gives every person of the pack a bust to paint, and paints Clinker's from his figure", async () => {
+  // A person the rules add (Bright, who speaks in the row scene a2-late) gets words only from the art tables, which the
+  // gameplay lane cannot write: until the graphics lane writes them he waits for words, the art handoff lists him, and
+  // the art check's coverage (`art.coverage`, a gate at G3, J1 and F1) holds his picture (A1 r3, ask A1-bright-bust).
+  it("gives Buck and Clinker a bust to paint, Clinker's from his figure, and every other person of the pack a bust or a wait for words", async () => {
     const style = MANIFEST.art!.style!;
-    const { cat } = catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style));
+    const { cat, tables } = catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style));
+    const hasBust = (id: string): boolean => cat.jobs.some((j) => j.file === `bust.${id}.png`);
     const people = Object.keys(game.content.people);
-    expect(people.length).toBeGreaterThan(0);
-    for (const id of people) expect(cat.jobs.some((j) => j.file === `bust.${id}.png`), id).toBe(true);
+    expect(people).toEqual(expect.arrayContaining(["ox", "stoker"]));
+    for (const id of ["ox", "stoker"]) expect(hasBust(id), id).toBe(true);
+    for (const id of people.filter((p) => !hasBust(p))) {
+      const wait = tables.pictures.find((p) => p.key === `bust/${id}`);
+      expect(wait !== undefined && isSkip(wait) && skipAs(wait) === "waiting", id).toBe(true);
+    }
     expect(cat.jobs.find((j) => j.file === "bust.stoker.png")?.refs?.some((r) => r.endsWith("char.stoker.idle.png"))).toBe(true);
   });
 });

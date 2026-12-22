@@ -14,19 +14,25 @@ import { PHONE } from "../theme/css.ts";
 import { FoePicture } from "./Foe.tsx";
 import { useTip } from "./Tip.tsx";
 
-const LINE: CSSProperties = { margin: 0 };
+const LINE: CSSProperties = { margin: 0, textWrap: "balance" };
 
-/** His wins in a row on `difficulty`; with none named, on the one he started last, else the other where that one has nothing to say. */
+/**
+ * His wins in a row on `difficulty`; with none named, on the one he started last, else the other where that one has
+ * nothing to say. With one named (a page that picks), a difficulty with nothing to say keeps the other's room, so START
+ * stands still under the finger that picks.
+ */
 export function StreakLine(props: { readonly difficulty?: Difficulty; readonly style?: CSSProperties | undefined }) {
   const store = useStore();
   const { streaks } = store.past;
-  const order = props.difficulty === undefined ? [store.lastDifficulty, ...DIFFICULTIES] : [props.difficulty];
-  const line = order.map((d) => streakLine(streaks[d], d)).find((l) => l !== null);
-  return line === undefined ? null : (
-    <p data-region="streak" style={{ ...LINE, ...props.style }}>
-      {line}
-    </p>
-  );
+  const says = (d: Difficulty) => streakLine(streaks[d], d);
+  const line = props.difficulty === undefined ? [store.lastDifficulty, ...DIFFICULTIES].map(says).find((l) => l !== null) : says(props.difficulty);
+  if (line != null)
+    return (
+      <p data-region="streak" style={{ ...LINE, ...props.style }}>
+        {line}
+      </p>
+    );
+  return props.difficulty !== undefined && DIFFICULTIES.some((d) => says(d) !== null) ? <p aria-hidden="true" style={{ ...LINE, ...props.style }}>{"\u00a0"}</p> : null;
 }
 
 /** A mark's drawing in a 16 by 16 box: a tick for a run won, a cross for one lost. */

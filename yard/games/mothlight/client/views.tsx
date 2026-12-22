@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { game } from "../content/index.ts";
+import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { titleSky } from "./art.tsx";
 import { Harbour } from "./crossing.tsx";
@@ -262,10 +263,7 @@ function Ending(props: Dressed) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   return (
     <Body region="ending" window={windowOf(props)}>
-      <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "The ferry sounds its horn. Three lights answer." : "The tide takes your light."}</h1>
-      <button type="button" data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </button>
+      <EndingParts title={won ? "The ferry sounds its horn. Three lights answer." : "The tide takes your light."} again="Fly again" />
     </Body>
   );
 }
