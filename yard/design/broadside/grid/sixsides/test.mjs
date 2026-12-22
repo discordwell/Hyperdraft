@@ -8,6 +8,7 @@ import { future } from '../board/future.js'
 import { makeSix } from '../board/six.js'
 import { gridOf } from '../board/cells.js'
 import { taken, worst } from '../board/worst.js'
+import { beaten, sail } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k), press = (s, k) => (assert.ok(has(s, k), k), rules.step(s, k).state), foes = (s) => rules.see(s).foes.length
 /** A fight played at random; `each` sees every state, the key pressed in it and what came of it. */
@@ -55,6 +56,47 @@ test('Return Fire: in two turns, and in that turn only, a hit on a side with thr
     }
   }
   assert.ok(sent > 10 && kept > 10, `${sent} sent back, ${kept} not`)
+})
+test('what is new waits: a Shutter takes one hit in the turn it is laid and three from the next, and the Fighters wreck nobody by themselves', () => {
+  let fresh = 0, set = 0, sent = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 10; seed++) {
+    let s = rules.start(seed, id, 'hard')
+    while (!rules.over(s)) {
+      const is = s.turn % 2 === 0; s.guard = -1; s.fighter = 1; s.side = s.side.map(() => [{ id: 'shutter', fresh: is, left: 3 }])
+      const { state, events } = rules.step(s, 'end'), first = new Map(); for (const e of events) if (e.t === 'hit' && e.to === 'me' && s.foes.some((f) => f.id === e.by && f.aim) && !e.who && !first.has(e.side)) first.set(e.side, e)
+      for (const e of first.values()) { assert.equal(e.stopped, Math.min(e.full, is ? 1 : 3)); is ? fresh++ : set++ }
+      for (const { key, to } of rules.legal(s).filter((k) => k.kind === 'send')) { assert.ok(rules.before(s)[to.id].length); const q = rules.step(rules.step(s, key).state, 'end'); assert.ok(!q.events.some((e) => e.t === 'hit' && e.by === 'fighter' && e.to === to.id && e.dmg)); sent++ }
+      s = state
+    }
+  }
+  assert.ok(fresh > 10 && set > 10, `${fresh} ${set}`); assert.equal(sent, 0, 'a Shutter does not fire, so there is nobody to help')
+  const s = rules.start(3, 'rush', 'hard'); let n = 0
+  for (let q = s; !rules.over(q) && n < 5; q = rules.step(q, 'end').state) for (const { key, to } of rules.legal(q).filter((k) => k.kind === 'send')) { assert.ok(rules.see(q).foes.find((f) => f.id === to.id).hull > 1); const { foes: left } = rules.step(q, key).state; assert.ok(left.some((f) => f.id === to.id)); n++ }
+  assert.ok(n)
+})
+test('Gun Drill: it and the side next to it fire before the foes do when both are told to, and otherwise they do not', () => {
+  let early = 0, late = 0, spared = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 12; seed++) {
+    let s = rules.start(seed, id, 'hard', 'two')
+    while (!rules.over(s)) {
+      const load = (...ids) => ids.map((c) => ({ id: c, fresh: false })), both = s.turn % 2; s.side = [[], load('charge', 'charge', 'drill'), load('charge', 'charge', 'charge'), [], load('drill'), []]
+      s = press(s, 'fire:1'); if (both) s = press(s, 'fire:2')
+      const { state, events } = rules.step(s, 'end'), gun = events.findIndex((e) => e.t === 'gun' && e.id === 'me'), shot = events.findIndex((e) => e.t === 'shot')
+      if (shot >= 0 && gun >= 0) { assert.equal(gun < shot, !!both); both ? early++ : late++ }
+      if (both) for (const f of s.foes) if (f.aim && events.some((e, n) => e.t === 'gone' && e.id === f.id && e.why === 'destroyed' && (shot < 0 || n < shot))) { assert.ok(!events.some((e) => e.t === 'shot' && e.id === f.id)); spared++ }
+      s = state
+    }
+  }
+  assert.ok(early > 10 && late > 10 && spared > 5, `${early} ${late} ${spared}`)
+})
+test('an offer on a voyage holds one card of each plan, and Give It Back can be found on most voyages', () => {
+  let found = 0
+  for (let seed = 1; seed <= 60; seed++) {
+    let v = sail(rules, seed), back = false
+    for (const leg of [0, 1]) { const { offer } = beaten(rules, { ...v, leg }, rules.start(1)); assert.equal(offer.cards.length, 3); for (const plan of rules.VOYAGE.cards) assert.equal(offer.cards.filter((c) => plan.includes(c)).length, 1); back ||= offer.cards.includes('returnFire') }
+    if (back) found++
+  }
+  assert.ok(found > 36, `${found} of 60`)
 })
 test('what End turn says it costs is what it costs, and looking changes nothing', () => {
   everyFight((s, key, to) => { const was = JSON.stringify(s), f = future(rules, s); rules.deals(s); assert.equal(JSON.stringify(s), was); if (key === 'end') assert.equal(f.cost, rules.see(s).me.hull - rules.see(to.state).me.hull) })

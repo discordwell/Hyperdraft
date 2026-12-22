@@ -1,5 +1,6 @@
 // A voyage: three fights in a row with one deck. Between them one of three cards, or none, and once one of three parts for the ship. Lights carry over, and a few come back.
 // The first half is plain functions on plain JSON and runs in node too, so that whole voyages can be counted; the second half is the pages.
+// `cards` is one pool, or a list of pools, one for each plan: then every offer holds one card of each, and a plan can be taken twice.
 // A toy brings VOYAGE = { fights, cards, parts, mends } and a `start` that also takes { deck, parts, lights } instead of a deck's name: README.md.
 
 /** Its own dice, so that the same voyage offers the same again whatever was done in the fights. */
@@ -19,7 +20,7 @@ export function beaten(rules, v, state) {
   const moves = rules.VOYAGE.parts.filter((p) => p.moves), rest = rules.VOYAGE.parts.filter((p) => !p.moves)
   // the parts lie there before the last fight, and one of the three is always a new way to move (the owner, 2026-12-22: "Eventually you can gain more mobility options but you start ponderous")
   const parts = v.leg === legs(rules) - 2 ? draw([...draw(moves, 1, die), ...draw(rest, 2, die)], 3, die).map((p) => p.id) : null
-  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: draw(rules.VOYAGE.cards, 3, die), parts } }
+  return { ...v, lights, back: lights - hull, of: hullMax, offer: { cards: Array.isArray(rules.VOYAGE.cards[0]) ? draw(rules.VOYAGE.cards.map((plan) => draw(plan, 1, die)[0]), 3, die) : draw(rules.VOYAGE.cards, 3, die), parts } }
 }
 /** Taken, and on to the next fight. card: null for none. */
 export const take = (v, card, part) => ({ ...v, leg: v.leg + 1, offer: null, deck: card ? [...v.deck, card] : v.deck, parts: part ? [...v.parts, part] : v.parts })

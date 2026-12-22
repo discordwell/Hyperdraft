@@ -69,7 +69,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 
 **A voyage** (`voyage.js`): three fights in a row with one deck. It is the first line of the menu as soon as a toy brings two things in its `rules.mjs`:
 
-    export const VOYAGE = { fights, cards, parts, mends }
+    export const VOYAGE = { fights, cards, parts, mends } // cards: one pool, or one pool for each plan, and then an offer holds one of each
 
 | | |
 |---|---|
