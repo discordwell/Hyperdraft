@@ -749,7 +749,7 @@ function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = nul
     return { picture: s.picture, lines, front: <Front s={s} /> };
   }
   const own = art.picture(`panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`) !== null;
-  // A painted scene is laid again where a wide window cuts it best (staged.tsx `PAINTED`).
+  // A painted scene is laid again whole (staged.tsx `painted`): the window's own drawing of it is cut to the window.
   const s = own ? painted(panelKey(panel)) : stagingOf(panel);
   return s === null ? { picture: panelKey(panel), lines } : { picture: s.picture, lines, front: <Front s={s} /> };
 }
