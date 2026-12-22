@@ -2,7 +2,8 @@
 
 A side is a row of sizes (``NAMES``) and the cards it has in the water, in force and in hand. ``judge.json`` weighs them;
 ``scripts/table/learn.py`` learned the weights from thousands of quick matches, and should again when cards have changed.
-The sum is the logarithm of the odds that the side to move wins.
+The sum is the logarithm of the odds that the side to move wins, asked at the start of its turn: it has its torpedoes and its
+card, and has done nothing yet.
 """
 from __future__ import annotations
 
@@ -12,14 +13,14 @@ from operator import mul
 from pathlib import Path
 from typing import Optional
 
-from src.engine.depths_core import FLAG_IDS, MINE, Sea
+from src.engine.depths_core import FLAG_IDS, MINE, TORPEDOES, Sea
 
 FILE = Path(__file__).with_name("judge.json")
 LATE = 16.0  # turns: from here on a match is late
 
 NAMES = ("hull.3", "hull.6", "hull.10", "hull.15", "hull.20", "hull.25", "flag.dark", "flag.dear", "flag.stuck", "flag.loaded", "flag.low",
          "boats", "power", "strong", "hull", "reach", "dark", "dark.power", "loaded", "guard", "guards", "aim", "aim.dark", "kill",
-         "cards", "cards.more", "torpedoes", "torpedoes.more", "torpedoes.many", "sonar", "sonar.more", "sonar.many",
+         "cards", "cards.more", "cards.many", "stuck", "idle", "torpedoes", "torpedoes.more", "torpedoes.many", "sonar", "sonar.more", "sonar.many",
          "no guards", "late.cards", "late.power", "late.dark", "late.torpedoes", "late.sonar", "mine.under", "mine")
 
 
@@ -65,13 +66,17 @@ def side_row(sea: Sea, i: int) -> list[float]:
                 guards += 1
     seen = sea.seen(theirs)
     cards, torpedoes, sonar, late = len(side.hand), side.torpedoes, side.sonar, min(1.0, sea.turn / LATE)
+    price = 0
+    for held in side.hand:
+        price += held.card.torpedoes
     return [min(left, 3) / 5, min(left, 6) / 5, min(left, 10) / 5, min(left, 15) / 5, min(left, 20) / 5, left / 5,
             1.0 if hidden else 0.0, min(sea.price(flag), 6) / 3 if hidden else 0.0,
             1.0 if not hidden and at == flag.card.floor else 0.0, 1.0 if flag.loaded else 0.0, (at - light) / 4,
             n / 4, power / 5, strong / 5, hull / 5, reach / 5, dark / 4, dark_power / 5, loaded / 4,
             1.0 if guards else 0.0, max(0, guards - 1) / 4, aim / 5 if seen else 0.0, 0.0 if seen else aim / 5,
             1.0 if seen and aim >= theirs.left else 0.0,
-            min(cards, 3) / 3, max(0, cards - 3) / 3, min(torpedoes, 3) / 3, min(max(0, torpedoes - 3), 4) / 3, max(0, torpedoes - 7) / 3,
+            min(cards, 3) / 3, min(max(0, cards - 3), 3) / 3, max(0, cards - 6) / 3,
+            max(0, price - torpedoes - 2 * TORPEDOES) / 5, max(0, torpedoes - price) / 3, min(torpedoes, 3) / 3, min(max(0, torpedoes - 3), 4) / 3, max(0, torpedoes - 7) / 3,
             min(sonar, 2) / 2, min(max(0, sonar - 2), 4) / 2, max(0, sonar - 6) / 2,
             ready / 5 if side.unanswerable and sea.active == i else 0.0,
             late * cards / 3, late * power / 5, late * dark / 4, late * torpedoes / 3, late * sonar / 2, float(under), float(laid)]
@@ -84,13 +89,18 @@ def cards_of(sea: Sea, i: int) -> list[str]:
 
 
 def features(sea: Sea) -> dict[str, float]:
-    """The position by name, as the side to move has it over the other; ``me.``: what the side to move has."""
+    """The position by name, as the side to move has it over the other. ``me.``: what the side to move has; under the name
+    of its Flagship: what a side of that fleet has, since each fleet wants something else."""
     me = sea.active
-    mine, theirs = side_row(sea, me), side_row(sea, 1 - me)
+    rows = {me: side_row(sea, me), 1 - me: side_row(sea, 1 - me)}
     found = {"turn": 1.0}
-    for name, x, y in zip(NAMES, mine, theirs):
-        found[name], found["me." + name] = x - y, x
     for i, sign in ((me, 1.0), (1 - me, -1.0)):
+        fleet = sea.boats[FLAG_IDS[i]].card.name + "."
+        for name, x in zip(NAMES, rows[i]):
+            for part in ("", fleet):
+                found[part + name] = found.get(part + name, 0.0) + sign * x
+            if i == me:
+                found["me." + name] = x
         for name in cards_of(sea, i):
             found[name] = found.get(name, 0.0) + sign
     return found
@@ -100,15 +110,25 @@ class Judge:
     def __init__(self, weights: dict[str, float]):
         self.weights = weights
         self.turn = weights.get("turn", 0.0)
-        self.foe = [weights.get(name, 0.0) for name in NAMES]
-        self.me = [weights.get(name, 0.0) + weights.get("me." + name, 0.0) for name in NAMES]
+        #: for the side to move and for the other, the weights of a side's row; by its Flagship
+        self.me: dict[str, list[float]] = {}
+        self.foe: dict[str, list[float]] = {}
         self.water, self.force, self.hand = ({k[len(part):]: w for k, w in weights.items() if k.startswith(part)}
                                              for part in ("water.", "force.", "hand."))
+
+    def _rows(self, fleet: str) -> None:
+        w = self.weights
+        self.foe[fleet] = [w.get(name, 0.0) + w.get(f"{fleet}.{name}", 0.0) for name in NAMES]
+        self.me[fleet] = [x + w.get("me." + name, 0.0) for name, x in zip(NAMES, self.foe[fleet])]
 
     def value(self, sea: Sea, side: int) -> float:
         """The logarithm of ``side``'s odds to win from here."""
         me = sea.active
-        total = self.turn + sum(map(mul, self.me, side_row(sea, me))) - sum(map(mul, self.foe, side_row(sea, 1 - me)))
+        mine, theirs = sea.boats[FLAG_IDS[me]].card.name, sea.boats[FLAG_IDS[1 - me]].card.name
+        for fleet in (mine, theirs):
+            if fleet not in self.me:
+                self._rows(fleet)
+        total = self.turn + sum(map(mul, self.me[mine], side_row(sea, me))) - sum(map(mul, self.foe[theirs], side_row(sea, 1 - me)))
         water, force, hand = self.water, self.force, self.hand
         for boat in sea.boats.values():
             w = water.get(boat.card.name, 0.0)

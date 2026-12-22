@@ -15,6 +15,7 @@ from src.ai.depths.judge import JUDGE, chance
 from src.engine.depths_core import BOAT, MINE, Held, Move, Sea, do, moves, to_move
 
 WIN = 100.0
+END = Move("end")
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
@@ -33,10 +34,15 @@ class Effort(NamedTuple):
 
 
 def value(sea: Sea, me: int) -> float:
-    """The position as it stands, for side ``me``: the logarithm of its odds to win."""
-    if sea.winner is not None:
-        return WIN if sea.winner == me else -WIN
-    return JUDGE.value(sea, me)
+    """What the position is worth to side ``me`` if the turn ended here: the logarithm of its odds to win. The judge has
+    learned from positions at the start of a turn, so that is what it is asked about: what is left over now can only be
+    used a turn later."""
+    if sea.winner is None:
+        sea = sea.copy()
+        do(sea, END)
+        if sea.winner is None:
+            return JUDGE.value(sea, me)
+    return WIN if sea.winner == me else -WIN
 
 
 # ------------------------------------------------------------------ looking
@@ -194,7 +200,7 @@ class Thinker:
         found = [line for _, line in judged]
         if self.effort.lines > 1 and len(found) > 1:
             found = self._tried(sea, found[:self.effort.lines], late) + found[self.effort.lines:]
-        return [line + [Move("end")] for line in found[:n]]
+        return [line + [END] for line in found[:n]]
 
     def _tried(self, sea: Sea, found: list[list[Move]], late: Callable[[], bool]) -> list[list[Move]]:
         """These lines, best first by how they go on: every line meets the same deals, and the worse half drops out."""
@@ -209,7 +215,7 @@ class Thinker:
                 for i in alive:
                     after = self._replayed(world, found[i])
                     if after.winner is None and sea.shot is None:
-                        do(after, Move("end"))
+                        do(after, END)
                     sums[i] += carry_on(after, self.seat, self.effort.ahead) - TIRED * len(found[i])
                 deals += 1
             alive.sort(key=lambda i: -sums[i])
@@ -220,7 +226,7 @@ class Thinker:
     def _played_on(self, sea: Sea) -> float:
         """What the position is worth after the other side's shots back."""
         if sea.winner is None:
-            do(sea, Move("end"))
+            do(sea, END)
             sea = shots_back(sea)
         return value(sea, self.seat)
 
@@ -295,7 +301,7 @@ def quick_move(sea: Sea) -> Move:
         worth = value(answered(after), me)
         if worth > now or sea.shot is not None and best is None:
             now, best = worth, move
-    return best or Move("end")
+    return best or END
 
 
 def carry_on(sea: Sea, seat: int, turns: int) -> float:
@@ -303,7 +309,9 @@ def carry_on(sea: Sea, seat: int, turns: int) -> float:
     until = sea.turn + turns
     while sea.winner is None and sea.turn < until:
         do(sea, quick_move(sea))
-    return chance(value(sea, seat))
+    if sea.winner is not None:
+        return float(sea.winner == seat)
+    return chance(JUDGE.value(sea, seat))
 
 
 def play_out(sea: Sea, seat: int) -> float:
