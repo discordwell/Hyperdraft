@@ -613,13 +613,13 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["boil-up+", "let-go"], floor: ["fry"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("boil-up+"), { dealt: 1 + 9, food: 1 }]],
   },
   ventworm: {
-    // As your turn ends, drop 1 food, then Vent the whole fall. (Scraps 2, a Fry 1, its own 1, and the 4 that lay there.)
+    // As your turn ends, drop 1 food, then Vent half the fall, rounded up. (All of it at once.)
     plain: [
-      [{ floor: ["ventworm", "fry"], hand: ["scraps", "let-go"], food: 4 }, (w) => w.cast("scraps").cast("let-go", { name: ["fry"] }).end(), { dealt: 1 + 8 * 3, food: 0 }],
+      [{ floor: ["ventworm", "vent-skate"], food: 4 }, (w) => w.end(), { dealt: 3 * 3, food: 4 + 1 - 3, floor: ["ventworm 1/4", "vent-skate 1/4", "pup 2/2"] }],
       [{ floor: ["ventworm"] }, (w) => w.end(), { dealt: 3, food: 0 }],
     ],
-    // As your turn ends, drop 1 food, then Vent the whole fall. Your smallest follower grows 1 for each food burned.
-    practised: [[{ floor: ["ventworm+", "fry"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 9, floor: ["ventworm 1/4", "fry 4/4"] }]],
+    // As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest follower grows 1 for each food burned.
+    practised: [[{ floor: ["ventworm+", "fry"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6, food: 1, floor: ["ventworm 1/4", "fry 3/3"] }]],
   },
   "vent-skate": {
     // When you Vent 2 or more at once, a 2/2 pup joins.
@@ -1435,8 +1435,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
   "pearl-octopus": {
     // The first time you Vent each turn, all that your followers and the tricks in your arms do as a turn starts or ends happens now.
     plain: [
-      // Ventworm drops 1 and burns that and the 3 left. The second Spout is no first time.
-      [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout", "scraps", "spout"], food: 5 }, (w) => w.cast("spout").cast("scraps").cast("spout"), { dealt: 6 + 4 * 3 + 6, food: 0 }],
+      // Ventworm drops 1 and burns 2 of the 4. The second Spout is no first time.
+      [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout", "spout"], food: 5 }, (w) => w.cast("spout").cast("spout"), { dealt: 6 + 6 + 6, food: 0 }],
       [{ floor: ["pearl-octopus", "bone-worm"], hand: ["spout"], spent: ["wreckfish"], food: 3 }, (w) => w.cast("spout"), { floor: ["pearl-octopus 1/4", "bone-worm 5/6"] }],
       [{ floor: ["pearl-octopus"], hand: ["marine-snow", "spout"], food: 3 }, (w) => { w.cast("marine-snow").cast("spout"); expect(w.food).toBe(3 - 2 + 1); w.end(); }, { food: 2 + 2 }],
     ],

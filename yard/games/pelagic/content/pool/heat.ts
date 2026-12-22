@@ -197,12 +197,12 @@ export const HEAT: Cards = {
     name: "Ventworm", animal: "pompeii worm", rarity: "uncommon", step: 2, builds: ["vent", "bones"], starts: true,
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "As your turn ends, drop 1 food, then Vent the whole fall.",
-      rule: ["ends: drop(1); vent(all)"],
+      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up.",
+      rule: ["ends: drop(1); vent((food+1)//2)"],
     },
     practised: {
-      text: "As your turn ends, drop 1 food, then Vent the whole fall. Your smallest follower grows 1 for each food burned.",
-      rule: ["ends: drop(1); vent(all); grow(small,burnednow)"],
+      text: "As your turn ends, drop 1 food, then Vent half the fall, rounded up. Your smallest follower grows 1 for each food burned.",
+      rule: ["ends: drop(1); vent((food+1)//2); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
   }),

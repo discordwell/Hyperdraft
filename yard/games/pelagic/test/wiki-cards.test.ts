@@ -26,7 +26,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   nip: [[{ floor: ["grouper"], hand: ["nip"], kin: ["kin-squid-1"] }, (w) => w.cast("nip", { at: "kin-squid-1" }), { kin: [], food: 2 + 1, floor: ["grouper 3/3"] }]],
   scraps: [
-    [{ floor: ["ventworm"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 + 3 }],
+    [{ floor: ["ventworm"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 }],
     [{ floor: ["sea-cucumber"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["sea-cucumber", "s"]]), { floor: ["sea-cucumber 2/4"] }],
   ],
   // ---- Glow
@@ -100,8 +100,8 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["sea-cucumber^4"], hand: ["let-go", "old-bones"] }, (w) => w.cast("let-go", { name: ["sea-cucumber"] }).cast("old-bones", { name: ["sea-cucumber"] }).cast("sea-cucumber"), { dealt: 4, floor: ["sea-cucumber 4/6"] }],
   ],
   "giant-larvacean": [
-    [{ floor: ["ventworm", "giant-larvacean"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["giant-larvacean"] }).cast("giant-larvacean").end(), { dealt: 9 + 3 }],
-    [{ floor: ["ventworm", "giant-larvacean"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["giant-larvacean"] }).end(), { dealt: 3 * (3 + 2 + 1) }],
+    [{ floor: ["ventworm", "giant-larvacean"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["giant-larvacean"] }).cast("giant-larvacean").end(), { dealt: 6, food: 2 }],
+    [{ floor: ["ventworm", "giant-larvacean"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["giant-larvacean"] }).end(), { dealt: 3 * 3, food: 3 }],
   ],
   grenadier: [
     [{ floor: ["grenadier", "fry", "wreckfish"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["fry", "wreckfish"] }), { floor: ["grenadier 4/3"] }],
@@ -119,7 +119,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   undertow: [[{ hand: ["kitefin-shark", "undertow"], fight: { mysunk: 2 } }, (w) => w.cast("kitefin-shark").cast("undertow", { name: ["kitefin-shark"] }).cast("kitefin-shark"), { dealt: 4, paid: 4 }]],
   settle: [
     [{ floor: ["fry"], hand: ["let-go", "settle"], deck: ["scraps"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("settle"), { hand: ["scraps"] }],
-    [{ floor: ["ventworm"], hand: ["settle"] }, (w) => w.cast("settle").end(), { dealt: 9 + 3 }],
+    [{ floor: ["ventworm"], hand: ["settle"] }, (w) => w.cast("settle").end(), { dealt: 6, food: 2 }],
   ],
   sinking: [
     [{ floor: ["sea-cucumber^6"], hand: ["sinking"], deck: ["nip", "scraps", "krill", "moray"] }, (w) => w.cast("sinking", { name: ["sea-cucumber"] }), { hand: ["krill", "nip", "scraps"] }],
@@ -146,7 +146,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["brittle-star^1", "sea-cucumber"] }, (w) => w.end([["brittle-star", "g>h"]]).end([["sea-cucumber", "s"]]), { dealt: 2, food: 0 }],
   ],
   "tripod-fish": [[{ floor: ["tripod-fish", "sea-lily"], hand: ["spawning-run"] }, (w) => w.cast("spawning-run").end([["tripod-fish", "s"]]), { dealt: 3, food: 1 }]],
-  "stir-the-silt": [[{ floor: ["ventworm"], hand: ["nip", "scraps", "little-fry", "stir-the-silt"] }, (w) => { w.cast("nip", { at: "hunter" }).cast("scraps").cast("little-fry").cast("stir-the-silt"); expect(w.food).toBe(2 + 4 - 2); w.end(); }, { dealt: 2 + 5 * 3 }]],
+  "stir-the-silt": [[{ floor: ["ventworm"], hand: ["nip", "scraps", "little-fry", "stir-the-silt"] }, (w) => w.cast("nip", { at: "hunter" }).cast("scraps").cast("little-fry").cast("stir-the-silt"), { food: 2 + 4 - 2 }]],
   "marine-snow": [[{ hand: ["marine-snow", "hot-plume"] }, (w) => { w.cast("marine-snow").end().end().end().end(); expect(w.food).toBe(10); w.cast("hot-plume"); }, { dealt: 30 }]],
   "pelican-eel": [
     [{ floor: ["pelican-eel", "sea-cucumber"], food: 2 }, (w) => w.end([["sea-cucumber", "s"]]), { dealt: 4, floor: ["pelican-eel 1/4", "sea-cucumber 4/6"] }],
@@ -160,7 +160,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   gobble: [[{ floor: ["frilled-shark"], hand: ["gobble"], food: 7 }, (w) => w.cast("gobble", { name: ["frilled-shark"] }).end([["frilled-shark", "s"]]), { dealt: 3 * 8 }]],
   "cough-it-up": [
     [{ floor: ["sea-cucumber^5"], hand: ["cough-it-up", "hot-plume"] }, (w) => { w.cast("cough-it-up", { name: ["sea-cucumber"] }); expect(w.food).toBe(10); w.cast("hot-plume"); }, { dealt: 30 }],
-    [{ floor: ["ventworm", "sea-cucumber^5"], hand: ["cough-it-up"] }, (w) => w.cast("cough-it-up", { name: ["sea-cucumber"] }).end(), { dealt: 30 + 3 }],
+    [{ floor: ["sea-cucumber^5"], hand: ["cough-it-up", "hot-plume"] }, (w) => w.cast("cough-it-up", { name: ["sea-cucumber"] }).cast("hot-plume"), { dealt: 30 }],
   ],
   "frilled-shark": [
     [{ floor: ["frilled-shark"], hand: ["glass-shrimp"], food: 2 }, (w) => w.cast("glass-shrimp").end([["frilled-shark", "s"]]), { dealt: 9 }],
@@ -183,8 +183,8 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   "kitefin-shark": [[{ hand: ["kitefin-shark", "undertow"], fight: { mysunk: 4 } }, (w) => w.cast("kitefin-shark").cast("undertow", { name: ["kitefin-shark"] }).cast("kitefin-shark"), { dealt: 8 }]],
   "boil-up": [[{ hand: ["boil-up"], spent: ["vent-shrimp"] }, (w) => w.cast("boil-up"), { floor: ["vent-shrimp 1/1"], dealt: 6 }]],
   ventworm: [
-    [{ floor: ["ventworm", "vent-skate"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 + 3, floor: ["ventworm 1/4", "vent-skate 1/4", "pup 2/2"] }],
-    [{ floor: ["ventworm"], hand: ["wreckfish"], food: 3 }, (w) => w.cast("wreckfish").end(), { dealt: 6 + 3 + 9 }],
+    [{ floor: ["ventworm", "vent-skate"], hand: ["settle"], spent: ["vent-shrimp"] }, (w) => w.cast("settle").end(), { dealt: 6, floor: ["ventworm 1/4", "vent-skate 1/4", "pup 2/2", "vent-shrimp 1/1"] }],
+    [{ floor: ["ventworm"], hand: ["wreckfish"], food: 4 }, (w) => w.cast("wreckfish").end(), { dealt: 4 * 3, food: 3 }],
   ],
   "vent-skate": [
     [{ floor: ["vent-skate", "eelpout"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "fry 1/1", "fry 1/1", "pup 2/2"] }],
@@ -263,7 +263,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["king-crab", "wreckfish^4"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["wreckfish"] }), { dealt: 16 }],
     [{ floor: ["king-crab", "fry"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["fry"] }), { dealt: 2 }],
   ],
-  "sea-pigs": [[{ floor: ["sea-pigs", "ventworm", "wreckfish^2"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["wreckfish"] }).end(), { dealt: 18 + 3 }]],
+  "sea-pigs": [[{ floor: ["sea-pigs", "wreckfish^2"], hand: ["sinking", "hot-plume"] }, (w) => w.cast("sinking", { name: ["wreckfish"] }).cast("hot-plume"), { dealt: 18 }]],
   "barrel-shrimp": [
     [{ floor: ["swimming-cucumber"], hand: ["barrel-shrimp"] }, (w) => w.cast("barrel-shrimp", { name: ["swimming-cucumber"] }).end().end(), { floor: ["barrel-shrimp 1/2", "fry 1/1", "fry 1/1"] }],
     [{ floor: ["fry", "humboldt-squid"], hand: ["barrel-shrimp"] }, (w) => w.cast("barrel-shrimp", { name: ["fry"] }).end().end([["humboldt-squid", "s"]]), { dealt: 4 }],
@@ -337,7 +337,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   "whale-fall": [[{ hand: ["wreckfish", "kitefin-shark", "down-they-go", "whale-fall"] }, (w) => { w.cast("wreckfish").cast("kitefin-shark").cast("down-they-go", { name: ["wreckfish", "kitefin-shark"] }); expect([w.dealt, w.food]).toEqual([2 * 3, 2 + 3 + 2 - 2]); w.cast("whale-fall"); }, { dealt: 6 + 2, food: 5 + 2 }]],
   "old-seep-worm": [[{ hand: ["old-seep-worm"] }, (w) => { w.cast("old-seep-worm").end().act("old-seep-worm"); expect(w.paid).toBe(-2); w.end().act("old-seep-worm"); expect(w.paid).toBe(-4); w.end().act("old-seep-worm"); }, { paid: -6 }]],
   "pearl-octopus": [
-    [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout"], food: 3 }, (w) => { w.cast("spout"); expect(w.dealt).toBe(6 + 3 + 3); }, {}],
+    [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout"], food: 3 }, (w) => { w.cast("spout"); expect(w.dealt).toBe(6 + 3); }, {}],
     [{ floor: ["pearl-octopus", "bone-worm"], hand: ["spout"], spent: ["wreckfish"], food: 3 }, (w) => w.cast("spout"), { floor: ["pearl-octopus 1/4", "bone-worm 5/6"] }],
     [{ floor: ["pearl-octopus"], hand: ["marine-snow", "spout"], food: 2 }, (w) => w.cast("marine-snow").cast("spout"), { food: 1 }],
   ],
@@ -380,7 +380,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "drop-off": [
     [{ floor: ["tripod-fish"], hand: ["drop-off"] }, (w) => w.cast("drop-off"), { floor: ["tripod-fish 2/4"], food: 1 }],
-    [{ floor: ["ventworm"], hand: ["drop-off"] }, (w) => w.cast("drop-off").end(), { dealt: 6 + 3 }],
+    [{ floor: ["ventworm"], hand: ["drop-off"] }, (w) => w.cast("drop-off").end(), { dealt: 6 }],
   ],
   "hot-seep": [
     [{ hand: ["drop-off", "hot-seep", "jet"] }, (w) => w.cast("drop-off").end().cast("hot-seep").cast("jet", { at: "hunter" }), { dealt: 6 + 4, also: (w) => expect(w.hand).toContain("jet") }],
