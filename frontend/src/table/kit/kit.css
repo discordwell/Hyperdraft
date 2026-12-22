@@ -24,6 +24,8 @@
 .t-thing[data-gathered] > :not(.t-gathered) { filter: brightness(.62) saturate(.5); }
 .t-gathered { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; animation: t-in .12s; color: #fff; font-size: min(48px, calc(var(--t-card-w) * .34)); }
 .t-gathered > svg { width: 1em; height: 1em; box-sizing: content-box; padding: .16em; border-radius: 50%; background: var(--t-aim); box-shadow: 0 2px 8px rgb(0 0 0 / .5); }
+.t-chosen { position: absolute; z-index: 4; right: -6px; top: -8px; pointer-events: none; animation: t-in .12s; color: #fff; font-size: 24px; } /* the first of several targets, while the next is asked for */
+.t-chosen > svg { display: block; width: 1em; height: 1em; box-sizing: content-box; padding: .14em; border-radius: 50%; background: var(--t-aim); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(0 0 0 / .5); }
 .t-fate[data-kind=moves] { color: #fff; filter: drop-shadow(0 0 4px #000) drop-shadow(0 0 2px #000); font-size: 40px; }
 
 /* ---- numbers */
@@ -75,6 +77,9 @@
 .t-choice { position: fixed; inset: auto 0 24px; width: fit-content; max-width: calc(100vw - 16px); margin: 0 auto; display: grid; gap: 10px; justify-items: center; padding: 14px 18px 16px; border-radius: calc(var(--t-radius) + 6px); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 14px 50px rgb(0 0 0 / .4); animation: t-rise .18s; }
 .t-choice-head { font: 700 17px var(--t-display); }
 .t-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-height: 60dvh; overflow: auto; padding: 6px; }
+.t-choice-rows { max-height: 60dvh; overflow: auto; }
+.t-choice-rows .t-choice-row { max-height: none; overflow: visible; }
+.t-choice-shared { flex: 0 0 100%; margin-top: 4px; font-size: 14px; font-weight: 600; text-align: center; }
 .t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; }
 .t-choice-one small { font-size: 12.5px; font-weight: 500; }
 .t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }

@@ -207,3 +207,63 @@ def test_a_spell_is_paid_for_with_the_land_that_a_kicker_can_do_without():
     s = Scene(hand=["Looter il-Kor", "Gatekeeper of Malakir", "Whirler Rogue"], theirs=["Vorstclaw"], colours="UBUBB", lands=5)
     s.cast("Looter il-Kor").cast("Gatekeeper of Malakir", kick=True).pick("them")
     assert s.count("Vorstclaw", 1) == 0
+
+
+def test_who_was_sent_to_attack_may_leave_before_the_attack():
+    """A creature already laid out for the attack was given up or blinked, and the other side let it happen: "this card
+    broke, so the move was taken back"."""
+    for others, hand, use, gone in (
+            (("Goblin Bombardment",), (), "Goblin Bombardment", "Mogg Fanatic"),
+            ((), ("Ephemerate",), "Cast Ephemerate → your Mogg Fanatic", None)):
+        t = Table(Scene(mine=("Mogg Fanatic", "Soul Warden", *others), hand=hand, their_hand=("Into the Roil",), their_lands=2, colours="RW"))
+        t.do("send_all")
+        t.do(next(i for i, a in t.moves().items() if a.label.startswith(use)))
+        if gone:
+            t.do(f'["pick","{t.named(gone)}"]')
+        while t.game.g.ask.seat == 1:
+            assert GAME.port.apply(t.game, PORT.legal(t.game, PORT.decision(t.game))[0]).ok
+        assert [lane["attacker"] for lane in t.fight["lanes"]] == [t.named("Soul Warden")], use
+        t.do("go:attack")
+        assert t.game.g.att == [t.named("Soul Warden")]
+
+
+def test_the_cards_a_scry_looks_at_are_seen_together_and_settled_with_one_answer():
+    """The first was asked about before the second was seen, and which goes on top was a third question."""
+    t = Table(Scene(hand=["Faerie Seer"], library=["Island", "Mulldrifter"]).cast("Faerie Seer"))
+    while t.board["ask"]["prompt"] != "Scry":
+        t.do(next(iter(t.moves())))
+    assert [t.board["cards"][i]["name"] for i in t.board["you"]["top"]] == ["Island", "Mulldrifter"]
+    assert sorted(m.label for m in t.moves().values()) == [
+        "Leave Island on top and put Mulldrifter on the bottom", "Leave Island, then Mulldrifter on top",
+        "Leave Mulldrifter on top and put Island on the bottom", "Leave Mulldrifter, then Island on top",
+        "Put Island and Mulldrifter on the bottom"]
+    for m in t.moves().values():
+        assert GAME.heard(t.game, m) == f"Scry: {len(m.targets)} on top, {2 - len(m.targets)} on the bottom"
+    t.do("Leave Mulldrifter, then Island on top")
+    assert t.board["ask"]["kind"] == "main" and [t.board["cards"][i]["name"] for i in t.board["you"]["top"]] == ["Mulldrifter", "Island"]
+
+
+def test_two_cards_alike_leave_only_how_many_to_ask():
+    t = Table(Scene(hand=["Faerie Seer"], library=["Island", "Island"]).cast("Faerie Seer"))
+    while t.board["ask"]["prompt"] != "Scry":
+        t.do(next(iter(t.moves())))
+    assert [len(m.targets) for m in t.moves().values()] == [2, 1, 0]
+
+
+@pytest.mark.parametrize("said, top", [(("top", "top", 1), ["Swamp", "Island"]), (("bottom", "top"), ["Swamp", "Plains"])])
+def test_a_match_left_at_the_old_question_goes_on(said, top):
+    """Before 2026-12-22 the cards were asked about one by one, and a match may have been left there."""
+    s = Scene(hand=["Faerie Seer"], library=["Island", "Swamp"]).cast("Faerie Seer")
+    looked, ask = s.ask.options[0][1], s.g.ask
+    s.g.ask = D.Ask(0, "choice", (("top", looked[0]), ("bottom", looked[0])), "Scry", looked[0], (*ask.resume[:2], ()))
+    for word in said:
+        s.do(("pick", looked[word] if isinstance(word, int) else next(o for o in s.ask.options if o[0] == word)))
+    assert s.ask.kind == "main" and s.names("lib")[:2] == top
+
+
+def test_both_answers_to_an_explore_stand_by_its_card():
+    """Only "Leave it on top" did: the graveyard came up half a second later in a panel over the first."""
+    t = Table(Scene(hand=["Merfolk Branchwalker"], library=["Vorstclaw"], colours="G").cast("Merfolk Branchwalker"))
+    while t.board["ask"]["prompt"] != "Explore":
+        t.do(next(iter(t.moves())))
+    assert [(m.placement, m.targets) for m in t.moves().values()] == [("top", tuple(t.board["you"]["top"])), ("grave", tuple(t.board["you"]["top"]))]

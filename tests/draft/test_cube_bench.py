@@ -35,7 +35,7 @@ def _():
 @card("Read the Bones")
 def _():
     s = Scene(hand=["Read the Bones"], library=["Island", "Swamp", "Forest", "Mountain"], colours="B").cast("Read the Bones")
-    s.pick("bottom", "bottom")
+    s.scry()
     assert s.names("hand") == ["Forest", "Mountain"] and s.life[0] == 18
 
 
