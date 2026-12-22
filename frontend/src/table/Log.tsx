@@ -1,7 +1,9 @@
 /** What has happened, a line a step; pressing one puts its board on the screen. */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { cardIn, played, springs, type Played } from './beats';
 import type { GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
+import { changeAt, diesByDefault, fatesOf } from './kit/compare';
 import type { Table } from './useTable';
 import { Sheet } from './kit/Sheet';
 
@@ -22,6 +24,73 @@ export function toYou(said: string): string {
     if (/(ss|sh|ch|x|zz)es$/.test(verb)) return verb.slice(0, -2);
     return /[^s]s$/.test(verb) ? verb.slice(0, -1) : verb;
   });
+}
+
+/** "Your", "Warrior's"; where both play the same deck, "Their". */
+export function whose(page: Omit<Page, 'steps'>, who: Who): string {
+  const name = nameOf(page, who);
+  if (name === 'You') return 'Your';
+  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}'s`;
+}
+
+/** Why the match ended. */
+export function causeOf(game: GameModule, over: NonNullable<Page['over']>, last: Step, page: Omit<Page, 'steps'>): string {
+  if (over.cause === 'conceded') {
+    const loser = nameOf(page, over.won ? 'foe' : 'you');
+    return `${loser} gave up`;
+  }
+  const cause = game.cause?.(over, last, page, (who) => whose(page, who)) ?? over.cause;
+  return cause.charAt(0).toUpperCase() + cause.slice(1);
+}
+
+const listed = (names: string[]): string => {
+  const many = new Map<string, number>();
+  for (const n of names) many.set(n, (many.get(n) ?? 0) + 1);
+  return [...many].map(([n, count]) => (count > 1 ? `${n} (${count})` : n)).join(', ');
+};
+
+/** One beat as a line, or null when it has nothing to say: the game's words for it, or its names and numbers. */
+export function tellBeat({ beat, board }: Played, before: Board, game: GameModule, page: Omit<Page, 'steps'>): string | null {
+  if (beat.says) {
+    if (!beat.by) return beat.says;
+    const name = nameOf(page, beat.by);
+    return `${name} ${name === 'You' ? toYou(beat.says) : beat.says}`;
+  }
+  const called = (id: string | null | undefined) => (id ? (board.cards[id] ?? before.cards[id])?.name : undefined);
+  const shown = called(cardIn(beat));
+  const source = shown ?? called(beat.source);
+  const at = listed((beat.targets ?? []).flatMap((id) => (id === beat.source ? [] : called(id) ?? [])));
+  const words = beat.words === source ? undefined : beat.words;
+  const parts: string[] = [];
+  if (words) parts.push(!at ? words : /^[-+−]?\d+$/.test(words) ? `${at} ${words}` : `${at}: ${words}`);
+  for (const path of Object.keys(beat.set ?? {})) {
+    const change = changeAt(before, board, path);
+    if (!change?.by) continue;
+    const [whom, ...field] = path.split('.');
+    const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom) : called(whom);
+    if (name) parts.push(`${name} ${change.by > 0 ? '+' : '−'}${Math.abs(change.by)} ${field.join(' ').replace(/_/g, ' ')}`);
+  }
+  const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? called(id) ?? [] : []));
+  if (gone.length) parts.push(`gone: ${listed(gone)}`);
+  const head = shown && springs(beat) ? `${shown} springs` : source;
+  if (!parts.length) return shown ? head! : source && at ? `${source}, ${at}` : null;
+  return head ? `${head}: ${parts.join(', ')}` : parts.join(', ');
+}
+
+/** What happened inside a step, a line each; last, who is gone that no beat has told of. */
+export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>): { says: string; card: string | null }[] {
+  const lines: { says: string; card: string | null }[] = [];
+  let at = before;
+  for (const one of played(step, before, game.beat)) {
+    const says = tellBeat(one, at, game, page);
+    if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null });
+    at = one.board;
+  }
+  if (step.undoes === null) {
+    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter(Boolean);
+    if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null });
+  }
+  return lines;
 }
 
 export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
@@ -46,7 +115,7 @@ export function standing(steps: readonly Step[]): Step[] {
 }
 
 export function Log({ table, game, tell, onClose }: { table: Table; game: GameModule; tell: Teller; onClose: () => void }) {
-  const { steps, step } = table;
+  const { steps, step, page } = table;
   const lines = useMemo(() => standing(steps), [steps]);
   const list = useRef<HTMLOListElement>(null);
   const seen = lines.filter((s) => s.n <= (table.lookingBack ? Infinity : step?.n ?? 0));
@@ -70,11 +139,17 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();
                 }}
-              >{tell(s, at ?? s.board)}</button>
+              >{s.kind === 'over' && page?.over ? causeOf(game, page.over, s, page) : tell(s, at ?? s.board)}</button>
+              {at && page && <Inside step={s} before={at} game={game} page={page} />}
             </li>
           );
         })}
       </ol>
     </Sheet>
   );
+}
+
+function Inside({ step, before, game, page }: { step: Step; before: Board; game: GameModule; page: Omit<Page, 'steps'> }) {
+  const lines = useMemo(() => insideOf(step, before, game, page), [step, before, game, page]);
+  return lines.length ? <ul>{lines.map((l, i) => <li key={i} data-look={l.card ?? undefined}>{l.says}</li>)}</ul> : null;
 }

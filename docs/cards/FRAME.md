@@ -17,7 +17,8 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
-  cause: (over, last) => 'Your hero fell', turnName: (board) => 'Round 3 of 9', banner: () => null,
+  cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
+  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', banner: () => null,
   endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
 });
 ```
@@ -31,14 +32,14 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | Piece | Use |
 |---|---|
 | `<Thing id={id} className="unit">` | Anything with an id a move can start from or be aimed at: a card, a unit, a hero, a power button. It becomes draggable, tappable, focusable, lit, readable on hover, and shows a skull or "?" in a preview. |
-| `<Place name="pile_nap">` | Somewhere a move's `placement` can be. Also clickable by itself when the move has no source. With `exact` it must be hit: a card that can only go there does not go there from the open board. |
+| `<Place name="pile_nap">` | Somewhere a move's `placement` can be. Also clickable by itself when the move has no source. With `exact` it must be hit: a card that can only go there does not go there from the open board. **`theirs="hearth"` is what the other side's moves call it**: put it on their hearth (which has no `name`), or on yours too if you share it. Their moves light only that. |
 | `<Row prefix="">` | Units side by side whose gaps are the placements "0", "1", ... The nearest gap is meant. |
 | `play.zone('you.minions')` | The ids to draw there, **with ghosts** of what the previewed move would bring: `.map(m => <Thing key={m.id} id={m.id} ghost={m.ghost}>)`. Take the card with `play.card(id)`: it can be undefined ("?"). |
 | `<Stat of={`${id}.health`} />`, `<Stat of="you.life" />` | A number of the board by its path. It shows what it would become, and floats the difference when it changes. `floats={false}` for mana and counts, `good="down"` for costs, `quiet` to hide 0. |
 | `<Hand />` | `you.hand` in a fan that fits. Give it a width; `--t-card-w` sizes the cards. |
 | `<Controls />` | Undo and End turn. **Stand it by your hand.** Without it the frame puts one in the corner. |
 | `<MoveButton move={m}>` | A move that is neither: "Pass", "Draw a card". Resting on it previews it. |
-| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, opened by a tap. With a number (`you.library`) it only counts. |
+| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, read by pointing at it, opened by a tap. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). |
 | `<CardFace name art cost left right />`, `<Painting art width />` | A plain face (painting full, `--t-frame` colours it) and a picture: `art` is a path under `/api/pic/`, such as `card/depths/submarine_fleet/x.png`. |
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
@@ -64,17 +65,20 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `set` | Values of the board from this beat on, by path: `{ 'c12.health': 2, 'you.life': 17, 'foe.minions': [...] }`. The number changes there and then, the difference floats off it, a unit that left a list falls. |
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
+| `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
+| `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
 
 ## Watching, and an AI in a seat
 
-The other side's moves are shown one at a time at the pace the person set; a click shows the next at once. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
+The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): two and a half seconds the first time that card is seen in the match, one after that. A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
 
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
 - Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`).
+- While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.
 - A card drawn outside the board or without `Thing` (in a panel of yours) can be read on hover and long press too: put `data-look={id}` on its element.
