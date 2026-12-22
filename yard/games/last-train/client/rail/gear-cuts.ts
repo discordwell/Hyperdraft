@@ -75,6 +75,7 @@ export const TRUCKS: Readonly<Record<string, readonly number[]>> = {
   car_stokers_pride: [580, 40, 159, 292, 393, 761, 862, 991],
   car_whistle_stop: [580, 40, 159, 292, 393, 761, 862, 991],
   hook_car: [855, 44, 219, 363, 474, 876, 986, 1128],
+  car_flat: [187, 68, 130, 271, 378, 768, 875, 1012],
 };
 
 // Middle and span of the boots in idle, attack and hit.

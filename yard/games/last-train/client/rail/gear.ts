@@ -8,6 +8,7 @@ import type { Gear, Going, Standing } from "./parts.ts";
 import { FULL_ENGINE } from "./parts.ts";
 
 const files = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
+const runningUrl = Object.entries(files).find(([path]) => path.endsWith("/running.webp"))?.[1];
 const box = SIZES["char.engine.idle"]!.box;
 export const ENGINE_WIDTH = box[2] - box[0];
 export const DRIVER = 84 * FULL_ENGINE / ENGINE_WIDTH;
@@ -247,8 +248,8 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   const id = paintedId(art);
   if (!id) return null;
   const bounds = SIZES[`char.${id}.idle`]?.box;
-  if (!bounds) return null;
-  const width = bounds[2] - bounds[0];
+  if (!bounds && id !== "car_flat") return null;
+  const width = id === "car_flat" ? 1144 : bounds![2] - bounds![0];
   if (id === "hangman") return locomotive(paint, group, width);
   if (id === "company_town") return town(paint, width);
   if (id === "town_model" || id === "model_one") return model(paint, group, width);
@@ -268,7 +269,11 @@ export function makeGear(): Gear {
       sheet[key] = new Texture({ source, frame: new Rectangle(x, y, width, height) });
     }
   };
-  image.src = Object.values(files)[0]!;
+  image.onerror = () => {
+    // A missing or undecodable running-gear sheet leaves the painted figures alone.
+    source = undefined;
+  };
+  if (runningUrl !== undefined) image.src = runningUrl;
   const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
   return {
     dress(who, art, layer, g) {

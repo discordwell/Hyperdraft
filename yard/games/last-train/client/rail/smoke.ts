@@ -72,6 +72,7 @@ export function makeSmoke(): Smoke {
       const roll = rolls[Math.floor(seed(id + 427) * 3)]!;
       back.put(roll, px + 0.3 * w, py - 0.16 * h, w, h * 0.78, opacity * 0.56, -rake);
       back.put(roll, px, py, w * (0.78 + v * 0.24), h, opacity, -rake - 0.17 * (v - 0.5));
+      if (g.act === 2) front.put(roll, px - 0.1 * w, py - 0.08 * h, w * 0.96, h * 0.94, opacity * 0.24, -rake - 0.17 * (v - 0.5));
       back.put(roll, px + 0.15 * w, py - (0.15 + v * 0.28) * h, 0.63 * w, 0.61 * h, opacity * v, -rake + 0.3);
       back.put(t.soot, px, py + 0.03 * h, w * 0.85, h * 0.96, heat * opacity * (1 - u));
     }
@@ -80,10 +81,12 @@ export function makeSmoke(): Smoke {
     back.put(t.soot, x + 6*k, y - 6*k, 51*k, 38*k, heat, -0.7);
     if (!heat) return;
     back.put(t.glow, x, y - 3*k, 102*k, 88*k, heat * 0.91);
-    const flame = clamp((fire - 0.42) * 2.5);
+    const danger = clamp(g.heat / 50);
+    const flame = clamp((g.heat - 18) / 32);
+    const flameHeight = (22 + 78 * clamp((g.heat - 28) / 72)) * k;
     for (let j = 0; j < 3; ++j) {
-      const h = (25 + 11 * Math.sin(g.clock * 0.021 - j * 4) + j * 4) * k * flame;
-      back.put(t.flame, x + (j-1)*12*k, y - h*0.38, 27*k, h, flame, rush * 0.38);
+      const h = (flameHeight + 11 * Math.sin(g.clock * 0.021 - j * 4) + j * 4 * danger) * flame;
+      front.put(t.flame, x + (j - 1) * 10 * k, y - h * 0.52, (24 + 13 * danger) * k, h, flame * (0.82 + 0.1 * j), -0.18 * rush);
     }
     const cx = g.engine.x + 84*k;
     const cy = g.engine.y;
@@ -115,17 +118,22 @@ export function makeSmoke(): Smoke {
   function jets(g: Going, power: number, k: number) {
     if (power <= 0) return;
     for (let i = 0; i < 2; ++i) {
-      const x = g.engine.x + (-166 + i * 28) * k;
-      const y = g.engine.y - 31 * k;
-      const dir = i ? 1 : -1;
-      const length = (24 + 6 * Math.sin(g.way / DRIVER * 2 + i * Math.PI)) * k;
-      front.put(t.haze, x + dir * length * 0.42, y + 11 * k, length * 2.45, 14 * k, power, dir * 0.82);
-      for (let j = 0; j < 7; ++j) {
-        const age = (g.way / 160 + j / 7 + i * 0.3) % 1;
-        const dx = dir * 23 * (1 - Math.exp(-age * 10)) + (98 + g.rush * 55) * age * age;
-        const dy = 23 * (1 - Math.exp(-age * 10)) - age * seed(j + 14) * 14;
-        front.put(t.steam[j % 3]!, x + dx * k, y + dy * k, (9 + age * 56) * k,
-          (6 + age * 21) * k, power * (1 - age) ** 1.75 * 0.77, dir * (0.84 - age * 1.4));
+      const unit = g.engine.w / ENGINE_WIDTH;
+      // The cylinder face is ahead of the pilot wheel. Three compact puffs leave it, then fall to the rail.
+      const x = g.engine.x + (-620 + i * 25) * unit;
+      const y = g.engine.y - (40 - i * 8) * unit;
+      for (let j = 0; j < 3; ++j) {
+        const age = (g.way / 112 + j / 3 + i * 0.21) % 1;
+        const dx = -(18 + 104 * age + 28 * g.rush * age) - i * 6;
+        const dy = 8 + 54 * age;
+        const puff = (1 - age) ** 0.34;
+        back.put(t.steam[(j + i) % 3]!, x + dx * unit, y + dy * unit,
+          (14 + 24 * puff) * k, (10 + 17 * puff) * k, power * (1 - age) ** 1.55 * 0.9, -0.16 - age * 0.45);
+        if (age > 0.42) {
+          const ground = y + (54 + 60 * age) * unit;
+          front.put(t.haze, x + dx * unit, ground, (18 + 42 * age) * k, (6 + 7 * age) * k,
+            power * (age - 0.42) * 0.23, 0);
+        }
       }
     }
   }
@@ -181,7 +189,7 @@ export function makeSmoke(): Smoke {
         front.put(t.spark, x + dx, y + dy, 17 * size, 5 * size, 1 - age ** 1.5, Math.atan2(vy + 108 * age, vx));
       }
     }
-    jets(g, Math.max(pressure, g.rush * 0.83), k);
+    jets(g, Math.max(pressure, g.rush * 0.83, g.moving ? 0.6 : 0), k);
   }
 
   function strike(g: Going, k: number) {
@@ -272,6 +280,11 @@ export function makeSmoke(): Smoke {
       const e = g.engine;
       const k = e.w / FULL_ENGINE;
       const unit = e.w / ENGINE_WIDTH;
+      const headX = e.x - 580 * unit;
+      const headY = e.y - 312 * unit;
+      front.put(t.beam, headX - 150 * k, headY + 25 * k, 315 * k, 72 * k, 0.055 + 0.15 * g.rush, 0);
+      const caboose = g.standing.find((s) => s.id === "caboose");
+      if (caboose !== undefined) front.put(t.glow, caboose.x + caboose.w * 0.47, caboose.y - caboose.h * 0.58, 24 * k, 24 * k, 0.26);
       // The stage anchors a figure at the mean of its feet (x 711), not the file centre.
       plume(g, e.x - (431 - 481 * e.turn) * unit, e.y - (481 + 431 * e.turn) * unit, k);
       bursts(g, k);

@@ -90,7 +90,7 @@ export function smokeAtlas() {
     rolls.map((_, i) => tile(i * 208, row * 140, 192, 128, () => roll(c, i, light, mid, shade)));
   const smoke = {
     1: puffs(0, DRAW.paper, DRAW.wash, NIGHT[1].sky),
-    2: puffs(1, DRAW.white, DRAW.brim, NIGHT[2].low),
+    2: puffs(1, DRAW.white, PAINT.ash, DRAW.line),
     3: puffs(2, DRAW.hide, DRAW.steel, NIGHT[3].low),
   };
   const steam = puffs(3, DRAW.white, DRAW.white, DRAW.steel);
@@ -101,13 +101,29 @@ export function smokeAtlas() {
     wash(c, "M3 12 Q14 0 61 12 Q14 24 3 12", DRAW.lamp);
     wash(c, "M6 12 Q12 5 40 12 Q12 19 6 12", DRAW.white);
   });
+  const beam = tile(760, 280, 256, 96, () => {
+    const gradient = c.createLinearGradient(256, 0, 0, 0);
+    gradient.addColorStop(0, DRAW.lamp);
+    gradient.addColorStop(0.18, DRAW.lamp);
+    gradient.addColorStop(1, "transparent");
+    c.globalAlpha = 0.7;
+    c.fillStyle = gradient;
+    c.beginPath();
+    c.moveTo(256, 48);
+    c.lineTo(0, 0);
+    c.lineTo(0, 96);
+    c.closePath();
+    c.fill();
+    c.globalAlpha = 1;
+  });
   const flame = tile(837, 0, 128, 128, () => {
     halo(c, DRAW.lamp);
-    wash(c, "M12 120 Q5 94 30 70 Q20 90 32 93 C28 61 76 46 73 5 C95 40 55 70 71 80 Q79 46 124 41 Q94 65 104 86 Q110 103 94 120Z", DRAW.lamp);
+    wash(c, "M12 120 Q5 94 30 70 Q20 90 32 93 C28 61 76 46 73 5 C95 40 55 70 71 80 Q79 46 124 41 Q94 65 104 86 Q110 103 94 120Z", DRAW.devil, 0.92);
+    wash(c, "M20 120 Q15 95 37 72 Q29 91 40 94 C37 66 77 51 77 18 C91 43 62 71 76 82 Q83 53 116 49 Q91 70 100 88 Q105 105 88 120Z", DRAW.lamp);
     wash(c, "M22 120 Q32 81 70 46 Q47 90 62 89 Q71 81 88 74 Q74 96 84 120Z", DRAW.white);
   });
   return {
-    smoke, steam, soot, glow, haze, spark, flame,
+    smoke, steam, soot, glow, haze, spark, beam, flame,
     destroy() {
       for (const t of frames) t.destroy();
       source.destroy();

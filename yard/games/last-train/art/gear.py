@@ -172,7 +172,54 @@ def truck_table():
             if attack != idle:
                 table[key + '_attack'] = attack
     table['hook_car'] = trucks(painting('hook_car'))
+    # The bare car is cut below from the same six-wheel trucks as the loaded cars.
+    # Its positions are in the generated flatcar picture, whose wheel marks turn in gear.ts.
+    table['car_flat'] = [187, 68, 130, 271, 378, 768, 875, 1012]
     return table
+
+
+def flatcar():
+    """Cut a quiet short flatcar from the painted car's deck, trucks and couplers."""
+    original = painting('car_empty')
+    source = original.resize((1144, 256), Image.Resampling.LANCZOS)
+    out = Image.new('RGBA', (1144, 300))
+    out.alpha_composite(source)
+
+    # Keep the painted deck, frame, trucks, wheels and couplers. Remove every tall side board and its posts.
+    out.paste((0, 0, 0, 0), (0, 0, 1144, 34))
+    out.paste((0, 0, 0, 0), (0, 0, 156, 44))
+    out.paste((0, 0, 0, 0), (988, 0, 1144, 44))
+    out.paste((0, 0, 0, 0), (0, 42, 1144, 146))
+    d = ImageDraw.Draw(out)
+    # A low bare plank, toned down from the loaded cars, spans the original deck line.
+    def quiet(color, factor):
+        return tuple(int(c * factor) for c in color[:3]) + (255,)
+    for y, color in ((42, quiet(source.getpixel((680, 18)), .72)),
+                     (61, quiet(source.getpixel((680, 28)), .74)),
+                     (80, quiet(source.getpixel((680, 38)), .76)),
+                     (98, quiet(source.getpixel((680, 48)), .78))):
+        d.line((42, y, 1102, y), fill=color, width=19)
+    d.rounded_rectangle((38, 34, 1106, 108), radius=10, outline=ink, width=5)
+    d.line((56, 47, 1088, 47), fill=light, width=2)
+    d.line((56, 67, 1088, 67), fill=shadow, width=2)
+
+    # Two small stake pockets are the only vertical details on the otherwise empty deck.
+    for x in (320, 795):
+        d.rounded_rectangle((x, 52, x + 26, 87), radius=6, fill=ink)
+        d.rounded_rectangle((x + 4, 55, x + 22, 83), radius=4, fill=shadow, outline=steel, width=2)
+        d.line((x + 8, 60, x + 18, 78), fill=light, width=2)
+
+    # Darken the frame one step so five empty cars stay quiet behind their card chips.
+    d.rounded_rectangle((60, 103, 1084, 166), radius=8, fill=shadow, outline=ink, width=5)
+    d.line((76, 123, 1068, 123), fill=source.getpixel((680, 74)), width=3)
+    d.line((76, 151, 1068, 151), fill=source.getpixel((680, 95)), width=2)
+    # Keep the painted wheel faces at a loaded car's scale. The short deck is what changes length, not the steel.
+    for target, centre in zip(((130, 220), (271, 220), (378, 220), (768, 220), (875, 220), (1012, 220)),
+                              ((211, 342), (438, 342), (612, 342), (1243, 342), (1416, 342), (1638, 342))):
+        cx, cy = centre
+        wheel_face = original.crop((cx - 68, cy - 68, cx + 68, cy + 68))
+        out.alpha_composite(wheel_face, (target[0] - 68, target[1] - 68))
+    out.crop(out.getbbox()).save(OUT / 'flatcar.webp', lossless=True)
 
 
 def trolley():
@@ -311,4 +358,5 @@ if __name__ == '__main__':
     driver()
     trolley()
     treadmill()
+    flatcar()
     save()
