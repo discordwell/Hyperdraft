@@ -38,6 +38,9 @@ const oneOf =
   (v) =>
     typeof v === "string" && (xs as readonly string[]).includes(v);
 
+/** Five whole numbers from 0 (types.ts `Steps`). */
+export const isSteps: FieldTest = (v) => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0);
+
 /** The field tests every family's parser is written with. */
 export const is = {
   int: ((v) => typeof v === "number" && Number.isInteger(v)) as FieldTest,
@@ -47,6 +50,10 @@ export const is = {
   nat: ((v) => typeof v === "number" && Number.isInteger(v) && v >= 0) as FieldTest,
   num: ((v) => typeof v === "number" && Number.isFinite(v)) as FieldTest,
   bool: ((v) => typeof v === "boolean") as FieldTest,
+  /** A whole number for each tier, wood to roots-metal (types.ts `Steps`). */
+  steps: isSteps,
+  /** A whole number from 1, the same at every tier, or its steps. */
+  whole: ((v) => is.count(v) || isSteps(v)) as FieldTest,
   /** A Size: `{ m, plus }`, both numbers, nothing else. */
   size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
   who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
@@ -146,7 +153,7 @@ export type WorkCtx = {
   readonly face: () => number | null;
 };
 
-/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), its tier, and what it built. */
+/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), the tier it fires at (what a Size reads), and what it built. Its own metal, what `Steps` read, is `s.tier`. */
 export type FireCtx = WorkCtx & {
   readonly s: Slot;
   readonly b: number;
@@ -250,7 +257,6 @@ export const QUIET_POOL_PORT: PoolPort = {
   exhaustJunk: () => 0,
   ore: () => 0,
   spendOre: () => false,
-  forgeFree: () => undefined,
   guardStays: () => undefined,
   reachToWalls: () => undefined,
   marks: () => 0,

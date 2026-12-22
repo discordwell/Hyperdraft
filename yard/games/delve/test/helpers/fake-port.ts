@@ -138,7 +138,6 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         pool("spendOre", n);
         return true;
       },
-      forgeFree: (n) => pool("forgeFree", n),
       guardStays: () => pool("guardStays"),
       reachToWalls: () => pool("reachToWalls"),
       marks: () => f.marks,

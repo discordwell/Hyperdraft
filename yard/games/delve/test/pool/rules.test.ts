@@ -109,6 +109,8 @@ describe("P-rules: the course's close and the forge (S45)", () => {
     const s = fightOf("tor", ["brace", "brace"]);
     const c = { ...courseIn(s), dug: 3, loose: 1, extra: 2 } as CourseState;
     expect(course.run!.close(read(s), c as never, { ore: { 2: 1 }, free: 1 } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
+    // Keld's Commission fired in the fight: one raise more, once.
+    expect(course.run!.close(read(s), { ...c, freeRaise: true } as never, { ore: { 2: 1 } } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
   });
 
   it("forgeStep (Keld's Heirloom): a card that rises two tiers a raise rises both for one price, no higher than its ore's metal", () => {

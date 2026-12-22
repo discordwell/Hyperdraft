@@ -175,7 +175,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     if (e.button !== 0 && e.pointerType === "mouse") return;
     dragged.current = false;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, at: performance.now(), dx: 0, dy: 0, moved: false });
+    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, at: e.timeStamp, dx: 0, dy: 0, moved: false });
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null || drag.pointerId !== e.pointerId) return;
@@ -196,7 +196,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       // A finger's tap is taken on its release, and the click after it goes nowhere; a hold read the card's words and
       // lifts nothing (the shell's touch rules: a tap acts, a hold reads).
       dragged.current = true;
-      if (performance.now() - drag.at < TIP_PRESS_MS) press(drag.uid);
+      if (e.timeStamp - drag.at < TIP_PRESS_MS) press(drag.uid);
     }
     setDrag(null);
   };
