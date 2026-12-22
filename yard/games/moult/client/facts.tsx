@@ -18,8 +18,8 @@ import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
 import { wordGlyph } from "./glyphs.tsx";
-import { eventOf } from "./event.tsx";
-import { HERO, countChips, countField, enemyId } from "./table.tsx";
+import { eventAt } from "../mechanics/road.ts";
+import { HERO, countChips, countField, enemyId, traitChips } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
@@ -90,7 +90,7 @@ export const facts: FactsTable<Shape> = {
       { figure: HERO, statuses: held(e.statuses), intent: null },
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
-        statuses: { ...held(x.statuses), ...Object.fromEntries(countChips((o as Tried).counts ?? [], x.uid).map((c) => [c.glyph, c.n])) },
+        statuses: { ...held(x.statuses), ...Object.fromEntries([...traitChips(x), ...countChips((o as Tried).counts ?? [], x.uid)].map((c) => [c.glyph, c.n])) },
         intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
       })),
     ];
@@ -260,7 +260,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     } else if (v === "board" && o.run.map !== undefined) {
       // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled. At an
       // event the board is the event's page, on the day of the map before it, and has its own frame (below).
-      if (eventOf({ obs: o as Tried, shown: null }) === null) push(`run-map-${o.run.act}-${o.run.day}`, s);
+      if (eventAt(g, s) === null) push(`run-map-${o.run.act}-${o.run.day}`, s);
       // A prize stop on the way, taken aside once: its relic offered, and the run bar once it is taken.
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
@@ -269,7 +269,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       // Each event a stop on the way holds, once.
       for (const l of o.legal) {
         const there = l.action.t === "travel" ? after(g, s, l.action) : null;
-        const id = there === null ? null : (eventOf({ obs: observe(g, pastScenes(there)) as Tried, shown: null })?.def.id ?? null);
+        const id = there === null ? null : (eventAt(g, pastScenes(there))?.id ?? null);
         if (id === null || seen.has(`event-${id}`)) continue;
         seen.add(`event-${id}`);
         push(`event-${id}`, pastScenes(there!));

@@ -33,10 +33,15 @@ export type Layout = {
   readonly figures: readonly Placed[];
   /** Her Shell, her limbs and the moult's control: behind her, away from the foes. */
   readonly shell: Rect;
+  /** The three places for jars, one over the other: at the hand's left. */
+  readonly rack: Rect;
 };
 
-/** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
-export const HAND_X = 150;
+/** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
+const RACK_X = 112;
+const RACK_W = 132;
+export const HAND_X = RACK_X + RACK_W + 14;
+/** The band's right column (UNDO and END TURN, fight.tsx), from the right edge. */
 export const END_COLUMN = 256;
 
 /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
@@ -90,6 +95,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    rack: { x: win.x + RACK_X, y: bandTop + 18, w: RACK_W, h: 186 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     shell: { x: win.x + 16, y: ground - 74, w: Math.min(200, w * 0.2 - PLATE_W / 2 - 28), h: 160 },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
@@ -167,6 +173,20 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
     return n === undefined || n === 0 ? [] : [{ glyph: c.id in glyphs ? c.id : "act", n, title: c.name, tip: c.says }];
   });
 
+/** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either" };
+
+/** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
+export function traitChips(e: EnemyView): StatusChip[] {
+  const all = e.traits ?? [];
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]));
+  return own.map((t) => {
+    const live = all.find((x) => COUNTS_OF[x.id] === t.id);
+    const n = live?.n ?? t.n;
+    return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}) };
+  });
+}
+
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
@@ -231,7 +251,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
 }
 
 /**

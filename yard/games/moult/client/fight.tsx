@@ -13,7 +13,11 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
+import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -35,7 +39,8 @@ import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { Shelled } from "./stage/Moult.tsx";
-import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { EmptyPlaces, JarFace, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
+import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand, traitChips } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -110,6 +115,26 @@ function StandInName(props: { readonly name: string; readonly of: Placed }) {
   return <span data-words="stand-in" aria-hidden="true" className="display" style={{ position: "absolute", left: feet.x, top: feet.y - height * 0.52, transform: "translate(-50%, -50%)", maxWidth: props.of.plate.w, padding: "2px 10px", textAlign: "center", fontSize: "var(--fs-lg)", background: "var(--ink)", color: "var(--paper)", borderRadius: 6, zIndex: "var(--z-live)", pointerEvents: "none" }}>{props.name}</span>;
 }
 
+/** A card in the hand as the shell draws it: up, it stands out of its row; one that can't be played has its cost struck through. */
+function InHand(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState }) {
+  const { card, spot, state } = props;
+  const cant = card.answer === undefined && !state.playable && card.face.cost !== null;
+  return (
+    <span style={{ position: "absolute", inset: 0, display: "block", transform: state.up ? "translateY(-12px)" : "none" }}>
+      {spot.narrow ? (
+        <NarrowFace face={card.face} w={spot.w} h={spot.h} inSight={spot.inSight} zone="hand" playable={state.playable} selected={state.up} says={card.says} />
+      ) : (
+        <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} textLeast={14} nameLeast={14} tips />
+      )}
+      {cant && (
+        <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: 7, top: 7, pointerEvents: "none", overflow: "visible" }}>
+          <path d="M3 21 21 3" stroke="var(--hot)" strokeWidth={3.5} fill="none" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 /** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
 export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<Dress["bar"]>[0]): { readonly window: Layout["window"]; readonly bar: number } | null {
   if (dress === null) return null;
@@ -162,6 +187,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
   });
+  // The jars she carries stand in their own places, and to the hand they are cards of it.
+  // One thrown is out of its place at once.
+  const kept = encounterOf(m.obs)?.rack ?? [];
+  const rack = (enc.rack ?? []).filter((r) => m.obs === o || kept.some((k) => k.card.uid === r.card.uid));
+  const jars = rackPlaces(l.rack);
+  const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries;
@@ -191,7 +222,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const plate = enemyPlate(turned ? next : e, v, enc.intentsHidden, (o as Tried).counts);
         return (
           <div key={e.uid}>
-            <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
+            <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={foeRect(f)} />
             <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turned ? { outline: "3px dashed var(--focus)", outlineOffset: 4, borderRadius: 6 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {heldWays.map((w) => {
@@ -239,12 +270,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </div>
       </div>
+      <EmptyPlaces places={jars} full={rack.length} />
       <Hand
-        cards={cards}
+        cards={[...cards, ...rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : []))]}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={l.hand}
-        spots={layHand(cards.length, l.hand.w, HAND_LAY)}
+        spots={[...layHand(cards.length, l.hand.w, HAND_LAY), ...rack.map((_, i) => spotIn(jars[i] ?? jars[jars.length - 1]!, l.hand))]}
+        draw={(card, spot, state) => (jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} />)}
         table={{ rect: l.ground, says: "the table" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
