@@ -43,9 +43,8 @@ The three are one lane, once round the planet: out at the front of the harbor an
 - **Seen from the first stop of a road:** all of the above, and the name and the outline at its end. **Seen from one stop off:** whether a flag is true. **Seen only when there:** what the Works has besides its page, what is in a wreck, what a hail asks. The next road's chart is not seen, but the wiki says what it holds.
 - **A hard fight is never the only way on**, never beside another and never next after one. In the Harbor none stands before the fourth row. No Works, wreck or quiet water comes twice running, and no more than three fights do.
 - **The trades are dealt like cards from a pile** with as many of each. Fights that stand abreast are of different trades, so the first row has one of each, and the deal is the one that mixes them best along every way.
-- **The late wheel.** At the first stop of a road she lies still, and you order two stops. After that, one at each stop, for the one after next. So a hard fight is chosen before you know what the fight before it will cost, and a flag shows what it is when she is already under way to it. It asks for a plan and takes little from whoever has one: the planning stand-in brought 34 of 100 runs home with it and 37 with a wheel that answers at once, 600 runs each, 3 off either way.
+- **The late wheel.** At the first stop of a road she lies still, and you order two stops. After that, one at each stop, for the one after next. So a hard fight is chosen before you know what the fight before it will cost, and a flag shows what it is when she is already under way to it. It asks for a plan and takes little from whoever has one: the planning stand-in brought 38 of 100 runs home with it and 38 with a wheel that answers at once, 3000 runs each. **An order can be taken back.** Forty million people have already leaned to port for you, and one of them writes: a petition comes into the deck.
 - **What a way can be chosen for,** in a whole run, by the best way for it (and by any way, taken blindly): 13 fights (9), 6 hard fights (3), 8 true hails (5), 3 wrecks (1), 7 quiet waters (4), 5 times the Works (2). `node chart.mjs passes 200` counts it.
-- **An order can be taken back.** Forty million people have already leaned to port for you, and one of them writes: a petition comes into the deck.
 
 ## What each kind of stop gives
 
@@ -115,18 +114,18 @@ It never costs a rule of the fight, a part or a card: she is weaker for it in wh
 
 ## The numbers
 
-600 runs in each of three manners on Hard, `node walk.mjs 600`, with a stand-in for the fight; means over those who came to the last wall. What it pays follows from the table and from how these three choose. How often it is won proves nothing yet: how much a card or a part cheapens a fight, and how much each road asks, are guesses, set so that the planner wins a third.
+3000 runs in each of three manners on Hard, `node walk.mjs 3000`, with a stand-in for the fight; means over those who came to the last wall. What it pays follows from the table and from how these three choose. How often it is won proves nothing yet: how much a card or a part cheapens a fight, and how much each road asks, are guesses, set so that the planner wins a good third.
 
 | In a run | Careful | Planning | Greedy | Spire |
 |---|---|---|---|---|
-| Fights, hard fights, last fights | 10, 0, 3 | 9, 3.4, 3 | 7.4, 4, 3 | 22, 3 to 5, 3 |
-| Quiet water, the Works, hails, wrecks | 5, 2.4, 3, 1 | 5, 2, 2, 1.7 | 3.7, 2, 2.6, 1.7 | 7 rests, 2 to 3 shops, 9 events, 3 chests |
-| Goodwill earned; on entering the Works, spent there | 163; 55, 47 | 206; 61, 51 | 165; 62, 47 | about 720 gold |
-| Cards shown, and taken | 32, 9 | 32, 10 | 28, 13 | 84 shown |
+| Fights, hard fights, last fights | 10, 0, 3 | 9, 3.4, 3 | 7, 4, 3 | 22, 3 to 5, 3 |
+| Quiet water, the Works, hails, wrecks | 5, 2.4, 3, 1 | 5, 2, 2, 1.7 | 3.7, 2, 2.6, 1.6 | 7 rests, 2 to 3 shops, 9 events, 3 chests |
+| Goodwill earned; on entering the Works, spent there | 160; 53, 46 | 212; 64, 52 | 164; 62, 47 | about 720 gold |
+| Cards shown, and taken | 31, 9 | 32, 10 | 28, 13 | 84 shown |
 | Deck at the end, and drilled of it | 22, 7 | 24, 7 | 28, 8 | 24 to 25, a third to a half |
-| Parts, pages, small ships | 2, 0.7, 1 | 5.3, 0.7, 2 | 5.8, 0.9, 2.6 | 12 to 16 relics |
-| Districts lost in fights, mended in quiet water, petitions come | 42, 11, 2.5 | 45, 15, 2.6 | 33, 3, 3.7 | |
-| Of 100 runs, past the first, second, third wall | 80, 47, 15 | 79, 59, 33 | 48, 23, 12 | 9 win, whoever plays |
+| Parts, pages, small ships | 2, 0.6, 1 | 5.4, 0.7, 2 | 5.9, 0.9, 2.6 | 12 to 16 relics |
+| Districts lost in fights, mended in quiet water, petitions come | 42, 11, 2.6 | 45, 15, 2.6 | 33, 3, 3.7 | |
+| Of 100 runs, past the first, second, third wall | 78, 46, 15 | 78, 61, 38 | 46, 23, 11 | 9 win, whoever plays |
 
 - **What the picked fight has to be set to, on Hard, for whoever looks three turns ahead:** a fight costs 2 of 12 districts, a hard one 4, a last one 7, and in proportion on the later roads. Counted on the three toys' own voyages (96 of Full Side, 96 of Six Sides, 128 of Her Shadow): their first fights cost 1.7, their second and third 7. So those are last fights. Hard ones, between the two, are still to be made.
 - **What to aim at,** and what those guesses were set to show: whoever takes no hard fight comes past the first road as often as the planner and fails on the last two; whoever takes them all fails on the first.
