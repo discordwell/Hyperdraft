@@ -18,8 +18,7 @@
 // counts whole; one on it counts the most it has been down, so a mend gives nothing back, and a foe that came in later is
 // none of the case's, so an arrival does not lower it.
 //
-// `cardWorth` and `relicWorth`: what one play of a card and a part a fight are worth, from each one's own numbers and a
-// fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
+// `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
 import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
@@ -30,6 +29,7 @@ import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
+import { lineDeckWorth } from "./deck.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -169,7 +169,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v += BLOCK_HP * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
-  v -= COIN_HP * s.paid;
+  v += takenOut(es, s);
   return Number.isFinite(v) ? v : 0;
 }
 
@@ -177,8 +177,19 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
 const saysAt = (es: EncSim, uid: CardUid, on: Moment, p: Prices): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === on ? c.do.reduce((m, d) => m + ACTS[d.act].worth(d.n * (d.per === undefined ? 1 : COUNTS[d.per].usual), p, d), 0) : 0), 0);
 
 /** What `value` is at a won leaf (core `wonValue`): what her cards took of the run's coin; the line ends with the fight and carries nothing else out. */
-export function lineWonValue(_es: EncSim, s: LineState): number {
-  return s.paid === 0 ? 0 : -COIN_HP * s.paid;
+export function lineWonValue(es: EncSim, s: LineState): number {
+  return takenOut(es, s);
+}
+
+/** The fights a card taken out of the deck would still have been in. */
+const FIGHTS_AHEAD = 7;
+
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the card the Wood Chipper did, by what it was to her deck: a gain where the deck is better without it. */
+function takenOut(es: EncSim, s: LineState): number {
+  const coin = s.paid === 0 ? 0 : -COIN_HP * s.paid;
+  if (s.chipped == null) return coin;
+  const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
+  return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, s.chipped]));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
@@ -276,63 +287,6 @@ const pricesOf = (t: LineTuning): Prices => ({
   windUp: 0.5 * spinWorth(t),
   coin: COIN_HP / FOE_HP,
 });
-
-/** What a card's price is made of, each in foe health as the rules say it, then the cards it draws, the energy it costs, and 1 for a Style and 1 for a card that is not a starter's. */
-export type PriceParts = { readonly points: number; readonly plain: number; readonly spin: number; readonly grind: number; readonly hands: number; readonly flip: number; readonly read: number; readonly says: number; readonly style: number; readonly draws: number; readonly energy: number; readonly styles: number; readonly offered: number };
-
-/**
- * How much of each part a fight pays, in the run policy's `misc` (0.875 a point of foe health, 1.6 a point of hers a
- * fight). Fitted on 5,000 fights of random decks through Acts 1 and 2 on Hard (players/worths.ts, 2026-12-22), where the
- * rules' own sizes had put a card's price nowhere near what it does (a correlation of 0.13): a card in the deck is one
- * card of many, seen in some fights and played in fewer, a Style is played in place of a trick, a reader is mostly read
- * beside less than its route's landing, a card drawn is one more she has no energy to play (this takes back what the
- * policy gives any draw), an energy buys a whole card, and a run's cards are better than the starter's, so one
- * more is worth having. Refit with that file when the pool changes.
- */
-const PAYS: PriceParts = { points: 0.3, plain: 0.3, spin: 0.1, grind: 0.3, hands: 0.1, flip: 0.1, read: 0, says: 0.1, style: 0.1, draws: -3, energy: -3.5, styles: -6.5, offered: 6 };
-
-/**
- * A card's price in its parts, by the rules: a trick's points at a landing's usual spin, a plain card's after it; each
- * symbol it prints at its kind's worth; a reader at its count in its route's landing; its clauses and acts as the
- * registry prices them (`effects.ts` `fxWorth`), a Style's over a fight. Block, draws and energy on its face are core's,
- * which the policy weighs as any face's.
- */
-export function priceParts(game: Game, card: CardId, upgraded: boolean): PriceParts {
-  const none: PriceParts = { points: 0, plain: 0, spin: 0, grind: 0, hands: 0, flip: 0, read: 0, says: 0, style: 0, draws: 0, energy: 0, styles: 0, offered: 0 };
-  const def = game.content.cards[card];
-  if (def === undefined || def.type === "junk") return none;
-  const t = lineTuning(game);
-  const tier = upgraded ? 1 : 0;
-  const prices = pricesOf(t);
-  const style = def.type === "habit";
-  const said = fxWorth(cardFxOf(def)?.fx[tier] ?? [], style, prices);
-  const d = cardLineOf(game, def);
-  const face = upgraded ? def.upgraded : def.base;
-  const is = { draws: face.effect.reduce((n, op) => n + (op.op === "draw" && typeof op.n === "number" ? op.n : 0), 0), energy: face.cost, styles: style ? 1 : 0, offered: def.rarity === "starter" ? 0 : 1 };
-  if (d === null) return { ...none, [style ? "style" : "says"]: said, ...is };
-  const times = usualTimes(t);
-  const plain = isPlain(d, tier);
-  const s = symbolsAt(d, tier);
-  const read = d.reader === undefined ? 0 : d.reader.per[tier] * COUNTS[d.reader.count].usual * (d.reader.pays === "points" ? times : BLOCK_HP / FOE_HP);
-  return {
-    points: plain ? 0 : d.points[tier] * times,
-    plain: plain ? d.points[tier] : 0,
-    ...(Object.fromEntries(KINDS.map((k) => [k, s[k] * symbolWorth(t, k)])) as Record<Kind, number>),
-    read,
-    says: (style ? 0 : said) + (d.acts ?? []).reduce((n, act) => n + ACTS[act].worth(1, prices, { act, n: 1 }), 0),
-    style: style ? said : 0,
-    ...is,
-  };
-}
-
-/**
- * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
- * `misc` weight is `dmg`'s), since what a trick adds the landing deals. Its parts, each at what a fight pays of it.
- */
-export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
-  const parts = priceParts(game, card, upgraded);
-  return (Object.keys(PAYS) as (keyof PriceParts)[]).reduce((n, k) => n + PAYS[k] * parts[k], 0);
-}
 
 /**
  * How much of a Style's worth over a fight the player counts on. Fitted on the engines' decks (players/engines.ts, Act 1 on

@@ -36,6 +36,7 @@ import {
   wordsOf,
 } from "@yard/core";
 import type { GameArt } from "../art.ts";
+import { foldsFrom } from "../ask.ts";
 import type { WikiGame } from "../build.ts";
 import type { Source } from "../game.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
@@ -54,7 +55,7 @@ export { numberWord, shareWords } from "./core-words.ts";
 export type { OwnDeal } from "./core-deal.ts";
 
 /** What a plan is read from: the source a wiki is built from (game.ts `Source`), or as much of it as this. */
-export type PlanSource = Pick<Source, "game" | "lastAct"> & {
+export type PlanSource = Pick<Source, "game" | "lastAct" | "foldsFrom"> & {
   readonly wiki: { readonly title: string };
   readonly art: Pick<GameArt, "card" | "relic">;
   /** The address a picture has on the wiki, by its art key (`planPicture`). Absent, no thing shows one. */
@@ -186,7 +187,7 @@ const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "sh
 const LUCK = "rare";
 
 type Rarities = Readonly<Record<Rarity, number>>;
-type Reader = { readonly source: PlanSource; readonly own: OwnPlan; readonly game: Game; readonly run: RunState; readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity>; readonly luck: Luck | null };
+type Reader = { readonly source: PlanSource; /** The first act whose foes the page tells only on a press (ask.ts `foldsFrom`). */ readonly folds: number; readonly own: OwnPlan; readonly game: Game; readonly run: RunState; readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity>; readonly luck: Luck | null };
 
 const acts = (game: Game): readonly ActNo[] => game.content.acts.map((a) => a.act);
 const lastAct = (game: Game): ActNo => game.content.acts.at(-1)!.act;
@@ -441,7 +442,7 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   if (pays.length > 0) out.push(new Set(pays.map((p) => p.says)).size === 1 ? `Pays ${pays[0]!.says}.` : `Pays ${pays.map((p) => `${p.says} in Act ${p.act}`).join(", ")}.`);
   const heals = tier === "boss" && eco.bossHealMissing.regular >= 10000 ? 0 : eco.healAfterCase.regular;
   if (heals > 0) out.push(`Heals ${heals} health.`);
-  // What one fight alone does is said by its name, but for the last act's own, which the page keeps shut.
+  // What one fight alone does is said by its name, but in an act whose foes a wiki holds back: that act's own are shut.
   const named = [...cases].flatMap(([act, ids]) =>
     ids.flatMap((id) => {
       const def = game.content.cases[id]!;
@@ -449,12 +450,15 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
       return [...(times > 1 && every === 1 && hi > 0 ? [`${def.name} pays ${times === 2 ? "twice" : `${numberWord(times)} times`} that.`] : []), ...closing(r, def).gives, ...besides(r, def)].map((line) => ({ act, line }));
     }),
   );
-  const open = named.filter((n) => n.act !== lastAct(game)).map((n) => n.line);
-  const shut = [...new Set(named.filter((n) => n.act === lastAct(game) && !open.includes(n.line)).map((n) => n.line))];
+  const open = named.filter((n) => n.act < r.folds).map((n) => n.line);
+  const shut = acts(game).flatMap((act): Hidden[] => {
+    const lines = [...new Set(named.filter((n) => n.act === act && act >= r.folds && !open.includes(n.line)).map((n) => n.line))];
+    return lines.length === 0 ? [] : [{ title: `What Act ${act}'s own ${w.fight}s pay on top`, lines }];
+  });
   out.push(...open);
   const pass = eco.passPays;
   if (pass !== undefined && (pass.health > 0 || pass.gold > 0)) out.push(`Take no card, and you ${[...(pass.health > 0 ? [`heal ${pass.health}`] : []), ...(pass.gold > 0 ? [`get ${pass.gold} ${money}`] : [])].join(" and ")}.`);
-  return { gives: [...new Set(out)], ...(shut.length === 0 ? {} : { hidden: [{ title: `What Act ${lastAct(game)}'s own ${w.fight}s pay on top`, lines: shut }] }) };
+  return { gives: [...new Set(out)], ...(shut.length === 0 ? {} : { hidden: shut }) };
 }
 
 /** The heal of a rest: a share of the most health she has. */
@@ -548,10 +552,11 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
 function withOwn(s: Stop, own: OwnPlan): Stop {
   const o = own.stops?.[s.id];
   if (o === undefined) return s;
-  const { instead, gives, offers, ...rest } = o;
+  const { instead, gives, offers, hidden, ...rest } = o;
   const lines = [...(instead === true ? [] : (s.gives ?? [])), ...(gives ?? [])];
   const all = [...(s.offers ?? []), ...(offers ?? [])];
-  return { ...s, ...rest, ...(lines.length > 0 ? { gives: lines } : {}), ...(all.length > 0 ? { offers: all } : {}) };
+  const shut = [...(s.hidden ?? []), ...(hidden ?? [])];
+  return { ...s, ...rest, ...(lines.length > 0 ? { gives: lines } : {}), ...(all.length > 0 ? { offers: all } : {}), ...(shut.length > 0 ? { hidden: shut } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -580,10 +585,12 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
     const once = alike(r, g === undefined ? beforeLast(game, cases.get(stop)!) : cases.get(stop)!).length > 0;
     const all = whoOf(r, met, (c) => (once ? [] : closing(r, game.content.cases[c]!).offers));
     const names = all.map((w) => w.name);
+    // The foes of an act the wiki holds back are folded away there until he asks for them. One that brings things of its
+    // own is named all the same: the odds of those are its own.
+    const shut = act >= r.folds && all.every((w) => w.offers === undefined);
     if (g === undefined && last) hidden.push({ title: "The last boss", lines: names });
     else if (g?.def.hidden === true) hidden.push({ title: `What stands behind ${g.word}`, lines: names });
-    // The last act's own foes are folded away in a wiki until he asks for them.
-    else if (last && all.every((w) => w.offers === undefined)) hidden.push({ title: `Who stands at a ${lower(g!.word)}`, lines: names });
+    else if (shut) hidden.push({ title: g === undefined ? "Its boss" : `Who stands at a ${lower(g.word)}`, lines: names });
     else who[stop] = all;
   }
   hidden.push(...(r.own.hidden?.[act] ?? []));
@@ -628,7 +635,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const { pools, rarity } = poolsOf(game, own);
   const pity = eco.rarePity;
   const luck: Luck | null = pity.start === 0 && pity.perCommon === 0 ? null : { raises: "rare", from: "common", start: pity.start / 100, adds: { common: pity.perCommon / 100 } };
-  const r: Reader = { source, own, game, run, pools, rarity, luck };
+  const r: Reader = { source, folds: Math.min(foldsFrom(game, source.foldsFrom), lastAct(game)), own, game, run, pools, rarity, luck };
   const { map } = game.content;
   const groups = map === undefined ? boardGroups(game) : stopGroups(map);
   for (const g of groups) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };

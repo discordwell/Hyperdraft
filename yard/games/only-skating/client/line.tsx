@@ -45,7 +45,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import { GOD_TRICK_OF, type TimesPart } from "../mechanics/types.ts";
+import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid } from "./sum.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
@@ -196,13 +196,13 @@ export const COUNTS_W = 590;
  * four kinds, Grip, the closing-in hit, and what Dead Hang holds and the sand where they stand), at most COUNTS_W. T7 r2
  * (looker-screen 4): a row that kept the most room for every count drew a long line's chips too narrow for their numbers.
  */
-export function countsW(v: Pick<LineView, "bar" | "held" | "marks" | "missing" | "spot"> & Partial<Pick<LineView, "lands" | "points">>, dealt: boolean): number {
+export function countsW(v: Pick<LineView, "bar" | "held" | "marks" | "missing" | "spot"> & Partial<Pick<LineView, "times" | "points">>, dealt: boolean): number {
   const outlines = KINDS.reduce((n, k) => n + Math.min(3, v.missing[k]), 0);
   const digits = (n: number): number => String(n).length;
   // The Last Park's spot draws four kinds and a star, and a line that clears it counts in tens at ×25.25 (seen at 1728 px:
   // its ninth chip ran under the points).
   const spot = 28 + 14 * (Math.min(4, v.spot.kinds.length) + (v.spot.ultimate ? 1 : 0));
-  const times = lineTimes({ lands: v.lands ?? [] });
+  const times = v.times?.n ?? 1;
   const points = 32 + 12 * Math.max(2, digits(v.points === undefined ? 0 : times === 1 ? pointsOf({ points: v.points }) : v.points.tricks));
   const tens = KINDS.reduce((n, k) => n + 10 * Math.max(0, digits(v.bar[k]) - 1), 0);
   const items = [spot, ...(dealt ? [points] : [32]), ...(dealt && times !== 1 ? [TIMES_W + 10 * Math.max(0, figure(times).length - 4), ...((v.points?.plain ?? 0) > 0 ? [PLAIN_W] : [])] : []), 4 * 40 + 12 * outlines + tens, 44, 50, ...(v.held > 0 ? [50] : []), ...(v.marks.sand > 0 ? [56] : [])];
@@ -256,19 +256,11 @@ function MoreChip(props: { readonly cards: readonly LineChip[] }) {
 }
 
 /**
- * What the line's tricks are multiplied by as the bar stands (the landing's own `times`), or 1. T7 r5 p1 (first-timer
- * 13): the line showed 18 while each ring showed 24 (12 × 1.5 + 6), and the multiplier was said only in a ring's tip, so
- * a first-timer read the line as the hit.
- */
-export const lineTimes = (v: Pick<LineView, "lands">): number => v.lands[0]?.landing.times ?? 1;
-/** What that multiplier is made of, beside the 1 it starts at. */
-export const partsOf = (v: Pick<LineView, "lands">): readonly TimesPart[] => v.lands[0]?.landing.parts ?? [];
-/**
  * The line's sum as it is written, "4 ×1.58 +10": the multiplier raises the tricks' points alone, so the plain cards'
  * stand after it. With no multiplier it is one number.
  */
-export function sumOf(v: Pick<LineView, "lands" | "points">): { readonly points: number; readonly times: number; readonly plain: number } {
-  const times = lineTimes(v);
+export function sumOf(v: Pick<LineView, "times" | "points">): { readonly points: number; readonly times: number; readonly plain: number } {
+  const times = v.times.n;
   return times === 1 ? { points: pointsOf(v), times, plain: 0 } : { points: v.points.tricks, times, plain: v.points.plain };
 }
 /** The room "×3.67" takes beside the line's points, and "+10" after it. */
@@ -287,8 +279,8 @@ function Plain(props: { readonly n: number }) {
 
 /** The multiplier beside the line's points, "×3.5", and under it what it is made of, in symbols; in words behind the hover. */
 function Times(props: { readonly line: LineView }) {
-  const said = figure(lineTimes(props.line));
-  const parts = partsOf(props.line);
+  const said = figure(props.line.times.n);
+  const parts = props.line.times.parts;
   const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} from plain cards add after.` : ""}` }, { focusable: false });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", color: "var(--game-spin)" }}>

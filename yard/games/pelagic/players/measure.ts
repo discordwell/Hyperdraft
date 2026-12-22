@@ -2,8 +2,11 @@
 //
 //   node games/pelagic/players/measure.ts --deck starter --fight a1-shark,a1-squid --n 40
 //     --deck    names of players/decks.ts, by commas; `first` `drafted` `late` are a deck of each build for Act 1, 2 and 3;
-//               `bones-6+hollow_stone` holds one keepsake more, `starter:rockfish>krill` has one card for another
-//     --keepsakes  each deck again with each of these besides, by commas, or `all`: what each is worth, on the same seeds
+//               `mid-2` and `end-2` are six decks of whole runs, from the middle of Act 2 and as its boss's fight opens;
+//               one step from a deck is `+hollow_stone` a keepsake more, `~hollow_stone` one less, `@krill` a card more,
+//               `:rockfish>krill` one card for another
+//     --keepsakes  what each of these is worth to each deck, by commas, or `all`: with it and without, on the same seeds
+//     --cards      the same for one more copy of each of these cards
 //     --fight   fights by key, or `act` (every fight of the deck's own act), or `act1` `act2` `act3`
 //     --n       fights of each pair (40); --procs how many processes (4)
 //     --from    the first of the seeds, which follow each other; without it one is drawn and printed. The same seeds give
@@ -31,7 +34,8 @@ const flags = flagsOf(process.argv.slice(2));
 async function main(): Promise<void> {
   const named = flags.text("deck", "starter").split(",").flatMap((d) => DECK_GROUPS[d] ?? [d]);
   const more = flags.text("keepsakes", "").split(",").flatMap((k) => (k === "" ? [] : k === "all" ? Object.keys(SLICE_KEEPSAKES).map(idOf) : [k]));
-  const decks = named.flatMap((d) => [d, ...more.filter((k) => !deckNamed(d)!.keepsakes.includes(k)).map((k) => `${d}+${k}`)]);
+  const cards = flags.text("cards", "").split(",").filter((k) => k !== "");
+  const decks = named.flatMap((d) => [d, ...more.map((k) => `${d}${deckNamed(d)!.keepsakes.includes(k) ? "~" : "+"}${k}`), ...cards.map((k) => `${d}@${k}`)]);
   const n = flags.number("n", 40);
   const from = flags.number("from", 1 + Math.floor(Math.random() * 1_000_000_000));
   const difficulty = flags.has("regular") ? "regular" : "hard";
@@ -86,13 +90,16 @@ export function byFight(rows: readonly Row[]): readonly string[] {
   });
 }
 
-/** What each step from a deck is worth: the health it saves over all the decks and fights that were played with it and without, seed by seed, the best first; then by deck. */
+/** What each step from a deck is worth: the health it saves over all the decks and fights that were played with it and without, seed by seed, the best first; then by deck. A deck played with its keepsake taken away says what it is worth to have. */
 export function stepsWorth(rows: readonly Row[]): readonly string[] {
   const at = new Map(rows.map((r) => [`${r.deck}\t${r.fight}\t${r.seed}`, r]));
   const pairs = rows.flatMap((r) => {
     const s = stepOf(r.deck);
     const was = s === null ? undefined : at.get(`${s.from}\t${r.fight}\t${r.seed}`);
-    return s === null || was === undefined ? [] : [{ step: s.step, from: s.from, saves: cost(was) - cost(r), turns: r.turns - was.turns, wins: Number(r.won) - Number(was.won) }];
+    if (s === null || was === undefined) return [];
+    const taken = s.step.startsWith("~");
+    const by = taken ? -1 : 1;
+    return [{ step: taken ? `+${s.step.slice(1)}` : s.step, from: s.from, saves: by * (cost(was) - cost(r)), turns: by * (r.turns - was.turns), wins: by * (Number(r.won) - Number(was.won)) }];
   });
   return [...new Set(pairs.map((p) => p.step))]
     .map((step) => ({ step, of: pairs.filter((p) => p.step === step) }))

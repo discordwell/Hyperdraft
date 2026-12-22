@@ -34,6 +34,7 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
+  fillsWindow: true,
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
@@ -57,7 +58,6 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
-  fillsWindow: true,
   upgradesOf,
   slice,
   cues: heard(cues),

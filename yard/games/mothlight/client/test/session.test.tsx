@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { actDef } from "../../../../packages/core/src/index.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
 import { readSlot } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.tsx";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 
 it("resumes the same hand, then plays the same turn after a reload", () => {
@@ -30,4 +33,20 @@ it("reads the payment before a card refunds energy", () => {
   ] }])).toBe(1);
   expect(paid("energy", [{ e: "energy", delta: 1, after: 4 }])).toBe(0);
   expect(paid("gold", [])).toBeUndefined();
+});
+
+it("no act ends on the same boss two runs in a row, or offers the same hard fight, across a reload of the page", () => {
+  const { engine } = client;
+  let profile = engine.profiles.fresh;
+  let before: readonly string[] = [];
+  for (let run = 1; run <= 6; run++) {
+    const state: GameState = engine.newRun({ seed: run, difficulty: "hard", variant: null }, profile);
+    const acts = ([2, 3] as const).map((act) => actDef(game, { ...state.run, act }));
+    const met = acts.flatMap((a) => [a.boss.fallback, ...a.elites.map((l) => game.content.leads[l]!.target).flatMap((t) => (t.kind === "case" ? [t.case] : []))]);
+    expect(met).toHaveLength(4);
+    expect(met.filter((c) => before.includes(c))).toEqual([]);
+    before = met;
+    const over = { ...state, run: { ...state.run, closed: met } };
+    profile = engine.profiles.parse(JSON.parse(JSON.stringify(engine.profiles.afterRun(profile, over, "won"))));
+  }
 });

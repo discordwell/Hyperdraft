@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardId, Game, Mechanic } from "@yard/core";
-import { PRIOR_RATES, PRIOR_WEIGHTS, cardFeatures, deckShares, dot, firedByModule, moduleCardKey } from "../src/index.ts";
+import { PRIOR_RATES, PRIOR_WEIGHTS, cardFeatures, deckShares, dot, firedByModule, moduleCardKey, ratesIn } from "../src/index.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 const LOOK = "scaffold_look" as CardId;
@@ -50,5 +50,24 @@ describe("a card its module plays through a mech operation", () => {
     expect(take(withCard(scaffold.rules.mechanics.defining))).toBeLessThan(0);
     expect(take(withCard(pricedPlayed))).toBeGreaterThan(0);
     expect(take(withCard(pricedPlayed), true)).toBeGreaterThan(take(withCard(pricedPlayed)));
+  });
+});
+
+describe("a card in a game that prices the whole deck", () => {
+  // Worth 5 beside one of its own, 1 alone, and less than nothing for a fourth card of any kind.
+  const pairs: Mechanic = { ...scaffold.rules.mechanics.defining, deckWorth: (_g, deck) => { const n = deck.filter((c) => c.card === LOOK).length; return (n === 0 ? 0 : n === 1 ? 1 : 6) - 3 * Math.max(0, deck.length - 3); } };
+  const paired = { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, defining: pairs } } } as Game;
+  const other = Object.keys(scaffold.content.cards).find((c) => c !== LOOK && scaffold.content.cards[c as CardId]!.type !== "junk") as CardId;
+  const inDeck = (cards: readonly CardId[]): number => cardFeatures(paired, LOOK, false, { ...ratesIn(paired, { rates: PRIOR_RATES }, cards.map((card, uid) => ({ uid, card, upgraded: false })) as never, []), plays: cards.length }, {} as never)["misc"]!;
+
+  it("is worth what it adds to the deck it joins, its own weight there with it", () => {
+    expect(inDeck([other])).toBe(1);
+    expect(inDeck([LOOK])).toBe(5);
+    expect(inDeck([LOOK, other, other])).toBe(2);
+    expect(inDeck([other, other, other])).toBeLessThan(0);
+  });
+
+  it("carries nothing for the pick itself, so a card that adds nothing is passed", () => {
+    expect(ratesIn(scaffold as Game, { rates: PRIOR_RATES }, [], []).deck).toBeUndefined();
   });
 });

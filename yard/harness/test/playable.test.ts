@@ -144,6 +144,18 @@ describe("a type error", () => {
     expect(read("error TS18003: No inputs were found in config file.").findings).toHaveLength(1);
   });
 
+  // Met on the living lead's game, 2026-12-22: it said NOT PLAYABLE of a game it had just played to its ending.
+  it("is advice too once the game was played through, and holds one that was not", async () => {
+    const types = (): Timed => timed({ code: 2, out: line("games/stub-frame/client/skin.tsx") });
+    const frame = readManifest("stub-frame");
+    const played = await ask({ types }, [], frame);
+    expect(played.findings).toEqual([]);
+    expect(played.advice.map((a) => a.path)).toContain("yard/games/stub-frame/client/skin.tsx");
+    const crash = { kind: "crash", where: "The Boss", what: "endTurn threw: boom", again: "pnpm sim:walk --game stub-frame --run held:greedy:hard:1004" };
+    const not = await ask({ types, walk: (a) => json(a, { said: "walked", findings: [crash] }, 1) }, [], frame);
+    expect(new Set(not.findings.map((f) => f.kind))).toEqual(new Set(["no-build", "crash"]));
+  });
+
   it("is advice in a test, in a file the game does not run, and in shared code another stage changed", () => {
     for (const f of ["games/stub-frame/client/test/skin.test.tsx", "games/stub-frame/bible/plan.ts", "packages/core/src/rules.ts", "packages/wiki/src/pages.ts"]) {
       const r = read(line(f));
