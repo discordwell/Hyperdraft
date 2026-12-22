@@ -35,7 +35,7 @@ export const household: Foe = {
     "The King's Miner nearest Wren lays it as the fight opens and as each foes' turn ends: on block 4, then block 3, then block 5, by turns, or on the nearest block that is free. No card can be laid there while he stands.",
     `It fires when the Work comes to its block, for ${from[0]} and ${tier[0]} more a tier, at most ${most[0]} in one Work; on Hard for ${from[1]} and ${tier[1]} more a tier, at most ${most[1]} in one Work. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one fire twice doubles it, up to the same most. It is no edge of yours, so Temper lifts it and does not count it.",
-    "That is all he does that turn. Felled or stilled before the Work comes to it, it does not fire. The Miners behind him make their moves.",
+    "That is all he does that turn. Felled or stilled before the Work comes to it, it does not fire. The Miners behind him make their moves. Of those who came in together, the second opened on the second of his moves and the third on the third.",
   ],
   readies: (x) => {
     delete x.me.at;
