@@ -6,6 +6,8 @@ import { art, stage } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { heard } from "./audio/cues.ts";
+import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -54,7 +56,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   slice,
-  cues,
+  cues: heard(cues),
   stage,
   gestures: (l, obs) => {
     const a = l.action;
@@ -64,7 +66,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   },
   frames,
   facts,
-  audio: null,
+  audio,
   hooks: null,
 };
 

@@ -7,7 +7,7 @@ import type { Rng, Round } from "./kit.ts";
 import { creak } from "./things.ts";
 
 /** What a dark sound needs of a sample rate, and no more: a third less to keep on a phone. */
-export const RATE = 32_000;
+export const RATE = 22_050;
 
 export const bed = (round: Round, draw: (ctx: BaseAudioContext) => void): Extract<AudioBed, { readonly seconds: number }> => ({ ...round, rate: RATE, draw });
 
