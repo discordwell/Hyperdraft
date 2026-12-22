@@ -528,6 +528,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     pick: (es, s, ev) => toBurn(es, s, ev === "burn"),
   },
   cardText: cardWords,
+  // The wick lights before the end-turn Powers read its Flame, and a Black Candle burns after them.
+  firesTurnEnd: true,
   hooks: {
     turnStart(es, s) {
       const { turn, piles } = es.enc;

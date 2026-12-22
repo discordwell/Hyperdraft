@@ -178,6 +178,8 @@ export const caseModule: Mechanic = {
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
   // What it is worth is this fight's, and a win carries none of it out.
   wonValue: () => 0,
+  // A spend's turnEnd triggers wait on its wilds (spend.ts, rule 21 step 2), so they fire inside it.
+  firesTurnEnd: true,
   hooks: {
     turnStart: (es, s) => ruleOf(es)?.hooks?.turnStart?.(es, s),
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),

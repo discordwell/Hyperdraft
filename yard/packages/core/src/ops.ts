@@ -483,7 +483,7 @@ export type Trigger =
   | { readonly on: "meterFull"; readonly when: Condition | null; readonly effect: Effect }
   /** V19, rule 21 step 6: once per spent card, after its Spent: text. Subject: the card; `paired` reads whether it was Paired as it left your hand. */
   | { readonly on: "cardSpent"; readonly when: Condition | null; readonly effect: Effect }
-  /** V20, rule 21 step 2: after your spends are chosen, before Hunch is checked. */
+  /** V20: as your turn ends, once, with your energy and your hand still there (rule 21 step 2: after your spends are chosen, before Hunch is checked). */
   | { readonly on: "turnEnd"; readonly when: Condition | null; readonly effect: Effect }
   /** V21, rule 21 step 3: after Hunch gives its wilds, before symbols are placed. */
   | { readonly on: "hunch"; readonly when: Condition | null; readonly effect: Effect }

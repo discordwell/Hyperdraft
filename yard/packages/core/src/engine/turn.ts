@@ -20,7 +20,8 @@ import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnE
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
- * Turn end (ask 8): the defining module takes the payload, then the risk module hears what it emitted. The risk module
+ * Turn end (ask 8): the relics' and Powers' "At the end of your turn" first, with the energy and the hand still there
+ * (a module may fire them itself, mechanic.ts `firesTurnEnd`); then the defining module takes the payload, then the risk module hears what it emitted. The risk module
  * hears a turn end that wins the fight too (delve's act's count takes every ore dug, the winning Work's included); what
  * it tells then never comes, as the fight is over before the next turn's start. Between the two, a wave that waited for
  * the defining module's turn end comes into the room it cleared, so the risk module hears a fight that goes on.
@@ -30,7 +31,10 @@ import { waveAfterTurnEnd } from "./waves.ts";
  * (2026-12-22, thirteen of the run's tests).
  */
 export function runTurnEnd(es: EncSim, payload: string): void {
-  const heard = runDefiningTurnEnd(es, payload);
+  const heard = runDefiningTurnEnd(es, payload, () => {
+    fireHook(es, { on: "turnEnd" });
+    drive(es);
+  });
   waveAfterTurnEnd(es);
   runRiskTurnEnd(es, payload, heard);
 }
@@ -120,10 +124,11 @@ export function openPlayerTurn(es: EncSim): void {
 }
 
 /**
- * Rule 21, in order: the payload (already legal, step 1) goes to the modules'
- * turn end, the defining module's and then the risk module's (mechanic.ts
- * runTurnEnd; the first game's spend does steps 2 to 6 there: turnEnd
- * triggers, Hunch, placement, the Floor, Spent: texts); then what a card still held does (engine/held.ts); then (step 7) the rest of the hand is
+ * Rule 21, in order: the turnEnd triggers, and the payload (already legal,
+ * step 1) goes to the modules' turn end, the defining module's and then the
+ * risk module's (runTurnEnd; the first game's spend does steps 2 to 6 there,
+ * the turnEnd triggers its own way: Hunch, placement, the Floor, Spent:
+ * texts); then what a card still held does (engine/held.ts); then (step 7) the rest of the hand is
  * discarded except Pocket cards and the cards endOfTurnKeep statics keep
  * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
  * Shaken drop by 1 (rule 76); then the hand's misses and dead symbols end (rule 171);

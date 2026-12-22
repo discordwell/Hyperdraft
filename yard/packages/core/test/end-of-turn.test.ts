@@ -2,8 +2,8 @@
 // everything that can take her health as a turn ends takes some.
 
 import { expect, it } from "vitest";
-import type { EnemyDef, EnemyUid, EncSim, Game, GameState, Mechanic } from "../src/index.ts";
-import { actionId, addBlock, buildExampleState, caseId, createLog, dealHit, encSim, enemyId, forecastTurn, healPlayer, loseHp, observe, step } from "../src/index.ts";
+import type { EnemyDef, EnemyUid, EncSim, Game, GameState, Mechanic, RelicDef } from "../src/index.ts";
+import { actionId, addBlock, buildExampleState, caseId, createLog, dealHit, encSim, enemyId, forecastTurn, healPlayer, loseHp, observe, relicId, step } from "../src/index.ts";
 import { noir } from "../../content-noir/src/index.ts";
 
 const HER = { unit: "player" } as const;
@@ -16,20 +16,26 @@ function foe(id: EnemyDef["id"], effect: EnemyDef["pattern"]["actions"][number][
   return { id, name: id, acts: [1], role: "test", hp: 30, pattern: { actions: [{ id: move, name: "Move", effect }], opener: [], then: { kind: "cycle", order: [move] }, swaps: [] }, triggers: [] };
 }
 
+/** "At the end of your turn, gain 5 Block." */
+const FIVE: RelicDef = { id: relicId("test_five_block"), name: "Five", rarity: "common", passives: { triggers: [{ on: "turnEnd", when: null, effect: [{ op: "block", amount: 5 }] }], statics: [] } };
+
 /** One foe hits for 9 and one gains 6 Block, in a game whose turns end and start with what `own` does. */
 function fight(own: Partial<Mechanic>, hp: number, bleeding = 3): { readonly game: Game; readonly state: GameState } {
   const some = Object.values(noir.content.cases).find((c) => c.tier === "normal" && c.enemies.length > 0)!;
   const slot = (enemy: EnemyDef["id"]) => ({ enemy, cast: null, ownStep: null });
+  // The first game's own turn end fires the relics' itself; this game's leaves them to core.
+  const { firesTurnEnd: _, ...plain } = noir.rules.mechanics.defining;
   const game: Game = {
     ...noir,
-    rules: { ...noir.rules, mechanics: { ...noir.rules.mechanics, defining: { ...noir.rules.mechanics.defining, ...own } } },
+    rules: { ...noir.rules, mechanics: { ...noir.rules.mechanics, defining: { ...plain, ...own } } },
     content: {
       ...noir.content,
+      relics: { ...noir.content.relics, [FIVE.id]: FIVE },
       enemies: { ...noir.content.enemies, [BRAWLER]: foe(BRAWLER, [{ op: "attack", amount: 9, times: 1 }]), [GUARD]: foe(GUARD, [{ op: "gainBlock", amount: 6, target: { sel: "self" } }]) },
       cases: { ...noir.content.cases, [CASE]: { ...some, id: CASE, enemies: [slot(BRAWLER), slot(GUARD)], waves: [] } },
     },
   };
-  const state = buildExampleState(game, { case: CASE, difficulty: "regular", hp, gold: 0, deck: [], relics: [], flags: [], shuffles: [], picks: [], enemies: {}, acting: true });
+  const state = buildExampleState(game, { case: CASE, difficulty: "regular", hp, gold: 0, deck: noir.content.starterDeck.slice(0, 3).map((card, i) => ({ label: `c${i}`, card, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {}, acting: true });
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   // Its first turn has started, and taken what a start takes.
   Object.assign(state.run, { hp, maxHp: 70 });
@@ -75,4 +81,18 @@ it("counts on past her last health, but not where a module keeps her up", () => 
   const once: Partial<Mechanic> = { init: () => ({ kept: false }), keepsUp: (es, s) => !s["kept"] && ((s["kept"] = true), (es.run.hp = 1), true) };
   const { told, lost } = toldAndDone(fight(once, 5, 0));
   expect([told.lost, lost]).toEqual([4, 4]);
+});
+
+it('"At the end of your turn" comes before the module\'s own turn end, with the hand and the energy still there, and the number has it', () => {
+  const saw: number[][] = [];
+  const looks: Partial<Mechanic> = { hooks: { turnEnd: (es: EncSim) => void saw.push([es.enc.player.block, es.enc.player.energy, es.enc.piles.hand.length]) } };
+  const f = fight(looks, 50, 0);
+  if (f.state.screen.screen !== "encounter") throw new Error("no fight");
+  const { player, piles } = f.state.screen.enc;
+  f.state.run.relics.push(FIVE.id);
+  const { told, lost } = toldAndDone(f);
+  // The 9 past 4 Block and 5 more.
+  expect([told.lost, lost]).toEqual([0, 0]);
+  expect(new Set(saw.map(String))).toEqual(new Set([String([9, player.energy, piles.hand.length])]));
+  expect([player.energy > 0, piles.hand.length]).toEqual([true, 3]);
 });
