@@ -41,7 +41,7 @@ export const manInTheRain: CaseDef = {
   id: MAN_IN_THE_RAIN, name: "The Man in the Rain", act: 3, tier: "normal", street: false,
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
-  people: [{ who: TUESDAY, at: 0.03 }],
+  people: [{ who: TUESDAY, at: 0.07 }],
   // Everybody is here when you walk in, the hearse man too, and nobody comes later.
   enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), cast(USHER, "the hearse man"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [tenantOut],
