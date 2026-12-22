@@ -8,13 +8,20 @@ hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Grow more stones 
 
 def _claw(g, me, src, t):
     g.sides[me].hero_atk += 1
-    g.armor(me, 1)
+    g.burn_top(me)
 
 
-power(D, "Bark and Claw", 2, "Your hero has +1 Attack this turn. Gain 1 Armor.", "kamigawa/forest_whispering_glade", _claw)
+power(D, "Bark and Claw", 3, "Your hero has +1 Attack this turn. Burn the top card of your deck.", "kamigawa/forest_whispering_glade", _claw)
 
-spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck.", "kamigawa/llanowar_elves",
-      lambda g, me, src, t: g.burn_top(me), playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full")
+
+
+def _sapling(g, me, src, t):
+    if (card := g.burn_top(me)) is not None:
+        g.ripen(me, 3, card.id)
+
+
+spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck. It costs 3 less.", "kamigawa/llanowar_elves", _sapling,
+      playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full")
 
 
 def _rain(g, me, src, t):
@@ -69,12 +76,13 @@ minion(D, "petal_beast", "Petal Beast", 5, 0, 0, "Its Attack and Health are the 
        "kamigawa/petalmane_baku", size=lambda g, me: (len(g.sides[me].hearth), max(1, len(g.sides[me].hearth))))
 
 
-def _kirin(g, me, src, card):
-    return 2 if card.d.cost >= 7 else 0
+def _kirin(less):
+    return lambda g, me, src, card: less if card.d.cost >= 7 else 0
 
 
-minion(D, "forest_kirin", "Forest Kirin", 4, 3, 4, "Your cards that cost 7 or more cost 2 less. Glow: The same.",
-       "kamigawa/kirin_of_the_first_wind", on={"price": _kirin}, glow={"price": _kirin}, worth=1)
+minion(D, "forest_kirin", "Forest Kirin", 4, 3, 4, "Your cards that cost 7 or more cost 4 less. Glow: They cost 2 less.",
+       "kamigawa/kirin_of_the_first_wind", on={"price": _kirin(4)}, glow={"price": _kirin(2)}, worth=1)
+
 
 def _awaken(g, me, src, t):
     m = g.awaken(me, t)
