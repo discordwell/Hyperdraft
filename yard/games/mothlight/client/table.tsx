@@ -174,7 +174,7 @@ const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.i
 
 function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChip {
   const said = (line: string) => {
-    if (i.nothing === "falls") return `This enemy falls before it can use ${i.name}.`;
+    if (i.nothing === "falls") return `This enemy is gone before it can use ${i.name}.`;
     if (i.nothing === "closes") return `The fight ends before ${i.name}.`;
     if (i.nothing === "noEffect") return `${i.name} has no effect.`;
     return `${i.name}: ${line}.`;

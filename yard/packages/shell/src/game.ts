@@ -55,7 +55,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -376,6 +376,11 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /**
+     * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
+     * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
+     */
+    readonly closed?: string;
   };
 };
 
@@ -614,8 +619,8 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
-  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight }
+  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -890,7 +895,7 @@ export type StageProps = {
   readonly clock: Clock;
   /**
    * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
-   * says how far a blow must travel.
+   * says how far a blow must travel. A cue asks for a picture at the frame's end (stage/frame-end.ts), never for one of its own.
    */
   readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
@@ -1174,6 +1179,19 @@ export type IntroScreen = {
   readonly aspect?: number;
 };
 
+/** What a game that draws its introduction's screens itself (`Intro.draw`) is handed: the screen, and the controls, each to be stood whole. */
+export type IntroDrawn = {
+  readonly screen: IntroScreen;
+  readonly box: DesignBox;
+  readonly level: MotionLevel;
+  /** SKIP, with the Rules control beside it in a game that gives its terms. */
+  readonly skip: ReactNode;
+  /** Which of the screens this is, as a row of dots. */
+  readonly dots: ReactNode;
+  /** CONTINUE, which holds the focus. */
+  readonly go: ReactNode;
+};
+
 /**
  * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"),
  * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
@@ -1195,6 +1213,11 @@ export type Intro = {
   readonly phoneBar?: number;
   /** The same on the desk (app/Intro.tsx `introLayout`): the height in design px of the bar the game draws over the introduction. Absent: none. */
   readonly bar?: number;
+  /**
+   * The game's own drawing of a pictured screen, over the whole box, with the shell's controls stood where it likes
+   * (`IntroDrawn`). A press anywhere, the keys and the focus go on as ever. Absent: the shell's page.
+   */
+  readonly draw?: (drawn: IntroDrawn) => ReactNode;
 } & (
   | {
       /** The page's words, a short paragraph each. */

@@ -810,13 +810,30 @@ describe("a hold not offered", () => {
       st.settleNow();
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: 0, box: ENDS_BOX, send, disabled: false })));
     };
-    const said = heldOffLine(price).replace(/'/g, "&#x27;");
+    const said = heldOffLine(t.cage.door)!.replace(/'/g, "&#x27;");
+    expect(said).toContain(`it would cost ${price} health, the last of yours.`);
     expect(draw(s, t.ends)).toContain(said);
     // Offered, HOLD DOOR stands beside the disc and the disc says nothing of it.
     const offered = shortCage();
     const markup = draw(offered, turn(offered).ends);
     expect(markup).toContain(`data-control="${CONTROL.holdDoor}"`);
     expect(markup).not.toContain("You can&#x27;t hold the door");
+  });
+
+  // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a Fence Walker that steps over so low a
+  // wall, and a door that shut on nobody said "The door shuts on zero: one cell, out of the fight".
+  it("is said where the held door would keep nobody in, and a door that shuts on nobody says so", () => {
+    const row = [{ key: "fence_walker", in: true }, "monitor"] as const;
+    const short = turn(foeFight(row, [], { bars: 8 }).s);
+    expect(short.ends.map((e) => [e.payload, e.does])).toEqual([["press", "burst"]]);
+    expect(heldOffLine(short.cage.door)).toBe("You can't hold the door: nobody would stay in.");
+    const low = turn(foeFight(row, [], { bars: 11 }).s);
+    const press = low.ends[0]!;
+    expect([low.ends.length, press.does, press.caught]).toEqual([1, "shut", []]);
+    const line = endLine(press);
+    expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. The door takes every bar, and a new cage stands empty\. /);
+    expect(render(createElement(Ends, { ends: low.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain("The door shuts on nobody");
+    expect(heldOffLine(low.cage.door)).toBeNull();
   });
 });
 
@@ -828,6 +845,23 @@ describe("a thing's push chip", () => {
       const line = pushOfLine({ uid: 1, name: "x", cls, nerve: 8, fright: 0, panic: 0, push: 3, inCage: false, out: 0, marks: [], family: [] });
       expect(line, cls).toContain(`class, ${CLASS_NAME[cls]}`);
     }
+  });
+
+  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Lab Rat said "9. That is 7 of its own and 2 for
+  // its panic", and its page that it pushes 5: the trophy's 2 had no name. Each part of any thing's push is said by what
+  // gives it.
+  it("says each part of the push by what gives it", () => {
+    const f = foeFight(["lab_rat"], ["knitted"], { trophies: ["found_footage", "seekers_lamp"] });
+    const [rat] = f.things;
+    expect(pushOfLine(viewOf(f).things[0]!), "before").not.toContain("That is");
+    const x = viewOf({ ...f, s: play(f.s, "knitted", rat) }).things[0]!;
+    const own = x.push - x.pushed!.reduce((a, p) => a + p.n, 0);
+    expect(own, "its page's number").toBe(viewOf(f).things[0]!.push);
+    expect(pushOfLine(x)).toMatch(new RegExp(`with ${x.push}\\. That is ${own} of its own, \\d+ from .+ and \\d+ from .+\\.`));
+    expect(pushOfLine(x)).toContain("from Found Footage");
+    const g = foeFight(["rats"], ["duck"]);
+    const swarm = viewOf({ ...g, s: play(g.s, "duck") }).things[0]!;
+    expect(pushOfLine(swarm)).toMatch(/That is \d+ of its own and 2 by its own rule\./);
   });
 });
 

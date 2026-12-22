@@ -20,7 +20,7 @@ import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, ca
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
-const hypeOf = (k: "hype_man" | "turn_it_up" | "wait_for_it"): number => cardSays(k, "hype");
+const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
 /** What three Loud 1 cards and one of the big noise's least have in common. */
 const big = cage.bigLoud;
 
@@ -250,7 +250,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${hypeOf("wait_for_it")} and ${cardSays("wait_for_it", "hypeByLeft")} more for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it.`,
       also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],

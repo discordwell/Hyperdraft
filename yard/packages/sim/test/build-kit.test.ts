@@ -42,8 +42,11 @@ describe("the kit's files", () => {
     const only: Readonly<Record<string, readonly string[]>> = {
       // The clock runs only in a build whose search reads its modules' payloads, and such a build has both of these.
       "clock.ts": ["mechValue", "payloadsOf"],
-      // This one is loaded only where a route is laid. Six of 105 kept builds lack some of these: they play all but a route.
+      // These are loaded only where a route is laid or a draft by trials. Six of 105 kept builds lack some of these: they play all but those.
       "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
+      "trial-draft.ts": ["bossCase", "createCard", "kindPools", "mapRulesOf", "seed"],
+      "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
+      "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
     };
     for (const f of [...KIT, ...MENDS.slice(1)]) {
       const code = readFileSync(join(SRC, f), "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
@@ -143,7 +146,7 @@ describe("the mend of a build's search", () => {
 
   it("brings files that import only what comes with them or what every build has", () => {
     // Else the build it is laid in cannot be played at all (2026-12-22: rest-key.ts took a word from moves.ts, new that day).
-    const everyBuild = ["eval.ts", "model.ts", "policy.ts", "run-policy.ts"];
+    const everyBuild = ["bot.ts", "bots.ts", "eval.ts", "harness.ts", "lookahead.ts", "model.ts", "policy.ts", "run-policy.ts", "turn-search.ts"];
     for (const f of MENDS.filter((m) => m !== "kit-mend.ts")) {
       const from = [...readFileSync(join(SRC, f), "utf8").matchAll(/ from "\.\/([^"]+)"/g)].map((m) => m[1]!);
       expect(from.filter((x) => !(MENDS as readonly string[]).includes(x) && !everyBuild.includes(x)), f).toEqual([]);
@@ -172,7 +175,7 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "turn-search.ts"), untimed.search);
     expect(mendBuild(yard)).toEqual({ clock: true });
     expect(mendBuild(yard)).toEqual({ clock: true });
-    expect(readdirSync(src).sort()).toEqual(["clock.ts", "deck-change.ts", "eval.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts", "turn-search.ts"]);
+    expect(readdirSync(src).sort()).toEqual(["clock.ts", "deck-change.ts", "eval.ts", "honest-sample.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
     for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
@@ -515,6 +518,20 @@ describe("a list of cards to take or to leave", () => {
       expect(cards[0]!.took).not.toBeNull();
       expect(cards.slice(1).filter((c) => c.took !== null && omit.includes(`--omit ${c.took}`))).toEqual([]);
     }
+  });
+
+  it("takes one of them where its cards are drawn at random too, and still draws the rest", async () => {
+    // 2026-12-22: the roll that takes a card or none came out alike on every seed there, so no drawn run took one.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const played = async (draft: string) => {
+      const p = await playerOf({ game: "delve", pack, player: "--skill greedy", laid: { draft } });
+      return Promise.all([2000003, 2000010, 2000011].map(async (seed) => (await p.play({ seed, difficulty: "hard", salt: 0 })).cards));
+    };
+    const drawn = await played("random:0.5");
+    expect(drawn.map((cards) => cards[0]!.took)).not.toContain(null);
+    const rest = drawn.flatMap((cards) => cards.slice(1).map((c) => c.took !== null));
+    expect([rest.includes(true), rest.includes(false)]).toEqual([true, true]);
+    expect((await played("none")).flat().filter((c) => c.from !== "shop" && c.took !== null)).toEqual([]);
   });
 
   it("is played when some of its names are of a newer build", async () => {

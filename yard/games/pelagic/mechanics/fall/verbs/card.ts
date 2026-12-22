@@ -8,7 +8,7 @@ import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts"
 import { beginScry, drawCards, shuffleDiscardIntoDraw, toDiscard, toDrawTop, toExhausted, toHandOrDiscard } from "../../../../../packages/core/src/index.ts";
 import type { CardKind, Cause, FallState, Look } from "../../types.ts";
 import { FALL, FALL_EV } from "../../types.ts";
-import { cardByUid, faceAt } from "../data.ts";
+import { cardByUid, faceAt, wholeCost } from "../data.ts";
 import { byId } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
 import { ENDED, happen, oneThing, tell } from "../queue.ts";
@@ -126,6 +126,8 @@ export function looked(es: EncSim, s: FallState): void {
 function taken(es: EncSim, s: FallState, l: Look, took: CardUid, left: readonly CardUid[]): void {
   countTurn(s.ledger, "looks");
   toHandOrDiscard(es, took);
+  // She was not asked, so she is told.
+  if (s.flags[ENDED] === 1) tell(es, s, FALL_EV.back, 1, { who: { c: took }, cause: l.cause });
   if (!l.spend) {
     for (const uid of left) under(es, uid);
     return;
@@ -175,7 +177,7 @@ export function costOf(es: EncSim, uid: number): number {
   const c = cardByUid(es, uid);
   if (c === null) return 0;
   const { cost } = faceAt(c.data, c.tier);
-  return cost.generic + Object.values(cost.pips).reduce((n, k) => n + k, 0);
+  return wholeCost(cost);
 }
 /** The dearest of these cards, of a kind where one is said; of two the same, the first. */
 export function dearest(es: EncSim, of: readonly number[], kind?: CardKind, most = Number.POSITIVE_INFINITY): number | null {

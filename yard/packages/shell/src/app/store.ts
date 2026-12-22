@@ -12,7 +12,7 @@ import type { RunLogBox } from "../session/runlog.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
 import { withRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
+import { bringBack, firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
@@ -807,8 +807,13 @@ export class Store<G extends GameShape> {
   /** The slot as the title reads it. A run of another variant than the page names is kept in the slot and not offered. */
   private readSave(): SaveRead<G> {
     const engine = this.game.engine;
-    if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
-    const o = readSlot<G>(this.deps.storage, expectOf(this.game));
+    const { storage } = this.deps;
+    if (storage === null) return { view: { kind: "none" }, profile: null, env: null };
+    const expect = expectOf(this.game);
+    const o = readSlot<G>(storage, expect);
+    const over = (env: Envelope<G>): boolean => this.isOver(env.state) && env.won !== true;
+    // No run here to go on with: one that was set aside may be this build's to open.
+    if ((o.kind !== "ok" || over(o.envelope)) && bringBack<G>(storage, expect, (env) => !over(env), o.kind === "ok" ? o.envelope.profile : o.kind === "stale" ? o.profile : null)) return this.readSave();
     if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
     if (o.kind === "stale") return { view: { kind: "stale", why: o.why, said: o.said }, profile: o.profile, env: null };
     const env = o.envelope;
@@ -819,7 +824,7 @@ export class Store<G extends GameShape> {
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
-    if (this.isOver(env.state) && env.won !== true) return { view: { kind: "none" }, profile: env.profile, env: null };
+    if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
     return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
   }
 

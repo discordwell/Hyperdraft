@@ -107,7 +107,7 @@ const CSS = `
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
 .ph-stake > span:last-child { max-width: calc(100% - 6px); white-space: normal; text-align: right; }
-.ph-stake[data-lit] { color: rgb(${LAMP}); }
+.ph-stake > [data-now] { color: rgb(${LAMP}); }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
