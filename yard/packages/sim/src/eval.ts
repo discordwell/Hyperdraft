@@ -858,10 +858,10 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // A module that keeps the lines set for next turn (core Mechanic.lines) says in `value` what each will do.
   if (es.game.rules.mechanics.defining.lines === undefined) v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
+  v += cameAnyway(ctx.clock, es, w);
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come. What a won leaf pays for being hounded, an open one
   // pays too: unpaid here, every open state outranked the win by it, and a fight one spend from its end was never closed.
-  v += cameAnyway(ctx.clock, es, w);
   const dogged = hounded(es) ? HOUNDED : 0;
   return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);
 }

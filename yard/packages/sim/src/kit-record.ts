@@ -49,7 +49,10 @@ function couldDoMore(game: Game, state: GameState, plain: Action): boolean {
   };
   const played = (action: Action): GameState | null => {
     let s = after(state, action);
-    for (let i = 0; i < ANSWERS && s?.screen.screen === "encounter" && s.screen.enc.pending !== null; i++) s = after(s, core.legalActions(game, s)[0]!.action);
+    for (let i = 0; i < ANSWERS && s?.screen.screen === "encounter" && s.screen.enc.pending !== null; i++) {
+      const [answer] = core.legalActions(game, s);
+      s = answer === undefined ? null : after(s, answer.action);
+    }
     return s;
   };
   const [before, waited] = [stands(state), after(state, plain)];
