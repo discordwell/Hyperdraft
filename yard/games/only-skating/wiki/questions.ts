@@ -284,7 +284,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "harder-every-turn",
       q: "Why do they hit harder every turn?",
-      a: `Because you haven't landed. Each turn you don't, they close in with one more hit: ${closing(0)}, then ${closing(1)}, then ${closing(2)}, doubling. Land once and it starts over.`,
+      a: `Because you haven't landed. Each turn you don't, they close in with one more hit: ${closing(0)}, then ${closing(1)}, then ${closing(2)}, doubling. Land once and it starts over. From turn ${t.closing.enough} of a fight they've had enough, and close in whether you land or not.`,
       also: ["Why do they hit me harder every turn?", "Why do they hit harder?", "Why do they hit so hard?", "Why am I taking more damage every turn?", "Why am I taking more damage each turn?", "Why am I taking so much damage?", "Why does the damage double?", "Why is there an extra hit?", "Where does the extra hit come from?", "How do I stop them closing in?", "How do I reset the closing-in hit?", "Why did I get hit an extra time?"],
     },
     {

@@ -524,7 +524,10 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // Her answer to the crowd, on her as she gives it.
       return KINDS[e.n] === undefined ? [] : [stamp(HERO, KINDS[e.n]!)];
     case LINE_EV.rode:
+    case LINE_EV.closedIn:
       return [hold(HOLD.ride, at.level)];
+    case LINE_EV.enough:
+      return [stamp(HERO, "closing"), hold(HOLD.bailiff, at.level)];
     case LINE_EV.held:
     case LINE_EV.heldLanded:
       return [stamp(HERO, "held", e.n)];
