@@ -17,9 +17,9 @@ from src.engine.yugioh_core import Duel, Move
 
 Line = tuple[Move, ...]
 
-FIRST = replace(HARD, tries=200)  # for the first move of a line
+FIRST = replace(HARD, tries=600)  # for the first move of a line
 MOST = 24  # moves of one line
-LOOKS = 10  # deals for a first look at a line
+LOOKS = 20  # deals for a first look at a line
 STEMS = 2  # beginnings of a turn that are built on
 SLACK = 0.03  # and how much worse than the best turn so far such a beginning may be
 GIFTS = frozenset(("Pot of Greed",))
@@ -165,7 +165,7 @@ def grown(d: Duel, seat: int, world: Duel, rng: Any, late: Callable[[], bool], m
     return found
 
 
-def turns(d: Duel, seat: int, rng: Any, count: int, late: Callable[[], bool], sampled: int = 120, firsts: int = 4, step: int = 40) -> list[Line]:
+def turns(d: Duel, seat: int, rng: Any, count: int, late: Callable[[], bool], sampled: int = 120, firsts: int = 4, step: int = 150) -> list[Line]:
     """Up to ``count`` ways to go on from here that come to different things, the bot's own first."""
     if d.ask.kind == "main" and d.phase != "battle" and (first_of_all := gift(d)) is not None:
         return [(first_of_all,)]
