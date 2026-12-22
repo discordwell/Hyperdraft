@@ -76,6 +76,8 @@ export type ThingData = {
    * Man: 2, every second card.
    */
   readonly field?: number;
+  /** 2026-12-22: the Block each card its `field` takes from his hand is worth to him (cage/field.ts). SCP-3125's part: 5. */
+  readonly fieldBlock?: number;
   /**
    * The Hard tuning (2026-12-22): what it lets in is part of it ("all are one in me", LN696). While it is loose, each
    * other thing a door shuts on frightens it this much (rules.ts `door`), never the last point of its nerve: a thing
@@ -117,10 +119,11 @@ export type GateData = {
  * door of SCP-3125's room, the turn of the choice; `part` SCP-3125's part, with its field; `script` the five turns and
  * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
  * that begins at a turn's end shows from the turn after), so the script's turn is the fight's turn less it. `hits`: his
- * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`).
+ * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `behind`: the spiders made to
+ * wait behind the first this turn, by uid (gate.ts `inLine`).
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number; hits?: true };
+export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[] };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data
