@@ -152,8 +152,9 @@ export function Over() {
   const wide = frame !== null && spare(frame) > 0;
   return (
     <RunScreen region="over" room={wide && snap.room !== null ? { art: snap.room, act: run.act } : undefined}>
-      <div className="over-grid" style={wide ? { gridTemplateColumns: "31% 1fr", gap: 40, padding: "32px 40px" } : undefined}>
-        <section className="col" style={{ gap: 14, minHeight: 0 }}>
+      <div className="over-grid" style={wide ? { gridTemplateColumns: "31% 1fr", gap: 36, padding: "0 36px 0 0" } : undefined}>
+        {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
+        <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>
           {won && endingArt && (
             <div className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
               <Art assetKey="panel/ending" act={run.act} />
@@ -183,7 +184,7 @@ export function Over() {
             </button>
           </div>
         </section>
-        <section className="col over-right" style={{ gap: 18, minHeight: 0 }}>
+        <section className="col over-right" style={{ gap: 18, minHeight: 0, ...(wide ? { padding: "32px 0" } : {}) }}>
           <div data-region="account" className="over-days" aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
             {account.map((l, i) => (
               <DayTile key={i} l={l} fatal={l === fatal} act={run.act} />
