@@ -5,14 +5,14 @@ import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cel
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
 // Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 182 of 192, NEXT 83, HIDE 53, TAIL 49, PARK 9.
-// hard: who comes as well on Hard. They stand on both sides in the same turn, or come to the side she loads less, so that not every shot can be answered. Counted on whole voyages: README.md.
+// more: who comes as well on Hard. They stand on both sides in the same turn, or come to the side she loads less, so that not every shot can be answered. Counted on whole voyages: README.md.
 export const LINEUPS = [
-  { id: 'quay', name: 'Off the quay', about: 'One of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]], hard: [[0, 'fireboat', 0, 4, 2], [0, 'fireboat', 0, -4, 2], [3, 'torpedoer', 0, 6, 2], [3, 'pilot', -5, -1, 1]] },
+  { id: 'quay', name: 'Off the quay', about: 'One of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]], more: [[0, 'fireboat', 0, 4, 2], [0, 'fireboat', 0, -4, 2], [3, 'torpedoer', 0, 6, 2], [3, 'pilot', -5, -1, 1]] },
   // The second Freighter lies behind the first: a side fired at once meets one, held a turn it goes through both (the lead, 2026-12-22). Counted: THREE takes both with one side in 88 of 100 fights and wins 98, PLAIN in 17 and wins 48; before, twelve plain Charges won 98 for PLAIN, now none.
-  { id: 'ice', name: 'Two Freighters', about: 'They come one behind the other. Fire at once and meet one, or hold a turn and go through both?', foes: [[0, 'torpedoer', 0, 6], [1, 'breaker', 0, -6], [2, 'fireboat', 0, 4], [3, 'breaker', 0, -6], [3, 'pilot', -5, -1]], hard: [[5, 'fireboat', 0, 4, 1, 1]] },
-  { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]], hard: [[2, 'fireboat', 0, 4, 1, 1]] },
-  { id: 'three', deck: 'great', name: 'Three Freighters', about: 'Nine foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]], hard: [[5, 'fireboat', 0, 4, 1, 1]] },
-  { id: 'behind', deck: 'great', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]], hard: [[5, 'fireboat', 0, 4, 1, 1]] },
+  { id: 'ice', name: 'Two Freighters', about: 'They come one behind the other. Fire at once and meet one, or hold a turn and go through both?', foes: [[0, 'torpedoer', 0, 6], [1, 'breaker', 0, -6], [2, 'fireboat', 0, 4], [3, 'breaker', 0, -6], [3, 'pilot', -5, -1]], more: [[5, 'fireboat', 0, 4, 1, 1]] },
+  { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]], more: [[2, 'fireboat', 0, 4, 1, 1]] },
+  { id: 'three', deck: 'great', name: 'Three Freighters', about: 'Many foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]], more: [[5, 'fireboat', 0, 4, 1, 1]] },
+  { id: 'behind', deck: 'great', name: 'Behind each other', about: 'Many foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]], more: [[5, 'fireboat', 0, 4, 1, 1]] },
 ]
 const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'], more = (...cards) => [...PLAIN.slice(1), ...cards] // what the three built decks grew from
 /** Three fights in a row: ../board/voyage.js. */
@@ -34,7 +34,7 @@ const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, 
 
 /** deck: one of DECKS, or on a voyage what she has by now: { deck, parts: which ones, lights: what is left of them }. */
 export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
-  const on = LINEUPS.find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, foes = hard ? [...on.foes, ...(on.hard ?? [])] : on.foes, hull = HULL[difficulty]
+  const on = LINEUPS.find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, foes = hard ? [...on.foes, ...(on.more ?? [])] : on.foes, hull = HULL[difficulty]
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
   const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard }); s.hull = deck.lights ?? hull; return s

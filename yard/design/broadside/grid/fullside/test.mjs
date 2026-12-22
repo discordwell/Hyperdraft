@@ -5,6 +5,7 @@ import * as rules from './rules.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
+import { pages, sail } from '../board/voyage.js'
 
 const has = (s, k) => rules.legal(s).some((q) => q.key === k)
 /** A fight played at random; `each` sees every state and the key pressed in it. */
@@ -72,4 +73,9 @@ test('the last one alone turns away, but not from astern and not while one hit c
   assert.deepEqual(end('breaker', 5, 0, 12), ['won', true]); assert.deepEqual(end('fireboat', 0, 4, 5), ['won', true])
   assert.deepEqual(end('breaker', 5, 0, 6), [null, false]); assert.deepEqual(end('pilot', -5, 1, 12), [null, false])
   assert.deepEqual(end('breaker', 5, 0, 12, [{ t: 9, kind: 'toll', f: 0, l: 4 }]), [null, false])
+})
+
+test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
+  const { choice } = pages(rules, WORDS)
+  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. \w{3}/)
 })

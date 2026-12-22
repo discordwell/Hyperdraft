@@ -27,13 +27,15 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones and Bombers that have struck too. They cost no order that turn. The card is then out for the fight.
 - On Hard a loaded gun stops 1 of a hit, not all of it. More foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
-- Her torpedo hits for as many guns as are ready on the side it leaves, not for 5. One of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
-- Bombers are out for the fight once they have struck, unless a Flight Deck takes them home.
+- Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
+- Bombers hit for 4, and 1 more for each other small ship that is out. They are out for the fight once they have struck, unless a Flight Deck takes them home.
+- The Winch and the Tug cost no order. Hard Over costs none while the wheel is over.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
 - The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
 - The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
-- A hit on Held Breath costs lights too. Held Breath ends at 6. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
+- A hit on Held Breath costs lights too. Held Breath grows by 2 a turn and ends at 7. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
+- With an Anchor the wheel answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every third turn, and closes no guns. The design's versions did nothing (see below).
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
 ## Hard, and what it costs
@@ -59,6 +61,28 @@ Whole voyages, a card of one plan after each fight:
 - Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
 
 `FOES=regular` before `count.mjs` or `sail.mjs` counts Regular. `half.mjs` counts on Regular's foes with 6 lights, as before.
+
+## Does what one takes do anything?
+
+A fresh player of another toy won a voyage and said: "The starting cards did the work." So it was counted here too, with `count/taken.mjs`: the same voyages on Hard, once with nothing taken and once with each card or part, played by THREE. A use means that its own words happen: a Hard Over counts 3 or is laid free, a Held Breath has waited, a Tug takes a hit.
+
+Before, only one of eleven cards was worth taking (89 voyages, home in 40 of 100 with nothing taken):
+
+| Card | Used in the next fight, each copy | Voyages of 100 it gave | What was changed | Used now | It gives now |
+|---|---|---|---|---|---|
+@@CARDS@@
+
+- **Orders are scarce here, cards are not.** That is why "costs no order" makes a card bold, and a larger number often does not.
+- Part of it was the counted player: it laid a Grit that counted nothing, and a Hard Over whether she was about to swing or not. It looks at that now (`nextTurn` in `minds.mjs`). Grit alone went from -7 to +18 by it.
+- Tried and left: Grit with 1 more (+26 to +29, the best card of all), Fighters for two orders (+5), a Held Breath that grows by 1.
+
+The parts, in the last fight, that fight won of 100:
+
+| Part | Used in the next fight, before | Won, before (35 without) | What was changed | Used now | Won now |
+|---|---|---|---|---|---|
+@@PARTS@@
+
+Whole voyages on Hard before it was set harder again: with cards of a plan 64 of 100, with any card 59, with none 45 (96 voyages each).
 
 ## The last one alone
 
@@ -87,7 +111,7 @@ The Winch was taken because its question is new in the deck: whom do I bring bef
 
 ## How the cards were counted
 
-All of this was counted before Hard was changed: the foes of Regular, hits stopped whole, 12 lights.
+All of this was counted before Hard and before the cards were changed on 22 December: the foes of Regular, hits stopped whole, 12 lights, a Held Breath that grows by 1, Bombers for 2, a Winch and a Tug that cost an order. The numbers show how a rule was found. For how good a card is now, count again.
 
 Counted 2026-12-22 with the design's players, in fights won of 100: `node fullside/count/count.mjs first PLAIN,THREE 24`. 96 fights can be 5 off either way, 192 fights 3.
 
