@@ -24,6 +24,9 @@ import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import type { RunState } from "../../../packages/core/src/index.ts";
+import type { Manual, ManualBlock } from "../../../packages/wiki/src/manual.ts";
+import { packManual } from "../../../packages/wiki/src/manual.ts";
+import type { Model } from "../../../packages/wiki/src/model.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
@@ -162,6 +165,17 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
 /** A thing by its name with "a" or "an", or as it is where its name is "The ...". */
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 
+/** What being a night thing means: in full on each one's own page, and once above the manual's foes, where most are one. */
+const NIGHT = `On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`;
+
+/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. */
+function manual(model: Model): Manual {
+  const whole = packManual(model);
+  const once = (b: ManualBlock): ManualBlock[] =>
+    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT}`, ""))) }] : [b];
+  return { ...whole, sections: whole.sections.map((s) => (s.id === "enemies-act-1" ? { ...s, blocks: s.blocks.flatMap(once) } : s)) };
+}
+
 /**
  * What a foe's own course data sets, on its page (W1 r1 p1, looker-rules F6, F7): whether it snaps and for how much
  * (`snaps`, rule course.snaps), and whether it is a night thing, with what the dark makes it in each place (rules
@@ -174,7 +188,7 @@ function foeParts(enemyId: string): OwnPart[] {
   const snaps = snapsOf(game, id);
   if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
   if (isNight(game, id)) {
-    lines.push(`It is a night thing. On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`);
+    lines.push(`It is a night thing. ${NIGHT}`);
   }
   return lines.length === 0 ? [] : [{ title: "On the course", lines }];
 }
@@ -393,6 +407,7 @@ export const wikiData: PackWikiData = {
   exampleWords,
   exampleStyle,
   own: {
+    manual,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),
