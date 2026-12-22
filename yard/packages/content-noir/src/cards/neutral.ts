@@ -99,7 +99,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("walk_it_off"), name: "Walk It Off", rarity: "common", archetype: "neutral", type: "skill", symbols: ["book"],
     base: face(1, [block(7), { op: "shakeOff" }]),
-    upgraded: face(1, [block(7), { op: "shakeOff", onto: true }]),
+    upgraded: face(1, [block(9), { op: "shakeOff", onto: true }]),
   },
   {
     id: cardId("brass_tacks"), name: "Brass Tacks", rarity: "common", archetype: "neutral", type: "attack", symbols: ["lips"],
@@ -142,7 +142,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
     base: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }]),
-    upgraded: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
+    upgraded: face(1, [damage(24), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
   },
   {
     id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
