@@ -28,7 +28,7 @@ class Win:
         self.left = 0  # positions it may still look into
         self.late: Callable[[], bool] = lambda: False
         self.shapes: dict[str, Card] = {}  # the blank that stands for each dark shape
-        self.missing: dict[Any, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
+        self.missing: dict[int, tuple[int, int]] = {}  # by position: about how many to a proof that it wins, and that it does not
 
     def found(self, sea: Sea, nodes: int, late: Callable[[], bool]) -> bool:
         """Whether a line that surely wins was found in ``nodes`` positions."""
@@ -148,13 +148,13 @@ class Win:
         missing = max(0, need - _at_once(sea))
         return 1 + (made + 3 * missing if self.short else missing), 1
 
-    def _tries(self, sea: Sea, made: int) -> list[list[tuple[Any, Sea]]]:
+    def _tries(self, sea: Sea, made: int) -> list[list[tuple[int, Sea]]]:
         """For each move the positions after it that are not yet proved. A move that wins stands alone, one that may lose is left out."""
         tries = []
         for move in different(sea, moves(sea)):
             if move.kind == "end":
                 continue
-            open_: dict[Any, Sea] = {}
+            open_: dict[int, Sea] = {}
             for after in self._outcomes(sea, move):
                 key = place(after)
                 if key not in self.missing:
@@ -170,7 +170,7 @@ class Win:
                 tries.append(list(open_.items()))
         return tries
 
-    def _search(self, sea: Sea, at: Any, made: int, wins: int, losses: int) -> None:
+    def _search(self, sea: Sea, at: int, made: int, wins: int, losses: int) -> None:
         """Look into a position until its numbers reach these, by going again and again to where the least is missing."""
         self.left -= 1
         tries = self._tries(sea, made)
@@ -232,7 +232,7 @@ def doomed(sea: Sea, nodes: int, late: Callable[[], bool] = lambda: False) -> bo
     return Win(world, True).found(world, nodes, late)
 
 
-def _likeness(sea: Sea, id_: Any) -> object:
+def _likeness(sea: Sea, id_: Any) -> Any:
     boat = sea.boats.get(id_)
     if boat is None:
         return id_
@@ -253,11 +253,11 @@ def different(sea: Sea, listed: list[Move]) -> list[Move]:
     return kept
 
 
-def place(sea: Sea) -> tuple:
-    """What tells one position of a turn from another."""
+def place(sea: Sea) -> int:
+    """What tells one position of a turn from another. A search holds tens of thousands, so it is a number and not all of it."""
     me = sea.sides[sea.active]
-    return (tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
-            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, sea.cold, me.unanswerable, sea.active, sea.winner)
+    return hash((tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
+            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, sea.cold, me.unanswerable, sea.active, sea.winner))
 
 
 def _after(sea: Sea, move: Move) -> Sea:
