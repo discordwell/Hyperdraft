@@ -106,7 +106,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     f.young = o.needs ?? null;
   }
   f.growth = growth;
-  if (o.quick === true || (s.kept.length > 0 && keptStatic(es, s, "nightrise") >= 2)) f.quick = true;
+  if (o.quick === true || (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0)) f.quick = true;
   if (o.until !== undefined) f.until = o.until;
   stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named);
   return f;

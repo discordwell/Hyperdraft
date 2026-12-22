@@ -242,11 +242,11 @@ export const NONE: Cards = {
     name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink", "vent"],
     cost: cost(3),
     plain: {
-      text: "For the rest of the fight, the first trick you play each turn happens twice.",
+      text: "For the rest of the fight, the first other trick you play each turn happens twice.",
       rule: ["keep: firstagain=1"],
     },
     practised: {
-      text: "For the rest of the fight, the first trick you play each turn happens once more for each trick you hold.",
+      text: "For the rest of the fight, the first other trick you play each turn happens once more for each trick you hold.",
       rule: ["keep: firstagain=held"],
     },
   }),

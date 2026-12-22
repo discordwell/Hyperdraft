@@ -1451,14 +1451,18 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "night-rise": {
-    // For the rest of the fight, all followers have Rise, and cost 1 less each time they join.
+    // For the rest of the fight, all followers have Rise, join Quick, and cost 1 less each time they join.
     plain: [
+      [{ hand: ["night-rise", "rockfish"] }, (w) => w.cast("night-rise").cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }],
       [{ hand: ["night-rise", "wreckfish"], deck: Array(8).fill("nip") as string[] }, (w) => { w.cast("night-rise").cast("wreckfish").end([["wreckfish", "r"]]).cast("wreckfish"); expect(w.paid).toBe(4 - 1); w.end([["wreckfish", "r"]]).cast("wreckfish"); }, { paid: 4 - 2 }],
       // Its colour is paid less too.
       [{ hand: ["night-rise", "lanternfish", "jet-away"] }, (w) => w.cast("night-rise").cast("lanternfish").cast("jet-away", { name: ["lanternfish"] }).cast("lanternfish"), { paid: 4 + 1 + 1 + 0 }],
     ],
-    // For the rest of the fight, all followers have Rise, join Quick, and cost 1 less each time they join.
-    practised: [[{ hand: ["night-rise+", "rockfish"] }, (w) => w.cast("night-rise+").cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }]],
+    // For the rest of the fight, all followers have Rise, join Quick, and cost 2 less each time they join.
+    practised: [
+      [{ hand: ["night-rise+", "rockfish"] }, (w) => w.cast("night-rise+").cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }],
+      [{ hand: ["night-rise+", "wreckfish"], deck: Array(8).fill("nip") as string[] }, (w) => w.cast("night-rise+").cast("wreckfish").end([["wreckfish", "r"]]).cast("wreckfish"), { paid: 4 - 2 }],
+    ],
   },
   upwelling: {
     // Take any number of followers back to your hand. Gain 1 mana of any colour for each.
@@ -1467,12 +1471,14 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["rockfish", "wreckfish", "krill"], hand: ["upwelling+"] }, (w) => w.cast("upwelling+", { name: ["rockfish", "wreckfish"] }), { floor: ["krill 1/1"], hand: ["nip", "rockfish", "scraps", "wreckfish"], paid: 4 - 2 }]],
   },
   "beaked-whale": {
-    // Young 4. When it joins, every other follower leaves and joins again, with all it has grown. (A larvacean drops 3 as it leaves, a wreckfish 2 as it joins.)
+    // Young 4. The first time it joins each turn, every other follower leaves and joins again, with all it has grown. (A larvacean drops 3 as it leaves, a wreckfish 2 as it joins.)
     plain: [
       [{ floor: ["wreckfish^2", "giant-larvacean"], hand: ["beaked-whale"] }, (w) => w.cast("beaked-whale"), { food: 5, paid: 5, also: (w) => expect([...w.floor].sort()).toEqual(["beaked-whale 5/5", "giant-larvacean 1/2", "wreckfish 6/6"]) }],
       [{ floor: ["wreckfish"], hand: ["beaked-whale", "gobble"], food: 4 }, (w) => { w.cast("beaked-whale", { young: true }); expect(w.food).toBe(4); w.cast("gobble", { name: ["beaked-whale"] }); }, { food: 2, also: (w) => expect([...w.floor].sort()).toEqual(["beaked-whale 5/5", "wreckfish 4/4"]) }],
+      // Two whales do not send each other round for ever. The old one joins first, and has the larvacean leave; it has left once then, and is not sent again.
+      [{ floor: ["beaked-whale", "giant-larvacean"], hand: ["beaked-whale"] }, (w) => w.cast("beaked-whale"), { food: 3 }],
     ],
-    // Young 4. When it joins and each time it strikes, every other follower leaves and joins again, with all it has grown.
+    // Young 4. The first time it joins each turn and each time it strikes, every other follower leaves and joins again, with all it has grown.
     practised: [
       [{ floor: ["wreckfish^2", "beaked-whale+"] }, (w) => w.end([["beaked-whale", "s"]]), { food: 2, dealt: 5 }],
       // Those that were told to strike beside it still do, once, whichever joined first; and a guard still guards.
@@ -1487,9 +1493,9 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   "firefly-squid": {
-    // When it joins, every follower in your spent pile that costs 1 or less joins too. As your turn ends, they all sink.
+    // When it joins, every follower in your spent pile that costs 2 or less joins too. As your turn ends, they all sink.
     plain: [
-      [{ floor: ["rockfish"], hand: ["firefly-squid"], spent: ["lanternfish", "grouper", "nip"] }, (w) => { w.cast("firefly-squid"); expect(w.floor).toEqual(["rockfish 2/2", "firefly-squid 2/2", "lanternfish 1/1"]); w.end(); }, { floor: ["rockfish 2/2", "firefly-squid 2/2"], spent: ["grouper", "lanternfish", "nip"], food: 1 }],
+      [{ floor: ["rockfish"], hand: ["firefly-squid"], spent: ["lanternfish", "grouper", "wreckfish", "nip"] }, (w) => { w.cast("firefly-squid"); expect(w.floor).toEqual(["rockfish 2/2", "firefly-squid 2/2", "lanternfish 1/1", "grouper 2/3"]); w.end(); }, { floor: ["rockfish 2/2", "firefly-squid 2/2"], spent: ["grouper", "lanternfish", "nip", "wreckfish"], food: 1 + 3 }],
     ],
     // When it joins, every follower in your spent pile that costs 2 or less joins too, Quick. As your turn ends, they all sink.
     practised: [[{ hand: ["firefly-squid+"], spent: ["grouper", "wreckfish"] }, (w) => w.cast("firefly-squid+").end([["grouper", "s"]]), { dealt: 2, floor: ["firefly-squid 2/2"], spent: ["grouper", "wreckfish"] }]],
@@ -1501,15 +1507,16 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["rockfish", "wreckfish", "krill"], hand: ["the-feast+", "sinking"] }, (w) => w.cast("the-feast+").cast("sinking", { name: ["wreckfish"] }), { floor: ["rockfish 6/6", "krill 5/5"] }]],
   },
   "lions-mane": {
-    // Sting on foes no longer wears off.
+    // When it joins, each foe is Stung 2. Sting on foes no longer wears off.
     plain: [
+      [{ hand: ["lions-mane"], kin: ["kin-squid-1"] }, (w) => w.cast("lions-mane").end().end(), { dealt: 2 + 2, kin: [], also: stung({ hunter: 2 }) }],
       [{ floor: ["lions-mane"], stung: 3 }, (w) => w.end().end(), { dealt: 3 + 3, also: stung({ hunter: 3 }) }],
       // While it stands: 3, then 2.
       [{ floor: ["lions-mane"], hand: ["sinking"], stung: 3 }, (w) => w.cast("sinking", { name: ["lions-mane"] }).end().end(), { dealt: 3 + 2 }],
       // On foes. Hers wears off as ever.
       [{ floor: ["lions-mane"], hand: ["jelly-bloom"] }, (w) => w.cast("jelly-bloom").end(), { dealt: 2, also: (w) => expect([w.mark("hunter", "stung"), w.follower("lions-mane").stung]).toEqual([2, 1]) }],
     ],
-    // Sting on foes no longer wears off, and grows 1 each turn.
+    // When it joins, each foe is Stung 2. Sting on foes no longer wears off, and grows 1 each turn.
     practised: [[{ floor: ["lions-mane+"], stung: 3 }, (w) => w.end().end(), { dealt: 3 + 4, also: stung({ hunter: 5 }) }]],
   },
   "giant-squid": {
@@ -1522,12 +1529,17 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["bomber-worm", "giant-squid+"], kin: ["kin-squid-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }).cast("giant-squid+").end([["kin-squid-1", "s"]]), { dealt: 2 }]],
   },
   "eight-arms": {
-    // For the rest of the fight, the first trick you play each turn happens twice. (It is itself the first of its turn.)
-    plain: [[{ hand: ["eight-arms", "nip", "nip", "nip"] }, (w) => { w.cast("eight-arms").cast("nip", { at: "hunter" }); expect(w.dealt).toBe(2); w.end().cast("nip", { at: "hunter" }); expect(w.dealt).toBe(2 + 4); w.cast("nip", { at: "hunter" }); }, { dealt: 2 + 4 + 2 }]],
-    // For the rest of the fight, the first trick you play each turn happens once more for each trick you hold.
+    // For the rest of the fight, the first other trick you play each turn happens twice. (So the one after it, the turn it comes.)
+    plain: [
+      [{ hand: ["eight-arms", "nip", "nip", "nip", "nip"] }, (w) => { w.cast("eight-arms").cast("nip", { at: "hunter" }); expect(w.dealt).toBe(4); w.cast("nip", { at: "hunter" }).end(); expect(w.dealt).toBe(4 + 2); w.cast("nip", { at: "hunter" }).cast("nip", { at: "hunter" }); }, { dealt: 6 + 4 + 2 }],
+      // One was played before it: that was the first.
+      [{ hand: ["nip", "eight-arms", "nip"] }, (w) => w.cast("nip", { at: "hunter" }).cast("eight-arms").cast("nip", { at: "hunter" }), { dealt: 2 + 2 }],
+    ],
+    // For the rest of the fight, the first other trick you play each turn happens once more for each trick you hold.
     practised: [
       [{ hand: ["eight-arms+", "nip"] }, (w) => w.cast("eight-arms+").end().cast("nip", { at: "hunter" }), { dealt: 2 * 2 }],
-      [{ hand: ["eight-arms+", "marine-snow", "nip"] }, (w) => w.cast("eight-arms+").cast("marine-snow").end().cast("nip", { at: "hunter" }), { dealt: 2 * 3 }],
+      // Marine Snow is the first other trick of that turn, and twice is two of it: three held, so the nip comes four times.
+      [{ hand: ["eight-arms+", "marine-snow", "nip"] }, (w) => w.cast("eight-arms+").cast("marine-snow").end().cast("nip", { at: "hunter" }), { dealt: 2 * 4 }],
     ],
   },
   "one-body": {

@@ -72,10 +72,11 @@ export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): n
 }
 /** Whether it never eats: a ghost of the ink, and one whose card says so. */
 export const eatsNothing = (es: EncSim, s: FallState, f: Follower): boolean => f.key === "ghost" || staticOf(es, s, f, "noeat") > 0;
-/** A static of the tricks she holds, added up: two of the same both work. */
-export function keptStatic(es: EncSim, s: FallState, name: string): number {
+/** A static of the tricks she holds, added up: two of the same both work. `of`: of these alone. */
+export function keptStatic(es: EncSim, s: FallState, name: string, of?: (k: Kept) => boolean): number {
   let n = 0;
   for (const k of s.kept) {
+    if (of?.(k) === false) continue;
     const fn = keptWords(es, k).armed?.[name];
     if (fn === undefined) continue;
     const c = new Ctx(es, s, NO_CAUSE);
