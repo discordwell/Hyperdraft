@@ -27,6 +27,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
+import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
@@ -925,8 +926,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const loosed = ((): { readonly at: number; readonly n: number; readonly name: string } | null => {
     if (now === undefined || now.at < 0) return null;
     const op = dataOf(now.uid)?.ops.find((x) => x.op === "loose");
-    const name = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid)?.name;
-    return op === undefined || op.op !== "loose" || name === undefined ? null : { at: now.at, n: op.n, name };
+    const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid);
+    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: card.name };
   })();
   const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...(seamOver === null ? [] : [seamOver.at]), ...walls.keys(), ...scaled.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));

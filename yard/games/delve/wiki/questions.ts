@@ -94,6 +94,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How do I see in the dark?",
       ],
     },
+    {
+      id: "next-move",
+      q: "How does a foe choose its next move?",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      also: [
+        "How does the enemy decide what to do?",
+        "Do foes attack at random?",
+        "What will the foe do after this move?",
+        "What order do a foe's moves come in?",
+        "What is this foe's attack pattern?",
+        "Do enemies repeat their moves?",
+        "Does a foe always start with the same move?",
+        "What happens when a foe loses its next move?",
+      ],
+    },
   ],
   "t:cairn": [
     {
@@ -109,6 +124,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "What does a Cairn lift?",
         "Which way does a Cairn lift?",
         "Why did my Cairn not lift anything?",
+      ],
+    },
+    {
+      id: "lifted-cairn",
+      q: "Does a Cairn that was lifted lift more?",
+      a: "No. The tiers a card gives go by its own metal, whatever lifted it, so its words always say what it gives. Raise the Cairn at the forge and it gives the next card more. What a lifted card does more of is hit, guard, mend, crack and dig.",
+      also: [
+        "Does lifting a Cairn make it lift more?",
+        "Does a Swing Through after a Cairn give more tiers?",
+        "Does a lifted Shim give more?",
+        "Does lifting a lifter help?",
       ],
     },
   ],
@@ -239,6 +265,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Does a Pick make noise on an empty seam?",
         "Does a dig past the seam make noise?",
         "Does a Mattock make extra noise if there is only a little ore?",
+      ],
+    },
+    {
+      id: "muffled-loose-ore",
+      q: "Does a Muffle quiet ore I shake loose?",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      also: [
+        "Does Muffle work on Shake Loose?",
+        "Does Muffle quiet Struck Lode?",
+        "Is loose ore quiet after a Muffle?",
+        "Can I shake ore loose without noise?",
       ],
     },
     {

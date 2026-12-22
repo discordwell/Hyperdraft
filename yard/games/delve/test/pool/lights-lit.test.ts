@@ -79,8 +79,8 @@ describe("LN444: one count of light, the lights lit", () => {
 
   it("every card that makes a light says it is one, and every card whose words say it is a light is one", () => {
     expect(lights.length).toBeGreaterThan(0);
-    for (const k of lights) expect([k, words(k)]).toEqual([k, expect.stringContaining("It is a light: every foe is lit.")]);
-    for (const k of Object.keys(KINDS) as KindKey[]) if (words(k).includes("It is a light")) expect([k, isLight(KINDS[k].course)]).toEqual([k, true]);
+    for (const k of lights) expect([k, words(k)]).toEqual([k, expect.stringMatching(/It (is a light|counts as two lights): every foe is lit\./)]);
+    for (const k of Object.keys(KINDS) as KindKey[]) if (words(k).includes("every foe is lit")) expect([k, isLight(KINDS[k].course)]).toEqual([k, true]);
   });
 
   it("every light counts where it stands, on the course or beside it; a Moonstone counts two, a Mirror Stone doubles", () => {

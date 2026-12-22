@@ -6,19 +6,9 @@
 // a book of sixty figures holds no page up. Where the page draws no 3D (available.ts) nothing is drawn, and the page
 // keeps its own picture.
 
-import { useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { type Cinema, light, release, unavailable } from "./scene.tsx";
-
-/** A figure's picture: its PNG as a URL, `waiting` until it is drawn, `none` where no 3D draws it. */
-export type Still = { readonly url: string } | "waiting" | "none";
-
-export type Stills = {
-  /** What there is of a figure's picture now. */
-  readonly of: (key: string) => Still;
-  /** Asks for a figure's picture: `told` is called when `of` has it. Returns how to stop being told. */
-  readonly ask: (key: string, told: () => void) => () => void;
-};
+import type { Still, Stills } from "./use-still.ts";
 
 /** A picture's side, in pixels: twice the largest a page shows one at. */
 const SIDE = 192;
@@ -109,13 +99,4 @@ export function makeStills(style: Cinema): Stills {
       return () => void tells.delete(told);
     },
   };
-}
-
-/** A figure's picture on a page, drawn again when it comes; `none` for no key. */
-export function useStill(stills: Stills, key: string | null): Still {
-  return useSyncExternalStore(
-    (told) => (key === null ? () => {} : stills.ask(key, told)),
-    () => (key === null ? "none" : stills.of(key)),
-    () => "none",
-  );
 }
