@@ -20,14 +20,14 @@ type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1, hit: 1, asks: 1.2 },
-    hard: { hp: 1.3, hit: 1.15, asks: 1.25 },
-    boss: { hp: 1.3, hit: 1.1, asks: 1.25 },
+    ordinary: { hp: 1, hit: 1, asks: 1.15 },
+    hard: { hp: 1.25, hit: 1.1, asks: 1.2 },
+    boss: { hp: 1.2, hit: 1.05, asks: 1.15 },
   },
   3: {
-    ordinary: { hp: 1.25, hit: 1.1, asks: 1.3 },
-    hard: { hp: 1.6, hit: 1.25, asks: 1.35 },
-    boss: { hp: 1.6, hit: 1.3, asks: 1.3 },
+    ordinary: { hp: 1, hit: 1, asks: 1.15 },
+    hard: { hp: 1.5, hit: 1.2, asks: 1.3 },
+    boss: { hp: 1.4, hit: 1.2, asks: 1.2 },
   },
 };
 
@@ -54,7 +54,7 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
   // What they gather up as they go, or who comes to them, does the rest.
-  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.15 }, mayor_hale_special: { hp: 1.15, hit: 1 }, amos_crale: { hp: 1.2 },
+  soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.1, hit: 1 }, mayor_hale_special: { hp: 1.1, hit: 1 }, amos_crale: { hp: 1 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Alone at the end, or slow to start: a deck has time for them.
@@ -126,8 +126,8 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.1 }, nobody_move: { asks: 1.15 },
-  down_number_nine: { asks: 1.1, grows: from(10000, 15000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
-  the_leagues_free_clinic: { asks: 1 }, the_lamplighters_round: { asks: 1.1, grows: from(10000, 11000) }, forty_men_at_the_pay_window: { asks: 1.1 }, the_undertaker: { asks: 1.15 },
+  down_number_nine: { asks: 1, grows: from(10000, 14000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
+  the_leagues_free_clinic: { asks: 1 }, the_lamplighters_round: { asks: 1, grows: from(9000, 10000) }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
   the_powder_shed: { asks: 1.4 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
   // Five witnesses are turns enough.
