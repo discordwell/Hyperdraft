@@ -160,7 +160,7 @@ export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempt
 /** What `MapRules.apart` tells two fights apart by: a case's foes as its room opens, in no order, or its id where the room opens empty. */
 function foesOf(game: Game, c: CaseId): string {
   const foes = game.content.cases[c]?.enemies ?? [];
-  return foes.length === 0 ? c : foes.map((e) => e.enemy as string).sort().join(" ");
+  return foes.length === 0 ? c : foes.map((e) => e.enemy as string).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" ");
 }
 
 function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, attempt: number): MapState {
