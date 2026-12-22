@@ -21,9 +21,9 @@ import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
-import { BehindItem, Crossings, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { BehindItem, layerOf } from "./grid.tsx";
 import { LanternAfter, LanternItem } from "./lantern.tsx";
-import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -61,7 +61,7 @@ function Bar(props: Dressed) {
 }
 
 export function MapButton(props: { readonly send: Props["send"] }) {
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => props.send({ kind: "local", msg: { t: "chart", open: true } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />;
 }
 
 function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: Rect | null }) {
@@ -131,53 +131,7 @@ function Offered(props: { readonly cards: readonly { readonly face: CardFaceView
   );
 }
 
-function Run(props: Dressed) {
-  const o = pageObs(props.model);
-  return (
-    <>
-      <Bar {...props} />
-      <Body region="run" window={windowOf(props)}>{o !== null && <Layer {...props} />}</Body>
-    </>
-  );
-}
-
-function Layer(props: Dressed) {
-  const layer = layerOf(props.model);
-  if (layer.map === undefined) {
-    const run = pageObs(props.model)?.run;
-    return <>
-      {!props.model.rest && <h2>Beacon {run?.act}/3 · {game.content.acts[(run?.act ?? 1) - 1]?.name} · Day {run?.day}</h2>}
-      {run?.day === 2 && <p>{["The harbour bell rings underwater.", "A horn answers from the reef.", "Your sister waves a match."][run.act - 1]}</p>}
-      <Crossings layer={layer} />
-    </>;
-  }
-  const act = pageObs(props.model)?.run.act ?? 1;
-  const w = windowOf(props);
-  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${act}`} />;
-}
-
-function MapDrawer(props: Props) {
-  const map = layerOf(props.model).map;
-  if (map === undefined) return null;
-  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
-}
-
-function Rest(props: Dressed) {
-  const o = pageObs(props.model);
-  const heal = props.model.rest?.heal ?? 0;
-  return (
-    <>
-      <Bar {...props} />
-      <Body region="rest" window={windowOf(props)}>
-        <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)", textAlign: "center" }}>
-          <Glyph name="rest" size={64} />
-          <span>+{heal}</span>
-        </span>
-        {o !== null && <Layer {...props} />}
-      </Body>
-    </>
-  );
-}
+const Run = (props: Dressed) => <><Bar {...props} /><RoadPage {...props} /></>;
 
 function Reward(props: Dressed) {
   const o = pageObs(props.model);
@@ -206,40 +160,7 @@ function Reward(props: Dressed) {
   );
 }
 
-function Fence(props: Dressed) {
-  const o = pageObs(props.model);
-  const legal = props.model.legal;
-  const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
-  const remove = (uid: number) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
-  const removing = o !== null && o.screen.view === "fence" && !o.screen.removalUsed;
-  return (
-    <>
-      <Bar {...props} />
-      <Body region="fence" window={windowOf(props)}>
-        {o?.screen.view === "fence" && <div className="row" style={{ gap: 18 }}>{o.screen.cards.map(item => <span key={item.card.card} style={{ width: CARD.w, textAlign: "center" }}>{item.sold ? "Sold" : item.price + " gold"}</span>)}</div>}
-        {o?.screen.view === "fence" && <Offered zone="shop" cards={o.screen.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i }))} />}
-        {removing && o.screen.view === "fence" && (
-          <div className="col" style={{ alignItems: "center", gap: 8 }}>
-            <Price n={o.screen.removalPrice} />
-            <Offered zone="remove" small cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
-          </div>
-        )}
-        <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
-      </Body>
-    </>
-  );
-}
-
-function Price(props: { readonly n: number }) {
-  const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: "Pick a card of your deck to take it out." });
-  return (
-    <span {...tip} role="img" aria-label={`Remove a card for ${props.n} gold`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
-      <Glyph name="junk" size={22} />
-      <Glyph name="gold" size={22} />
-      <span>{props.n}</span>
-    </span>
-  );
-}
+const Fence = (props: Dressed) => <><Bar {...props} /><Shop {...props} /></>;
 
 function Study(props: Dressed) {
   const o = pageObs(props.model);
@@ -254,19 +175,6 @@ function Study(props: Dressed) {
         <Actions legal={legal} except={(l) => l.action.t === "upgrade"} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
       </Body>
     </>
-  );
-}
-
-function Ending(props: Dressed) {
-  const o = pageObs(props.model);
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  return (
-    <Body region="ending" window={windowOf(props)}>
-      <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "The ferry sounds its horn. Three lights answer." : "The tide takes your light."}</h1>
-      <button type="button" data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-        TITLE
-      </button>
-    </Body>
   );
 }
 
@@ -347,12 +255,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     layer: layerOf,
     fight: at(Fight),
     reward: at(Reward),
-    rest: at(Rest),
+    rest: at(Run),
     services: { fence: at(Fence), study: at(Study) },
-    ending: at(Ending),
-    drawers: { deck: Deck, map: MapDrawer },
+    ending: at(LastPage),
+    drawers: { deck: Deck },
     route,
-    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    over: (m) => (m.chart ? { name: "chart", view: at(ChartOver) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box) => scene(m, box, dress),
     keys,
   };

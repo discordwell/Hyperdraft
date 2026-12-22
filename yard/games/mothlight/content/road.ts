@@ -21,10 +21,10 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 
 export const road: MapRules = {
   kinds: {
-    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10 },
+    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 14 },
     hard: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 5 },
-    cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 3 },
-    shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
+    cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 2 },
+    shop: { does: { does: "fence" }, word: "Shop", weight: 2 },
     wreck: { does: { does: "event", says: "a relic or gold" }, word: "Wreck", weight: 1 },
     dark: { does: { does: "event", says: "a choice" }, word: "Dark water", weight: 6, hidden: true },
     ambush: { does: { does: "fight", tier: "normal", pays: { gold: { min: 34, max: 46 }, card: "elite" } }, word: "Ambush", weight: 3, hidden: true },
@@ -36,10 +36,10 @@ export const road: MapRules = {
   spacing: {
     first: ["fight"],
     beforeLast: ["cove"],
-    from: { hard: 3, cove: 2, shop: 2, wreck: 2, dark: 1, ambush: 1 },
+    from: { hard: 3, cove: 4, shop: 2, wreck: 2, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
   },
-  counts: { hard: { least: 2, most: 3, ways: 2 }, shop: { least: 2, most: 3 }, wreck: { most: 1 }, dark: { least: 2, most: 5 } },
+  counts: { hard: { least: 2, most: 3, ways: 2 }, shop: { least: 1, most: 2 }, wreck: { most: 1 }, dark: { least: 3, most: 5 } },
   once: true,
   caseRows,
   waits: ["rooms"],

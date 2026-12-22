@@ -375,7 +375,7 @@ export function closeFight(es: EncSim, r: Json | null, litNow: number): Road {
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
   const map = run.map;
-  const way = map !== undefined && atBeacon(es) ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
+  const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };
 }
 

@@ -822,7 +822,7 @@ function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySe
 }
 
 /** An offered card (reward or Fence) to the run: no uid until it is taken. */
-function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): CardFaceView {
+export function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): CardFaceView {
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
   return faceViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, def, offer.tier, symbols);
@@ -1312,7 +1312,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   };
 }
 
-function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
+export function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
   const def = relicDef(game.content, relic);
   return { relic, name: def.name, text: relicText({ game, combat: null }, def) };
 }

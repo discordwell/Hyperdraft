@@ -34,7 +34,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck", map: "Map" },
+    drawers: { deck: "Deck" },
     keywords: {
       ...statusHelp,
       Block: "Absorbs damage before you lose health. Clears at the start of your turn.",
@@ -63,6 +63,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,
+  fillsWindow: true,
   facts,
   audio: null,
   hooks: null,

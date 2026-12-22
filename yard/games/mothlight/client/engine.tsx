@@ -6,25 +6,18 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import type { RoadView } from "./road/view.ts";
+import { roadView } from "./road/view.ts";
 
-/** What the page reads: core's observation, and the lantern the run carries (core shows a module's state in a fight alone). */
-export type MothObs = Observation & { readonly lantern: Lantern };
+/** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), and the road. */
+export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView };
 
-export type CellKind = "fight" | "find" | "rest" | "on";
-
-export type Cell = {
-  readonly kind: CellKind;
-  readonly glyph: string;
-
-  readonly n: number | null;
-  readonly tip: { readonly title: string; readonly line: string };
-  readonly col: number;
-};
-
-export type Dug = { readonly col: number; readonly what: CellKind };
-
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "scene" };
+/**
+ * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
+ * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page.
+ */
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
 
 export type Model = {
 
@@ -34,8 +27,9 @@ export type Model = {
   readonly view: View | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
-  readonly dug: readonly Dug[];
   readonly rest: { readonly heal: number } | null;
+  readonly lit: MothObs | null;
+  readonly chart: boolean;
 
   readonly scene: number;
   readonly shell: ShellState;
@@ -52,7 +46,7 @@ export type Shape = {
   readonly local: Local;
   readonly msg: Msg;
 
-  readonly place: Cell;
+  readonly place: null;
 };
 
 const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventBlock[];
@@ -91,7 +85,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run) }),
+  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state) }),
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);

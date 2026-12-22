@@ -1,0 +1,62 @@
+// What the road's pages read beside core's observation: what the lantern shows on the chart, the choice in front of the
+// run with its answers, what waits in the fights ahead, and the way kept for the last page.
+
+import type { CardFaceView, CardId, CaseId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
+import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
+import { answersAt, carriedWords, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
+import { lanternOf } from "../../mechanics/wick.ts";
+
+/** An answer's line with the card or the relic it names, whole, so the page can show it. */
+export type LineView = Omit<Told, "card" | "relic"> & { readonly card?: CardFaceView; readonly relic?: { readonly relic: RelicId; readonly name: string; readonly text: string } };
+export type AnswerView = Omit<Answers, "lines"> & { readonly lines: readonly LineView[] };
+export type ChoiceView = { readonly stop: string; readonly kind: "dark" | "wreck"; readonly id: string; readonly name: string; readonly lines: readonly string[]; readonly answers: readonly AnswerView[] };
+export type WayView = { readonly act: number; readonly stops: readonly Passed[]; /** Its beacon is lit. */ readonly lit: boolean };
+export type RoadView = {
+  /** The farthest row the lantern has shown on this act's chart, and how many rows ahead it shows now. */
+  readonly row: number;
+  readonly reach: number;
+  readonly omens: readonly string[];
+  readonly choice: ChoiceView | null;
+  /** Who waits at each fight the run knows of, by stop: always the beacon's, the others by the lantern's light. */
+  readonly foes: Readonly<Record<string, readonly string[]>>;
+  /** The acts gone through and the one under way. */
+  readonly way: readonly WayView[];
+  readonly best: number;
+  /** Who won the last fight, on a run that is lost. */
+  readonly lostTo: { readonly foes: readonly string[]; readonly at: string } | null;
+};
+
+const names = (game: Game, id: CaseId): string[] =>
+  [...new Set(game.content.cases[id]?.enemies.map(slot => enemyDef(game.content, slot.enemy).name) ?? [])];
+
+function wayView(game: Game, run: RunState): WayView[] {
+  const past = roadOf(run).way.map(w => ({ ...w, lit: true }));
+  const map = run.map;
+  if (map === undefined || past.some(w => w.act === map.act)) return past;
+  return [...past, { act: map.act, stops: wayOf(map), lit: false }];
+}
+
+export function roadView(game: Game, state: GameState): RoadView {
+  const run = state.run;
+  const r = run.mech?.["wick"] ?? null;
+  const map = run.map;
+  const here = map === undefined ? null : stopAt(map);
+  const choosing = state.screen.screen === "board" ? choiceHere(run, r) : null;
+  const known = map === undefined ? [] : map.stops.filter(stop => caseAt(map, stop) !== null && (stop.kind === LAST_STOP || map.taken.includes(stop.id) || sees(game, run, r, stop)));
+  const last = run.lastEncounter;
+  return {
+    row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), omens: carriedWords(r),
+    choice: choosing === null || here === null ? null : {
+      stop: here.id, kind: here.kind === "wreck" ? "wreck" : "dark", id: choosing.choice.id, name: choosing.choice.name, lines: choosing.choice.lines,
+      answers: answersAt(game, run, r, here, choosing.choice).map(answer => ({ ...answer, lines: answer.lines.map(({ card, relic, ...line }): LineView => ({
+        ...line,
+        ...(card === undefined ? {} : { card: offerView(game, { card: card.id as CardId, tier: card.tier }, new Set(), run) }),
+        ...(relic === undefined ? {} : { relic: relicView(game, relic as RelicId) }),
+      })) })),
+    },
+    foes: Object.fromEntries(known.map(stop => [stop.id, names(game, caseAt(map!, stop)!)])),
+    way: wayView(game, run), best: roadOf(run).best,
+    lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: names(game, last.case), at: game.content.cases[last.case]?.name ?? "" } : null,
+  };
+}

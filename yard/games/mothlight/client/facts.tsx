@@ -226,7 +226,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         seen.add(id);
         push(id, s);
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
-        if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
         if (enemies === 1) push("fight-hand-15", withHand(s, 15));
         if (enemies === 2) {
           push("fight-statuses", withEncounter(s, (enc) => {
