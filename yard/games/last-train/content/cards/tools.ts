@@ -57,7 +57,7 @@ export const TOOLS_CARDS = {
       [{ do: "if", when: { count: "named" }, then: [{ do: "hit", n: 6 }], else: [{ do: "hit", n: 3 }] }],
       [{ do: "if", when: { count: "named" }, then: [{ do: "hit", n: 9 }], else: [{ do: "hit", n: 3 }] }],
     ],
-    own: { played: "Deal {hit#2} damage; {hit} to a foe that is going for a carriage." },
+    own: { played: "Deal {hit#2} damage; {hit} to a foe that is going for one of your carriages." },
   },
   cow_pie: {
     name: "Cow Pie", rarity: "common", cost: [0, 0], paint: "azure",

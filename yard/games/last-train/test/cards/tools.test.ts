@@ -44,7 +44,7 @@ describe("the tools", () => {
       plus: "Play: Gain # Block and Rattle a foe for # turns. Couple: Rattle every foe for # turn.",
     },
     sand_the_rails: { says: "Play: Clear your Drag and gain # Block. Couple for #: Clear # Drag and gain # Block." },
-    moving_violation: { says: "Play: Deal # damage; # to a foe that is going for a carriage. Couple: Deal # damage; # if a foe is going for a carriage." },
+    moving_violation: { says: "Play: Deal # damage; # to a foe that is going for one of your carriages. Couple: Deal # damage; # if a foe is going for a carriage." },
     cow_pie: { says: "Play: Deal # damage and Rattle the foe for # turn. Couple for #: The foes' first hit each turn deals # less." },
     full_freight: { says: "Play: Deal # damage; # if every carriage is loaded. Couple: Deal # damage; # if every carriage is loaded." },
     axle_grease: {
