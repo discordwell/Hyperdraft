@@ -129,7 +129,7 @@ class Fight {
     return (this.enc.enemies[i]!.statuses as Readonly<Record<string, number>>)[status] ?? 0;
   }
   /** The fight's screen, as the observation carries it. */
-  private get screen() {
+  get screen() {
     const { screen } = observe(this.game, this.s);
     if (screen.view !== "encounter") throw new Error(`the screen is ${screen.view}`);
     return screen;
