@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { many, shape } from './shape.js'
 const V = new T.Vector3(), tint = new Map(), col = (c) => { if (c.isColor) return c; if (!tint.has(c)) tint.set(c, new T.Color(c)); return tint.get(c) }
-class Quads extends T.Mesh {
+export class Quads extends T.Mesh {
   constructor(n, vert, frag, order, o = {}) { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const at = {}; for (const k of ['aA', 'aB', 'aC']) { at[k] = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); at[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, at[k]) }
     const head = 'varying vec2 v; varying vec4 vB, vC;'; super(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { uTime: { value: 0 } }, vertexShader: `attribute vec4 aA, aB, aC; ${head} void main(){ v = position.xy; vB = aB; vC = aC; ${vert} }`, fragmentShader: `${head} uniform float uTime; ${frag}`, ...o })); this.at = at; this.n = n; this.k = 0; this.frustumCulled = false; this.renderOrder = order }
   put(a, b, c) { if (this.k >= this.n) return; const i = this.k++ * 4; this.at.aA.array.set(a, i); this.at.aB.array.set(b, i); this.at.aC.array.set(c, i) }
