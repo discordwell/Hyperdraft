@@ -152,6 +152,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     hurt: (n) => touch(n > 0),
     emit: () => undefined,
     card: real.card,
+    firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
     setStars: (uid, n) => {
       const e = find(uid);
@@ -255,6 +256,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),
+    firstCard: () => es.enc.turnState.played === 0,
     loseNerveFrom: (uid, n, from) => lose(uid, n, from === null ? undefined : { src: "card", card: from as CardUid, attack: false }),
     setStars: (uid, n) => setStacks(uid, STARSTRUCK, Math.max(0, n)),
     counted: (uid) => {

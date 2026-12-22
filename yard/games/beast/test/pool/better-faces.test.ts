@@ -196,6 +196,8 @@ function board(row: Row, tier: 0 | 1): GameState {
     c.noise = o.noise ?? 0;
     c.bars = o.bars ?? 0;
     es.enc.player.block = o.block ?? 0;
+    // A card came before it this turn, so what a row reads is the card's own work and never Creeped Out landing.
+    es.enc.turnState.played = 1;
   });
   s = edit(s, (es) => {
     for (const k of [row.card, ...then]) toHand(es, deckOf(s, k)[0]!);

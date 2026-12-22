@@ -300,7 +300,7 @@ function afterPlay(a: Act) {
     noise: view.noise,
     chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
     runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
-    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage }])),
+    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, marks: Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n]] : [])), ...x.family.map((m) => [m.id, m.n])]) }])),
   };
 }
 
@@ -364,7 +364,7 @@ describe("the owner's soft lock on the cage (LN155: The Tenant, Hard, run seed 3
     // LN153: the means every deck holds from the first fight, drawn before it is played: Duck takes half the moth's panic
     // off (LN743), and the 6 bars then hold its push of 4 and the 2 that stay.
     const duck = o.turn!.previews[playKey(s, "duck")]!;
-    expect(duck.things[String(moth)]).toEqual({ fright: 10, panic: 2, push: 6, inCage: true });
+    expect(duck.things[String(moth)]).toEqual({ fright: 10, panic: 2, push: 6, inCage: true, marks: {} });
     expect(duck.door).toMatchObject({ short: 0, press: "shut" });
   });
 

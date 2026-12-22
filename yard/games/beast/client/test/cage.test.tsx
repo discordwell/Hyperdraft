@@ -221,9 +221,9 @@ describe("the cage's parts on a fight", () => {
       const numbers = numbersIn(markup);
       expect(numbers.length, s.name).toBeGreaterThan(0);
       for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a forfeit and the held door's
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`), a forfeit and the held door's
         // hits are not fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
         if (aside) continue;
         expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
         expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();

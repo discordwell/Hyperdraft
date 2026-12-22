@@ -23,11 +23,11 @@ import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, 
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import type { CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
+import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { DoorPayload, GateStage, ThingClass } from "../mechanics/types.ts";
 
-export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
+export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, ThingClass, ThingMark };
 
 /**
  * An end of the turn the page offers: the cage's door ends (`press`, `hold`) and, at the open door of SCP-3125's room only,
@@ -99,6 +99,9 @@ export type EndOffer = {
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>> };
+
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
  * the screen before the play that pushes it past its nerve). The cage's numbers and his Block only: a card that draws
@@ -116,7 +119,7 @@ export type PlayPreview = {
   readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
-  readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean }>>;
+  readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
@@ -474,6 +477,8 @@ export const GLYPHS = [
   "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
+  // the cards' own marks on a thing: Creeped Out, Jittery, On Camera, Special Guest
+  "creeped", "jittery", "onCamera", "guest",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
@@ -496,6 +501,8 @@ export type GlyphName = (typeof GLYPHS)[number];
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
 export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts" };
+/** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
+export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
 
 /**
  * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss), by its content key

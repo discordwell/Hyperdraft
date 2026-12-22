@@ -650,6 +650,8 @@ export type CagePort = {
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
   readonly card: () => CardInfo | null;
+  /** Whether no card has been done yet this turn: true while his first card of the turn resolves (Creeped Out lands with it). */
+  readonly firstCard: () => boolean;
   /** `loseNerve` with another card named as the Fright's source (LN115): Creeped Out's tick credits the card that gave each stack (synthesis 9.1). Null: no card. */
   readonly loseNerveFrom: (uid: number, n: number, card: number | null) => number;
   /** Set a thing's Starstruck stacks to n (0 takes it off: Short Circuit's `unstar`). */
