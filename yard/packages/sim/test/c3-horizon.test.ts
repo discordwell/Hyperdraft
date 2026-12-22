@@ -40,7 +40,7 @@ describe("C3's rollouts", () => {
       bot.reset();
       for (let d = 0; d < 12 && state.screen.screen === "encounter" && state.screen.enc.turn === 1; d++) {
         const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
-        if (!r.ok) throw new Error(r.reason);
+        if (!r.ok) throw new Error(JSON.stringify(r.rejected));
         state = r.state;
       }
       return state.run.favors!.length === 0;
