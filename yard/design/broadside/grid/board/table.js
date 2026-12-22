@@ -288,7 +288,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const after = (key) => { let s = key ? rules.step(S, key).state : S; const far = Math.max(2, ...rules.see(s).me.orders.map((o) => o.in)); for (let i = 0; i < far && !rules.over(s); i++) s = rules.step(s, 'end').state; return s }
     const row = (by) => {
       const s = after(by && legal.find((k) => k.to?.wheel === by)?.key), where = rules.before(s), st = rules.stands?.(s), who = {}; for (const b of rules.see(s).foes) for (const side of where[b.id] ?? []) (who[side] ??= []).push(b)
-      const red = (n) => (n ? ` <s>−${n}</s>` : ''), name = (b) => esc(kinds[b.kind]?.name ?? b.kind), all = st && Object.values(st).reduce((n, q) => n + q.costs, 0)
+      const red = (n) => (n ? ` <s>−${n}</s>` : ''), name = (b) => esc(kinds[b.kind]?.name ?? b.kind), all = st ? Object.values(st).reduce((n, q) => n + q.costs, 0) : rules.falls?.(s) // what comes down on her there
       const short = () => { // by place: whom no gun faces there, and who shoots at a gun at that END; all the others in one line
         const at = (side) => who[side] ?? [], later = [...at('port'), ...at('starboard')].filter((b) => !st[b.id].now), mute = later.find((b) => st[b.id].mute)
         return ['bow', 'stern'].filter((q) => who[q]).map((q) => `<p class="none"><i>${q}, no gun</i><span>${who[q].map((b) => `<em${st[b.id].costs ? '' : ' class="off"'}>${name(b)}${red(st[b.id].costs)}</em>`).join(' ')}</span></p>`).join('') + ['port', 'starboard'].map((q) => at(q).filter((b) => st[b.id].now).map((b) => `<p><i>${q}</i><span>${name(b)} fires, ${st[b.id].gun}${st[b.id].mute ? `, a ${esc(st[b.id].mute)}` : ''}</span></p>`).join('')).join('') + (later.length ? `<p class="rest">and ${later.length} later, at guns${mute ? `; ${st[mute.id].gun} has a ${esc(st[mute.id].mute)}` : ''}</p>` : '')
@@ -297,9 +297,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     }
     return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${rules.stands ? '<p class="key">Red: lights that no gun can save there.</p>' : ''}${[-1, 0, 1].map(row).join('')}`
   }
-  /** What is under way, by the END at which it happens; with an order under the finger, as it would be. */
+  /** What is under way, by the END at which it happens; with an order under the finger, as it would be. options.way(future): what else comes then, { in, text, harm }, so that "nothing" means nothing (the lead, 2026-12-22). */
   function way() {
-    const all = (peek?.F.seen ?? V).me.orders, far = Math.max(2, ...all.map((o) => o.in)), row = (n) => all.filter((o) => o.in === n).map((o) => `<li>${esc(o.text)}</li>`).join('') || '<li class="none">nothing</li>'
+    const f = peek?.F ?? F, all = [...(peek?.F.seen ?? V).me.orders, ...(f?.turns.length && options.way?.(f) || [])], far = Math.max(2, ...all.map((o) => o.in)), row = (n) => all.filter((o) => o.in === n).map((o) => `<li${o.harm ? ' class="harm"' : ''}>${esc(o.text)}</li>`).join('') || '<li class="none">nothing</li>'
     const e = left.querySelector('.tb-way'); if (!e) return
     const turns = wheels(); e.classList.toggle('stands', !!turns); if (turns) { e.innerHTML = turns; return }
     e.innerHTML = Array.from({ length: far }, (_, i) => `<h3>${['Next turn', 'The turn after'][i] ?? `In ${i + 1} turns`}</h3><ul class="t${i}">${row(i + 1)}</ul>`).join('')

@@ -89,7 +89,7 @@ export function see(s) {
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES.leave : s.strung && s.strung === s.turn - 1 ? NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES.leave : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       parts: s.parts.map((id) => ({ id, on: STANDS[id].slice(0, 2), piece: STANDS[id][2] })), speed: speedNow(s),
@@ -105,6 +105,8 @@ export function see(s) {
 }
 /** The same turn if she had lights enough to come through it: whom she comes down on is true even when she is lost first. */
 export const afloat = (s) => ({ ...s, lights: 99 })
+/** What comes down on her where she lies now, in lights. */
+export const falls = (s) => { const lies = B.nums({ shape: 'her', at: [s.x, s.y], face: s.face }); return s.chains.filter((c) => c.in === 1 && c.cells.some(([x, y]) => lies.includes(y * W + x))).reduce((n, c) => n + c.n, 0) }
 /** Which side of her everybody lies on: the rows beside the wheel. */
 export const before = (s) => Object.fromEntries(s.foes.map((f) => { const [dx, dy] = B.dirs[s.face], { at: [x, y] } = bodyOf(f), t = (x - s.x) * dx + (y - s.y) * dy, o = (y - s.y) * dx - (x - s.x) * dy; return [fid(f), [Math.abs(t) < 4 ? (o < 0 ? 'port' : 'starboard') : t > 0 ? 'bow' : 'stern']] }))
 const look = (s, b) => (s.steam ? 'shut' : !s.bays[b] ? 'open' : s.fire ? 'ready' : 'loaded')
