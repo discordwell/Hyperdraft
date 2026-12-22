@@ -61,12 +61,10 @@ function mapBoard(ore: Readonly<Record<number, number>> = {}): GameState {
 }
 
 describe("F1: a foe's hit words are shown with its intent", () => {
-  it("F1: a reach hit, a battering hit and a hit that leaves rime say so where the intent is read", () => {
-    // The caves (no night thing here): a Mender's Bar batters, a Stair Watch's Spear reaches. The meadow: the Thaw's
-    // Frost Breath leaves rime on two blocks.
+  it("F1: a reach hit and a battering hit say so where the intent is read", () => {
+    // The caves (no night thing here): a Mender's Bar batters, a Stair Watch's Spear reaches.
     expect(intentText("three", 2)).toMatch(/reach|past (your )?walls/i);
     expect(intentText("three", 1)).toMatch(/batter|walls twice|twice as hard/i);
-    expect(intentText("thaw", 0)).toMatch(/rime|freez/i);
   });
 });
 

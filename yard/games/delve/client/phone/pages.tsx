@@ -250,11 +250,21 @@ export const WAY = { w: 76, h: 76 } as const;
 /** The bunk's choices on a phone: their names' type, the picture over each, and the gap between two. */
 export const NIGHT_CHOICE = { title: 16, line: 13, pic: 92, gap: 8 } as const;
 
+/** The room the arrow takes between a card picked from Keld's list and its raise, on a phone. */
+const PICKED_ARROW = 28;
+
+/** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
+export const ALIKE_H = 24;
+
+/** What a night did to a card, on a phone: the slab's room round it and between it and its words, and their width. */
+const NIGHT_DONE = { pad: 8, words: 150 } as const;
+
 /**
  * The rest's page: the house behind, what the night did, the ways on from it, the forge in the column. While the night is
- * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place.
+ * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place. A night spent
+ * on a card (`spent`) draws the card itself over the ways on, what became of it beside it.
  */
-export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
+export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean; readonly spent?: boolean; readonly ways: number; readonly tiles: number; readonly leftover: number }): Page & { readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
@@ -269,7 +279,16 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };
-  const parts: Part[] = [house, ...forge.parts, ...ways.parts, part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }), part("ways on", "area", on)];
+  const parts: Part[] = [house, ...forge.parts, ...ways.parts, part("ways on", "area", on)];
+  if (need.spent === true) {
+    const h = on.y - GAP - c.y;
+    const card = { h: h - 2 * NIGHT_DONE.pad, w: Math.floor((h - 2 * NIGHT_DONE.pad) / 1.4) };
+    const w = card.w + NIGHT_DONE.words + 3 * NIGHT_DONE.pad;
+    const done: Rect = { x: Math.round(c.x + (c.w - w) / 2), y: c.y, w, h };
+    parts.push(part("done", "area", done));
+    parts.push(part("done card", "explain", { x: done.x + NIGHT_DONE.pad, y: done.y + NIGHT_DONE.pad, ...card }, { in: "done", px: 13 }));
+    parts.push(part("did", "words", { x: done.x + 2 * NIGHT_DONE.pad + card.w, y: done.y + NIGHT_DONE.pad, w: NIGHT_DONE.words, h: card.h }, { in: "done", px: 16 }));
+  } else parts.push(part("slept", "explain", { x: c.x, y: c.y, w: 112, h: TAP }, { px: 20 }));
   for (let i = 0; i < need.ways; i++) parts.push(part(`way ${i + 1}`, "control", { x: on.x + 10 + i * (WAY.w + 12), y: on.y + 8, w: WAY.w, h: WAY.h }, { in: "ways on", px: 12 }));
   return { size, parts, forgeScrolls: forge.scrolls };
 }
@@ -292,6 +311,8 @@ export type RewardNeeds = {
   readonly openingChars: number;
   /** Each card comes with its partner (pair.tsx): the row is of pairs. */
   readonly pairs?: boolean;
+  /** The face still stands open after the fight (2026-12-22): dig on's control under the marks. */
+  readonly digOn?: boolean;
 };
 
 /** A keepsake offered: its picture, and the control that takes it ("Take" at 14 px). */
@@ -326,6 +347,9 @@ export const REWARD_HEAD_W = 170;
 /** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
 export const GAIN = { w: 50, h: TAP } as const;
 
+/** Dig on's height in the column (digon.tsx): a finger's, and room for his health under the figure. */
+export const PHONE_DIG_ON_H = 48;
+
 /**
  * The reward: the heading (and "Take a card." after it) over the next fight's line, the cards offered (or the keepsakes,
  * a row each), and in the column what the fight gave, the forge and Skip. On the run's opening reward, where the forge
@@ -357,6 +381,10 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     const rows = Math.ceil(need.gains / 3);
     for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: top + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
     top += rows * (GAIN.h + 2) + (rows > 0 ? GAP : 0);
+    if (need.digOn === true) {
+      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h: PHONE_DIG_ON_H }, { px: 14 }));
+      top += PHONE_DIG_ON_H + GAP;
+    }
   }
   let forgeScrolls = false;
   if (need.kind !== "opening" || need.tiles > 0) {
@@ -638,18 +666,43 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
 
 /**
  * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under
- * them Keld's cards in one row, each at the read face or as tall as the room lets it be, scrolling where they are wider.
+ * them Keld's cards in one row, each at the read face or as tall as the room lets it be over the tag that counts it
+ * (`ALIKE_H`), scrolling where they are wider. A card picked takes the row's place: as it is, its raise with `picked`'s room
+ * round it as a button, and what it will read beside them.
  */
-export function phoneNightLayout(size: Size, need: { readonly cards: number }): Page & { readonly face: Size; readonly scrolls: boolean } {
+export function phoneNightLayout(size: Size, need: { readonly cards: number; readonly picked?: { readonly pad: number; readonly label: number } }): Page & { readonly face: Size; readonly scrolls: boolean } {
   const room: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
   const head = TAP + 8;
   const row: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
-  const h = Math.min(READ_FACE_MOST.h, row.h - 16);
+  const headParts: Part[] = [
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+  ];
+  if (need.picked !== undefined) {
+    const { pad, label } = need.picked;
+    const h = Math.min(READ_FACE_MOST.h, row.h - 2 * pad - label);
+    const face: Size = { w: Math.floor(h / 1.4), h };
+    const raise: Size = { w: face.w + 2 * pad, h: h + 2 * pad + label };
+    const words = Math.min(280, row.w - face.w - PICKED_ARROW - raise.w - 12);
+    const x = Math.round(row.x + (row.w - face.w - PICKED_ARROW - raise.w - 12 - words) / 2);
+    return {
+      size,
+      parts: [
+        part("night list", "area", room),
+        ...headParts,
+        part("now", "explain", { x, y: row.y + pad, ...face }, { in: "night list", px: 13 }),
+        part("raise", "control", { x: x + face.w + PICKED_ARROW, y: row.y, ...raise }, { in: "night list", px: 14 }),
+        part("will read", "words", { x: x + face.w + PICKED_ARROW + raise.w + 12, y: row.y, w: words, h: raise.h }, { in: "night list", px: 14 }),
+      ],
+      face,
+      scrolls: false,
+    };
+  }
+  const h = Math.min(READ_FACE_MOST.h, row.h - 6 - ALIKE_H - 2);
   const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
   const parts: Part[] = [
     part("night list", "area", room),
-    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
-    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    ...headParts,
     part("row", "area", row, { in: "night list" }),
   ];
   const fit = Math.floor((row.w + 12) / (face.w + 12));

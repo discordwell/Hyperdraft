@@ -187,6 +187,8 @@ export type EndTurnPayloads = {
   readonly none: (es: EncSim) => string;
   /** What `legalActions` lists, in order. It may list only some of what the module takes; `problem` takes the rest. */
   readonly menu: (es: EncSim) => readonly string[];
+  /** The first payload `menu` lists is the turn as the screen has it ready, so a bare "end turn" typed is that one. Absent: a bare one names no payload, and `problem` may refuse it (beast: which end of the cage). */
+  readonly ready?: true;
   /** Why the module does not take this payload now, or null. */
   readonly problem: (es: EncSim, payload: string) => string | null;
   /** The payload's name in the text game and the client: "spend Jab #2 + Duck #3". `card` names a card as the screen does. */
@@ -279,8 +281,11 @@ export type OfferPlace = {
  * `instead`: one of the choices of the stop the run stands on (content `StopDoes` either, its `acts`), listed only while
  * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
  * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
+ * `leave`: this one may be left, in a module whose other offers are only to be taken (`HubActs.leave` says it of them
+ * all): delve's dig on stands beside its forge. `worth`: its price for the sim's players, as `HubActs.leave.worth` is,
+ * read on the run it is offered on. 0 or less: the cheap policy leaves it.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number } };
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening

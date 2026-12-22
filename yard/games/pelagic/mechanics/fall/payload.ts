@@ -404,6 +404,7 @@ function readTyped(typed: string, card: (named: string) => CardUid | null, view?
 export const fallEndTurn: EndTurnPayloads = {
   none: () => NONE,
   menu: menuOf,
+  ready: true,
   problem: problemOf,
   name: nameOf,
   cards: (payload) => {
