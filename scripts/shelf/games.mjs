@@ -19,6 +19,7 @@ export const RECIPES = {
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
+  clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
   minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };
