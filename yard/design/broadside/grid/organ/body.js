@@ -104,12 +104,13 @@ function town(f = 1) {
   return { blocks, trees }
 }
 
-/** The board's own town. A block is a hundred meters wide, and under a pitched roof it is a cottage of ten: so here the roofs are flat, the windows as small as a point, and 87 of the 461 blocks carry a tower, most of them by the harbour, the halls and the avenue, the highest of five hundred meters.
- *  People who had never seen her took the ship with the cottages for 600 to 800 m long and this one for 800 to 4000 (2026-12-22). Smaller houses, thinner or more towers were worse: from an arm's length they are a crowd of people on a deck of 150 m. A house: x, y, z, turn, length, height, depth, its block */
+/** The board's own town, made of things everybody knows the size of. A block is a hundred meters wide, and with one plain roof it is a cottage of ten: so each has a court with lamps in it (look.js). Two downtowns of dark glass, the tallest tower eight hundred meters, and single ones by the harbour, the halls and the avenue.
+ *  People who had never seen her took the ship with cottages for 600 to 900 m long; this one, with foes that are ships, for 600 to 1000 on a page shrunk to less than half, 2000 to 3000 from an arm's length, 3000 to 4000 at full size (2026-12-22). A house: x, y, z, turn, length, height, depth, its block */
+const DOWNTOWN = [[-10, -7, 15, 42], [60, -1, 9, 28]] // x, z, how far it reaches, its highest tower
 function city(blocks) {
-  const l = [], r = rng(9); for (const [x, y, z, a, len, h, deep] of blocks) { const of = r(), hall = Math.max(...DOMES.map((d) => Math.exp(-(((Math.hypot(x - d.x, z) - d.r * 1.3) / 15) ** 2)))), mid = Math.max(hall, 0.5 * Math.exp(-((z / 14) ** 2))), tall = r() < 0.07 + 0.34 * mid
+  const l = [], r = rng(9); for (const [x, y, z, a, len, h, deep] of blocks) { const of = r(), [near, top] = DOWNTOWN.map(([X, Z, R, H]) => [Math.exp(-(((x - X) / (R * 1.35)) ** 2) - (((z - Z) / R) ** 2)), H]).sort((a, b) => b[0] - a[0])[0], hall = Math.max(...DOMES.map((d) => Math.exp(-(((Math.hypot(x - d.x, z) - d.r * 1.3) / 15) ** 2)))), mid = Math.max(hall, 0.5 * Math.exp(-((z / 14) ** 2))), tall = r() < 0.06 + 0.24 * mid + 0.9 * near, k = r()
     if (!tall) { l.push([x, y, z, a, len, 0.7 + h * 0.45, deep, of]); continue }
-    const w = Math.min(len, deep, 5.2) * (0.86 + r() * 0.14), H = (6 + 20 * r() ** 1.6) * (0.45 + 0.55 * mid); l.push([x, y, z, a, len, 1.2, deep, of], [x, y, z, a, w, H * 0.78, w, of], [x, y, z, a, w * 0.62, H, w * 0.62, of]) }
+    const w = Math.min(len, deep, 5.2) * (0.82 + k * 0.16), H = near > 0.15 ? top * near ** 0.6 * (0.55 + 0.45 * k) + 3 : 6 + 10 * k * k; l.push([x, y, z, a, len, 1.2, deep, of], [x, y, z, a, w, H * 0.82, w, of], [x, y, z, a, w * 0.66, H, w * 0.66, of]) }
   return l
 }
 const towerGeo = () => { const g = new Geo(), e = 0.5, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const [x0, z0, x1, z1, nx, nz] of [[-e, e, e, e, 0, 1], [e, e, e, -e, 1, 0], [e, -e, -e, -e, 0, -1], [-e, -e, -e, e, -1, 0]]) g.quad([x0, 0, z0], [x1, 0, z1], [x1, 1, z1], [x0, 1, z0], [nx, 0, nz], uv, M.house, [0.6, 0.6, 1, 1]); g.quad([-e, 1, e], [e, 1, e], [e, 1, -e], [-e, 1, -e], [0, 1, 0], uv, M.slate); return g.bake() }

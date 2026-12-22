@@ -98,7 +98,7 @@ export function folk(own, list) {
 }
 
 /** Two of the small ships of the last fight lie by her. Whoever was on them comes over in boats of ten meters: they move in, and they see it with her (bible.md, section 4). Of a boat one sees its lamp, and by day a speck */
-const BY = [{ name: 'freighter', x: 84, z: 108, turn: 0.75, k: 1.2, lamps: [[-11.6, 9.6, 0, 7], [13.8, 3, 0, 4]] }, { name: 'fireboat', x: 30, z: 122, turn: -2.4, k: 1.2, lamps: [[-3.6, 10, 0, 5]] }]
+const BY = [{ name: 'freighter', x: 84, z: 108, turn: 0.75, k: 1.2, lamps: [[-12, 4.2, 0, 3.6], [14.6, 1.7, 0, 2.4], ...[-9, -3, 3, 8].map((x) => [x, 2.4, 2.2, 1.6])] }, { name: 'fireboat', x: 30, z: 122, turn: -2.4, k: 1.2, lamps: [[-5.3, 3.2, 0, 3.2], ...[-3, 1, 4].map((x) => [x, 1.5, -1.5, 1.6])] }]
 function friends() {
   const all = new T.Group(); all.lamps = []; for (const b of BY) { const g = body(b.name), c = Math.cos(b.turn), n = Math.sin(b.turn); g.position.set(b.x, ICE + 0.4, b.z); g.rotation.y = -b.turn; g.scale.setScalar(b.k); g.children[0].visible = false; g.children[1].castShadow = true; g.dress({ uFloor: ICE - 2 }); all.add(g); for (const [x, y, z, r] of b.lamps) all.lamps.push([b.x + (x * c - z * n) * b.k, ICE + 0.4 + y * b.k, b.z + (x * n + z * c) * b.k, r, 1]) }
   const boats = Array.from({ length: 26 }, (_, i) => ({ u: (i * 0.618) % 1, w: Math.sin(i * 12.9) * 3.4, to: 20 + 90 * ((i * 0.387) % 1), v: 0.010 + 0.006 * ((i * 0.733) % 1), from: BY[i % 5 === 0 ? 1 : 0] }))
