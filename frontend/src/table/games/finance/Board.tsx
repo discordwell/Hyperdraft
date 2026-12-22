@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
+import { Blows } from './Blows';
 import { Face } from './Face';
 import { Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -43,7 +44,7 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
 
 /** Cash is a coin, credit is a pump: a Trader brought to the pump borrows, brought to the coin it pays back. */
 function Till({ pumping }: { pumping: boolean }) {
-  const { open } = usePlay<FinanceBoard>();
+  const { open, board } = usePlay<FinanceBoard>();
   const air = open('place:pump'), pay = open('place:cash');
   return (
     <div className="fi-till">
@@ -55,7 +56,7 @@ function Till({ pumping }: { pumping: boolean }) {
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
         {air && <small>Borrow</small>}
       </Place>
-      <Pile of="you.library" label="Your library" className="fi-pile"><Crate /></Pile>
+      <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library < 4 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{board.you.library ? '!' : minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
     </div>
   );
@@ -76,6 +77,8 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
     return () => watch.disconnect();
   }, []);
   const lay = useMemo(() => layoutOf(size.w || 1728, size.h || 894), [size]);
+  // What is held is drawn beside the board, not in it, and must be as large there.
+  useLayoutEffect(() => own.current?.closest<HTMLElement>('.t-table')?.style.setProperty('--u', `${lay.u}px`), [lay.u]);
   const then = play.preview?.board as FinanceBoard | undefined;
   const rate = Math.min(3, num(then?.tape?.[0]?.rate) ?? board.tape[0]?.rate ?? 1);
 
@@ -106,6 +109,9 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
     const to = card.bet_against && Object.keys(board.cards).find((c) => board.cards[c].called === card.bet_against);
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
+  for (const id of list(attack?.line)) {
+    if (!Object.values(attack?.blocks ?? {}).includes(id)) pairs.push({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' });
+  }
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -117,8 +123,9 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   const deal = board.phase === 'deal';
   const picks = table.moves.filter((m) => m.kind === 'pick');
   const sprung = beat?.kind === 'spring' ? (beat.order as Card) : null;
+  const lit = WHO.find((who) => play.open(`place:${who === 'foe' ? 'street' : 'home'}`));
   return (
-    <div ref={own} className="fi" data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px` } as CSSProperties}>
+    <div ref={own} className="fi" data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <i key={r} className="fi-street" data-on={r === rate ? '' : undefined} style={{ backgroundImage: r === rate || size.w ? `url(${picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)})` : undefined }} />)}
       <Sky rate={rate} burst={burst} stood={stood} />
       <Tape />
@@ -127,7 +134,6 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
           key={who} name={who === 'foe' ? 'street' : 'home'} exact className="fi-half" data-who={who} label={who === 'foe' ? 'Up the street: attack' : 'Your side'}
           style={{ left: who === 'foe' ? 0 : lay.half.you.x, top: lay.half[who].y, width: who === 'foe' ? lay.W : lay.half.you.w, height: lay.half[who].h }}
         >
-          <span className="fi-half-word">{who === 'foe' ? 'Attack' : 'Call back'}</span>
         </Place>
       ))}
       <Capital who="foe" lay={lay} />
@@ -137,7 +143,8 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       <TheirHand />
       <Lines pairs={pairs} />
       {rows.map(({ zone, at }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={at[i]} lay={lay} z={(zone === rows[1].zone ? 12 : 4) + (i % 2)} />))}
-      {board.phase === 'block' && table.yours && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
+      {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
+      {board.phase === 'block' && table.yours && !play.hold && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Hand />}
@@ -145,9 +152,11 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       <div className="fi-controls" data-end={play.hold ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>
         <Controls />
         {!play.hold && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
+        {!play.hold && end?.kind === 'end' && board.you.debt > 0 && <span className="fi-sum">{num(then?.you?.debt) ?? board.you.debt} Debt × Rate {num(then?.you?.rate) ?? board.you.rate}</span>}
         {!play.hold && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
+      <Blows />
       {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
   );

@@ -20,7 +20,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
   switch (raw.what) {
     case 'clash': {
       const a = String(raw.attacker), b = String(raw.blocker);
-      return { kind: 'fight', source: a, targets: [b], set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
+      return { kind: 'blow', striker: a, struck: b, back: Number(raw.back) > 0, set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
     }
     case 'hurt': {
       // The two blows of a clash have been shown with it.
@@ -31,12 +31,14 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     }
     case 'capital': {
       const set = { [`${seat}.capital`]: board[seat].capital + n };
-      if (raw.why === 'attack') return { kind: 'strike', source: raw.by, targets: [seat], set };
-      return { kind: raw.why === 'rate' ? 'bill' : 'capital', source: null, targets: [seat], set, good: n > 0 };
+      if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, set };
+      const words = raw.why === 'rate' ? 'The bill' : raw.why === 'due' ? 'Its Debt falls due' : raw.why === 'dry' ? 'No cards left' : undefined;
+      return { kind: raw.why === 'rate' ? 'bill' : 'capital', source: null, targets: [seat], set, words, good: n > 0 };
     }
     case 'debt':
-      if (!home || step.kind === 'borrow' || step.kind === 'repay') return null;
-      return { kind: 'air', targets: [id], set: { ...more(id, 'debt', n), ...more(id, 'attack', n) }, good: n < 0 };
+      // Your own hand has just done it; what they borrow is worth seeing.
+      if (!home || (step.by === 'you' && (step.kind === 'borrow' || step.kind === 'repay'))) return null;
+      return { kind: 'air', targets: [id], set: { ...more(id, 'debt', n), ...more(id, 'attack', n) }, words: n > 0 ? `Debt +${n}` : `Debt −${-n}`, good: n < 0 };
     case 'grow':
     case 'now':
       if (!home) return null;
