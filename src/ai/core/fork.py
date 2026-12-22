@@ -44,7 +44,7 @@ import re
 import sys
 import threading
 import types
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
 import cloudpickle
@@ -262,23 +262,45 @@ def fork(game: Game) -> Game:
     return pickle.loads(_dumps(game))
 
 
+def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random.Random]) -> Iterator[Game]:
+    """One world for each of ``rngs``: a fork with everything hidden from ``seat`` dealt again from it. The game is
+    pickled once for all of them."""
+    blob = None
+    for rng in rngs:
+        blob = blob or _dumps(game)
+        copy = pickle.loads(blob)
+        port.redeal(copy, seat, rng)
+        object.__setattr__(copy, _WORLD_MARK, seat)
+        yield copy
+
+
 def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> Game:
     """A fork with everything hidden from ``seat`` dealt again from ``rng``: a world."""
-    copy = fork(game)
-    port.redeal(copy, seat, rng)
-    object.__setattr__(copy, _WORLD_MARK, seat)
-    return copy
+    return next(worlds_for_seat(game, seat, port, [rng]))
+
+
+class Mold:
+    """A position inside one world, pickled once, from which any number of copies are cast: half the cost of as
+    many forks. The copies are of the position as it was when the mold was made, and carry the world's mark.
+
+    Raises ``ValueError`` on a game that neither ``fork_for_seat`` nor a mold made: a true game still holds the
+    true hidden future.
+    """
+
+    __slots__ = ("_blob",)
+
+    def __init__(self, world: Game):
+        if getattr(world, _WORLD_MARK, None) is None:
+            raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
+        self._blob = _dumps(world)
+
+    def cast(self) -> Game:
+        return pickle.loads(self._blob)
 
 
 def fork_world(world: Game) -> Game:
-    """A copy of a position inside one world, which carries the world's mark.
-
-    Raises ``ValueError`` on a game that neither ``fork_for_seat`` nor
-    ``fork_world`` made: a true game still holds the true hidden future.
-    """
-    if getattr(world, _WORLD_MARK, None) is None:
-        raise ValueError("fork_world copies only a world that fork_for_seat dealt; this game is not one")
-    return fork(world)
+    """One copy of a position inside one world (``Mold`` when more than one is wanted)."""
+    return Mold(world).cast()
 
 
 def redeal_pools(
