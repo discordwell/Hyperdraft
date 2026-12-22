@@ -1,6 +1,6 @@
 ## The plan
 
-Make a den: one depth, best Periscope or Mid, with a Cold Layer, your Flagship and your best shooters in it. Looking there costs them 3 Sonar or more, more than a turn brings. From the den fire dark, one or two shots a turn, and let Phantom grow. Black Sea Doctrine ends it: four dark boats are 4 damage a turn that nobody can guard.
+Every boat of yours hits for 2 more while it is dark, so stay dark. Make a den: one depth with a Cold Layer, your Flagship and your best shooters. Looking there costs them 3 Sonar or more, more than a turn brings. Fire dark, one or two shots a turn, and let Phantom grow. Black Sea Doctrine ends it: four dark boats are 4 damage a turn that nobody can guard.
 
 ## What to keep
 
@@ -10,11 +10,11 @@ Whisper Below for the end of a turn in which three or more of your boats fired o
 
 Stalker, Phantom and Flagship Umbra fire and stay dark for 1 Sonar each. They must pay a look before they may guard; when they are out of Sonar the shot simply hits.
 
-Snorkel Boat hits for 4 while it is dark, and guards for 4 as well.
+Snorkel Boat hits for 6 while it is dark, and gives a guard's answer of 6 as well. Dive with it after each shot.
 
-Rubber Decoy and Magnetic Mine both cost 1 Torpedo and look the same from outside. Put one where they are used to looking and the other where they are used to going.
+Magnetic Mine and Rubber Decoy both cost 1 Torpedo and look the same from outside. Launch the mine at the depth of their Flagship: it must move before your next turn or take 5. A decoy laid there says the same.
 
-Listening Post finds whatever comes to its depth. Lay it where their Flagship must dive to.
+Listening Post finds whatever comes to its depth. Lay it where their Flagship will dive to.
 
 Play Operational Brief before you fire, while the boats are still dark.
 
@@ -26,7 +26,7 @@ The light ends the hiding. A den in a Cold Layer is the only water that stays da
 
 ## Against Carrier
 
-Recon Drone finds your shallowest dark boat every turn. Keep a Rubber Decoy above the others: finding it costs them 2 Sonar.
+Recon Drone finds a dark boat at the Surface or Periscope every turn: stay at Mid or lower, or leave a Rubber Decoy up there for it. Their aircraft cannot guard, only their ships can.
 
 ## Against Wolfpack
 

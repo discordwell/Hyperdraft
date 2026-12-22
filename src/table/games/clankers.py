@@ -86,7 +86,7 @@ class Clankers(TableGame):
             layers = [part(p, n, r, i) for n, p in enumerate(r.parts, 1)]
             own = c.power + r.plus + (c.on["power"](s, i, r, None) if "power" in c.on else 0)
             told = printed(c) | {
-                "side": side_of[i], "power": power, "body": C.body(r),
+                "called": C.name_of(s, r), "side": side_of[i], "power": power, "body": C.body(r),
                 "chassis_power": own, "chassis_body": r.body, "chassis_full_body": c.body + r.extra,
                 "power_from_others": power - own - r.turn - sum(p.card.power + p.plus for p in r.parts),
                 "power_this_turn_only": r.turn, "parts": layers,
@@ -173,8 +173,7 @@ class Clankers(TableGame):
 
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
         """How the match ends for ``seat`` when a quick player goes on for both: 1.0, 0.5 or 0.0."""
-        winner = play_on(game.state, random.Random(seed))
-        return 0.5 if winner is None else float(SEATS[winner] == seat)
+        return play_on(game.state, SEATS.index(seat), random.Random(seed))
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
@@ -218,7 +217,7 @@ def _told(board: dict[str, Any]) -> str:
 
     def name(x: Any) -> str:
         c = known(x)
-        return f"[{short(x)}] {val(c['name'])}" if c else "?"
+        return f"[{short(x)}] {val(c.get('called') or c['name'])}" if c else "?"
 
     def layer(x: Any) -> str:
         c = known(x)

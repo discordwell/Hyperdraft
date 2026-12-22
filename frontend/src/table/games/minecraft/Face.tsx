@@ -1,0 +1,28 @@
+/** A card: what it is, standing in its own light, what it costs as things, and its numbers. */
+import type { FaceProps } from '../../module';
+import { useMaybePlay } from '../../here';
+import { Bits, Picture, Sign } from './art';
+import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard } from './board';
+
+export function Face({ card, size }: FaceProps<McCard>) {
+  const play = useMaybePlay();
+  if (!known(card)) return <div className="mc-card mc-back"><Picture of="Chest" /></div>;
+  const have = (play?.board as McBoard | undefined)?.you.materials;
+  const lack: Mats | undefined = size === 'hand' && have && card.cost
+    ? Object.fromEntries(STUFFS.map((s) => [s, Math.max(0, (card.cost![s] ?? 0) - have[s])])) : undefined;
+  const signs = card.keywords.filter((k) => k !== 'Bed');
+  return (
+    <div className="mc-card" data-kind={card.kind} data-size={size}>
+      <div className="mc-card-in">
+        <div className="mc-card-art"><Picture of={card.name} /></div>
+        {card.cost && <span className="mc-card-cost"><Bits of={card.cost} lack={lack} /></span>}
+        {signs.length > 0 && <span className="mc-card-signs">{signs.map((k) => <Sign key={k} of={k} title={k} />)}</span>}
+        <span className="mc-card-name" data-long={card.name.length > 13 ? '' : undefined}><span>{card.name}</span></span>
+        <span className="mc-card-plate">
+          {MOBS.has(card.kind) && <span className="mc-num" data-is="attack"><Sign of="sword" />{card.attack}</span>}
+          {card.health !== undefined && card.kind !== 'player' && <span className="mc-num" data-is="health"><Sign of="heart" />{card.health}</span>}
+        </span>
+      </div>
+    </div>
+  );
+}

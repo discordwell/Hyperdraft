@@ -20,7 +20,6 @@ Each test builds a real ``Game`` and reads what a player meets.
 """
 import asyncio
 
-import pytest
 
 from mtg_small_cards import CARDS
 from src.engine import AttackDeclaration, EventType, Game, PlayerAction

@@ -59,7 +59,7 @@ class Player:
             return ("pick", mind.worst(g, a))
         if a.kind == "respond":
             moves = sensible(g, self.seat, D.priority_moves(g, self.seat))
-            if not moves:
+            if not moves or self.level.get("own") and g.active != self.seat:
                 return PASS
             if a.window == "stack":
                 return mind.answer(moves)
@@ -70,9 +70,9 @@ class Player:
 
     def choose(self, g: D.Game, mind: Mind, moves: list[tuple], care: float, what: str) -> tuple:
         """One answer among several: the best few by the position they lead to, then the one that wins most."""
-        if not self.level.get("plays") or what not in self.level.get("where", "main attack block respond pick"):
-            return mind.best_of(moves, care)
         order = mind.ranked(moves, care)
+        if not self.level.get("plays") or what not in self.level.get("where", "main attack block respond pick"):
+            return order[0][1]
         few = order[:self.level["lines"]]
         return few[self.surest(g, [[m] for _, m in few], [v for v, _ in few])][1]
 

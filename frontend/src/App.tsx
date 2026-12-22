@@ -7,8 +7,8 @@
 
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
-import { CardShelfPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, ROGUELIKE, doorOf } from './routes';
+import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
+import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
@@ -82,6 +82,7 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
+          <Route path={OLDER} element={<OlderBoardsPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
           <Route path={`${DRAFT}/:game/run/:runId`} element={<CardGameRun />} />

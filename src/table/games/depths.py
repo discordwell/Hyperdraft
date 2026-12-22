@@ -6,7 +6,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action
 from src.ai.depths import registry
-from src.ai.depths.port import PORT, SIDE, DepthsGame, heard
+from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, in_the_way
 from src.ai.depths.think import play_out
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.engine import depths_core as C
@@ -26,14 +26,13 @@ def _printed(card: Card) -> dict[str, Any]:
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
     """What this boat of mine would do to each enemy I can see, and which of theirs lie in the torpedo's way."""
     power, aims = sea.power(boat), {}
-    quiet = sea.sides[me].unanswerable
+    quiet = sea.sides[me].unanswerable or boat.has("drone") and sea.standing(me, "air cover")
     for other in sea.boats.values():
         if other.side == me or not sea.seen(other):
             continue
-        low, high = sorted((boat.depth, other.depth))
         n = sea.reach(boat, other.depth, power)
         aims[other.id] = {"damage": n, "sinks": n >= other.left, "loss": power - n,
-                          "guards": [] if quiet else [b.id for b in sea.boats.values() if b.side != me and b.loaded and low <= b.depth <= high]}
+                          "guards": [] if quiet else [b.id for b in in_the_way(sea, boat, other)]}
     return aims
 
 
@@ -87,7 +86,7 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
 
     flares = {depth for depth, _ in sea.flares}
     cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]
-    depths = [{"name": DEPTH_NAMES[d], "lit": sea.lit[d], "look": 0 if sea.lit[d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
+    depths = [{"name": DEPTH_NAMES[d], "lit": d <= sea.light or d in flares, "look": 0 if sea.lit[1 - me][d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
                "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
     return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
             "light": sea.light, "light_sinks_in": C.LIGHT_EVERY - (sea.round - 1) % C.LIGHT_EVERY if sea.light < C.CRUSH else None,

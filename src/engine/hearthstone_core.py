@@ -162,10 +162,13 @@ class Minion:
         return CARDS[self.key]
 
 
+SIDE_FIELDS = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
+               "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
+               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
+
+
 class Side:
-    __slots__ = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
-                 "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-                 "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
+    __slots__ = SIDE_FIELDS
 
     def __init__(self, cls: str = "", cards: Iterable[str] = ()):
         self.cls = cls

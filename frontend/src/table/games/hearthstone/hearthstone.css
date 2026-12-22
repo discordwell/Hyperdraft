@@ -11,14 +11,20 @@
 .hs { position: absolute; inset: 0; overflow: hidden; background: #8c8176; }
 .hs > * { position: absolute; }
 .hs-wall { inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.hs-light { inset: 0; width: 100%; height: 100%; mix-blend-mode: hard-light; opacity: .5; filter: blur(5px) saturate(1.7); pointer-events: none; }
 
 /* ---- glass: the same picture twice, without the sun and with it */
 .hs-glass { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .35s; }
-.hs-glass[data-ready] { opacity: 1; }
+.hs-glass[data-ready], .hs-glass[data-shape] { opacity: 1; }
 .hs-glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hs-glass > .hs-on { opacity: var(--day, 0); transition: opacity .55s; }
-.hs-glass > .t-painting { opacity: calc(.45 + .55 * var(--day, 0)); }
+/* A painting whose glass is not cut yet: in the pane's own shape, with a line of lead round it. */
+.hs-glass > .t-painting { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid #2a2530; opacity: calc(.45 + .55 * var(--day, 0)); }
+.hs-glass[data-shape=pane] > .t-painting { border-radius: 50% 50% 0 0 / 8.5% 8.5% 0 0; }
+.hs-glass[data-shape=hero] > .t-painting { border-radius: 50% 50% 0 0 / 28% 28% 0 0; }
+.hs-glass[data-shape=round] > .t-painting { border-radius: 50%; }
+.hs-glass[data-shape=stone] > .t-painting { border: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+:where(.t-table[data-game=hearthstone]) { --day: 1; } /* a card shown on a panel is lit; on the table the sun decides */
+:where(.t-table[data-game=hearthstone] :is(.hs, .t-held-card, .t-moving)) { --day: 0; }
 [data-lit] { --day: 1; }
 
 /* ---- gems */
@@ -101,6 +107,10 @@
 .hs-window { border-radius: 0; }
 .hs-window[data-place]::after { content: none; }
 .hs-half { position: absolute; left: 0; right: 0; }
+/* Plain glass and plain stone stand there until theirs are made. */
+.hs-field:not([data-ready]) { opacity: 1; background: #8fa6c4; }
+.hs-half[data-who=you] .hs-field:not([data-ready]) { background: #f3dc9a; }
+.hs-trough-glass:not([data-ready]) { opacity: 1; background: #6d625a; }
 .hs-half .hs-field { --day: .3; }
 .hs-half[data-who=you] .hs-field { --day: .5; }
 .hs[data-sun=you] .hs-half[data-who=you] .hs-field, .hs[data-sun=foe] .hs-half[data-who=foe] .hs-field { --day: 1; }
@@ -238,8 +248,10 @@
 .hs-controls .t-button { position: absolute; border-radius: 6px; font-family: var(--t-display); }
 .hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(23 * var(--u)); line-height: 1.05; background: #f3e8cf; color: #3b1519; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgb(20 10 10 / .45); }
 .hs-controls .t-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(150 * var(--u)); }
-.hs-controls[data-nothing] .t-end:not([data-quiet]) { background: #ffd873; animation: hs-ready 1.4s infinite alternate ease-in-out; }
-@keyframes hs-ready { to { box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 0 calc(26 * var(--u)) calc(9 * var(--u)) #ffd873; } }
+.hs-controls[data-nothing] .t-end:not([data-quiet]) { background: #ffd873; }
+/* The glow is drawn once and only fades: a shadow that grows is painted anew sixty times a second. */
+.hs-controls[data-nothing] .t-end:not([data-quiet])::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 calc(26 * var(--u)) calc(9 * var(--u)) #ffd873; opacity: 0; pointer-events: none; animation: hs-ready 1.4s infinite alternate ease-in-out; }
+@keyframes hs-ready { to { opacity: 1; } }
 .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(19 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }

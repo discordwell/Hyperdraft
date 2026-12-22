@@ -66,9 +66,17 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
+| `lasts` | How long it stays, against the others: 2 is twice as long. |
+| `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
+
+## The record
+
+The frame keeps how the person's matches went and shows it by itself: on the door (which decks they have won with too), at the end of a match and on the game's box. **A board needs nothing for it.** `frontend/src/table/record.ts` counts, `YourRecord.tsx` draws: a square is as full as what was won, Hard large, Regular small. A match given up is a loss; one that was only watched, broken off by the game or left standing does not count; one against the person's own AI is kept apart.
+
+A game whose matches come in a run says when a run has ended, and the strip then shows runs, not matches: `countRun('draft', { id, level, won: 2, lost: 1 })` from `record.ts`, once an id, and only for a run this browser played (the draft does it in `keep`, `games/draft/run/api.ts`). At the end of a run `<YourRecord game="draft" />` is the strip.
 
 ## Watching, and an AI in a seat
 
@@ -77,7 +85,7 @@ The other side's moves are shown one at a time at the pace the person set. A car
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
-- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`).
+- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding.
 - While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.

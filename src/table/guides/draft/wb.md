@@ -1,6 +1,6 @@
 ## The plan
 
-Gain a little life every turn and be paid for it. One source (Soul Warden, Healer's Hawk, Vampire Nighthawk) and one that is paid (Ajani's Pridemate, Marauding Blight-Priest, Archangel of Thune) are enough; more of the same kind without the other is a pile of small creatures.
+Gain a little life every turn and be paid for it. One source (Soul Warden, Healer's Hawk, Vampire Nighthawk) and one that is paid (Ajani's Pridemate, Indulging Patrician, Archangel of Thune) are enough; more of the same kind without the other is a pile of small creatures.
 
 The removal is good. Hold the ground, win in the air, and end it with Gray Merchant.
 

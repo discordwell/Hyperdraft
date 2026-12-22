@@ -68,7 +68,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
     <div className="pk-asked" data-big={words.length ? '' : undefined}>
       <strong>{ask.words}</strong>
       {words.map((m) => <MoveButton key={m.id} move={m} className="t-main">{ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label}</MoveButton>)}
-      {stop && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
+      {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
     </div>
   );
 }

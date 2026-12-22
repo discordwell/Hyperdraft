@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import random
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
 
 from src.table import store
+from src.table.game import TableGame
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from tests.table.test_match import GAMES, _Random, enabled, setup
@@ -169,6 +171,18 @@ def test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart(tmp_path, monk
         assert after["steps"] == before["steps"] and after["guest"]["name"] == name
 
 
+@pytest.mark.parametrize("called", ["Nine Fires", "nine-fires", "hearthstone"])
+def test_an_ai_finds_a_game_by_its_name_and_by_its_id(called, tmp_path, monkeypatch):
+    """The remade Hearthstone got a name of its own (owner, 2026-12-22); its id stayed."""
+    from src.server.main import app
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    with TestClient(app) as client:
+        call = _tools(client)
+        assert "Nine Fires" in call("games") and "Hearthstone" not in call("games")
+        said = call("new_match", game=called, against="person")
+        assert "Nine Fires" in call("sit", code=said.split("Your code: ")[1].split()[0], name="Claude")
+
+
 def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
     from src.server.main import app
     monkeypatch.setattr(store, "FOLDER", tmp_path)
@@ -181,7 +195,7 @@ def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
         assert client.post(f"{at}/move", json={"move": handle, "at": page["last"]}).json()["late"]
 
 
-class _Counting:
+class _Counting(TableGame):
     """A game whose playing out only knows the first move of the line: ``worth`` by move id."""
 
     def __init__(self, worth):
@@ -240,3 +254,27 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
     assert len(ids) == 1 and "no such thing" in wrong
     said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
     assert said.count("YOUR LINE") == 1 and "WINS" in said
+
+
+def test_a_guest_is_not_asked_again_only_to_end_its_turn():
+    """Every other call of a small model in Hearthstone was nothing but "end" (2026-12-22)."""
+    match, rng = seat_two("hearthstone", 12), random.Random(2)
+    chair, ended = Seat(match, Guest(new_code())), 0
+    while match.ended is None:
+        if not chair.mine:
+            match.act(rng.choice(moves_of(match)).id, match.mover)
+            continue
+        played, _ = chair.make([rng.choice(moves_of(match)).label])
+        ended += len(played) == 2
+        assert not chair.mine or len(moves_of(match)) > 1
+    assert ended
+
+
+def test_a_match_saved_by_two_at_once_is_saved(tmp_path):
+    """A guest's move and the end of the bot's turn save the same match: one took the other's file away, and the
+    guest's call broke (2026-12-22)."""
+    match = seat_two("hearthstone", 3)
+    with ThreadPoolExecutor(8) as pool:
+        for done in [pool.submit(store.save, match, tmp_path, {"code": "BCDF-2345"}) for _ in range(400)]:
+            done.result()
+    assert store.load(store.match_of("BCDF-2345", tmp_path), tmp_path) is not None

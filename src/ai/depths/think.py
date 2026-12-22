@@ -33,6 +33,7 @@ class Taste(NamedTuple):
     flag_low: float = 0.06      # more for each hull below 12, squared
     flag_dark: float = 1.5
     flag_loaded: float = 0.4
+    flag_stuck: float = 1.2     # seen, and at the lowest depth it reaches: it cannot dive out of sight
     boat: float = 0.5
     power: float = 1.15
     hull: float = 0.55
@@ -51,10 +52,11 @@ TASTE = Taste()
 def boat_value(sea: Sea, boat: Boat) -> float:
     t, card, seen = TASTE, boat.card, sea.seen(boat)
     if card.kind == MINE:
-        return 2.2 if not seen else 0.5
+        return 4.0 if any(b.side != boat.side and b.depth == boat.depth for b in sea.boats.values()) else 1.8
     if boat.id in FLAG_IDS:
         left = max(0, boat.left)
-        return left - t.flag_low * max(0, 12 - left) ** 2 + (0 if seen else t.flag_dark) + (t.flag_loaded if boat.loaded else 0)
+        hidden = t.flag_dark if not seen else -t.flag_stuck if boat.depth == card.floor else 0
+        return left - t.flag_low * max(0, 12 - left) ** 2 + hidden + (t.flag_loaded if boat.loaded else 0)
     power = sea.power(boat)
     theirs, ours = sea.boats[FLAG_IDS[1 - boat.side]], sea.boats[FLAG_IDS[boat.side]]
     value = t.boat + t.power * power + t.hull * min(boat.left, 8) + card.worth
@@ -188,7 +190,7 @@ def redeal(sea: Sea, seat: int, rng: random.Random) -> None:
             for shape, card in zip(shapes, dealt):
                 shape.card = card
                 # A shape has been dark since its launch, so it has grown at the end of each turn of its side since.
-                shape.extra = (sea.turn - shape.since + 1) // 2 if "secret" in card.keys else 0
+                shape.extra = (sea.turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
             break
     else:  # nothing else fits these shapes together
         pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand]
