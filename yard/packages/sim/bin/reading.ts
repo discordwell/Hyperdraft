@@ -33,6 +33,7 @@ import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts"
 import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
 import { page } from "../src/reading-words.ts";
 import { brought, hostedEarlier, judgedOtherwise } from "../src/readings-watch.ts";
+import { SEED_POOLS } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -178,9 +179,13 @@ const known = (): Before | null => (pageBefore === null || pilot === null ? null
 let beforeCannot: string | null = readJson<string>("before-cannot.json");
 const refused = new Map<Who, string>(readJson<[Who, string][]>("refused.json") ?? []);
 
+/** The runs that were given up and played once more (`longOnes`), as "CHUNK SEED", and the file each went to. */
+const again = new Set<string>(readJson<string[]>("again.json") ?? []);
+const secondTry = (c: Chunk, seed: number): string => `${c.file}-bounded-${seed}.jsonl`;
 /** A chunk's runs that ended, and those that failed: a run that failed once and ended the next time ended. */
 function resultsOf(c: Chunk): { readonly played: Played[]; readonly failed: Failed[] } {
-  const rows = existsSync(file(`${c.file}.jsonl`)) ? readRows(readFileSync(file(`${c.file}.jsonl`), "utf8")) : [];
+  const tried = [...again].flatMap((x) => (x.startsWith(`${c.file} `) ? [secondTry(c, Number(x.split(" ").at(-1)))] : []));
+  const rows = [`${c.file}.jsonl`, ...tried].flatMap((name) => (existsSync(file(name)) ? readRows(readFileSync(file(name), "utf8")) : []));
   const ended = new Set(rows.map((r) => r.seed));
   const bad = new Map(jsonLines<{ seed: number; why: string }>(`${c.file}.jsonl.bad`).map((b) => [b.seed, b.why]));
   return { played: rows.map((row) => ({ arm: c.arm, row })), failed: [...bad].filter(([seed]) => !ended.has(seed)).map(([seed, why]) => ({ arm: c.arm, seed, why })) };
@@ -206,15 +211,23 @@ let plainOnly = false;
 
 /** Chunks a stopped reading left unfinished are finished first, so no run is dropped for having been a long one. */
 const left = given.filter((c) => !whole(c));
-/** Runs given up are the long ones, and leaving them out would make the count of wins too low: each is tried once more, with all the time a run may have. */
-const again = new Set<string>(readJson<string[]>("again.json") ?? []);
-function longOnes(): Chunk | null {
-  if (limit - spent() < LONGEST * 60_000) return null;
-  const c = given.find((x) => !again.has(x.file) && results.get(x.file)?.failed.some(gaveUp));
-  if (c === undefined) return null;
-  again.add(c.file);
-  writeWhole(file("again.json"), JSON.stringify([...again]));
-  return c;
+/**
+ * Runs given up are the long ones, and leaving them out would make the count of wins wrong: each is played once more, by the
+ * same player with its search bounded. What keeps such a run from ending is a decision or two that the search never
+ * finishes, so it does the same but for those, and ends.
+ */
+const BOUNDED = " --max-steps 5000";
+type Job = { readonly chunk: Chunk; /** The seed of the one run of it that is played with the search bounded. */ readonly bounded?: number };
+function longOnes(): Job | null {
+  if (limit - spent() < Math.min(SHORTEST * 60_000, limit / 2)) return null;
+  for (const chunk of given) {
+    const long = results.get(chunk.file)?.failed.find((f) => gaveUp(f) && !again.has(`${chunk.file} ${f.seed}`));
+    if (long === undefined) continue;
+    again.add(`${chunk.file} ${long.seed}`);
+    writeWhole(file("again.json"), JSON.stringify([...again]));
+    return { chunk, bounded: long.seed };
+  }
+  return null;
 }
 /** Whether this build plays as the one before did: then that one's page stands. */
 function sameAsBefore(): Ask["alike"] {
@@ -228,8 +241,8 @@ function sameAsBefore(): Ask["alike"] {
 }
 /** The kinds of deck left to play where that page stands: none, if it has them. */
 const kindsLeft = (): readonly DeckKind[] => (enoughDecks(pageBefore?.decks ?? null) && JSON.stringify(pageBefore?.kinds) === JSON.stringify(kinds) ? [] : kinds);
-function take(): Chunk | null {
-  if (left.length > 0) return left.shift()!;
+function take(): Job | null {
+  if (left.length > 0) return { chunk: left.shift()! };
   const twin = sameAsBefore();
   const long = twin.is === "same" ? null : longOnes();
   if (long !== null) return long;
@@ -253,7 +266,7 @@ function take(): Chunk | null {
   if (c === null || typeof c === "string" || (plainOnly && c.arm.arm !== "plain" && c.arm.arm !== "before")) return null;
   given.push(c);
   appendFileSync(file("given.jsonl"), `${JSON.stringify(c)}\n`);
-  return c;
+  return { chunk: c };
 }
 
 /** Minutes after which a run is given up at the most, and at the least. */
@@ -262,7 +275,7 @@ const SHORTEST = 5;
 /** Three times the slowest run of its kind so far, that none is given up for being a long one. */
 function patience(c: Chunk): number {
   const s = allPlayed().flatMap((p) => (p.arm.who === c.arm.who && p.arm.quick === c.arm.quick ? [p.row.seconds] : []));
-  return s.length < 5 || again.has(c.file) ? LONGEST : Math.max(SHORTEST, Math.min(LONGEST, Math.ceil((3 * Math.max(...s)) / 60)));
+  return s.length < 5 ? LONGEST : Math.max(SHORTEST, Math.min(LONGEST, Math.ceil((3 * Math.max(...s)) / 60)));
 }
 
 const children = new Set<ReturnType<typeof spawn>>();
@@ -273,10 +286,12 @@ let longest = Math.min(20_000, limit / 4);
 /** Whether so much is played that it is worth finishing, though a newer build be hosted: half of its plain runs, or of its time. */
 const half = (): boolean => 2 * spent() >= limit || allPlayed().filter((p) => p.arm.arm === "plain").length >= SHAPE.plainLeast;
 
-function run(c: Chunk, slots: Lease): Promise<void> {
+function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
   const from = Date.now();
-  const which = c.arm.arm === "before" ? ["--commit", before!] : tree ? ["--tree"] : ["--commit", commit];
-  const child = spawn(process.execPath, [RUNNER, "--game", game, ...which, ...flagsOf(c.arm, kinds), "--seeds", c.seeds, "--from", String(c.from), "--runs", String(c.runs), "--workers", "1", "--limit", String(patience(c)), "--out", file(`${c.file}.jsonl`)], {
+  const flags = flagsOf(c.arm, kinds).map((f, i, all) => (bounded !== undefined && all[i - 1] === "--player" ? `${f}${BOUNDED}` : f));
+  const its = bounded === undefined ? { from: c.from, runs: c.runs, limit: patience(c), out: `${c.file}.jsonl` } : { from: SEED_POOLS[c.seeds].indexOf(bounded), runs: 1, limit: SHORTEST, out: secondTry(c, bounded) };
+  const build = c.arm.arm === "before" ? ["--commit", before!] : tree ? ["--tree"] : ["--commit", commit];
+  const child = spawn(process.execPath, [RUNNER, "--game", game, ...build, ...flags, "--seeds", c.seeds, "--from", String(its.from), "--runs", String(its.runs), "--workers", "1", "--limit", String(its.limit), "--out", file(its.out)], {
     cwd: YARD,
     stdio: ["ignore", "ignore", "pipe"],
     env: { ...process.env, ...slots.env },
@@ -292,6 +307,8 @@ function run(c: Chunk, slots: Lease): Promise<void> {
       if (half()) process.send?.("half");
       if (signal === null && code !== null) longest = Math.max(longest, Date.now() - from);
       writeWhole(file("spent.json"), JSON.stringify({ ms: spent() }));
+      // A second try that comes to nothing leaves the run as it was: given up.
+      if (bounded !== undefined) return done();
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
       if (c.arm.arm === "before" && !stopping && !whole(c)) {
         beforeCannot = cannot ?? said.trim().split("\n").at(-1) ?? "";
