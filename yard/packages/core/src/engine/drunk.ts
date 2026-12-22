@@ -101,6 +101,8 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
   // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
   if (!hasEnergyPool(es.game)) return 0;
+  // It came back from whoever held it (engine/taken.ts).
+  if (inHand(es, uid)?.free === true) return 0;
   return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
 }
 

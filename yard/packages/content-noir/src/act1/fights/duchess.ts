@@ -44,7 +44,7 @@ export const duchess: Fight = {
   case: {
     id: CASE, name: "Nobody Touches Him", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`She bites whoever reaches for him: ${BITE}. After turn 1 that's you, when you pitch.`, `Pitch, and she bites: ${BITE}`),
+    mech: says(`She bites whoever reaches for him: ${BITE}. This turn that's the bull; from the next, you, if you pitch.`, `Pitch, and she bites: ${BITE}`),
     place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: BULL }, says: "Company property, pal. So's he. Hold the dog." },
     people: [],

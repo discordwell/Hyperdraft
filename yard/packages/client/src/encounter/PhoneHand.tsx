@@ -22,6 +22,7 @@ import { dragOf, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { pullsOf } from "./Hand.tsx";
 import { cannotPlay, slotKey } from "./HandCard.tsx";
+import { WantedTag, wantedOf } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -42,6 +43,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
   const veil = useVeil(m, m.layout.handCards);
+  const wanted = wantedOf(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
   return (
@@ -51,7 +53,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = m.layout.handCards[i];
         if (r === undefined) return null;
-        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} />;
+        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} {...(wanted?.card === h.uid ? { wantedBy: wanted.by } : {})} />;
       })}
       {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
@@ -74,7 +76,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
 }
 
 /** One card's tab: its cost, its name, its symbols. */
-function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean }) {
+function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean; readonly wantedBy?: number }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
@@ -178,6 +180,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
           {slotKey(index)}
         </span>
       )}
+      {props.wantedBy !== undefined && <WantedTag m={m} by={props.wantedBy} small />}
     </div>
   );
 }

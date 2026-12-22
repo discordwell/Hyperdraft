@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
+import type { CardFace, CardSymbol, CardUid, DefeatTarget, DownState, EncSim, Effect, Amount, Goal, PayWay, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, deedOpen, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, standingHealth, staticTotal, wayPaid } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -415,6 +415,24 @@ export type TurnsLeft = {
   readonly symbolTurns: number;
 };
 
+/** Turns at the pace until one way of a step fills it; Infinity for one that never can. */
+function wayTurns(es: EncSim, s: StepState, g: Goal, pace: Pace): number {
+  if (g.goal === "symbols") return Math.max(0, g.count - s.placed) / pace.symbols;
+  if (g.goal === "deed") {
+    if (!deedOpen(es, g.deed)) return Infinity;
+    const d = g.deed;
+    if (!("enemy" in d)) return g.count - (s.deeds?.times ?? 0);
+    const hp = es.enc.enemies.find((e) => e.enemy === d.enemy)?.hp ?? 0;
+    return d.did === "blow" ? Math.max(1, d.atLeast / pace.damage) : d.did === "leaves" ? Math.max(0, hp - d.atMost) / pace.damage : Math.max(hp / pace.damage, d.turn - es.enc.turn);
+  }
+  if (es.enc.defeated.some((d) => defeats(g.enemy, d))) return 0;
+  // Rule 35: a Defeat way fills only once its enemy is defeated. One not on the board yet (waiting behind his desk,
+  // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
+  // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
+  const named = es.enc.enemies.filter((e) => defeats(g.enemy, e));
+  return (named.length > 0 ? named.reduce((n, e) => n + e.hp + e.block, 0) : comingHp(es, g.enemy)) / pace.damage;
+}
+
 /**
  * Turns the case has left at the pace: each unfilled step's way that fills soonest (symbols at the pace's
  * symbols, a Defeat at its targets' HP and Block over the pace's damage, a Survive at its turns left), summed.
@@ -425,40 +443,33 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   let symbolTurns = 0;
   // One named by a Defeat step who lies beaten (core engine/down.ts) is done with, unless he is up again before the rest is.
   const lain: DownState[] = [];
-  for (const s of progressSteps(es.enc.progress)) {
-    if (s.filled) continue;
-    const down = s.def.goals.length === 1 && s.def.goals[0].goal === "defeat" ? lying(es).find((d) => defeats((s.def.goals[0] as { readonly enemy: DefeatTarget }).enemy, d.enemy)) : undefined;
-    if (down !== undefined) {
-      lain.push(down);
+  for (const b of es.enc.progress.beats) {
+    // Any one of its steps is enough: the soonest.
+    if (b.any === true) {
+      const soonest = Math.min(...b.steps.map((s) => (s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace))))));
+      if (Number.isFinite(soonest)) turns += soonest;
       continue;
     }
-    let best = Infinity;
-    let bySymbols = false;
-    for (const g of s.def.goals) {
-      let t: number;
-      if (g.goal === "symbols") t = Math.max(0, g.count - s.placed) / pace.symbols;
-      else if (es.enc.defeated.some((d) => defeats(g.enemy, d))) t = 0;
-      else {
-        // Rule 35: a Defeat way fills only once its enemy is defeated. One not on the board yet (waiting behind his desk,
-        // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
-        // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
-        let hp = 0;
-        let seen = false;
-        for (const e of es.enc.enemies) {
-          if (!defeats(g.enemy, e)) continue;
-          hp += e.hp + e.block;
-          seen = true;
+    for (const s of b.steps) {
+      if (s.filled) continue;
+      const down = s.def.goals.length === 1 && s.def.goals[0].goal === "defeat" ? lying(es).find((d) => defeats((s.def.goals[0] as { readonly enemy: DefeatTarget }).enemy, d.enemy)) : undefined;
+      if (down !== undefined) {
+        lain.push(down);
+        continue;
+      }
+      let best = Infinity;
+      let bySymbols = false;
+      for (const g of s.def.goals) {
+        const t = wayTurns(es, s, g, pace);
+        if (t < best) {
+          best = t;
+          bySymbols = g.goal === "symbols";
         }
-        t = (seen ? hp : comingHp(es, g.enemy)) / pace.damage;
       }
-      if (t < best) {
-        best = t;
-        bySymbols = g.goal === "symbols";
-      }
+      if (!Number.isFinite(best)) continue;
+      turns += best;
+      if (bySymbols) symbolTurns += best;
     }
-    if (!Number.isFinite(best)) continue;
-    turns += best;
-    if (bySymbols) symbolTurns += best;
   }
   const rest = turns;
   for (const d of lain) turns += (metChance(d.up, es.enc.turn, rest) * standingHealth(es, d.enemy)) / pace.damage;
@@ -755,7 +766,22 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const held = [...enc.progress.held.symbols];
   let wilds = enc.progress.held.wilds;
   enc.progress.beats.forEach((b, i) => {
+    // Of steps any one of which is enough, only how near the nearest of them is counts.
+    let near = 0;
     for (const s of b.steps) {
+      if (s.over === true) continue;
+      if (!s.filled && s.def.goals.some((g) => g.goal === "deed")) {
+        const ways = s.def.goals.map((g) => (g.goal === "symbols" ? s.placed / g.count : g.goal === "deed" && deedOpen(es, g.deed) ? (s.deeds?.times ?? 0) / g.count : -1));
+        // A deed that can be done no more is a way gone.
+        if (ways.includes(-1)) v -= w.stepFilled / 2;
+        if (i === open) (b.any === true ? (near = Math.max(near, ...ways)) : (v += w.stepProgress * Math.max(0, ...ways)));
+        continue;
+      }
+      if (!s.filled && b.any === true) {
+        const g = stepGoalCount(s.def);
+        if (i === open && g.symbols !== null && g.symbols > 0) near = Math.max(near, s.placed / g.symbols);
+        continue;
+      }
       if (s.filled) {
         // Somebody lost is a step out of the way and no more: he is worth half of one sent home.
         v += s.lost === true ? w.stepFilled / 2 : w.stepFilled;
@@ -778,6 +804,7 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
         v += (w.heldProgress * w.stepProgress * (g.symbols - s.placed - room)) / g.symbols;
       }
     }
+    v += w.stepProgress * near;
   });
   const o = enc.progress.optional;
   if (o !== null && o.filled) v += optionalWorth(o.def.reward, w);
