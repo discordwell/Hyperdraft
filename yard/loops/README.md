@@ -5,7 +5,7 @@ graphics loop." and "We'll do the full integration test once at the very end." E
 enough to run after every change, and neither needs the other.
 
 A red loop is a finding, and holds no stage (the owner, 2026-12-21, BRIEF 5.89). A stage's end asks one thing, whether
-the game can be played through: `pnpm yard playable --game <id>`, minutes, which walks whole runs by the rules, builds
+the game can be played through: `pnpm yard playable --game <id>`, a minute, which walks whole runs by the rules, builds
 the client and plays one run in a browser (`harness/run/playable.ts`). Once the stage has landed, its loops run whole on
 the landed commit beside the next stage's work, and each failing step goes to the stage that can mend it (DESIGN 2.6).
 
@@ -23,7 +23,7 @@ How to work in each loop is below: [the gameplay loop](#the-gameplay-loop) and
 
 ## Before you start
 
-- Run every command from `yard/`. Node 25 or later and pnpm 10; `pnpm install` once.
+- Run every command from `yard/`. Node 24 or later and pnpm 10; `pnpm install` once.
 - The graphics loop needs Playwright's Chromium (`@playwright/test` 1.65.0, in `~/Library/Caches/ms-playwright`) and
   the art: set `YARD_ART_OUT` to the frozen art folder, for example
   `export YARD_ART_OUT=<main checkout>/art-runs/yard-noir/final/B-frozen-1205c`. Without it the build draws its

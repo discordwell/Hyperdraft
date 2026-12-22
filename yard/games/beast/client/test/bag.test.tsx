@@ -21,7 +21,7 @@ import { bagCount, bagOf, bagStep, bagStepLong } from "../bag.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { OPEN_TAKE_OUT } from "../views.tsx";
+import { takeOutMeans } from "../views.tsx";
 
 const bag = (cards: number) => ({ cards, free: 25, over: Math.max(0, cards - 25) });
 
@@ -108,9 +108,9 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
 });
 
 describe("the bag at the shop's take-out", () => {
-  it("shows the same count going down", () => {
-    const open = (n: number) => pageOf(deckOf(at.shop!, n), "desk", (store) => store.send({ kind: "local", msg: OPEN_TAKE_OUT } as never)).text;
-    expect(open(22)).toContain("22 → 21 of 25 free");
-    expect(open(28)).toContain("28 cards, 25 free. Doorman's hits +3 → +2");
+  it("says the same count going down with the card picked", () => {
+    const means = (n: number) => takeOutMeans(observe(game, deckOf(at.shop!, n)), false).replaceAll("\u2060", "");
+    expect(means(22)).toBe("It's gone for good. 22 → 21 of 25 free");
+    expect(means(28)).toBe("It's gone for good. 28 cards, 25 free. Doorman's hits +3 → +2");
   });
 });

@@ -563,6 +563,11 @@ export type ShellHooks = {
    */
   press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
+  /**
+   * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   */
+  pressable?(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;
