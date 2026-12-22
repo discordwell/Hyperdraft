@@ -986,10 +986,10 @@ function useDropKey(m: Model): ActionKey | null {
   return useSyncExternalStore(drags.subscribe, read, () => null);
 }
 
-/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. */
+/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. A phone's tab writes its own opacity. */
 function LiftedFromHand() {
   const uid = useDragged();
-  return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3; }`}</style>;
+  return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
 }
 
 /**
@@ -1007,6 +1007,20 @@ export function modelIf(m: Model, key: ActionKey | null): Model {
  * The fight's page. No text on it is selected by a drag: a drag that began between two hand cards selected the page's
  * words, and Work and the piles stayed lit until the next click (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11).
  */
+/** The least a held card is drawn at over a block: its name and its marks read, and on a phone it leaves the hero's forecast in sight. */
+const HELD_LEAST = { w: 84, h: 80 } as const;
+
+/**
+ * A laid card a finger lifts, as it is held: above the finger, which hides none of it and the row none of its cards, at a
+ * size its face reads at, held at the same share of its width as it was taken (`letGo` reads its place from that). `x` is
+ * the finger's.
+ */
+export function overFinger(card: Rect, x: number): Rect {
+  const w = Math.max(card.w, HELD_LEAST.w);
+  const h = Math.max(card.h, HELD_LEAST.h);
+  return { x: x - ((x - card.x) / card.w) * w, y: card.y - h, w, h };
+}
+
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**
@@ -1124,15 +1138,23 @@ export function Fight(props: Props) {
     startDrag({ uid, from, event: e.nativeEvent, card, blocked, away: from !== ZONE.hand, onDrop: (_, over) => dropped({ uid, over, grab, w: card.w }) });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => lifted(uid, ZONE.hand, e, designRect(e.currentTarget));
-  const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => lifted(uid, ZONE.block(from), e, designRect(e.currentTarget));
+  const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
+    const r = designRect(e.currentTarget);
+    lifted(uid, ZONE.block(from), e, isPhone(l) ? overFinger(r, designPoint(e.clientX, e.clientY).x) : r);
+  };
   // The face a held card is drawn with: over a place, as the row there works it; else as it lay or as the hand has it.
   const heldFace = (uid: number): CardFace | null => {
     const inHand = hand.find((h) => h.uid === uid)?.faced.face ?? null;
     const worked = laidNow.has(uid) || inHand === null ? (rowFace(o, uid)?.face ?? null) : null;
     return worked === null ? inHand : faceFor(worked, names);
   };
-  // Over a place that takes it, a held card is the size it lies there, so the cards beside it are seen.
-  const heldSize = (s: DragState) => (dropKey === null || s.over === null ? null : (({ w, h }) => ({ w, h }))(cellAt(l.course, 0, turn?.widths[s.uid] ?? 1)));
+  // Over a place that takes it, a held card is the size it lies there, so the cards beside it are seen; on a phone, whose
+  // blocks are too small for a face, the least size its name and its marks read at (`HELD_LEAST`).
+  const heldSize = (s: DragState) => {
+    if (dropKey === null || s.over === null) return null;
+    const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1);
+    return { w: Math.max(w, HELD_LEAST.w), h: Math.max(h, HELD_LEAST.h) };
+  };
   const pick = (uid: number) => {
     const p = pressCard(turn, m.aim, uid);
     if ("why" in p) say(p.why, 0);

@@ -38,6 +38,8 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     const said = page("newRun", 1440, 900).match(/aria-label="HARD: ([^"]*)"/)![1]!;
     expect(said).toContain(`${heal.hard} health, not ${heal.regular}`);
     expect(said).toContain("Rubble");
+    // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
+    expect(said).toContain("Foes hit harder from Act two on.");
   });
 
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {

@@ -6,7 +6,7 @@ import type { EnemyDef, Game } from "../../../packages/core/src/index.ts";
 import { actWord } from "./shape.tsx";
 
 /** Whether a foe is another on Hard: its health, or a move of its. */
-const grows = (e: EnemyDef): boolean => e.hardBaseHp !== undefined || Object.values(e.actions).some((a) => a.hardEffect !== undefined);
+const grows = (e: EnemyDef): boolean => e.hardBaseHp !== undefined || e.pattern.actions.some((a) => a.hardEffect !== undefined);
 
 export function hardLine(g: Pick<Game, "content">): string {
   const { cases, enemies, economy, cards, hardJunk } = g.content;
