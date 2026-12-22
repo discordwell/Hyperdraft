@@ -1,9 +1,9 @@
 // The Judge's Private Bottle (docs/yard/four-dollars/fights.md, 37): he signs for a friend, and every drink you take with
-// him is one thing less he makes you ask. He pours one a turn.
+// him is one thing less he makes you ask. He pours one a turn, with a nephew at each elbow, and both of them hit a drunk man harder.
 
 import type { CardDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, stepKey } from "@yard/core";
-import { action, always, attack, draw, drink, face, gainEnergy, says, step, symbols, together, wave } from "../../dsl.ts";
+import { action, always, attack, draw, drink, face, gainEnergy, says, step, symbols, together } from "../../dsl.ts";
 import { JUDGE_BIRDSALL } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
 
@@ -35,8 +35,8 @@ export const judgesBottle: Fight = {
     place: { plate: "bg/case/ashworth_study", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: JUDGE }, says: "Prohibition stops at that door, son. Sit down." },
     people: [],
-    enemies: [slot(JUDGE), slot(NEPHEW_1)],
-    waves: [wave([slot(NEPHEW_2)], 3)],
+    enemies: [slot(JUDGE), slot(NEPHEW_1), slot(NEPHEW_2)],
+    waves: [],
     scene: { name: "Chambers", pattern: null },
     beats: [together(step(SIGN, "Get it signed", [symbols(ASKS, "lips", "book")], { at: 0.32, pose: "book" }))],
     optional: null, rival: null, onClose: [], followUps: [],

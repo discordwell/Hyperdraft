@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActNo, EnemyView, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
 import { game as built } from "../content/index.ts";
@@ -379,6 +380,10 @@ describe("what comes of felling it", () => {
 
   it("a Moon Drop leaves two Droplets", () => {
     expect(names(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1")).sort()).toEqual(["Droplet", "Droplet", "Moon Drop"]);
+    // They come out of its fall, so there is no winning before them: the text page counts them with those to beat.
+    const says = (state: GameState) => renderObservation(observe(game, state));
+    expect(says(fight("3_pool", ["flash", ...FILL]))).toContain("Beat the 2 standing, and the 4 that come as they fall, to win the fight.");
+    expect(says(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1"))).toContain("Beat the 3 standing, and the 2 that come as they fall, to win the fight.");
   });
 
   it("the fewer the Sprats, the softer each one hits", () => {

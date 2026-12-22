@@ -34,11 +34,12 @@ describe("hand card numbers", () => {
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 
-  it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
-    const s = begin(["jab", "jimmy", "duck", "snoop", "jab"]);
+  it("a Paired Pass the Hat does not count itself among the Paired cards in your hand", () => {
+    const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
-    expect(textOf(s, 2)).toBe("Deal 3 damage 4 times (twice, and again for each Paired card in your hand).");
-    expect(playOut(s, 2, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([3, 3, 3, 3]);
+    expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
+    const after = observe(noir, playOut(s, 2, null).state).screen;
+    expect(after.view === "encounter" && after.block).toBe(8);
   });
 
   it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {

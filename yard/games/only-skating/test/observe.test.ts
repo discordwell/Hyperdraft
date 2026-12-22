@@ -382,7 +382,7 @@ describe("the view carries the line as the screen shows it", () => {
     expect(v.bar).toEqual(t.bar);
     expect(v.lead).toBe("hands");
     expect(v.grip).toBe(t.grip);
-    expect(v.closing).toEqual({ turns: 1, next: 4 });
+    expect(v.closing).toEqual({ turns: 1, next: 4, anyway: false });
     expect(v.held).toBe(2);
     expect(v.spot).toEqual({ shape: "floor", kinds: ["spin"], ultimate: false, bonus: true });
     // T7-penance-sum: the view carries the tricks she has played this turn.

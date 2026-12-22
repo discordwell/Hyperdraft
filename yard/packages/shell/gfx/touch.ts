@@ -10,9 +10,10 @@ import type { Control, Now, Point, TouchPage, Way } from "./touch-page.ts";
 
 type Win = { __yard: ShellHooks; __touch: TouchPage };
 
-/** The faults, worst first. The first alone means that nobody can play on. */
+/** The faults, worst first. In the first two the game waits and nothing drawn answers it. */
 export const FAULTS = {
   "no-answer": "the game waits, and nothing drawn answers it",
+  "only-undo": "the game waits, and nothing drawn answers it but UNDO, which takes the play back",
   "no-gesture": "it can be played and paid for, and none of these plays it",
   "press-spends": "it is spent",
   "let-go-spends": "it is gone",
@@ -21,6 +22,7 @@ export const FAULTS = {
   "ground-dead": "it goes back, and it has only one place to go",
   "press-dead": "nothing happens",
   "pick-dead": "it is not played",
+  "choice-dead": "the game asks for one, and nothing drawn takes any",
   "none-dead": "the rules allow it, and nothing drawn does it",
   "control-dead": "nothing changes",
   "page-error": "the page threw",
@@ -42,9 +44,19 @@ export type CardRead = {
 
 /** How long a play is waited for before it is called none. */
 const PLAY_MS = 900;
+/** The longest a page's controls are waited for to take a press. */
+const SETTLES_MS = 2000;
 /** The most answers given to one card's play, one after another. */
 const ANSWERS = 12;
 const NOTHING = /^(?:doneChoosing|scryPlace:|[a-zA-Z:]*(?:none|nothing|skip|pass|done|decline)\b.*)$/i;
+
+/** What a page says of a picture that did not come: no fault of a card's. */
+const PICTURES = /art|glyph|image|load|404|net::/i;
+/** A way's kind: at a foe, over the table or on a place of its own, by the rules' word for the play. */
+const kindOf = (w: Way): string => `${w.to} ${w.key.split(":")[0]}`;
+
+/** How a card is played by hand: what `yard look` is told, and the doing of it, which says whether the game moved. */
+type Hand = { readonly how: string; readonly orders: readonly string[]; readonly play: () => Promise<boolean> };
 
 /** One page and the state it tries things on. `load` opens that state afresh. */
 export class Toucher {
@@ -77,7 +89,15 @@ export class Toucher {
     return this.page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, from, { timeout: ms }).then(() => true, () => false);
   }
 
+  /** Waits until what is drawn at `p` takes a press (page.ts `pressable`): a game may have a control settle first. */
+  private ready = (p: Point): Promise<void> =>
+    this.page.evaluate(async ([p, ms]) => {
+      const y = (window as unknown as Win).__yard;
+      for (const t = performance.now(); y.pressable?.(p) === false && performance.now() - t < ms; ) await new Promise((r) => setTimeout(r, 20));
+    }, [p, SETTLES_MS] as const);
+
   private async press(p: Point): Promise<void> {
+    await this.ready(p);
     await this.page.mouse.move(p.x, p.y);
     await this.page.mouse.down();
     await this.page.mouse.up();
@@ -89,6 +109,7 @@ export class Toucher {
    */
   private async carry(from: Point, through: readonly Point[], slow = false): Promise<void> {
     const { mouse } = this.page;
+    await this.ready(from);
     await mouse.move(from.x, from.y);
     await mouse.down();
     await mouse.move(from.x, from.y - 30);
@@ -134,14 +155,27 @@ export class Toucher {
     return this.moved(from);
   }
 
-  /** Whether one of the ways it is shown answers the choice: the first that does, by its key. */
-  private async answer(first?: string): Promise<string | null> {
+  /**
+   * Whether one of the ways the page shows answers the choice: the first that does, by its key. A way that chooses
+   * something comes before one that chooses nothing, so a DONE that works does not hide cards that take no press.
+   */
+  private async answer(): Promise<string | null> {
     const shown = await this.page.evaluate(() => (window as unknown as Win).__touch.answers());
-    const order = first === undefined ? shown : [first];
     const kinds = new Set<string>();
     // One key of a kind, then others: a game that lists sixty orders of three cards takes them all the same way.
-    for (const key of [...order.filter((k) => !kinds.has(k.split(":")[0]!) && kinds.add(k.split(":")[0]!)), ...order].slice(0, 5)) if (await this.make(key)) return key;
+    const some = shown.filter((k) => !NOTHING.test(k));
+    const order = [...some.filter((k) => !kinds.has(k.split(":")[0]!) && kinds.add(k.split(":")[0]!)), ...some].slice(0, 5);
+    for (const key of [...order, ...shown.filter((k) => NOTHING.test(k)).slice(0, 2)]) if (await this.make(key)) return key;
     return null;
+  }
+
+  /** Whether UNDO is drawn and takes back what was done. */
+  private async undoes(): Promise<boolean> {
+    const undo = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).find((c) => c.undo);
+    if (undo === undefined) return false;
+    const from = await this.revision();
+    await this.press(undo.at);
+    return this.moved(from);
   }
 
   /**
@@ -183,6 +217,7 @@ export class Toucher {
   async followed(again: () => Promise<void>, how: string, orders: readonly string[]): Promise<{ readonly asked: readonly string[]; readonly faults: readonly Fault[]; readonly none: string | null }> {
     const asked: string[] = [];
     const taken: string[] = [];
+    const faults: Fault[] = [];
     let none: string | null = null;
     const back = async (): Promise<void> => {
       await again();
@@ -211,12 +246,17 @@ export class Toucher {
       }
       if (key === null) {
         const said = await this.nothingAnswers(back, `${name} ${[...new Set(at.legal.map((k) => k.split(":")[0]))].join()}`);
-        if (said !== null) return { asked, none, faults: [{ kind: "no-answer", gesture: how, what: `the game waits (${name}) and ${said}`, orders }] };
+        if (said === null) break;
+        await back();
+        const undo = await this.undoes();
+        faults.push({ kind: undo ? "only-undo" : "no-answer", gesture: how, what: `the game waits (${name}) and ${said}${undo ? "; UNDO takes the play back, and that is all that can be done" : ""}`, orders });
         break;
       }
+      const things = at.legal.filter((k) => !NOTHING.test(k));
+      if (waits && things.length > 0 && NOTHING.test(key)) faults.push({ kind: "choice-dead", gesture: how, what: `the game asks (${name}), and of the ${things.length} it offers nothing drawn takes one: it can only be told "none"`, orders });
       taken.push(key);
     }
-    return { asked, none, faults: [] };
+    return { asked, none, faults };
   }
 
   /** Presses past what is drawn over the page that takes a press to go on and is no action of the rules (page.ts `moveOn`). */
@@ -234,34 +274,92 @@ export class Toucher {
 
   private act = (key: string): Promise<boolean> => this.page.evaluate(async (k) => (await (window as unknown as Win).__yard.act(k)).ok, key);
 
-  /** What a play of the card leads to, taken through the page's hook: the way it was played does not matter here. */
-  async asks(ways: readonly Way[], card: string): Promise<{ readonly asked: readonly string[]; readonly faults: readonly Fault[] }> {
+  /** Whether the page stands with nothing asked, something drawn to go on by and no error said. */
+  private goesOn = (): Promise<boolean> =>
+    this.page.evaluate((s) => {
+      const { __touch: t, __yard: y } = window as unknown as Win;
+      return t.now().pending === null && t.answers().length > 0 && !y.errors().some((e) => !new RegExp(s, "i").test(e));
+    }, PICTURES.source);
+
+  /** The ways a player's hand plays `w`: the card carried to its place, and the card pressed and then its place. */
+  private hands(w: Way, uid: number, card: string): readonly Hand[] {
+    const sel = cardSel(uid);
+    const place = (): Promise<Point | null> => (w.to === "table" || w.drop === null ? this.page.evaluate(() => (window as unknown as Win).__touch.ground()) : this.page.evaluate((s) => (window as unknown as Win).__touch.drop(s), w.drop));
+    const orders: string[][] = [[], []];
+    const at = async (): Promise<{ readonly from: Point; readonly to: Point; readonly said: string } | null> => {
+      const [from, to] = [await this.point(sel), await place()];
+      return from === null || to === null ? null : { from, to, said: w.to === "table" || w.drop === null ? "table" : `${Math.round(to.x)},${Math.round(to.y)}` };
+    };
+    return [
+      {
+        how: "played",
+        orders: orders[0]!,
+        play: async () => {
+          const p = await at();
+          if (p === null) return false;
+          orders[0]!.splice(0, 1, `drag ${card} to ${p.said}`);
+          const from = await this.revision();
+          await this.carry(p.from, [p.to]);
+          return this.moved(from);
+        },
+      },
+      {
+        how: "pressed, and its place pressed",
+        orders: orders[1]!,
+        play: async () => {
+          const p = await at();
+          if (p === null) return false;
+          const from = await this.revision();
+          await this.press(p.from);
+          await this.rest();
+          // One press may have been all it took; its place may stand on a button of its own.
+          if ((await this.revision()) !== from) return orders[1]!.splice(0, 2, `press ${card}`), true;
+          const [own] = await this.page.evaluate((k) => (window as unknown as Win).__touch.places([k]), w.key);
+          const to = own ?? p.to;
+          orders[1]!.splice(0, 2, `press ${card}`, `press ${own === undefined ? p.said : `${Math.round(to.x)},${Math.round(to.y)}`}`);
+          await this.press(to);
+          return this.moved(from);
+        },
+      },
+    ];
+  }
+
+  /**
+   * What a play of the card leads to, the card played as a hand plays it: a page may take the answer after one gesture
+   * and not after another. A card that asks nothing is played once; one that no gesture plays is played by the page's hook.
+   */
+  async asks(ways: readonly Way[], uid: number, card: string): Promise<{ readonly asked: readonly string[]; readonly faults: readonly Fault[] }> {
     const asked: string[] = [];
     const faults: Fault[] = [];
     // One way of each kind: at a foe, over the table, on a place of its own.
-    const each = ways.filter((w, i) => ways.findIndex((v) => v.to === w.to && v.key.split(":")[0] === w.key.split(":")[0]) === i).slice(0, 2);
+    const each = ways.filter((w, i) => ways.findIndex((v) => kindOf(v) === kindOf(w)) === i).slice(0, 2);
     for (const w of each) {
-      let orders: readonly string[] = [];
-      const again = async (): Promise<void> => {
+      const byHand = this.hands(w, uid, card);
+      const hook: Hand = { how: "played", orders: byHand[0]!.orders, play: () => this.act(w.key) };
+      let played = false;
+      for (const hand of [...byHand, hook]) {
+        if (hand === hook && played) break;
+        const again = async (): Promise<void> => {
+          await this.load();
+          if (!(await hand.play())) await this.act(w.key);
+          await this.settle();
+        };
         await this.load();
-        if (orders.length === 0) {
-          const to = w.to === "table" || w.drop === null ? null : await this.page.evaluate((s) => (window as unknown as Win).__touch.drop(s), w.drop);
-          orders = [`drag ${card} to ${to === null ? "table" : `${Math.round(to.x)},${Math.round(to.y)}`}`];
-        }
-        await this.act(w.key);
+        if (!(await hand.play())) continue;
+        played = true;
         await this.settle();
-      };
-      await again();
-      const threw = (await this.page.evaluate(() => (window as unknown as Win).__yard.errors())).filter((e) => !/art|glyph|image|load|404|net::/i.test(e));
-      if (threw.length > 0) faults.push({ kind: "page-error", gesture: "played", what: `the page threw: ${threw[0]!.split("\n")[0]!.slice(0, 160)}`, orders });
-      const got = await this.followed(again, "played", orders);
-      asked.push(...got.asked);
-      faults.push(...got.faults);
-      if (got.faults.length === 0 && got.none !== null) {
+        const { orders, how } = hand;
+        const threw = (await this.page.evaluate(() => (window as unknown as Win).__yard.errors())).filter((e) => !PICTURES.test(e));
+        if (threw.length > 0) faults.push({ kind: "page-error", gesture: how, what: `the page threw: ${threw[0]!.split("\n")[0]!.slice(0, 160)}`, orders });
+        const got = await this.followed(again, how, orders);
+        asked.push(...got.asked);
+        faults.push(...got.faults);
+        if (got.asked.length === 0 || got.faults.length > 0) break;
+        if (got.none === null) continue;
         await again();
         const from = await this.revision();
         const can = await this.page.evaluate((k) => (window as unknown as Win).__yard.legal().some((l) => l.key === k) || (window as unknown as Win).__yard.gesture(k) !== null, got.none);
-        if (can && !(await this.make(got.none)) && (await this.revision()) === from) faults.push({ kind: "none-dead", gesture: "played, then nothing chosen", what: FAULTS["none-dead"], orders });
+        if (can && !(await this.make(got.none)) && (await this.revision()) === from) faults.push({ kind: "none-dead", gesture: `${how}, then nothing chosen`, what: FAULTS["none-dead"], orders });
       }
     }
     return { asked, faults };
@@ -275,7 +373,7 @@ export class Toucher {
     await this.load();
     const ways = await this.page.evaluate((u) => (window as unknown as Win).__touch.ways(u), uid);
     if (ways.length === 0) return { legal: false, played: [], asked: [], faults: [] };
-    if (o.asksOnly === true) return { legal: true, played: [], ...(await this.asks(ways, name)) };
+    if (o.asksOnly === true) return { legal: true, played: [], ...(await this.asks(ways, uid, name)) };
     const faults: Fault[] = [];
     const played: string[] = [];
     const sel = cardSel(uid);
@@ -283,6 +381,12 @@ export class Toucher {
     const inHand = async (): Promise<boolean> => (await this.page.locator(sel).count()) > 0;
     const hold = async (): Promise<Point | null> => this.point(sel);
     let dirty = false;
+    // The kinds of way that were seen to lead on with nothing asked: `asks` need not play them again.
+    const plain = new Set<string>();
+    const led = async (w: Way): Promise<void> => {
+      await this.settle();
+      if (await this.goesOn()) plain.add(kindOf(w));
+    };
     /** Back on the state as it was, where a try moved it; the card put down where one left it picked up. */
     const fresh = async (): Promise<Point | null> => {
       if (dirty || (await this.revision()) !== from.revision) await this.load();
@@ -326,7 +430,7 @@ export class Toucher {
     const table = ways.filter((w) => w.to !== "spot");
     const ground = o.placesOnly === true || !(ways.length === 1 || (table.length === 1 && table[0]!.to === "table")) ? null : (await fresh(), await this.page.evaluate(() => (window as unknown as Win).__touch.ground()));
     if (ground !== null) {
-      if (await this.lands(fresh, ground, from.revision)) played.push("let go over the open table");
+      if (await this.lands(fresh, ground, from.revision)) played.push("let go over the open table"), await led(table[0] ?? ways[0]!);
       else faults.push({ kind: "ground-dead", gesture: "let go over the open table", what: FAULTS["ground-dead"], orders: [`drag ${name} to table`] });
     }
 
@@ -347,6 +451,7 @@ export class Toucher {
       }
       played.push(`let go ${place}`);
       const here = (await this.now()).here;
+      await led(w);
       const same = here === null ? undefined : [...after].find(([, h]) => h === here)?.[0];
       // Two foes that come to the same are a fault only where the rules make a difference between them.
       if (same !== undefined && w.to === "foe") {
@@ -385,7 +490,7 @@ export class Toucher {
       faults.splice(0, faults.length, { kind: "no-gesture", gesture: faults.map((f) => f.gesture).join(", "), what: said, orders: faults[0]!.orders });
     }
     if (o.placesOnly === true) return { legal: true, played, asked: [], faults };
-    const then = await this.asks(ways, name);
+    const then = await this.asks(ways.filter((w) => !plain.has(kindOf(w))), uid, name);
     return { legal: true, played, asked: then.asked, faults: [...faults, ...then.faults] };
   }
 
@@ -401,7 +506,7 @@ export class Toucher {
     await this.page.keyboard.press("Escape");
     if (await same()) return;
     await this.page.reload();
-    await this.page.waitForFunction(() => "__yard" in window, null, { timeout: 60_000 });
+    await this.page.waitForFunction(() => "__yard" in window, null, { timeout: 240_000 });
     await this.page.evaluate(() => (window as unknown as Win).__yard.ready());
     await this.load();
   }

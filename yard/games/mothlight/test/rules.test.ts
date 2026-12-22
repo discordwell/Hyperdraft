@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 import { legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
@@ -29,6 +29,25 @@ describe("1. Lights", () => {
     expect(won(2, { first: "cover+" })).toMatchObject({ lit: 3, last: "lit" });
     expect(won(1, { relics: ["dark"] })).toMatchObject({ lit: 0 });
     expect(won(1, { relics: ["star"], lit: 3 })).toMatchObject({ lit: 3, last: "lit" });
+  });
+
+  it("heals 3 for each light a win puts out, up to most health, and says so before the blow", () => {
+    const after = (energy: number, hp: number, set: { relics?: string[]; lit?: number; first?: string } = {}) => {
+      const s = fight([set.first ?? "dust", "firefly", ...FILL], { relics: set.relics ?? [], lit: set.lit ?? 4, room: "1_shore", foes: [1] });
+      s.run.hp = hp;
+      const played = set.first === undefined ? s : play(s, "play:1");
+      enc(played).player.energy = energy;
+      const said = wickOf(page(played))!, over = play(played, "play:2:e1");
+      expect(over.run.hp - played.run.hp).toBe(said.won?.heals ?? 0);
+      return { healed: over.run.hp - played.run.hp, warms: said.warms };
+    };
+    expect(after(2, 30)).toEqual({ healed: 12, warms: 12 });
+    expect(after(1, 30)).toEqual({ healed: 0, warms: 12 });
+    expect(after(2, 30, { lit: 0 })).toEqual({ healed: 0, warms: 0 });
+    // A lantern that stays lit has no light to give.
+    expect(after(2, 30, { first: "cover" })).toEqual({ healed: 0, warms: 0 });
+    const most = fight(FILL).run.maxHp;
+    expect(after(2, most - 5)).toEqual({ healed: 5, warms: 5 });
   });
 
   it("pays the Lamplighter 10 gold only when the light would go out and the gold is there", () => {
