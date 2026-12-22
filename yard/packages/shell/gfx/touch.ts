@@ -394,6 +394,8 @@ export class Toucher {
    * them stay open over any state that is loaded under them.
    */
   private async afresh(first: string): Promise<void> {
+    // The pointer goes to the page's edge: left on a thing, it holds a tooltip open with controls of its own.
+    await this.page.mouse.move(1, 1);
     const same = async (): Promise<boolean> => (await this.load(), (await this.stands()) === first);
     if (await same()) return;
     await this.page.keyboard.press("Escape");

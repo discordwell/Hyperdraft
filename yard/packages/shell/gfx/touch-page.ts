@@ -177,8 +177,13 @@ export function touchPage(): void {
     drawn: () => {
       const s = y().stage?.() ?? null;
       const typed = [...document.querySelectorAll<HTMLInputElement>("input, select")].map((i) => `${i.value}${i.checked}`);
-      const scrolled = all("*").reduce((n, e) => n + e.scrollTop + e.scrollLeft, 0);
-      return [document.body.outerHTML, typed.join(), scrolled, location.href, s === null ? "" : JSON.stringify(s.figures.map((f) => [f.id, f.pose, f.act?.name]))].join("\n");
+      let scrolled = 0;
+      for (const e of document.querySelectorAll("*")) scrolled += e.scrollTop + e.scrollLeft;
+      const all = [document.body.outerHTML, typed.join(), scrolled, location.href, s === null ? "" : JSON.stringify(s.figures.map((f) => [f.id, f.pose, f.act?.name]))].join("\n");
+      // Its sum alone: a page with its pictures in it is megabytes, and seconds on their way out of the browser.
+      let sum = 0;
+      for (let i = 0; i < all.length; i++) sum = (Math.imul(sum, 31) + all.charCodeAt(i)) | 0;
+      return `${all.length}:${sum}`;
     },
 
     words: () => [page.stands(), ...page.said().map((s) => `${s.what}${s.grey} ${s.text}`), ...page.controls().map((c) => `${c.on}`)].join("\n"),
