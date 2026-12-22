@@ -49,7 +49,7 @@ function desk(w: number, h: number): Layout {
     life: { foe: { x: 22, y: 12, s: 1 }, you: { x: 22, y: H - 436, s: 1 } },
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
-    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93 }, you: { x0: mid - 446, x1: mid + 446, y: H - 258, rise: 116, k: 1 } },
+    row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1 } },
     aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 138, rise: 0, k: 0.5 } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, short: [290, 520, 474] },
     stack: { x: mid, y: 414, k: 0.86 },
@@ -67,7 +67,7 @@ function phone(w: number, h: number): Layout {
     life: { foe: { x: 2, y: 0, s: 0.47 }, you: { x: 2, y: H - 244, s: 0.47 } },
     piles: { foe: { y: 44, w: 24 }, you: { y: H - 234, w: 24 } },
     backs: { x: 352, y: 0, w: 22 },
-    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k }, you: { x0: 6, x1: 384, y: at(546), rise: 104 * f, k: 0.54 * k } },
+    row: { foe: { x0: 6, x1: 384, y: at(240), rise: 92 * f, k: 0.48 * k }, you: { x0: 6, x1: 384, y: at(531), rise: 104 * f, k: 0.54 * k } },
     aside: { foe: { x0: 90, x1: 384, y: at(118), rise: 0, k: 0.3 * k }, you: { x0: 6, x1: 384, y: at(552), rise: 0, k: 0.36 * k } },
     lane: { from: 6, to: 384, most: 180, top: at(148), foot: at(470), foe: at(258), you: at(430), k: 0.5 * k, short: [at(256), at(384), at(362)] },
     stack: { x: 195, y: at(334), k: 0.54 },
@@ -91,6 +91,8 @@ export interface Body {
 export interface Spot extends Foot {
   k: number;
   z: number;
+  /** How wide its name may be. */
+  room?: number;
 }
 
 const SQUEEZE = 0.87; // figures may overlap a little: their edges are never full
@@ -110,7 +112,7 @@ export function line(list: Body[], { x0, x1, y, k: most }: Row, z: number, step:
     const w = own(b, k) * fit;
     b.ids.forEach((id, n) => {
       const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k, z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1 }]);
+      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k, z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: order.length > 1 ? w : room }]);
     });
     x += w;
   });
