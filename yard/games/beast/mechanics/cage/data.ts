@@ -27,7 +27,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "parts", "bag", "wanes"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "aside", "field", "fieldBlock", "allOne", "ring", "bag", "wanes"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -39,7 +39,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
   if (raw["fieldBlock"] !== undefined && (raw["field"] === undefined || !isCount(raw["fieldBlock"]) || (raw["fieldBlock"] as number) < 1)) return "gives Block for its field's cards with no field, or by something other than a whole number of 1 or more";
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
-  if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
+  if (raw["ring"] !== undefined && (!isCount(raw["ring"]) || (raw["ring"] as number) < 1)) return "has keys that make its hits harder by something other than a whole number of 1 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
   if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
@@ -52,7 +52,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),
     ...(raw["fieldBlock"] === undefined ? {} : { fieldBlock: raw["fieldBlock"] as number }),
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
-    ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
+    ...(raw["ring"] === undefined ? {} : { ring: raw["ring"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
     ...(raw["wanes"] === true ? { wanes: true as const } : {}),
   };
@@ -118,7 +118,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
 function readOneHand(raw: Json): OneHand | string {
   if (!isObj(raw)) return "is not a record";
   const rungs = raw["rungs"];
-  if (extra(raw, ["bars", "inside", "rungs"]) !== null || !isCount(raw["bars"]) || !(raw["inside"] === undefined || isCount(raw["inside"])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
+  if (extra(raw, ["bars", "inside", "dreams", "rungs"]) !== null || !isCount(raw["bars"]) || !["inside", "dreams"].every((k) => raw[k] === undefined || isCount(raw[k])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
   for (const r of rungs as readonly Json[]) {
     if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
     const { at } = r;
@@ -194,6 +194,12 @@ export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   const c = casesOf(game)[caseId];
   const r = c === undefined ? {} : readCase(c.mech?.[CAGE]);
   return typeof r === "string" ? {} : r;
+}
+
+/** How much harder each key on the Doorman's ring makes his hits than the key before (types.ts `ThingData.ring`), in a room where he has one; 0 in any other. */
+export function keyStepIn(game: Game, caseId: CaseId | string): number {
+  const risen = caseDataOf(game, caseId).gate?.risen;
+  return risen === undefined ? 0 : (thingDataOf(game, risen)?.ring ?? 0);
 }
 
 /** The cage's operations on a face, in order, each with its word and its `n` (a number: the cage's cards never read a core count). */

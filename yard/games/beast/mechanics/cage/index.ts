@@ -27,7 +27,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -36,16 +36,16 @@ import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, stopsHim, trousersDraw } from "./deals.ts";
-import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
+import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
-import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
-import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, inLine } from "./gate.ts";
+import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey, inLine } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
@@ -261,13 +261,11 @@ function menuOf(es: EncSim): readonly string[] {
   return holds(es, s) ? ["press", "hold"] : ["press"];
 }
 
-/** Why `hold` is refused now, in the words' terms. */
+/** Why `hold` is refused now, in the words' terms, the cage as the door will judge it. */
 function holdRefusal(es: EncSim): string {
-  const ctx = ruleCtx(es);
-  const s = stateIn(es);
-  if (ctx.t.door === "none") return REFUSED.hold("no-held-door");
-  if (s === null || (endForecast(es)?.short ?? 0) === 0) return REFUSED.hold("not-short");
-  return REFUSED.hold("would-end-run");
+  const at = atTheDoor(es);
+  const s = stateIn(at);
+  return REFUSED.hold((s === null ? null : holdRefused(s, cagePort(at, null), ruleCtx(at))) ?? "not-short");
 }
 
 /**
@@ -460,12 +458,12 @@ export const cage: Mechanic = {
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);
       gateTurnStart(es, cageOf(s));
     },
-    // The card he played is noted for a room one hand long (one-hand.ts). Then One More Crisp's next card comes up
-    // (deals.ts), and Buffering bursts the cage as it does.
+    // The card he played is noted for a room one hand long (one-hand.ts), and then One More Crisp's next card comes up (deals.ts).
     cardDone: (es: EncSim, s: Json, card): void => {
       playedIn(es, cageOf(s), card);
       nextUp(es);
     },
+    // One More Crisp (deals.ts): Buffering bursts the cage as it comes up.
     cardDrawn: (es: EncSim, s: Json, card: CardUid): void => {
       if (stopsHim(es, card)) burstNow(cageOf(s), cagePort(es, null), ruleCtx(es));
     },
@@ -510,8 +508,11 @@ export const cage: Mechanic = {
       afterDoors(es, cageOf(s));
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
       // discards from the hand where it stands (field.ts).
-      if (ev === "loud") fieldAfterCard(es);
-      if (ev === "loud") inLine(es, cageOf(s));
+      if (ev === "loud") {
+        fieldAfterCard(es);
+        if (cardDataOf(es.game, defOf(es.game, es.run, at.card))?.power === true) hangKey(es, cageOf(s));
+        inLine(es, cageOf(s));
+      }
     },
     text: cageOpText,
   },

@@ -796,13 +796,30 @@ describe("a hold not offered", () => {
       st.settleNow();
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: 0, box: ENDS_BOX, send, disabled: false })));
     };
-    const said = heldOffLine(price).replace(/'/g, "&#x27;");
+    const said = heldOffLine(t.cage.door)!.replace(/'/g, "&#x27;");
+    expect(said).toContain(`it would cost ${price} health, the last of yours.`);
     expect(draw(s, t.ends)).toContain(said);
     // Offered, HOLD DOOR stands beside the disc and the disc says nothing of it.
     const offered = shortCage();
     const markup = draw(offered, turn(offered).ends);
     expect(markup).toContain(`data-control="${CONTROL.holdDoor}"`);
     expect(markup).not.toContain("You can&#x27;t hold the door");
+  });
+
+  // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a Fence Walker that steps over so low a
+  // wall, and a door that shut on nobody said "The door shuts on zero: one cell, out of the fight".
+  it("is said where the held door would keep nobody in, and a door that shuts on nobody says so", () => {
+    const row = [{ key: "fence_walker", in: true }, "monitor"] as const;
+    const short = turn(foeFight(row, [], { bars: 8 }).s);
+    expect(short.ends.map((e) => [e.payload, e.does])).toEqual([["press", "burst"]]);
+    expect(heldOffLine(short.cage.door)).toBe("You can't hold the door: nobody would stay in.");
+    const low = turn(foeFight(row, [], { bars: 11 }).s);
+    const press = low.ends[0]!;
+    expect([low.ends.length, press.does, press.caught]).toEqual([1, "shut", []]);
+    const line = endLine(press);
+    expect(line).toMatch(/^The door shuts on nobody\. Everything in the cage gets out again\. The door takes every bar, and a new cage stands empty\. /);
+    expect(render(createElement(Ends, { ends: low.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain("The door shuts on nobody");
+    expect(heldOffLine(low.cage.door)).toBeNull();
   });
 });
 
