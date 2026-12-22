@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, article, asClause, capitalize, caseHint, caseSteps, clauses, conditionText, enemyCount, goldRange, goldText, healthWord, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldRange, goldText, healthWord, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -314,7 +314,7 @@ const rowSaid = (row: number): number => row + 1;
  * its probe, since A4 r3), and its page told a player nothing of how to reach it (2026-12-21).
  */
 function mapReach(game: Game, c: CaseDef): string[] {
-  const rules = game.content.map!;
+  const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
   if (act !== undefined && (act.boss.fallback === c.id || act.boss.variants.some((v) => v.case === c.id))) {
@@ -368,7 +368,7 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     }
   }
   for (const act of content.acts) {
-    if (act.coldOpens.includes(c.id)) out.push(act.coldOpens.length === 1 ? `Act ${act.act}'s cold open, on day 1.` : `Act ${act.act}'s cold open on day 1, one of ${act.coldOpens.length}: your profile picks one you have not seen first (rule 150).`);
+    if (act.opensOn === undefined && act.coldOpens.includes(c.id)) out.push(act.coldOpens.length === 1 ? `Act ${act.act}'s cold open, on day 1.` : `Act ${act.act}'s cold open on day 1, one of ${act.coldOpens.length}: your profile picks one you have not seen first (rule 150).`);
     const v = act.boss.variants.find((x) => x.case === c.id);
     const kinds = kitKinds(game, c.id);
     if (v !== undefined && kinds !== null) {

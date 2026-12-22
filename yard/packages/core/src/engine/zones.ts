@@ -17,15 +17,17 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, runCardDrawn } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
- * (rngKeys.shuffle(enc.key, 1), forced orders honoured). Window empty.
+ * (rngKeys.shuffle(enc.key, 1), forced orders honoured), but for those a module
+ * says sit out (mechanic.ts `sitsOut`). Window empty.
  */
 export function formDrawPile(es: EncSim): void {
   const piles = es.enc.piles;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).map((c) => c.uid));
+  const out = mechSitsOut(es.game, es.run);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
   piles.unseen = order;

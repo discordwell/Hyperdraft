@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechChoicePick, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -210,8 +210,40 @@ export function handChoice(es: EncSim): Action {
 
 /** The answer to a pending choice; `exactScry` answers a scry by trying every answer (scryExact) instead of scryChoice. */
 export function pendingChoice(es: EncSim, exactScry = false): Action {
+  if (takesOne(es)) return takeChoice(es, TAKE_QUICK, { steps: 0 }).action;
   if (es.enc.pending?.choice.choice === "scryPlace") return exactScry ? scryExact(es) : scryChoice(es);
   return handChoice(es);
+}
+
+/** Whether the pending scry takes one card into the hand (core Choice `take`; Pelagic's draw `pick`, 2026-12-21). */
+export const takesOne = (es: EncSim): boolean => es.enc.pending?.choice.choice === "scryPlace" && es.enc.pending.choice.take === 1;
+
+/** The search a take-one answer is read with where no searching bot answers it itself (inside a search, a rollout, C3): G1's. */
+const TAKE_QUICK: T2Params = { ...T2_DEFAULTS, maxNodes: 1, beam: 1, chanceSamples: 0, chanceBeam: 1, chanceNodes: 1 };
+
+/**
+ * A scry that takes one card into the hand (core Choice `take`): each card shown is taken in a copy and the turn after
+ * it searched with `params`; the card whose best plan is worth most is taken, the first shown of equals. The window
+ * objective of the other scries prices a card by its face, which says nothing of a game whose faces are its module's
+ * (Pelagic's are one operation each), so a card is priced by the turn it makes. Returns the answer, and the copy and
+ * the search of the card taken, so a bot can play the plan it found, and each card's value in the order shown.
+ */
+export function takeChoice(es: EncSim, params: T2Params, counter: SearchCounter): { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly values: readonly number[] } {
+  let best: { readonly action: Action; readonly state: GameState; readonly result: SearchResult | null; readonly value: number } | null = null;
+  const values: number[] = [];
+  for (const card of scryShown(es.enc)) {
+    const action: Action = { t: "scryPlace", window: [card] };
+    const child = simOf(es.game, es.state);
+    applyInPlace(child, action);
+    counter.steps++;
+    resolvePending(child, counter);
+    const result = child.enc.outcome === null && child.enc.pending === null ? searchTurn(es.game, child.state, params, counter) : null;
+    const value = result === null ? evaluate(child, params.weights, NO_CONTEXT) : result.plans[0]!.value;
+    values.push(value);
+    if (best === null || value > best.value + 1e-9) best = { action, state: child.state, result, value };
+  }
+  if (best === null) throw new Error("takeChoice: no scry is pending");
+  return { ...best, values };
 }
 
 /** Answers every pending choice with the policies above. */
@@ -597,7 +629,11 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
   const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
   const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
   const values = new Map<CardUid, number>();
-  for (const h of habits) values.set(h.uid, all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter));
+  for (const h of habits) {
+    const tried = all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter);
+    const own = mechHabitWorth(es, h.uid);
+    values.set(h.uid, own > 0 ? Math.max(tried, own) : tried);
+  }
   return { habits: values, dues };
 }
 

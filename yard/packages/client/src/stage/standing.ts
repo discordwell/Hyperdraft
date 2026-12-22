@@ -1,0 +1,430 @@
+// A person in the 3D fight as their own painting: the painting on a relief of itself, so it has a front that comes
+// forward and edges that fall away, takes the scene's lights, turns a little as he moves, and throws his shadow over the
+// floor. Where he stands, which painting shows, and how he leans and breathes are the 2D stage's own (actors.ts `Stance`).
+//
+// The relief is a small picture beside the painting (public/relief, made by tools/relief): the normal's x, its y and the
+// depth, three grey tiles side by side. A painting without one stands flat.
+
+import * as THREE from "three";
+import type { Body } from "./rig.ts";
+import type { PoseArt, Stance } from "./actors.ts";
+import { raster, RIM_PX } from "./actors.ts";
+import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
+import { TIE_GLSL, TIE_HUE } from "./tie.ts";
+
+/** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
+const DEEP = 0.6;
+/** The relief mesh's cells, in the painting's pixels. */
+const CELL = 10;
+/** How far a figure turns with his lean (radians a radian), at most, and how far the breath turns him. */
+const TURN = { lean: 1.1, most: 0.3, idle: 0.045 } as const;
+
+type Relief = { readonly map: THREE.DataTexture; readonly w: number; readonly h: number; readonly data: Uint8Array };
+
+const reliefs = new Map<string, Promise<Relief | null>>();
+const read = new Map<string, Relief | null>();
+
+/** The relief of a painting by its file's name (actors.ts `paintingFile`), asked for once; null where it has none. */
+export function loadRelief(key: string): Promise<Relief | null> {
+  let p = reliefs.get(key);
+  if (p === undefined) {
+    p = raster(`relief/${key}.webp`)
+      .then((c) => {
+        const w = Math.floor(c.width / 3);
+        const h = c.height;
+        const from = c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, w * 3, h).data;
+        const data = new Uint8Array(w * h * 4);
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++) {
+            const nx = from[(y * w * 3 + x) * 4]! / 127.5 - 1;
+            const ny = from[(y * w * 3 + x + w) * 4]! / 127.5 - 1;
+            const i = (y * w + x) * 4;
+            data[i] = (nx + 1) * 127.5;
+            data[i + 1] = (ny + 1) * 127.5;
+            data[i + 2] = (Math.sqrt(Math.max(0.01, 1 - nx * nx - ny * ny)) + 1) * 127.5;
+            data[i + 3] = from[(y * w * 3 + x + 2 * w) * 4]!;
+          }
+        const map = new THREE.DataTexture(data, w, h);
+        map.minFilter = THREE.LinearMipmapLinearFilter;
+        map.magFilter = THREE.LinearFilter;
+        map.generateMipmaps = true;
+        map.needsUpdate = true;
+        return { map, w, h, data };
+      })
+      .catch(() => null)
+      .then((r) => {
+        read.set(key, r);
+        return r;
+      });
+    reliefs.set(key, p);
+  }
+  return p;
+}
+
+const maps = new WeakMap<PoseArt, THREE.CanvasTexture>();
+
+/** The painting as a texture: its display values with the alpha already in them, so an edge never shows a dark fringe. */
+function paintingOf(art: PoseArt): THREE.CanvasTexture {
+  let t = maps.get(art);
+  if (t === undefined) {
+    t = new THREE.CanvasTexture(art.texture.source.resource as HTMLCanvasElement);
+    t.flipY = false;
+    t.premultiplyAlpha = true;
+    t.colorSpace = THREE.NoColorSpace;
+    t.anisotropy = 4;
+    maps.set(art, t);
+  }
+  return t;
+}
+
+const shapes = new WeakMap<PoseArt, { readonly geometry: THREE.BufferGeometry; readonly deep: boolean }>();
+
+/** The painting's relief as a mesh in its own pixels, the feet at 0, up and toward the viewer positive; only where it has paint. */
+function shapeOf(art: PoseArt, relief: Relief | null, ax: number, ay: number): THREE.BufferGeometry {
+  const had = shapes.get(art);
+  if (had !== undefined && (had.deep || relief === null)) return had.geometry;
+  had?.geometry.dispose();
+  const m = art.mask;
+  const x0 = Math.max(0, art.left - CELL);
+  const y0 = Math.max(0, art.top - CELL);
+  const cols = Math.ceil((Math.min(art.width, art.right + CELL) - x0) / CELL);
+  const rows = Math.ceil((Math.min(art.height, art.bottom + CELL) - y0) / CELL);
+  const paint = (c: number, r: number): boolean => {
+    if (m === null) return true;
+    // A cell with paint in it, or beside it: the painted edge is softer than the mask.
+    const a = Math.max(0, Math.floor((x0 + (c - 0.5) * CELL) * m.scale));
+    const b = Math.min(m.w - 1, Math.ceil((x0 + (c + 1.5) * CELL) * m.scale));
+    const e = Math.min(m.h - 1, Math.ceil((y0 + (r + 1.5) * CELL) * m.scale));
+    for (let y = Math.max(0, Math.floor((y0 + (r - 0.5) * CELL) * m.scale)); y <= e; y++) for (let x = a; x <= b; x++) if (m.solid[y * m.w + x] === 1) return true;
+    return false;
+  };
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const range = (art.bottom - art.top) * DEEP;
+  const at = new Map<number, number>();
+  const vertex = (c: number, r: number): number => {
+    const key = r * (cols + 1) + c;
+    let i = at.get(key);
+    if (i !== undefined) return i;
+    i = at.size;
+    at.set(key, i);
+    const x = Math.min(art.width, x0 + c * CELL);
+    const y = Math.min(art.height, y0 + r * CELL);
+    let z = 0;
+    if (relief !== null) {
+      const u = Math.min(relief.w - 1, Math.max(0, Math.round((x / art.width) * relief.w)));
+      const v = Math.min(relief.h - 1, Math.max(0, Math.round((y / art.height) * relief.h)));
+      z = (relief.data[(v * relief.w + u) * 4 + 3]! / 255 - 0.5) * range;
+    }
+    position.push(x - ax, ay - y, z);
+    uv.push(x / art.width, y / art.height);
+    return i;
+  };
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      if (!paint(c, r)) continue;
+      const a = vertex(c, r);
+      const b = vertex(c + 1, r);
+      const d = vertex(c, r + 1);
+      const e = vertex(c + 1, r + 1);
+      index.push(a, d, b, b, d, e);
+    }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(position.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
+  geometry.setIndex(index);
+  shapes.set(art, { geometry, deep: relief !== null });
+  return geometry;
+}
+
+/** The body's breath and bend (rig.ts `deformAt`), for the mesh and its shadow. `uFigure` is the figure's height in the painting's pixels. */
+const BEND = `
+uniform vec4 uBody;
+uniform float uFigure;
+vec3 bent(vec3 p) {
+  float up = p.y / max(1.0, uFigure);
+  float rise = uBody.x * smoothstep(0.0, 0.55, up);
+  float nod = uBody.y * smoothstep(0.7, 0.8, up);
+  float waist = uBody.z * smoothstep(0.28, 0.4, up) * (1.0 - smoothstep(0.5, 0.62, up));
+  float hem = -uBody.w * p.y * smoothstep(0.04, 0.12, up) * (1.0 - smoothstep(0.38, 0.5, up));
+  return vec3(p.x * (1.0 + waist) + hem, p.y + (rise + nod) * uFigure, p.z * (1.0 + waist));
+}
+`;
+
+type Uniforms = {
+  readonly uBody: { value: THREE.Vector4 };
+  readonly uFigure: { value: number };
+  readonly uRelief: { value: THREE.Texture | null };
+  readonly uCarved: { value: number };
+  readonly uTint: { value: THREE.Vector4 };
+  readonly uKeep: { value: number };
+  readonly uHue: { value: number };
+  readonly uSelf: { value: number };
+  /** A waiting figure's rim: its colour, how lit, and its width across and up in the painting's share. */
+  readonly uRim: { value: THREE.Vector4 };
+  readonly uRimWide: { value: THREE.Vector2 };
+  /** The opening he is seen through, on the canvas, and how many corners it has (0: none). */
+  readonly uClip: { value: THREE.Vector2[] };
+  readonly uCorners: { value: number };
+};
+
+/** The most corners an opening has (the manifest's `ways`: a viaduct's arch is the most). */
+const CORNERS = 40;
+
+function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0, transparent: true, alphaTest: 0.02 });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", `#include <common>\n${BEND}varying float vUp;\nvarying vec2 vAt;`)
+      .replace("#include <begin_vertex>", "vec3 transformed = bent(position); vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying float vUp;\nuniform mat3 normalMatrix;\nuniform sampler2D uRelief;\nuniform float uCarved, uKeep, uHue, uFigure, uSelf;
+        uniform vec4 uTint, uRim;
+        uniform vec2 uRimWide, uClip[${CORNERS}];
+        uniform int uCorners;
+        varying vec2 vAt;
+        ${TIE_GLSL}
+        bool seen() {
+          if (uCorners == 0) return true;
+          bool within = false;
+          vec2 b = uClip[uCorners - 1];
+          for (int i = 0; i < uCorners; i++) {
+            vec2 a = uClip[i];
+            if ((a.y > vAt.y) != (b.y > vAt.y) && vAt.x < (b.x - a.x) * (vAt.y - a.y) / (b.y - a.y) + a.x) within = !within;
+            b = a;
+          }
+          return within;
+        }`)
+      .replace(
+        "#include <map_fragment>",
+        `vec4 paint = texture2D(map, vMapUv);
+        if (vUp > uKeep || !seen()) discard;
+        float rim = 0.0;
+        if (uRim.a > 0.0) for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; rim = max(rim, texture2D(map, vMapUv + vec2(cos(a), sin(a)) * uRimWide).a); }
+        rim *= uRim.a * (1.0 - paint.a);
+        if (paint.a + rim < 0.02) discard;
+        vec3 shown = paint.rgb / max(paint.a, 0.001);
+        if (uHue >= 0.0) shown = tieTurned(shown, uHue);
+        diffuseColor.rgb *= pow(shown, vec3(2.2));
+        diffuseColor.a *= paint.a + rim;`,
+      )
+      .replace("#include <normal_fragment_maps>", `vec3 carved = texture2D(uRelief, vMapUv).xyz * 2.0 - 1.0; normal = normalize(normalMatrix * mix(vec3(0.0, 0.0, 1.0), carved, uCarved));`)
+      // The painter lit him already: part of the painting shows whatever the scene does, darker toward the floor.
+      .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += diffuseColor.rgb * uSelf;`)
+      .replace(
+        "#include <opaque_fragment>",
+        `outgoingLight *= mix(0.72, 1.0, smoothstep(0.0, 0.3, vUp / uFigure));
+        outgoingLight = mix(mix(outgoingLight, uTint.rgb, uTint.a), uRim.rgb, rim / max(paint.a + rim, 0.001));
+        #include <opaque_fragment>`,
+      );
+  };
+  return m;
+}
+
+/** The shadow a figure throws: his own outline laid over the floor away from the key light, softer the further it falls. */
+function shadowMaterial(u: Uniforms): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    uniforms: { ...u, map: { value: null }, uAlpha: { value: 1 } },
+    vertexShader: `${BEND}
+      varying vec2 vUv; varying float vUp;
+      void main() {
+        vUv = uv; vUp = position.y / uFigure;
+        vec3 p = bent(position);
+        // Laid down: every height goes over and back along the floor.
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * 0.62, p.y * 0.17, 0.0, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D map; uniform float uAlpha, uKeep, uFigure;
+      varying vec2 vUv; varying float vUp;
+      void main() {
+        if (vUp * uFigure > uKeep) discard;
+        float far = clamp(vUp, 0.0, 1.0), a = 0.0;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += textureLod(map, vUv + vec2(i, j) * (0.004 + 0.03 * far), 2.0 + 3.0 * far).a;
+        gl_FragColor = vec4(0.012, 0.011, 0.03, a / 9.0 * uAlpha * (1.0 - 0.8 * smoothstep(0.0, 0.95, far)));
+      }`,
+  });
+}
+
+/** A soft round of light or dark lying on the floor, as wide as it is scaled. */
+function roundMaterial(color: number, light: boolean): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    ...(light ? LIT_OVER : {}),
+    uniforms: { uColor: { value: new THREE.Color(color) }, uAlpha: { value: 1 } },
+    vertexShader: "varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform vec3 uColor; uniform float uAlpha; varying vec2 vAt; void main() { float d = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(uColor, d * d * uAlpha); }",
+  });
+}
+const SQUARE = new THREE.PlaneGeometry(1, 1);
+
+/** Everything `show` needs beside the stance: what the rig's sample says of its light. */
+export type Shown = {
+  /** How far toward which colour the whole figure goes (a hit's flash, ink). */
+  readonly tint: THREE.Color | null;
+  readonly toward: number;
+  /** How much of him has drained away from the top, 0 to 1. */
+  readonly drain: number;
+  /** His value as the 2D stage tints it (display values), 1 as painted. */
+  readonly value: number;
+  readonly alpha: number;
+  /** How lit his rim is while he waits, 0 for none, and its colour. */
+  readonly rim: number;
+  readonly rimColor: THREE.Color;
+  /** The opening he is seen through, on the canvas, or null. */
+  readonly clip: readonly { readonly x: number; readonly y: number }[] | null;
+  /** How much of the lamp he holds, 0 to 1. */
+  readonly lamp: number;
+  readonly act: number;
+  /** Which way he faces: 1 right, -1 left. */
+  readonly side: 1 | -1;
+  /** His breath's turn, -1 to 1. */
+  readonly sway: number;
+};
+
+/** A colour of the skin's, as the lights mix it. */
+export const inkOf = (hex: string): THREE.Color => new THREE.Color(hex);
+
+const REST: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
+
+/** One figure on the stage. `root` holds his mesh and his shadow. */
+export class Standing {
+  readonly root = new THREE.Group();
+  private readonly u: Uniforms = {
+    uBody: { value: new THREE.Vector4() },
+    uFigure: { value: 1 },
+    uRelief: { value: null },
+    uCarved: { value: 0 },
+    uTint: { value: new THREE.Vector4() },
+    uKeep: { value: 1e6 },
+    uHue: { value: -1 },
+    uSelf: { value: 0.4 },
+    uRim: { value: new THREE.Vector4() },
+    uRimWide: { value: new THREE.Vector2() },
+    uClip: { value: Array.from({ length: CORNERS }, () => new THREE.Vector2()) },
+    uCorners: { value: 0 },
+  };
+  private readonly paint = paintMaterial(this.u);
+  private readonly cast = shadowMaterial(this.u);
+  private readonly figure = new THREE.Mesh(new THREE.BufferGeometry(), this.paint);
+  private readonly shadow = new THREE.Mesh(new THREE.BufferGeometry(), this.cast);
+  /** The dark right under his feet, and the lamp's pool round them while he holds it. */
+  private readonly under = new THREE.Mesh(SQUARE, roundMaterial(0x05040c, false));
+  private readonly pool = new THREE.Mesh(SQUARE, roundMaterial(0xffc98a, true));
+
+  constructor() {
+    this.pool.renderOrder = 0;
+    this.under.renderOrder = 2;
+    this.figure.matrixAutoUpdate = false;
+    this.shadow.matrixAutoUpdate = false;
+    this.figure.frustumCulled = this.shadow.frustumCulled = false;
+    this.root.add(this.pool, this.shadow, this.under, this.figure);
+  }
+
+  /**
+   * Stands him as `s` says, `rank` places forward of the furthest back. `unit` is the scene's units per canvas pixel, and
+   * (`cx`, `cy`) the canvas's middle.
+   */
+  show(s: Stance, o: Shown, rank: number, unit: number, cx: number, cy: number): void {
+    const relief = read.get(s.file) ?? null;
+    const geometry = shapeOf(s.art, relief, s.ax, s.ay);
+    this.figure.geometry = this.shadow.geometry = geometry;
+    const map = paintingOf(s.art);
+    if (this.paint.map !== map) {
+      if (this.paint.map === null) this.paint.needsUpdate = true;
+      this.paint.map = map;
+      this.cast.uniforms["map"]!.value = map;
+    }
+    const tall = s.art.bottom - s.art.top;
+    const b = s.body ?? REST;
+    this.u.uBody.value.set(b.rise, b.nod, b.waist, b.hem);
+    this.u.uFigure.value = tall;
+    this.u.uRelief.value = relief?.map ?? null;
+    this.u.uCarved.value = relief === null ? 0 : 1;
+    this.u.uKeep.value = o.drain > 0 ? tall * (1 - o.drain) : 1e6;
+    this.u.uHue.value = s.id === "augie" ? (TIE_HUE[o.act] ?? -1) : -1;
+    this.u.uSelf.value = 0.4 + 0.14 * o.lamp;
+    const t = o.tint;
+    if (t !== null) this.u.uTint.value.set(t.r, t.g, t.b, o.toward);
+    else this.u.uTint.value.w = 0;
+    this.u.uRim.value.set(o.rimColor.r, o.rimColor.g, o.rimColor.b, o.rim);
+    this.u.uRimWide.value.set(RIM_PX / s.sx / s.art.width, RIM_PX / s.sy / s.art.height);
+    this.u.uCorners.value = Math.min(CORNERS, o.clip?.length ?? 0);
+    for (const [i, p] of (o.clip ?? []).slice(0, CORNERS).entries()) this.u.uClip.value[i]!.set((p.x - cx) * unit, (cy - p.y) * unit);
+    // One seen through an opening stands on no floor of the room.
+    this.shadow.visible = this.under.visible = o.clip === null;
+    this.paint.color.setScalar(o.value ** 2.2);
+    this.paint.opacity = o.alpha;
+    this.cast.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain);
+    const x = (s.x - cx) * unit;
+    const z = rank * DEPTH_STEP - 6;
+    // The lean is a skew about the feet, as the 2D stage draws it; the turn is a real one, about his own height.
+    const yaw = Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
+    const c = Math.cos(yaw);
+    const n = Math.sin(yaw);
+    const kx = s.sx * unit;
+    const ky = s.sy * unit;
+    const over = Math.sin(s.lean + s.turn) * ky;
+    const up = Math.cos(s.lean + s.turn) * ky;
+    const ct = Math.cos(s.turn) * kx;
+    const st = -Math.sin(s.turn) * kx;
+    this.figure.matrix.set(ct * c, over, ct * n, x, st * c, up, st * n, (cy - s.y) * unit, -n * kx, 0, c * kx, z, 0, 0, 0, 1);
+    this.figure.renderOrder = 10 + rank;
+    this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
+    this.shadow.renderOrder = 1;
+    // The dark under him is as wide as his stance, and thins as a hop lifts him.
+    const floor = (cy - s.ground) * unit;
+    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx);
+    const lift = Math.max(0, s.ground - s.y) / Math.max(1, tall * s.sy);
+    this.under.position.set(x, floor, -7.5);
+    this.under.scale.set(wide * 1.15 * (1 - 0.5 * o.drain), wide * 0.2, 1);
+    this.under.material.uniforms["uAlpha"]!.value = 0.8 * o.alpha * (1 - o.drain) * Math.max(0.3, 1 - 3 * lift);
+    this.pool.visible = o.lamp > 0.01 && o.clip === null;
+    this.pool.position.set(x, floor, -9);
+    this.pool.scale.set(wide * (1.3 + 1.3 * o.lamp), wide * (0.24 + 0.2 * o.lamp), 1);
+    this.pool.material.uniforms["uAlpha"]!.value = 0.3 * o.lamp * o.alpha;
+  }
+
+  /** Lets go of what is his alone; the paintings and their reliefs stay for the next to stand in them. */
+  destroy(): void {
+    this.root.removeFromParent();
+    this.paint.dispose();
+    this.cast.dispose();
+    this.under.material.dispose();
+    this.pool.material.dispose();
+  }
+}
+
+/**
+ * A room's foreground (the plate's cut desk, bed or barrels) in front of whoever stands upstage of the fight and behind
+ * every fighter: it wipes those behind it out of the cast's picture, so the painting under that picture shows there, with
+ * its act's grade. `cuts` are its outlines on the canvas.
+ */
+export class Foreground {
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  constructor(cuts: readonly (readonly { readonly x: number; readonly y: number }[])[], unit: number, cx: number, cy: number) {
+    const geometry = new THREE.ShapeGeometry(cuts.map((c) => new THREE.Shape(c.map((p) => new THREE.Vector2((p.x - cx) * unit, (cy - p.y) * unit)))));
+    this.mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, side: THREE.DoubleSide, transparent: true, blending: THREE.NoBlending }));
+    this.mesh.frustumCulled = false;
+  }
+  /** Stands it `rank` places forward, as a figure is. */
+  show(rank: number): void {
+    this.mesh.position.z = rank * DEPTH_STEP - 6;
+    this.mesh.renderOrder = 10 + rank;
+  }
+  destroy(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+/** How far apart in depth neighbours stand, so no one's front reaches through the one before him. */
+const DEPTH_STEP = 1.5;
