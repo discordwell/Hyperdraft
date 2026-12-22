@@ -49,8 +49,6 @@ from src.engine.impending import (
     is_impending_castable_from_hand,
     is_impending_pending,
     mark_impending_cast,
-    reset_impending_used,
-    has_impending_been_used,
 )
 from src.engine.turn import Phase
 from src.engine.mana import ManaType
@@ -83,9 +81,6 @@ def _setup_game():
     p2 = game.add_player("Bob")
     game.turn_manager.turn_state.active_player_id = p1.id
     game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
-    # Reset the impending-used flag on each card def so tests stay isolated.
-    for cd in _ALL_OVERLORDS:
-        reset_impending_used(cd)
     return game, p1, p2
 
 
@@ -357,15 +352,6 @@ def test_is_impending_castable_from_hand():
     obj = _put_in_hand(game, p1, OVERLORD_OF_THE_MISTMOORS)
     assert is_impending_castable_from_hand(obj, game.state, p1.id), \
         "Mistmoors in hand should be impending-castable"
-
-    # Marking the card def as used should disable it.
-    from src.engine.impending import mark_impending_used
-    mark_impending_used(OVERLORD_OF_THE_MISTMOORS)
-    try:
-        assert not is_impending_castable_from_hand(obj, game.state, p1.id), \
-            "Mistmoors after use should not be impending-castable"
-    finally:
-        reset_impending_used(OVERLORD_OF_THE_MISTMOORS)
     print("PASS test_is_impending_castable_from_hand")
 
 
@@ -484,9 +470,9 @@ def test_cast_via_priority_full_flow():
     )
     asyncio.run(game.priority_system._handle_cast_spell(action))
     assert obj.zone == ZoneType.STACK, f"expected zone STACK after cast, got {obj.zone}"
-    # The card def should now be marked impending-used.
-    assert has_impending_been_used(OVERLORD_OF_THE_MISTMOORS), \
-        "impending-used flag should be set after cast"
+    # A second copy can be cast for impending too.
+    second = _put_in_hand(game, p1, OVERLORD_OF_THE_MISTMOORS)
+    assert is_impending_castable_from_hand(second, game.state, p1.id)
 
     # Resolve via the stack manager + pipeline.
     events = game.stack.resolve_top()

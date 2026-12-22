@@ -83,6 +83,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
             break
         top.append(ident)
     hand = zones[f"hand_{pid}"].objects
+    exile = [i for i in zones["exile"].objects if state.objects[i].owner == pid]
     return {
         "id": pid, "life": state.players[pid].life,
         "hand": shown(hand if pid == seat else [i for i, zone, _ in seen if zone == f"hand_{pid}"]),
@@ -90,7 +91,8 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
         "creatures": shown(creatures), "lands": shown(lands),
         "others": shown(o.id for o in mine if o.id not in creatures and o.id not in lands),
         "graveyard": shown(zones[f"graveyard_{pid}"].objects),
-        "exile": shown(o for o in zones["exile"].objects if state.objects[o].owner == pid),
+        "exile": shown(i for i in exile if not state.objects[i].state.face_down),
+        "exile_face_down": sum(state.objects[i].state.face_down for i in exile),
         "pool": {unit: n for unit in "WUBRGC" if (n := P._pool(game, pid).count(unit))},
         "mana": mana(game, pid),
         "land_drop": state.active_player == pid and state.lands_played_this_turn < state.lands_allowed_this_turn,
@@ -134,7 +136,7 @@ def _choice_zones(game: Any, seat: str) -> list[tuple[str, Any]]:
 def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
     """One card as it is now. What is none or no is left out."""
     state, name = game.state, obj.name
-    if obj.state.face_down and obj.controller != seat:
+    if obj.state.face_down and (obj.controller != seat or obj.zone == ZoneType.EXILE):
         return {"name": "Face-down card", "types": ["Creature"] if is_creature(obj, state) else [], "face_down": True}
     printed = obj.characteristics
     definition = getattr(obj, "card_def", None)
