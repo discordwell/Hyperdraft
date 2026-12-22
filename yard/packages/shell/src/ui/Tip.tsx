@@ -125,12 +125,20 @@ export const ACTING = "button, a[href], [data-control], [role=button], [data-act
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
   // A thing picked up is waiting for a place: a click anywhere in that place is the place's, on whatever stands there.
-  if (el.closest(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
+  if (el.closest?.(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
+  if (el.closest?.(`[${TAP_WHOLE}]`) != null) return true;
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
   return !refuses(el);
 }
+
+/**
+ * On a control a finger presses whole: a tap anywhere on it is the control's, on a mark or a word with an explanation of
+ * its own too, which opens on a hold. Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the
+ * deck opened for a card to take out read the card, and picked nothing.
+ */
+export const TAP_WHOLE = "data-tap-whole";
 
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
 const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";

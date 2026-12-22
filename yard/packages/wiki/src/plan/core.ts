@@ -46,9 +46,10 @@ import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
 import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
-import { BOSS, stopGroups } from "./core-stops.ts";
+import { BOSS, eachKind, stopGroups } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { numberWord, shareWords } from "./core-words.ts";
+import { laidAt } from "./odds.ts";
 import type { Act, Draw, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 
 export { coreDeal } from "./core-deal.ts";
@@ -84,7 +85,11 @@ export type OwnPlan = {
   readonly luck?: Readonly<Record<string, Luck>>;
   /** What a fight's page of cards is in an act where a module weighs the cards (core `Mechanic.offerWeight`): `draws` is the page as core alone would draw it. */
   readonly page?: (draws: readonly Draw[], tier: CaseTier, act: ActNo) => Partial<Offer>;
-  /** What a stop gives that core does not say, by its id in the plan: lines after core's, or in their place with `instead`; offers beside core's. */
+  /**
+   * What a stop gives that core does not say, by its id in the plan: lines after core's, or in their place with `instead`;
+   * offers beside core's. Where the map hides several kinds under one word they are one stop, `hidden`, and what is said
+   * of each kind by its own id stands behind the press.
+   */
   readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once">> & { readonly instead?: true }>>;
   /** What a run is given before its first stop, beside core's first choice. */
   readonly opens?: readonly Offer[];
@@ -604,6 +609,30 @@ function withOwn(s: Stop, own: OwnPlan): Stop {
   return { ...s, ...rest, ...(lines.length > 0 ? { gives: lines } : {}), ...(all.length > 0 ? { offers: all } : {}), ...(shut.length > 0 ? { hidden: shut } : {}) };
 }
 
+/**
+ * A stop the map hides: openly its word and what the game says of it (`own.stops.hidden`), and behind a press all it may
+ * turn out to be, each with how often it does over the stops of every act and what it gives.
+ */
+function hiddenStop(r: Reader, g: StopGroup, behind: readonly StopGroup[], cases: Fights, laid: ReadonlyMap<ActNo, Laid>): Stop {
+  const every = acts(r.game);
+  /** How many of these stood on the maps of these acts. */
+  const stood = (at: readonly ActNo[], of: readonly StopGroup[]): number =>
+    at.flatMap((act) => laid.get(act)?.behind ?? []).reduce((n, row) => of.reduce((m, p) => m + (row[p.id] ?? 0), n), 0);
+  const parts = behind.flatMap((p) => {
+    const at = every.filter((act) => stood([act], [p]) > 0);
+    if (at.length === 0) return [];
+    const share = stood(at, [p]) / stood(at, behind);
+    const some = at.length < every.length;
+    const stop = withOwn(stopOf(r, p, cases), r.own);
+    return [{
+      line: [`${stop.name}, ${Math.round(100 * share)} times in 100${some ? ` in Act ${orList(at.map(String))}` : ""}.`, ...(stop.gives ?? [])].join(" "),
+      offers: (stop.offers ?? []).map((o): Offer => ({ ...o, ...(some ? { acts: (o.acts ?? every).filter((a) => at.some((b) => a === b)) } : {}), chance: share * (o.chance ?? 1) })),
+      hidden: stop.hidden ?? [],
+    }];
+  });
+  return { id: g.id, name: g.word, as: g.as, hidden: [{ title: "What it may be", lines: parts.map((p) => p.line), offers: parts.flatMap((p) => p.offers) }, ...parts.flatMap((p) => p.hidden)] };
+}
+
 // ---------------------------------------------------------------------------
 // Acts
 
@@ -626,7 +655,7 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
   const who: Record<StopId, readonly Who[]> = {};
   const hidden: Hidden[] = [];
   for (const [stop, met] of laid.met) {
-    const g = groups.find((x) => x.id === stop);
+    const g = eachKind(groups).find((x) => x.id === stop);
     const once = alike(r, g === undefined ? beforeLast(game, cases.get(stop)!) : cases.get(stop)!).length > 0;
     // The last fight of all has no choice of relics after it.
     const own = someOwn(r, met.keys()) && !(g === undefined && last);
@@ -636,12 +665,15 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
     // own is named all the same: the odds of those are its own.
     const shut = act >= r.folds && all.every((w) => w.offers === undefined);
     if (g === undefined && last) hidden.push({ title: "The last boss", lines: names });
-    else if (g?.def.hidden === true) hidden.push({ title: `What stands behind ${g.word}`, lines: names });
+    else if (g?.def.hidden === true) {
+      const over = groups.find((x) => x.behind?.includes(g) === true);
+      hidden.push(over === undefined ? { title: `What stands behind ${g.word}`, lines: names } : { title: `What stands behind ${over.word}`, lines: [`${r.own.stops?.[stop]?.name ?? g.word}: ${names.join(", ")}.`] });
+    }
     else if (shut) hidden.push({ title: g === undefined ? "Its boss" : `Who stands at a ${lower(g.word)}`, lines: names });
     else who[stop] = all;
   }
   hidden.push(...(r.own.hidden?.[act] ?? []));
-  const { met: _met, ...rest } = laid;
+  const { met: _met, behind: _behind, ...rest } = laid;
   return { name: `Act ${act}: ${def.name}`, ...rest, ...(Object.keys(who).length > 0 ? { who } : {}), ...(hidden.length > 0 ? { hidden } : {}) };
 }
 
@@ -685,14 +717,14 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const r: Reader = { source, folds: Math.min(foldsFrom(game, source.foldsFrom), lastAct(game)), own, game, run, pools, rarity, luck };
   const { map } = game.content;
   const groups = map === undefined ? boardGroups(game) : stopGroups(map);
-  for (const g of groups) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
+  for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
   const laid = map === undefined ? layBoards(game) : laysOf(game);
-  const cases: Fights = new Map([...groups.map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
-  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => stopOf(r, g, cases)), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
+  const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
+  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => (g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid))), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
   const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, cases));
   const opens = [...opensOf(r), ...(own.opens ?? [])];
   // Only the pools an offer draws from, and only the things a pool holds, that he starts with, or that the game speaks of.
-  const drawn = new Set([...opens, ...stops.flatMap((s) => s.offers ?? []), ...plans.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))].flatMap((o) => o.draws.map((d) => d.pool)));
+  const drawn = new Set([...opens, ...stops.flatMap(laidAt), ...plans.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))].flatMap((o) => o.draws.map((d) => d.pool)));
   for (const k of Object.values(own.keeps ?? {})) k.pools.forEach((p) => drawn.add(p));
   const used = Object.fromEntries(Object.entries(pools).filter(([k]) => drawn.has(k)));
   const pooled = new Set(Object.values(used).flatMap((p) => p.holds.map((h) => h.id)));

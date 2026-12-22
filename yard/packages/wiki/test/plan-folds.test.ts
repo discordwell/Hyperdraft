@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { game } from "../../../games/mothlight/content/index.ts";
 import type { PlanSource } from "../src/plan/core.ts";
 import { corePlan } from "../src/plan/core.ts";
+import { Odds } from "../src/plan/odds.ts";
 import type { RunPlan } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
@@ -31,4 +32,44 @@ describe("who waits in an act the wiki holds back", () => {
     for (const name of late) expect(open, `${name} is told openly`).not.toContain(JSON.stringify(name));
     expect(early.some((name) => open.includes(JSON.stringify(name)))).toBe(true);
   });
+});
+
+describe("a stop the map hides", () => {
+  const plan = corePlan(source);
+  const dark = plan.stops.find((s) => s.id === "hidden")!;
+
+  it("is one stop of the page, whatever it turns out to be", () => {
+    expect(dark.name).toBe(game.content.map!.unknown);
+    const kinds = Object.entries(game.content.map!.kinds).filter(([, k]) => k.hidden === true).map(([id]) => id);
+    expect(kinds.length).toBeGreaterThan(1);
+    for (const act of plan.acts) for (const row of act.rows!) for (const kind of kinds) expect(row).not.toHaveProperty(kind);
+    expect(plan.stops.map((s) => s.id).filter((id) => kinds.includes(id))).toEqual([]);
+  });
+
+  it("says what it may be, how often and what that gives only behind a press, and the odds count it", () => {
+    expect(dark.offers ?? []).toEqual([]);
+    const [may] = dark.hidden!;
+    const often = may!.lines.map((l) => Number(/(\d+) times in 100/.exec(l)![1]));
+    expect(often.reduce((a, b) => a + b, 0)).toBe(100);
+    const page = may!.offers!.find((o) => o.how === "choose")!;
+    expect(page.chance).toBeGreaterThan(0.2);
+    expect(page.chance).toBeLessThan(0.5);
+    const common = plan.things.find((t) => t.kind === "card" && t.rarity === "common")!.id;
+    const [first] = plan.acts[0]!.rows!.flatMap((r, i) => ((r["hidden"] ?? 0) > 0 ? [i] : []));
+    const way = Array.from({ length: first! + 1 }, (_, i) => (i === first ? "hidden" : "fight"));
+    const along = new Odds(plan, common).along([way]);
+    expect(along.at(-1)!.free).toBeGreaterThan(along.at(-2)!.free);
+  });
+});
+
+it("names every boss an act may end with, each as likely", () => {
+  // Regression (2026-12-22): one boss of the two in Acts 2 and 3 was named, as standing there every time.
+  const plan = corePlan(source);
+  for (const act of game.content.acts) {
+    const all = [act.boss, ...(act.others?.bosses ?? [])].map((b) => game.content.cases[b.fallback]!.name);
+    const { who, hidden } = plan.acts[act.act - 1]!;
+    const said = who?.["boss"]?.map((w) => w.name) ?? hidden!.find((h) => h.title === "The last boss")!.lines;
+    expect([...said].sort()).toEqual([...all].sort());
+    for (const w of who?.["boss"] ?? []) expect(w.chance).toBeCloseTo(1 / all.length);
+  }
 });
