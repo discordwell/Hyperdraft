@@ -832,7 +832,7 @@ export type CourseView = {
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
    * one sentence; absent for a foe that asks none. `counts`: its move's number is counted from her row.
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
 };
@@ -956,6 +956,7 @@ export function courseLines(view: Json): string[] {
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
     for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}`);
+    for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named
   // cards the hand did not hold, and was refused (T5 r4 looker-rules R5, looker-first-timer F8).

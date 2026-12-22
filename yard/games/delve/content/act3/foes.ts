@@ -100,6 +100,9 @@ export const KING = {
 
 const CALL_THE_ROWS = "Call the Rows";
 
+/** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, and what one card must take from him to shake one loose. */
+export const THIEF = { opens: 3, snatch: [8, 9], most: 4, shakes: [30, 40] } as const;
+
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
 export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 40] } as const satisfies Record<string, Num>;
 
@@ -141,11 +144,11 @@ const FOES = {
     name: "Horn-blower", hp: 70, role: "regular", acts: [2, 3],
     moves: [move("Sound the Horn", null, call("household", 2)), move("Jab", "club", hit(9))],
   },
-  // New, an elite (story a3.thief). It steals past walls: its Snatch reaches through them three times, its Cosh breaks
-  // them, and as it slips behind its own Guard it still strikes.
+  // An elite (story a3.thief): he takes her lights, and his Snatch strikes past walls once for each in his sack
+  // (2026-12-22, the foes' design; mechanics/course/foes/thief.ts, which counts the blows: three as he comes in).
   thief: {
-    name: "Lamp-thief", hp: 420, role: "elite",
-    moves: [move("Snatch", "reach", reach(9, 3)), move("Cosh", "club", batter(22)), move("Slip Away", "fist", hit(8), guard(30), rise(3))],
+    name: "Lamp-thief", hp: [380, 500], role: "elite",
+    moves: [move("Snatch", "reach", reach(THIEF.snatch, THIEF.opens)), move("Cosh", "club", batter([22, 36])), move("Slip Away", "fist", hit([8, 14]), guard(30))],
   },
   // An elite (story a3.bearer): his shield covers half the course (2026-12-22, the foes' design; mechanics/course/foes/bearer.ts).
   bearer: {

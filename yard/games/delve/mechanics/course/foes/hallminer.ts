@@ -21,6 +21,10 @@ export const hallminer: Foe = {
     "While he carries a card or a block he only Closes Ranks. The King hands to the one nearest you whose arms are empty. One who came in this turn takes nothing yet.",
     "Of the two who open the King's fight, one strikes first and one closes ranks.",
   ],
+  has: (me, thing) => {
+    const held = [...(me.holds ?? []).map(thing), ...((me.n ?? 0) > 0 ? ["a block of your course"] : [])];
+    return held.length === 0 ? null : `He carries ${held.join(" and ")}.`;
+  },
   enters: (x) => {
     if (x.es.enc.turn === 0 && x.nth === 1) x.me.own = { second: 1 };
     joinRank(x, "delve_stowe");

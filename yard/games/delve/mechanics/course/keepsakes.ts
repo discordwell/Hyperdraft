@@ -408,7 +408,7 @@ export function faceTiers(held: readonly string[], card: string): number {
 }
 
 /** The cards the keepsakes make for a fight (S24): a Cairn, a Drystone Wall, a Lampstone; and Heavy Pack's Rubble. */
-const MADE = { cairn: "delve_cairn", wall: "delve_wall", lamp: "delve_lamp", rubble: "delve_rubble" } as const;
+export const MADE = { cairn: "delve_cairn", wall: "delve_wall", lamp: "delve_lamp", rubble: "delve_rubble" } as const;
 
 /** A card's course data as the pack holds it, read where the course's parser is not at hand (data.ts validates it). */
 function courseOf(game: Game, card: string): Partial<CourseCardData> | null {
@@ -460,6 +460,13 @@ function firstFree(c: CourseState): number | null {
  * thing's card does, on block `at` or beside the course (-1). A wall stands with its health, as one built in a Work.
  */
 function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at: number): void {
+  const uid = standMade(es, c, card, at);
+  const what = es.game.content.cards[card as CardId]?.name ?? card;
+  emitMech(es, COURSE, "built", 1, () => `${nameOf(es, key)}: a ${what} stands ${at < 0 ? "beside the course" : `on block ${at + 1}`}.`, at < 0 ? { card: uid } : { card: uid, block: at });
+}
+
+/** Makes the card for `stand` and stands it, with no line of its own: a light out of the Lamp-thief's sack too (course/foes/thief.ts). */
+export function standMade(es: EncSim, c: CourseState, card: string, at: number): CardUid {
   const tier = starterTier(es.game);
   const uid = createCard(es.run, card as CardId, tier, "encounter", gainPlace(es.state));
   es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter" });
@@ -469,8 +476,7 @@ function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at
   const thing: Built = { uid, card, tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: 0 };
   const i = c.built.findIndex((b) => b.at > at);
   c.built.splice(i === -1 ? c.built.length : i, 0, thing);
-  const what = es.game.content.cards[card as CardId]?.name ?? card;
-  emitMech(es, COURSE, "built", 1, () => `${nameOf(es, key)}: a ${what} stands ${at < 0 ? "beside the course" : `on block ${at + 1}`}.`, at < 0 ? { card: uid } : { card: uid, block: at });
+  return uid;
 }
 
 /** The things the keepsakes set at a fight's start, and the lit fight (Sun-Stone). */

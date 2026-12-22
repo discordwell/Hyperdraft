@@ -54,7 +54,9 @@ const enc = (s: GameState) => {
 /** Picks laid on the course's first blocks, as many as are in hand, up to four (every place's course holds four). */
 function picksLaid(s: GameState): string {
   const picks = enc(s).piles.hand.map((h) => h.uid).filter((u) => s.run.deck[u]!.card === kindId("pick"));
-  return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${i}`).join(",")}`;
+  const c = courseIn(s, game);
+  const open = Array.from({ length: c.len }, (_, b) => b).filter((b) => !shutBlocks(c).has(b));
+  return `endTurn:${picks.slice(0, 4).map((u, i) => `${u}@${open[i]}`).join(",")}`;
 }
 
 // A4 (2026-12-18, asks T5-king-idles): the King is act three's (content/act3/foes.ts). He opens on Call the Rows, two
