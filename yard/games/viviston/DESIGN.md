@@ -37,7 +37,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 4. It can take hold of anything: a ship, a wound, a container, a wreck, a shell, a plate, another hand.
 5. When the turn ends, everything held is worked: ships are squeezed for the grip on them, wounds bleed only what the grip leaves. Then every hand that holds tires by 1. At 0 it slips.
 6. A ship is **caught** when the grip on it reaches its pull. It does nothing, and can be put in front of a rib or thrown.
-7. A shot lands on a rib. What stands there takes it, a container or a caught ship; what gets through opens a wound, which bleeds from the next turn until it is held.
+7. A shot lands on a rib. What stands there takes it, a container or a caught ship; what gets through opens a wound, which bleeds from the next turn until it is held. A container taken from her back stands before the rib it lay at, or, if nothing comes there, before the open one that is hit hardest.
 8. A throw: both lose the smaller number. A ship that breaks in a hand leaves its wreck there; otherwise it drifts for two turns.
 9. Every number on the page is what will happen. UNDO goes back to the last thing revealed.
 10. From the ninth turn each turn puts out a light in Viviston. What she holds at the end is what the fight pays.

@@ -340,7 +340,8 @@ describe("warden", () => {
   it("lets nothing of hers stand there", () => {
     expect(allowed(press(board({ ...o, people: ["warden"] }), "grab:a0:c0"), "put:c0:2")).toBe(false);
     expect(allowed(press(board({ ...o, people: ["warden"] }), "grab:a0:c0"), "put:c0:3")).toBe(true);
-    expect(allowed(press(lap(o, "warden", "+metal"), "grab:a1:c0"), "put:c0:2")).toBe(true);
+    // Where the most comes: at the middle rib if it may stand there.
+    expect([press(board({ ...o, people: ["warden"] }), "grab:a0:c0"), press(lap(o, "warden", "+metal"), "grab:a1:c0")].map((s) => s.things.find((x) => x.id === "c0")?.rib)).toEqual([1, 2]);
     const five = press(board({ ...o, crates: 5, people: ["warden"] }), "grab:a0:c4");
     expect([held(five, "a0"), ask(five).front(2)]).toEqual(["c4", undefined]);
   });

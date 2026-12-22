@@ -158,7 +158,9 @@ function begins(f: Fight): Next | null {
   const free = f.foes.flatMap((x) => (rules.caught(f, x) && sure(({ at, ask: q }) => foeOf(at, x.id) !== undefined && !q.caught(x.id)) === true ? [[x.id, { grip: sure(({ ask: q }) => q.gripOn(x.id)), pull: sure(({ ask: q }) => (q.pull(x.id) >= 90 ? null : q.pull(x.id))) }] as const] : []));
   const grips = f.arms.flatMap((a) => { const g = a.on === null ? null : sure(({ at, ask: q }) => (handOf(at, a.id)?.on == null ? null : q.power(a.id))); return g === null ? [] : [[a.id, g] as const]; });
   const came = all.map((q) => q.came);
-  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips) };
+  // Her wounds do not ask which cards come.
+  const then = all[0]?.at, bleeds = then === undefined || then.over !== null ? 0 : rules.ends(then).events.reduce((n, e) => n + (e.t === "bleed" ? (e.n ?? 0) : 0), 0);
+  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), bleeds };
 }
 const added = new WeakMap<Fight, Map<string, number>>();
 /** By how much the words of a hand make the ship it holds lose more as the turn ends, against the same hand without them (asked for so by the lead, 2026-12-22: "3 more" was read as 3 for each hand). */

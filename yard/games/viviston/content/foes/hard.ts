@@ -75,7 +75,7 @@ export const handsToYourself = foe({
     return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), { t: "needles", n: n.prick + Number(f.memo["longer"] ?? 0) }, graze(n.graze)];
   },
   // The needles are said here so that she sees how long they are now; `after` does it.
-  does: { ...GRAZES, needles: { text: "Needles: {n} for each hand on it.", run: () => {} } },
+  does: { ...GRAZES, needles: { text: "Needles: {n} for each hand on it, unless it's caught.", run: () => {} } },
   on: {
     after: (c, f, n) => {
       const on = [...c.holders(f.id)];

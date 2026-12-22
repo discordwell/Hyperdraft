@@ -422,7 +422,7 @@ describe("The Ticklish Bit", () => {
     expect([arm(s, "a1")?.on, s.arms.length]).toEqual(["f1", 4]);
   });
   it("Not There!: things stay standing where they stood through the next turn, and then drift", () => {
-    const s = press(board({ hand: ["ticklishBit+own", "palm"], deck: palms, foes: [{ acts: [shot(1, 3)] }], crates: 2, on: { a0: "c0", a1: "c1" } }), "drop:a0");
+    const s = press(board({ hand: ["ticklishBit+own", "palm"], deck: palms, foes: [{ acts: [shot(1, 3), shot(0, 0)] }], crates: 2, on: { a1: "c1", a0: "c0" } }), "drop:a0");
     expect(s.things.map((x) => [x.rib, x.stands])).toEqual([[0, true], [1, true]]);
     expect(end(s).things.map((x) => [x.n, x.stands])).toEqual([[7, true], [4, true]]);
     expect(end(s, 2).things.map((x) => x.stands)).toEqual([false, false]);
@@ -464,7 +464,7 @@ describe("Hush", () => {
     expect(night(board({ hand: ["hush+metal"], foes: [{ caught: true }, {}], crates: 1, on: { a0: "c0" } })).over).toBeNull();
   });
   it("Lights Out: a foe that is caught only after it has fired has not stayed caught that turn", () => {
-    const s = night(board({ hand: ["hush+metal", "hug"], foes: [{ pull: 6, acts: [shot(3, 8)] }], crates: 1, on: { a0: "c0", a1: "f1" } }));
+    const s = night(board({ hand: ["hush+metal", "hug"], foes: [{ pull: 6, acts: [shot(3, 8), shot(0, 1)] }], crates: 1, on: { a0: "c0", a1: "f1" } }));
     expect([s.over, wound(s, 3), hull(s), s.foes[0]?.pull]).toEqual([null, 8, 100, 3]);
   });
   it("both ways: one that was hurt takes three turns, none hurt takes one", () => {

@@ -1,7 +1,7 @@
 // What a drag means. For whoever plays, a hand and what it holds are one: pulling at either does whatever either can do
 // where it is brought. A hand lets go only at its own place under her, or by the other button.
 
-import type { Ev, Fight, Move, Rules, Tried } from "./seam.ts";
+import type { Ev, Fight, Foe, Move, Rules, Tried } from "./seam.ts";
 import { foeOf, handOf, handsOn, isWound, thingOf } from "./seam.ts";
 
 /** `id`: what moves with the pointer. `hand`: the hand that comes along, or is pulled itself. `load`: what that hand holds, if it can be moved at all. */
@@ -37,6 +37,12 @@ export function called(m: Move, f: Fight, rules: Rules): string {
 /** Whether a ship that stands before this rib hits the rib itself as the turn ends: it is no cover from its own shot. */
 export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => e.t === "wound" && e.by === foe && e.rib === rib);
 
+/** A ship whose shots grow with every hand on it: how large this hand makes them, said before it is let go of (asked for so by a tester, 2026-12-22). */
+function louder(was: Foe, is: Foe, caught: boolean): string {
+  const most = (f: Foe): number => Math.max(0, ...f.acts.map((a) => (a.t === "shot" && (a.in ?? 0) <= 0 && (!caught || a.always === true) ? (a.n ?? 0) : 0)));
+  return most(was) > 0 && most(is) > most(was) ? `. Its shots grow to ${most(is)}.` : "";
+}
+
 /** What letting go here will do, in a word or two at the pointer: "Throw: 36 to 28", "Lets go", "Holds" (asked for so, 2026-12-22). */
 export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules): string {
   if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
@@ -50,14 +56,14 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     case "strike": return loses("Hit");
     case "use": return loses("Use");
     // What costs a hand its turn is said while it is still in the air (asked for so by the lead, 2026-12-22).
-    case "drop": return done(m.who) ? "Lets go. That is its turn." : "Lets go";
+    case "drop": return done(m.who) ? "This hand lets go, and is done for this turn" : "This hand lets go";
     case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? "Stands here. Its own shot passes it." : "Stands here";
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     default: {
       // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (player five, 2026-12-22).
       if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the rib" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
-      if (is !== undefined) { const pull = rules.pull(it.state, is); return rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds the ship" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`; }
+      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds the ship" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
       const thing = m.to === null ? undefined : thingOf(before, m.to), kinds: Readonly<Record<string, string>> = { crate: "the container", wreck: "the wreck", shell: "the shell" };

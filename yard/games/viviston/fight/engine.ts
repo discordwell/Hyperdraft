@@ -368,6 +368,21 @@ export class Fight implements C {
   private mayStand(id: string, rib: number): boolean {
     return this.keepsOff(id, rib) === null;
   }
+  /** What is known to be fired at a rib as this turn ends. */
+  private firedAt(rib: number): number {
+    return this.s.foes.reduce((n, f) => n + (f.still > 0 ? 0 : f.acts.reduce((m, a) => m + (a.t === "shot" && a.rib === rib && (a.in ?? 0) <= 0 && (a.always === true || !this.caught(f)) ? (a.n ?? 0) : 0), 0)), 0);
+  }
+  /** Where a container stands that is taken from her back: before the rib it lay at, unless nothing comes there and another is hit with nothing before it: no second drag is needed for that (asked for so by a tester, 2026-12-22). */
+  private shield(id: string, home: number): number | null {
+    const own = this.at(home) === undefined ? home : null;
+    if (own !== null && this.firedAt(own) > 0) return own;
+    let worst = own, most = 0;
+    for (let r = 0; r < this.s.wounds.length; r++) {
+      const n = this.firedAt(r);
+      if (n > most && this.front(r) === undefined && this.mayStand(id, r)) { most = n; worst = r; }
+    }
+    return worst;
+  }
   /** Where no hand that holds this may ever throw it: one of those hands, and whoever aboard says so, or null where the hand's own words do. */
   neverThrown(id: string): { readonly hand: Arm; readonly who: string | null } | null {
     let first: { readonly hand: Arm; readonly who: string | null } | null = null;
@@ -499,7 +514,7 @@ export class Fight implements C {
       const home = x.home;
       x.home = null;
       x.memo = { ...x.memo, stack: home };
-      if (this.at(home) === undefined) x.rib = home;
+      x.rib = this.shield(id, home);
     }
     if (x.rib !== null && !this.mayStand(id, x.rib)) x.rib = null;
   }

@@ -86,6 +86,8 @@ test("a caught ship is said to come free next turn if and only if it does, and s
       if (next !== null) {
         for (const x of s.foes) if (now.caught(x.id) && it.state.foes.some((q) => q.id === x.id)) {
           const free = !then.caught(x.id), says = next.free.get(x.id);
+          // One that stands before a rib may be broken by a shot of which nobody knows where it comes.
+          if (x.rib !== null && s.foes.some((q) => q.acts.some((a) => a.t === "shot" && a.rib === null))) { if (says !== undefined) expect(free, `${where}: ${x.kind}`).toBe(true); continue; }
           // With the first hands always; among all there are, one that comes may lend its grip: then nothing is sure, and nothing is said.
           if (plain || says !== undefined) expect(says !== undefined, `${where}: ${x.kind}`).toBe(free); else if (free) unsaid++;
           if (says?.grip != null) expect(says.grip, where).toBe(then.gripOn(x.id));

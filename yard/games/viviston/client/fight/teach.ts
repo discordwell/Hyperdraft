@@ -17,13 +17,17 @@ export function learnt(what: string): void {
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
-const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "cover", "cover2", "cover3"]);
+const ASKS: ReadonlySet<string> = new Set(["wound", "wound2", "wound3", "cable", "shell", "drifts", "half", "fling", "cover", "cover2", "cover3"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
 export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
 /** Where a line stands that is about the end of the turn: beside its button. */
 export const END = "end";
-/** Said in the first fight, and up to twice more to one who never did it. */
-const COVER = ["cover", "cover2", "cover3"] as const;
+/** Said once, and up to twice more to one who never did it: again when she has lost blood, and once more when half of it is gone. */
+const COVER = ["cover", "cover2", "cover3"] as const, WOUND = ["wound", "wound2", "wound3"] as const;
+const again = (all: readonly string[], f: Fight): { readonly what: string; readonly first: boolean; readonly due: boolean } => {
+  const i = all.findIndex((x) => !known(x));
+  return { what: all[Math.max(0, i)] as string, first: i <= 0, due: i >= 0 && f.blood <= f.max * ([1, 0.8, 0.5][i] as number) };
+};
 /** The worst shot that comes to a rib with nothing in front of it as this turn ends. */
 export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n: number } | null {
   const all = rules.ends(f).events.flatMap((e) => (e.t === "wound" && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
@@ -34,9 +38,9 @@ export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n
 export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map()): Line | null {
   const all: (Line | null)[] = [];
   const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what)) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
-  const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.findIndex((w, i) => w.n > 0 && !held(`w${i}`));
+  const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.reduce((worst, w, i) => (w.n > (f.wounds[worst]?.n ?? 0) && !held(`w${i}`) ? i : worst), -1);
   // What has been done once needs no words any more (asked for so by the lead, 2026-12-22).
-  if (f.wounds.some((_, i) => held(`w${i}`))) learnt("wound");
+  if (f.wounds.some((_, i) => held(`w${i}`))) for (const what of WOUND) learnt(what);
   if (f.foes.some((x) => x.kind === "cable" && held(x.id))) learnt("cable");
   if (f.foes.some((x) => held(x.id) && rules.caught(f, x))) learnt("half");
   if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
@@ -47,7 +51,9 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
   say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't fire now." : "Caught. It does nothing now."} It dropped our ${it?.kind === "crate" ? "container" : it?.kind}.`);
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (player seven, 2026-12-22).
-  say("wound", rib < 0 ? undefined : `w${rib}`, `Bleeds ${f.wounds[rib]?.n ?? 0} a turn, less the grip of a hand on it.`);
+  // Said once, it goes by easily, and it is what costs the most: it comes again, in other words, and is shown (asked for so by the lead, 2026-12-22).
+  const free = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null), bleeds = f.wounds[rib]?.n ?? 0, plug = again(WOUND, f);
+  say(plug.what, rib < 0 || !plug.due || (!plug.first && (bleeds < 4 || !free)) ? undefined : `w${rib}`, plug.first ? `Bleeds ${bleeds} a turn, less the grip of a hand on it.` : `Bleeds ${bleeds} every turn. A hand that holds it closes it by its grip, turn after turn.`);
   // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
   // Where a turn begins with full hands nothing said what they are good for (asked for so by the lead, 2026-12-22).
@@ -57,9 +63,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Only while the long ship is there at the end of the turn too: without it no window fires.
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the lit window.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes, and until it has been done, again when she has lost blood (asked for so by the lead, 2026-12-22).
-  const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), able = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null);
-  const often = COVER.find((what) => !known(what)), hurt = often === "cover" || (hit !== null && hit.n >= 7 && f.blood <= f.max * (often === "cover2" ? 0.8 : 0.5));
-  say(often ?? "cover", hit !== null && crate !== undefined && able && hurt ? `w${hit.rib}` : undefined, `This rib is hit for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
+  const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
+  say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is hit for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));

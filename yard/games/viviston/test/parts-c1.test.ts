@@ -353,7 +353,7 @@ describe("taken uncommons", () => {
     expect(s.things.filter((x) => x.kind === "crate")).toEqual([]);
   });
   it("The Big Loud One, Crater: the foe it lands on does nothing that turn", () => {
-    const s = press(up("bigLoudOne+metal", [{ shots: [shot(2, 3)] }]), "end");
+    const s = press(board({ hand: ["bigLoudOne+metal", "palm"], crates: 1, foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:c0", "put:c0:0", "end", "throw:c0:f1", "end");
     expect(wound(s, 2)).toBe(6);
     const t = end(s);
     expect(hulls(t)).toEqual([86]);
@@ -511,7 +511,7 @@ describe("taken uncommons", () => {
     expect([inHand(t, "a0")?.n, arm(t, "a1").grip]).toEqual([3, 3]);
   });
   it("Tea Urn, Boils Over: the turn it is empty no foe acts", () => {
-    const s = press(board({ hand: ["teaUrn+metal:3"], crates: 1, foes: [{ shots: [shot(3, 2)] }, { shots: [shot(4, 2)] }] }), "grab:a0:c0", "end", "end");
+    const s = press(board({ hand: ["teaUrn+metal:3"], crates: 1, foes: [{ shots: [shot(3, 2)] }, { shots: [shot(4, 2)] }] }), "grab:a0:c0", "put:c0:0", "end", "end");
     expect([wound(s, 3), wound(s, 4)]).toEqual([2, 4]);
     expect([wound(end(s), 3), wound(end(s), 4)]).toEqual([2, 3]);
     expect([wound(end(end(s)), 3), wound(end(end(s)), 4)]).toEqual([4, 5]);
