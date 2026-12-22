@@ -475,6 +475,21 @@ describe('a match in the page', () => {
       expect(card.dataset.held).toBe(held);
     });
 
+    // Pulled flat from the right half of a hand to a place on the left, another card was taken, or none (a stranger, 2026-12-22).
+    it.each([
+      ['flat in a straight line takes the card it began on, though it passes over another', [[100, 276], [165, 252], [230, 228], [310, 198], [340, 186]], 'Bolt'],
+      ['along the hand and then up takes the card it had come to', [[70, 299], [120, 300], [160, 300], [162, 260], [163, 215], [163, 180], [164, 150]], 'Rock'],
+      ['along the hand takes none', [[70, 299], [120, 300], [160, 296], [190, 290]], null],
+    ] as const)('a finger that goes %s', async (_, way, taken) => {
+      await sit();
+      const [bolt, rock] = ['Bolt', 'Rock'].map((name) => screen.getByLabelText(name));
+      vi.spyOn(screen.getByLabelText('Your hand'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 390, 110));
+      document.elementFromPoint = (x, y) => (y < 200 ? document.querySelector('.t-board')! : x < 110 ? bolt : rock);
+      point('pointerdown', bolt, 30, 300, 'touch');
+      way.forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+      expect([bolt, rock].filter((card) => card.dataset.held === 'drag').map((card) => card.getAttribute('aria-label'))).toEqual(taken ? [taken] : []);
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);

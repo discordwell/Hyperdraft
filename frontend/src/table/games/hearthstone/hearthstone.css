@@ -370,8 +370,8 @@
 .hs-threat[data-change=good] { color: #8ff0b4; }
 .hs-threat[data-change=bad] { color: #ff9d8a; }
 .hs-threat[data-kills] { color: #fff6e2; background: #b01028; }
-.hs[data-phone] .hs-threat { left: calc(-3 * var(--u)); bottom: calc(62 * var(--u)); font-size: calc(17 * var(--u)); }
-.hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-6 * var(--u)); bottom: calc(64 * var(--u)); }
+.hs[data-phone] .hs-threat { left: calc(-3 * var(--u)); bottom: calc(70 * var(--u)); font-size: calc(17 * var(--u)); }
+.hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-6 * var(--u)); bottom: calc(68 * var(--u)); }
 
 /* The traps that could spring at the move being weighed. */
 .hs-springs { left: 50%; top: calc(80 * var(--u)); z-index: 12; display: flex; align-items: flex-start; gap: calc(16 * var(--u)); width: max-content; max-width: 96%; translate: -50% 0; padding: calc(7 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)); border-radius: calc(6 * var(--u)); background: #2b2630; color: #fbeecb; box-shadow: 0 calc(5 * var(--u)) calc(16 * var(--u)) rgb(20 10 10 / .5); pointer-events: none; }
@@ -389,3 +389,4 @@
 .hs[data-phone] .hs-springs em { top: calc(18 * var(--u)); font-size: calc(14 * var(--u)); }
 .hs-price.hs-shut { opacity: .28; }
 .hs-drawn { position: absolute; z-index: 2; left: 50%; top: 50%; display: grid; place-items: center; width: 46cqw; height: 46cqw; margin: -23cqw 0 0 -23cqw; border-radius: 50%; font-size: 32cqw; background: rgb(43 38 48 / .82); color: #ffb39a; }
+.hs[data-phone] .hs-deck .hs-burnt { --g: calc(28 * var(--u)); left: calc(-16 * var(--u)); top: calc(-12 * var(--u)); }
