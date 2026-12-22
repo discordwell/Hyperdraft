@@ -311,6 +311,7 @@ def redeal(g: Game, me: int, rng: random.Random) -> None:
         i = next(i for i, c in enumerate(foe.deck) if _basic(g, c))  # a hand without a Basic was dealt again
         foe.hand[0], foe.deck[i] = foe.deck[i], foe.hand[0]
     g.rng = rng.getrandbits(64)
+    g.order = {c: rng.random() for c in g.cards}
     g.quiet = True
 
 

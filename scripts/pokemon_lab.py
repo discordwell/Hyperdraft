@@ -8,7 +8,7 @@
 
 ``pairs`` lets one bot play itself over the served decks, every deal from both seats. ``duel`` lets two bots play each
 other, every deal twice with the seats of the bots changed. Matches are appended to OUT, one JSON a line. A bot is a
-level with any of its ``Effort`` changed: ``hard:nodes=400,worlds=2``; ``weights=FILE`` gives it other weights.
+level with any of its ``Effort`` changed: ``hard:deals=30,ahead=2``; ``policy=FILE`` and ``weights=FILE`` give it others.
 CHANGES is {"Deck": {"Card": count}} on top of the served list; a new name with "from" copies a deck.
 """
 from __future__ import annotations
@@ -32,10 +32,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 with contextlib.redirect_stdout(io.StringIO()):
     from src.ai.core.seeds import bot_rng, seed_for
     from src.ai.pokemon import registry
-    from src.ai.pokemon import think
-    from src.ai.pokemon.bot import EFFORTS, Bot, Thinker
+    from src.ai.pokemon.bot import EFFORTS, Bot
+    from src.ai.pokemon.oldbot import Bot as OldBot
     from src.ai.pokemon.policy import Policy, kept
     from src.ai.pokemon.port import PORT, SEATS
+    from src.ai.pokemon.think import Effort
     from src.ai.pokemon.value import Value
     from src.cards.pokemon.printed import decks as D
 
@@ -44,20 +45,18 @@ LAST_TURN = 120
 
 def maker(spec: str) -> Any:
     level, _, rest = spec.partition(":")
-    changed: dict[str, Any] = {}
-    value = Value()
+    if level == "old":
+        return lambda seed: lambda seat: OldBot(seat, "hard", bot_rng(seed))
+    effort, policy, value = dataclasses.asdict(EFFORTS[level]), Policy(), Value()
     for part in filter(None, rest.split(",")):
         k, v = part.split("=")
-        if k == "weights":
+        if k == "policy":
+            policy = Policy(kept(Path(v)))
+        elif k == "weights":
             value = Value(json.loads(Path(v).read_text()))
         else:
-            changed[k] = v
-    if level == "think":
-        policy = Policy(kept(Path(changed.pop("policy")))) if "policy" in changed else Policy()
-        effort = think.Effort(**{"wide": 8, "deals": 24, "ahead": 2, **{k: float(v) if k in ("sure", "doubt") else int(v) for k, v in changed.items()}})
-        return lambda seed: lambda seat: Thinker(seat, level, bot_rng(seed), value, effort, policy)
-    effort = dataclasses.replace(EFFORTS[level], **{k: int(v) for k, v in changed.items()})
-    return lambda seed: lambda seat: Bot(seat, level, bot_rng(seed), value, effort)
+            effort[k] = type(effort[k])(float(v))
+    return lambda seed: lambda seat: Bot(seat, level, bot_rng(seed), Effort(**effort), policy, value)
 
 
 def change(path: str | None) -> None:

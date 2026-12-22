@@ -37,6 +37,17 @@ def run_on(g: Game, policy: Policy, until: int) -> Game:
     return g
 
 
+def line(world: Game, me: int, move: Move, policy: Policy) -> list[Move]:
+    """``move`` and what ``me`` does after it in this turn, until it is shown a card or a coin."""
+    g, made = world.copied(), [move]
+    C.make(g, move)
+    while not g.shown >> me & 1 and not g.over and C.mover(g) == me and g.turn == world.turn:
+        moves = PORT.moves(g)
+        made.append(moves[0] if len(moves) == 1 else policy.best(g, me, moves))
+        C.make(g, made[-1])
+    return made
+
+
 def chance(g: Game, me: int, value: Value) -> float:
     """How likely ``me`` wins from here."""
     if g.over:
@@ -52,7 +63,12 @@ class Tried:
 
     @property
     def mean(self) -> float:
-        return (sum(self.won) + 0.5 * self.prior) / (len(self.won) + 0.5) if self.won else 0.0
+        return sum(self.won) / len(self.won) if self.won else 0.0
+
+    @property
+    def worth(self) -> float:
+        """How well it did; of two that did about as well, the one the policy likes better."""
+        return self.mean + 0.008 * math.log(self.prior + 0.01) if self.won else -1.0
 
 
 def likely(policy: Policy, g: Game, me: int, moves: list[Move]) -> list[Tried]:
@@ -62,6 +78,18 @@ def likely(policy: Policy, g: Game, me: int, moves: list[Move]) -> list[Tried]:
     e = [math.exp(x - top) for x in scores]
     total = sum(e)
     return sorted((Tried(m, x / total) for m, x in zip(moves, e)), key=lambda t: -t.prior)
+
+
+FEWEST, STEP = 6, 3  # deals before a move may drop out, and between two looks at who may
+
+
+def behind(t: Tried, best: Tried) -> bool:
+    """Whether ``t`` is surely worse than ``best``, by the deals both were played on in, or as good as the same."""
+    n = min(len(t.won), len(best.won))
+    gaps = [b - a for a, b in zip(t.won, best.won)]
+    mean = sum(gaps) / n
+    error = math.sqrt((sum((x - mean) ** 2 for x in gaps) + 0.01) / (n * (n - 1)))
+    return mean > 2.2 * error or (mean >= 0 and mean + error < 0.006)
 
 
 def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng: random.Random,
@@ -74,25 +102,23 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
     until = game.turn + 1 + effort.ahead
     if game.phase == "setup":  # who begins shows late, and so does what one begins with
         until += 40 if game.asked.kind == "first" else 4
-    seat, plays, deals = SEATS[me], 0, 0
-    rounds = max(1, (len(alive) - 1).bit_length())
-    for round_ in range(rounds):
-        n = max(1, effort.deals * (round_ + 1) // rounds - deals)
-        for _ in range(n):
-            world = fork_for_seat(game, seat, PORT, random.Random(rng.getrandbits(64)))
-            deals += 1
-            for t in alive:
-                g = world.copied()
-                C.make(g, t.move)
-                t.won.append(chance(run_on(g, policy, until), me, value))
-                plays += 1
-            if late is not None and late():
-                alive.sort(key=lambda t: -t.mean)
-                return alive + [t for t in tried if t not in alive], plays
-        alive.sort(key=lambda t: -t.mean)
-        if round_ < rounds - 1:
-            alive = alive[:(len(alive) + 1) // 2]
-    return alive + sorted((t for t in tried if t not in alive), key=lambda t: (-len(t.won), -t.mean)), plays
+    seat, plays = SEATS[me], 0
+    for deal in range(1, effort.deals + 1):
+        world = fork_for_seat(game, seat, PORT, random.Random(rng.getrandbits(64)))
+        for t in alive:
+            g = world.copied()
+            C.make(g, t.move)
+            t.won.append(chance(run_on(g, policy, until), me, value))
+        plays += len(alive)
+        if deal >= FEWEST and deal % STEP == 0:
+            best = max(alive, key=lambda t: t.worth)
+            alive = [t for t in alive if t is best or not behind(t, best)]
+            if len(alive) == 1:
+                break
+        if late is not None and late():
+            break
+    alive.sort(key=lambda t: -t.worth)
+    return alive + sorted((t for t in tried if t not in alive), key=lambda t: (-t.worth, -t.prior)), plays
 
 
 def lesson(tried: list[Tried], heat: float = 0.05) -> dict[Move, float]:
