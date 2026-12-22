@@ -257,6 +257,9 @@ export type Healer = "rest" | "acts" | { readonly bonus: string } | "other";
 /** A heal the page says over the page it came to (`Local.rest`): how much, and what healed him. */
 export type Healed = { readonly heal: number; readonly by: Healer };
 
+/** A card a Clerk cut him for as it was played, and for how much, all of them together. */
+export type WasCut = { readonly card: number; readonly n: number };
+
 /**
  * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
  * (the Rest room's sleep or another, `Healed`), shown on its own page until the next step; how many pictures of the
@@ -270,6 +273,8 @@ export type Local = {
   readonly rest: Healed | null;
   readonly scene: number;
   readonly told: CageTold | null;
+  /** The cards out this turn that a Clerk cut him for, by uid, each with what he cut (2026-12-22); absent: none. */
+  readonly cuts?: readonly WasCut[];
   /** The act seam the last step told (seam.ts `seamOf`), drawn before the row's scenes; null or absent: none. */
   readonly seam?: Seam | null;
   /** The deck's drawer shows every card's raised face (screens.json "Deck view": "its raised face on a toggle"). */
@@ -350,6 +355,8 @@ export type Model = {
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
   readonly told?: CageTold | null;
+  /** The cards out this turn that he was cut for (`Local.cuts`). */
+  readonly cuts?: readonly WasCut[];
   readonly shell: ShellState;
   /** G2, from `Local` as it holds them (absent: none): the seam over the page, the deck's raised toggle, the device's history and the video open. */
   readonly seam?: Seam | null;
@@ -460,8 +467,9 @@ export const VALUE = {
   /** The cards he can still play this turn, under a deal that sets how many (fight.tsx `playsLeft`). */
   playsLeft: "plays-left",
   exhausted: "exhausted",
-  /** Cards in the Cardboard Box until his next turn. */
+  /** Cards in the Cardboard Box until his next turn, and the cards he starts that turn with. */
   box: "box",
+  nextHand: "next-hand",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
   bars: "bars",
   push: "push",
@@ -594,6 +602,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   eatsOutside: "quiet",
   stepsIn: "block",
   tomorrow: "waits",
+  swells: "push",
+  copies: "hit",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };

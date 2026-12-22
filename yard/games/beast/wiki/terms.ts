@@ -1056,8 +1056,8 @@ export const terms: GameTerms = {
       name: "Shop",
       kind: "term",
       forms: ["Shop", "shop"],
-      short: "Nan's hatch: buy cards and trophies, or pay to take a card out of your deck.",
-      page: ["The Shop sells cards and trophies for prize money.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
+      short: "Nan's hatch: buy a tray of two things, or pay to take a card out of your deck.",
+      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
       rules: [],
     }),
     // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last

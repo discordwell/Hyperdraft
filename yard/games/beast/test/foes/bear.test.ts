@@ -36,6 +36,9 @@ describe("the Little Bear", () => {
     expect(pushes(playIn(foeFight(three, [["there_there", 0]]), 0))).toEqual([3, 6, 5]);
     // The better face halves everything calm in there, the monitor no more than the hug has.
     expect(pushes(playIn(foeFight(three, [["there_there", 1]]), 0))).toEqual([1, 6, 2]);
+    const other = foeFight([inCage("bear"), inCage("monitor"), inCage("guard", 4)], [["there_there", 1]]);
+    // The guard pushes hardest past the hug: calmed of its 4 panic, it is halved with the rest.
+    expect(pushes(playIn(other, 0))).toEqual([1, 6, 2]);
   });
 
   it("a swarm's growth is halved with the rest", () => {
