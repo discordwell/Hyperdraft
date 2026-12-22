@@ -165,12 +165,14 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         out.update(cost=again.to_string(), printed=printed.mana_cost)
     if is_creature(obj, state) or CardType.CREATURE in printed.types:
         out.update(power=get_power(obj, state), toughness=get_toughness(obj, state), base=None if printed.power is None else [printed.power, printed.toughness])
+    if obj.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD) and is_warp_pending(obj):
+        out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
             keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
-            level=_level(obj), ward=_ward(game, obj), warped=parse_warp_cost(text).to_string() if is_warp_pending(obj) else None,
+            level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
