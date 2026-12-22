@@ -468,6 +468,8 @@ export type FallTuning = {
   readonly practice: { readonly price: number; readonly more: number };
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly deedPays: number;
+  /** What the searching bot likes beyond what its value sees, in health for each follower that rises. 0 in the game; a measure sets it (`--tuning mech.fall.likes.rise=3`). */
+  readonly likes: { readonly rise: number };
   readonly unknown: { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 };
 export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning } };

@@ -16,6 +16,7 @@ import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsKin, setsForth
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
+import { ROSE } from "./ledger.ts";
 import { loseMana } from "./mana.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
@@ -186,6 +187,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   for (const f of ordered(s, "r")) {
     if (!fit(es, s, f)) continue;
     tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
+    if (fallTuning(es.game).likes.rise !== 0) s.flags[ROSE] = (s.flags[ROSE] ?? 0) + 1;
     oneThing(es, s, () => lift(es, s, f, ruleCause("rise")));
   }
   if (es.enc.outcome !== null) return;
