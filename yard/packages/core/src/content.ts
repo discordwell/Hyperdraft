@@ -568,7 +568,13 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
+
+/**
+ * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
+ * their health, from the second on the second, and as much more each day between.
+ */
+export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps] };
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -598,8 +604,8 @@ export type CaseDef = {
   readonly opening: Line | null;
   /** Rule 184: the bystanders as the encounter opens; a beat may move them. */
   readonly people: readonly Person[];
-  /** A fight the act's calendar makes harder in health and never in people: from day `from` of its act, everybody in it has `healthBps` of their health. Absent: none. */
-  readonly grows?: { readonly from: number; readonly healthBps: Bps };
+  /** The day it is walked into sets the health of everybody in it, of its elite or boss alone where it has one (`Growth`). Absent: every day alike. */
+  readonly grows?: Growth;
   /** Rule 176: the first wave, on the board as your first turn starts. */
   readonly enemies: readonly EnemySlot[];
   /** The case's own cards, shuffled in with yours before the first draw and gone when it ends (engine/deals.ts). */

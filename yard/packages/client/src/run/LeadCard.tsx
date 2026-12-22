@@ -181,6 +181,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
             {i > 0 && <span className="pay-or" aria-hidden="true" />}
             {p.says !== undefined && <span className="pay-way">{p.says}</span>}
             <PayCoin pay={p} data={{ "pay-gold": p.gold }} />
+            {p.owes !== undefined && <span className="pay-way">{p.owes} owes you</span>}
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
@@ -211,6 +212,25 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
       {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
         <Fact sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
+      )}
+    </div>
+  );
+}
+
+/** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
+function Ready(props: { readonly ready: NonNullable<LeadView["ready"]> }) {
+  const { people, blow, who } = props.ready;
+  return (
+    <div className="lead-ready" data-region="lead-ready">
+      <span>Today</span>
+      <Fact sym="hat" n={people} tip={{ title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
+      <Fact sym="fist" n={blow} tip={{ title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
+      <Fact sym="heart" n={who.health} tone="hot" tip={{ title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
+      {who.tomorrow !== who.health && (
+        <>
+          <span>Tomorrow</span>
+          <Fact sym="heart" n={who.tomorrow} tone="hot" tip={{ title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
+        </>
       )}
     </div>
   );
@@ -367,6 +387,7 @@ export function LeadCard(props: LeadCardProps) {
             </span>
           )}
         </div>
+        {l.ready !== undefined && <Ready ready={l.ready} />}
         <Facts lead={l} day={obs.run.day} act={act} />
         {go.length > 0 && (
           <div className="lead-go" data-split={split ? "true" : undefined}>

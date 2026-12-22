@@ -61,8 +61,8 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
-    base: face(1, [apply("shaken", 1), block(perShaken(2, 2))]),
-    upgraded: face(1, [apply("shaken", 2), block(perShaken(2, 2))]),
+    base: face(1, [apply("shaken", 1), block(perShaken(4, 0))]),
+    upgraded: face(1, [apply("shaken", 2), block(perShaken(4, 0))]),
   },
   {
     // Story v3 (2026-12-08): "Mark" on screen is the title's, so the card is Size Him Up; its id, effect and picture stay.
@@ -97,8 +97,8 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("loose_lips"), name: "Loose Lips", rarity: "uncommon", archetype: "grifter", type: "skill", symbols: ["wild"],
-    base: face(0, [apply("shaken", 1, allEnemies)]),
-    upgraded: face(0, [apply("shaken", 2, allEnemies)]),
+    base: { ...face(0, [apply("shaken", 1, allEnemies)]), spent: [apply("exposed", 1, allEnemies)] },
+    upgraded: { ...face(0, [apply("shaken", 2, allEnemies)]), spent: [apply("exposed", 2, allEnemies)] },
   },
   {
     id: cardId("con_artist"), name: "Con Artist", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips"],

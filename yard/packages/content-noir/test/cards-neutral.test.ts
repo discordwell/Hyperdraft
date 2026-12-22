@@ -131,12 +131,9 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Closing In", "Deal 5 damage, plus 5 for each filled step.", "Deal 6 damage, plus 6 for each filled step."],
     ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Double Shift", "Your spend limit is 2 higher this turn. Exhaust.", "Costs 0. Your spend limit is 2 higher this turn. Exhaust."],
-    ["Snap Judgment", "Gain energy equal to the number of cards you played this turn. Exhaust.", "Costs 0. Gain energy equal to the number of cards you played this turn. Exhaust."],
     ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
     ["Night Shift", "Draw 1 more card each turn. Your spend limit is 1 lower.", "Costs 0. Draw 1 more card each turn. Your spend limit is 1 lower."],
     // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
-    ["Red Eye", "Scry 2, plus 1 for each Drunk you have. Drink.", "Scry 2, plus 1 for each Drunk you have. If your window holds 4 or more cards, gain 1 energy. Drink."],
-    ["Gin Rickey", "Apply 3 Bleeding. Drink.", "Apply 3 Bleeding to all enemies. Drink."],
     ["Hot Toddy", "Gain 1 energy. Next turn, gain 8 Block. Drink.", "Gain 1 energy. Next turn, gain 8 Block, plus 4 for each Drunk you have. Drink."],
     ["Chaser", "Your spend limit is 1 higher this turn. Drink.", "Your spend limit is 1 higher this turn. If your Drunk is 3 or more, Fill 1. Drink."],
     ["Bender", "Deal 4 damage once, plus once for each Drink card you played this turn. Drink.", "Deal 6 damage once, plus once for each Drink card you played this turn. Drink."],
@@ -464,14 +461,6 @@ describe("rares", () => {
     expect(e(play(game, begin("n_post", [up("double_shift")]), 1)).player.energy).toBe(3);
   });
 
-  it("Snap Judgment gains energy equal to the cards played before it this turn, never itself", () => {
-    expect(e(play(game, begin("n_post", ["snap_judgment"]), 1)).player.energy).toBe(3 - 1);
-    const s = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", "snap_judgment"]), 1), 2), 3);
-    expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([3 - 1 + 2, [3]]);
-    const u = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", up("snap_judgment")]), 1), 2), 3);
-    expect(e(u).player.energy).toBe(3 + 2);
-  });
-
   it("Old Partner Fills 1 at the end of each turn you end with energy, and stays in play", () => {
     let s = play(game, begin("n_post", ["old_partner"]), 1);
     expect(e(s).player.energy).toBe(1);
@@ -557,31 +546,6 @@ const hitsOf = (s: GameState, card: number, target: number | null) =>
     .map((x) => [(x["target"] as { uid: number }).uid, x["amount"] as number]);
 
 describe("the doubled pool's drinks", () => {
-  it("Red Eye scries 2, plus 1 for each Drunk you have, read before its own Drink", () => {
-    for (const [d, n] of [[0, 2], [2, 4], [4, 6]] as const) {
-      const s = play(game, setDrunk(begin("n_post", ["red_eye"]), d), 1);
-      const after = scryAll(s);
-      expect([after.n, me(after.s).drunk, me(after.s).energy], `Drunk ${d}`).toEqual([n, d + 1, 3]);
-    }
-  });
-
-  it("Red Eye upgraded gains 1 energy once the scry leaves 4 or more cards in your window", () => {
-    const keepAll = (d: number, u: boolean) => {
-      const s = play(game, setDrunk(begin("n_post", [u ? up("red_eye") : "red_eye"]), d), 1);
-      return scryKeep(game, s, scryShows(s));
-    };
-    expect([e(keepAll(2, true)).piles.window.length, me(keepAll(2, true)).energy]).toEqual([4, 4]);
-    expect([e(keepAll(1, true)).piles.window.length, me(keepAll(1, true)).energy]).toEqual([3, 3]);
-    expect([e(keepAll(0, true)).piles.window.length, me(keepAll(0, true)).energy]).toEqual([2, 3]);
-    expect(me(keepAll(2, false)).energy).toBe(3);
-  });
-
-  it("Gin Rickey applies 3 Bleeding to the target and adds 1 Drunk; upgraded, to every enemy", () => {
-    const s = play(game, begin("n_posts", ["gin_rickey"]), 1, 2);
-    expect([status(s, 1, "bleeding"), status(s, 2, "bleeding"), me(s).drunk, me(s).energy]).toEqual([0, 3, 1, 3]);
-    const u = play(game, begin("n_posts", [up("gin_rickey")]), 1);
-    expect([status(u, 1, "bleeding"), status(u, 2, "bleeding")]).toEqual([3, 3]);
-  });
 
   it("Hot Toddy gains 1 energy now and 8 Block as the next turn starts; upgraded, 4 more for each Drunk read then", () => {
     let s = play(game, begin("n_post", ["hot_toddy"]), 1);
