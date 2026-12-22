@@ -221,6 +221,8 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
 
 /** The working's table: the most it is wide (the longest name whole: "The Hangman Express"), its row's height, and its height for `n` rows. */
 export const COMES = { w: 400, row: 24, pad: 8 } as const;
+/** About how wide it stands for these rows: its longest name, and its four columns. */
+export const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + 64 + 4 * 6 + 22);
 export const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
 
 /** The most rows drawn; the rest are summed in a last one. */
@@ -237,7 +239,7 @@ export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect
   const head: CSSProperties = { display: "inline-flex", justifyContent: "flex-end", alignItems: "center" };
   const dim = (n: number): CSSProperties => (n === 0 ? { opacity: 0.35 } : {});
   return (
-    <div data-region="comes" role="table" aria-label="What comes at Daisy this turn" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: props.rect.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)", display: "grid", gridTemplateColumns: "minmax(90px, max-content) 34px 34px 64px 34px", columnGap: 6, gridAutoRows: COMES.row, alignItems: "center", fontSize: 16, lineHeight: 1 }}>
+    <div data-region="comes" role="table" aria-label="What comes at Daisy this turn" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: COMES.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)", display: "grid", gridTemplateColumns: "minmax(90px, max-content) 34px 34px 64px 34px", columnGap: 6, gridAutoRows: COMES.row, alignItems: "center", fontSize: 16, lineHeight: 1 }}>
       <span />
       <span style={head}><Glyph name="hit" size={16} title="The hit" /></span>
       <span style={head}><Glyph name="guard" size={16} title="Block takes" /></span>
