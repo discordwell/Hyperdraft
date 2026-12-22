@@ -5,11 +5,13 @@
 //   pnpm yard look --game ID [--at URL] [--tree DIR] [ORDER]...    opens it (or goes on with the one open), then the orders
 //   pnpm yard look ORDER                                           one more, on the browser that is open
 //   pnpm yard look -                                               orders from the input, a line each
+//   pnpm yard look --game ID --once ORDER...                       opens one of its own, takes the orders, and closes it
 //
 //   state <card>[+] [on <fight>]    that card in the hand of a fight, with energy to pay; `+` the upgraded one
 //   state <file.json> | <frame id> | start    a saved state, one of the page's own frames, or the title
 //   run [<words> | <number> | next | seed <n>]    a moment of a run played there by the rules (moments.ts): `act 3`,
-//                                   `act 2 shop`, `boss turn 2`, `last fight`; alone, or with a seed, that run's moments
+//                                   `act 2 shop`, `boss turn 2`, `last fight`; alone, or with a seed, that run's moments;
+//                                   or a file that moments.ts wrote one to
 //   press <words or card>           also `press table`, `press foe 1`, `press 640,400`; `press DONE #2`, the second that says so
 //   hover <word or card>            the same places, and one word inside a card, for what its tooltip says
 //   drag <card> to <place>          `table` (open ground), `hand`, `foe 2`, a place by its words, or `640,400`
@@ -18,6 +20,7 @@
 //   picture [file.png]              where the picture is
 //   said                            what is on the page in words, and where: only what is drawn, never what the rules allow.
 //                                   Foes are `foe 1`, `foe 2` from left to right, other places a card goes `place 1` ...
+//   logged                          every warning, error and missing file of the page since it was opened, a line each
 //   close                           closes the browser; it closes itself after half an hour without an order
 //
 // A player who is to judge a page by its screen can be handed this and nothing else.
@@ -34,14 +37,17 @@ import { readManifest } from "../packages/core/node/manifest.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import type { Point, Said, TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
-import { type Moment, Runs, type Walked, runsOf } from "./moments.ts";
+import { type Moment, Runs, type Walked, readFound, runsOf } from "./moments.ts";
+import { PageDied, hooked } from "./page-up.ts";
 import { needClient } from "./steps.ts";
 import { no3d } from "./no-3d.ts";
-import { CACHE, type Fight, type Frame, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, hooked, landed, loadSave, openPage, plainFight, poolOf, withCards } from "./touch-state.ts";
-import type { Win } from "./whole.ts";
+import { CACHE, type Fight, type Frame, UP_MS, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, landed, loadSave, openPage, plainFight, poolOf, withCards } from "./touch-state.ts";
+import { type Page, type Win, kindOf } from "./whole.ts";
 
 const IDLE_MS = 30 * 60_000;
-const VERBS = ["run", "state", "press", "hover", "drag", "key", "wait", "picture", "said", "close"];
+const VERBS = ["run", "state", "press", "hover", "drag", "key", "wait", "picture", "said", "logged", "close"];
+/** What is said of drawing on a machine without a graphics card, by the browser and to a WebGL that draws nothing (no-3d.ts). */
+const NO_CARD = /GPU stall|GL Driver|software WebGL|WebGLRenderer: \S+ extension not supported/i;
 
 type Open = { readonly game: string; readonly port: number; readonly pid: number; readonly at: string | null };
 const doorOf = (game: string): string => join(CACHE, game, "look.json");
@@ -77,7 +83,7 @@ function listOf(all: readonly Moment[]): string {
 export function ordersIn(words: readonly string[]): readonly string[] {
   if (words.length === 0) return [];
   const first = words[0]!;
-  return /\s/.test(first) || ["picture", "said", "wait", "close"].includes(first) ? words : [words.join(" ")];
+  return /\s/.test(first) || ["picture", "said", "logged", "wait", "close"].includes(first) ? words : [words.join(" ")];
 }
 
 const TABLE = /^(?:the )?(?:open )?(?:table|ground)$/i;
@@ -116,7 +122,16 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   const slow = await drawsSlowly(browser);
   // Drawn on the processor, a page that is one 3D scene takes seconds a frame and no press lands.
   let flat = slow && m.rules === "own";
-  let page = await openPage(browser, url, { held: false, flat });
+  const logged = new Set<string>();
+  const made = (p: Page): void => {
+    p.on("pageerror", (e) => logged.add(`page error: ${e.message.split("\n")[0]}`));
+    p.on("console", (m) => ["warning", "error"].includes(m.type()) && !m.text().startsWith("Failed to load resource") && !(slow && NO_CARD.test(m.text())) && logged.add(`${m.type()}: ${m.text().split("\n")[0]!.slice(0, 300)}`));
+    p.on("response", (r) => r.status() >= 400 && logged.add(`missing file: ${decodeURIComponent(new URL(r.url()).pathname)} (${r.status()})`));
+  };
+  const close = async (): Promise<void> => (server?.close(), await browser.close());
+  /** A page that does not come up leaves no browser behind. */
+  const orClose = <R>(p: Promise<R>): Promise<R> => p.catch(async (x: unknown) => (await close(), Promise.reject(x)));
+  let page = await orClose(openPage(browser, url, { held: false, flat, made }));
   const shots = join(CACHE, m.id, "look");
   rmSync(shots, { recursive: true, force: true });
   mkdirSync(shots, { recursive: true });
@@ -173,7 +188,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     if (flat || !slow || !(await tooSlow())) return;
     flat = true;
     await page.context().close();
-    page = await openPage(browser, url, { held: false, flat });
+    page = await openPage(browser, url, { held: false, flat, made });
     await loadSave(page, save, tags);
   };
   /** The same for a page that play came to: a title may be drawn fast enough where its fights are not. */
@@ -187,7 +202,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     flat = true;
     await page.addInitScript(no3d);
     await page.reload();
-    await hooked(page);
+    await hooked(page, UP_MS);
     const on = page.locator('[data-control="continue"]').first();
     if (here !== null && (await on.count()) > 0) await on.click();
     await rest();
@@ -238,6 +253,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   let now: { readonly walked: Walked; readonly moment: Moment } | null = null;
   /** The moment of a run these words name, or the run's moments in a line each. */
   const run = async (words: string): Promise<{ readonly opened: string } | { readonly list: string }> => {
+    if (words.endsWith(".json")) return { opened: await showMoment(readFound(words)) };
     runs ??= await runsOf(m);
     const seed = /^(?:seed (\d+))?$/.exec(words);
     if (seed !== null) {
@@ -250,9 +266,15 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     if (near === undefined && (words === "next" || /^\d+$/.test(words))) throw new Error(at === null ? "no run is open: `run` lists one" : `the run of seed ${at.walked.seed} has ${at.walked.moments.length} moments`);
     const got = near !== undefined ? { walked: at!.walked, moment: near } : runs.find(words);
     if ("none" in got) throw new Error(got.none);
+    return { opened: await showMoment(got) };
+  };
+  const showMoment = async (got: { readonly walked: Walked; readonly moment: Moment }): Promise<string> => {
     now = got;
     await show(got.moment.state);
-    return { opened: `opened ${got.moment.name}: moment ${got.moment.n} of the run of seed ${got.walked.seed}, after ${got.moment.after} actions${got.walked.healed ? ". No run came here in time by itself: this hero was healed on the way" : ""}` };
+    // A state the page cannot draw may leave it on another page, or on none, with nothing thrown.
+    const kind = await kindOf(page);
+    if (/^act \d+ fight (?!.* asks )/.test(got.moment.name) && kind !== "fight") throw new Error(`${got.moment.name} does not come up: the page shows its ${kind} page`);
+    return `opened ${got.moment.name}: moment ${got.moment.n} of the run of seed ${got.walked.seed}, after ${got.moment.after} actions${got.walked.healed ? ". No run came here in time by itself: this hero was healed on the way" : ""}`;
   };
 
   /** What `said` says of one thing. */
@@ -266,6 +288,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     const [, verb = "", tail = ""] = /^\s*(\S+)\s*(.*?)\s*$/.exec(line) ?? [];
     const words = tail.replace(/^(["'])(.*)\1$/, "$2");
     if (verb === "said") return (await said()).map((s) => `${spot(s.at).padEnd(9)} ${told(s)}`).join("\n");
+    if (verb === "logged") return logged.size === 0 ? "the page logged nothing" : [...logged].join("\n");
     if (verb === "picture") return picture(words === "" ? undefined : words);
     let did: string;
     const opens = verb === "run" || verb === "state";
@@ -310,8 +333,8 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     if (!opens && flat && !toldFlat) did += unlit();
     return [did, ...(opens ? [] : [wentAndCame(before, (await said()).map(told))]), ...(more ? [] : [await picture()])].join("\n");
   };
-  await lighten();
-  return { order, close: async () => (server?.close(), await browser.close()) };
+  await orClose(lighten());
+  return { order, close };
 }
 
 /** The process that holds the browser, one order at a time. */
@@ -388,9 +411,27 @@ const send = async (o: Open, line: string, more = false): Promise<{ readonly ok:
 };
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values: v, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { game: { type: "string" }, at: { type: "string" }, tree: { type: "string" }, hold: { type: "boolean", default: false } } });
+  const { values: v, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { game: { type: "string" }, at: { type: "string" }, tree: { type: "string" }, hold: { type: "boolean", default: false }, once: { type: "boolean", default: false } } });
   if (v.hold) return await hold({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null }), await new Promise<number>(() => undefined);
   const orders = positionals[0] === "-" ? readFileSync(0, "utf8").split("\n").filter((l) => l.trim() !== "") : ordersIn(positionals);
+  if (v.once && v.game !== undefined) {
+    const held = await open({ game: v.game, at: v.at ?? null, tree: v.tree ?? null }).catch((x: unknown) => {
+      if (!(x instanceof PageDied)) throw x;
+      console.log(`not done: the page throws as it loads and never comes up\npage error: ${x.message}`);
+      return null;
+    });
+    if (held === null) return 1;
+    try {
+      for (const [i, line] of orders.entries()) console.log(await held.order(line, i < orders.length - 1));
+      return 0;
+    } catch (e) {
+      console.log(`not done: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+      console.log(await held.order("logged", false));
+      return 1;
+    } finally {
+      await held.close();
+    }
+  }
   const up = openNow();
   let to = v.game === undefined ? (up.length === 1 ? up[0]! : null) : (up.find((o) => o.game === v.game) ?? null);
   if (to === null && v.game === undefined) {

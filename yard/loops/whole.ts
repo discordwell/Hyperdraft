@@ -62,6 +62,7 @@ import type { ActionKey, Difficulty, Engine, GameShape, StateOf } from "../packa
 import { gameRefOf, loadGame, makeBot, parseFlags } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
 import { buildId } from "./facts.ts";
+import { openUp } from "./page-up.ts";
 import type { EnginePlayer } from "./player.ts";
 import { enginePlayer, playOut } from "./player.ts";
 import { loopGame, needClient } from "./steps.ts";
@@ -172,9 +173,7 @@ export async function pastPanels(page: Page): Promise<void> {
  * each page met.
  */
 export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty; readonly resting?: true }, saw: () => Promise<void> = async () => undefined): Promise<void> {
-  await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}${o.resting === true ? "&motion=off" : ""}`);
-  await page.waitForFunction(() => "__yard" in window);
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  await openUp(page, `${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}${o.resting === true ? "&motion=off" : ""}`);
   await saw();
   // A title of the game's own begins a run at one press (Student Driver's).
   const own = page.locator(`[data-control="new-${o.difficulty}"]`);
