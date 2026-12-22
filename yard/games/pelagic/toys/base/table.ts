@@ -8,10 +8,12 @@ import { live } from "../../client/board/live.ts";
 import type { Measure, Pt } from "../../client/board/measure.ts";
 import type { Actor, Scene } from "../../client/board/scene.ts";
 import type { OrderChoice } from "../../client/shape.tsx";
+import type { ReactNode } from "react";
+import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { View } from "./board.ts";
 import { viewOf } from "./board.ts";
 import { cardDef } from "./cards.ts";
-import type { Fight, Fish, Happened, Held, Run } from "./fight.ts";
+import type { Ended, Fight, Fish, Happened, Held, Run } from "./fight.ts";
 import { canPlay, endTurn, figOf, playCard } from "./fight.ts";
 
 /** Where a card may be let go, and what it does there. `key`: the same way again is not worked out again. `word`: what UNDO says it takes back. */
@@ -53,10 +55,25 @@ export type Toy<X> = {
   readonly under?: (g: G, s: Scene, t: Table<X>) => void;
   readonly over_?: (g: G, s: Scene, t: Table<X>) => void;
   readonly front?: (g: G, s: Scene, t: Table<X>) => void;
-  /** An animal's figure changed, or null to leave it to the toy's own painters. */
-  readonly figure?: (a: Actor, fig: Figure, s: Scene) => Figure | null;
+  /** An animal's figure changed, or with others over it, or null to leave it to the toy's own painters. */
+  readonly figure?: (a: Actor, fig: Figure, s: Scene) => Figure | readonly Figure[] | null;
   /** A follower that may take an order its body would not say: false forbids it. */
   readonly may?: (f: Fight<X>, id: number, o: OrderChoice) => boolean;
+
+  // For a toy whose rule reaches into the turn itself. All may be left out.
+  /** END TURN by the toy's own rules, in place of the base's (fight.ts `endTurn`): what is shown and what is played. */
+  readonly end?: (f: Fight<X>) => Ended<X>;
+  /** The fight with an order given, where an order means more here than the base knows; undefined: as any. */
+  readonly order?: (f: Fight<X>, id: number, o: OrderChoice) => Fight<X> | undefined;
+  /** Whether it may take an order, asked before the base is; undefined leaves it to the base. */
+  readonly allows?: (f: Fight<X>, id: number, o: OrderChoice) => boolean | undefined;
+  /** The board as it is shown, with what the toy puts on it. `f`: the fight it is of. */
+  readonly view?: (t: Table<X>, v: View, f: Fight<X>) => View;
+  /** Told of each thing as it plays out. */
+  readonly sees?: (t: Table<X>, e: Happened, s: Scene) => void;
+  /** Said in a creature's plate after its numbers; and the page's own layer over everything but `front`. */
+  readonly tail?: (t: Table<X>, fig: FigureId, v: View) => ReactNode;
+  readonly page?: (p: { readonly table: Table<X>; readonly view: View; readonly water: Rect; readonly measure: Measure }) => ReactNode;
 };
 
 export type InHand<X> = { readonly card: Held; /** Where it was taken from: the hand, or out of an arm. */ readonly from: "hand" | "out"; at: Pt; readonly touch: boolean; way: Way<X> | null; run: Run<X> | null; readonly since: number };
@@ -112,16 +129,22 @@ export class Table<X = unknown> {
     const key = [this.fight, p, p?.lives, h?.run, h?.way?.hint, fish];
     if (this.view !== null && key.every((x, i) => x === this.view!.key[i])) return this.view.v;
     let v: View;
-    if (p !== null) v = viewOf(p.key === "end" ? p.from : p.to, { was: p.from, events: p.events, passed: p.passed, playing: true, lives: p.lives });
-    else if (h?.run != null && h.way?.hint !== true && h.way?.stays !== true) v = viewOf(this.ending(h.run.f), { was: this.fight, events: h.run.events, passed: h.run.passed });
+    let of: Fight<X>;
+    const end = this.toy.end as ((f: Fight) => Ended<unknown>) | undefined;
+    if (p !== null) v = viewOf((of = p.key === "end" ? p.from : p.to), { was: p.from, events: p.events, passed: p.passed, playing: true, lives: p.lives, end });
+    else if (h?.run != null && h.way?.hint !== true && h.way?.stays !== true) v = viewOf((of = this.ending(h.run.f)), { was: this.fight, events: h.run.events, passed: h.run.passed, end });
     else {
       const [id, kind, guards] = fish.split("|");
-      const f = fish === "" ? this.fight : withOrder(this.fight, Number(id), kind === "g" ? { kind, guards: guards === "h" ? "h" : Number(guards) } : { kind: kind as OrderChoice["kind"] });
-      v = viewOf(this.ending(f));
+      const o: OrderChoice = kind === "g" ? { kind, guards: guards === "h" ? "h" : Number(guards) } : { kind: kind as OrderChoice["kind"] };
+      const f = fish === "" ? this.fight : this.ordered(Number(id), o);
+      v = viewOf((of = this.ending(f)), { end });
     }
+    v = this.toy.view?.(this, v, of) ?? v;
     this.view = { key, v };
     return v;
   }
+  /** The fight with this order given. */
+  private ordered = (id: number, o: OrderChoice): Fight<X> => this.toy.order?.(this.fight, id, o) ?? withOrder(this.fight, id, o);
   private ending = (f: Fight<X>): Fight<X> => this.toy.closing?.(f) ?? f;
   /** What the held card would do, seen but not yet promised (`Way.hint`). */
   hint(): Run<X> | null {
@@ -158,12 +181,15 @@ export class Table<X = unknown> {
   }
   /** Gives a follower its order (client/board/live.ts `drop`). */
   order(id: number, o: OrderChoice): void {
+    const own = this.toy.order?.(this.fight, id, o);
     const x = this.fight.fish.find((q) => q.id === id);
-    if (x === undefined || (x.order.kind === o.kind && x.order.guards === o.guards)) return;
-    this.step(x.name, withOrder(this.fight, id, o));
+    if (own === this.fight || (own === undefined && (x === undefined || (x.order.kind === o.kind && x.order.guards === o.guards)))) return;
+    this.step((x ?? own!.fish.find((q, i) => q !== this.fight.fish[i]))?.name ?? "", own ?? withOrder(this.fight, id, o));
     this.tell();
   }
   may = (id: number, o: OrderChoice): boolean => {
+    const own = this.resting ? this.toy.allows?.(this.fight, id, o) : undefined;
+    if (own !== undefined) return own;
     const x = this.fight.fish.find((q) => q.id === id);
     if (x === undefined || !this.resting || this.toy.may?.(this.fight, id, o) === false) return false;
     if (o.kind === "t") return false;
@@ -245,7 +271,7 @@ export class Table<X = unknown> {
   endTurn(): void {
     if (!this.resting || this.held !== null || live.scene?.hand != null) return;
     const from = this.ending(this.fight);
-    const { f, events } = endTurn(from);
+    const { f, events } = (this.toy.end ?? endTurn)(from);
     const to = f.over === null ? (this.toy.opening?.(f) ?? f) : f;
     this.past = [];
     this.raised = null;
@@ -259,7 +285,7 @@ export class Table<X = unknown> {
       if (this.playing === null) return;
       this.playing.lives = l;
       this.tell();
-    });
+    }, this.toy.sees === undefined ? undefined : (e, s) => this.toy.sees!(this, e, s));
     this.fast = 1;
     this.playing = { key, from, to, events, passed, since: this.clock, lives: { maren: from.maren.hp, hunter: from.hunter.hp, food: from.food }, cues, end };
   }
@@ -289,7 +315,7 @@ export class Table<X = unknown> {
 export const withOrder = <X>(f: Fight<X>, id: number, order: OrderChoice): Fight<X> => ({ ...f, fish: f.fish.map((x) => (x.id === id ? { ...x, order } : x)) });
 
 /** What happened, as the stage's own beats, one after another: the attacks land together, then each foe in its turn. */
-function score(events: readonly Happened[], lead: number, tell: (l: Happened["lives"]) => void): { readonly cues: Cue[]; readonly end: number } {
+function score(events: readonly Happened[], lead: number, tell: (l: Happened["lives"]) => void, see?: (e: Happened, s: Scene) => void): { readonly cues: Cue[]; readonly end: number } {
   const cues: Cue[] = [];
   let at = lead;
   let end = lead;
@@ -306,6 +332,7 @@ function score(events: readonly Happened[], lead: number, tell: (l: Happened["li
   events.forEach((e, i) => {
     const next = events[i + 1]?.t;
     const lives = (when: number): void => cue(when, () => tell(e.lives));
+    if (see !== undefined) cue(at, (s) => see(e, s));
     switch (e.t) {
       case "eat":
         beat(at, own("eat", e.who, MS.eat, { n: e.n }), MS.eat);

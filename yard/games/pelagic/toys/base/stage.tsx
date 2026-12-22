@@ -89,7 +89,7 @@ export function Stage(props: { readonly table: Table; readonly rect: Rect; reado
       const list = order(s).flatMap((a) => {
         const fig = figureOfActor(a, s);
         const own = t.toy.figure === undefined ? fig : t.toy.figure(a, fig, s);
-        return own === null ? [] : [own];
+        return own === null ? [] : own;
       });
       animals.draw(list, s.m);
       clear(o);

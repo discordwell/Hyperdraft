@@ -4,7 +4,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish as BFish, Kin as BKin, Lane } from "../../client/board/board.ts";
-import type { Fates, Fight, Fish, Happened, Kin } from "./fight.ts";
+import type { Ended, Fates, Fight, Fish, Happened, Kin } from "./fight.ts";
 import { endTurn, figOf, kinPower, kinTough, moveOf, powerOf, strikeOf, toughOf } from "./fight.ts";
 
 export type View = {
@@ -29,9 +29,9 @@ function both<T>(was: readonly T[], now: readonly T[], id: (x: T) => number): re
 /** What the board needs of a view that no toy's rule reads. */
 const NONE = { tier: 0, row: 0 as const, place: 0, card: null, stings: false } as const;
 
-export function viewOf(f: Fight, o: { readonly was?: Fight | undefined; readonly events?: readonly Happened[] | undefined; readonly passed?: readonly Fish[] | undefined; readonly playing?: boolean; readonly planning?: boolean; readonly lives?: { readonly maren: number; readonly hunter: number; readonly food: number } | null } = {}): View {
+export function viewOf(f: Fight, o: { readonly was?: Fight | undefined; readonly events?: readonly Happened[] | undefined; readonly passed?: readonly Fish[] | undefined; readonly playing?: boolean; readonly planning?: boolean; readonly lives?: { readonly maren: number; readonly hunter: number; readonly food: number } | null; /** END TURN by a toy's own rules. */ readonly end?: ((f: Fight) => Ended<unknown>) | undefined } = {}): View {
   const was = o.was ?? f;
-  const ended = f.over !== null ? null : endTurn(f);
+  const ended = f.over !== null ? null : (o.end ?? endTurn)(f);
   const fates: Fates = ended?.fates ?? { fish: new Map(), kin: new Map(), strikes: [] };
   const then = ended?.f ?? f;
   const last = ended?.events.at(-1)?.lives ?? { maren: f.maren.hp, hunter: f.hunter.hp, food: f.food };

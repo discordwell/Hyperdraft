@@ -106,6 +106,7 @@ function Page(props: { readonly table: Table }) {
         </button>
 
         <Cards table={t} box={box} layout={l} deck={deck} />
+        {t.toy.page?.({ table: t, view, water: l.stage, measure })}
         <canvas ref={front} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 1000 }} />
       </div>
     </BoxContext.Provider>
