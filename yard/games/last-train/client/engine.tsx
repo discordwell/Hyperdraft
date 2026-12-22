@@ -39,9 +39,9 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
-import { swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { playAhead, swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { highballCost, layCost, parsePayload, payloadOf, swingPayload, whistleEnds } from "../mechanics/train/payload.ts";
-import { ctxOf, trainIn } from "../mechanics/train/port.ts";
+import { carsAimed, ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainRun } from "../mechanics/types.ts";
@@ -169,9 +169,11 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     end: ahead(false),
     highball: ahead(true),
     aim: aimOf(ctx),
+    aimed: carsAimed(es, { ...ts, cars: { ...ts.cars, ...Object.fromEntries(s.lays.map((l) => [String(l.flatcar), l.card])) } }),
   };
-  // Any other end of the turn (a card held over a carriage) is read when the page asks for it, from this state.
-  keepAhead(fight, (w) => (w.swing === undefined ? turnAhead(g, s.inner, payloadOf(w)) : swingAhead(g, s.inner, swingPayload(w.swing), payloadOf(w))));
+  // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
+  // this state.
+  keepAhead(fight, (w) => (w.play !== undefined ? playAhead(g, s.inner, w.play, payloadOf(w)) : w.swing === undefined ? turnAhead(g, s.inner, payloadOf(w)) : swingAhead(g, s.inner, swingPayload(w.swing), payloadOf(w))));
   return fight;
 }
 
@@ -361,6 +363,9 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   return walked(entries);
 }
 
+/** A step's log with the lines of the scenes it plays left out. */
+const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b) => ({ ...b, children: b.children.map((x) => ("block" in x ? sceneless([x])[0]! : x.e === "actEnded" || x.e === "actStarted" ? { ...x, panels: [] } : x)) }));
+
 // ---- the presented view --------------------------------------------------------------------------------------------
 
 /** The cars and boarders of the fight on `s` (empty off a fight); a boarder felled stands nowhere (run.ts `sitsOut`). */
@@ -536,7 +541,8 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => withLastWords(soaks(carBlocks([...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isLay)])), before.inner) as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
-  narrate: (log, before, after) => narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+  // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
+  narrate: (log, before, after) => narrate(sceneless(packBlocks(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || OWN.has(a.action.t),
   // A lay is taken back like any step; one over a loaded carriage is done at once, and may draw as the old card leaves.
   undoable: (a, log) => a.t === "lift" || (a.t === "lay" ? a.swing !== true || !walk(packBlocks(log), reveals) : UNDOABLE.has(a.action.t) && !walk(packBlocks(log), reveals)),

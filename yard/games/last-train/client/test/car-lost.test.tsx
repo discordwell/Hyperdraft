@@ -34,7 +34,7 @@ describe("a carriage the last step took off", () => {
   });
 
   it("says how it went and where its card is", () => {
-    expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Carriage 1: carriage lost", line: "The Brand Inspector knocked it loose: a hit got past your Block. Headbutt went to your discard pile." });
+    expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Carriage 1: carriage lost", line: "The Brand Inspector destroyed it: a hit got past your Block. Headbutt went to your discard pile." });
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
   });
 });

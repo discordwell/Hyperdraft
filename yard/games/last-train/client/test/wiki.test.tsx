@@ -167,7 +167,7 @@ describe("the ask box", () => {
   // Regression (2026-12-22, found asking the built game): "How do I heal?" stood on Water's page word for word, and the box
   // gave Water's opening line instead, as three other wordings did.
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     let asked = 0;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? []))

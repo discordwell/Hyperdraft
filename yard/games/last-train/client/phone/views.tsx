@@ -33,7 +33,7 @@ import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
-import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf } from "../pages.tsx";
+import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, shedOut } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -457,17 +457,8 @@ export function PhoneShed(props: Props) {
     <>
       <div data-region="shed" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
         <div data-zone={ZONE.shed} style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-          {groups.map((g, i) => {
-            const was = now(g.copies[0]!.uid as unknown as number);
-            return (
-              <div key={g.id} style={{ display: "flex", alignItems: "center", flex: "none" }}>
-                {was === undefined ? <span style={{ width: L.face.w }} /> : <Card face={faceOf(was, 3000 + i)} w={L.face.w} h={L.face.h} kindWord={false} style={{ opacity: 0.75 }} />}
-                <span aria-hidden="true" className="display" style={{ width: 24, textAlign: "center", fontSize: 22 }}>
-                  ›
-                </span>
-                <Pile step={PILE_STEP_PHONE} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} zone={ZONE.shed} w={L.face.w} h={L.face.h} copies={g.copies.map((c): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))} />
-              </div>
-            );
+          {groups.map((g) => {
+            return <ShedPair key={g.id} copies={g.copies.map((c) => ({ up: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number) }))} now={now} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} face={L.face} arrow={24} step={PILE_STEP_PHONE} />;
           })}
         </div>
       </div>
@@ -477,8 +468,8 @@ export function PhoneShed(props: Props) {
         </h2>
       </Abs>
       {done !== null && (
-        <Way r={named("done")} actionKey={done} tip={{ title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` }} moveOn="done">
-          DONE
+        <Way r={named("done")} actionKey={done} tip={shedOut(o).tip} moveOn="done">
+          {shedOut(o).word}
         </Way>
       )}
       <TrainBar model={m} send={props.send} />
@@ -516,7 +507,7 @@ export function PhoneEnding(props: Props) {
       )}
       <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
         <span data-region="ending-picture" style={{ ...at(L.picture), display: "block", borderRadius: won ? 8 : 0, overflow: "hidden" }}>
-          {won ? panel === undefined ? <TrainAtRest carriages={lt?.carriages ?? 3} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
+          {won ? panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
         </span>
         <Abs r={L.lines} style={{ ["--fs-lg" as string]: `${ENDING_LINE_PX}px`, ["--fs-sm" as string]: `${ENDING_NAME_PX}px` } as CSSProperties}>
           <Lines lines={lines} />

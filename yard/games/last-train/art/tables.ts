@@ -382,6 +382,28 @@ const MACHINES: Readonly<Record<string, Machine>> = {
   },
 };
 
+/** What the story's scenes share: who is in them as the packet paints them, and where a wide window cuts them. */
+const STORY = {
+  engine: "a long slate-blue steam locomotive with raspberry-pink driving wheels",
+  daisy: "A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate",
+  daisyShort: "a brown-and-white dairy cow with a lemon-yellow ear tag",
+  devil: "a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat,",
+  buck: "An old brown ox with long pale horns and a broken half of a wooden yoke on his neck",
+  buckShort: "an old brown ox with long pale horns and a broken half of a wooden yoke on his neck",
+  morning: "The light is a clear cool morning: soft lemon-white and pale blue, never orange, gold or pink.",
+  band: "Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.",
+} as const;
+const CAST = {
+  daisy: { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
+  devil: { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
+  engine: { file: "char.engine.idle.png", who: "the locomotive", place: true },
+  stoker: { file: "char.stoker.idle.png", who: "Clinker, a small soot-black imp with a shovel" },
+  buck: { file: "char.ox.idle.png", who: "Buck, an old brown ox with half a wooden yoke" },
+  herd: { file: "char.herd.idle.png", who: "three cows of the herd" },
+  town: { file: "char.company_town.idle.png", who: "the Company Town, a town on two great wheels", place: true },
+  hook: { file: "char.hook_car.idle.png", who: "the crane car with the hook", place: true },
+} as const;
+
 export const art: GameArt = {
   world: WORLD,
   game: "a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train",
@@ -446,6 +468,20 @@ export const art: GameArt = {
       height: 0.8,
       poses: {
         idle: "standing in a row, all three side-on in exact profile facing screen-left, their hooves on one level line, their ears and tails blown back toward screen-right; nothing under their hooves: no roof, no car, no floor",
+      },
+    },
+    // Buck himself (a player's run, 2026-12-22: cut out of the herd's picture with his belly drawn over, he had a flat grey
+    // patch and a loose outline, and he was a cow). The people's words for him, whole.
+    ox: {
+      name: "Buck",
+      kind: "Buck, an old working ox who laid the Devil's railway track and now rides the stolen train",
+      noun: "ox",
+      look: "An old working ox on four legs, big and heavy-boned, with a deep chest, a low broad belly and a heavy dewlap, a broad heavy head, long curved horns of pale bone, heavy-lidded patient dark eyes and a grizzled face going grey round his muzzle and eyes. His coat is a deep cool cocoa brown, like strong coffee, never reddish, gold or orange. On his neck he still wears a broken half of a plain wooden yoke, weathered silver-grey. He is plainly a real animal drawn in a painted style: no clothes, no hands, no smile, and no udder",
+      from: "idle",
+      wide: true,
+      height: 1.25,
+      poses: {
+        idle: "standing four-square in exact profile facing screen-left, his head level, one ear turned forward, weary and steady; nothing under his hooves",
       },
     },
     brand_hand: {
@@ -605,7 +641,7 @@ export const art: GameArt = {
     a1_close: {
       act: 1,
       scene:
-        "Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left across pale dust and grey-green dead grass, under a deep violet sky that pales to a cold blue along the horizon. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate. An old brown ox with long horns and a broken half of a wooden yoke on his neck sits on the roof of the last car, looking back. Far behind them, at the right of the picture, a rival black locomotive lies on its side in a gully, the big hook of its crane car hanging empty. Beside the footplate a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, speaking down to the cow. Far ahead, at the left of the picture, the sky over the horizon glows blue-white with distant furnaces.",
+        "Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left across pale dust and grey-green dead grass, under a deep violet sky that pales to a cold blue along the horizon. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate. An old brown ox with long horns and a broken half of a wooden yoke on his neck stands on the flat last car, looking back. Far behind them, at the right of the picture, a rival black locomotive lies on its side in a gully, the big hook of its crane car hanging empty. Beside the footplate a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, speaking down to the cow. Far ahead, at the left of the picture, the sky over the horizon glows blue-white with distant furnaces.",
       cast: [
         { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
         { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
@@ -622,6 +658,71 @@ export const art: GameArt = {
         { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman, here in a new long black frock coat over his waistcoat" },
         { file: "char.engine.idle.png", who: "the locomotive", place: true },
       ],
+    },
+    // The rest of the story's scenes, each a picture of its own (a player's run, 2026-12-22: the Devil riding beside the
+    // cab was one picture four times, still in the Low Country's dusk among the works, and trains stood on the grass with
+    // the only track behind them). Each keeps its people and its train to the picture's middle band, since a wide window
+    // cuts the sky and the ground.
+    a1_mid: {
+      act: 1,
+      scene: `Side-on and close at dusk, the open footplate of ${STORY.engine} running toward screen-left on its rails, only the back half of the engine and the front of its coal tender in the picture. ${STORY.daisy}, looking straight down at the rider, unmoved. A small round-bellied soot-black imp with a jade-green neckerchief peers over the coal behind her, holding a long shovel. At the right, level with the footplate and large in the picture, ${STORY.devil} leans down from his saddle with one forearm on his knee, his wide hat lifted off in his other hand in greeting, the two short bone horns showing in his white hair, smiling politely up at her; his huge charcoal horse keeps pace at an easy canter. Behind them stockyard fences and bare trees go by under a violet dusk sky with a small lime-green moon. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.devil, CAST.engine, CAST.stoker],
+    },
+    a1_late: {
+      act: 1,
+      scene: `Side-on at dusk on the pale dead grass of the Low Country, two railway tracks run side by side. On the nearer track ${STORY.engine} pulls away toward screen-left at the left of the picture, ${STORY.daisyShort} on its open footplate looking back over her shoulder. At the right, on the farther track, a black crane car has swung its long jib across, and its big iron hook has hold of the train's last car, a bare flat car, and lifts it clear of the rails, tilted. ${STORY.buck} stands braced on the tilting deck, his head up, calling after her. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine, CAST.buck, CAST.hook],
+    },
+    a2_open: {
+      act: 2,
+      scene: `Side-on at night on the pale slag flats under an iron-blue sky full of white steam, foundries burning blue-white along the horizon and a huge lime-green moon half risen behind them. At the right the Company Town, a whole town of sheds and chimneys built on one iron frame on two great iron wheels, taller than any building, with a loudspeaker horn of pale steel at each end and cattle walking inside its wheels, rolls across the slag toward the line. At the left, much smaller, ${STORY.engine} and three flat cars run toward screen-left on their rails; ${STORY.daisyShort} stands on the footplate and ${STORY.buckShort} on the first flat car, both looking up at the Town. ${STORY.band}`,
+      cast: [CAST.engine, CAST.town, CAST.daisy, CAST.buck],
+    },
+    a2_mid: {
+      act: 2,
+      scene: `Side-on at night in the Devil's steelworks: an iron-blue sky with white steam, cranes and chimneys in iron-blue silhouette and furnace mouths burning blue-white. ${STORY.engine} runs toward screen-left on its rails with two flat cars behind it, and on the flat cars stands a small herd of real cattle, black and white, grey and brown, close together. ${STORY.daisy}, looking back at the rider. Beside the flat cars, large at the right of the picture, ${STORY.devil} rides his huge charcoal horse at an easy gallop toward screen-left, and points at the cattle with one long finger, counting them, no longer smiling. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.devil, CAST.engine, CAST.herd],
+    },
+    a2_late: {
+      act: 2,
+      scene: `Side-on and close at night on the pale slag flats, an iron-blue sky full of white steam behind. The right two thirds of the picture is one great iron wheel of the Company Town, as tall as a house, a treadmill with spokes and plank treads, sheds and lit blue-white windows above it; inside the wheel an old grey ox, thin, with long pale horns and the other half of a broken wooden yoke on his neck, walks and turns his head to look out between the spokes. At the left, on the flat deck of a railway car running on its rails beside the wheel, ${STORY.buck} stands with his neck stretched out toward him. ${STORY.band}`,
+      cast: [CAST.buck, CAST.town],
+    },
+    a3_mid: {
+      act: 3,
+      scene: `Side-on under a deep bottle-green sky with green smoke, at the rim of the range. At the left of the picture a wide cattle guard, a flat bridge of pale iron bars, lies across a gap in the rock, and beyond it one bright line of lemon first light. In front of it a long still row of real cattle, black and white, grey and brown, stands shoulder to shoulder with their heads low, looking across the bars, and not one of them has set a hoof on them. At the right ${STORY.engine} comes slowly toward them on its rails; ${STORY.daisyShort} stands on its open footplate, and ${STORY.buckShort} on the flat car behind, both looking at the row of cattle. ${STORY.band}`,
+      cast: [CAST.engine, CAST.daisy, CAST.buck, CAST.herd],
+    },
+    a3_late: {
+      act: 3,
+      scene: `Side-on and close under a deep bottle-green sky, ${STORY.engine} tears toward screen-left on its rails, its stack streaming lemon-white sparks. ${STORY.daisyShort} stands on the open footplate with her forehead against the long throttle lever, pushing it wide open. Beside her a small round-bellied soot-black imp with a jade-green neckerchief throws a shovel of coal into the glowing firebox with his whole body, grinning with joy. Far ahead at the left of the picture a tall wooden trestle bridge burns from end to end, lemon-white flames with pale lime edges, and far off on a ridge behind the train a tall rider on a dark horse watches. ${STORY.band}`,
+      cast: [CAST.daisy, CAST.engine, CAST.stoker],
+    },
+    // The ending (bible a3-end), a line a picture: out over the cattle guard, into a morning.
+    a3_end_1: {
+      act: 3,
+      scene: `Side-on at first light at the rim of the range, the green smoke thinning and a pale clear blue morning coming up along the horizon. ${STORY.engine} rolls at a walking pace toward screen-left over a flat bridge of pale iron bars, with three flat cars behind it. Real cattle, black and white, grey and brown, are stepping up from the grass onto the slow flat cars, and ${STORY.buckShort} stands on the first car making room for them. ${STORY.daisyShort} stands on the footplate looking back at them. ${STORY.band}`,
+      cast: [CAST.engine, CAST.daisy, CAST.buck, CAST.herd],
+    },
+    a3_end_2: {
+      act: 1,
+      scene: `Early morning, a wide open field of deep green grass under a huge pale clear blue sky with soft white cloud and a low lemon-white sun. The railway track runs in from the right of the picture and simply ends in the grass. ${STORY.engine} stands still at the very end of the rails, one thin thread of white steam going straight up from its stack, its flat cars behind it. ${STORY.daisyShort} has stepped down and stands in the grass in front of the engine, quite small, looking out over the field. Nobody else is near. It is very quiet. ${STORY.morning} ${STORY.band}`,
+      cast: [CAST.engine, CAST.daisy],
+    },
+    a3_end_3: {
+      act: 1,
+      scene: `Morning, a wide open field of deep green grass under a pale clear blue sky with a low lemon-white sun. Real cattle, black and white, grey and brown, step down from a row of flat railway cars and wander out into the grass, some already grazing, one kicking up her heels. In front, large, two old working oxen stand side by side, their shoulders touching, ${STORY.buckShort} and an old thin grey one with the other half of the yoke, watching the others go. ${STORY.morning} ${STORY.band}`,
+      cast: [CAST.buck, CAST.herd],
+    },
+    a3_end_4: {
+      act: 1,
+      scene: `The inside of the cab of a steam locomotive in the morning, seen side-on: on the left the round firebox door stands open and the fire in it has burned down to a few dim lilac-grey embers. A small round-bellied soot-black imp with a jade-green neckerchief sits on the floor in front of it with his long shovel laid across his knees, looking into it, his shoulders loose for the first time. ${STORY.daisyShort} stands beside him with her nose near his shoulder. Through the windows a pale blue morning sky and a line of green field; soft white daylight falls across the wooden floor. The iron walls are deep slate blue with pale steel lining stripes. ${STORY.morning} ${STORY.band}`,
+      cast: [CAST.daisy, CAST.stoker, { file: "panel.home_cab.png", who: "the cab", place: true }],
+    },
+    a3_end_5: {
+      act: 3,
+      scene: `Side-on at first light at the rim of the range. A flat bridge of pale iron bars, a cattle guard, lies across a gap in the rock in the middle of the picture. On its near side at the right, under the last of the bottle-green smoke, a very tall old gentleman stands on foot, alone, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache, his wide hat in his hand and two short bone horns in his white hair, looking at his own long black frock coat, which hangs on the last wooden post beside the bars. On the far side at the left, small and bright, a green field under a pale blue morning, with a slate-blue locomotive standing still in it and cattle grazing round it. ${STORY.band}`,
+      cast: [CAST.devil],
     },
     // Act 3's opening (story 7.3): the owner's own sentence in one picture (LN221). From draft-2's panel, in this style.
     // He wears his new black coat from Act 2's close (LN279, finding 2, 2026-12-15): to be painted again, set aside as r1.

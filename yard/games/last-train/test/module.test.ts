@@ -10,7 +10,7 @@ import { cardOf, createLog, defOf, mechStanding, toDiscard, toExhausted } from "
 import type { CardKey } from "../content/keys.ts";
 import { CINDER, card } from "../content/keys.ts";
 import { train, trainOf } from "../mechanics/train/index.ts";
-import { ctxOf, portOf } from "../mechanics/train/port.ts";
+import { carsAimed, ctxOf, portOf } from "../mechanics/train/port.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -263,9 +263,7 @@ describe("the train's port and its moments", () => {
     const e2 = read(placed);
     // The heeler's first move snaps at the rear car: flatcar 3.
     expect(portOf(e2).foes().map((f) => [f.key, f.at, f.names])).toEqual([["fx_heeler", "alongside", [3]]]);
-    const t = trainOf(e2.enc.mech![TRAIN]!);
-    train.hooks.turnStart!(e2, t as unknown as Json);
-    expect(t.turn.named).toEqual(["3"]);
+    expect(carsAimed(e2, trainOf(e2.enc.mech![TRAIN]!))).toEqual([3]);
   });
 
   it("plays every card through the train: a played Headbutt hits its foe, and the turn counts the card played", () => {

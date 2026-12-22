@@ -109,7 +109,7 @@ describe("the stops", () => {
     expect(c.step.after.inner.screen.view).toBe("board");
     const local = slice.onStep!(c.step, slice.init());
     expect(local.picked).toBeGreaterThanOrEqual(0);
-    expect(slice.model({ obs: c.step.after, shown: c.step.after, view: engine.present(c.state), legal: c.step.after.legal, local, shell: {} as ShellState }).picked).toBe(local.picked);
+    expect(slice.model({ obs: c.step.after, shown: c.step.after, view: engine.present(c.state), legal: c.step.after.legal, local, shell: {} as ShellState, profile: engine.profiles.fresh }).picked).toBe(local.picked);
     const next = engine.observe(c.state).legal[0]!;
     expect(slice.onStep!(commit(c.state, next.key).step, local).picked).toBeUndefined();
   });

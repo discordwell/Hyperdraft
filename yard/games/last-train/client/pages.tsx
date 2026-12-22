@@ -33,13 +33,13 @@ import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_A
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTHS } from "../content/keys.ts";
-import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
-import { art } from "./art.tsx";
+import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
-import { Front, atRest, stagingOf } from "./staged.tsx";
+import { Front, actStaging, atRest, painted, shopStaging, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 
@@ -204,7 +204,7 @@ function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly 
 }
 
 /** A copy of a card in a pile: the card, the action that takes it, and what its tooltip says. */
-export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords };
+export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords; /** Drawn to be read, with no control of its own and nothing refused. */ readonly still?: true };
 
 /**
  * Copies of one card as a pile: each a whole face laid over the one before, `PILE_STEP` to its right, so each copy
@@ -233,6 +233,7 @@ function PileCopy(props: { readonly copy: Copy; readonly zone: string; readonly 
   const spine = props.inSight < props.w;
   const card = <Card face={faceOf(c.face, c.uid)} w={props.w} h={props.h} zone={props.zone} kindWord={false} tips={!spine} spine={spine} inSight={props.inSight} />;
   const at: CSSProperties = { position: "absolute", left: props.left, top: 0, width: props.inSight, height: props.h, overflow: "visible" };
+  if (c.still === true) return <span style={{ ...at, display: "block" }}>{card}</span>;
   if (c.actionKey === null)
     return (
       <span {...why} role="img" aria-label={c.why.title} style={{ ...at, display: "block", opacity: 0.45 }}>
@@ -434,8 +435,12 @@ export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
 const SHOP_GAP = 14;
-/** The Cash Cow's picture beside her line (T7 r2 first-timer 17: she spoke and was never pictured). */
-export const TRADER = { w: 56, h: 44 } as const;
+/** The Cash Cow's picture beside her line where the page has no room for her pitch (T7 r2 first-timer 17: she spoke and was never pictured). */
+export const TRADER = { w: 118, h: 55 } as const;
+/** The least of the page under what she sells that her pitch is drawn in. */
+const PITCH_LEAST = 190;
+/** Where her pitch begins, under her line, a row of cards `card` tall with their prices, and the removal's control. */
+const pitchTop = (card: number): number => BAR_H + 12 + 70 + 12 + card + 4 + 24 + 12 + 46 + 14;
 const TRADER_ART = "char/trader/idle";
 /** The Cash Cow beside her line, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
 export function TraderPicture() {
@@ -495,10 +500,17 @@ export function Shop(props: Props) {
   // LN539: the deck opens only on a press of the removal's one control, and BACK shuts it, removing nothing.
   const open = removing && m.removing === true;
   const setOpen = (v: boolean) => props.send({ kind: "local", msg: { t: "removing", open: v } });
+  const top = pitchTop(card.h);
+  const pitch = !open && props.box.size.h - top >= PITCH_LEAST;
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
+      {pitch && (
+        <div data-region="shop-pitch" aria-hidden="true" style={{ position: "absolute", left: -(props.box.bleed?.left ?? 0), right: -(props.box.bleed?.right ?? 0), top: top - BAR_H, bottom: 0, overflow: "hidden", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+          <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
+        </div>
+      )}
       <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
-        <TraderPicture />
+        {!pitch && <TraderPicture />}
         <Lines lines={said} />
       </div>
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
@@ -640,8 +652,38 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
 }
 
 /**
- * The engine shed: each card of the deck that can go a tier up, once as it is and, beside it, its copies as they will
- * be, a pile whose every copy is the control that works on it; DONE leaves. Regressions: early slice, verifier r1
+ * One of the deck's cards in the shed, on the desk and on a phone: every copy of it as it is, fanned, then the one card
+ * the work makes of one of them. That card is the control for the copy on top; each copy under it is its own.
+ * Regression (a player's run, 2026-12-22): one Brace stood before a fan of five with Brace+ on top, which read as five
+ * Braces made better. He chose it for that, and one was.
+ */
+export function ShedPair(props: { readonly copies: readonly { readonly up: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null }[]; readonly now: (uid: number) => CardFaceView | undefined; readonly berth: number | undefined; readonly face: { readonly w: number; readonly h: number }; readonly arrow: number; readonly step?: number }) {
+  const { copies, face } = props;
+  const top = copies.length - 1;
+  const tip = (up: CardFaceView): TipWords => ({ title: `Make 1 ${props.now(copies[top]!.uid)?.name ?? up.name} better`, line: "For the rest of the run." });
+  const size = { w: face.w, h: face.h, ...(props.step === undefined ? {} : { step: props.step }) };
+  return (
+    <div className="row" data-shed-copies={copies.length} style={{ gap: 0, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
+      <span style={{ opacity: 0.75 }}>
+        <Pile zone={ZONE.shedNow} {...size} copies={copies.map((c, i) => ({ face: props.now(c.uid) ?? c.up, uid: c.uid, actionKey: i === top ? null : c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." }, ...(i === top ? { still: true as const } : {}) }))} />
+      </span>
+      <span aria-hidden="true" className="display" style={{ width: props.arrow, textAlign: "center", fontSize: "var(--fs-xl)" }}>
+        ›
+      </span>
+      <Pile zone={ZONE.shed} {...size} berth={props.berth} copies={copies.slice(top).map((c) => ({ face: c.up, uid: c.uid, actionKey: c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." } }))} />
+    </div>
+  );
+}
+
+/** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
+export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
+  const back = o.screen.view === "study" && o.screen.back === true;
+  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
+}
+
+/**
+ * The engine shed: each card of the deck that can go a tier up, every copy of it as it is and the one card the work makes
+ * of one of them (`ShedPair`); BACK goes back to the water while nothing is made better, else DONE leaves. Regressions: early slice, verifier r1
  * finding 6, the page had no heading and drew only the upgraded faces, so what a tier changes could not be read; the
  * slice's gate (2026-12-15), twelve pairs at 1024 by 768 drew 96 by 146 faces and the Ash Hopper's words ran past them.
  */
@@ -668,28 +710,12 @@ export function Shed(props: Props) {
       <PileRows zone={ZONE.shed} laid={laid} gap={SHED_GAP} rowGap={SHED_ROW_GAP}>
         {(i) => {
           const g = groups[i]!;
-          const was = now(g.copies[0]!.uid as unknown as number);
-          // The card as it is, drawn apart (its own uid, no zone): the copies worked on are the cards themselves.
-          return (
-            <div key={g.id} className="row" style={{ gap: 0, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
-              {was === undefined ? <span style={{ width: laid.face.w }} /> : <Card face={faceOf(was, 3000 + i)} w={laid.face.w} h={laid.face.h} kindWord={false} style={{ opacity: 0.75 }} />}
-              <span aria-hidden="true" className="display" style={{ width: SHED_ARROW, textAlign: "center", fontSize: "var(--fs-xl)" }}>
-                ›
-              </span>
-              <Pile
-                berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)}
-                zone={ZONE.shed}
-                w={laid.face.w}
-                h={laid.face.h}
-                copies={g.copies.map((c) => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))}
-              />
-            </div>
-          );
+          return <ShedPair key={g.id} copies={g.copies.map((c) => ({ up: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number) }))} now={now} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} face={laid.face} arrow={SHED_ARROW} />;
         }}
       </PileRows>
       {done !== null && (
-        <Plain actionKey={done} tip={{ title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` }} moveOn="done">
-          DONE
+        <Plain actionKey={done} tip={shedOut(o).tip} moveOn="done">
+          {shedOut(o).word}
         </Plain>
       )}
     </Page>
@@ -718,15 +744,20 @@ export function endingPictures(): readonly ScenePicture[] {
 }
 
 /** A panel's picture with its lines: its own painted picture where it has one, else its place with who speaks stood in it. */
-function picturedOf(panel: string, lines: readonly Said[]): ScenePicture {
+function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = null): ScenePicture {
+  if (panel.startsWith(ACT_CARD)) {
+    const s = actStaging(panelKey(panel), trainNow(o));
+    return { picture: s.picture, lines, front: <Front s={s} /> };
+  }
   const own = art.picture(`panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`) !== null;
-  const s = own ? null : stagingOf(panel);
+  // A painted scene is laid again where a wide window cuts it best (staged.tsx `PAINTED`).
+  const s = own ? painted(panelKey(panel)) : stagingOf(panel);
   return s === null ? { picture: panelKey(panel), lines } : { picture: s.picture, lines, front: <Front s={s} /> };
 }
 
 /** The train at rest in the field, on the last page of a run won. */
-export function TrainAtRest(props: { readonly carriages: number; readonly w: number; readonly h: number }) {
-  const s = atRest(props.carriages);
+export function TrainAtRest(props: { readonly cars: readonly string[]; readonly w: number; readonly h: number }) {
+  const s = atRest(props.cars);
   return (
     <span style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       <Art artKey={s.picture} w={props.w} h={props.h} fit="cover" />
@@ -737,6 +768,37 @@ export function TrainAtRest(props: { readonly carriages: number; readonly w: num
 
 /** What an ending's page holds besides its picture, at its most: the heading or what beat her, the lines, the runs, the ways on. */
 const ENDING_REST = 440;
+
+/** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
+const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
+
+/**
+ * The train the run built, a car's art for each carriage: what rode in its last fight where it rode, then the rest of
+ * the deck's cards, the rarest first and each kind once, on the carriages that stood empty.
+ */
+export function trainBuilt(m: Model): readonly string[] {
+  const o = pageObs(m);
+  if (o === null) return [ART.empty, ART.empty, ART.empty];
+  const last = m.before?.fight ?? null;
+  const n = Math.max(3, last?.train.flatcars.length ?? o.carriages ?? 3);
+  const kindOf = (uid: number): string | null => cardKind(m.before?.inner ?? o.inner, uid) ?? cardKind(o.inner, uid);
+  const rode = Array.from({ length: n }, (_, i): string | null => {
+    const uid = last?.train.flatcars.find((f) => f.flatcar === i + 1)?.card?.uid ?? m.before?.lays.find((l) => l.flatcar === i + 1)?.card ?? o.berths?.find((b) => b.flatcar === i + 1)?.card;
+    const kind = uid === undefined ? null : kindOf(uid);
+    return kind !== null && hasOwnCar(kind) ? kind : null;
+  });
+  const spare = [...new Set(o.inner.run.deck.filter((c) => RANK[c.rarity] !== undefined).sort((a, b) => RANK[a.rarity]! - RANK[b.rarity]!).map((c) => String(c.card)))].filter((k) => hasOwnCar(k) && !rode.includes(k));
+  return rode.map((k) => { const kind = k ?? spare.shift() ?? null; return kind === null ? ART.empty : ART.car(kind); });
+}
+
+/** The train as it stands between fights: each Berth's car coupled, every other carriage bare. */
+function trainNow(o: LtObs | null): readonly string[] {
+  return Array.from({ length: Math.max(3, o?.flatcars ?? 3) }, (_, i) => {
+    const uid = o?.berths?.find((b) => b.flatcar === i + 1)?.card;
+    const kind = o == null || uid === undefined ? null : cardKind(o.inner, uid);
+    return kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind);
+  });
+}
 
 /**
  * The run's end, won or lost, with the run bar still up: what beat her, what the run did to his wins in a row, and one
@@ -775,7 +837,7 @@ export function Ending(props: Props) {
       {won && title !== "" && <h1 style={{ fontSize: "var(--fs-title)" }}>{title}</h1>}
       {won && (
         <span data-region="ending-picture" style={{ width: w, height: h, borderRadius: 8, overflow: "hidden", display: "block" }}>
-          {panel === undefined ? <TrainAtRest carriages={lt?.carriages ?? 3} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
+          {panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
         </span>
       )}
       {/* A run lost: the Devil on foot, back at his desk at the foot of the road, saying her number (story 8.5). */}
@@ -881,7 +943,7 @@ export function panelKey(panel: string): string {
  */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
   const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
-  const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))));
+  const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), o));
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   return won ? [...pictures, ...endingPictures()] : pictures;
 }
@@ -909,7 +971,7 @@ export function SeamOver(props: Props) {
     <>
       {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
       <UnderStrip box={props.box} top={BAR_H} ends />
-      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} oneRow />
     </>
   );
 }
@@ -919,6 +981,7 @@ export function SeamOver(props: Props) {
  */
 export const over: Views<Shape>["over"] = (m) => {
   // Nothing of the page under a card is played before the card is closed: no pass of the train runs behind it.
-  if (m.seamAt < picturesOver(m).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true };
+  const picture = picturesOver(m)[m.seamAt];
+  if (picture !== undefined) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true, says: picture.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
   return null;
 };

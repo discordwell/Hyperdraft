@@ -5,7 +5,7 @@
 // - `init`: `fightFlatcars` from the run state, Heat 0, Drag 0, no cars, the tallies fresh. Each Berth's card (the run
 //   state's `berths`) is moved to the top of the draw pile, so the opening hand holds it (it may order the pile, never
 //   change it: core `initEncMech`; LN284). `berthsDone` false.
-// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`), `named` from the foes' shown intents.
+// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`).
 // - `hooks.afterDraw` (core's member after the draw, ask T3-run-after-draw): `turn.drawn` is the hand's size; on the
 //   fight's first turn the Berths' cards in the hand couple on their flatcars at no cost (`whistle.ts` `couple`, no
 //   first fire: the run fires them), `berthsDone`; the cars that hear `thirdDraw` hear it once 3 are drawn, as the run
@@ -50,7 +50,7 @@ import type { ObservedCard } from "./words.ts";
 import { cardWords, trainNarrate, trainObserve, trainRules, trainTell } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
-import { ctxOf, kindOf, portOf } from "./port.ts";
+import { carsAimed, ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
 import { couple, swing, whistle } from "./whistle.ts";
 import { hearOpeningDraw, playCard } from "./acts.ts";
@@ -137,11 +137,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
   run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
   hub: trainHub,
   hooks: {
-    turnStart: (es, s) => {
+    turnStart: (_es, s) => {
       s.turn = freshTurn();
-      const named = new Set<number>();
-      for (const f of portOf(es).foes()) for (const n of f.names) named.add(n);
-      s.turn.named = [...named].sort((a, b) => a - b).map(at);
     },
     afterDraw: (es, s) => {
       const ctx = ctxOf(es, s);
@@ -213,7 +210,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   cardText: (game, card, tier) => cardWords(game, card, tier),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

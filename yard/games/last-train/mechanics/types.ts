@@ -53,6 +53,13 @@ export type Tally = "repeatsRun" | "repeatsTurn" | "drawnPast" | "named" | "cind
 export type CarName = "ahead" | "behind" | "rear" | "front";
 
 /**
+ * The flatcars the foes' shown intents name, each once, in train order: read whenever it is asked, on the train as it
+ * stands then. Regression (a player's run, 2026-12-22): it was kept from the turn's start, before a fight's Berths couple
+ * on, so on turn 1 a Berth's carriage wore no brackets while two foes aimed at it, and an Armour Plate counted none.
+ */
+export const carsNamed = (foes: readonly { readonly names: readonly number[] }[]): number[] => [...new Set(foes.flatMap((f) => f.names))].sort((a, b) => a - b);
+
+/**
  * The flatcar a car name means among the coupled flatcars, from a car (`ahead`, `behind`) or for the train (`rear`,
  * `front`), or null when there is none: the next car, not the next flatcar. The one rule the train's acts (run.ts
  * `carAt`) and a car's words where it stands (train/words.ts `Place`) both read.
@@ -156,7 +163,7 @@ export const SCALE_COUNTS = {
   heatAhead: "Heat the preceding carriage made this pass",
   repeats: "repeats",
   drawnPast: "cards drawn this turn past your hand",
-  named: "carriages a foe's intent names",
+  named: "carriages a foe is going for",
   cinders: "Cinders in your hand",
   block: "your Block",
 } as const;
@@ -257,7 +264,6 @@ export type RunTally = {
  * - `thrown`: Cinders thrown this turn by acts, told to the ash at the whistle.
  * - `third`: the Dining Car's third card has paid this turn, by flatcar.
  * - `played`: cards played this turn (Flying Switch's arm `idle` reads it).
- * - `named`: the cars a foe's intent names this turn, by flatcar (Armour Plate).
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9).
  * - `lineup`: the coupled cars as the foes' turn began, by flatcar front to back (set as the whistle ends), or null
  *   before it. A foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the
@@ -277,7 +283,6 @@ export type TurnTally = {
   thrown: number;
   third: string[];
   played: number;
-  named: string[];
   hitFoes: number[];
   lineup: number[] | null;
 };

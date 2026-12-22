@@ -97,12 +97,60 @@ describe("the turn the page shows", () => {
     const hb = page(store).find((e) => e.attrs["data-highball-cinders"] !== undefined);
     expect(hb?.attrs["data-highball-cinders"]).toBe(String(f.highball!.cinders));
     expect(shownAhead(m, null, null, () => false)).toBe(f.end);
-    expect(shownAhead(m, { on: "highball" }, null, () => false)).toBe(f.highball);
+    const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
+    expect(shownAhead(m, { on: "highball", turn: turn(s) }, null, () => false)).toBe(f.highball);
     const [, card1, flatcar] = /^lay:(\d+)@(\d+)$/.exec(keysOf(s).find((x) => x.startsWith("lay:"))!)!;
     const lay = { card: Number(card1), flatcar: Number(flatcar) };
-    const held = shownAhead(m, null, lay, () => false)!;
+    const held = shownAhead(m, null, { lay }, () => false)!;
     expect(held).toEqual(client.engine.observe(press(s, `lay:${lay.card}@${lay.flatcar}`)).fight!.end);
     expect(held).not.toEqual(f.end);
+  });
+
+  // Regression (a player's run, 2026-12-22): HIGHBALL goes as it is pressed and the browser tells no one the pointer has
+  // left it, so the turn after read as another highball would leave it: "10", and 12 came.
+  it("reads END TURN's on the turn after a highball, though nothing said the pointer left HIGHBALL", () => {
+    let s = start("a2_gang", ["rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun", "rivet_gun"]);
+    s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
+    const hb = keysOf(s).find((x) => x.endsWith(":hb"))!;
+    const was = client.engine.observe(s).inner.screen;
+    const rest = { on: "highball" as const, turn: was.view === "encounter" ? was.turn : 0 };
+    const m = storeOf(press(s, hb)).getSnapshot().model;
+    expect(m.obs!.fight!.highball).not.toBeNull();
+    expect(m.obs!.fight!.highball).not.toEqual(m.obs!.fight!.end);
+    expect(shownAhead(m, rest, null, () => false)).toBe(m.obs!.fight!.end);
+  });
+
+  // Regression (a player's run, 2026-12-22): held over a carriage a card said what it would leave everyone with; held over
+  // a foe it said nothing.
+  it("reads a card held over a foe as if it were played there, a foe it fells among them", () => {
+    let felled = 0;
+    for (const key of ["a1_rustlers", "a1_heelers", "a2_repo", "a3_outriders"] as const) {
+      let s = start(key, ["headbutt", "ash_hopper", "steam_hammer", "brace", "scalding_jet", "rivet_gun", "coal_shovel"]);
+      for (let turn = 0; turn < 5 && s.inner.screen.screen === "encounter"; turn++) {
+        const lay = keysOf(s).find((x) => x.startsWith("lay:"));
+        if (lay !== undefined && turn < 2) s = press(s, lay);
+        const m = storeOf(s).getSnapshot().model;
+        const play = keysOf(s).find((x) => x.startsWith("play:") && /:e\d+$/.test(x));
+        if (play === undefined) break;
+        const held = shownAhead(m, null, { play: play as never }, () => false)!;
+        const after = press(s, play);
+        const then = client.engine.observe(after);
+        const up = then.inner.screen.view === "encounter" ? then.inner.screen.enemies.map((e) => e.uid as number) : [];
+        for (const e of m.obs!.inner.screen.view === "encounter" ? m.obs!.inner.screen.enemies : []) {
+          const said = held.foes[String(e.uid)];
+          if (up.includes(e.uid as number)) expect(said, `${key} ${turn} e${e.uid}`).toEqual(then.fight!.end!.foes[String(e.uid)]);
+          else {
+            expect(said?.falls, `${key} ${turn} e${e.uid}`).toBe("before");
+            felled++;
+          }
+        }
+        if (then.fight !== null) expect(held.daisy.n, `${key} ${turn} Daisy`).toBe(then.fight.end!.daisy.n);
+        s = after;
+        if (s.inner.screen.screen !== "encounter") break;
+        s = press(s, keysOf(s).find((x) => x.startsWith("endTurn:") && !x.endsWith(":hb"))!);
+      }
+    }
+    expect(felled).toBeGreaterThan(0);
   });
 
   // Regression (played, 2026-12-21): the sight stood on a Rustler about to jump off the train, and the dog took the hit.
@@ -144,7 +192,7 @@ describe("the turn the page shows", () => {
     const after = press(s, "endTurn:");
     const step = { key: "endTurn:" as never, action: { t: "inner" as const, action: { t: "endTurn" as const, payload: "" } }, before: client.engine.observe(s), after: client.engine.observe(after), shown: [], lines: [], ended: null };
     const local = client.slice.onStep!(step, client.slice.init());
-    const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" } });
+    const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" }, profile: client.engine.profiles.fresh });
     expect(shownAhead(m, null, null, () => false)).toEqual(before);
     expect(client.slice.onSettle!(step.after, local).ending).toBeUndefined();
   });

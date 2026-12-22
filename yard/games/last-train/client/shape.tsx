@@ -112,6 +112,11 @@ export type FightObs = {
   readonly highball: TurnAhead | null;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
+  /**
+   * The carriages the foes will go for as the turn is laid out, the marked cards coupled on: bracketed on the stage, so
+   * the marks move to the carriage a card is laid on the moment it is laid.
+   */
+  readonly aimed: readonly number[];
 };
 
 export type LtObs = {
@@ -333,6 +338,8 @@ export const ZONE = {
   shop: "shop",
   remove: "remove",
   shed: "study",
+  /** The shed's copies as they are, beside what the work makes of one of them. */
+  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */

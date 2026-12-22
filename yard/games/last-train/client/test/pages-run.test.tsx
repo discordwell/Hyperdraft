@@ -321,6 +321,7 @@ describe("the act seam", () => {
       const o = over(at);
       expect(o?.name).toBe(`scene:${n + 1}`);
       const html = draw(at, o!.view);
+      for (const [i, l] of panels[n]!.lines.entries()) expect(o!.says?.[i]).toContain(l.says);
       for (const l of panels[n]!.lines) expect(html).toContain(l.says.replace(/'/g, "&#x27;"));
       expect(html).toContain(`data-art="${seamPictures(m.obs)[n]!.picture}"`);
       expect(html).toContain('data-control="scene-continue"');
@@ -398,7 +399,7 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
     }
   });
 
-  it("draws each card of the shed once as it is, beside a pile of its copies worked on, each copy its own control", () => {
+  it("draws each card of the shed as its copies stand, beside the one the work makes, each copy a control of its own", () => {
     const m = modelOf(seen.shed!);
     const o = m.obs!.inner;
     if (o.screen.view !== "study") throw new Error("not the shed");
@@ -407,8 +408,9 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
     for (const [w, h] of sizes) {
       const html = draw(m, Shed, w, h);
       expectPage(m, html);
-      expect((html.match(/data-pile="/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
-      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
+      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
+      expect((html.match(/data-card-zone="study-now"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
+      for (const c of ups) expect(html, `${w}x${h} card ${c.uid}`).toContain(`data-action-key="upgrade:${c.uid}"`);
       const r = boxFor({ w, h }, "desk", true);
       if (!r.ok) throw new Error("no box");
       expect(shedRows(r.box, [...kinds].map((k) => ups.filter((c) => o.run.deck.find((d) => d.uid === c.uid)!.text === k).length)).face.w, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
