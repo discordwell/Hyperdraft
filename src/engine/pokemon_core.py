@@ -512,11 +512,11 @@ class Game:
         self.todo[:0] = tasks
 
     def ask(self, seat: int, kind: str, prompt: str, options: Iterable[str], then: Callable, *data: Any,
-            stop: Optional[str] = None, **more: Any) -> None:
+            stop: Optional[str] = None, always: bool = False, **more: Any) -> None:
         """Put one question. ``then(g, seat, answer, *data)`` gets the answer, None for ``stop``. A question with one
-        possible answer is not asked."""
+        possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something."""
         options = tuple(options)
-        if len(options) + (stop is not None) <= 1:
+        if len(options) + (stop is not None) <= 1 and not always:
             then(self, seat, options[0] if options else None, *data)
             return
         assert self.asked is None, f"{kind} asked while {self.asked} is open"
@@ -641,7 +641,7 @@ def _basic(card: Card) -> bool:
 def _place_active(g: Game, seat: int) -> None:
     s = g.seats[seat]
     g.ask(seat, "opening", "Choose your Active Pokémon.", g.names(c for c in s.hand if _basic(g.cards[c])), _active_placed,
-          where="hand", label="Start with {}", secret=True)
+          where="hand", label="Start with {}", secret=True, always=True)
 
 
 def _active_placed(g: Game, seat: int, pick: str) -> None:
@@ -655,9 +655,9 @@ def _active_placed(g: Game, seat: int, pick: str) -> None:
 def _place_bench(g: Game, seat: int) -> None:
     s = g.seats[seat]
     basics = g.names(c for c in s.hand if _basic(g.cards[c]))
-    if basics and g.room(seat) > 0:
-        g.ask(seat, "opening_bench", "Put Pokémon on your Bench.", basics, _bench_placed, stop="Ready", where="hand",
-              label="Put {} on the Bench", secret=True)
+    if g.room(seat) > 0:
+        g.ask(seat, "opening_bench", "Put Pokémon on your Bench." if basics else "No more Basic Pokémon.", basics, _bench_placed, stop="Ready", where="hand",
+              label="Put {} on the Bench", secret=True, always=True)
 
 
 def _bench_placed(g: Game, seat: int, pick: Optional[str]) -> None:
