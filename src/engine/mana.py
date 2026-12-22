@@ -14,6 +14,7 @@ from itertools import combinations_with_replacement, islice, product
 from typing import Any, Callable, NamedTuple, Optional
 from enum import Enum
 
+from .rooms import cost_of
 from .queries import get_colors, get_power, get_subtypes, get_supertypes, get_types, has_ability, is_creature
 from .steady import kept
 from .types import CardType, Color, Event, EventType, GameState, ZoneType
@@ -1795,6 +1796,15 @@ def _card_types(card: Any) -> set:
     if chars is None:
         return set()
     return set(getattr(chars, "types", None) or set())
+
+
+def mana_value(obj: Any, state: GameState) -> int:
+    """Its mana value as it is now: X counts as what was chosen while it is a spell (CR 202.3e), a room by its doors."""
+    cost = ManaCost.parse(cost_of(obj))
+    x = 0
+    if cost.x_count and obj.zone == ZoneType.STACK:
+        x = next((item.x_value or 0 for item in state._game.stack.items if getattr(item, "card_id", None) == obj.id), 0)
+    return cost.mana_value + x * cost.x_count
 
 
 def _card_mana_value(card: Any) -> int:
