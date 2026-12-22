@@ -10,18 +10,15 @@
  * owner 2026-12-09 (docs/yard/BRIEF.md 5.21): "a whole selection screen at the beginning (fine with multiple games but
  * I can't play block world yet)". Every Play starts its game; no screen stands between.
  */
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import type { CSSProperties, ReactNode } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
-import { DOOR, DRAFT, doorOf, playOf } from '../routes';
-import { table, TableError } from '../table/api';
-import { forget, leftMatches, type Left } from '../table/memory';
-import { hasModule } from '../table/module';
+import { DOOR, DRAFT, OLDER, doorOf } from '../routes';
 import { NOT_OPENED, useOpening } from '../table/opening';
-import { CARD_GAMES, COMING, type CardGame } from './cards';
+import { sorted } from './cards';
+import { begin, useLeft } from './matches';
 import { Picture } from './Picture';
-import { useReturns } from './returns';
 import './shelf.css';
 
 export function ShelfPage() {
@@ -37,10 +34,10 @@ export function CardShelfPage() {
   return <Page><CardGames /></Page>;
 }
 
-function Page({ children }: { children: ReactNode }) {
+function Page({ children, back = false }: { children: ReactNode; back?: boolean }) {
   return (
     <div className="shelf">
-      <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link></header>
+      <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link>{back && <Link to={DRAFT}>All card games</Link>}</header>
       <main>{children}</main>
     </div>
   );
@@ -65,7 +62,7 @@ function Roguelikes() {
       <div className="shelf-big" aria-busy={shelf.state === 'loading'}>
         {games.map((g, i) => (
           <article key={g.id} className={i < large ? 'shelf-box shelf-half' : 'shelf-box'} data-testid={`shelf-${g.id}`}>
-            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true"><Picture id={g.id} name={g.title} cover={g.cover} size="large" first={i < 2} /></a>
+            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true"><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 2} /></a>
             <div className="shelf-words">
               <h2>{g.title}</h2>
               {g.hook !== null && <p>{emphasised(g.hook)}</p>}
@@ -86,49 +83,13 @@ const emphasised = (text: string): ReactNode[] => text.split(/\*([^*]+)\*/g).map
 
 /* ─── The card games ─── */
 
-/** The list, and after it whatever else the server has on the table and this client can draw. */
-function useCardGames(): readonly CardGame[] {
-  const [games, setGames] = useState(CARD_GAMES);
-  useEffect(() => {
-    let here = true;
-    table.games().then((served) => {
-      const more = served.filter((g) => hasModule(g.id) && !CARD_GAMES.some((c) => c.id === g.id));
-      if (here && more.length) setGames([...CARD_GAMES, ...more.map((g) => COMING.find((c) => c.id === g.id) ?? { id: g.id, name: g.name, line: '' })]);
-    }, () => {});
-    return () => {
-      here = false;
-    };
-  }, []);
-  return games;
-}
-
-/** The matches this browser left standing. One the server no longer has is forgotten, and its box says Play again. */
-function useLeft(): Readonly<Record<string, Left>> {
-  const [left, setLeft] = useState(leftMatches);
-  const returns = useReturns();
-  useEffect(() => {
-    let here = true;
-    const now = leftMatches();
-    setLeft(now);
-    for (const { id } of Object.values(now)) {
-      table.look(id, Number.MAX_SAFE_INTEGER).then((page) => page.over !== null, (e) => e instanceof TableError && (e.status === 404 || e.status === 410)).then((gone) => {
-        if (!gone) return;
-        forget(id);
-        if (here) setLeft(leftMatches());
-      });
-    }
-    return () => {
-      here = false;
-    };
-  }, [returns]);
-  return left;
-}
+/** Columns that leave no row nearly empty, and how many of them a narrower window has. */
+const columns = (games: number) => ({ '--columns': games > 5 ? Math.ceil(games / 2) : Math.max(3, games), '--fewer': games > 4 ? 3 : 2 }) as CSSProperties;
 
 function CardGames({ linked = false }: { linked?: boolean }) {
-  const games = useCardGames();
+  const { boxes, older } = sorted();
   const left = useLeft();
   const { busy, failed, open } = useOpening();
-  const play = (id: string) => open(id, async () => (await import('./openMatch')).openFirstMatch(id));
   const Heading = linked ? 'h2' : 'h1';
   return (
     <section aria-labelledby="card-games" className="shelf-cards">
@@ -136,10 +97,10 @@ function CardGames({ linked = false }: { linked?: boolean }) {
         <Heading id="card-games">{linked ? <Link to={DRAFT} data-testid="door-draft">Traditional deckbuilders</Link> : 'Traditional deckbuilders'}</Heading>
         {/* owner 2026-12-22: "I do want it to be something where people can hook up their own AI and it will actually
             play them well." The button leads to the first card game's door with that choice made. */}
-        <p className="shelf-guest">Hook up your own AI and it will actually play them well. <Link to={`${doorOf(CARD_GAMES[0].id)}?guest=foe`}>Hook it up</Link></p>
+        <p className="shelf-guest">Hook up your own AI and it will actually play them well. <Link to={`${doorOf(boxes[0].id)}?guest=foe`}>Hook it up</Link></p>
       </div>
-      <div className="shelf-small" data-many={games.length > 10 || undefined}>
-        {games.map((g) => (
+      <div className="shelf-small" style={columns(boxes.length)}>
+        {boxes.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
             <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>
             <div className="shelf-words">
@@ -148,12 +109,25 @@ function CardGames({ linked = false }: { linked?: boolean }) {
             </div>
             <div className="shelf-ways">
               {left[g.id]
-                ? <Link className="shelf-play" data-again to={playOf(left[g.id].id)} aria-label={`Continue ${g.name}`}>Continue</Link>
-                : <button type="button" className="shelf-play" disabled={busy === g.id} aria-busy={busy === g.id} aria-label={`Play ${g.name}`} onClick={() => play(g.id)}>Play</button>}
+                ? <Link className="shelf-play" data-again to={left[g.id]} aria-label={`Continue ${g.name}`}>Continue</Link>
+                : <button type="button" className="shelf-play" disabled={busy === g.id} aria-busy={busy === g.id} aria-label={`Play ${g.name}`} onClick={() => open(g.id, () => begin(g.id))}>Play</button>}
             </div>
           </article>
         ))}
       </div>
+      {older.length > 0 && <p className="shelf-older"><Link to={OLDER}>Older boards</Link></p>}
     </section>
+  );
+}
+
+/** The card games that have no box: each at the door it had. */
+export function OlderBoardsPage() {
+  const { older } = sorted();
+  if (!older.length) return <Navigate to={DRAFT} replace />;
+  return (
+    <Page back>
+      <div className="shelf-head"><h1>Older boards</h1></div>
+      <ul className="shelf-list">{older.map((g) => <li key={g.id}><Link to={doorOf(g.id)}>{g.name}</Link></li>)}</ul>
+    </Page>
   );
 }
