@@ -92,8 +92,19 @@ export type Offer = {
   readonly price?: Readonly<Record<Rarity, string>>;
   /** The chance that a thing of it comes improved, by act, out of 1. */
   readonly improved?: readonly number[];
+  /** The id of one of `RunPlan.keeps`: one place of the offer, one of its last draw's, may be kept for a group of things he has enough of. */
+  readonly keeps?: string;
   /** One line for what the fields above cannot say. */
   readonly note?: string;
+};
+
+/** How a game brings more of what he has: once he has taken `of` things of one group, an offer keeps a place for another of it with this chance. */
+export type Keep = {
+  /** The groups, each a pool: the place kept is drawn from it, by the odds of the draw whose place it takes. */
+  readonly pools: readonly string[];
+  readonly of: number;
+  /** How often an offer keeps the place, out of 1, while he has enough of any group: for one of those, each as likely as he has things of it. */
+  readonly chance: number;
 };
 
 /** A chance that climbs until it is used: a rare comes likelier with every common, and starts over when one comes. */
@@ -179,6 +190,7 @@ export type RunPlan = {
   readonly pools: Readonly<Record<string, Pool>>;
   /** Groups of things by name, one of which taken changes what comes after it (`Held.leans`). */
   readonly sets?: Readonly<Record<string, readonly string[]>>;
+  readonly keeps?: Readonly<Record<string, Keep>>;
   readonly luck?: Readonly<Record<string, Luck>>;
   /** Every kind of stop, in the page's order. */
   readonly stops: readonly Stop[];
@@ -221,7 +233,12 @@ export function planFaults(plan: RunPlan): string[] {
     }
   }
   for (const [id, of] of Object.entries(plan.sets ?? {})) for (const t of of) if (!things.has(t)) out.push(`the set ${id} holds ${t}, which is no thing of the plan`);
+  for (const [id, k] of Object.entries(plan.keeps ?? {})) {
+    if (!share(k.chance)) out.push(`${id} keeps a place with the chance ${k.chance}: a chance is from 0 to 1`);
+    for (const p of k.pools) if (plan.pools[p] === undefined) out.push(`${id} keeps a place for ${p}, which is no pool of the plan`);
+  }
   const offer = (at: string, o: Offer): void => {
+    if (o.keeps !== undefined && plan.keeps?.[o.keeps] === undefined) out.push(`an offer of ${at} keeps a place by ${o.keeps}, which the plan does not have`);
     if (o.draws.length === 0) out.push(`an offer of ${at} draws nothing`);
     if (o.chance !== undefined && !share(o.chance)) out.push(`an offer of ${at} has the chance ${o.chance}: a chance is from 0 to 1`);
     for (const d of o.draws) {
