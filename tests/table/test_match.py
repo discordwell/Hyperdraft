@@ -90,8 +90,7 @@ def test_undo_gives_back_the_board_and_the_same_future(game):
             assert match.act(move.id) is None
             assert match.board() == after
             undone += 1
-    if game != "cats":  # every card in Cats is answered or followed by a draw
-        assert undone, f"{game}: nothing could be taken back in a whole match"
+    assert undone, f"{game}: nothing could be taken back in a whole match"
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -145,7 +144,7 @@ def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
 
 
-@pytest.mark.parametrize("game", [g for g in GAMES if g != "cats"])  # its Hard is quick, and has a ceiling of its own
+@pytest.mark.parametrize("game", GAMES)
 def test_the_opponent_is_on_the_clock(game):
     """A person is waiting: the search bots sat at the table for a day without the clock that holds them to a second
     or three, because it was handed to a wrapper that had no use for it."""
