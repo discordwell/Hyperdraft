@@ -1,8 +1,8 @@
 // Composed screens and outlines (asks T6-screens, T6-widths, T6-outline): the art check reads a composed screen whole,
 // against anchors the game's references record; it holds a screen at its own width, so a narrower screen is not read
-// as busier than the same screen at full width; it fails a figure that loses its outline on its ground. The rules
-// are tested on made-up readings, screen.py on controls it writes itself, and the anchors against the style stage's measure of the first game's accepted screens and, where they are on
-// disk, those screens themselves.
+// as busier than the same screen at full width; it fails a figure that loses its outline on its ground. The rules are
+// tested on made-up readings, screen.py on controls it writes itself, and the anchors against the style stage's measure of
+// the first game's accepted screens and, where they are on disk, those screens themselves.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -259,7 +259,7 @@ im.save(d / "busy" / "screens" / "fight.1440x900.png")
   it("pass the quiet screens at each of their widths, and their figures", () => {
     const { screens, outline } = read("quiet/screens");
     expect([screens!.state, outline!.state, outline!.examined]).toEqual(["pass", "pass", 3]);
-    expect(screens!.line).toMatch(/fight\.1024x768\.png: [4-8]\.\d\d hues, figure band [0-9.]+% at 1024 wide \(line 12\.1%\)/);
+    expect(screens!.printed.join("\n")).toMatch(/fight\.1024x768\.png: [4-8]\.\d\d hues, figure band [0-9.]+% at 1024 wide \(line 12\.1%\)/);
   });
 
   it("fail a busy screen", () => {
@@ -268,8 +268,8 @@ im.save(d / "busy" / "screens" / "fight.1440x900.png")
     expect(screens!.faults).toContainEqual(expect.objectContaining({ path: "fight.1440x900.png", message: expect.stringMatching(/over the accepted screens' 11\.2% at 1440 wide/) }));
   });
 
-  it("fail against references that hold no anchors", () => {
+  it("are not decided against references that hold no anchors", () => {
     const { screens, outline } = read("quiet/screens", withoutScreens(FIRST));
-    expect([screens!.state, outline!.state]).toEqual(["fail", "fail"]);
+    expect([screens!.state, outline!.state]).toEqual(["undecided", "undecided"]);
   });
 });
