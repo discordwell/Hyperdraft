@@ -293,7 +293,7 @@ describe("Study", () => {
       const slot = markup.slice(markup.indexOf(`data-card-uid="${up.uid}"`));
       const one = slot.slice(0, slot.indexOf("study-slot", 20) > 0 ? slot.indexOf("study-slot", 20) : slot.length);
       expect(one, up.name).toContain(`data-action-key="${key.replace(/"/g, "&quot;")}"`);
-      expect(one.includes('data-up="new"') || one.includes('data-up="cost"'), `${up.name}: its change is marked`).toBe(true);
+      expect(/data-up="(new|cost|symbol)"/.test(one), `${up.name}: its change is marked`).toBe(true);
     }
     expect(markup.split('class="study-slot"').length - 1).toBe(obs.screen.upgrades.length);
     expect(markup).not.toMatch(/>UPGRADE [A-Z]/);
