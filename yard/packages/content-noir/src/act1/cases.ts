@@ -100,11 +100,11 @@ export const ninthStreet: CaseDef = {
  * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
  * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
  * changes only when something happens in the picture: more from the moment the door is open, since the open
- * door draws the fire (rule 139). It no longer grows with the turn's number.
+ * door draws the fire (rule 139). What grows is the smoke, on his draw, and the same door lets it out.
  */
 // A hand without Block pays; no person in it, so the calendar (rule 185) does not size it.
-const SMOKE = 6;
-const FLAMES = 10;
+const SMOKE = 4;
+const FLAMES = 8;
 const fire = action("fire", "Smoke", [damage(SMOKE, { target: player })], "flame");
 const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(FLAMES, { target: player })], "flame");
 
@@ -127,9 +127,9 @@ export const tarStreet: CaseDef = {
   // whole hall.
   beats: [
     together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens" })),
-    // Encounter v2 6.3 asks 3 (it was 2): the expert's median goes from 2 turns to 3. His shoulder to the door, a boot
-    // step on an object (the maintainer's ruling 4).
-    together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
+    // His shoulder to the door, a boot step on an object (the maintainer's ruling 4). 2, so that on the thin hand the smoke
+    // leaves him it can still go in one turn; from then on he draws all he ever did, and the flames come for him.
+    together(step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
     // Lottie in the doorway, coughing; Augie under the window calls her to it and out (screen look 3, defect 7,
     // 2026-12-05: his force pose at 0.7 shoved at Lottie, not at the window high over his head).
     // tune-attrition (2026-12-05): 3 (was 2), so the fire burns a turn longer.

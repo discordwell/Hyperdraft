@@ -1021,6 +1021,6 @@ describe("Smoke Over Tar Street", () => {
     // The door let go: the smoke is out of it, and you draw all you ever did. The fire comes at you instead.
     s = end(noir, nearlyDone(s), enc(s).piles.hand.slice(0, 2).map((x) => x.uid));
     expect(see(s).beats.map((b) => b.steps[0]!.filled)).toEqual([true, true, false]);
-    expect([enc(s).piles.hand.length, see(s).incoming.total]).toEqual([5, 10]);
+    expect([enc(s).piles.hand.length, see(s).incoming.total]).toEqual([5, 8]);
   });
 });
