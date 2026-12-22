@@ -4,10 +4,12 @@
 // From yard/: node_modules/.bin/vitest run --config games/mothlight/client/vitest.config.ts test/wiki.test.tsx
 
 import { describe, expect, it } from "vitest";
+import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
+import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
 import { wikiData } from "../../wiki/index.ts";
-import { upgradesOf } from "../table.tsx";
+import { habitLine, upgradesOf } from "../table.tsx";
 import { cardFace, refusal, stopPage, thingPage } from "../wiki.tsx";
 
 const at = { game, combat: null };
@@ -37,6 +39,14 @@ describe("a thing's wiki page", () => {
       ["Play Lantern Spark", "c:moth_pilot"],
       ["Oil Jar", "r:moth_jar"],
       ["Dark water", "t:dark-water"],
+      ["Burned", "t:burn"],
+      ["Powers", "t:power"],
+      ["Next turn", "t:next-turn"],
+      ["Win now and the lantern stays lit", "t:lantern"],
+      ["Win with exactly 0, 1 or 2 energy left", "t:lantern"],
+      ["Your lantern is out", "t:lantern"],
+      ["Lantern lit for 2 fights in a row", "t:lantern"],
+      ["The map", "t:chart"],
       ["Skip", null],
       ["Undo", null],
     ] as const)
@@ -52,10 +62,32 @@ describe("a thing's wiki page", () => {
   });
 });
 
+describe("the Powers in play", () => {
+  it("say what they go on doing in their cards' own words (regression, 2026-12-22: \"When dusk, if spark is exactly 1\")", () => {
+    const goesOn = (key: string, tier: number): string => {
+      const d = game.content.cards[cardKey(key)]!;
+      return habitLine({ ...upgradesOf(cardFace(d.id)!)![0]!, card: d.id, type: d.type, upgraded: tier > 0, text: cardTextAt(at, d, tier) } as unknown as CardFaceView);
+    };
+    for (const d of Object.values(game.content.cards)) {
+      if (d.type !== "habit") continue;
+      for (const tier of [0, 1]) {
+        const said = goesOn(d.id.replace("moth_", ""), tier);
+        expect(said, d.name).not.toBe("");
+        for (const sentence of said.split(/(?<=\.) /)) expect(cardTextAt(at, d, tier)).toContain(sentence);
+      }
+    }
+    expect(goesOn("vigil", 0)).toMatch(/^End your turn with 1 energy: next turn,/);
+    expect(goesOn("spray", 0)).toMatch(/^Whenever a card gives you Block,/);
+    expect(goesOn("tinder", 1)).toBe("Whenever a card burns, draw a card.");
+    expect(goesOn("smoulder", 0)).toBe("0 energy counts as 1.");
+  });
+});
+
 describe("a card that can't be played", () => {
   it("is refused with its reason", () => {
-    expect(refusal({ name: "Soot", type: "junk", cost: null }, 3)).toBe("Soot can't be played.");
-    expect(refusal({ name: "Lighthouse", type: "skill", cost: 2 }, 1)).toBe("It costs 2 energy, and you have 1.");
-    expect(refusal({ name: "Lighthouse", type: "skill", cost: 2 }, 0)).toBe("It costs 2 energy, and you have none.");
+    expect(refusal({ name: "Letters Home", cost: null }, 3)).toBe("Letters Home can't be played.");
+    expect(refusal({ name: "Breakwater", cost: 2 }, 1)).toBe("It costs 2 energy, and you have 1.");
+    expect(refusal({ name: "Breakwater", cost: 2 }, 0)).toBe("It costs 2 energy, and you have none.");
+    expect(refusal({ name: "Breakers", cost: 0 }, 1, "You have no Block to lose.")).toBe("You have no Block to lose.");
   });
 });

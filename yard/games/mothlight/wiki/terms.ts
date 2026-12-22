@@ -9,16 +9,18 @@
 //   any foe of Act 2 or after. test/terms.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
-import type { CardDef, Statuses } from "../../../packages/core/src/index.ts";
-import { computeHit, goldRange } from "../../../packages/core/src/index.ts";
-import type { AskRule, GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
+import type { CardDef, RelicDef, Statuses } from "../../../packages/core/src/index.ts";
+import { cardTextAt, computeHit, goldRange, relicId } from "../../../packages/core/src/index.ts";
+import type { AskRule, GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
-import { rolesOf } from "../../../packages/wiki/src/roles.ts";
+import { coreRoles, makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
 import { road, wreck } from "../content/road.ts";
+import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
+import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
 import { WICK_TUNING, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
 
@@ -28,19 +30,27 @@ export const T = {
   exposed: "exposed",
   shaken: "shaken",
   bleeding: "bleeding",
-  hesitate: "hesitate",
+  mark: "mark",
   block: "block",
   energy: "energy",
   wick: "wick",
+  catches: "wick-catches",
   lantern: "lantern",
+  light: "light",
   hit: "hit",
-  status: "status",
+  hesitate: "loses-its-move",
   attack: "attack",
   skill: "skill",
-  habit: "habit",
+  power: "power",
   junk: "junk",
-  pocket: "pocket",
-  exhaust: "exhaust",
+  firefly: "firefly",
+  shadow: "shadow",
+  soot: "soot",
+  stays: "stays",
+  burn: "burn",
+  twice: "happens-twice",
+  free: "costs-nothing",
+  spend: "spend-all-but-1",
   played: "played-this-turn",
   turnStart: "start-of-turn",
   turnEnd: "end-of-turn",
@@ -69,26 +79,68 @@ export type TermId = (typeof T)[keyof typeof T];
 // ---- what makes and reads each term, from the cards' and the relics' own data -----------------------------------------
 
 type Data = Readonly<Record<string, unknown>>;
+type Says = readonly Omit<RoleOf, "on" | "way">[];
+const makes = (...terms: TermId[]): Says => terms.map((term) => ({ term, role: "makes" }));
+const reads = (...terms: TermId[]): Says => terms.map((term) => ({ term, role: "reads" }));
+const MARKS = [T.bleeding, T.exposed, T.shaken] as const;
+/** Marks one foe holds, given to others: no way to put the first one on. */
+const passes = MARKS.map((term): RoleOf => ({ term, role: "makes", on: "foes", way: "passes" }));
+
+/** What the lantern's own rules (mechanics/kinds.ts) make and read, by their names in the data. */
+const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
+  catch: makes(T.catches), spend: makes(T.spend),
+  burn: makes(T.burn), burnUpTo: makes(T.burn), burnHand: makes(T.burn), burnTop: makes(T.burn),
+  firefly: makes(T.firefly), brighter: reads(T.firefly), shadow: makes(T.shadow),
+  cover: makes(T.light), putOut: reads(T.light), putOutOrHurt: reads(T.light),
+  drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
+  bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
+  // Drift Net gives what you had, so neither names a way of its own to come by one.
+  give: makes(T.mark, ...MARKS), giveAll: makes(T.mark, ...MARKS), spread: [...makes(T.mark), ...passes],
+  sting: [...makes(T.mark), { term: T.bleeding, role: "makes", on: "foes", way: "puts" }],
+  twice: makes(T.twice), spring: reads(T.later),
+};
+const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
+  spark: reads(T.energy), near: reads(T.energy), caught: reads(T.catches),
+  burnt: reads(T.burn), burntCost: reads(T.burn), burnedBy3: reads(T.burn),
+  lights: reads(T.light), keeper: reads(T.light, T.flame), out: reads(T.light),
+  dropped: reads(T.block), twelves: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
+  hand: reads(T.hand), lacks: reads(T.hand), pile: reads(T.drawPile), pileEmpty: reads(T.drawPile), deck: reads(T.deck),
+  allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
+};
+const ANSWERS: Readonly<Partial<Record<Happened, readonly RoleOf[]>>> = {
+  catch: reads(T.catches), burned: reads(T.burn), marked: reads(T.mark), flame: reads(T.flame),
+  block: reads(T.block), cardBlock: reads(T.block), played: reads(T.played), free: reads(T.free), dusk: reads(T.turnEnd),
+};
+const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {
+  asOne: reads(T.energy, T.catches), boats: makes(T.free, T.burn), third: makes(T.twice), red: reads(T.bleeding), waves: reads(T.later),
+  neverLit: reads(T.lantern), fee: makes(T.light), blue: makes(T.light), stone: makes(T.light), star: reads(T.light), reading: reads(T.light), porch: [...reads(T.light), ...makes(T.free)],
+  limpet: reads(T.block), ashpan: [...makes(T.burn), ...reads(T.soot, T.shadow)], gaff: [...reads(T.mark), ...makes(...MARKS)], dial: reads(T.later), chart: makes(T.soot), candle: makes(T.twice),
+  whale: [{ term: T.flame, role: "makes", on: "you", way: "puts" }, { term: T.block, role: "reads" }],
+};
 
 /** What an effect, a count or a passive says of the terms core does not know. */
 function saysOf(value: unknown): RoleOf[] {
   const out: RoleOf[] = [];
-  const makes = (term: TermId): void => void out.push({ term, role: "makes" });
-  const reads = (term: TermId): void => void out.push({ term, role: "reads" });
   const walk = (v: unknown): void => {
     if (Array.isArray(v)) return v.forEach(walk);
     if (typeof v !== "object" || v === null) return;
     const o = v as Data;
-    if (o["op"] === "gainEnergy" || o["mod"] === "energyPerTurn" || o["mod"] === "energyCarry") makes(T.energy);
-    if (o["op"] === "exhaustFromHand") makes(T.exhaust);
-    if (o["op"] === "changeIntent" && o["to"] === "hesitate") makes(T.hesitate);
-    if (o["op"] === "delay") makes(T.later);
-    if (o["count"] === "energy") reads(T.energy);
-    if (o["count"] === "exhausted") reads(T.exhaust);
-    if (o["count"] === "playedThisTurn") reads(T.played);
-    if (o["count"] === "differentStatusesOn" || o["on"] === "statusApplied") reads(T.status);
-    if (o["on"] === "turnStart") reads(T.turnStart);
-    if (o["on"] === "turnEnd") reads(T.turnEnd);
+    if (o["op"] === "gainEnergy" || o["mod"] === "energyPerTurn" || o["mod"] === "energyCarry") out.push(...makes(T.energy));
+    if (o["op"] === "changeIntent" && o["to"] === "hesitate") out.push(...makes(T.hesitate));
+    if (o["op"] === "delay") out.push(...makes(T.later));
+    if (o["op"] === "applyStatus" && (MARKS as readonly unknown[]).includes(o["status"])) out.push(...makes(T.mark));
+    if (o["op"] === "mech") out.push(...(DOES[o["ev"] as Does] ?? []));
+    if (o["count"] === "mech") out.push(...(COUNTS[o["of"] as CountOf] ?? []));
+    if (o["on"] === "mech") out.push(...(ANSWERS[o["ev"] as Happened] ?? []));
+    if (o["mod"] === "mech") out.push(...(HOLDS[o["of"] as Rule] ?? []));
+    if (o["mod"] === "endOfTurnKeep") out.push(...makes(T.stays));
+    if (o["mod"] === "statusesStay") out.push(...reads(T.mark));
+    if (o["count"] === "energy") out.push(...reads(T.energy));
+    if (o["count"] === "exhausted") out.push(...reads(T.burn));
+    if (o["count"] === "playedThisTurn") out.push(...reads(T.played));
+    if (o["count"] === "differentStatusesOn") out.push(...reads(T.mark));
+    if (o["on"] === "turnStart") out.push(...reads(T.turnStart));
+    if (o["on"] === "turnEnd") out.push(...reads(T.turnEnd));
     Object.values(o).forEach(walk);
   };
   walk(value);
@@ -98,9 +150,11 @@ function saysOf(value: unknown): RoleOf[] {
 function ofCard(def: CardDef, tier: number): RoleOf[] {
   if (def.type === "junk") return [];
   const face = tier > 0 ? def.upgraded : def.base;
-  // The exhaust keyword sends the card itself there; "Pocket" stays on it.
-  const keywords = face.keywords.flatMap((k): RoleOf[] => (k === "exhaust" ? [{ term: T.exhaust, role: "makes" }] : k === "pocket" ? [{ term: T.pocket, role: "makes" }] : []));
-  return [...keywords, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
+  const keywords = face.keywords.flatMap((k) => (k === "exhaust" ? makes(T.burn) : k === "pocket" ? makes(T.stays) : []));
+  const side = (def.mech?.[WICK] as unknown as CardData | undefined)?.sides[tier > 0 ? 1 : 0];
+  // What it does when it burns, and what brings its cost down.
+  const own = side === undefined ? [] : [...coreRoles(side.whenBurns ?? [], game, "you", T.block), ...saysOf([side.whenBurns ?? [], side.less ?? []]), ...(side.whenBurns === undefined ? [] : reads(T.burn)), ...(side.less === undefined ? [] : makes(T.free))];
+  return [...keywords, ...own, ...saysOf([face.effect, "passives" in face ? face.passives : []])];
 }
 
 /** What of the game makes and reads a term, beside core's own statuses (packages/wiki/src/roles.ts). */
@@ -109,11 +163,12 @@ export const reading: RoleReading = {
   card: ofCard,
   trophy: (def) => saysOf(def.passives),
   unseen: [
-    ...(["pilot", "gale"] as const).map((k) => ({ ref: { kind: "card" as const, id: cardKey(k) }, term: k === "pilot" ? T.flame : T.block, why: "it gives it only with exactly 1 energy left once it is paid for" })),
-    { ref: { kind: "card", id: cardKey("kiln") }, term: T.flame, why: "it gives it after the player has chosen what to exhaust" },
-    { ref: { kind: "card", id: cardKey("moult") }, term: T.block, why: "it gives it after the player has chosen what to exhaust" },
+    ...(["feed", "kiln"] as const).map((k) => ({ ref: { kind: "card" as const, id: cardKey(k) }, term: T.flame, why: "it gives it after the player has chosen what to burn" })),
+    { ref: { kind: "card", id: cardKey("moult") }, term: T.block, why: "it gives it after the player has chosen what to burn" },
     { ref: { kind: "card", id: cardKey("tonight") }, term: T.flame, why: "it gives it as the next turn starts" },
-    { ref: { kind: "card", id: cardKey("tinder") }, term: T.block, why: "it gives it as a turn starts with 3 cards Exhausted" },
+    { ref: { kind: "card", id: cardKey("breakers") }, term: T.block, why: "upgraded, it gives it back as the next turn starts" },
+    { ref: { kind: "card", id: cardKey("anchor") }, term: T.block, why: "it gives it when Flame comes, which the probe's one play doesn't bring" },
+    { ref: { kind: "trophy", id: relicId("moth_table") }, term: T.block, why: "it gives it for what is set for next turn, which the replayed hands never set" },
   ],
 };
 const roles = rolesOf(game, reading);
@@ -122,27 +177,43 @@ const roles = rolesOf(game, reading);
 
 const eco = game.content.economy;
 const { spark, carry } = WICK_TUNING;
-const card = (key: string): string => game.content.cards[cardKey(key)]!.name;
+const cardOf = (key: string): CardDef => game.content.cards[cardKey(key)]!;
+const card = (key: string): string => cardOf(key).name;
+const relicOf = (key: string): RelicDef => game.content.relics[relicId(`moth_${key}`)]!;
+const relic = (key: string): string => relicOf(key).name;
+/** The number of a relic's standing rule. */
+const ruleOf = (key: string, of: Rule): number => (relicOf(key).passives.statics.find((s) => s.mod === "mech" && s.of === of) as { readonly n: number }).n;
+const KEEPS = Math.max(...relicOf("jar").passives.statics.flatMap((s) => (s.mod === "energyCarry" ? [s.cap] : [])));
+const DRAW = game.content.tuning.draw;
+const fireflySays = cardTextAt({ game, combat: null }, cardOf("firefly"), 0);
+
 /**
- * How a player comes by a status: the cards that give it when played and the relics that give it while held, and the foes
- * of Act 1 that put it on them. No foe of a later act is named: nobody has met one yet.
+ * How a player comes by a status, in the lines the kit writes from the data (roles.ts `makerLines`). Of the foes only those
+ * of Act 1 are named: nobody has met one of a later act yet.
  */
 function given(id: string, name: string): string[] {
-  const made = roles.made(id);
-  const from = (kind: "card" | "trophy" | "foe", on: "you" | "foes"): string[] => made.filter((m) => m.ref.kind === kind && m.on.includes(on)).flatMap((m) => named(kind, m.ref.id));
-  const line = (on: "you" | "foes"): string[] => {
-    const [play, hold] = [from("card", on), from("trophy", on)];
-    const ways = [...(play.length === 0 ? [] : [`play ${and(play, "or")}`]), ...(hold.length === 0 ? [] : [`hold ${and(hold, "or")}`])];
-    return ways.length === 0 ? [] : [`To ${on === "you" ? "gain" : "give a foe"} ${name}, ${ways.join(", or ")}.`];
-  };
-  const foes = from("foe", "you");
-  return [...line("you"), ...line("foes"), ...(foes.length === 0 ? [] : [`${and(foes)} ${foes.length === 1 ? "gives" : "give"} you ${name}.`])];
+  const made = roles.made(id).filter((m) => m.ref.kind !== "foe" || named(m.ref).length > 0);
+  return makerLines(name, made, (ref) => `${ref.kind === "card" ? "play " : ref.kind === "trophy" ? "hold " : ""}${named(ref)[0]!}`).map((line) => ["play", "hold"].reduce(once, line));
 }
-function named(kind: "card" | "trophy" | "foe", id: string): string[] {
+/** A list says its verb once: "play Hush or Dead Calm", never "play Hush or play Dead Calm". */
+function once(line: string, verb: string): string {
+  let said = false;
+  return line.replaceAll(`${verb} `, (v) => (said ? "" : ((said = true), v)));
+}
+function named({ kind, id }: Ref): string[] {
   const { cards, relics, enemies } = game.content;
   if (kind === "foe") return enemies[id as keyof typeof enemies]!.acts.includes(1) ? [enemies[id as keyof typeof enemies]!.name] : [];
   return [(kind === "card" ? cards[id as keyof typeof cards] : relics[id as keyof typeof relics])!.name];
 }
+const costOf = (key: string): number => { const d = cardOf(key); return d.type === "junk" ? 0 : d.base.cost; };
+/** The cards and relics that answer something of the lantern's own, by its name in their data. */
+function readersOn(ev: Happened): string {
+  const answers = (v: unknown): boolean => (Array.isArray(v) ? v.some(answers) : typeof v === "object" && v !== null && ((v as Data)["on"] === "mech" && (v as Data)["ev"] === ev || Object.values(v).some(answers)));
+  return and([...Object.values(game.content.cards), ...Object.values(game.content.relics)].filter(answers).map((d) => d.name));
+}
+/** The names of what makes or reads a term. */
+const makers = (id: TermId, last?: string): string => and(roles.makes(id).flatMap(named), last);
+const readers = (id: TermId, last?: string): string => and(roles.reads(id).flatMap(named), last);
 const pct = (bps: number): string => `${bps / 100}%`;
 const and = (xs: readonly string[], last = "and"): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${last} ${xs.at(-1)!}`);
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six"];
@@ -157,7 +228,6 @@ const hits = (n: number, by: Partial<Statuses>, on: Partial<Statuses> = {}): num
 const HARD_JUNK = game.content.cards[game.content.hardJunk]!.name;
 const WRECK_GOLD = wreck.answers.flatMap((a) => a.does).find((d) => d.do === "gold")!.n;
 const MENDED = Math.floor((eco.maxHp * eco.restHeal) / 10000);
-const JAR = lanterns[0]!.name;
 const RARE = (["common", "uncommon", "rare"] as const).map((r) => ({ card: eco.cardPrice[r], relic: eco.relicPrice[r] }));
 const prices = (of: "card" | "relic"): string => and(RARE.map((r) => String(r[of])), "or");
 /** One stop kind's word on the chart. */
@@ -188,9 +258,9 @@ export const terms: GameTerms = {
         "It never wears off, and it is gone when the fight ends.",
         `A card that hits several times adds it to each hit: with ${spark} Flame, 3 damage 3 times does ${hits(3, { grit: spark })} each time.`,
         "It is added before Exposed and Shaken change the hit.",
-        "Only attack cards use it. Damage from a Habit or a relic doesn't.",
+        "Every card's damage takes it, and so does damage a card sets for next turn. Damage from a Power or a relic is the number written.",
         `To gain it, end your turn with exactly 1 energy: the wick lights, and you gain ${spark}.`,
-        `Win a fight with exactly 1 energy left, and the next one starts with ${flameOf(1)}.`,
+        `Each light in your lantern gives you ${carry} as a fight starts.`,
         ...given(T.flame, "Flame"),
         "A foe can have it too. Then each hit of its attacks does that much more.",
       ],
@@ -202,13 +272,33 @@ export const terms: GameTerms = {
       id: T.wick,
       name: "wick",
       kind: "keyword",
-      forms: ["(?<=[Tt]he )wick"],
+      forms: ["(?<=[Tt]he )wick(?! c(?:atch|aught))"],
       short: `End your turn with exactly 1 energy and the wick lights: you gain ${spark} Flame.`,
       page: [
-        `It can light once a turn. With 0 energy left, or 2 or more, it stays dark.`,
-        "It lights as you end your turn, before your Habits work and before any foe acts.",
-        `The energy is then gone like the rest, unless you hold the ${JAR}.`,
+        "It can light once a turn, as you end it. With any other energy it stays dark.",
+        `With ${card("smoulder")}, 0 energy counts as 1. With ${relic("wick")}, 2 does.`,
+        "It lights before anything else that happens at the end of your turn, so that counts the new Flame.",
+        `The energy is then gone like the rest, unless you hold the ${relic("jar")}.`,
         "The Flame lasts for the rest of the fight.",
+      ],
+      rules: ["wick.spark"],
+      glyph: "energy",
+    }),
+    row({
+      id: T.catches,
+      name: "the wick catches",
+      kind: "keyword",
+      forms: ["wick c(?:atches|aught)(?: \\d+ more times)?(?: this turn)?"],
+      short: "Your energy has just become 1, or a card says that the wick catches.",
+      page: [
+        "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
+        "The energy a turn starts with doesn't count.",
+        `With ${card("smoulder")}, 0 energy counts too. With ${relic("wick")}, 2 does.`,
+        `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
+        "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",
+        "A card that counts this turn's catches counts the one its own cost made.",
+        "The count starts from 0 each turn.",
+        "The Flame for ending your turn with 1 energy is another thing: the wick lights once then, however often it caught.",
       ],
       rules: ["wick.spark"],
       glyph: "energy",
@@ -218,16 +308,37 @@ export const terms: GameTerms = {
       name: "lantern",
       kind: "keyword",
       forms: ["[Ll]anterns?"],
-      short: `Win a fight with exactly 1 energy left and it stays lit: the next fight starts with ${carry} Flame.`,
+      short: `Win a fight with exactly 1 energy left and it stays lit: the next fight starts with ${carry} Flame, and ${carry} more for each win like it in a row.`,
       page: [
-        `Each win like it in a row adds ${carry} more: ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame after one, two and three.`,
-        "Win with any other energy and it goes out. The next such win starts again from the first.",
+        "It is lit with one light or more in it, and dark with none. You set out with it dark.",
+        "Win with any other energy and it goes out, and the count starts again from the first.",
         "What counts is the energy you have as the last foe falls, after you have paid for the card.",
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
-        `A lit lantern shows more of the chart: ${word(reachOf(1))} rows ahead after one win, and one row more for each win after.`,
+        `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
-        "A rest, a shop or a wreck doesn't change it.",
-        `The lantern you choose as you set out is a relic (${and(lanterns.map((l) => l.name), "or")}). It works whether your lantern is lit or not.`,
+        `${card("cover")}, ${relic("flame")} and ${relic("fee")} can keep it lit after another win. ${relic("dark")} never lets it stay lit.`,
+        `The lantern you choose as you set out is a relic. It works whether your lantern is lit or dark.`,
+      ],
+      rules: ["wick.carry"],
+      glyph: "lantern",
+    }),
+    row({
+      id: T.light,
+      name: "light",
+      kind: "keyword",
+      forms: ["(?<=\\b(?:[Aa]|[Ee]ach|[Ee]very|[Nn]o|one|two|three|\\d+|more) )lights?(?= (?:in|out|after|and|or|as)\\b|[.,:])", "(?<=your )lights"],
+      short: `One for each fight in a row won with exactly 1 energy left. Each gives ${carry} Flame as the next fight starts.`,
+      page: [
+        `So one, two and three lights start a fight with ${and([1, 2, 3].map((n) => String(flameOf(n))))} Flame.`,
+        `There is no most, but the ${relic("star")} holds no more than ${ruleOf("star", "star")}.`,
+        "A card can put lights out in the middle of a fight. The Flame they gave you stays, but the lights are gone after the fight too.",
+        `When you win, the first of these that holds sets the lights of the next fight.`,
+        `You hold the ${relic("dark")}: none.`,
+        `You have exactly 1 energy left, or you played an upgraded ${card("cover")}: one more than you have now.`,
+        `You played ${card("cover")}, or you hold ${relic("flame")} and have 0 energy left: as many as you have now.`,
+        `You hold ${relic("fee")}, your lantern is lit and you have ${ruleOf("fee", "fee")} gold: as many as you have now, for ${ruleOf("fee", "fee")} gold.`,
+        "None of these: none.",
+        `Resting with a ${relic("stone")} adds ${ruleOf("stone", "stone")}.`,
       ],
       rules: ["wick.carry"],
       glyph: "lantern",
@@ -240,11 +351,28 @@ export const terms: GameTerms = {
       short: `What cards cost to play. You start each turn with ${eco.energy}.`,
       page: [
         "What you don't use is gone when your turn ends.",
-        `With the ${JAR} it is kept, and added to the ${eco.energy} of your next turn, up to ${eco.handCap}.`,
-        "A card that counts your energy counts what is left once you have paid for it.",
-        `End your turn with exactly 1 and the wick lights. Win the fight with exactly 1 and your lantern stays lit.`,
+        `With the ${relic("jar")} it is kept, up to ${KEEPS}, and added to the ${eco.energy} of your next turn.`,
+        "“With 1 energy left” means what is left once you have paid for the card. So does “for each energy left”.",
+        "End your turn with exactly 1 and the wick lights. Win the fight with exactly 1 and your lantern stays lit.",
+        `With ${card("smoulder")}, 0 counts as 1, and with ${relic("wick")}, 2 does. That holds for the wick, for your lantern and for every card that says “with 1 energy left”.`,
       ],
       rules: ["wick.spark", "wick.carry"],
+      glyph: "energy",
+    }),
+    row({
+      id: T.spend,
+      name: "spend all but 1 energy",
+      kind: "keyword",
+      forms: ["[Ss]pend all but 1 energy"],
+      short: "Your energy goes down to 1, and the card counts what went.",
+      page: [
+        `With ${eco.energy} energy it spends ${eco.energy - 1}, and “for each” means ${eco.energy - 1} times.`,
+        "You can't play it with 1 energy or less.",
+        "Your energy has become 1, so the wick catches, once.",
+        "The card itself costs nothing.",
+        "If it happens twice, you spend once and both times count it.",
+      ],
+      rules: ["wick.spark"],
       glyph: "energy",
     }),
     // ---- a hit, and what changes it -------------------------------------------------------------------------------------
@@ -258,6 +386,8 @@ export const terms: GameTerms = {
         "Each point stops 1 damage and is used up.",
         "It adds up. There is no most.",
         "What is left clears as your next turn starts, before you draw.",
+        `${card("raft")} and ${card("still")} keep it for your next turn. Two of them in one turn still keep it for one.`,
+        "A card that counts your Block counts what you have at that moment, with what the same card has just given you.",
         "It doesn't stop Bleeding.",
         "A foe's Block works the same way. It clears as the foe makes its next move.",
       ],
@@ -269,11 +399,11 @@ export const terms: GameTerms = {
       id: T.hit,
       name: "hit",
       kind: "term",
-      forms: ["(?<=[Ee]ach |[Ee]very |per |attack )hits?"],
+      forms: ["(?<=[Ee]ach |[Ee]very |per |attack |[Yy]our |[Aa] )hits?", "hits? again", "hits every foe"],
       short: "One blow of an attack. Damage 3 times is 3 hits, and each is worked out by itself.",
       page: [
         "First the attacker's Flame is added. Then Exposed and Shaken change it, and any part of a point is dropped. Then Block takes what it can.",
-        "Damage to all enemies is one hit on each of them.",
+        "Damage to every foe is one hit on each of them.",
         "If the foe you aim at falls, the hits still to come at it are lost.",
       ],
       rules: [],
@@ -290,7 +420,7 @@ export const terms: GameTerms = {
         "Two stacks don't add more damage. They last longer.",
         "A foe loses 1 stack each time the foes have acted. One you have just put on isn't counted that turn, so 1 Exposed lasts this turn and your next.",
         "You lose 1 of your own as you end your turn, before the foes act.",
-        "It counts for hits of attack cards and for foes' attacks. Bleeding, Habits and relics do the damage they say.",
+        "It counts for hits of cards and for foes' attacks. Bleeding, Powers and relics do the damage they say.",
         "If you are Shaken and the foe is Exposed, the two cancel out.",
         ...given(T.exposed, "Exposed"),
       ],
@@ -320,12 +450,13 @@ export const terms: GameTerms = {
       id: T.bleeding,
       name: "Bleeding",
       kind: "status",
-      forms: ["Bleeding"],
+      forms: ["Bleeding", "bleeds?(?: at once)?"],
       short: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
       page: [
         "So 4 Bleeding does 4, then 3, then 2, then 1: 10 in all.",
         "A foe bleeds just before it makes its move. If that fells it, the move never comes.",
         "You bleed as your turn starts.",
+        "A foe that bleeds at once does it there and then: it loses that much health and sheds 1 stack. It still bleeds again before its move.",
         "Stacks add up. Flame, Exposed and Shaken don't change what it does.",
         ...given(T.bleeding, "Bleeding"),
       ],
@@ -334,30 +465,37 @@ export const terms: GameTerms = {
       canonical: "damageOverTime",
     }),
     row({
-      id: T.hesitate,
-      name: "Hesitate",
+      id: T.mark,
+      name: "mark",
       kind: "keyword",
-      forms: ["Hesitates?"],
+      forms: ["marks?"],
+      short: "Bleeding, Exposed and Shaken are marks. A card marks a foe when it puts one of them on it.",
+      page: [
+        "Flame isn't one.",
+        "Cards that count kinds of mark count up to three, whatever the numbers beside them.",
+        "A card marks a foe once for each kind it puts on, even if it puts that kind on twice.",
+        "What a Power or a relic puts on a foe is a mark on it, but no card has marked it then.",
+        `These answer a card that marks a foe: ${readersOn("marked")}.`,
+        `${card("drift")} moves your marks to a foe. When a foe falls, the ${relic("gaff")} gives its marks to another.`,
+        `With the ${relic("crown")} no mark wears off, on foes or on you.`,
+        "Every mark is gone when the fight ends.",
+      ],
+      rules: [],
+      glyph: "bleeding",
+    }),
+    row({
+      id: T.hesitate,
+      name: "loses its next move",
+      kind: "keyword",
+      forms: ["loses its next move", "[Nn]o foe moves(?: this turn)?", "Hesitates?"],
       short: "The enemy skips its next move.",
       page: [
         "The move over its head is lost, not put off: next turn it shows the one after it.",
         "It still bleeds, and its Block still clears.",
+        `${makers(T.hesitate)} do it.`,
       ],
       rules: [],
       glyph: "hesitate",
-    }),
-    row({
-      id: T.status,
-      name: "status",
-      kind: "term",
-      forms: ["status(?:es)?"],
-      short: "Flame, Exposed, Shaken or Bleeding. Each is a number under you or a foe.",
-      page: [
-        "The same status put on again adds to the number.",
-        "Every status is gone when the fight ends.",
-        "A card that counts different statuses counts kinds, whatever their numbers. A foe's own Flame is one of them.",
-      ],
-      rules: [],
     }),
     // ---- the cards ------------------------------------------------------------------------------------------------------
     row({
@@ -366,7 +504,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Aa]ttack cards?"],
       short: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
-      page: ["A card is an attack if it deals damage, or if it puts a status on the one foe you aim it at.", "After you play it, it goes to the discard pile unless it exhausts.", "Its damage set for next turn counts as an attack too."],
+      page: ["A card is an attack if it deals damage, or if it puts a mark on the one foe you aim it at.", "After you play it, it goes to the discard pile unless it burns."],
       rules: [],
       glyph: "hit",
     }),
@@ -375,23 +513,24 @@ export const terms: GameTerms = {
       name: "skill",
       kind: "term",
       forms: ["[Ss]kill cards?"],
-      short: "After you play it, it goes to the discard pile unless it exhausts.",
-      page: ["A skill deals no damage. It gives you Block, cards, energy or Flame, or does something to every foe."],
+      short: "After you play it, it goes to the discard pile unless it burns.",
+      page: ["A skill deals no damage as you play it. It gives you Block, cards, energy or Flame, or changes something else."],
       rules: [],
       glyph: "guard",
     }),
     row({
-      id: T.habit,
-      name: "Habit",
+      id: T.power,
+      name: "Power",
       kind: "keyword",
-      forms: ["Habits?"],
-      short: "Stays in play for the rest of this fight.",
+      forms: ["Powers?"],
+      short: "It stays in play and works until the fight ends.",
       page: [
-        "Some of it happens once, as you play it. The line with a time in it works again every time: at the start of your turn, at the end of it, or whenever something happens.",
-        "It leaves your hand for good this fight, and is back in your deck for the next.",
-        "It is not Exhausted, and cards that count Exhausted cards don't count it.",
-        "Play the same Habit twice and both work.",
-        "Its damage is no attack: Flame, Exposed and Shaken don't change it.",
+        "What its card says with “whenever”, “each turn” or “when your turn ends” works again every time. The rest happens once, as you play it.",
+        `It doesn't answer what its own card does before the word “whenever”: the Block ${card("spray")} gives as you play it strikes no one.`,
+        "It leaves your hand for this fight and is back in your deck for the next. It isn't burned, and cards that count burned cards don't count it.",
+        "Play the same Power twice and both work.",
+        "Its damage is the number written: Flame, Exposed and Shaken don't change it.",
+        "Still in your hand it is a card like any other, and another card can burn it.",
       ],
       rules: [],
       glyph: "habit",
@@ -402,49 +541,137 @@ export const terms: GameTerms = {
       name: "junk",
       kind: "term",
       forms: ["[Jj]unk"],
-      short: "Cannot be played. You can still choose it to put back or exhaust.",
+      short: "Cannot be played. You can still burn it or put it back.",
       page: [
-        `${card("shadow")} is put in your draw pile by some foes and leaves your deck when the fight ends.`,
-        `${HARD_JUNK} stays in your deck, and the shop can't take it out.`,
+        `There are two: ${card("shadow")}, which is gone after the fight, and ${card("soot")}, which stays in your deck.`,
         "It counts as one of the cards you draw and hold, and it goes to the discard pile with the rest of your hand.",
       ],
       rules: [],
       glyph: "junk",
     }),
     row({
-      id: T.pocket,
-      name: "Pocket",
+      id: T.shadow,
+      name: "Shadow",
+      kind: "term",
+      forms: ["Shadows?"],
+      short: "Cannot be played. Gone when the fight ends.",
+      page: [
+        `Some foes put them among your cards. ${makers(T.shadow)} puts them on top of your draw pile.`,
+        "One you draw takes the place of a card you could play.",
+        "You can burn it, and it counts as a card burned.",
+      ],
+      rules: [],
+      glyph: "junk",
+    }),
+    row({
+      id: T.soot,
+      name: "Soot",
+      kind: "term",
+      forms: ["Soot"],
+      short: "Cannot be played. It stays in your deck.",
+      page: [
+        "On Hard you start with one.",
+        `The ${makers(T.soot)} puts another in your deck with every fight you win.`,
+        "A shop can't take it out. You can burn it, for that fight.",
+      ],
+      rules: [],
+      glyph: "junk",
+    }),
+    row({
+      id: T.firefly,
+      name: "Firefly",
       kind: "keyword",
-      forms: ["Pocket"],
-      short: "Keep this card in your hand when your turn ends.",
-      page: [`You still draw ${word(game.content.tuning.draw)} cards next turn.`, "You can keep it turn after turn. It counts toward the most your hand can hold."],
+      forms: ["Firefl(?:y|ies)"],
+      short: `Costs ${costOf("firefly")}. ${fireflySays}`,
+      page: [
+        "You never find one: other cards and relics put it in your hand.",
+        "It is gone when your turn ends, whatever else stays in your hand. That isn't burning.",
+        "Played, it counts as a card you played this turn, and as a card burned this fight.",
+        "Flame adds to its damage.",
+        `With ${eco.handCap} cards in your hand no more are made.`,
+        `An upgraded ${card("swarm")} makes every Firefly do more for the rest of the fight.`,
+        `These make them: ${makers(T.firefly)}.`,
+      ],
+      rules: [],
+      glyph: "hit",
+    }),
+    row({
+      id: T.stays,
+      name: "Stays",
+      kind: "keyword",
+      forms: ["Stays(?=\\.)", "(?<=turn it )stayed"],
+      short: "The card stays in your hand when your turn ends.",
+      page: [
+        `You still draw ${word(DRAW)} cards next turn. It counts toward the ${eco.handCap} your hand can hold.`,
+        "You can keep it turn after turn.",
+        "“For each turn it stayed” counts the ends of your turns it was in your hand for, whatever kept it there. It starts again from 0 when the card leaves your hand.",
+        `The ${relic("coat")} keeps your whole hand each turn, the ${relic("hook")} its leftmost card, and ${card("still")} your whole hand once.`,
+      ],
       rules: [],
       canonical: "retain",
     }),
     row({
-      id: T.exhaust,
-      name: "Exhaust",
+      id: T.burn,
+      name: "Burn",
       kind: "keyword",
-      forms: ["Exhaust(?:ed|s)?", "exhausts?"],
-      short: "Set the card aside for the rest of this fight.",
+      forms: ["Burns(?=\\.)", "[Bb]urn(?= (?:a|up|any|your|the) )", "burned(?: this fight)?", "(?<=[Tt]his |card |it |play )burns"],
+      short: "A card that burns is out of this fight.",
       page: [
-        "It can't be drawn again until the next fight, where it is back in your deck.",
-        "A card with Exhaust is set aside once it has done all it says, so it doesn't count itself.",
-        "Cards you exhaust from your hand count at once, for the rest of the same card too.",
-        "When a card says up to 2, you may choose fewer, or none.",
-        "Any card in your hand will do, junk too.",
+        "Your own cards are back in your deck for the next fight.",
+        "“Burns” on a card: it burns once it has done all it says, so it doesn't count itself.",
+        "“Burn a card”: choose one from your hand, of any kind. You must, if you hold one. “Up to” lets you stop sooner, or choose none.",
+        "“Burned this fight” counts every card that is out of this fight, whatever burned it.",
+        `“When this burns” happens however the card burns: chosen from your hand, taken from the draw pile, or played and burned.`,
+        "Burning from the draw pile takes the cards on top, as many as there are. The discard pile isn't shuffled in for it.",
+        "A Power you play never burns.",
+        "At a shop, burning a card takes it out of your deck for good.",
       ],
       rules: [],
       glyph: "exhausted",
       canonical: "exhaust",
     }),
     row({
+      id: T.twice,
+      name: "happens twice",
+      kind: "keyword",
+      forms: ["(?<=\\bcards?\\b[^.]*)happens? twice"],
+      short: "The card does all it says two times. You pay for it once.",
+      page: [
+        "It is one card played, and it burns once.",
+        "Twice is the most, however many things ask for it.",
+        "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
+        "“With 1 energy left” is read again the second time.",
+        "A Power that happens twice is in play twice for this fight.",
+        `These do it: ${makers(T.twice)}.`,
+      ],
+      rules: [],
+    }),
+    row({
+      id: T.free,
+      name: "costs nothing",
+      kind: "keyword",
+      forms: ["[Cc]osts? nothing", "[Cc]osts? \\d+ less"],
+      short: "You pay no energy for the card.",
+      page: [
+        "“Costs 1 less” adds up, and no card costs less than 0. The card shows what it costs now.",
+        "What counts is what you paid. A card brought down to 0 is a card that costs nothing too.",
+        `These answer one: ${readersOn("free")}.`,
+      ],
+      rules: [],
+      glyph: "energy",
+    }),
+    row({
       id: T.played,
       name: "played this turn",
       kind: "term",
-      forms: ["played (?:this turn|no cards this turn|\\d+ or more cards this turn)"],
+      forms: ["(?<=cards? )you (?:play|played)(?: (?:this|each|in a) turn)?", "other cards this turn", "first card (?:this|each) turn", "played this turn"],
       short: "The cards you have played since your turn started. The one you are playing doesn't count itself.",
-      page: ["It counts every card, Habits and cards that Exhaust too.", "It starts from 0 each turn.", `You can play ${eco.playsPerTurn!.limit} cards in a turn at most.`],
+      page: [
+        "It counts every card, Powers and Fireflies too. A card that happens twice counts once.",
+        "It starts from 0 each turn.",
+        "“The fifth card”, “every third card” and “your first card” count the one you are playing.",
+        `You can play ${eco.playsPerTurn!.limit} cards in a turn at most.`,
+      ],
       rules: [],
     }),
     // ---- the turn -------------------------------------------------------------------------------------------------------
@@ -452,12 +679,11 @@ export const terms: GameTerms = {
       id: T.turnStart,
       name: "start of your turn",
       kind: "term",
-      forms: ["start of your turn", "start of each fight"],
-      short: `Your Block clears, your energy is ${eco.energy} again and you draw ${game.content.tuning.draw} cards.`,
+      forms: ["start of your turn", "[Ee]ach turn starts"],
+      short: `Your Block clears, your energy is ${eco.energy} again and you draw ${DRAW} cards.`,
       page: [
-        "In order: your Block clears, you bleed, your energy comes back, you draw, your relics work, your Habits work, and then what a card set for this turn.",
-        `On turn 1 the Flame of a lit lantern comes first.`,
-        "What says “at the start of each fight” happens once, on turn 1, after you have drawn.",
+        "In order: your Block clears, you bleed, your energy comes back, you draw, your relics work, your Powers work, and then what was set for this turn.",
+        "On turn 1 the Flame of a lit lantern comes first.",
       ],
       rules: [],
     }),
@@ -465,10 +691,10 @@ export const terms: GameTerms = {
       id: T.turnEnd,
       name: "end of your turn",
       kind: "term",
-      forms: ["[Ee]nd (?:of )?your turn"],
+      forms: ["[Ee]nd (?:of )?(?:your|a) turn", "(?<=[Ww]hen )your turn ends"],
       short: "The wick lights if you have exactly 1 energy. Then the foes make the moves they show.",
       page: [
-        "In order: the wick, your Habits, then your hand goes to the discard pile, all but Pocket cards.",
+        "In order: the wick, your relics and your Powers. Then your hand goes to the discard pile, all but the cards that stay.",
         "Your own Exposed and Shaken drop by 1, and the energy you didn't use is gone.",
         "Then the foes act, from left to right. Each one's Block clears, it bleeds, and it makes its move.",
       ],
@@ -478,13 +704,15 @@ export const terms: GameTerms = {
       id: T.later,
       name: "next turn",
       kind: "term",
-      forms: ["[Nn]ext turn(?=,)"],
+      forms: ["[Nn]ext turn(?=,)", "set for next turn", "[Ee]ach of your next \\d+ turns"],
       short: "It happens as your next turn starts, after you have drawn.",
       page: [
-        `Energy comes on top of the ${eco.energy} you get, and cards on top of the ${game.content.tuning.draw} you draw.`,
-        "Block set for next turn comes after the old Block has cleared, so it is there for that whole turn.",
-        "It happens once, in the order you played the cards.",
-        "Damage set for next turn still counts as an attack. It uses the Flame you have then.",
+        "Until then it is a line in the Next turn list. A card adds one line, even if the line does two things, and each line is one thing set for next turn.",
+        "The lines happen in the order you set them.",
+        `Energy comes on top of the ${eco.energy} you get, and cards on top of the ${DRAW} you draw. Block comes after your old Block has cleared.`,
+        "The number is fixed as you set it. Your Flame and the marks on a foe are read as the blow lands.",
+        "A blow set for one foe goes to the foe with the most health if that one has fallen.",
+        "“Each of your next 2 turns” is one line that comes back once.",
         "If the fight ends first, it is lost.",
       ],
       rules: [],
@@ -499,7 +727,7 @@ export const terms: GameTerms = {
       page: [
         "The number is the damage of each hit, with its Flame and Shaken, and your Exposed, counted in. Your Block is not.",
         "Foes act from left to right.",
-        "Each foe makes its moves in order, and then starts again. Its page lists them.",
+        "Most foes make their moves in order, and then start again. A foe's page lists them.",
       ],
       rules: [],
     }),
@@ -508,9 +736,9 @@ export const terms: GameTerms = {
       id: T.hand,
       name: "hand",
       kind: "term",
-      forms: ["(?<=your )hand"],
-      short: `The cards you can play now. You draw ${game.content.tuning.draw} each turn and can hold ${eco.handCap}.`,
-      page: [`At ${eco.handCap} cards you stop drawing. The cards you would have drawn stay on the draw pile.`, "When your turn ends, your hand goes to the discard pile, all but Pocket cards."],
+      forms: ["(?<=[Yy]our )hand"],
+      short: `The cards you can play now. You draw ${DRAW} each turn and can hold ${eco.handCap}.`,
+      page: [`At ${eco.handCap} cards you stop drawing. The cards you would have drawn stay on the draw pile.`, "When your turn ends, your hand goes to the discard pile, all but the cards that stay.", "A card that counts the cards in your hand doesn't count itself."],
       rules: [],
     }),
     row({
@@ -522,7 +750,7 @@ export const terms: GameTerms = {
       page: [
         "Your whole deck is shuffled into it as a fight starts.",
         "If you still have cards to draw when it runs out, you go on drawing after the shuffle.",
-        "Exhausted cards and Habits in play are not shuffled in.",
+        "Burned cards and Powers in play are not shuffled in.",
         "A card you put on top is the next one you draw.",
       ],
       rules: [],
@@ -546,7 +774,7 @@ export const terms: GameTerms = {
       short: `Every card you own. You start with ${game.content.starterDeck.length}.`,
       page: [
         "After a fight you may add a card to it, or none.",
-        `A shop takes a card out of it for gold.`,
+        "A shop takes a card out of it for gold.",
         `On Hard it starts with ${HARD_JUNK} in it too.`,
       ],
       rules: [],
@@ -575,7 +803,7 @@ export const terms: GameTerms = {
       forms: ["[Rr]elics?"],
       short: "A thing that works in every fight for the rest of the run. You can hold any number.",
       page: [
-        `You choose a lantern as you set out: ${and(lanterns.map((l) => l.name), "or")}.`,
+        `As you set out you choose one of ${word(game.content.firstChoice!.drawRelics ?? lanterns.length)} lanterns. There are ${word(lanterns.length)}: ${and(lanterns.map((l) => l.name))}.`,
         `A hard fight offers ${word(eco.eliteRelicOffer)}, a wreck two, and a shop sells ${word(eco.fence.relics)}.`,
         `A boss leaves ${word(eco.offerSize)} that are found nowhere else, and you take one.`,
         "You never find one you hold already.",
@@ -588,7 +816,7 @@ export const terms: GameTerms = {
       id: T.health,
       name: "health",
       kind: "term",
-      forms: ["max health", "Health"],
+      forms: ["max health", "Health", "(?<=\\d )health"],
       short: "At 0 the run is over. A foe falls when its own is gone.",
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
@@ -618,7 +846,7 @@ export const terms: GameTerms = {
       page: [
         "You sail to one stop in each row. The lines show where you can go from the stop you are at.",
         "You can look at it at any time.",
-        `Every chart starts with a fight, and the last stop before the beacon is a cove.`,
+        "Every chart starts with a fight, and the last stop before the beacon is a cove.",
         `Stops marked ${stop("dark")} hide what they are until you get there, or until a lit lantern shows them.`,
       ],
       rules: [],
@@ -633,9 +861,9 @@ export const terms: GameTerms = {
       short: "Beat every foe to win it.",
       page: [
         `It pays ${pays("normal")} gold and offers ${word(eco.offerSize)} cards. Take one, or none.`,
-        `You heal ${eco.healAfterCase.regular} after it, and nothing on Hard.`,
+        `You heal ${eco.healAfterCase.regular} after it, and ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
         "Win it with exactly 1 energy left and your lantern stays lit.",
-        "Block, Flame, other statuses and Exhausted cards are over with the fight. Lost health is not.",
+        "Block, Flame, marks and burned cards are over with the fight. Lost health is not.",
       ],
       rules: ["wick.carry"],
     }),
@@ -658,13 +886,13 @@ export const terms: GameTerms = {
       id: T.cove,
       name: "cove",
       kind: "term",
-      forms: ["[Cc]oves?"],
+      forms: ["[Cc]oves?", "Resting"],
       short: "A quiet stop. Rest to heal, or upgrade a card.",
       page: [
         `Resting heals ${pct(eco.restHeal)} of your max health: ${MENDED} with ${eco.maxHp}.`,
         `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run.`,
         "You do one of the two, then sail on.",
-        "Your lantern stays as it is.",
+        `Your lantern stays as it is, but for the ${relic("stone")}, which puts lights in it when you rest.`,
       ],
       rules: [],
       glyph: "rest",
@@ -679,7 +907,7 @@ export const terms: GameTerms = {
       page: [
         `It has ${word(eco.fence.cards)} cards and ${word(eco.fence.relics)} relics. Buy as many as you can pay for.`,
         `A card costs ${prices("card")} gold, by how rare it is. A relic costs ${prices("relic")}.`,
-        `Burning a card takes it out of your deck for good. It costs ${eco.removal.base} the first time and ${eco.removal.step} more each time after, once a visit.`,
+        `Burning a card here takes it out of your deck for good. It costs ${eco.removal.base} the first time and ${eco.removal.step} more each time after, once a visit.`,
         `It won't burn ${HARD_JUNK}, or your last attack.`,
       ],
       rules: [],
@@ -703,8 +931,8 @@ export const terms: GameTerms = {
       forms: ["[Dd]ark water"],
       short: "Something waits there. A lit lantern shows what it is before you sail to it.",
       page: [
-        `The lantern shows ${word(reachOf(1))} rows ahead after one win with exactly 1 energy left, and one row more for each such win after.`,
-        "With your lantern out, you find out when you get there.",
+        `A win that adds a light shows ${word(reachOf(1))} rows ahead with one light in your lantern, and one row more for each light after.`,
+        "With your lantern dark, you find out when you get there.",
       ],
       rules: [],
       glyph: "unknown",

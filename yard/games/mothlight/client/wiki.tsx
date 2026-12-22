@@ -11,8 +11,7 @@ import type { CardDef, CardFaceView } from "../../../packages/core/src/index.ts"
 import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, WhyState } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
@@ -32,7 +31,7 @@ export function saysOf(id: TermId): { readonly title: string; readonly line: str
 }
 
 /** What each kind of card means, on its face's kind line: the terms' own words. */
-export const KINDS: Readonly<Record<string, string>> = { attack: saysOf("attack").line, skill: saysOf("skill").line, habit: saysOf("habit").line, junk: saysOf("junk").line };
+export const KINDS: Readonly<Record<string, string>> = { attack: saysOf("attack").line, skill: saysOf("skill").line, habit: saysOf("power").line, junk: saysOf("junk").line };
 
 // ---- cards ---------------------------------------------------------------------------------------------------------------
 
@@ -66,10 +65,10 @@ const TITLED: Readonly<Record<string, TermId>> = {
   ...Object.fromEntries(game.content.acts.map((a) => [a.name, "beacon"])),
   You: "health",
   "End turn": "end-of-turn",
-  Exhausted: "exhaust",
-  Habits: "habit",
+  Burned: "burn",
+  Powers: "power",
+  "Next turn": "next-turn",
   "The map": "chart",
-  "Win with exactly 1 energy left": "lantern",
   "Burn a card": "shop",
   Rest: "cove",
   "Mend your wings": "cove",
@@ -101,21 +100,18 @@ export function thingPage(title: string): string | null {
   if (foe !== undefined) return foe.term.page;
   const titled = TITLED[title.replace(/(?:: .*| -?\d+)$/, "")];
   if (titled !== undefined) return page(titled);
+  if (/^Win (?:now|with)\b/.test(title)) return page("lantern");
   if (/\bhealth\b/i.test(title)) return page("health");
   return named[0]?.term.page ?? null;
 }
 
-/** The handlers of a mark of the chart's key, by its kind and its word: what stands there, and its page on a click. */
-export const useStopTip = (kind: string, word: string): TipProps => useTip({ title: word, line: STOPS[kind] === undefined ? "" : saysOf(STOPS[kind]).line }, { page: stopPage(kind) });
-
 // ---- a card that can't be played ---------------------------------------------------------------------------------------------
 
-/** Why a hand card can't be played now, as a person would say it. */
-export function refusal(card: Pick<HandCard, "name" | "type" | "cost">, energy: number): string {
-  if (card.type === "junk") return `${card.name} can't be played.`;
-  const cost = card.cost ?? 0;
-  if (energy < cost) return `It costs ${cost} energy, and you have ${energy === 0 ? "none" : energy}.`;
-  return "It can't be played now.";
+/** Why a hand card can't be played now, as a person would say it. `needs`: what the card itself asks for and does not find. */
+export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, needs: string | null = null): string {
+  if (card.cost === null) return `${card.name} can't be played.`;
+  if (energy < card.cost) return `It costs ${card.cost} energy, and you have ${energy === 0 ? "none" : energy}.`;
+  return needs ?? "It can't be played now.";
 }
 
 /**
@@ -125,7 +121,9 @@ export function refusal(card: Pick<HandCard, "name" | "type" | "cost">, energy: 
 export function useWhyNot(card: HandCard, plays: number, text: string, how: string): Omit<TipWords, "title"> {
   const m = useSnap().model as Model;
   if (plays > 0) return { line: `${text} ${how}` };
-  const reason = refusal(card, m.view?.encounter?.energy ?? encounterOf(m.obs)?.energy ?? 0);
+  const enc = encounterOf(m.obs);
+  const asks = enc?.hand.find((h) => (h.uid as unknown as number) === card.uid);
+  const reason = refusal(card, m.view?.encounter?.energy ?? enc?.energy ?? 0, asks?.refused === true ? asks.why : null);
   return { line: `${text} ${reason}`, more: { label: "Why?", go: () => openWhy(`${card.name}: ${reason}`, `Play ${card.name}`) } };
 }
 

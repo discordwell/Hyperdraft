@@ -1,10 +1,12 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardLabel, passivesText } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
+import type { CardData } from "../mechanics/kinds.ts";
+import { WICK } from "../mechanics/kinds.ts";
 
 export const HERO: FigureId = "hero";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -104,11 +106,18 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   return { hand, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top };
 }
 
-/** Leave one-time effects out of the reminder after a Habit has been played. */
+/**
+ * What a Power in play goes on doing: its card's own words, without the sentences that happened as it was played (those
+ * filled from what its card does then, mechanics/words.ts). Regression (2026-12-22): this list said the engine's names for
+ * what a Power answers, "When dusk, if spark is exactly 1", and nothing at all for a Power with a rule of its own.
+ */
 export function habitLine(card: CardFaceView): string {
   const def = game.content.cards[card.card];
-  if (def?.type !== "habit") return card.text;
-  return passivesText({ game, combat: null }, (card.upgraded ? def.upgraded : def.base).passives);
+  const data = def?.type === "habit" ? (def.mech?.[WICK] as unknown as CardData | undefined) : undefined;
+  if (data === undefined) return card.text;
+  const sentences = (text: string): string[] => text.split(/(?<=\.) /);
+  const [says, said] = [sentences(data.says[card.upgraded ? 1 : 0]), sentences(card.text)];
+  return says.length === said.length ? said.filter((_, i) => !/[$#@]\d| now\.$/.test(says[i]!)).join(" ") : card.text;
 }
 
 export function weightOf(def: string): Weight {

@@ -4,10 +4,12 @@
 //   foes and fights stand folded away until a reader asks, as Act 3's do in every wiki.
 // - `comesBack`: and what each of those bosses turns into. The wiki in the game has a shape's page once it has stood in
 //   front of the player, and says on the boss's own page what it turns into once every shape has.
+// - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { game } from "../content/index.ts";
 import type { Trait } from "../mechanics/foes.ts";
+import { enemyParts } from "./foes.ts";
 
 const comesBack: ComesBack = {
   trait: "returns",
@@ -18,4 +20,4 @@ const comesBack: ComesBack = {
   ),
 };
 
-export const wikiData: PackWikiData = { foldsFrom: 2, comesBack };
+export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, own: { enemyParts } };
