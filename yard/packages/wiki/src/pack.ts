@@ -68,10 +68,10 @@ export type PackWikiData = {
    */
   readonly foldsFrom?: number;
   /**
-   * The foes that come back as others when they fall, where that is a surprise: the id of the trait that tells of it, and
-   * by such a foe's id those it comes back as. The page in the game says nothing of it before it has happened to the player
-   * (ask.ts; registry.ts `MetPage`): a foe that stands in no fight of its own has its page once it has stood, and the
-   * one that turns into it has the trait's line once every one of them has.
+   * The foes that come back as others when they fall, where those are a surprise: by such a foe's id, the foes it comes
+   * back as. Its own page in the game says that it does, in its trait's words, as its plate does from the start (the lead
+   * of Mothlight, 2026-12-22); one that stands in no fight of its own has its page, its health and its moves, only once it
+   * has stood in front of the player (ask.ts; registry.ts `MetPage`).
    */
   readonly comesBack?: ComesBack;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
@@ -107,8 +107,8 @@ export type PackWikiData = {
   readonly drawn?: "client" | "glyphs";
 };
 
-/** `PackWikiData.comesBack`: the trait's id, and by a foe's id the foes it comes back as. */
-export type ComesBack = { readonly trait: string; readonly as: Readonly<Record<string, readonly string[]>> };
+/** `PackWikiData.comesBack`: by a foe's id, the foes it comes back as. */
+export type ComesBack = Readonly<Record<string, readonly string[]>>;
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
 export type PackGame = { readonly title: string; readonly hook?: string; readonly game: Game };
