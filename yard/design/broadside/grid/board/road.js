@@ -167,8 +167,10 @@ export function makeRoad(table, toy, words) {
     const comes = floats(), v = R.see(s), odd = s.at === 0 ? '<p class="odd">The wheel answers one stop late. Order two stops now. After that you order one at each stop: not the next one, the one after it.</p>' : v.course.back ? `<p class="odd">You take the order back. Forty million people had leaned the other way, and one of them writes: ${many(TAKEN_BACK.petitions, 'petition')}.</p>` : ''
     const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The chart' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
     sheet.className = `road at-${v.stop.kind} see-${side}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on"><button class="sail" data-road="${g.key ?? ''}"${g.key ? '' : ' disabled'}><b>${g.big}</b><span>${g.small}</span></button></div></section>${view === 'deck' ? deck(v) : ''}`
-    sheet.hidden = false; root.classList.add('on-road'); tip(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!W.still) comesIn() }
+    sheet.hidden = false; root.classList.add('on-road'); more(); tip(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!W.still) comesIn() }
   }
+  /** A text that is longer than its place shows that it goes on. */
+  const more = () => { for (const e of sheet.querySelectorAll('.tale,.has')) e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 4) }
   /** What the stop under the pointer is and gives. */
   function tip() {
     const e = sheet.querySelector('.tip'); if (!e) return; if (!over || sailing) { e.hidden = true; return }
@@ -219,6 +221,7 @@ export function makeRoad(table, toy, words) {
   })
   addEventListener('resize', () => { if (!sheet.hidden && W && !W.gone) { sailing?.done(); W.fit(room()); draw() } })
   sheet.addEventListener('pointerdown', () => { if (sailing) { const { done } = sailing; setTimeout(done) } }, true)
+  sheet.addEventListener('scroll', more, true)
   sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
