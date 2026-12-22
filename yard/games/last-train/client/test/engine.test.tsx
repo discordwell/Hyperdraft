@@ -18,7 +18,7 @@ import { layPayload, liftPayload } from "../../mechanics/train/lays.ts";
 import { parsePayload, payloadOf } from "../../mechanics/train/payload.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-import { fightWith } from "../../test/helpers/own-cards.ts";
+import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { engine } from "../engine.tsx";
 import type { Lay, LtEvent, LtObs, LtState, LtView } from "../shape.tsx";
 import { ACT_CARD, layKey, liftKey, readKey } from "../shape.tsx";
@@ -337,25 +337,26 @@ describe("a Coupling Rod's swap on the page", () => {
 // Regression (the whole run above, 2026-12-22): a foe the Turnstile threw off its carriage was told of by an event the page's
 // fold did not know, so the page kept it aboard and the replay ended on a mismatch. A train turned end for end was the same.
 describe("what a foe's turn does to the places of a train, on the page", () => {
+  const rustlers = (): LtState => engine.pack!.enter!(inFight(between({ fittings: ["turnstile"] }), "a1_rustlers"));
+
   it("a foe the Turnstile throws off is off the page's train too", () => {
-    const { s } = fightWith(game, { hand: [], cars: ["brace", "brace"], fittings: ["turnstile"], foes: "a1_rustlers" });
-    let page: LtState = engine.pack!.enter!(s);
+    let page = rustlers();
     const off: LtEvent[] = [];
-    for (let turn = 1; turn <= 4 && off.length === 0; turn++) {
-      const a = act(page, END as ActionKey);
-      expect(engine.differ(a.folded, engine.present(a.state)), `turn ${turn}`).toBeNull();
+    const take = (key: ActionKey): void => {
+      const a = act(page, key);
+      expect(engine.differ(a.folded, engine.present(a.state)), key).toBeNull();
       off.push(...events(a.log).filter((e) => e.e === "mech" && e.ev === "off"));
       page = a.state;
-    }
+    };
+    take(engine.observe(page).legal.find((l) => l.action.t === "lay")!.key);
+    for (let turn = 1; turn <= 3 && off.length === 0; turn++) take(END as ActionKey);
     expect(off).toHaveLength(1);
   });
 
   it("a train turned end for end keeps its empty places, each carriage with its boarder", () => {
-    const { s, cars } = fightWith(game, { hand: [], cars: ["brace", "headbutt"], flatcars: 3 });
-    const view = { ...engine.present(engine.pack!.enter!(s)), boarders: { "2": 1 } };
-    const turned = { e: "mech", by: TRAIN, ev: "turned", n: 2, about: { block: 2 } } as unknown as LtEvent;
-    const after = engine.fold(view, turned);
-    expect([after.cars, after.boarders]).toEqual([{ "3": cars[0], "2": cars[1] }, { "2": 1 }]);
+    const view: LtView = { ...engine.present(rustlers()), cars: { "1": 5, "2": 7 }, boarders: { "2": 1 } };
+    const after = engine.fold(view, { e: "mech", by: TRAIN, ev: "turned", n: 2, about: { block: 2 } } as unknown as LtEvent);
+    expect([after.cars, after.boarders]).toEqual([{ "3": 5, "2": 7 }, { "2": 1 }]);
   });
 });
 
