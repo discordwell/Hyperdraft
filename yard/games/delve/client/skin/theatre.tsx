@@ -250,6 +250,8 @@ export function Theatre(props: StageProps) {
       });
       for (const block of thrown) if (!tossed.includes(block)) block.style.translate = block.style.rotate = "";
       thrown = tossed;
+      const dusk = document.querySelector<HTMLElement>("[data-dusk]");
+      if (dusk !== null) dusk.style.opacity = String(stage.dusk());
       for (const parts of moved) if (!now.includes(parts)) {
         parts.style.transform = parts.style.opacity = "";
         parts.style.removeProperty("--foe-under");

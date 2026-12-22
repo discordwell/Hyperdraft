@@ -30,6 +30,8 @@ export const INK = {
 } as const;
 
 export const SHADE_STEPS = Array.from({ length: 16 }, (_, i) => i - 10);
+/** How much of `INK.coal` is in an ink a step darker. */
+export const DARKER = .09;
 const ramps = new Map<string, string[]>();
 export function ramp(ink: string): readonly string[] {
   let values = ramps.get(ink);
@@ -40,7 +42,7 @@ export function ramp(ink: string): readonly string[] {
       return "#" + [1, 3, 5].map(i => {
         const a = parseInt(ink.slice(i, i + 2), 16);
         const b = parseInt(target.slice(i, i + 2), 16);
-        return Math.round(a + (b - a) * Math.abs(step) * (step < 0 ? .09 : .105)).toString(16).padStart(2, "0");
+        return Math.round(a + (b - a) * Math.abs(step) * (step < 0 ? DARKER : .105)).toString(16).padStart(2, "0");
       }).join("").toUpperCase();
     });
     ramps.set(ink, values);
