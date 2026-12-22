@@ -9,7 +9,7 @@ import { makeSix, taken } from './six.js'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
 import SAID from '../orders/orders.json'
 
-const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff6673', GOLD = '#ffe39a', WHITE = '#ffffff'
+const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff2d62' /* a cold red: gold is hers */, GOLD = '#ffe39a', WHITE = '#ffffff'
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
@@ -23,6 +23,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   const sc = makeScene(canvas, { kinds, phone }), her = words.hull ?? 'hull', some = (n) => `${n} ${n === 1 ? words.hullOne ?? her.replace(/s$/, '') : her}`
   const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID, ship: SHIP }
   let S = null, V = null, F = null, now = {}, past = [], legal = [], standing = [] // the state, what is seen of it, what will come, what the sides would do, what can be undone
+  let swings = false // while she swings nothing is shown of what comes after, nor what the pointer rests on
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0, guide = null, during = 1 // during: the turn in which the last thing was done
   let D = [], base = [], held = null, gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
 
@@ -32,7 +33,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false
-    V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, rules.OPEN); else sc.field(rules.GRID, w, h); layout(); refresh(); sc.settle(bodies(V)); draw()
+    V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); sc.settle(bodies(V)); draw()
   }
   /** What stands now: read once after every change. */
   const dealt = (state) => rules.deals(state).map((d) => { const end = rules.over(d.state); return { ...d, over: end, V: rules.see(d.state), before: rules.before(d.state), F: end ? null : future(rules, d.state, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) } })
@@ -53,7 +54,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     if (end) past = []; else past.push({ S, text: name(a) })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     S = state; lifted = null; focus = null
-    if (end) { busy = true; hull = V.me.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
+    if (end) { busy = true; swings = false; hull = V.me.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
     refresh(); if (!busy && !events.some((e) => e.t === 'gun')) sc.arm(V.me) // what is laid in a gun is seen at once; what fires is open when it has fired
     const shown = show(events, before, end); draw(); if (guide && !led) guide.pressed(key, shown); return shown
   }
@@ -65,11 +66,12 @@ export function mountTable(root, toy, words = {}, options = {}) {
     last = last.then(() => (live() ? sc.run(acts(events, before), land, live) : null)).then(() => { if (!live()) return; if (end || !busy) finish(end) })
     return last
   }
-  function finish(end) { if (end) { busy = false; loads = null } if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
+  function finish(end) { if (end) { busy = swings = false; loads = null } if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
   /** One press shows the end of whatever is happening. */
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); finish(true); return true }
   function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
   function land(what, d) {
+    if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
     if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh || c.mute); deck() }
@@ -90,7 +92,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   // ------------------------------------------------ what is painted on the cells
   const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
   const bow = (b) => { const f = sc.face(b.face), [cx, cz] = sc.flat(b.at), far = Math.max(...b.cells.map((c) => { const [x, z] = sc.flat(c); return (x - cx) * Math.cos(f) + (z - cz) * Math.sin(f) })); return [cx + Math.cos(f) * far, cz + Math.sin(f) * far, f] }
-  const astern = (x, z, t) => [x - Math.cos(t) * sc.S * 0.85, z - Math.sin(t) * sc.S * 0.85]
+  const astern = (x, z, t) => { const a = rules.TURNS ? sc.face(V.me.face) + Math.PI : t, d = rules.TURNS ? 1.05 : 0.85; return [x - Math.cos(a) * sc.S * d, z - Math.sin(a) * sc.S * d] } // where the picture turns with her, beside the arrow: behind it stand the marks of her guns
   const outline = (p, cells, color, k, { w = 2.4, dash = 0, wash = 0, y } = {}) => { if (wash) for (const c of cells) p.poly(sc.poly(c), color, wash, y); for (const { cell, face } of sc.rim(cells)) p.line(sc.edge(cell, face), w, color, k, { dash, y }) }
   const tag = (pos, h, html, cls) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; place(e); return e }
   const place = (e) => { const [x, y] = sc.px(e.pos, e.h); e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
@@ -125,7 +127,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     hold()
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted))
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else drawSix(); low.done(); high.done(); return }
-    if (busy && !drag && !lifted && !peek) { options.marks?.(api, null); low.done(); high.done(); return }
+    if (busy && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
     const f = peek?.F ?? F, one = (id) => (focus && !focus.startsWith('part:') && focus !== id ? 0.3 : 1)
     if (f?.turns.length) { // an order that ends the fight has no turn after it
       const [a, b] = f.turns, start = new Map(bodies(f.seen).map((q) => [q.id, q])), after = new Map(bodies(a.after).map((q) => [q.id, q])), later = b && new Map(bodies(b.after).map((q) => [q.id, q]))
@@ -137,7 +139,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
         const k = one(s.by), harm = s.mine ? GOLD : HARM
         if (s.guns) { sheet(s, 0.24 * k); add(nos, s.lines[s.lines.length >> 1].cells[0] ?? s.lines[s.lines.length >> 1].from, { n: s.n, mine: true, k }); continue }
         const l = s.lines[0], end = l.at ? l.cells.findIndex((c) => same(c, l.at)) : l.cells.length
-        l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4) })
+        l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4); if (on && !s.mine) p.hatch(sc.poly(c, 0.94), harm, (i <= end ? 0.9 : 0.35) * k, sc.UP + 0.2) })
         if (l.cells.length) add(nos, l.cells[0], { n: s.n, mine: s.mine, k })
         for (const h of s.hits) if (h.to === 'me') add(lands, h.cell ?? l.at, { ...h, k })
       }
@@ -178,7 +180,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     return legal.filter((k) => k.card === uid).map((k) => {
       const t = k.to ?? {}
       if (t.cell) return { key: k.key, cells: [t.cell], pts: [sc.px(sc.flat(t.cell))] }
-      if (t.own) return { key: k.key, own: true, cells: [t.own], pts: [sc.px(sc.flat(t.own), sc.UP)] }
+      if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, pts: cells.map((c) => sc.px(sc.flat(c), sc.UP)) } }
       if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
       if (t.side && V.me.sides) { const q = V.me.sides.find((s) => s.side === t.side), i = V.me.sides.indexOf(q), [a, b] = sc.g.dirs[(((V.me.face - i) % 6) + 6) % 6], mine = q.cells[i % 3 ? 1 : 0]; return { key: k.key, side: t.side, pts: [...q.cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...[1, 2].map((n) => sc.px(sc.flat([mine[0] + a * n, mine[1] + b * n])))] } }
       if (t.side) { const cells = sc.rim(V.me.cells).filter((e) => sideOf(e.face) === t.side).flatMap(({ cell, face }) => [1, 2].map((n) => walk(sc.g, cell, face, n))).filter((c, i, all) => all.findIndex((d) => same(c, d)) === i && !hers(c)); return { key: k.key, cells, side: t.side, pts: cells.map((c) => sc.px(sc.flat(c))) } }
@@ -209,9 +211,9 @@ export function mountTable(root, toy, words = {}, options = {}) {
   // ------------------------------------------------ the words around it
   const name = (k) => k.undo ?? (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
   function gauge() { const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.style.setProperty('--k', h / V.me.hullMax); b.querySelector('b').textContent = h }
-  const ORDER = ['A', 'D', 'W', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
+  const ORDER = ['A', 'D', 'W', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }
-  const keyOf = (k) => (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
+  const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
   function dress() {
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull"><i></i><b>${V.me.hull}</b><small>of ${V.me.hullMax} ${esc(her)}</small></div><span class="tb-turn">Turn ${V.turn}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}`; gauge()
     first.textContent = V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : ''
@@ -262,7 +264,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
 
   /** Another ship: the page is read again, for she brings her own light and her own ground, and the fight goes on where it stood. */
   const PAUSED = `broadside.fight.${words.title ?? ''}`
-  function change(ship) { try { sessionStorage.setItem(PAUSED, JSON.stringify({ S, choice })) } catch {} another(ship) }
+  function change(ship) { try { if (!guide) sessionStorage.setItem(PAUSED, JSON.stringify({ S, choice })) } catch {} another(ship) }
   function paused() { try { const t = sessionStorage.getItem(PAUSED); sessionStorage.removeItem(PAUSED); return t && JSON.parse(t) } catch { return null } }
 
   // ------------------------------------------------ the finger and the keys
@@ -338,7 +340,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, rules.OPEN ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
-  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get guided() { return !!guide }, choice, scene: sc, spots, root, tag, fly, outline }
+  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest) }
   begin(options.state ?? was?.S); requestAnimationFrame(frame); return api
 }

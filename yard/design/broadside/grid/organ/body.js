@@ -61,7 +61,7 @@ function open(g) {
 }
 
 // ---------------------------------------------------------------- her twelve lights: a tall lantern in the middle of each district, six a side, so that they can be counted
-export const LANTERNS = [1, -1].flatMap((s) => [-129, -80, -28, 20, 68, 116].map((x) => ({ x, z: s * Math.min(29, wide(x) * 0.52), y: 25 })))
+export const LANTERNS = [1, -1].flatMap((s) => [-129, -80, -28, 20, 68, 116].map((x) => ({ x, z: s * Math.min(20, wide(x) * 0.42), y: 46 }))) // high enough to be counted over the pipes from every side
 const lanterns = (g) => { for (const { x, z, y } of LANTERNS) g.turn(x, z, STREET, [[3.4, 0, M.boxes], [2.8, 6, M.gilt], [1.1, 7, M.ivory], [1.0, y - STREET - 4, M.gilt], [2.6, y - STREET - 3.4, M.light], [2.6, y - STREET + 2.4, M.gilt], [0, y - STREET + 5, M.gilt]], 10) }
 
 // ---------------------------------------------------------------- the pipes: one long swell down each side, sinking at the harbour and at the halls

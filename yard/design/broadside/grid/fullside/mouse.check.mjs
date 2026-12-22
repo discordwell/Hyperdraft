@@ -37,6 +37,15 @@ async function hand(name, size, touch) {
   const fired = await page.evaluate(() => { const t = window.table, g = t.seen.me.loads.find((q) => q.open).cell, c = document.querySelector('.card').getBoundingClientRect(); return { card: [c.x + c.width / 2, c.y + 20], gun: t.scene.px(t.scene.flat(g), t.scene.UP) } })
   await press(...fired.card); await press(...fired.gun); await page.getByText('open until next turn').waitFor({ timeout: 3000 }); assert.equal(await loaded(), 0)
 
+  // While she swings nothing is drawn of her guns, even with the pointer on an order; then they stand where she lies. (22 December: they stood there in the other direction.)
+  if (!touch) {
+    const guns = () => page.locator('.tag.bare,.tag.chip').count()
+    await page.evaluate((s) => window.table.begin({ ...s, helm: { by: 1, in: 1 } }), board([['fireboat', 0, 4, 2]], {}))
+    assert.equal(await guns(), 10); await page.locator('.tb-end').click(); await page.waitForFunction(() => window.table.swings, null, { timeout: 9000 })
+    await page.locator('.tb-left [data-key="wheel:1"]').hover(); await page.waitForTimeout(300); assert.equal(await page.evaluate(() => window.table.swings), true); assert.equal(await guns(), 0); await picture('swings')
+    await page.waitForFunction(() => !window.table.busy, null, { timeout: 9000 }); assert.equal(await guns(), 10)
+  }
+
   // Her number is the button that fires, and a fight that an order wins says so.
   await page.evaluate((s) => window.table.begin(s), where[0].scenes[0].state)
   // (22 December: pointing at a shot that wins the fight broke the drawing: there is no turn after it.)

@@ -2,7 +2,7 @@
 //   slots   three cells of her deck for each side, each a card: hollow while it is new, lit when it can fire, crossed out when the next turn takes it
 //   paint   who fires at her and what it takes, what her own sides bring, where everybody goes
 //   rows    the next turn and the three the wheel can still choose from, each a small picture of who stands before which of her sides, and the same in words
-const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff6673', GOLD = '#ffe39a', WHITE = '#ffffff'
+const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff2d62', GOLD = '#ffe39a', WHITE = '#ffffff'
 const same = (a, b) => a[0] === b[0] && a[1] === b[1], sub = (a, b) => [a[0] - b[0], a[1] - b[1]]
 export const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 

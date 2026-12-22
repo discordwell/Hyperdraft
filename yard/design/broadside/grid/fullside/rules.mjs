@@ -2,7 +2,7 @@
 import { WORDS } from './words.mjs'
 import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone, count, end, fire, fires, gunCell, lay, listen, newFight, shuffle, value, wheel, zone } from './core.mjs'
 
-export const GRID = 'square'
+export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
 // The last two are for a strong deck: THREE 59 of 60, HIDE, TAIL and NEXT 0 to 6 of 10, PARK none.
 export const LINEUPS = [
@@ -108,7 +108,7 @@ export function see(s) {
       power: { port: power(s, 'L'), starboard: power(s, 'R') }, ready: { port: power(s, 'L'), starboard: power(s, 'R') }, orders,
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
-      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
+      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
       parts: s.parts.map((p, g) => p && { on: [2 - g, 0], row: g + 1, piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small],

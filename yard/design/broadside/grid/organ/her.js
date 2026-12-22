@@ -4,7 +4,7 @@ import { Light } from '../pieces/light.js'
 import { build, LAMP, LANTERNS } from './body.js'
 import { clamp, ice, lerp, LIGHTS, SHOTS, smooth, SUN, U } from './look.js'
 import { curtains, splinters } from './stops.js'
-import { voice } from './voice.js'
+import { tune, voice } from './voice.js'
 export { hear } from './voice.js'
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), WARM = '#ffb45e', HOT = '#ffc98a', S = 50
@@ -14,7 +14,7 @@ let space, light, clock = 0, she = null
 /** a low sun, a blue hour, and a floor of ice under the cells */
 export function begin(s) {
   space = s; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(ice(), curtains(), splinters(), light)
+  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(ice(), curtains(), splinters(), light); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -31,12 +31,12 @@ function layout(p, load) {
   const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
   p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
 }
-function fill(p, load) {
+function fill(p, load, quiet) {
   const shape = Object.entries(load).map(([k, l]) => `${k}${l.length}`).join() + p.bolted.map((b) => `${b.x},${b.z}`).join()
   if (shape !== p.shape) { p.shape = shape; layout(p, load) }
-  for (const q of p.parts) { const w = load[q.side][q.i]; if (w > q.want + 0.01) voice.breath(part7(q), w, q.s); q.want = w }
+  for (const q of p.parts) { const w = load[q.side][q.i]; if (p.told && w > 0.9 && q.want < 0.1) p.fired = p.fired.map((e) => (e?.q === q ? null : e)) /* a shot taken back: the ice is whole again */; if (w > q.want + 0.01 && !quiet) voice.breath(part7(q), w, q.s); q.want = w }
 }
-export function arm(p, sides) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w] ?? 0)]))) }
+export function arm(p, sides, { quiet = false } = {}) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w] ?? 0)])), quiet) }
 /** which seventh of the chord a part of a side is */
 const part7 = (q) => (q.end ? (q.end > 0 ? q.i % 2 : 6 - q.i % 2) : Math.round(clamp((150 - q.x) / 300) * 6))
 
@@ -118,7 +118,7 @@ function live(p, dt) {
 /** what is brighter than a surface can be: her lamp, her twelve lights, the mouths of her guns and the shots that leave them */
 function shine(p) {
   const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), w = at(LAMP[0], LAMP[1], 0); light.glow(w, 46, WARM, 0.75 * p.lamp, { halo: 0.7, core: 0 }); light.glow(w, 15, '#ffe2b4', Math.min(1, p.lamp))
-  LANTERNS.forEach((l, i) => { const k = p.lit[i] * p.house[l.z > 0 ? 0 : 1]; light.glow(at(l.x, l.y, l.z), 17, WARM, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 6, '#ffe6bd', 0.9 * k) })
+  LANTERNS.forEach((l, i) => { const k = p.lit[i] * p.house[l.z > 0 ? 0 : 1]; light.glow(at(l.x, l.y, l.z), 17, WARM, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 8, '#ffe6bd', k) })
   for (const b of p.blows) { const m = at(b.x, 24, b.z), k = b.k * Math.max(0, 1 - (clock - b.t0) / 0.5) ** 2; light.glow(m, 44, '#ffffff', k * 0.9); light.glow(m, 90, '#8fb4ff', k * 0.5, { core: 0 }) }
   let used = 0; for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1, on = age >= 0 && age < 14; U.uShot.value[k] = on ? age : -1; if (on) used = k + 1; if (!e || age > 0.9) continue
     const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + g.dir[0] * g.L * 0.5, g.y, g.z + g.dir[1] * g.L * 0.5), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)

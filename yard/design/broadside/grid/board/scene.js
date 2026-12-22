@@ -33,6 +33,14 @@ class Paint extends T.Mesh {
       for (let j = 0; j < n; j++) { const s = (j + (dash ? 0.22 : 0)) / n, e = (j + (dash ? 0.78 : 1)) / n, p = [a[0] + dx * s, a[1] + dz * s], q = [a[0] + dx * e, a[1] + dz * e]; this.tri([p[0] + nx, p[1] + nz], [p[0] - nx, p[1] - nz], [q[0] - nx, q[1] - nz], y, k); this.tri([p[0] + nx, p[1] + nz], [q[0] - nx, q[1] - nz], [q[0] + nx, q[1] + nz], y, k) }
     }
   }
+  /** slanting bars across a convex cell: they are read on a ship full of lamps, where a tint is lost */
+  hatch(pts, color, k, y, { every = 9, w = 3.2 } = {}) {
+    const at = pts.map(([x, z]) => (x + z) * Math.SQRT1_2)
+    for (let i = Math.floor(Math.min(...at) / every); i * every < Math.max(...at); i++) {
+      const cut = []; for (let j = 0; j < pts.length; j++) { const a = pts[j], b = pts[(j + 1) % pts.length], u = at[j] - i * every, v = at[(j + 1) % pts.length] - i * every; if (u * v < 0) { const q = u / (u - v); cut.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]) } }
+      if (cut.length === 2) this.line(cut, w, color, k, { y })
+    }
+  }
   tip([x, z], a, s, color, k, y = 0.7) { const c = Math.cos(a), n = Math.sin(a), at = (u, v) => [x + (u * c - v * n) * s, z + (u * n + v * c) * s]; this.poly([at(0.5, 0), at(-0.5, 0.5), at(-0.2, 0), at(-0.5, -0.5)], color, k, y) }
   done() { this.geometry.dispose(); this.geometry = new T.BufferGeometry(); this.geometry.setAttribute('position', new T.Float32BufferAttribute(this.P, 3)); this.geometry.setAttribute('color', new T.Float32BufferAttribute(this.C, 4)); this.visible = this.P.length > 0 }
 }
@@ -46,6 +54,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
   const deck = new Paint(4); deck.material.depthTest = false // what is lit on her deck: it hangs on her, so it goes and turns with her, and nothing of hers stands before it
   const eye = { x: 0, z: 0, a: 0, seen: 9, far: 1000 } // on an open board: what the picture is centred on, which way is right in it, and how far the camera is
+  let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
   const waits = new Set()
 
@@ -53,10 +62,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const flat = ([x, y]) => B.at(g.kind === 'hex' ? x + Math.floor(y / 2) : x, y)
   const poly = (c, k = 1) => { const [x, z] = flat(c); return g.corners.map(([a, b]) => [x + a * S * k, z + b * S * k]) }
   const face = (f) => (f * g.deg * Math.PI) / 180
-  function field(kind, w, h) {
-    if (B && B.of === `${kind}${w}x${h}`) return
+  /** turns: the picture turns with her, a little late, so that her bow is always to the right. For a board she stands in the middle of. pitch: how steeply it looks down. */
+  function field(kind, w, h, turns = false) {
+    const of = `${kind}${w}x${h}${turns ? ' turns' : ''}`; eye.new = !!turns; if (B?.of === of) return
     if (B) space.scene.remove(B.group)
-    g = gridOf(kind); B = (kind === 'hex' ? hexes : squares)(w, h, S); B.of = `${kind}${w}x${h}`; size = [w, h]; space.scene.add(B.group); fit()
+    g = gridOf(kind); B = (kind === 'hex' ? hexes : squares)(w, h, S); B.of = of; B.turns = turns; pitch = turns?.pitch ?? PITCH; size = [w, h]; space.scene.add(B.group); fit()
   }
   /** A board without an edge. The picture goes with her and turns with her: her bow is always to the right. reach: how many cells it shows ahead and abeam. */
   function open(kind, reach) {
@@ -67,18 +77,18 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
   /** Where the camera stands for the eye as it is. */
   function stand() {
-    const c = Math.cos(eye.a), n = Math.sin(eye.a), back = Math.cos(PITCH) * eye.far
-    cam.position.set(eye.x - n * back, Math.sin(PITCH) * eye.far, eye.z + c * back); cam.lookAt(eye.x, 0, eye.z); cam.updateMatrixWorld(true)
-    B.eye.set(eye.x, eye.z)
+    const c = Math.cos(eye.a), n = Math.sin(eye.a), back = Math.cos(pitch) * eye.far
+    cam.position.set(eye.x - n * back, Math.sin(pitch) * eye.far, eye.z + c * back); cam.lookAt(eye.x, 0, eye.z); cam.updateMatrixWorld(true)
+    B.eye?.set(eye.x, eye.z)
     const d = space.dir, q = space.sun, r = Math.max(B.wide, B.deep) * 1.86; q.target.position.set(eye.x, 0, eye.z); q.position.set(eye.x + (d.x * c - d.z * n) * r, d.y * r, eye.z + (d.x * n + d.z * c) * r); q.target.updateMatrixWorld()
   }
   /** The sky comes round while she swings: drawn small while it moves, and whole when it stands. */
   function sky(k = 1) { eye.seen = eye.a; eye.k = k; space.aim(cam, eye.x, eye.z, Math.max(B.wide, B.deep) * 0.62, { far: 0.3, w: Math.ceil(W * k), h: Math.ceil(H * k), px: k }); stand() }
   /** The eye follows her, a little late, so that she is seen to set off and to come round. True while it moves. */
   function follow(dt) {
-    const p = on.get('me'); if (!B?.open || !p) return false
+    const p = on.get('me'); if (!(B?.open || B?.turns) || !p) return false
     const x = p.position.x, z = p.position.z, a = -p.rotation.y, near = 1 - Math.exp(-dt * 2.6), turn = 1 - Math.exp(-dt * 2), dx = x - eye.x, dz = z - eye.z, da = wrap(a - eye.a)
-    B.slip.x -= Math.cos(eye.a) * dt * 7; B.slip.y -= Math.sin(eye.a) * dt * 7
+    if (B.slip) { B.slip.x -= Math.cos(eye.a) * dt * 7; B.slip.y -= Math.sin(eye.a) * dt * 7 }
     if (Math.hypot(dx, dz) < 0.05 && Math.abs(da) < 0.0004) { if (eye.k !== 1) sky(); return false }
     eye.x += dx * near; eye.z += dz * near; eye.a = wrap(eye.a + da * turn)
     if (Math.abs(da) < 0.0006) eye.a = a
@@ -91,11 +101,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   function fit() {
     if (!B) return
     const X = B.wide / 2 + S * 0.15, Z = B.deep / 2 + S * 0.15, ends = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]]
-    const look = (d, dx, dy) => { cam.aspect = W / H; cam.near = d * 0.12; cam.far = d * 6 + 3000; cam.position.set(0, Math.sin(PITCH) * d, Math.cos(PITCH) * d); cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); const p = ends.map((e) => px(e)); return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))] }
+    const look = (d, dx, dy) => { cam.aspect = W / H; cam.near = d * 0.12; cam.far = d * 6 + 3000; cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); const p = ends.map((e) => px(e)); return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))] }
     let lo = 200, hi = 9000
     for (let i = 0; i < 30; i++) { const d = (lo + hi) / 2, [a, b, c, e] = look(d, 0, 0); if (c - a > box[2] - box[0] || e - b > box[3] - box[1]) lo = d; else hi = d }
     const [a, b, c, e] = look(hi, 0, 0); look(hi, (a + c) / 2 - (box[0] + box[2]) / 2, (b + e) / 2 - (box[1] + box[3]) / 2)
-    if (B.open) { eye.far = hi; stand(); return sky() }
+    if (B.open || B.turns) { eye.far = hi; stand(); return sky() }
     space.aim(cam, 0, 0, Math.max(B.wide, B.deep) * 0.62, { far: 0.3, w: W, h: H, px: 1 })
   }
   function resize(w, h, free) { W = w; H = h; box = free; R.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5)); R.setSize(w, h, false); fit() }
@@ -106,13 +116,13 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (b.id === 'me' ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
   function put(b) {
     let p = on.get(b.id); if (p) return p
-    const kind = kindOf(b); p = b.id === 'me' ? makeHer() : kind === 'hulk' ? hulk(make, Number(b.id.replace(/\D/g, ''))) : make(kind, { side: b.mine ? 'you' : 'them', square: S })
+    const kind = kindOf(b); p = b.id === 'me' ? makeHer() : kind === 'hulk' ? hulk(make, Number(b.id.replace(/\D/g, ''))) : make(kind, { side: b.mine ? 'you' : 'them', square: S * (b.big ?? 1) })
     if (b.id === 'me') p.add(deck)
     p.rides = b.rides
     cut(p); space.scene.add(p); on.set(b.id, p); return p
   }
   /** How her guns stand, told to her. */
-  const arm = (me) => { const l = guns(me), p = on.get('me'); if (l && p) ship.arm(p, l) }
+  const arm = (me, quiet = false) => { const l = guns(me), p = on.get('me'); if (l && p) ship.arm(p, l, { quiet }) }
   /** Everybody where they belong, at once: at the beginning, after an undo, and when a turn is over or cut short. parts: [{ on: [ahead, across], piece }] bolted to her. */
   function settle(bodies, glide = 0) {
     for (const w of [...waits]) { waits.delete(w); w.go() }
@@ -121,8 +131,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (b.id === 'me') arm(b) }
+    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (b.id === 'me') arm(b, glide > 0) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = { ...q, x: q.x + Math.cos(q.turn) * S * 0.5, z: q.z + Math.sin(q.turn) * S * 0.5 }; aboard(p) }
+    if (eye.new && on.has('me')) { const h = on.get('me').at0; eye.new = false; eye.x = h.x; eye.z = h.z; eye.a = wrap(h.turn); sky() } // what begins stands there at once; the picture comes round only when she does
     if (!was) return
     const h = on.get('me').at0, back = (q) => { const c = Math.cos(h.turn), n = Math.sin(h.turn); return { x: h.x + q.x * c - q.z * n, z: h.z + q.x * n + q.z * c, turn: h.turn + q.turn } }
     for (const b of bodies) if (b.id !== 'me' && !b.rides && was.has(b.id)) { const p = on.get(b.id), to = rest(b), from = back(was.get(b.id)); pose(p, from); loose.add({ p, a: [from.x, from.z], b: [to.x, to.z], t0: clock, t1: clock + glide, ease: quickly, turn: [from.turn, wrap(to.turn - from.turn)] }) }
