@@ -142,8 +142,7 @@ const act1: Scene[] = [
     lines: [
       say("stoker", "You're not the Boss.", { when: "climbing over the coal with his shovel" }),
       say("player", "No. I stole his engine. Are you getting off?"),
-      say("stoker", "I shovel. Who drives isn't my department."),
-      say("stoker", "If you're taking her out, here's how."),
+      say("stoker", "I shovel. Who drives isn't my department. If you're taking her out, here's how."),
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
     ],
   },
