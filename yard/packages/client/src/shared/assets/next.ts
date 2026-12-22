@@ -61,7 +61,7 @@ function bodies(id: string, idle: boolean): string[] {
 
 /**
  * Who stands in a scene as it is drawn (`who`): the bystanders, Augie and the foes in their own bodies, whoever waits to
- * come in, and the faces. `light`: the reliefs a painting is lit by, which come once everybody stands.
+ * come in, and the faces. `light`: the reliefs a body or a painting is lit by, which come once everybody stands.
  */
 function whoStands(enc: EncounterView): { readonly who: readonly string[]; readonly light: readonly string[] } {
   const { people, waiting } = enc.stage;
@@ -69,10 +69,11 @@ function whoStands(enc: EncounterView): { readonly who: readonly string[]; reado
     ...people.flatMap((p) => stands("person", figureIn(enc.case.id, p))),
     ...waiting.flatMap((w) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", w.enemy))),
   ];
+  const stand = [...painted, ...bodies("augie", true), ...enc.enemies.flatMap((e) => bodies(e.enemy, true))];
   const isLight = (k: string) => k.startsWith("relief/");
   return {
-    who: [...painted.filter((k) => !isLight(k)), ...bodies("augie", true), ...enc.enemies.flatMap((e) => bodies(e.enemy, true)), ...people.flatMap((p) => face(p.who)), ...enc.enemies.flatMap((e) => face(e.enemy))],
-    light: painted.filter(isLight),
+    who: [...stand.filter((k) => !isLight(k)), ...people.flatMap((p) => face(p.who)), ...enc.enemies.flatMap((e) => face(e.enemy))],
+    light: stand.filter(isLight),
   };
 }
 

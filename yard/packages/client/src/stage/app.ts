@@ -41,7 +41,7 @@ import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
-import { bodyState, isMade, loadBody } from "./body.ts";
+import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { hasBody } from "./made.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
@@ -607,7 +607,7 @@ export class StageApp {
       const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
       const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
-      if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)), r.role);
+      if (solid) v.askBodies((file, feet) => (void this.track(loadBody(file, feet)), void this.track(loadFolds(file))), r.role);
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
       // the one made for him (body.ts), and until it has come his own outline in the dark; or, where nobody has made him
       // one, the cast's (noir-cast.ts). Someone who stands by or waits at a door is a body too where he has one, and is
