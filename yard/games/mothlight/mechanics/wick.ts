@@ -437,7 +437,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
       return { lit, last, ...(gave > 0 ? { gave } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0) };
     },
-    carried: (game, run) => [...(run.lit === 0 ? [] : [`lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`]), ...carriedWords(run)].join("; ") || null,
+    carried(game, run, fight) {
+      const lit = fight?.s?.lit ?? run.lit;
+      const lantern = fight !== undefined ? `${lit} ${lit === 1 ? "light" : "lights"} in your lantern` : `lantern lit: next fight starts with ${flameOf(lit, game)} Flame`;
+      return [...(lit === 0 ? [] : [lantern]), ...carriedWords(run)].join("; ") || null;
+    },
     settle(sim, run, after) {
       const lights = after === "rest" ? heldRule(sim.game, sim.state.run, "stone") : null;
       return lights === null ? run : { ...run, lit: Math.min(run.lit + lights, heldRule(sim.game, sim.state.run, "star") ?? Infinity), last: "lit" };

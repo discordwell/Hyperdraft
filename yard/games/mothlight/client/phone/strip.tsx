@@ -58,7 +58,7 @@ export function Strip(props: { readonly o: MothObs; readonly send: Send; readonl
       <Relics o={o} />
       <LanternItem lantern={o.lantern} />
       <BehindItem o={o} />
-      <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+      <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
       {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: props.chart !== true } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
       <Settings send={send} />
     </div>

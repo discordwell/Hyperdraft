@@ -56,7 +56,7 @@ export const facts: FactsTable<Shape> = {
     return 0;
   },
   truth: (o) => {
-    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length, lantern: flameOf(o.lantern.lit) };
+    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.owned.length, lantern: flameOf(o.lantern.lit) };
     const behind = behindCount(game, o);
     if (behind !== null) t["left-behind"] = behind;
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;

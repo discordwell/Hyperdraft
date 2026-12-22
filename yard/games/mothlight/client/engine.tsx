@@ -15,7 +15,7 @@ import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
 
 /** What the page reads: core's observation, the lantern the run carries (core shows a module's state in a fight alone), the road, and what ending the turn now costs. */
-export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null };
+export type MothObs = Observation & { readonly lantern: Lantern; readonly road: RoadView; readonly turnEnd: TurnEnd | null; /** The deck without what this fight made. */ readonly owned: Observation["run"]["deck"] };
 
 /** What the fight just won gave back, before anything is chosen: null once the run goes on. */
 export type Paid = { readonly gold: number; readonly health: number };
@@ -95,7 +95,11 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => readFrom({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state),
+  observe: (state) => {
+    const obs = observe(played(state), state);
+    const owned = obs.run.deck.filter((c) => state.run.deck[c.uid]!.lifetime !== "encounter");
+    return readFrom({ ...obs, owned, lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state);
+  },
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);
