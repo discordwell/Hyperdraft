@@ -1,0 +1,8 @@
+# Hunts from the animals' end (designer `animal`). Times are UTC, 2026-12-22.
+Read: rules.md (branch copy), foes.ts, fights.ts, keys.ts, map.ts, pool, story.ts, mechanics/fall/{foes,block,round,turn,types,tuning}.ts, the hand players' notes.
+Engine facts I lean on: a hunter's Grow 1 on T1 adds 1 to EACH strike (foes.ts numbers land +1 on Hard); a follower guards one strike; heavy stops at the first guard; light is Through (-1, -2, -3); guards meet in the order they joined; rake ignores growth; kin that comes on turn N acts from that round; story.ts holds scenes with no hunt yet: a1-flashes, a1-flashes-again, a1-barracudinas, a1-mackerel, a1-cloud, a1-eel, a2-gulper, a2-dragon, a2-viper, a2-swallower, a2-flashes, a3-rattails, a3-isopods.
+Animals that are HER cards or cast (do not reuse unless it says something): vampire squid (Agnes), barreleye, tripod fish, siphonophore, pelican eel, moray, kitefin, frilled, sixgill, Greenland, sperm whale, humboldt.
+## Long list -> chosen
+A1: barracudinas (health is how many strike), thresher (tail hits strikers), cuttlefish (biggest stares), the pack eats its own, humpback ring closes (HARD). Spare: whitetip (each of yours that sinks: strikes +1), sargassum fish (first striker snapped).
+A2: cookiecutter (plug from the biggest), goblin shark (past the first guard), alarm jelly (hurt it and kin come), black swallower (guard strikes from inside, HARD), torpedo ray (strikers numb, HARD).
+A3: rattails (food makes strikes harder), whipnose (strikers turned over), moulting spider crab (every third turn double), bigfin squid (strikers stick, HARD), snubnosed eel (inside your biggest, HARD). Spare: lizardfish, carrier crab's sponge.
