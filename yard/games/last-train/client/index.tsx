@@ -26,7 +26,7 @@ import { runSaid } from "./ran.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
+import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { views } from "./views.tsx";
 import { BLOCK_WORDS, KEYWORDS, KINDS } from "./words.tsx";
 
@@ -68,7 +68,7 @@ export const client: GameClient<Shape> = {
   sort: { observation: (o) => o.inner },
   runSaid,
   // The title's own poster on a phone held upright: the engine on the line at dusk.
-  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE },
+  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };
 
 export default defineGame<Shape>(client);
