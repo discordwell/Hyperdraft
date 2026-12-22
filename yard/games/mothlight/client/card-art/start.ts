@@ -7,10 +7,10 @@ export const start: Readonly<Record<string, Picture>> = {
   beam: (p) => {
     const { c } = p;
     // The one light in the whole night, just lit.
-    const ray = (d: string, o: number) => p.fill(d, p.lin(58, 0, 204, 0, [0, c.hot, o], [0.5, c.glow, o * 0.75], [1, c.glow, o * 0.35]));
-    return p.sky(80, [0, c.top], [0.7, c.sky], [1, c.low]) + p.stars(16, 60) + ray("M58 31L204-14V76Z", 0.55) + ray("M58 31L204 6V56Z", 0.8) + p.fill("M52 31L-6 18V44Z", c.glow, 0.35) +
-      p.sea(80) + p.line("M106 84H190M118 89H200M98 94H150", c.glow, 1.6, 0.6) + p.solid("M-4 104L6 88L18 86L28 76L42 78L52 72L70 77L82 76L90 86L102 90L112 104Z", c.ink, { rim: c.low, from: [-1.5, 2] }) +
-      p.solid("M41 80L46 42H66L71 80Z", p.lin(41, 0, 71, 0, [0, c.sky], [1, c.haze]), { rim: c.hot, from: [-2, 0], on: p.fill("M36 51H76V61H36ZM36 71H76V84H36Z", c.body, 0.85) }) + p.glow(56, 31, 44, c.glow, 1) + p.fill("M48 24H64V39H48Z", c.hot) + p.line("M48 24V39M64 24V39", c.ink, 1.8) + p.solid("M42 26C47 23 53 18 56 10C59 18 65 23 70 26ZM41 38H71V43.500H41Z", c.ink, { rim: c.haze, from: [0, 1] });
+    const ray = (d: string, o: number) => p.fill(d, p.lin(128, 0, -10, 0, [0, c.hot, o], [0.5, c.glow, o * 0.75], [1, c.glow, o * 0.35]));
+    return p.sky(80, [0, c.top], [0.7, c.sky], [1, c.low]) + p.stars(16, 60) + ray("M128 31L-12-14V76Z", 0.55) + ray("M128 31L-12 6V56Z", 0.8) + p.fill("M134 31L204 16V46Z", c.glow, 0.35) +
+      p.sea(80) + p.line("M-4 84H82M-4 89H70M38 94H88", c.glow, 1.6, 0.6) + p.solid("M74 104L84 90L96 86L104 76L116 77L134 72L144 78L158 76L168 86L186 88L204 104Z", c.ink, { rim: c.low, from: [1.5, 2] }) +
+      p.solid("M145 80L140 42H120L115 80Z", p.lin(145, 0, 115, 0, [0, c.sky], [1, c.haze]), { rim: c.hot, from: [2, 0], on: p.fill("M110 51H150V61H110ZM110 71H150V84H110Z", c.body, 0.85) }) + p.glow(130, 31, 44, c.glow, 1) + p.fill("M122 24H138V39H122Z", c.hot) + p.line("M122 24V39M138 24V39", c.ink, 1.8) + p.solid("M144 26C139 23 133 18 130 10C127 18 121 23 116 26ZM115 38H145V43.500H115Z", c.ink, { rim: c.haze, from: [0, 1] });
   },
   wake: (p) => {
     const { c } = p;
@@ -21,9 +21,9 @@ export const start: Readonly<Record<string, Picture>> = {
       const y = 48.5 + i * (2.4 + i * 0.05), t = i / 16, x = 138 + 24 * Math.sin(-0.4 - t * 6) * (0.6 + t * 0.5) - 34 * t ** 3 - 10, w = 4 + 26 * t, k = [0.9, 0.5, 1.1, 0.7][i % 4]!, o = [0, 6, -5, 3][i % 4]! * t;
       glints += `M${(x - w * k + o).toFixed(1)} ${y.toFixed(1)}h${(2 * w * k).toFixed(1)}`; if (i % 2 === 0) bright += `M${(x - w * 0.3 - o).toFixed(1)} ${y.toFixed(1)}h${(w * k * 0.8).toFixed(1)}`;
     }
-    return p.sky(38, [0, c.top], [0.45, c.body], [0.8, c.warm], [1, c.glow]) + p.glow(140, 38, 54, c.glow, 0.95) + p.sea(38, [0, c.low], [0.16, c.sea], [1, c.deep]) + p.line("M0 38H200", c.glow, 1, 0.8) + p.line("M4 46H60M20 54H70M150 52H196M0 66H48M176 64H200M10 78H56", c.low, 1.2, 0.5) +
-      p.fill(trail, p.lin(0, 44, 0, 100, [0, c.glow, 0.8], [1, c.warm, 0.3])) + p.line(glints, p.lin(0, 46, 0, 100, [0, c.glow], [1, c.warm]), 1.7) + p.line(bright, c.hot, 1.7) +
-      p.fill("M124 40H160L152 48H131Z", c.ink) + p.line("M142 40V12", c.ink, 1.8) + p.fill("M144 13C154 20 158 29 158 36H144ZM140 17V36H128C130 28 134 22 140 17Z", c.ink);
+    return p.sky(38, [0, c.top], [0.45, c.body], [0.8, c.warm], [1, c.glow]) + p.glow(126, 38, 54, c.glow, 0.95) + p.sea(38, [0, c.low], [0.16, c.sea], [1, c.deep]) + p.line("M0 38H200", c.glow, 1, 0.8) + p.line("M4 46H60M20 54H70M150 52H196M0 66H48M160 64H200M10 78H40", c.low, 1.2, 0.5) +
+      p.at(-14, 0, p.fill(trail, p.lin(0, 44, 0, 100, [0, c.glow, 0.8], [1, c.warm, 0.3])) + p.line(glints, p.lin(0, 46, 0, 100, [0, c.glow], [1, c.warm]), 1.7) + p.line(bright, c.hot, 1.7) +
+      p.fill("M124 40H160L152 48H131Z", c.ink) + p.line("M142 40V12", c.ink, 1.8) + p.fill("M144 13C154 20 158 29 158 36H144ZM140 17V36H128C130 28 134 22 140 17Z", c.ink));
   },
   fold: (p) => {
     const { c } = p;

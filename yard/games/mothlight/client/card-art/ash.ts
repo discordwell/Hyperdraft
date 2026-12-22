@@ -5,10 +5,12 @@ import { billow, type Picture } from "./kit.ts";
 export const ash: Readonly<Record<string, Picture>> = {
   boat: (p) => {
     const { c } = p;
-    const boat = p.fill("M-60-8L0-22L52-8L0 10Z", c.own) + p.fill("M-31 3L0-46V12Z", c.hot) + p.fill("M31 3L0-46V12Z", p.lin(0, 0, 34, 0, [0, c.haze], [1, c.glow])) +
-      p.fill("M-60-8L0 10L-36 34Z", c.hot) + p.fill("M54-7L0 10L36 34Z", p.lin(8, 0, 50, 0, [0, c.haze], [1, c.glow])) + p.fill("M-36 34L0 10L36 34Z", c.rim) +
-      p.fill("M33 35L38 22 34 16 42 11 39 4 47 2 45-4 55-8C54 4 48 20 37 34Z", c.ink) + p.line("M33 32L38 22 34 16 42 11 39 4 47 2 45-4 52-7", c.warm, 2.4);
-    return p.sky(64, [0, c.top], [0.6, c.sky], [1, c.low]) + p.fill("M146 30C132 16 168 12 158-4H184C190 14 154 18 158 34Z", c.low, 0.55) + p.sea(64) + p.glow(140, 48, 46, c.glow, 0.95) + p.at(97, 52, boat, -5, 0.92) + p.flame(147, 46, 38) + p.flame(136, 60, 22) + p.flame(154, 42, 15) +
+    // The bow at the right is burnt away: an edge of embers with the flames standing on it.
+    const edge = "M46-7L41-1 45 4 37 9 41 16 34 21 37 27 34 34";
+    const boat = p.fill("M-60-8L0-22L46-9L0 10Z", c.own) + p.fill("M-31 3L0-46V12Z", c.hot) + p.fill("M31 3L0-46V12Z", p.lin(0, 0, 34, 0, [0, c.haze], [1, c.glow])) +
+      p.fill("M-60-8L0 10L-36 34Z", c.hot) + p.fill(`${edge}L0 10Z`, p.lin(8, 0, 44, 0, [0, c.haze], [1, c.glow])) + p.fill("M-36 34L0 10L34 34Z", c.rim) +
+      p.line(edge, c.ink, 5) + p.line(edge, c.warm, 2);
+    return p.sky(64, [0, c.top], [0.6, c.sky], [1, c.low]) + p.fill("M138 24C126 10 160 8 150-4H176C182 12 146 14 150 28Z", c.low, 0.55) + p.sea(64) + p.glow(136, 48, 48, c.glow, 0.95) + p.at(97, 52, boat, -5, 0.92) + p.flame(138, 50, 40) + p.flame(132, 66, 25) + p.flame(130, 76, 15) +
       p.fill("M0 80C20 76 40 82 62 79S110 82 130 78 180 82 200 78V100H0Z", c.deep) + p.line("M70 85H112M78 90H124M90 95H108", c.hot, 1.4, 0.5) + p.line("M128 84H150M134 89H146", c.glow, 1.4, 0.7);
   },
   sunrise: (p) => {

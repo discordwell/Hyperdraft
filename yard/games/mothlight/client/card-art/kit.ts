@@ -7,7 +7,8 @@
 // - One light, and it stands somewhere: behind the thing, beside it or in it. The side it falls on gets the thin bright edge
 //   (`solid`), the ground gets the glow. In all but the Wick at most one small warm light more, a lamp or a window.
 // - The window is 200 by 100. A hand shows it whole, a shop or a reward the middle 128 by 100, a long text the middle 200 by
-//   75, and the card's kind can stand over the middle of its foot. So the thing stands in x 36 to 164, y 12 to 74.
+//   75, a full hand on a phone only the middle 100 by 100 with the cost over its upper left; and the card's kind can stand
+//   over the middle of its foot. So the thing stands in x 36 to 164, y 12 to 74, and what it is known by in x 60 to 150.
 // - The plan is in the colours and nowhere else. Within a plan change the crop, the horizon and the brightness of the ground.
 //   A common card is a thing at arm's length; a rare one is a scene, by size, light and what happens in it.
 //

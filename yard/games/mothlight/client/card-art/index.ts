@@ -1,8 +1,8 @@
 // The picture of any card, by its id: its own where it is drawn, else an emblem read off what it does (emblem.ts), so a
 // card added to the pack has a decent picture the day it is written.
 //
-// To draw one, add it under its id to the file of its plan. The kit's pen (kit.ts) keeps it in the style of the rest, and
-// says where in the window the thing itself has to stand.
+// To draw one, read the top of kit.ts and add it under its id to the file of its plan (start.ts: the starting cards, the
+// Firefly, and what foes put in a deck).
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
 import { ash } from "./ash.ts";
