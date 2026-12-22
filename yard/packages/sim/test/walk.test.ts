@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, EndTurnPayloads, EnemyDef, Game } from "@yard/core";
-import { anchor } from "../../content-anchor/src/index.ts";
+import { noir } from "@yard/content-noir";
 import { hangWatch, parseWalk, walkName, walkPlan, walkRun, walkSaid } from "../bin/walk-run.ts";
 import type { WalkRun } from "../bin/walk-run.ts";
 import { InvariantError, greedyPolicy, playRun, rand } from "../src/index.ts";
@@ -40,7 +40,7 @@ describe("a walk", () => {
   });
 
   it("meets a crash in the third act with the hero's health held, though every run at real health dies first", () => {
-    const game = throwsInAct(anchor, 3);
+    const game = throwsInAct(noir, 3);
     const plan = walkPlan(game);
     const real = plan.real.filter((r) => r.player === "greedy").map((r) => walkRun(game, r));
     expect(real.map((w) => w.finding)).toEqual(real.map(() => null));

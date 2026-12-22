@@ -7,13 +7,20 @@ All with working effects where applicable.
 Two 40-card decks: YUGI_DECK and KAIBA_DECK
 """
 
-from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
-from src.engine.types import Event, EventType, GameState, ZoneType
-from src.engine.yugioh_helpers import (
-    destroy_all_monsters, destroy_attacking_monsters,
-    revive_from_graveyard, destroy_spell_trap,
-    emit_lp_change,
+from functools import partial
+
+from src.cards.yugioh.ygo_starter import (
+    DARK_HOLE, GIANT_SOLDIER, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON,
+    SUMMONED_SKULL, SWORDS_OF_REVEALING_LIGHT, YgoActivation, activation_picks, at_next_end_phase,
+    leave_zone, opponents_attack_position_monster, put_in_monster_zone, take_control_until_end_phase,
 )
+from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
+from src.engine.types import (
+    Event, EventType, ZoneType,
+    Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, new_id,
+)
+from src.engine.yugioh_helpers import emit_lp_change
+from src.engine.yugioh_turn import YgoTarget
 
 
 # =============================================================================
@@ -34,12 +41,6 @@ DARK_MAGICIAN_GIRL = make_ygo_monster(
     text="Gains 300 ATK for each 'Dark Magician' in either GY.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/38033121.jpg",
 )
-
-def _kuriboh_resolve(event, state):
-    """Discard from hand: reduce battle damage to 0."""
-    return [Event(type=EventType.YGO_CHAIN_LINK,
-                  payload={'effect': 'kuriboh_negate_battle_damage',
-                           'controller': event.payload.get('player')})]
 
 KURIBOH = make_ygo_monster(
     "Kuriboh", atk=300, def_val=200, level=1,
@@ -63,20 +64,6 @@ FERAL_IMP = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/41392891.jpg",
 )
 
-GIANT_SOLDIER_OF_STONE = make_ygo_monster(
-    "Giant Soldier of Stone", atk=1300, def_val=2000, level=3,
-    attribute="EARTH", ygo_monster_type="Normal",
-    subtypes={"Rock"}, text="A stone warrior with incredible defense.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/13039848.jpg",
-)
-
-SUMMONED_SKULL_CLASSIC = make_ygo_monster(
-    "Summoned Skull", atk=2500, def_val=1200, level=6,
-    attribute="DARK", ygo_monster_type="Normal",
-    subtypes={"Fiend"}, text="A fiend summoned from the depths.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/70781052.jpg",
-)
-
 BUSTER_BLADER = make_ygo_monster(
     "Buster Blader", atk=2600, def_val=2300, level=7,
     attribute="EARTH", ygo_monster_type="Effect",
@@ -85,21 +72,68 @@ BUSTER_BLADER = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/78193831.jpg",
 )
 
-def _marshmallon_classic_flip(obj, state):
-    """1000 damage to opponent when flipped."""
-    events = []
-    for pid in state.players:
-        if pid != obj.controller:
-            events.extend(emit_lp_change(pid, -1000, "Marshmallon"))
-    return events
+def _battle_indestructible_setup(obj, state):
+    """Prevent YGO_DESTROY events targeting this monster with reason='battle'.
+
+    Used by Spirit Reaper, Marshmallon, etc.
+    """
+    def _filter(event, state):
+        if event.type != EventType.YGO_DESTROY:
+            return False
+        if event.payload.get('reason') != 'battle':
+            return False
+        target_ids = event.payload.get('target_ids') or []
+        if target_ids and obj.id in target_ids:
+            return True
+        return not target_ids and event.payload.get('card_id') == obj.id
+
+    def _handler(event, state):
+        # Filter this card out of the target list (TRANSFORM). If it was the
+        # sole target, PREVENT the destroy.
+        target_ids = event.payload.get('target_ids') or []
+        if target_ids:
+            new_targets = [t for t in target_ids if t != obj.id]
+            if not new_targets:
+                return InterceptorResult(action=InterceptorAction.PREVENT)
+            event.payload['target_ids'] = new_targets
+            return InterceptorResult(action=InterceptorAction.TRANSFORM,
+                                     transformed_event=event)
+        return InterceptorResult(action=InterceptorAction.PREVENT)
+
+    return [Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.PREVENT, filter=_filter, handler=_handler,
+        duration='until_leaves',
+    )]
+
+
+def _marshmallon_setup(obj, state):
+    """Cannot be destroyed by battle; when an attack flips it face-up, the attacking player
+    loses 1000 LP. A Flip Summon is not an attack, so it burns nobody: this is no FLIP effect."""
+    def _filter(event, state):
+        return (event.type == EventType.YGO_FLIP
+                and event.payload.get('card_id') == obj.id
+                and event.payload.get('cause') == 'attack')
+
+    def _handler(event, state):
+        return InterceptorResult(
+            action=InterceptorAction.REACT,
+            new_events=emit_lp_change(event.payload.get('attacker_player'), -1000, "Marshmallon"),
+        )
+
+    return _battle_indestructible_setup(obj, state) + [Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+        duration='until_leaves',
+    )]
 
 
 MARSHMALLON = make_ygo_monster(
     "Marshmallon", atk=300, def_val=500, level=3,
     attribute="LIGHT", ygo_monster_type="Effect",
     subtypes={"Fairy"},
-    text="Cannot be destroyed by battle. 1000 damage to opponent when flipped.",
-    flip_effect=_marshmallon_classic_flip,
+    text="Cannot be destroyed by battle. When flipped face-up by attack: Inflict 1000 damage to opponent.",
+    setup_interceptors=_marshmallon_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/31305911.jpg",
 )
 
@@ -127,15 +161,6 @@ BLUE_EYES_WHITE_DRAGON = make_ygo_monster(
     subtypes={"Dragon"},
     text="This legendary dragon is a powerful engine of destruction.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/89631139.jpg",
-)
-
-BLUE_EYES_ULTIMATE_DRAGON = make_ygo_monster(
-    "Blue-Eyes Ultimate Dragon", atk=4500, def_val=3800, level=12,
-    attribute="LIGHT", ygo_monster_type="Fusion",
-    subtypes={"Dragon"},
-    text="Fusion of 3 'Blue-Eyes White Dragon'.",
-    materials="Blue-Eyes White Dragon + Blue-Eyes White Dragon + Blue-Eyes White Dragon",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/23995346.jpg",
 )
 
 LORD_OF_D = make_ygo_monster(
@@ -208,92 +233,35 @@ Z_METAL_TANK = make_ygo_monster(
 # Yugi's Spells
 # =============================================================================
 
-def _swords_resolve(event, state):
-    """Flip all opponent's face-down monsters face-up."""
-    controller = event.payload.get('player', '')
-    events = []
-    for pid in state.players:
-        if pid == controller:
-            continue
-        zone = state.zones.get(f"monster_zone_{pid}")
-        if not zone:
-            continue
-        for oid in zone.objects:
-            if oid is None:
-                continue
-            obj = state.objects.get(oid)
-            if obj and obj.state.face_down:
-                obj.state.face_down = False
-                if obj.state.ygo_position == 'face_down_def':
-                    obj.state.ygo_position = 'face_up_def'
-                events.append(Event(type=EventType.YGO_FLIP,
-                                    payload={'card_id': oid, 'card_name': obj.name}))
-    return events
+def _face_up_monster_on_field(state, player_id, obj) -> bool:
+    return obj.zone == ZoneType.MONSTER_ZONE and not obj.state.face_down
 
-SWORDS_OF_REVEALING_LIGHT = make_ygo_spell(
-    "Swords of Revealing Light", ygo_spell_type="Continuous",
-    text="Opponent cannot attack for 3 turns. Flip all face-down opponent monsters face-up.",
-    resolve=_swords_resolve,
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/72302403.jpg",
-)
 
-def _dark_hole_resolve(event, state):
-    return destroy_all_monsters(state)
+def _book_of_moon_resolve(event, state):
+    """Turn the target face-down in Defense Position."""
+    target = state.objects.get((event.payload.get('targets') or [None])[0] or '')
+    if target is None or not _face_up_monster_on_field(state, event.payload.get('player'), target):
+        return []
+    before = target.state.ygo_position
+    target.state.ygo_position = 'face_down_def'
+    target.state.face_down = True
+    target.state.turns_set = 0
+    return [Event(type=EventType.YGO_POSITION_CHANGE,
+                  payload={'card_id': target.id, 'old_position': before, 'new_position': 'face_down_def'},
+                  source=event.payload.get('card_id'), controller=event.payload.get('player'))]
 
-DARK_HOLE = make_ygo_spell(
-    "Dark Hole", ygo_spell_type="Normal",
-    text="Destroy all monsters on the field.",
-    resolve=_dark_hole_resolve,
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/53129443.jpg",
-)
-
-def _monster_reborn_resolve(event, state):
-    targets = event.payload.get('targets', [])
-    player_id = event.payload.get('player')
-    if targets and player_id:
-        return revive_from_graveyard(state, player_id, targets[0])
-    return []
-
-MONSTER_REBORN = make_ygo_spell(
-    "Monster Reborn", ygo_spell_type="Normal",
-    text="Special Summon 1 monster from either player's GY.",
-    resolve=_monster_reborn_resolve,
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/83764719.jpg",
-)
-
-def _mst_resolve(event, state):
-    target_id = (event.payload.get('targets') or [None])[0]
-    if target_id:
-        return destroy_spell_trap(state, target_id)
-    return []
-
-MYSTICAL_SPACE_TYPHOON = make_ygo_spell(
-    "Mystical Space Typhoon", ygo_spell_type="Quick-Play",
-    text="Destroy 1 Spell/Trap on the field.",
-    resolve=_mst_resolve,
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/5318639.jpg",
-)
 
 BOOK_OF_MOON = make_ygo_spell(
     "Book of Moon", ygo_spell_type="Quick-Play",
     text="Target 1 face-up monster; change it to face-down Defense Position.",
+    resolve=_book_of_moon_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/14087893.jpg",
 )
+BOOK_OF_MOON.target_requirements = [YgoTarget("a face-up monster on the field", _face_up_monster_on_field)]
 
 # =============================================================================
 # Yugi's Traps
 # =============================================================================
-
-def _mirror_force_resolve(event, state):
-    controller = event.payload.get('player', '')
-    return destroy_attacking_monsters(state, controller)
-
-MIRROR_FORCE = make_ygo_trap(
-    "Mirror Force", ygo_trap_type="Normal",
-    text="When opponent's monster attacks: Destroy all ATK-position opponent monsters.",
-    resolve=_mirror_force_resolve,
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/44095762.jpg",
-)
 
 def _magic_cylinder_resolve(event, state):
     """Negate attack, inflict ATK as damage to opponent."""
@@ -321,6 +289,8 @@ MAGIC_CYLINDER = make_ygo_trap(
     resolve=_magic_cylinder_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/62279055.jpg",
 )
+MAGIC_CYLINDER.target_requirements = [
+    YgoTarget("a face-up Attack Position monster your opponent controls", opponents_attack_position_monster)]
 
 # =============================================================================
 # Kaiba's Spells
@@ -396,11 +366,71 @@ FLUTE_OF_SUMMONING_DRAGON = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/43973174.jpg",
 )
 
+def _monsters_by_name(state, player_id, keep) -> list[tuple[str, int, str]]:
+    """``(name, slot, id)`` of each monster in ``player_id``'s Monster Zone that ``keep`` takes."""
+    zone = state.zones.get(f"monster_zone_{player_id}")
+    found = []
+    for slot, oid in enumerate(zone.objects if zone else []):
+        obj = state.objects.get(oid) if oid else None
+        if obj is not None and obj.controller == player_id and keep(obj):
+            found.append((obj.name, slot, oid))
+    return sorted(found)
+
+
+def _enemy_controller_options(state, player_id, card) -> list[list[str]]:
+    """Its first mode, ``[their face-up monster]``, for each; then its second,
+    ``[your monster to tribute, their face-up monster]``, for each pair."""
+    theirs = [oid for pid in state.players if pid != player_id
+              for _name, _slot, oid in _monsters_by_name(state, pid, lambda o: not o.state.face_down)]
+    yours = [oid for _name, _slot, oid in _monsters_by_name(state, player_id, lambda o: True)]
+    return [[t] for t in theirs] + [[y, t] for y in yours for t in theirs]
+
+
+def _enemy_controller_refusal(state, player_id, card, targets) -> str | None:
+    options = _enemy_controller_options(state, player_id, card)
+    if not options:
+        return "Enemy Controller needs a face-up monster your opponent controls."
+    if not targets or list(targets) in options:
+        return None
+    if len(targets) == 2:
+        return "Enemy Controller tributes 1 of yours to take 1 of theirs."
+    return "Enemy Controller targets a face-up monster your opponent controls."
+
+
+def _enemy_controller_resolve(event, state):
+    """One pick: change that monster's battle position. Two: tribute the first (yours) and take
+    control of the second (theirs) until the End Phase."""
+    card = state.objects.get(event.payload.get('card_id') or '')
+    player_id = event.payload.get('player')
+    picks = activation_picks(state, player_id, card, event.payload.get('targets')) if card else None
+    if not picks:
+        return []
+    if len(picks) == 1:
+        target = state.objects[picks[0]]
+        before = target.state.ygo_position
+        target.state.ygo_position = 'face_up_def' if before == 'face_up_atk' else 'face_up_atk'
+        return [Event(type=EventType.YGO_POSITION_CHANGE,
+                      payload={'card_id': target.id, 'old_position': before,
+                               'new_position': target.state.ygo_position},
+                      source=card.id, controller=player_id)]
+    tribute, taken = picks
+    pipeline = state._pipeline
+    events = pipeline.emit(Event(
+        type=EventType.YGO_SEND_TO_GY,
+        payload={'card_id': tribute, 'player': player_id, 'reason': 'tribute',
+                 'from_zone': f"monster_zone_{player_id}"},
+        source=card.id, controller=player_id))
+    take_control_until_end_phase(state, card.id, taken, player_id)
+    return events
+
+
 ENEMY_CONTROLLER = make_ygo_spell(
     "Enemy Controller", ygo_spell_type="Quick-Play",
-    text="Change 1 monster's position, or tribute 1 monster to take control of opponent's monster.",
+    text="Change 1 monster's battle position, OR tribute 1 monster to take control of 1 opponent's monster until the End Phase.",
+    resolve=_enemy_controller_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/98045062.jpg",
 )
+ENEMY_CONTROLLER.ygo_activation = YgoActivation(_enemy_controller_options, _enemy_controller_refusal)
 
 COST_DOWN = make_ygo_spell(
     "Cost Down", ygo_spell_type="Normal",
@@ -463,6 +493,10 @@ RING_OF_DESTRUCTION = make_ygo_trap(
     resolve=_ring_of_destruction_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83555666.jpg",
 )
+
+
+
+RING_OF_DESTRUCTION.target_requirements = [YgoTarget("a face-up monster on the field", _face_up_monster_on_field)]
 
 def _crush_card_resolve(event, state):
     """Tribute cost is paid via TARGET selection (cost-card_id), then destroy all opp 1500+ ATK monsters.
@@ -531,11 +565,51 @@ CRUSH_CARD_VIRUS = make_ygo_trap(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/57728570.jpg",
 )
 
+def _own_face_up_monster(state, player_id, obj) -> bool:
+    return (obj.zone == ZoneType.MONSTER_ZONE and obj.controller == player_id
+            and not obj.state.face_down)
+
+
+def _return_from_banishment(monster_id: str, to_player: str, event, state) -> list[Event]:
+    """At the End Phase the banished monster comes back to a free slot of ``to_player``'s Monster
+    Zone (its owner's: a monster taken from them does not stay taken) in its earlier position, or
+    goes to its owner's Graveyard when none is free."""
+    monster = state.objects.get(monster_id)
+    banished = state.zones.get(f"banished_{monster.owner}") if monster else None
+    if not banished or monster_id not in banished.objects:
+        return []
+    if put_in_monster_zone(state, monster_id, to_player):
+        return []
+    return [Event(type=EventType.YGO_SEND_TO_GY,
+                  payload={'card_id': monster_id, 'player': to_player, 'reason': 'no_room',
+                           'from_zone': f"banished_{monster.owner}"})]
+
+
+def _interdimensional_matter_transporter_resolve(event, state):
+    """Banish the target until the End Phase (``_return_from_banishment``)."""
+    target = state.objects.get((event.payload.get('targets') or [None])[0] or '')
+    player_id = event.payload.get('player')
+    if target is None or not _own_face_up_monster(state, player_id, target):
+        return []
+    leave_zone(state, target.id)
+    state.zones[f"banished_{target.owner}"].objects.append(target.id)
+    target.zone = ZoneType.EXILE
+    at_next_end_phase(state, event.payload.get('card_id'), player_id,
+                      partial(_return_from_banishment, target.id, target.owner))
+    return [Event(type=EventType.YGO_BANISH,
+                  payload={'card_id': target.id, 'card_name': target.name, 'player': player_id,
+                           'until': 'end_phase'},
+                  source=event.payload.get('card_id'), controller=player_id)]
+
+
 INTERDIMENSIONAL_MATTER_TRANSPORTER = make_ygo_trap(
     "Interdimensional Matter Transporter", ygo_trap_type="Normal",
     text="Banish 1 face-up monster you control until the End Phase.",
+    resolve=_interdimensional_matter_transporter_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/36261276.jpg",
 )
+INTERDIMENSIONAL_MATTER_TRANSPORTER.target_requirements = [
+    YgoTarget("a face-up monster you control", _own_face_up_monster)]
 
 
 # =============================================================================
@@ -545,10 +619,10 @@ INTERDIMENSIONAL_MATTER_TRANSPORTER = make_ygo_trap(
 YGO_CLASSIC_CARDS = {card.name: card for card in [
     # Yugi's monsters
     DARK_MAGICIAN, DARK_MAGICIAN_GIRL, KURIBOH, CELTIC_GUARDIAN, FERAL_IMP,
-    GIANT_SOLDIER_OF_STONE, SUMMONED_SKULL_CLASSIC, BUSTER_BLADER,
+    GIANT_SOLDIER, SUMMONED_SKULL, BUSTER_BLADER,
     MARSHMALLON, GAMMA_THE_MAGNET_WARRIOR, BETA_THE_MAGNET_WARRIOR,
     # Kaiba's monsters
-    BLUE_EYES_WHITE_DRAGON, BLUE_EYES_ULTIMATE_DRAGON, LORD_OF_D,
+    BLUE_EYES_WHITE_DRAGON, LORD_OF_D,
     SAGGI_THE_DARK_CLOWN, LA_JINN, JUDGE_MAN, KAISER_SEA_HORSE,
     BLADE_KNIGHT, X_HEAD_CANNON, Y_DRAGON_HEAD, Z_METAL_TANK,
     # Yugi's spells
@@ -569,32 +643,27 @@ YGO_CLASSIC_CARDS = {card.name: card for card in [
 # =============================================================================
 
 YUGI_DECK = (
-    [DARK_MAGICIAN] * 2 + [DARK_MAGICIAN_GIRL] * 2 + [KURIBOH] * 2 +
-    [SUMMONED_SKULL_CLASSIC] * 2 + [CELTIC_GUARDIAN] * 3 + [FERAL_IMP] * 2 +
-    [GIANT_SOLDIER_OF_STONE] * 2 + [BUSTER_BLADER] * 1 + [MARSHMALLON] * 2 +
-    [GAMMA_THE_MAGNET_WARRIOR] * 2 + [BETA_THE_MAGNET_WARRIOR] * 2 +
+    [DARK_MAGICIAN] * 2 + [DARK_MAGICIAN_GIRL] * 2 + [KURIBOH] * 3 +
+    [SUMMONED_SKULL] * 2 + [CELTIC_GUARDIAN] * 3 + [FERAL_IMP] * 3 +
+    [GIANT_SOLDIER] * 3 + [BUSTER_BLADER] * 1 + [MARSHMALLON] * 3 +
+    [GAMMA_THE_MAGNET_WARRIOR] * 3 + [BETA_THE_MAGNET_WARRIOR] * 3 +
     [SWORDS_OF_REVEALING_LIGHT] * 1 + [DARK_HOLE] * 1 + [MONSTER_REBORN] * 1 +
-    [MYSTICAL_SPACE_TYPHOON] * 2 + [BOOK_OF_MOON] * 2 +
-    [MIRROR_FORCE] * 2 + [MAGIC_CYLINDER] * 2 +
-    # Padding to 40
-    [CELTIC_GUARDIAN] * 2 + [FERAL_IMP] * 2 + [KURIBOH] * 1 +
-    [GIANT_SOLDIER_OF_STONE] * 1 + [GAMMA_THE_MAGNET_WARRIOR] * 1
+    [MYSTICAL_SPACE_TYPHOON] * 3 + [BOOK_OF_MOON] * 2 +
+    [MIRROR_FORCE] * 2 + [MAGIC_CYLINDER] * 2
 )
 
-YUGI_EXTRA_DECK = [BLUE_EYES_ULTIMATE_DRAGON]  # For testing
+# Nothing in play can summon from the Extra Deck.
+YUGI_EXTRA_DECK = []
 
 KAIBA_DECK = (
     [BLUE_EYES_WHITE_DRAGON] * 3 + [LORD_OF_D] * 2 + [LA_JINN] * 3 +
-    [SAGGI_THE_DARK_CLOWN] * 2 + [JUDGE_MAN] * 2 + [KAISER_SEA_HORSE] * 2 +
-    [BLADE_KNIGHT] * 3 + [X_HEAD_CANNON] * 2 + [Y_DRAGON_HEAD] * 2 +
-    [Z_METAL_TANK] * 2 +
+    [SAGGI_THE_DARK_CLOWN] * 3 + [JUDGE_MAN] * 2 + [KAISER_SEA_HORSE] * 3 +
+    [BLADE_KNIGHT] * 3 + [X_HEAD_CANNON] * 3 + [Y_DRAGON_HEAD] * 3 +
+    [Z_METAL_TANK] * 3 +
     [POLYMERIZATION] * 2 + [FLUTE_OF_SUMMONING_DRAGON] * 1 +
     [ENEMY_CONTROLLER] * 2 + [COST_DOWN] * 1 +
     [NEGATE_ATTACK] * 2 + [RING_OF_DESTRUCTION] * 2 +
-    [CRUSH_CARD_VIRUS] * 1 + [INTERDIMENSIONAL_MATTER_TRANSPORTER] * 1 +
-    # Padding
-    [LA_JINN] * 1 + [BLADE_KNIGHT] * 1 + [X_HEAD_CANNON] * 1 +
-    [SAGGI_THE_DARK_CLOWN] * 1 + [KAISER_SEA_HORSE] * 1
+    [CRUSH_CARD_VIRUS] * 1 + [INTERDIMENSIONAL_MATTER_TRANSPORTER] * 1
 )
 
-KAIBA_EXTRA_DECK = [BLUE_EYES_ULTIMATE_DRAGON]
+KAIBA_EXTRA_DECK = []

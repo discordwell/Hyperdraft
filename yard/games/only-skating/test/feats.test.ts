@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import type { DebtAsk, Settlement, SettleIn } from "../mechanics/feats.ts";
-import { COUNTER_REACH, counterWords, featsOf, featsOn, seenOf, settle } from "../mechanics/feats.ts";
+import { COUNTER_REACH, askWords, counterWords, featsOf, featsOn, seenOf, settle, waysToPay } from "../mechanics/feats.ts";
 import { featsInput } from "../mechanics/state.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Arm, Bar, Debt, DebtState, Kind, Seen } from "../mechanics/types.ts";
@@ -220,8 +220,9 @@ function promise22(settleBy: SettleFn, wordsBy: WordsFn): void {
       expect(barSize(s.missing), where).toBe(s.short);
       if (s.short > 0) expect(more(s.missing), where).toBeGreaterThan(s.letGo.length);
       const words = wordsBy(s, owed);
-      if (fewest === 0) expect(words, where).toBeNull();
-      else expect(words, where).toMatch(new RegExp(`^Land ${fewest} more .*to clear `));
+      // T5 r7 finding 6: the counter shows its number at any distance; a kind is named only within its reach.
+      if (s.short === 0) expect(words, where).toBeNull();
+      else expect(words, where).toMatch(new RegExp(`^Land ${s.short} more .*to clear `));
       // A kind is named only when every way of that many symbols that lets one more go is of that one kind.
       const ways = fewest === 0 ? [] : ADD[fewest - 1]!.filter((add) => more(add) > s.letGo.length);
       const only = KINDS.find((k) => ways.length > 0 && ways.every((add) => add[k] === fewest)) ?? null;
@@ -256,12 +257,12 @@ describe("promise 22: the line under the bar says what the settlement will do", 
     expect(settle(input(plus(bar(4), s.missing), 1, asks("spin", "grind"), { arm: "codex" })).letGo).toHaveLength(2);
   });
 
-  it("promise 22: the counter says nothing while nothing is owed, once the bar clears every debt, or farther than its reach", () => {
+  it("promise 22: the counter says nothing while nothing is owed or once the bar clears every debt, and shows a far feat's count (T5 r7 finding 6)", () => {
     expect(counterWords(settle(input(bar(3), 1, [])), 0)).toBeNull();
     expect(counterWords(settle(input(bar(4), 1, asks("spin"))), 1)).toBeNull();
     const far = settle(input(bar(), 3, asks("spin")));
-    expect([far.short, counterWords(far, 1)]).toEqual([16, null]);
-    expect(counterWords(settle(input(each(4), 3, asks("spin", "grind"))), 2)).toBeNull();
+    expect([far.short, counterWords(far, 1)]).toEqual([16, "Land 16 more to clear the debt"]);
+    expect(counterWords(settle(input(each(4), 3, asks("spin", "grind"))), 2)).toBe("Land 16 more to clear both debts");
     expect(counterWords(settle(input(bar(1, 1, 1, 0), 1, asks("spin", "spin", "grind"), { arm: "codex" })), 3)).toBe("Land 3 more to clear two debts");
     expect(counterWords(settle(input(bar(3), 1, asks("spin", "grind"))), 2)).toBe("Land 1 more spin to clear a debt");
   });
@@ -350,5 +351,30 @@ describe("the settlement's own shape", () => {
       for (const k of KINDS) expect(used[k]).toBeLessThanOrEqual(b[k]);
       expect(s.letGo.length).toBe(Math.min(3, featsOn(b, 1).length));
     }
+  });
+});
+
+// The offer never said which feat a god asks, and a Hat Trick already seen paid nothing: what the offer draws is read
+// off the settlement's own forms, so it is held to the settlement here.
+describe("the ways to pay a debt, as the offer draws them", () => {
+  it("names exactly the symbols the settlement lets that god's debt go for, and none it has seen", () => {
+    for (const god of KINDS)
+      for (const act of [1, 2, 3, 4])
+        for (const seen of [[], ["hatTrick"], [`ultimate-${god}`]] as Seen[][])
+          for (const w of waysToPay(god, act, seen)) {
+            const need = { ...w.needs };
+            for (const k of KINDS.filter((x) => x !== god).slice(0, w.others)) need[k] += 1;
+            const at = `${god} act ${act} ${w.feat} seen ${seen.join()}`;
+            expect(settle(input(need, act, asks(god), { seen })).letGo, at).toHaveLength(w.seen ? 0 : 1);
+            for (const k of KINDS) if (need[k] > 0) expect(settle(input({ ...need, [k]: need[k] - 1 }, act, asks(god), { seen })).letGo, `${at}, a ${k} short`).toHaveLength(0);
+          }
+  });
+
+  it("says them as a person would", () => {
+    expect(askWords("flip", 1)).toBe("Land 4 flips in one line, or a flip and two other kinds.");
+    expect(askWords("flip", 1, ["hatTrick"])).toBe("Land 4 flips in one line. They've seen the other one.");
+    expect(askWords("flip", 1, ["hatTrick", "ultimate-flip"])).toBe("Nothing you land in Act 1 pays it: the gods have seen it all.");
+    expect(askWords("hands", 2)).toBe("Land 4 Hands and one of each other kind in one line.");
+    expect(askWords("grind", 3)).toBe("Land 4 of every kind in one line.");
   });
 });

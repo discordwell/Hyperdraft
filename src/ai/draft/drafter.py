@@ -1,0 +1,196 @@
+"""How the bots draft, and the deck laid out from any forty-odd cards.
+
+A pick is worth what the card is (``ratings.json``, from how often decks won that drew it), plus what it does for the
+cards already taken, less what stands between it and the deck: a colour the drafter is not in. Nobody settles at once:
+the first picks follow the best card, and colours harden as the picks add up."""
+from __future__ import annotations
+
+import json
+import random
+from itertools import combinations
+from pathlib import Path
+from typing import Iterable, Sequence
+
+from src.cards.cube import BASICS, colour_of
+from src.cards.cube.plans import GIVES, WANTS
+from src.engine.draft_core import BASIC, CARDS, COLORS
+
+RATINGS: dict[str, float] = json.loads(Path(__file__).with_name("ratings.json").read_text())
+SPELLS, DECK = 23, 40
+PLAIN = 2.7                 # a card one is content to play
+PAIRS = tuple(a + b for a, b in combinations(COLORS, 2))
+COLOURS = {name: colour_of(name) for name in CARDS}
+CREATURE = frozenset(n for n, c in CARDS.items() if c.creature)
+PIPS = {n: tuple(p for p in c.cost.pips) for n, c in CARDS.items()}
+
+
+def rating(name: str) -> float:
+    return RATINGS.get(name, 2.5)
+
+
+class Tags:
+    """What a pile of cards gives and wants, counted."""
+
+    def __init__(self, names: Iterable[str] = ()):
+        self.gives: dict[str, float] = {}
+        self.wants: dict[str, float] = {}
+        for n in names:
+            self.add(n)
+
+    def add(self, name: str) -> None:
+        for t in GIVES.get(name, ()):
+            self.gives[t] = self.gives.get(t, 0) + 1
+        for t in WANTS.get(name, ()):
+            self.wants[t] = self.wants.get(t, 0) + 1
+
+    def bond(self, name: str) -> float:
+        """What a card does with the pile, 0 to about 1.5 points."""
+        out = 0.0
+        for t in WANTS.get(name, ()):
+            out += 0.9 * min(5.0, self.gives.get(t, 0)) / 5
+        for t in GIVES.get(name, ()):
+            out += 0.5 * min(3.0, self.wants.get(t, 0)) / 3
+        return min(out, 1.5)
+
+
+# ---------------------------------------------------------------- the deck
+def best_deck(pool: Sequence[str], pair: str | None = None) -> tuple[list[str], dict[str, int], float]:
+    """The best 23 of ``pool`` in two colours (``pair``, or the best pair), the basic lands, and what it is worth."""
+    best = None
+    for two in ((pair,) if pair else PAIRS):
+        able = [n for n in pool if set(COLOURS[n]) <= set(two)]
+        chosen, worth = _choose(able)
+        if best is None or worth > best[2]:
+            best = (chosen, lands_for(chosen, two), worth)
+    return best
+
+
+def _choose(able: list[str]) -> tuple[list[str], float]:
+    chosen: list[str] = []
+    tags = Tags(able)       # what the pile could do together; close enough to what the deck will
+    score = {}
+    for k, n in enumerate(able):
+        score[k] = rating(n) + 0.8 * tags.bond(n)
+    left = sorted(range(len(able)), key=lambda k: -score[k])
+    creatures = sum(1 for k in left if able[k] in CREATURE)
+    count = {"creature": 0, "early": 0, "late": 0}
+    taken: list[int] = []
+    while left and len(taken) < SPELLS:
+        room = SPELLS - len(taken)
+        need_creatures = min(14, creatures) - count["creature"]
+        need_early = 6 - count["early"]
+
+        def now(k: int) -> float:
+            c = CARDS[able[k]]
+            v = score[k]
+            if able[k] in CREATURE:
+                v += 0.5 if need_creatures >= room else 0.15 if need_creatures > 0 else -0.1
+            elif need_creatures >= room:
+                v -= 1.5
+            if c.mv <= 2 and need_early > 0:
+                v += 0.25
+            if c.mv >= 5:
+                v -= 0.25 * max(0, count["late"] - 2)
+            return v
+        pick = max(left, key=now)
+        left.remove(pick)
+        taken.append(pick)
+        c = CARDS[able[pick]]
+        count["creature"] += able[pick] in CREATURE
+        count["early"] += c.mv <= 2
+        count["late"] += c.mv >= 5
+    chosen = [able[k] for k in taken]
+    worth = sum(score[k] for k in taken) - 2.2 * max(0, SPELLS - len(taken)) * 1.5
+    worth -= 0.8 * max(0, 12 - count["creature"])
+    return chosen, worth
+
+
+def lands_for(chosen: Sequence[str], two: str) -> dict[str, int]:
+    """Basic lands for these cards: up to forty, split by what the costs ask for."""
+    total = DECK - len(chosen)
+    want = {c: 0.0 for c in two}
+    for n in chosen:
+        for pip in PIPS[n]:
+            for c in pip:
+                if c in want:
+                    want[c] += 1.0 / len(pip)
+    asked = sum(want.values())
+    if not asked:
+        a = total - total // 2
+        return {two[0]: a, two[-1]: total - a} if len(two) > 1 else {two[0]: total}
+    if len(two) == 1:
+        return {two[0]: total}
+    a = round(total * want[two[0]] / asked)
+    low = 0 if not want[two[0]] else min(6, total // 2)
+    high = total if not want[two[1]] else total - min(6, total // 2)
+    a = max(low, min(high, a))
+    return {two[0]: a, two[1]: total - a}
+
+
+def whole(chosen: Sequence[str], lands: dict[str, int]) -> list[str]:
+    """The list a match is dealt from."""
+    return list(chosen) + [BASICS[c] for c, n in lands.items() for _ in range(n)]
+
+
+# ---------------------------------------------------------------- picking
+class Drafter:
+    """One seat of the draft. ``choose`` gives the cards it takes from a pack, best first. The same seed and the same
+    packs always give the same picks."""
+
+    def __init__(self, seed: int, taste: float = 0.35):
+        dice = random.Random(seed)
+        self.taste = {n: dice.gauss(0, taste) for n in RATINGS}
+        self.pool: list[str] = []
+        self.tags = Tags()
+        self.seen: dict[str, float] = {c: 0.0 for c in COLORS}     # how good each colour is that is still coming round
+
+    def depth(self) -> dict[str, float]:
+        out = {c: 0.0 for c in COLORS}
+        for n in self.pool:
+            colours = COLOURS[n]
+            for c in colours:
+                out[c] += max(0.0, rating(n) - 2.0) / (1 if len(colours) == 1 else 1.5)
+        return out
+
+    def worth(self, name: str, depth: dict[str, float], best: tuple[str, ...], part: float) -> float:
+        """``part``: how much of the draft is over, 0 to 1."""
+        v = rating(name) + self.taste.get(name, 0.0) * (1 - part) + (0.3 + 0.7 * part) * self.tags.bond(name)
+        colours = COLOURS[name]
+        if not colours:
+            return v
+        off = [c for c in colours if c not in best]
+        strong = depth[best[0]] + depth[best[1]]
+        settled = min(1.0, strong / 14.0) * (0.35 + 0.65 * min(1.0, part * 2.0))
+        for c in off:
+            v -= 2.6 * settled * (1 - 0.6 * min(1.0, depth[c] / max(1.0, depth[best[1]])))
+        if len(colours) == 2 and off:
+            v -= 0.8 * (1 - settled)
+        v += 0.12 * sum(self.seen[c] for c in colours) / len(colours) * (1 - part)
+        if part > 0.35:
+            early = sum(1 for n in self.pool if CARDS[n].mv <= 2 and n in CREATURE and set(COLOURS[n]) <= set(best))
+            late = sum(1 for n in self.pool if CARDS[n].mv >= 5 and set(COLOURS[n]) <= set(best))
+            c = CARDS[name]
+            v += 0.3 if name in CREATURE and c.mv <= 2 and early < 5 else 0.0
+            v -= 0.3 * max(0, late - 3) if c.mv >= 5 else 0.0
+        return v
+
+    def choose(self, pack: Sequence[str], take: int, part: float, number: int) -> list[str]:
+        depth = self.depth()
+        best = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, rating(n) - 2) for n in self.pool
+                                         if len(COLOURS[n]) == 2 and set(COLOURS[n]) == set(p)), p))
+        best = tuple(sorted(best, key=lambda c: -depth[c]))
+        out = []
+        left = list(pack)
+        for _ in range(min(take, len(left))):
+            pick = max(left, key=lambda n: (self.worth(n, depth, best, part), n))
+            left.remove(pick)
+            out.append(pick)
+        if number:                          # what others let through says what they are not taking
+            for n in pack:
+                for c in COLOURS[n]:
+                    self.seen[c] += max(0.0, rating(n) - 3.2) * number / len(COLOURS[n]) / 4
+        return out
+
+    def take(self, name: str) -> None:
+        self.pool.append(name)
+        self.tags.add(name)

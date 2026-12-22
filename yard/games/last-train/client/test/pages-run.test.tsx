@@ -14,13 +14,15 @@ import type { ActionKey, GameShape, GlyphSet, Legal, ViewProps } from "../../../
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { SCENE_OVER } from "../../../../packages/shell/src/page.ts";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
+import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
-import { Ending, PILE_STEP, REST_OVER, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, shedRows, straightLine } from "../pages.tsx";
+import { Ending, PILE_STEP, REST_OVER, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows, straightLine } from "../pages.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
@@ -29,7 +31,8 @@ import { slice } from "../slice.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
+import { terms } from "../../wiki/terms.ts";
+import { BLOCK_WORDS, KINDS } from "../words.tsx";
 
 // ---- fixtures ------------------------------------------------------------------------------------------------------
 
@@ -39,7 +42,7 @@ const GLYPH_SET: GlyphSet = glyphs;
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
-  const client = { ...tiny, words: { ...tiny.words, keywords: KEYWORDS, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } };
+  const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
@@ -58,7 +61,7 @@ const SHELL = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: 
 function modelOf(s: GameState, more: Partial<Model> = {}, seam: readonly EndingPanel[] = []): Model {
   const inner = observe(game, s);
   const legal: Legal<Shape>[] = inner.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  return { obs: { inner, lays: [], seam, fight: null, legal }, shown: null, view: null, legal, aim: null, rest: null, seamAt: 0, taken: [], shell: SHELL, ...more };
+  return { obs: { inner, lays: [], seam, fight: null, legal }, shown: null, view: null, legal, aim: null, rest: null, seamAt: 0, shell: SHELL, ...more };
 }
 
 function draw(m: Model, View: ComponentType<ViewProps<Shape>>, w = 1440, h = 900): string {
@@ -90,17 +93,25 @@ type Seen = {
   shop?: GameState;
   shed?: GameState;
   rest?: { readonly before: GameState; readonly after: GameState };
-  /** A water stop that runs straight into a fight: the next day's fight fixed (verifier r3 finding 3). */
+  /** A drink at Water that runs straight into a fight: the next row's one stop (verifier r3 finding 3). */
   restIntoFight?: { readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
   seam?: { readonly after: GameState; readonly panels: readonly EndingPanel[] };
   won?: GameState;
   encounter?: GameState;
 };
 
+/** What the chassis does at a stop of the run's map (content `StopDoes`), a hard fight as `elite`, or null. */
+function doesAt(s: GameState, stop: string): string | null {
+  const kind = s.run.map?.stops.find((x) => x.id === stop)?.kind;
+  const d = kind === undefined ? undefined : game.content.map?.kinds[kind]?.does;
+  return d === undefined ? null : d.does === "fight" && d.tier === "elite" ? "elite" : d.does;
+}
+
 /**
  * One seeded run of the pack to its end, Daisy at full health between steps: each fight by its first play else the
- * plain end of the turn; on the board the hard fight first, then the shop, the engine shed, the water tower (taken at
- * half health), then any fight; the first state of each page kept.
+ * plain end of the turn; on the chart Water until a drink has come back to the chart (its engine shed once, then its
+ * drink, taken at half health), a hard fight until one has paid its fittings, the shop once, then the first stop open;
+ * the first state of each page kept.
  */
 function walk(n: number): Seen {
   const seen: Seen = {};
@@ -126,28 +137,21 @@ function walk(n: number): Seen {
       seen.shed ??= s;
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
-      // Every water stop offered is tried aside; the first that runs straight into a fight is kept.
+      // Water's drink is tried aside at half health: the first that comes back to the chart is the rest's page, the
+      // first that runs straight into a fight (the next row's one stop) its note over that fight.
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
-      if (drink !== undefined && seen.restIntoFight === undefined) {
+      if (drink !== undefined) {
         const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
         const r = step(game, before, drink.action);
-        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight = { before, after: r.state, events: r.events };
+        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight ??= { before, after: r.state, events: r.events };
+        if (r.ok && r.state.screen.screen === "board") seen.rest ??= { before, after: r.state };
       }
-      const hard = legal.find((l) => l.action.t === "follow" && o.screen.view === "board" && o.screen.leads.find((x) => x.lead === (l.action as { lead: string }).lead)?.harder === true);
-      const pick = (what: "fence" | "study" | "rest") => (tried.has(what) ? undefined : find("offDuty", (x) => x.t === "offDuty" && x.what === what));
-      const way = hard ?? pick("fence") ?? pick("study") ?? pick("rest") ?? find("follow") ?? find("offDuty") ?? legal[0]!;
+      const to = (what: string) => (tried.has(what) ? undefined : find("travel", (x) => x.t === "travel" && doesAt(s, x.stop) === what));
+      const shed = tried.has("study") ? undefined : find("offDuty", (x) => x.t === "offDuty" && x.what === "study");
+      const way = shed ?? (seen.rest === undefined ? to("either") : undefined) ?? (seen.relicReward === undefined ? to("elite") : undefined) ?? to("fence") ?? find("travel") ?? drink ?? legal[0]!;
       a = way.action;
-      if (a.t === "offDuty" && a.what !== "rest") tried.add(a.what);
-      // A drink taken at half health, kept where the next day is a board of ways (not a lone way straight to a fight).
-      if (a.t === "offDuty" && a.what === "rest") {
-        const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
-        const r = step(game, before, a, { events: false });
-        if (!r.ok) throw new Error("refused rest");
-        if (r.state.screen.screen === "board") {
-          seen.rest ??= { before, after: r.state };
-          tried.add("rest");
-        }
-      }
+      if (a.t === "offDuty") tried.add(a.what);
+      if (a.t === "travel" && doesAt(s, a.stop) === "fence") tried.add("fence");
     }
     const r = step(game, s, a);
     if (!r.ok) throw new Error(`refused ${JSON.stringify(a)}`);
@@ -173,8 +177,11 @@ function lost(from: GameState): GameState {
 }
 
 const seen = walk(7);
+const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map(walk).find(want));
 /** A run won: the first of a few seeds whose walk wins. */
-const won = seen.won ?? [8, 9, 10, 11, 12, 13, 14, 15].map(walk).find((x) => x.won !== undefined)?.won;
+const won = more((x) => x.won !== undefined)?.won;
+/** A drink that came back to the chart (most run straight on to the next row's one stop): the first of a few seeds' walks. */
+const rested = more((x) => x.rest !== undefined)?.rest;
 
 // ---- the pages -----------------------------------------------------------------------------------------------------
 
@@ -219,7 +226,7 @@ describe("the pages between fights", () => {
   });
 
   it("draws the water tower's rest: what it healed, Clinker's line, and the chart's ways on", () => {
-    const { before, after } = seen.rest!;
+    const { before, after } = rested!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
     const m = modelOf(after, { rest: { heal, straight: null } });
@@ -235,7 +242,7 @@ describe("the pages between fights", () => {
   // caption over a page holds more than twelve words with its speaker's name.
   it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
     const shop = draw(modelOf(seen.shop!), Shop);
-    const { after, before } = seen.rest!;
+    const { after, before } = rested!;
     const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp, straight: null } }), Rest);
     for (const html of [shop, rest]) {
       const caps = captionsOf(html);
@@ -328,7 +335,12 @@ describe("the act seam", () => {
   it("finds Act 3's painted opening and Act 2's cab by their scenes' keys", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
     expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
-    expect(panelKey("scene/a1-close")).toBe("panel/a1_close");
+    expect(panelKey("scene/a1-mid")).toBe("panel/devil_rides_up");
+    expect(panelKey("scene/a2-close")).toBe(backdropOf(2));
+    // Every scene the run plays, an act's seams and its chart's rows, is shown over a painted picture.
+    const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
+    expect(scenes.size).toBeGreaterThan(8);
+    for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
   });
 });
 
@@ -402,7 +414,7 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
   });
 });
 
-describe("a water stop that runs straight into a fight (verifier r3 finding 3)", () => {
+describe("a drink at Water that runs straight into a fight (verifier r3 finding 3)", () => {
   it("draws its note over the fight, what it healed and Clinker's line, until the player goes on", () => {
     const { before, after, events } = seen.restIntoFight!;
     const heal = after.run.hp - before.run.hp;
@@ -410,29 +422,26 @@ describe("a water stop that runs straight into a fight (verifier r3 finding 3)",
     // The slice keeps what the drink healed on the step that took it, and the page the step lands on is the fight.
     const local = slice.onStep!({ before: { inner: observe(game, before) }, after: { inner: observe(game, after) }, action: { t: "inner", action: { t: "offDuty", what: "rest" } }, shown: events } as never, slice.init());
     expect(local.rest?.heal).toBe(heal);
-    const m = modelOf(after, { rest: local.rest });
+    // The row's scenes the fight's row plays stand over it first (core `MapView.scenes`), then the drink's note.
+    const pictures = seamPictures(modelOf(after).obs).length;
+    const m = modelOf(after, { rest: local.rest, seamAt: pictures });
     expect(route(m)).toEqual({ view: "fight" });
+    if (pictures > 0) expect(over({ ...m, seamAt: 0 })?.name).toBe(`${SCENE_OVER}:1`);
     const o = over(m);
     expect(o?.name).toBe(REST_OVER);
     const html = draw(m, o!.view);
     expect(html).toContain(`+${heal}`);
     saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
     expect(html).toContain('data-control="rest-continue"');
-    // Verifier r4 finding 2: the note says, drawn, which fight the stop ran into and why, as the engine's step says it.
-    const all: GameEvent[] = [];
-    const walk = (xs: readonly LogEntry[]): void => {
-      for (const x of xs) if ("children" in x) walk((x as EventBlock).children);
-      else all.push(x as GameEvent);
-    };
-    walk(events as readonly LogEntry[]);
-    const gone = all.find((e): e is Extract<GameEvent, { e: "leadGone" }> => e.e === "leadGone" && e.straightOn !== undefined);
-    expect(gone, "the step went straight on to a fight").toBeDefined();
-    expect(local.rest?.straight).toEqual({ fight: gone!.title, why: gone!.straightOn === "one" ? "one" : "wait" });
+    // Verifier r4 finding 2: the note says, drawn, which fight the drink ran into: the fight the step entered.
+    if (after.screen.screen !== "encounter") throw new Error("not a fight");
+    const name = observe(game, after).screen;
+    expect(local.rest?.straight).toEqual({ to: name.view === "encounter" ? name.case.name : "" });
     expect(html.replace(/<!-- -->/g, "")).toContain(`<span data-words="straight"`);
     expect(html.replace(/<!-- -->/g, "")).toContain(straightLine(local.rest!.straight!).replace(/'/g, "&#x27;"));
     // CONTINUE lets it go, and the fight is the player's.
     const seenIt = slice.update(local, { t: "restSeen" }, null);
-    expect(over(modelOf(after, { rest: seenIt.rest }))).toBeNull();
+    expect(over(modelOf(after, { rest: seenIt.rest, seamAt: pictures }))).toBeNull();
   });
 });
 

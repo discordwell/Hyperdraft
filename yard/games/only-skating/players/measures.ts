@@ -406,16 +406,22 @@ export function waiting(waits: readonly WaitRecord[], c: MeasureCtx) {
   );
 }
 
-/** Fork god-tricks: whole runs by deck plan; the waiters (LN644); fights by length on the arm's runs (LN655). */
-export function godTricks(r: Records, c: MeasureCtx) {
+/**
+ * Which kind of deck wins: whole runs by deck plan; one kind and a splash less a strict one-kind deck, and less an even
+ * mix, paired by seed (LN510, LN645). Beside it: the waiters (LN644), fights by length on the arm's
+ * runs (LN655) and the 540 census (LN512, LN646).
+ */
+export function decks(r: Records, c: MeasureCtx) {
   const p = byPlan(r);
-  return { plans: p.plans, families: p.families, waiters: waiting(r.waits, c), lengths: fightLengths(baseRuns(r).flatMap((x) => x.fights)) };
-}
-
-/** Fork signature: whole runs by deck plan; one kind and a splash less a strict one-kind deck, and less an even mix, paired by seed (LN510, LN645). */
-export function signature(r: Records) {
-  const p = byPlan(r);
-  return { plans: p.plans, families: p.families, splashLessStrict: paired(p.runsOf.splash, p.runsOf.strict), splashLessMix: paired(p.runsOf.splash, p.runsOf.mix) };
+  return {
+    plans: p.plans,
+    families: p.families,
+    splashLessStrict: paired(p.runsOf.splash, p.runsOf.strict),
+    splashLessMix: paired(p.runsOf.splash, p.runsOf.mix),
+    waiters: waiting(r.waits, c),
+    lengths: fightLengths(baseRuns(r).flatMap((x) => x.fights)),
+    census: census(r),
+  };
 }
 
 /** The 540 census (LN512, LN646): for each deck, how far its runs get: bosses beaten, each act's boss beaten, the fight each fell to. */
@@ -434,17 +440,10 @@ export function census(r: Records) {
   );
 }
 
-/** Fork spin-on: the 540 census, and the arm's drafted runs. */
-export function spinOn(r: Records) {
-  return { census: census(r), drafted: wins(baseRuns(r)) };
-}
-
-/** The measure each fork reports, by its id. */
+/** The measure each fork reports, by its id; and `decks`, the reading of the deck plans. */
 export const FORK_MEASURES: Readonly<Record<string, (r: Records, c: MeasureCtx) => Measures>> = {
   bargain,
-  "god-tricks": godTricks,
-  signature,
-  "spin-on": spinOn,
+  decks,
 };
 
 /** A fork's measure on its records, beside LN315's readings, T5's rows and the starter-alone level on the arm's runs. */

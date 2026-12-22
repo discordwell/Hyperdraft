@@ -13,6 +13,7 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { INTRO_TAG, introScreenOf } from "../../../../packages/shell/src/page.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { frames } from "../facts.tsx";
 import client from "../index.tsx";
@@ -58,6 +59,32 @@ export function drawnAt(id: string, size: Size, form: Form, kind: InputKind = "m
   client.frames.place(f.tags, (msg) => store.send(msg));
   then?.(store);
   return { ...redraw(store, size, form), store };
+}
+
+/**
+ * A run begun and pressed `presses` times, each press the one `pick` names of the actions then legal, its page closed, and
+ * another opened on what the browser kept: the run as the first page had it, whether the title offers it, and the run
+ * CONTINUE goes back to.
+ */
+export function closedAndOpened(presses: number, pick: (legal: readonly string[]) => string): { readonly left: unknown; readonly offered: boolean; readonly back: unknown } {
+  const storage = memoryStore();
+  const page = (): Store<Shape> => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    return store;
+  };
+  const first = page();
+  first.newRun("regular", { seed: 1 });
+  first.closeIntro();
+  for (let i = 0; i < presses; i++) {
+    first.settleNow();
+    const key = pick(first.getSnapshot().legal.map((l) => l.key));
+    const refused = first.press(key);
+    if (refused !== null) throw new Error(`${key}: ${refused}`);
+  }
+  const again = page();
+  const offered = again.getSnapshot().shell.save.kind === "ok";
+  return { left: first.getSnapshot().obs, offered, back: again.continueRun() ? again.getSnapshot().obs : null };
 }
 
 /** The page a store is at now, on a box of `form` at `size`. */

@@ -19,10 +19,10 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, Mark, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { DRIFTER, DRIVER, MOTORMAN, SUPER, TUESDAY } from "../people.ts";
-import { SNEAKY_PETE } from "../cards/given.ts";
+import { DRIFTER, DRIVER, MOTORMAN, SUPER, TUESDAY } from "./people.ts";
+import { SNEAKY_PETE } from "./cards.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, inOrder, step, summon, symbols, together, wave } from "../dsl.ts";
-import { RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
+import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { E } from "./cases.ts";
 import { GOON, MUGGER, RAGPICKER, YARD_BULL } from "./enemies.ts";
 import { DEBTOR } from "./boss.ts";

@@ -6,9 +6,10 @@
 import { leadId } from "@yard/core";
 import { WALT_HOME } from "../act2/flags.ts";
 import { BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "../act2/cases.ts";
+import { fightCaseStories, fightLeadStories } from "../act2/fights/index.ts";
 import { DOWN_NUMBER_NINE, SECTION_FOUR, SLUICE_GATE_NINE, UNION_HALL_THE_LAST_RALLY } from "../act2/spine.ts";
 import { BAG_MAN, PICKET_COFFEE, POLICY_WRITER, RAID_WAGON, RYE_ON_THE_TROLLEY, RYE_UNDER_THE_BREAD, TUNNEL_MOUTH, WAKE_AT_THE_ANCHOR } from "../act2/street.ts";
-import { A2_1, A2_10, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_MIDPOINT } from "../act2/leads.ts";
+import { A2_1, A2_10, A2_11, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_MIDPOINT } from "../act2/leads.ts";
 import { on } from "./act1.ts";
 import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
@@ -152,6 +153,9 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
 
+  // --- The new fights, each in its own file (act2/fights/).
+  ...fightCaseStories,
+
   // --- The boss: the act's twist, and nothing after it but the act card.
   {
     case: SLUICE_GATE_NINE, speaker: "augie", knows: [],
@@ -173,6 +177,7 @@ export const act2Leads: readonly LeadStory[] = [
   { lead: A2_4, channel: "phone", circles: ["lantern", "hill"] },
   // Story v2 C3: Rosa on the telephone.
   { lead: A2_10, channel: "rosa", circles: ["lantern", "precinct"] },
+  { lead: A2_11, channel: "door", circles: ["cut"] },
   { lead: A2_5, channel: "phone" },
   { lead: A2_6, channel: "door" },
   { lead: A2_7, channel: "phone" },
@@ -184,6 +189,7 @@ export const act2Leads: readonly LeadStory[] = [
   { lead: street("street_bag_man_act2"), channel: "rosa", circles: ["lantern"] },
   { lead: street("street_picket_coffee_act2"), channel: "door", circles: ["cut"] },
   { lead: street("street_rye_on_the_trolley_act2"), channel: "cobbler", circles: ["street"], about: ["bust/motorman"] },
+  ...fightLeadStories,
 ];
 
 // Rest and Study are in the office, every act (story v3 10.1, word for word): the cot and the desk lamp.

@@ -4,7 +4,7 @@
 // unit moves this folder.
 //
 // The lines are the words table's (docs/yard/noir/words/words.json; BUILD-WORDS.md W12): each scene's way in, lines and
-// close are in told.ts, which yard/tools/words/bible.ts writes from the game, each beside the face that says it (VOICE.md
+// close are in told.ts, which write-told.ts writes from the game, each beside the face that says it (VOICE.md
 // rule 1). A scene here holds what its words lean on and what its pictures show: a hint at the turn that a line once
 // said is `drawn` (docs/yard/harness/WORDS.md rule 2).
 //
@@ -27,7 +27,7 @@ const meet = (...people: readonly (readonly [string, Speaker])[]) => people.map(
  */
 function tell(s: Scene): Scene {
   const t = told[s.key];
-  if (t === undefined) throw new Error(`told.ts has no lines for ${s.key}: run node tools/words/bible.ts`);
+  if (t === undefined) throw new Error(`told.ts has no lines for ${s.key}: run node games/four-dollars/bible/write-told.ts`);
   const lines = [t.opening, ...t.lines, t.close].filter((l) => l !== undefined);
   const met = new Set((s.meets ?? []).map((m) => m.person));
   const speakers = [...new Set(lines.map((l) => l.by))].filter((p) => p !== "narrator" && p !== "augie" && !met.has(p));

@@ -8,9 +8,9 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../people.ts";
+import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../act1/people.ts";
 import { LAUNDRY_DRIVER, MARKED_MAN } from "../act2/people.ts";
-import { SNEAKY_PETE } from "../cards/given.ts";
+import { SNEAKY_PETE } from "../act1/cards.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, inOrder, later, player, rewrite, rewritten, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
@@ -18,8 +18,6 @@ import { CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, U
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
-/** Rule 142: an Usher's Hush aims at its case's last step, and one who arrives later takes the first Usher's. */
-const aimed = (enemy: EnemyId, step: string, name: string | null = null): EnemySlot => ({ enemy, cast: name === null ? null : { cast: "fixed", name }, ownStep: stepKey(step) });
 const tenantOut = wave([later(TENANTS_OUT, GUEST_FROM_BELOW)], 2);
 /** Rule 185 from day 5: one more in the first wave and one in the last, a Lamplighter and an Usher unless a case says otherwise. */
 const leagueFirst = later(LEAGUE_KNOWS, LAMPLIGHTER);
@@ -42,12 +40,12 @@ export const shellGame3: CaseDef = {
   place: { plate: "bg/case/shell_game_act1", mirror: true, ways: [] },
   opening: null,
   people: [],
-  enemies: [cast(MASKED_GUEST, SHELL_MAN), aimed(USHER, "the_chalked_hands", "the muscle"), leagueFirst],
+  enemies: [cast(MASKED_GUEST, SHELL_MAN), cast(USHER, "the muscle"), leagueFirst],
   waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Crown Hill Steps", pattern: null },
   beats: inOrder(
     step("watch_the_shells", "Watch the shells", [symbols(5, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(MASKED_GUEST, SHELL_MAN)] }),
-    step("the_chalked_hands", "Stop the game", [symbols(6, "lips", "key")], { at: 0.3, pose: "lips" }),
+    step("the_chalked_hands", "Stop the game", [symbols(5, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -73,7 +71,7 @@ export const coalCellar3: CaseDef = {
   },
   beats: inOrder(
     step("block_the_chute", "Block the chute", [symbols(5, "boot", "key")], { at: 0.15, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
-    step("the_furnace", "Light the furnace", [symbols(6, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
+    step("the_furnace", "Light the furnace", [symbols(5, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
   find: { kind: "candle", name: "A tallow candle", picture: "piece/tallow" },
@@ -95,8 +93,8 @@ export const truck3: CaseDef = {
   waves: [],
   scene: { name: "The Lake", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in_act3", "Rising water", [damage(14, { target: player })], "water") }]) },
   beats: [
-    together(step("the_cab_door", "Force the cab door", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
-    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(4, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }] },
+    together(step("the_cab_door", "Force the cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
+    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(3, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }] },
     { steps: [step("up_the_ladder", "Up the ladder", [symbols(4, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: 0.3 }] },
   ],
   optional: { key: stepKey("the_glovebox"), name: "Search the glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 15 } }] },
@@ -111,12 +109,12 @@ export const twoDrunks3: CaseDef = {
   place: { plate: "bg/case/two_drunks_swinging_act1", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: USHER, cast: BIG_ONE }, says: "Buried a nobody today. Drinks on the League!" },
   people: [],
-  enemies: [aimed(USHER, "break_it_up", BIG_ONE), aimed(USHER, "break_it_up", "the little one"), leagueFirst],
+  enemies: [cast(USHER, BIG_ONE), cast(USHER, "the little one"), leagueFirst],
   waves: [tenantOut, wave([cast(USHER, "the undertaker's man"), slot(USHER), slot(LAMPLIGHTER), leagueLast], LAST_WAVE_TURN.normal)],
   scene: { name: "The Crowd", pattern: cycle([], [action("a_round_on_the_league", "A drink for you", [{ op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]), action("bets_act3", "Laying bets", [])]) },
   beats: inOrder(
-    step("get_between_them", "Get between them", [symbols(5, "lips", "key")], { at: 0.34, pose: "lips" }),
-    step("break_it_up", "Break it up", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
+    step("get_between_them", "Get between them", [symbols(4, "lips", "key")], { at: 0.34, pose: "lips" }),
+    step("break_it_up", "Break it up", [symbols(4, "boot", "lips")], { at: 0.32, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -129,12 +127,12 @@ export const paddyWagon3: CaseDef = {
   place: { plate: "bg/case/the_paddy_wagon_act1", mirror: false, ways: [{ id: WAGON, at: { x: 0.76, lift: 0.1 } }] },
   opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! They chalked my hand! Don't let 'em take me!" },
   people: [{ who: DRIFTER, at: 0.07 }],
-  enemies: [aimed(USHER, "get_him_clear", "the hearse man"), cast(LAMPLIGHTER, "the chalker"), leagueFirst],
+  enemies: [cast(USHER, "the hearse man"), cast(LAMPLIGHTER, "the chalker"), leagueFirst],
   waves: [tenantOut, wave([slot(USHER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
   scene: { name: "The Black Wagon", pattern: null },
   beats: [
-    together(step("the_drifters_story", "Hear him out", [symbols(5, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
-    { steps: [step("get_him_clear", "Get him clear", [symbols(6, "boot", "key")], { at: 0.18, pose: "key", subject: { person: DRIFTER } })], people: [{ who: DRIFTER, at: 0.32 }] },
+    together(step("the_drifters_story", "Hear him out", [symbols(4, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
+    { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.18, pose: "key", subject: { person: DRIFTER } })], people: [{ who: DRIFTER, at: 0.32 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -155,7 +153,7 @@ export const deadCart: CaseDef = {
   waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([cast(USHER, "the undertaker"), slot(LAMPLIGHTER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Pier Nine", pattern: null },
   beats: inOrder(
-    step("which_body", "Find her husband", [symbols(6, "lens", "book")], { at: 0.28, pose: "look" }),
+    step("which_body", "Find her husband", [symbols(4, "lens", "book")], { at: 0.28, pose: "look" }),
     step("the_widows_man", "Get her husband back", [defeat({ cast: CARTER }), symbols(4, "lips", "book")], { at: 0.34, pose: "lips", names: { cast: CARTER } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -174,8 +172,8 @@ export const jungleCoffee3: CaseDef = {
   waves: [wave([slot(SEWER_RAT), slot(SEWER_RAT), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(GUEST_FROM_BELOW), slot(USHER), leagueLast], LAST_WAVE_TURN.normal)],
   scene: { name: "The Jungle", pattern: null },
   beats: [
-    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(5, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
-    { steps: [step("off_his_bindle", "Off his bindle", [symbols(6, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
+    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
+    { steps: [step("off_his_bindle", "Off his bindle", [symbols(4, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 6 }] },
   rival: null, onClose: [], followUps: [],
@@ -194,18 +192,18 @@ export const lastCar: CaseDef = {
   place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [{ id: TROLLEY_DOOR, at: { x: 0.86, lift: 0.12 } }] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],
-  enemies: [cast(CHORISTER, "the hymn-singer"), aimed(USHER, "before_the_hill_stop"), leagueFirst],
+  enemies: [cast(CHORISTER, "the hymn-singer"), slot(USHER), leagueFirst],
   waves: [
     tenantOut,
     {
       ...wave([slot(USHER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
-      onIn: [rewrite("before_the_hill_stop", rewritten("Off at Crown Hill", [symbols(7, "key", "book")]))],
+      onIn: [rewrite("before_the_hill_stop", rewritten("Off at Crown Hill", [symbols(5, "key", "book")]))],
     },
   ],
   scene: { name: "The Last Car", pattern: null },
   beats: inOrder(
-    step("spot_the_marked_man", "Spot the marked man", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look", faces: "left", subject: { person: MARKED_MAN } }),
-    step("before_the_hill_stop", "Keep him on the car", [symbols(6, "key", "book")], { at: 0.3, pose: "key" }),
+    step("spot_the_marked_man", "Spot the marked man", [symbols(4, "lens", "lips")], { at: 0.24, pose: "look", faces: "left", subject: { person: MARKED_MAN } }),
+    step("before_the_hill_stop", "Keep him on the car", [symbols(4, "key", "book")], { at: 0.3, pose: "key" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
   find: { kind: "bell", name: "A trolley bell", picture: "piece/trolley_bell" },

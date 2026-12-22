@@ -1,18 +1,19 @@
-"""CATS — first card set for the Cats engine (60 cards).
+"""CATS — first card set for the Cats engine (56 cards).
 
 Set composition:
-- 6 Commander Cats
+- 5 Commander Cats
 - 30 Cat cards (8 Sleek, 8 Fluffy, 7 Scrappy, 7 Sneaky)
-- 10 Mood cards
-- 8 Snack cards
+- 8 Mood cards
+- 7 Snack cards
 - 6 Trinket cards
 
-The 60-card pool is designed for tournament starter deck construction:
+The 56-card pool is designed for tournament starter deck construction:
 draft any 30 cards (with replacement allowed for the smoke harness) plus
 one Commander to build a deck.
 
-See ``docs/games/cats.md`` for the engine design. See the individual
-archetype files for card definitions and interceptor patterns.
+The rules are the wiki's, built by ``src/wiki/cats.py`` and drawn at
+``/draft/cats/wiki``. Each card file declares its cards as
+``cats_core.CardSpec`` data, which ``card.py`` builds.
 """
 
 from __future__ import annotations

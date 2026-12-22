@@ -53,6 +53,7 @@ import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechan
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
+import { hereOf } from "./down.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -64,8 +65,7 @@ const UNHURT = 1_000_000_000;
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
   if (op.upTo === null) return op.count;
-  const onBoard = es.enc.enemies.filter((e) => e.enemy === op.enemy).length;
-  return Math.max(0, Math.min(op.count, op.upTo - onBoard));
+  return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
 
 /**
@@ -144,6 +144,14 @@ export type ForecastOpts = {
   readonly payload?: string;
   /** Each event of the copy, with whether the enemy turn has begun. */
   readonly listen?: (e: GameEvent, enemyTurn: boolean) => void;
+  /**
+   * The copy as the end of your turn leaves it, before the enemy turn (`endTurnThroughEnemyTurn`'s `between`; not
+   * called where the encounter ended there), and as the enemy turn leaves it: a screen reads what each figure will hold
+   * from the engine's own run of the turn (Pelagic's numbers on the board before END TURN, 2026-12-21). Read it, never
+   * change it.
+   */
+  readonly between?: (copy: EncSim) => void;
+  readonly after?: (copy: EncSim) => void;
 };
 
 /** Rule 48: whether the move an enemy showed last was picked at random (not an opener's, not a cycle's). */
@@ -271,7 +279,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           entry.didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
-    });
+    }, opts.between);
+    opts.after?.(sim);
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn

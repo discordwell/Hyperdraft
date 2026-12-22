@@ -13,7 +13,7 @@ import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
 import type { TimingCtx } from "./timing.ts";
-import { MOVE_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
+import { MOVE_MS, PRESS_LEAD_MS, SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
 import { hitPause } from "./weight.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
@@ -84,7 +84,8 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // comes as it ends (ask T7-fall-cut); where nothing goes (a foe caged, or at off), the page holds past the blow.
   if (beats.some((b) => b.beat === "cut") && s.blow !== null && s.gone <= s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
-  if (beats.length === 0 && cue.t === "event") at = s.anchor;
+  // A cue that is only heard is placed as one with no beats: a sound never moves what is seen.
+  if (cue.t === "event" && beats.every((b) => b.beat === "sound")) at = s.anchor;
   else {
     at = s.t;
     s.anchor = at;
@@ -288,6 +289,14 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     kind: () => (running ? (current?.kind ?? null) : null),
     skip(): void {
       if (!running) return;
+      const c = cues.slice(0, next).findLast((x) => x.dur > 0);
+      if (c?.beats.some((b) => b.beat === "hold" && b.press === "ends") === true) {
+        const to = c.at + c.dur - PRESS_LEAD_MS * factor;
+        if (t < to) {
+          t = to;
+          return;
+        }
+      }
       skips++;
       if (skips === 1) rate = SKIP_RATE;
       else finish();
