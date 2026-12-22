@@ -7,7 +7,7 @@ R = "retainer"
 hero(P, "Lady Shirogane", "kamigawa/the_wandering_emperor", "Call many small soldiers. Light candles that make them strong.")
 token(P, R, "Retainer", 1, 1, 1, "", "kamigawa/kondas_hatamoto")
 power(P, "Call a Retainer", 2, "Summon a 1/1 Retainer.", "kamigawa/devoted_retainer",
-      lambda g, me, src, t: g.summon(me, R),
+      lambda g, me, src, t: g.summon(me, R, 2 if g.lit(me, "levy") else 1),
       playable=lambda g, me: None if len(g.sides[me].board) < 6 else "Your side is full")
 
 
@@ -16,8 +16,8 @@ def retainers(g, me):
 
 
 minion(P, "banner_bearer", "Banner Bearer", 2, 2, 2,
-       "Your Retainers have +1 Attack. Glow: Your Retainers have +1 Attack.", "kamigawa/kondas_banner_bearer",
-       aura=lambda g, me, self, m: 1 if m.key == R else 0, glow_aura=lambda g, me, stone, m: 1 if m.key == R else 0,
+       "Your other minions have +1 Attack. Glow: Your Retainers have +1 Attack.", "kamigawa/kondas_banner_bearer",
+       aura=lambda g, me, self, m: 1 if m is not self else 0, glow_aura=lambda g, me, stone, m: 1 if m.key == R else 0,
        worth=1)
 
 spell(P, "muster", "Muster", 3, "Summon three Retainers. Ember: Summon a Retainer.", "kamigawa/imperial_recovery_unit",
@@ -36,8 +36,9 @@ minion(P, "drill_captain", "Drill Captain", 4, 4, 4,
        play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)], glow={"summoned": _arrives(0, 1, 0)})
 
 minion(P, "candle_priestess", "Candle Priestess", 3, 2, 4,
-       "At the end of your turn, restore 2 Health to your hero. Glow: The same.", "kamigawa/greater_kami_wakening",
-       on={"end": lambda g, me, m, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)},
+       "At the end of your turn, restore 2 Health to your hero and your minions. Glow: To your hero.",
+       "kamigawa/greater_kami_wakening",
+       on={"end": lambda g, me, m, seat, info: seat == me and [g.heal(i, 2, me) for i in (own_hero(g, me), *(x.id for x in g.sides[me].board))]},
        glow={"end": lambda g, me, stone, seat, info: seat == me and g.heal(own_hero(g, me), 2, me)}, worth=1)
 
 
@@ -101,6 +102,6 @@ minion(P, "field_marshal", "The Field Marshal", 6, 5, 5,
        "Your Retainers arrive with Rush and Shield. Glow: They arrive with Rush.", "kamigawa/general_fumiko",
        on={"summoned": _arrives(0, 0, 2 | 8)}, glow={"summoned": _arrives(0, 0, 2)}, worth=2)
 
-minion(P, "castle_lord", "Lord of the Castle", 8, 6, 6, "When played: Fill your side with Retainers. They gain Shield.",
-       "kamigawa/konda_lord_of_eiganjo",
+minion(P, "castle_lord", "Lord of the Castle", 8, 6, 6, "When played: Fill your side with Retainers. They gain Shield. Glow: Your hero power calls two Retainers.",
+       "kamigawa/konda_lord_of_eiganjo", glow={"levy": True},
        play=lambda g, me, m, t: (g.summon(me, R, 6), [setattr(x, "kw", x.kw | 8) for x in retainers(g, me)]))

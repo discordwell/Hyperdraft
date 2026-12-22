@@ -4,7 +4,8 @@ from src.cards.hearth.kit import *
 W = "Warrior"
 
 hero(W, "Tetsu the Smith", "kamigawa/honor_worn_shaku", "Melt what you burned into armour, steel and fire.")
-power(W, "Plate Up", 2, "Gain 2 Armor.", "kamigawa/stand_together", lambda g, me, src, t: g.armor(me, 2))
+power(W, "Plate Up", 2, "Gain 2 Armor, and 1 more for each stone you have melted this match.", "kamigawa/stand_together",
+      lambda g, me, src, t: g.armor(me, 2 + g.sides[me].melted))
 
 
 def _smelt(g, me, src, t):
@@ -30,9 +31,13 @@ spell(W, "hammer_ring", "Ring of the Hammer", 1, "Deal {1} damage to all minions
       "kamigawa/empyrial_plate", _ring, ember=lambda g, me, card, t: t and g.hit(t, 1, card.id, me),
       ember_target="any:minion", ember_aim="both")
 
-spell(W, "shield_rush", "Shield Rush", 1, "Deal damage equal to your Armor to a minion. Ember: Gain 3 Armor.",
-      "kamigawa/sword_and_shield",
-      lambda g, me, src, t: g.hit(t, g.sides[me].armor, src.id, me), "any:minion",
+def _rush(g, me, src, t):
+    n, g.sides[me].armor = g.sides[me].armor, 0
+    g.hit(t, n, src.id, me)
+
+
+spell(W, "shield_rush", "Shield Rush", 1, "Lose all your Armor. Deal as much damage to any target. Ember: Gain 3 Armor.",
+      "kamigawa/sword_and_shield", _rush, "any:character",
       playable=lambda g, me: None if g.sides[me].armor else "You have no Armor",
       ember=lambda g, me, card, t: g.armor(me, 3))
 

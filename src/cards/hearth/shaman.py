@@ -100,11 +100,12 @@ def _four(g, me, src, t):
         g.summon(me, key)
 
 
-spell(S, "four_winds", "Four Winds", 3, "Summon all four spirits. Dim 1.", "kamigawa/soulshift_brand",
-      lambda g, me, src, t: (_four(g, me, src, t), g.dim_next(me, 1)))
+spell(S, "four_winds", "Four Winds", 3, "Summon all four spirits. Dim 1. Ember: Summon a 0/2 Stone Spirit with Taunt.",
+      "kamigawa/soulshift_brand", lambda g, me, src, t: (_four(g, me, src, t), g.dim_next(me, 1)),
+      ember=lambda g, me, card, t: g.summon(me, "stone_spirit"))
 
-minion(S, "sun_shaman", "Eye of the Storm", 4, 3, 5, "Your stones cannot be Dimmed.", "kamigawa/lightning_bolt",
-       on={"bright": True}, play=lambda g, me, m, t: g.brighten(me), worth=2)
+minion(S, "sun_shaman", "Eye of the Storm", 4, 3, 5, "Your stones cannot be Dimmed. Glow: One stone fewer is Dimmed each time.",
+       "kamigawa/lightning_bolt", on={"bright": True}, glow={"calm": 1}, play=lambda g, me, m, t: g.brighten(me), worth=2)
 
 minion(S, "tide_dragon", "Tide Dragon", 8, 4, 6, "Charge. Windfury. Shield. Costs 1 less for each stone Dimmed for next turn.",
        "kamigawa/keiga_the_tide_star", "Charge Windfury Shield", price=lambda g, me, card: g.sides[me].dim)

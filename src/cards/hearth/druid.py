@@ -69,12 +69,13 @@ minion(D, "petal_beast", "Petal Beast", 5, 0, 0, "Its Attack and Health are the 
        "kamigawa/petalmane_baku", size=lambda g, me: (len(g.sides[me].hearth), max(1, len(g.sides[me].hearth))))
 
 
-def _kirin(g, me, src, card):
-    return 2 if card.d.cost >= 7 else 0
+def _kirin(less):
+    return lambda g, me, src, card: less if card.d.cost >= 7 else 0
 
 
-minion(D, "forest_kirin", "Forest Kirin", 4, 3, 4, "Your cards that cost 7 or more cost 2 less. Glow: The same.",
-       "kamigawa/kirin_of_the_first_wind", on={"price": _kirin}, glow={"price": _kirin}, worth=1)
+minion(D, "forest_kirin", "Forest Kirin", 4, 3, 4, "Your cards that cost 7 or more cost 4 less. Glow: They cost 2 less.",
+       "kamigawa/kirin_of_the_first_wind", on={"price": _kirin(4)}, glow={"price": _kirin(2)}, worth=1)
+
 
 def _awaken(g, me, src, t):
     m = g.awaken(me, t)
