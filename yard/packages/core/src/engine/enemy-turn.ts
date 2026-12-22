@@ -5,8 +5,9 @@ import type { EncSim } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
-import { actionDef, patternOf, showIntents } from "./intents.ts";
-import { runEffect } from "./interpreter.ts";
+import { aboutToAttack, actionDef, patternOf, showIntents } from "./intents.ts";
+import { drive, runEffect } from "./interpreter.ts";
+import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
 import { standUp } from "./down.ts";
 
@@ -57,9 +58,14 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     const intent = e.intent;
     if (enc.outcome === null && enemyByUid(es, uid) !== null && intent !== null && !intent.hesitate) {
       const action = actionDef(patternOf(es.game, es, actor), intent.action, es.run.difficulty);
+      const attacks = aboutToAttack(es, e);
       watch?.(es, actor, "runs");
       runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
       watch?.(es, actor, "ran");
+      if (attacks && enc.outcome === null) {
+        fireHook(es, { on: "enemyAttacked", enemy: uid });
+        drive(es);
+      }
     }
     log.close();
     if (enc.outcome !== null) return;

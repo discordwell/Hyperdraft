@@ -62,6 +62,7 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null): voi
   const paired = held.paired;
   enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
   log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0 });
+  enc.spent = (enc.spent ?? 0) + 1;
   putAway(es, held.uid);
   hesitate(es, uid);
   const spent = faceOf(es.game, es.run, held.uid)?.spent ?? [];

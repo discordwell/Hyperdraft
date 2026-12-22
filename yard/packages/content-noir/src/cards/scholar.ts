@@ -48,8 +48,8 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("deduce"), name: "Deduce", rarity: "common", archetype: "scholar", type: "skill", symbols: ["book"],
-    base: face(1, [fill(1)], ["exhaust"]),
-    upgraded: face(1, [fill(2)], ["exhaust"]),
+    base: face(1, [{ op: "hunch" }]),
+    upgraded: face(1, [{ op: "hunch" }, draw(1)]),
   },
   {
     id: cardId("index_cards"), name: "Index Cards", rarity: "common", archetype: "scholar", type: "skill", symbols: ["boot", "lips", "book"],

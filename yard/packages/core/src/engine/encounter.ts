@@ -280,13 +280,17 @@ export function needsTarget(face: CardFace): boolean {
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  const twice = es.enc.turnState.nextPlayTwice === true;
+  delete es.enc.turnState.nextPlayTwice;
   const { hand } = es.enc.piles;
   const at = hand.findIndex((h) => h.uid === uid);
   const next = at === -1 ? null : (hand[at + 1]?.uid ?? null);
   const { face, ctx } = startCardPlay(es, uid, target, how);
   runCardPlayed(es, uid, next);
   // What the module did as it was played may have ended the fight, before the card's own words.
-  if (es.enc.outcome === null) runEffect(es, playedEffect(es, face), ctx, { done: "cardPlayed", card: uid });
+  if (es.enc.outcome !== null) return;
+  const effect = playedEffect(es, face);
+  runEffect(es, twice ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
 }
 
 /**
