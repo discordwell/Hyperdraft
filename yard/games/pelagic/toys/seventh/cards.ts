@@ -44,18 +44,18 @@ const more = {
   },
   "king-crab": {
     name: "King Crab", kind: "follower", colours: ["drift", "heat"], cost: { generic: 0, drift: 1, heat: 1 }, body: [1, 3], rarity: "uncommon", art: "king_crab",
-    text: "When a follower sinks, the hunter takes that one's power, at least 2.",
+    text: "When a follower sinks, the hunter takes damage equal to its power, at least 2.",
     sinks: (r, dead, me) => bites(r, Math.max(2, powerOf(dead)), me.id, dead),
   },
   nautilus: {
-    name: "Nautilus", kind: "follower", colours: ["glow", "drift"], cost: { generic: 1, glow: 1, drift: 1 }, body: [2, 3], rarity: "rare", art: "nautilus",
+    name: "Nautilus", kind: "follower", colours: ["glow", "drift"], cost: { generic: 1, glow: 1, drift: 1 }, body: [2, 3], rarity: "uncommon", art: "nautilus",
     text: "Rise. When it joins, draw a card for each time it has joined this fight.",
     joins: (r, me) => {
       for (let i = flood(r).f.x.times[me.card!.uid]!; i > 0; i--) flood(r).draw(me.id);
     },
   },
   "orange-roughy": {
-    name: "Orange Roughy", kind: "follower", colours: ["glow"], cost: { generic: 2, glow: 2 }, body: [3, 4], rarity: "rare", art: "orange_roughy", allShoal: true,
+    name: "Orange Roughy", kind: "follower", colours: ["glow"], cost: { generic: 2, glow: 2 }, body: [3, 4], rarity: "uncommon", art: "orange_roughy", allShoal: true,
     text: "All followers have Shoal.",
   },
   grenadier: {

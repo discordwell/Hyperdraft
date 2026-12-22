@@ -6,7 +6,7 @@ import "./cards.ts";
 import { HAGFISH, SQUID, fightOf } from "../base/plain.ts";
 
 /** What there is to spend each turn, with no source to lay. */
-export const MANA = { glow: 14, drift: 9, heat: 7 } as const;
+export const MANA = { glow: 9, drift: 9, heat: 9 } as const;
 
 export function start(): Flow {
   const f: Flow = fightOf({
@@ -24,10 +24,9 @@ export function start(): Flow {
       [{ ...SQUID, moves: ["strike"] }],
     ],
     food: 2,
-    x: { times: {}, bloom: 0, nests: {}, rises: [] },
+    x: { times: {}, bloom: 0, rises: [] },
   });
   f.mana = { ...MANA };
-  f.fish.forEach((x, i) => (f.x.nests[x.id] = i));
   return f;
 }
 /** As her turn starts. */

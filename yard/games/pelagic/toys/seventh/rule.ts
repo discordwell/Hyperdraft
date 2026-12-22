@@ -4,8 +4,9 @@
 // the next. Every step is kept with the fight as it left it, so what is shown before she lets go and what then plays out
 // are the same steps.
 
-import type { Fight, Fish, Held } from "../base/fight.ts";
-import { FLOOR, Run, figOf, paid, powerOf, shuffled, takeOut, toughOf } from "../base/fight.ts";
+import type { StrikeRef } from "../../client/shape.tsx";
+import type { Ended, Fight, Fish, Held } from "../base/fight.ts";
+import { FLOOR, Run, endTurn, figOf, paid, powerOf, shuffled, takeOut, toughOf } from "../base/fight.ts";
 import { cardDef } from "../base/cards.ts";
 
 export type Seventh = {
@@ -13,8 +14,6 @@ export type Seventh = {
   times: Record<number, number>;
   /** How many Blooms were played this turn. */
   bloom: number;
-  /** Whose place is which, by the follower's id, from 0 to 5. */
-  nests: Record<number, number>;
   /** Who goes back to her hand as END TURN is pressed. */
   rises: number[];
 };
@@ -34,10 +33,10 @@ export type Did =
 /** `turn`: which joining this belongs to, from 0. */
 export type Step = Did & { readonly turn: number; readonly f: Flow };
 
-/** Who makes room: a fry first, then the smallest, then the last to have joined (rules.md 7). */
-export function firstToGo(fish: readonly Fish[]): Fish {
+/** Hers in the order they stand, the last of them the first to make room: a fry before anyone, then the smallest, then the last to have joined (rules.md 4 and 1). */
+export function lineOf(fish: readonly Fish[]): readonly Fish[] {
   const size = (x: Fish): number => powerOf(x) + toughOf(x);
-  return [...fish].sort((a, b) => Number(b.key === "fry") - Number(a.key === "fry") || size(a) - size(b) || b.id - a.id)[0]!;
+  return [...fish].sort((a, b) => Number(a.key === "fry") - Number(b.key === "fry") || size(b) - size(a) || a.id - b.id);
 }
 
 export class Flood extends Run<Seventh> {
@@ -62,8 +61,6 @@ export class Flood extends Run<Seventh> {
     f.fish.push(x);
     f.joined++;
     if (card !== null) f.x.times[card.uid] = (f.x.times[card.uid] ?? 0) + 1;
-    const free = [0, 1, 2, 3, 4, 5].find((n) => !others.some((y) => f.x.nests[y.id] === n));
-    if (free !== undefined) f.x.nests[x.id] = free;
     this.say({ t: "join", who: figOf(x) });
     this.did({ t: "join", id: x.id, by });
     for (const y of others) if (f.fish.includes(y)) HEARS[y.key]?.(this, y);
@@ -75,14 +72,11 @@ export class Flood extends Run<Seventh> {
     return x;
   }
 
-  /** One sinks, and the newcomer has its place. */
+  /** One sinks. */
   private room(x: Fish): void {
     const { f } = this;
-    const dead = firstToGo(f.fish);
-    const nest = f.x.nests[dead.id];
+    const dead = lineOf(f.fish).at(-1)!;
     f.fish.splice(f.fish.indexOf(dead), 1);
-    delete f.x.nests[dead.id];
-    if (dead !== x && nest !== undefined && f.x.nests[x.id] === undefined) f.x.nests[x.id] = nest;
     if (dead.card !== null) f.spent.push(dead.card);
     if (!this.before.has(dead.id)) this.passed.push(dead);
     f.sunk++;
@@ -155,3 +149,21 @@ export function risen(f: Flow): Flow {
   const up = f.fish.filter((x) => f.x.rises.includes(x.id));
   return up.length === 0 ? f : { ...f, fish: f.fish.filter((x) => !up.includes(x)), hand: [...f.hand, ...up.map((x) => x.card!)], x: { ...f.x, rises: [] } };
 }
+
+// ---- the turn's end ---------------------------------------------------------------------------------------------------
+
+/** How many cards she keeps as a turn ends (rules.md 2). */
+const KEEPS = 8;
+/** The cards of her hand that she would not keep: the newest over the limit. One that rises to it is kept. */
+export function overOf(f: Flow): readonly Held[] {
+  const n = f.hand.length + f.x.rises.length - KEEPS;
+  return n <= 0 ? [] : f.hand.slice(Math.max(0, f.hand.length - n));
+}
+/** END TURN as this toy has it: her Nautilus rises, and what is over the limit is spent. */
+export function ending(f: Flow): Ended<Seventh> {
+  const gone = overOf(f);
+  const g = risen(f);
+  return endTurn(gone.length === 0 ? g : { ...g, hand: g.hand.filter((c) => !gone.includes(c)), spent: [...g.spent, ...gone] });
+}
+/** Whether the strike `ref` comes, with the fight as it is planned. */
+export const comes = (f: Flow, ref: StrikeRef): boolean => ending(f).fates.strikes.some((s) => s.ref === ref);

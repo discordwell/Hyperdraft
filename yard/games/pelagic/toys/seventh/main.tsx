@@ -1,28 +1,38 @@
-// The toy: a seventh by hand. A card held over the water shows its animal pale in the place it will have, and who makes
-// room for it, already at the edge of the heap with its food about to fall; let go, it swims in, does what it does, and
-// the other sinks. The rule is rule.ts's, the times score.ts's, the drawings paint.ts's; here is only what is where.
+// The toy: a seventh by hand. Her six stand in the order they would go. A card held over the water shows its animal pale
+// in the place it will have, everyone behind it moved on by one, and the last of them off the end, at the edge of the heap
+// with its food about to fall; let go, it swims in, does what it does, and the other sinks. The rule is rule.ts's, the
+// times score.ts's, the drawings paint.ts's; here is only what is where.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { p as C } from "../../skin/palette.ts";
 import { depthOf } from "../../skin/places.ts";
 import type { Figure } from "../../client/board/cast.ts";
+import { drawFlat } from "../../client/board/cast.ts";
 import type { Measure, Pt } from "../../client/board/measure.ts";
-import { clamp, lerp, smooth } from "../../client/board/measure.ts";
+import { along, clamp, lerp, smooth } from "../../client/board/measure.ts";
+import { livePins } from "../../client/board/pins.ts";
+import type { StrikeRef } from "../../client/shape.tsx";
+import { DOOM, LOSS, crossed } from "../../client/board/skin-paint.ts";
+import { eyeAt } from "../../client/board/size.ts";
 import type { Actor, Scene } from "../../client/board/scene.ts";
 import { fishSize } from "../../client/board/stand.ts";
 import type { View } from "../base/board.ts";
 import { viewOf } from "../base/board.ts";
-import { cardDef } from "../base/cards.ts";
-import type { Ended, Fight, Held, Run } from "../base/fight.ts";
-import { canPlay, endTurn, figOf } from "../base/fight.ts";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { cardDef, faceOf } from "../base/cards.ts";
+import type { Fight, Held, Run } from "../base/fight.ts";
+import { canPlay, figOf } from "../base/fight.ts";
+import { CARD } from "../base/hand.tsx";
 import { Tag } from "../base/numbers.tsx";
 import { mount } from "../base/page.tsx";
 import type { Cue, G, Pose, Table, Toy, Way } from "../base/table.ts";
 import { withOrder } from "../base/table.ts";
+import { Read, reads } from "../ink/read.tsx";
 import { opening, start } from "./fight.ts";
-import { beads, cardBack, nest, ready, shape, snap, words, wouldFall, wouldLie } from "./paint.ts";
-import { arc, edgeAt, hangAt, nestAt, passAt } from "./places.ts";
+import { beads, cardBack, cardPlace, nest, ready, shape, snap, strikes, track, words, wouldFall, wouldLie } from "./paint.ts";
+import { OFF, arc, edgeAt, hangAt, lays, passAt, placeAt, wayOut } from "./places.ts";
 import type { Flood, Flow, Seventh, Step } from "./rule.ts";
-import { canRise, play, riseOf, risen } from "./rule.ts";
+import { canRise, comes, ending, lineOf, overOf, play, riseOf } from "./rule.ts";
 import { PASS, SWIM, goers, newcomers, passing, scoreOf } from "./score.ts";
 
 type T = Table<Seventh>;
@@ -60,7 +70,14 @@ const now = {
   /** How plainly the held card's doings show. */
   show: 0,
   held: null as Flood | null,
-  hang: 0,
+  /** How plainly the place in her hand of one that can rise shows itself: it is there; it is meant; she is over it. */
+  rise: { here: 0, lit: 0, on: 0 },
+  /** Where that place was last. */
+  riseAt: null as (Pt & { readonly s: number }) | null,
+  /** Puts its card there, while it is shown. */
+  comes: null as (() => void) | null,
+  /** Who went back to her hand as the turn ended, by its card. */
+  rose: new Set<number>(),
 };
 
 /** A play under way of the toy's own. */
@@ -75,23 +92,58 @@ const doing = (t: T): { readonly run: Flood; readonly before: Flow } | null => {
 // ---- the rule on the page --------------------------------------------------------------------------------------------
 
 function over(t: T, card: Held, at: Pt): Way<Seventh> | null {
-  now.at = at;
+  now.at = t.measure === null ? at : clear(at, t.measure);
   if (!canPlay(t.fight as Fight, card)) return null;
   return { key: `play:${card.uid}`, word: cardDef(card.key).name, run: () => play(t.fight, card.uid) as unknown as Run<Seventh> };
 }
 
-const end = (f: Flow): Ended<Seventh> => endTurn(risen(f));
+/** How big a card is that she holds over the water, and where: never on the heap, whose numbers it would hide. */
+const small = (m: Measure): number => (m.phone ? 0.6 : 0.64);
+function clear(at: Pt, m: Measure): Pt {
+  const [w, h] = [(CARD.w * small(m)) / 2 / m.k, (CARD.h * small(m)) / 2 / m.k];
+  const c = { x: m.food.x, y: m.food.y - 40 };
+  const [rx, ry] = [w + 96, h + 92];
+  const d = Math.hypot((at.x - c.x) / rx, (at.y - c.y) / ry);
+  const u = d < 1 ? 1 / Math.max(0.05, d) : 1;
+  const y = d < 0.05 ? c.y - ry : c.y + (at.y - c.y) * u;
+  return { x: clamp(c.x + (at.x - c.x) * u, w + 8, m.W - w - 8), y: Math.max(h + 8, Math.min(y, d < 1 && at.y > c.y ? c.y : Infinity)) };
+}
+
+/** Whom the fight has now, a play under way as its last step left it; those only passing left out. */
+function standing(t: T): Flow {
+  const d = doing(t);
+  if (d === null) return t.playing?.key === "end" ? t.playing.from : t.fight;
+  const by = passing(d.run);
+  const f = own(t) ? (now.step < 0 ? d.before : d.run.steps[now.step]!.f) : d.run.f;
+  return by.size === 0 ? f : { ...f, fish: f.fish.filter((x) => !by.has(x.id)) };
+}
+/** Hers in their line, by id: those on their way to her hand are out of it. */
+const inLine = (f: Flow): readonly number[] => lineOf(f.fish.filter((x) => !f.x.rises.includes(x.id))).map((x) => x.id);
+
+/** Asked for each place and each frame while one of hers is held, and answered once. */
+const known = new WeakMap<Flow, Map<string, boolean>>();
+/** A follower guards only where a strike will come, with it there. */
+function may(f: Flow, id: number, o: { readonly kind: string; readonly guards?: StrikeRef }): boolean {
+  if (o.kind !== "g") return true;
+  const key = `${id}|${o.guards}`;
+  const of = known.get(f) ?? new Map<string, boolean>();
+  known.set(f, of);
+  if (!of.has(key)) of.set(key, comes(withOrder(f, id, { kind: "g", guards: o.guards! }), o.guards!));
+  return of.get(key)!;
+}
 
 /** The board of a moment: those only passing are drawn by hand, and a play under way is shown as its last step left it. */
 function view(t: T, v: View, _f: Flow): View {
   const d = doing(t);
+  if (t.homing !== null) v = viewOf(riseOf(t.fight, t.homing) as Fight, { end: ending as never });
+  v = { ...v, board: { ...v.board, fish: v.board.fish.map((x) => (x.order.kind === "g" && !v.board.playing && v.board.lanes.find((l) => l.ref === x.order.guards)?.comes !== true ? { ...x, order: { kind: "w" } } : x)) } };
   if (d === null) return v;
   const by = passing(d.run);
   if (own(t)) {
     const f = now.step < 0 ? d.before : d.run.steps[now.step]!.f;
     const there = new Set(f.fish.map((x) => x.id));
     const gone = d.run.steps.slice(0, now.step + 1).flatMap((s) => (s.t === "sink" && !by.has(s.id) && !there.has(s.id) ? [...d.before.fish, ...d.run.passed].filter((x) => x.id === s.id) : []));
-    v = viewOf(f as Fight, { playing: true, planning: true, passed: gone, lives: { maren: f.maren.hp, hunter: f.hunter.hp, food: f.food }, end: end as unknown as (f: Fight) => Ended<unknown> });
+    v = viewOf(f as Fight, { playing: true, planning: true, passed: gone, lives: { maren: f.maren.hp, hunter: f.hunter.hp, food: f.food }, end: ending as never });
   }
   return { ...v, board: { ...v.board, fish: v.board.fish.filter((x) => !by.has(x.id)) } };
 }
@@ -205,26 +257,29 @@ function tick(t: T, s: Scene, dt: number): void {
   now.held = own(t) ? null : (d?.run ?? null);
   now.show += ((now.held === null ? 0 : 1) - now.show) * (1 - Math.exp(-16 * dt));
   for (const [id, x] of now.fed) if (!own(t) && t.clock - x.at > 0.9) now.fed.delete(id);
+  if (t.playing?.key === "end") now.rose = new Set(t.playing.from.fish.flatMap((q) => (t.playing!.from.x.rises.includes(q.id) ? [q.card!.uid] : [])));
   const going = d === null ? [] : goers(d.run);
   const news = d === null ? new Set<number>() : newcomers(d.run, d.before);
-  const x = d?.run.f.x ?? (t.playing?.key === "end" ? t.playing.from : t.fight).x;
+  const f0 = standing(t);
+  const line = inLine(f0);
   const seen = new Map<FigureId, Pt>();
   for (const f of s.board.fish) {
     const a = s.actor(f.fig);
     if (a === undefined) continue;
     const isNew = !now.seen.has(f.fig);
     seen.set(f.fig, { x: a.x, y: a.y });
-    const goes = going.includes(f.id);
+    // Off the end of the six: who makes room, once whoever joins has pushed it there.
+    const i = line.indexOf(f.id);
+    const goes = going.includes(f.id) && (i < 0 || i >= OFF);
     // Who goes has done with the bubble it came in.
     if (goes) a.fresh = 0;
     if (a.gone || s.past.dead.has(f.fig)) continue;
-    const nestN = x.nests[f.id];
     if (s.hand?.id === f.id || (f.order.kind !== "w" && !goes)) {
       ask(a, null);
       continue;
     }
-    const rises = x.rises.indexOf(f.id);
-    const to = goes ? edgeAt(m) : rises >= 0 ? hangAt(rises, m) : nestN === undefined ? null : nestAt(nestN, m);
+    const rises = f0.x.rises.includes(f.id);
+    const to = goes ? edgeAt(m, own(t) ? 0 : Math.max(0, going.indexOf(f.id))) : rises ? hangAt(t.room.at(-1)?.x ?? m.food.x + 250, m) : i < 0 ? null : placeAt(i, m);
     if (to === null) {
       ask(a, null);
       continue;
@@ -240,7 +295,9 @@ function tick(t: T, s: Scene, dt: number): void {
       Object.assign(a, { x: from.x, y: from.y, v: {}, fresh: 0, dead: 0, roll: 0, rot: 0, fade: 1, s: 0.62, f: to.x < from.x ? -1 : 1 });
       now.entries.set(f.fig, { from: { x: from.x, y: from.y }, at: s.clock });
     } else if (isNew && undone) Object.assign(a, { x: edgeAt(m).x + 60, y: m.food.y - 40, dead: 1, roll: 1, fade: 1 });
-    const leaving = rises >= 0 && t.playing?.key === "end";
+    const leaving = rises && t.playing?.key === "end";
+    // On its way from further off, it goes before her, or its numbers would swim over her alone.
+    const far = Math.hypot(a.x - to.x, a.y - to.y) > 150;
     // It comes in over whoever is there, and over her numbers.
     const entry = now.entries.get(f.fig);
     const u = entry === undefined ? 1 : clamp((s.clock - entry.at) / SWIM);
@@ -252,8 +309,9 @@ function tick(t: T, s: Scene, dt: number): void {
       if (u >= 1) now.entries.delete(f.fig);
     }
     const away = entry !== undefined && u < 0.7 && to.x < entry.from.x;
+    a.goal.z = goes || rises || far || u < 0.8 ? 7 : 1;
     ask(a, {
-      x: to.x, y: leaving ? m.H + 170 : to.y, w: goes ? 8.5 : 7, z: rises >= 0 || u < 0.8 ? 7 : 1, rot: goes && !pale ? 0.1 * Math.sin(s.clock * 1.6) : 0,
+      x: to.x, y: leaving ? m.H + 170 : to.y, w: goes ? 8.5 : 9, rot: goes && !pale ? 0.1 * Math.sin(s.clock * 1.6) : 0,
       ...(leaving ? { s: 0.45, fade: 0 } : {}), ...(away ? { f: -1 } : {}), ...(goes && !(own(t) && news.has(f.id)) ? { dead: 1 } : {}),
     });
   }
@@ -262,6 +320,7 @@ function tick(t: T, s: Scene, dt: number): void {
   now.seen = seen;
   for (const id of now.entries.keys()) if (!seen.has(id)) now.entries.delete(id);
   heaped(s);
+  reads(t as never, s, dt);
 }
 
 /** As much of the food as is drawn: past this the heap is only counted, and what falls on it goes into it. */
@@ -303,14 +362,20 @@ function through(t: T, s: Scene): readonly Figure[] {
 function under(g: G, s: Scene, t: T): void {
   const { m, clock } = s;
   const d = doing(t);
-  const f = d?.run.f ?? (t.playing?.key === "end" ? t.playing.from : t.fight);
+  const f = standing(t);
   const news = d === null ? null : newcomers(d.run, d.before);
-  for (let n = 0; n < 6; n++) {
-    const who = f.fish.find((x) => f.x.nests[x.id] === n);
-    const a = who === undefined ? undefined : s.actor(figOf(who));
-    const at = nestAt(n, m);
-    const here = a !== undefined && Math.hypot(a.x - at.x, a.y - at.y) < 50;
-    nest(g, at, here ? 0 : 1, who !== undefined && news?.has(who.id) === true ? 1 : 0, clock);
+  const line = inLine(f);
+  const pushed = now.held !== null ? now.show * Math.min(1, sum(now.held).sinks.length) : own(t) && now.run!.steps.some((x) => x.t === "sink") ? 1 : 0;
+  track(g, wayOut(m), clock, line.length >= OFF ? 1 : 0, pushed);
+  for (let n = 0; n < OFF; n++) {
+    const id = line[n];
+    const b = id === undefined ? undefined : s.fish(id);
+    const a = b === undefined ? undefined : s.actor(b.fig);
+    const at = placeAt(n, m);
+    // One that is out in the water still has its place: its shape is in it.
+    const away = b === undefined || a === undefined || a.gone ? 0 : b.order.kind === "w" && s.hand?.id !== b.id ? 0 : smooth(60, 160, Math.hypot(a.x - at.x, a.y - at.y));
+    nest(g, at, id === undefined ? 1 : 0, id !== undefined && news?.has(id) === true ? 1 : 0, clock);
+    if (away > 0.02 && a !== undefined) drawFlat(g, { art: a.art, x: at.x, y: at.y, h: a.size.h * 0.84, rot: 0, f: 1, sy: 1 }, act, 0.36 * away, C.ink);
   }
 }
 
@@ -342,7 +407,13 @@ function over_(g: G, s: Scene, t: T): void {
     }
     const n = by.size;
     const row = [...by].map((_, i) => passAt(i, n, going.length > 0, m));
-    [...row].reverse().forEach((q, i) => shape(g, { art: "fry", x: q.x, y: q.y + 3 * Math.sin(clock * 2.2 + i), h: FRY.h * 0.62, rot: 0.08 * Math.sin(clock * 1.4 + i), f: 1, sy: -1 }, act, 0.72 * show, 0.62));
+    // Those that only pass are as doomed as any: over on their backs, and their eyes crossed.
+    const eye = eyeAt("fry")!;
+    [...row].reverse().forEach((q, i) => {
+      const x = { art: "fry", x: q.x, y: q.y + 3 * Math.sin(clock * 2.2 + i), h: FRY.h * 0.7, rot: 0.08 * Math.sin(clock * 1.4 + i), f: 1, sy: -1 };
+      shape(g, x, act, 0.9 * show, 0.62);
+      crossed(g, x.x + eye.x * FRY.w * 0.7, x.y - eye.y * x.h, Math.max(8.5, eye.r * x.h * 1.1), show);
+    });
     // What each leaves, as it would fall.
     let i = 0;
     for (const x of sinks) {
@@ -364,6 +435,7 @@ function over_(g: G, s: Scene, t: T): void {
       if (c !== undefined) beads(g, { x: c.x + 30, y: c.y - 16 }, { x: H.x - H.w * 0.4, y: H.y + H.h * 0.2 }, from === null ? 40 : 120, clock, 0.85 * show);
     }
   }
+  struck(g, s);
   const H = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (H !== undefined) for (const x of now.snaps) {
     const u = (t.clock - x.at) / x.secs;
@@ -378,6 +450,23 @@ function over_(g: G, s: Scene, t: T): void {
   }
 }
 
+/** What each strike of hers lands, where it sets out, as the hunter's own has its number: her follower's power, and what its shoal puts to it. */
+function struck(g: G, s: Scene): void {
+  const { m } = s;
+  const size = Math.max(20, 13 / m.k);
+  let pins: ReturnType<typeof livePins> | null = null;
+  for (const f of s.board.fish) {
+    if (f.strike === null || f.strike.n <= 0 || s.past.dead.has(f.fig)) continue;
+    const r = s.runs.get(f.id);
+    const parts = f.parts.map((x) => x.n);
+    if (r !== undefined && r.way !== null && r.free) strikes(g, parts, along(r.way, 58), size, clamp(r.open * 1.6 - 0.6));
+    else if (parts.length > 1 && !s.past.attack && s.board.kin.some((k) => k.holds?.fish === f.id)) {
+      const q = (pins ??= livePins(s)).get(`run:${f.id}`);
+      if (q !== undefined && r === undefined) strikes(g, parts, q, size, 1);
+    }
+  }
+}
+
 /** The page's own things in the stage's units: its cards are the page's, not the water's. */
 function onStage(q: string, m: Measure): readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] {
   const w = document.querySelector("[data-region=water]")?.getBoundingClientRect();
@@ -385,38 +474,31 @@ function onStage(q: string, m: Measure): readonly { readonly x: number; readonly
   const k = m.W / w.width;
   return [...document.querySelectorAll<HTMLElement>(q)].filter((e) => e.style.visibility !== "hidden").map((e) => e.getBoundingClientRect()).map((r) => ({ x: (r.x - w.x) * k, y: (r.y - w.y) * k, w: r.width * k, h: r.height * k })).sort((a, b) => a.x + a.w - b.x - b.w);
 }
-/** The middle of the place at her hand's end, for a card `w` across : short of whatever stands beside it. */
-function handEnd(t: T, m: Measure, w: number): Pt | null {
-  const cards = t.fight.hand.filter((c) => c.uid !== t.held?.card.uid).map((c) => `[data-uid="${c.uid}"]`);
-  const last = onStage(cards.join() || "[data-pile=deck]", m).at(-1);
-  if (last === undefined) return null;
-  const end = last.x + last.w;
-  const wall = Math.min(m.W, ...onStage("[data-mana], [data-control=undo]", m).map((r) => r.x).filter((x) => x > last.x + last.w * 0.5));
-  return { x: Math.min(end + w * 0.4, wall - w * 0.56), y: last.y };
-}
+/** The one of hers that can rise, in the fight as the page has it. */
+const riser = (t: T): Flow["fish"][number] | undefined => (t.playing?.key === "end" ? t.playing.from : t.fight).fish.find((x) => canRise(t.playing?.key === "end" ? t.playing.from : t.fight, x.id));
+const drawn = (): number => (now.held === null ? 0 : sum(now.held).draws);
 
+/** At her hand's end, in places the cards leave open: a card face down for each that would be drawn, and the place of the one of hers that can come back. */
 function front(g: G, s: Scene, t: T): void {
   const { m, clock } = s;
-  const draws = now.held === null ? 0 : sum(now.held).draws;
-  const fish = s.hand === null ? undefined : s.fish(s.hand.id);
-  const may = fish !== undefined && canRise(t.fight, fish.id);
-  const rises = t.playing === null && t.fight.x.rises.length > 0;
-  now.hang += ((may ? (t.homing !== null ? 1 : 0.6) : rises ? 0.8 : 0) - now.hang) * 0.2;
-  if (draws === 0 && now.hang < 0.02) return;
-  const h = ((m.phone ? 104 * 1.417 : 170) / m.k) * 0.8;
-  const at = handEnd(t, m, h * 0.706);
-  if (at === null) return;
-  const y = at.y + h * 0.42;
-  for (let i = 0; i < draws; i++) cardBack(g, at.x + h * 0.1 * (i - draws + 1), y + 5 * Math.sin(clock * 2.6 + i), h, 0.05 * (i + 1), 0.96 * now.show);
-  if (now.hang < 0.02) return;
-  // The place a Nautilus would have in her hand, with its shape on it.
-  const x = at.x - (draws > 0 ? h * 0.1 * draws : 0);
-  cardBack(g, x, y + h * 0.08 * (1 - now.hang), h, -0.04, now.hang);
-  shape(g, { art: "nautilus", x, y: y + h * 0.08 * (1 - now.hang) - h * 0.14, h: h * 0.36, rot: 0, f: 1, sy: 1 }, act, now.hang, 0.35);
+  const x = riser(t);
+  const to = { here: x === undefined || t.fight.over !== null ? 0 : 1, lit: x === undefined ? 0 : s.hand?.id === x.id ? 1 : s.hover === x.id ? 0.5 : 0, on: x !== undefined && (t.homing === x.id || standing(t).x.rises.includes(x.id)) ? 1 : 0 };
+  for (const k of ["here", "lit", "on"] as const) now.rise[k] += (to[k] - now.rise[k]) * 0.2;
+  const n = drawn();
+  t.room.slice(0, n).forEach((q, i) => cardBack(g, q.x, q.y + 4 * Math.sin(clock * 2.6 + i), (CARD.h * q.s) / m.k, 0, 0.96 * now.show));
+  const q = x === undefined ? undefined : t.room[n];
+  if (q !== undefined) {
+    // As the cards beside it do, it goes to where it belongs.
+    const p = now.rise.here < 0.05 ? null : now.riseAt;
+    now.riseAt = p === null ? q : { x: lerp(p.x, q.x, 0.24), y: lerp(p.y, q.y, 0.24), s: q.s };
+    now.comes?.();
+  }
+  if (q !== undefined && now.rise.here > 0.02) cardPlace(g, { ...now.riseAt!, h: (CARD.h * q.s) / m.k }, now.rise, clock, m.phone, (at, h, k) => shape(g, { art: "nautilus", ...at, h, rot: 0, f: 1, sy: 1 }, act, k, 0.3));
 }
 
-/** Drawn, a card waits for its moment. */
+/** Over the water a held card is small, for what it covers is what she looks at; drawn, one waits for its moment. */
 function poseOf(t: T, uid: number): Pose | null {
+  if (t.held?.card.uid === uid && t.held.way !== null && t.measure !== null) return { ...clear(t.held.at, t.measure), s: small(t.measure), rot: 0, close: true };
   if (!own(t)) return null;
   const i = now.run!.steps.findIndex((s) => s.t === "draw" && s.uid === uid);
   if (i < 0 || i <= now.step || t.measure === null) return null;
@@ -424,31 +506,60 @@ function poseOf(t: T, uid: number): Pose | null {
   return { x: d === undefined ? 0 : d.x + d.w / 2, y: d === undefined ? t.measure.H + 80 : d.y + d.h / 2, s: 0.35, rot: -0.3, alpha: 0 };
 }
 
-/** What adds up while it plays: what the hunter has taken, where the held card said it, and how many have gone by. */
-function page(p: Parameters<NonNullable<Toy<Seventh>["page"]>>[0]) {
-  const { measure: m, water } = p;
-  const t = p.table;
-  if (!own(t)) return null;
+/** What adds up while it plays, and before: what the hunter has taken, where the held card said it, and how many have gone by. */
+function Sums(p: { readonly t: T; readonly water: { readonly x: number; readonly y: number }; readonly m: Measure }) {
+  const { t, water, m } = p;
   const size = Math.max(20 * m.k, 13);
   const at = (q: Pt) => ({ position: "absolute", left: water.x + q.x * m.k, top: water.y + q.y * m.k, transform: "translate(-50%, -50%)", pointerEvents: "none" }) as const;
-  const E = edgeAt(m);
+  const d = own(t) ? null : doing(t);
+  const sunk = d === null ? now.sunk : sum(d.run).sinks.length;
   return (
     <>
-      {now.hits > 0 && <span key={`h${now.hits}`} style={at({ x: m.hunterBar.x + 60, y: m.hunterBar.y - 40 })}><Tag size={size * 1.1} tone="hunt">−{now.hits}</Tag></span>}
-      {now.sunk > 2 && <span data-count={now.sunk} style={at({ x: E.x - 70, y: E.y + 30 })}><Tag size={size * 1.25} tone="plain">×{now.sunk}</Tag></span>}
+      {own(t) && now.hits > 0 && <span key={`h${now.hits}`} style={at({ x: m.hunterBar.x + 60, y: m.hunterBar.y - 40 })}><Tag size={size * 1.1} tone="hunt">−{now.hits}</Tag></span>}
+      {sunk > 2 && <span data-count={sunk} style={at({ x: 262, y: m.y(620) })}><Tag size={size * 1.2} tone="plain" style={{ background: DOOM, borderColor: LOSS }}>×{sunk}</Tag></span>}
     </>
   );
 }
 
+/** Its card in her hand already, as it will be there: once she is over its place, and until the turn has ended. */
+function Comes(p: { readonly t: T; readonly water: { readonly x: number; readonly y: number }; readonly m: Measure }) {
+  const { t, water, m } = p;
+  const x = riser(t);
+  if (x === undefined || !(t.homing === x.id || standing(t).x.rises.includes(x.id))) return null;
+  // It goes with its place, as the cards beside it make room.
+  const put = (el: HTMLElement | null): void => {
+    now.comes = el === null ? null : () => {
+      const q = now.riseAt;
+      if (q !== null) el.style.transform = `translate(${(water.x + q.x * m.k - CARD.w / 2).toFixed(1)}px, ${(water.y + q.y * m.k - CARD.h / 2).toFixed(1)}px) scale(${q.s})`;
+    };
+    now.comes?.();
+  };
+  return (
+    <div ref={put} data-rises="" inert style={{ position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, opacity: 0.86, pointerEvents: "none" }}>
+      <Card face={faceOf(x.card!)} w={CARD.w} h={CARD.h} zone="hand" kindWord={false} tips={false} />
+    </div>
+  );
+}
+
 const toy: Toy<Seventh> = {
-  name: "seventh", backdrop, start, over, view, tick, poseOf, under, over_, front, opening, page, end,
+  name: "seventh", backdrop, start, over, view, tick, poseOf, under, over_, front, opening, lays, may, end: ending,
   play: playOut,
   figure: (a, fig, s) => {
     if (a.id === "hero") return [fig, ...through(table, s)];
     return now.held !== null && newcomers(now.held, table.fight).has(Number(a.id.slice(1))) ? null : fig;
   },
+  page: ({ table: t, water, measure }) => (
+    <>
+      <Sums t={t} water={water} m={measure} />
+      <Comes t={t} water={water} m={measure} />
+      <Read table={t as never} water={water} m={measure} />
+    </>
+  ),
   home: riseOf,
-  bornAt: (t, uid) => (t.playing === null && now.seen.size > 0 && t.fight.x.times[uid] !== undefined && t.measure !== null ? { ...hangAt(0, t.measure), s: 0.45, rot: 0 } : null),
+  room: (t) => drawn() + (riser(t) === undefined ? 0 : 1),
+  leaves: (t, uid) => overOf(standing(t)).some((c) => c.uid === uid),
+  // One that rose is where its place was.
+  bornAt: (t, uid) => (t.playing === null && now.rose.has(uid) && now.riseAt !== null ? { ...now.riseAt, rot: 0 } : null),
   // Told to rise and then given anything else to do, it stays.
   order: (f, id, o) => (f.x.rises.includes(id) ? { ...withOrder(f, id, o), x: { ...f.x, rises: f.x.rises.filter((x) => x !== id) } } : undefined),
 };
