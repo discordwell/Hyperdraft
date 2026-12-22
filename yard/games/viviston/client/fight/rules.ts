@@ -175,9 +175,9 @@ export const rules: Rules = {
     if (texts === undefined) noticed.set(foe, (texts = new Map()));
     const caught = ask(f).caught(foe.id), said = foe.acts.flatMap((a) => {
       const ringed = a.id !== undefined && foeOf(f, a.id) === undefined || (a.t === "lift" && end?.events.some((e) => e.t === "seize" && e.by === foe.id) === true);
-      if (SHOWN.has(a.t) || ringed || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, caught)) return [];
+      if (SHOWN.has(a.t) || ringed || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) return [];
       let text = texts.get(a);
-      if (text === undefined) texts.set(a, (text = actOf(f, foe, a, a.t === "call").split(/(?<=[.!?])\s+/)[0] ?? ""));
+      if (text === undefined) texts.set(a, (text = actOf(f, foe, a, a.t === "call" && !caught).split(/(?<=[.!?])\s+/)[0] ?? ""));
       return text === "" ? [] : [text];
     });
     return said.length === 0 ? null : said.join(" ");
@@ -188,7 +188,7 @@ export const rules: Rules = {
   tell(f, id) {
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
-      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
+      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : ""].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };

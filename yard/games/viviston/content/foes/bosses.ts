@@ -8,8 +8,8 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
-  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "The next in the queue steps up: a Clerk.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
-  text: "Can't be caught before the {opens:nth} turn. Until it is, the first act of each turn happens next turn, unless it's a hit; once it's half gone, the first {both:word}. Caught or not, a Clerk comes every second turn, up to {clerks:word}.",
+  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "As the turn ends, the next in the queue steps up: a Clerk.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
+  text: "Can't be caught before the {opens:nth} turn. Until it is, our first act each turn happens next turn, unless it's a hit; once it's half gone, our first {both:word}. Caught or not, a Clerk comes every second turn, up to {clerks:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
@@ -80,7 +80,7 @@ function along(c: C, from: number, k: number): readonly SeenFoe[] {
 }
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "Another window is opened.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
+  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, another window opens.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
   text: "The {lit:word} lit windows fire, and the lights move along, past any with a hand on it. Once it's half gone, {both:word} are lit. Every second turn another window is opened, up to {most:word}. Scrapes us for {graze} a turn.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,

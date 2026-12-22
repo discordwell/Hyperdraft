@@ -11,7 +11,7 @@ import { faceOf, lineOf, piles, waysOf } from "./face.ts";
 import { below, fit, laid, lettersAt } from "./fit.ts";
 import { armPart, cardPart, personPart } from "./her.ts";
 import { Her, Tendon, useTouch, within } from "./her-layer.tsx";
-import { Face, Mark } from "./marks.tsx";
+import { Face, Hand, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { OnHer, Peeked, barOf, bodyOf, isPhone } from "./parts.tsx";
@@ -82,7 +82,7 @@ function Aboard({ id, size }: { readonly id: string; readonly size: number }) {
 function Arm({ kind, i, size }: { readonly kind: string; readonly i: number; readonly size: number }) {
   const tip = useTip({ title: nameOf(kind), line: lineOf(kind) });
   const on = lights(armPart(i));
-  return <span className="hf-arm-mark" {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Mark name="own" size={size} /></span>;
+  return <span className="hf-arm-mark" {...tip} data-solid="" onPointerEnter={(e) => { on.onPointerEnter(); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { on.onPointerLeave(); tip.onPointerLeave?.(e); }}><Hand size={size} /></span>;
 }
 
 /** A part as it is and as both ways would leave it, side by side. */

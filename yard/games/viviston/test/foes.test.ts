@@ -147,4 +147,11 @@ describe("a Tagalong", () => {
     expect(press(s, "strike:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
   });
   it("is out of reach again when the hand lets go", () => expect(reach(press(at({ a0: "f2" }), "drop:a0"))).toEqual([false, false, false]));
+  // Player four, 2026-12-22: does it keep off only hands, or blows and throws too? The wiki says so now ("Out of reach").
+  it("out of reach, loses all the same what goes to every ship or to the weakest", () => {
+    const foes = [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [], hull: 9 }];
+    const every = board({ hand: ["whip", "palm"], foes, crates: 1, turn: 3 }), weakest = board({ hand: ["seam+metal"], foes, wounds: { 0: 6 }, turn: 3 });
+    expect(press(every, "grab:a0:c0", "drop:a0").foes[1]!.hull).toBeLessThan(9);
+    expect(end(press(weakest, "grab:a0:w0")).foes[1]!.hull).toBeLessThan(9);
+  });
 });

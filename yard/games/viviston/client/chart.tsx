@@ -122,7 +122,7 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
   );
 }
 
-function Stop({ stop, act, at, phone, lit, live, onLook, touch }: { readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly lit: boolean; readonly live: boolean; /** Pointed at: by the mouse at this place, or pressed. */ readonly onLook: (id: string, mouse?: PointerEvent) => void; readonly touch: boolean }) {
+function Stop({ stop, act, at, phone, lit, live, onLook, onLeave, touch }: { readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly lit: boolean; readonly live: boolean; /** Pointed at: by the mouse at this place, or pressed. */ readonly onLook: (id: string, mouse?: PointerEvent) => void; readonly onLeave: () => void; readonly touch: boolean }) {
   const boss = stop.kind === "boss";
   const [w, h] = boss ? (phone ? [84, 48] : [172, 92]) : phone ? [48, 44] : [84, 68];
   const called = stopName(stop.kind, act);
@@ -134,7 +134,7 @@ function Stop({ stop, act, at, phone, lit, live, onLook, touch }: { readonly sto
   const attrs = { "data-stop": stop.id, "data-kind": stop.kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here) };
   const style: CSSProperties = { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h };
   const over = (e: PointerEvent): void => { if (e.pointerType !== "touch" && !stop.been) onLook(stop.id, e); };
-  const look = { onPointerEnter: over, onPointerMove: over };
+  const look = { onPointerEnter: over, onPointerMove: over, onPointerLeave: onLeave };
   if (stop.been || !live) return <span className="hf-stop" {...attrs} style={style} role="img" aria-label={name}>{drawn}</span>;
   if (!stop.open) return <button type="button" className="hf-stop" {...attrs} data-open="false" data-solid="" style={style} aria-label={name} {...look} onClick={() => onLook(stop.id)}>{drawn}</button>;
   return (
@@ -143,6 +143,11 @@ function Stop({ stop, act, at, phone, lit, live, onLook, touch }: { readonly sto
     </span>
   );
 }
+
+/** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
+type Passing = { readonly id: string; x: number; y: number };
+/** Pixels in 60 ms: slower than that, and the mouse has come to a stop and doesn't only pass it. */
+const SLOW = 10;
 
 export function ChartPage(props: Props) {
   const { box, model, send } = props;
@@ -187,6 +192,8 @@ export function ChartPage(props: Props) {
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
+  const passing = useRef<Passing | null>(null);
+  useEffect(() => () => { passing.current = null; }, [live]);
   if (obs === null) return null;
   const looked = stops.find((s) => s.id === local.stop && !s.been) ?? null;
   const to = sails !== null ? null : looked;
@@ -200,6 +207,22 @@ export function ChartPage(props: Props) {
     if (s === undefined || (local.stop === id && point.get().will !== null)) return;
     if (local.stop !== id) send({ kind: "local", msg: { m: "stop", stop: id } });
     point.at({ will: daysWill(obs, s.days, s.after) });
+  };
+  // The way down to the card crosses other stops. One of them opens once the mouse slows down on it, not as it passes.
+  const lookAt = (id: string, mouse?: PointerEvent): void => {
+    if (mouse === undefined || to === null || to.id === id) { passing.current = null; look(id, mouse); return; }
+    if (!moved(rest.current, mouse)) return;
+    const { clientX: x, clientY: y } = mouse;
+    if (passing.current?.id === id) { passing.current.x = x; passing.current.y = y; return; }
+    const on: Passing = { id, x, y };
+    passing.current = on;
+    const wait = (was: At): void => void setTimeout(() => {
+      if (passing.current !== on) return;
+      if (Math.hypot(on.x - was.x, on.y - was.y) >= SLOW) return wait({ x: on.x, y: on.y });
+      passing.current = null;
+      look(id);
+    }, 60);
+    wait({ x, y });
   };
   const cityX = box.size.w - l.city * 1.15 - (l.phone ? 8 : 22);
   return (
@@ -221,7 +244,7 @@ export function ChartPage(props: Props) {
           })}
           {sails === null && <path className="rope" d={rope(spot(obs.chart.at), here, w)} />}
         </svg>
-        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={look} touch={touch} />)}
+        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         <City lit={model.purse.lights} to={to === null ? model.purse.lights : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={Math.min(Math.max(boss.y, l.bar + l.city + 20), box.size.h - l.strip - l.city - 88)} />
       </div>
       <StopPaper box={box} stop={to} obs={obs} phone={l.phone} touch={touch} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />
@@ -292,7 +315,7 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
           {pays !== null && !phone && (
             <section className="hf-pays">
               <h3>{CHART.each}</h3>
-              <p>{CHART.shows(pays.shows)}<br />{CHART.eat(pays.eat)}<br />{CHART.strip(pays.strip)}</p>
+              <p>{CHART.shows(pays.shows)}<br />{CHART.eat(pays.eat)}<br />{CHART.strip(pays.strip, pays.feasts)}</p>
               {pays.person && <p><b>{CHART.person}</b></p>}
               {pays.arm && <p><b>{CHART.arm}</b></p>}
             </section>

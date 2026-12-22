@@ -54,6 +54,8 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     default: {
+      // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (player five, 2026-12-22).
+      if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the rib" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
       if (is !== undefined) { const pull = rules.pull(it.state, is); return rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds the ship" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`; }
       if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).

@@ -15,7 +15,7 @@ import { BOOK, K, board } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
-const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), act: (_, a) => `[${a.t}]`, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
+const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(f.kind), act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
 test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
@@ -103,4 +103,12 @@ test("a caught ship is said to come free next turn if and only if it does, and s
   }
   expect(frees).toBeGreaterThan(40); expect(stays).toBeGreaterThan(40);
   expect(came).toBeGreaterThan(unsure); expect(off).toBeLessThan(0.01 * came); expect(unsaid).toBeLessThan(0.05 * frees);
+});
+
+test("the Cable's card says how much of it comes in, and never that it does nothing", () => {
+  // Player five (2026-12-22) read "Does nothing." as the hauling that does nothing.
+  const at = (hands: number, hull: number): string => says(board({ hand: ["palm", "palm", "palm"], foes: ["properDistance", { kind: "cable", hull }], turn: 2, on: Object.fromEntries(Array.from({ length: hands }, (_, i) => [`a${i}`, "f2"])) }), "f2");
+  expect(at(0, 6)).toBe("");
+  expect(at(2, 6)).toBe("2 comes in this turn.");
+  expect(at(3, 3)).toBe("All of it is in as the turn ends.");
 });

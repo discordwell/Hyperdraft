@@ -2,8 +2,8 @@
 // it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null };
-/** `rib` null: nobody knows yet. `in`: turns until it happens. */
-export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string };
+/** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
+export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; acts: readonly Act[] };
 export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
@@ -99,6 +99,8 @@ export function moveOf(key: string): Move | null {
 export const holds = (a: Hand, id: string): boolean => a.on === id || a.also?.includes(id) === true;
 export const handsOn = (f: Fight, id: string): Hand[] => f.arms.filter((a) => holds(a, id));
 export const foeOf = (f: Fight, id: string | null | undefined): Foe | undefined => f.foes.find((x) => x.id === id);
+/** Who is caught in this fight, by name. */
+export const caughtIn = (rules: Pick<Rules, "caught">, f: Fight) => (id: string): boolean => { const x = foeOf(f, id); return x !== undefined && rules.caught(f, x); };
 export const thingOf = (f: Fight, id: string | null | undefined): Thing | undefined => f.things.find((x) => x.id === id);
 export const handOf = (f: Fight, id: string | null | undefined): Hand | undefined => f.arms.find((x) => x.id === id);
 export const isWound = (id: string): boolean => /^w\d$/.test(id);

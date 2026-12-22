@@ -32,7 +32,7 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
       <h3>{rank === "boss" ? endOf(act) : SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
         const sheet = sheetOf(f), held = holdsBack(f), others = onlyWith(f);
-        if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b></To>;
+        if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
         return <To key={f} to={`e:${f}`} quiet className="hb-foe"><FoeArt id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{held === null && firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{held === null ? sheet.rule : sheet.looks}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>

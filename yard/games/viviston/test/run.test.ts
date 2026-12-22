@@ -8,7 +8,8 @@ import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import { layGraveyard, layWrecks } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
-import { begin, find, must, otherDice, press, quick, wander } from "./quick.ts";
+import { runOf } from "../rules/run.ts";
+import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const pageOf = (s: RunState): Page => quick.observe(s).page;
@@ -535,6 +536,17 @@ describe("what an offer says before the press is what comes of it", () => {
     }
     expect(seen).toBeGreaterThan(5);
   });
+});
+
+// Player four, 2026-12-22: in the fight the lights had gone out one by one, 10 to 6, and the last page said "10 lights still lit".
+test("lights that went out in the last fight are out on the last page, lost or won", () => {
+  const door: typeof quickDoor = { ...quickDoor, result: (f) => ({ ...quickDoor.result(f), earned: [{ v: "lights", n: -4 }] }) };
+  const four = runOf({ ...book, door });
+  const s = find(isAt("fight")), last: RunState = { ...s, act: book.numbers.acts, place: { ...at(s, "fight"), rank: "boss" } };
+  for (const [from, key, ends] of [[s, "f:lose", "lost"], [last, "f:lose", "lost"], [last, "f:slip", "won"]] as const) {
+    const r = four.step(from, key);
+    expect(r.ok && [four.ended(r.state), r.state.lights], `${ends}, act ${from.act}`).toEqual([ends, from.lights - 4]);
+  }
 });
 
 describe("the content", () => {

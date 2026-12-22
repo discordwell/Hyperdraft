@@ -433,7 +433,8 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
 const HARDER = "By {more} for each that breaks, on Hard.";
 /** What the line of a ship leaves open, a line each. `{more}`: a number out of its record. */
 export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
-  bailiff: ["It takes only what is in a hand: a container, a wreck, a shell or a plate. On a turn when no hand holds one, it fires.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
+  picket: ["If it stands first or third from the left, it first fires on the second turn. If it stands second, on the third."],
+  bailiff: ["A thing is a container, a wreck, a shell or a plate, in a hand of hers.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
   blockship: ["While it is there, no hand can take hold of another ship. Hands that are on one already stay, and a hit goes past it as a throw does.", "The {hands:word} hands haul it away as the turn ends, whatever their grip. Its wreck is in the strongest of them."],
   bosun: ["Each shot of the others comes a second time, at a rib of its own that the line shows. Caught or broken before the turn ends, the Bosun takes all of these second shots away."],
   bouncer: ["What it sends back is gone from her. It comes in that same turn as one more shot, as large as its number was, and the line shows where. A ship that is thrown at it is not sent back, and a hit hurts it."],

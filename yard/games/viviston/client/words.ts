@@ -60,7 +60,7 @@ export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly 
   gate: { name: "The way in", line: "Open water." },
   fight: { name: "A fight", line: "What you hold when it ends is yours." },
   hard: { name: "A prison ship", line: "A hard fight. Somebody is locked up in it." },
-  port: { name: "A port", line: "People who want containers. Somebody may go home." },
+  port: { name: "A port", line: "People who want containers. One part may go home." },
   quiet: { name: "Quiet water", line: "Heal, grow, or grow further. It takes days." },
   lifeboat: { name: "A lifeboat", line: "Three people ask to come aboard, one at a time." },
   graveyard: { name: "A graveyard", line: "Old wrecks. Take what you can hold." },
@@ -90,7 +90,7 @@ export const CHART = {
   each: "Each wreck you hold",
   shows: (n: number): string => `graft one of ${n} parts`,
   eat: (n: number): string => `or eat it: ${n} blood`,
-  strip: (n: number): string => `or strip it: ${boxes(n)}`,
+  strip: (n: number, also: boolean): string => `${also ? "and" : "or"} strip it: ${boxes(n)}`,
   person: "Somebody comes aboard.",
   arm: "She grows another arm.",
   go: "Go",
@@ -125,7 +125,7 @@ export const FURTHER = {
   pays: (d: number, price: number): string => [d > 0 ? days(d) : "", price > 0 ? boxes(price) : ""].filter((x) => x !== "").join(" and "),
 } as const;
 export const HOME = { title: "Who goes home?", frees: "One that joined us on the way leaves its rack free. The ones from the start never had a rack.", bye: "Goodbye" } as const;
-export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind this one" : `${n} still behind`) } as const;
+export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "No, the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind this one" : `${n} still behind. We can't call anybody back.`) } as const;
 export const PORT = {
   title: "A port", leave: "Cast off",
   // It stands under the trader's name and has no verb: some of them are one ("The Dentist") and some are many ("The Volunteers").

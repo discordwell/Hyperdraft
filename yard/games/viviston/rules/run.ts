@@ -412,16 +412,22 @@ class Work {
     s.containers = left;
     for (const h of s.people) Object.assign(h.counts, result.counts[h.id]);
     s.carry = result.carry;
+    // Nothing earned counts once it is over, but the lights that went out are out.
+    const dark = result.earned.filter((u) => u.v === "lights");
     if (over === "lost") {
       s.blood = 0;
       s.tally.lostTo = group;
       this.tell({ what: "lost", id: group, rank });
+      this.say(dark);
       return this.end(false);
     }
     s.tally.won[rank]++;
     this.log.push({ e: "fightWon", group, rank, turns: result.turns });
     this.tell({ what: "won", id: group, rank });
-    if (rank === "boss" && s.act === book.numbers.acts) return this.end(true);
+    if (rank === "boss" && s.act === book.numbers.acts) {
+      this.say(dark);
+      return this.end(true);
+    }
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
     const wrecks = layWrecks(book, s, result.wrecks, rank, rulesOf(book, s).shown);

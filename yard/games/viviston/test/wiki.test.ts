@@ -578,6 +578,10 @@ const harder = (ship: string): void => {
 };
 /** What is said beside each named ship, played. */
 const NAMED: Readonly<Record<string, () => void>> = {
+  picket: () => {
+    const s = board({ hand: ["palm"], deck: DECK, foes: ["picket", "picket", "picket"], blood: 400 }), fires = (turn: number): readonly boolean[] => end(s, turn - 1).foes.map((f) => f.acts.some((x) => x.t === "shot"));
+    expect([1, 2, 3].map(fires)).toEqual([[false, false, false], [true, false, true], [false, true, false]]);
+  },
   bailiff: () => {
     const crate = [{ kind: "crate", in: "a0" }] as const, t = board({ hand: ["palm"], deck: DECK, foes: ["bailiff", {}], things: crate }), took = end(t), free = freeHands(took);
     expect([t.foes[0]?.acts[0]?.t, shotsOf(board({ hand: ["palm"], foes: ["bailiff"], wounds: { 1: 5 }, on: { a0: "w1" } })).length]).toEqual(["seize", 1]);

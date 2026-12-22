@@ -117,7 +117,8 @@ export const stillTicking = part({
   id: "stillTicking", name: "Still Ticking", family: "taken", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
   text: "Throws a thing for its number times the turns it has been held.",
   job: "waiting multiplies",
-  now: { text: "{sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? x.n * ticks(x) : 0 }; } },
+  // Its first word was asked for so by the lead, 2026-12-22: "0 now." was read as its squeeze.
+  now: { text: "Thrown: {sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? x.n * ticks(x) : 0 }; } },
   on: {
     // Of several on one thing, one ticks.
     weight: (c, a, _n, w, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? w * ticks(x) : w; },

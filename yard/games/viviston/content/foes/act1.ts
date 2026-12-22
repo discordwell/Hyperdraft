@@ -32,7 +32,7 @@ export const greaser = foe({
 /** What takes a thing out of your hand? */
 export const bailiff = foe({
   act: 1, hull: 30, pull: 7, wreck: 5, parts: CARRIES.bailiff, n: { hit: 7 },
-  text: "Takes the thing we've held longest, and leaves with it a turn later.",
+  text: "Takes the thing we've held longest, and leaves with it a turn later. With no thing in our hands, it fires.",
   plan: (f, _turn, roll, n) => [f.has.length > 0 ? { t: "leave" } : { t: "shot", rib: roll(5), n: n.hit }],
   on: {
     look: (c, f) => {
@@ -113,7 +113,7 @@ export const limpet = foe({
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
   act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 8, more: 4, tires: 2 }, light: true,
-  text: "Goes off when thrown, or after {fuse:word} turns, caught or not, {more} harder each turn. Tires hands by {tires}.",
+  text: "Goes off after {fuse:word} turns, caught or not, {more} harder each turn. Thrown at a ship, it goes off there. Hands on it tire by {tires} a turn.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,

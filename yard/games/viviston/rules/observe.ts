@@ -38,6 +38,8 @@ export type Pay = {
   /** Blood for eating it, containers for stripping it. */
   readonly eat: number;
   readonly strip: number;
+  /** Eating it strips it as well. */
+  readonly feasts: boolean;
   /** Somebody is locked up in there. */
   readonly person: boolean;
   /** Another arm. */
@@ -222,7 +224,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       days: j?.days ?? 0, way: j?.way ?? [], open: j !== undefined && j.halts === null, halts: j?.halts ?? null,
       after: arriving(book, s, x, j?.days ?? 0),
       foes: x.group === null ? [] : (book.groups[x.group]?.foes ?? []).map((id) => ({ id, parts: book.foes[id]?.parts ?? [] })),
-      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, person: rank === "hard" || (book.groups[x.group ?? ""]?.foes ?? []).some((f) => book.foes[f]?.frees !== undefined), arm: rank === "boss" },
+      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: rank === "hard" || (book.groups[x.group ?? ""]?.foes ?? []).some((f) => book.foes[f]?.frees !== undefined), arm: rank === "boss" },
       told: toldOf(s, rules, x),
     };
   });

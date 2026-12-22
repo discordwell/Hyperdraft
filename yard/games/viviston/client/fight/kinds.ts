@@ -2,7 +2,7 @@
 // painting. The cable is hauled in length by length; the last ship is as long as she is, with one lit window that moves.
 
 import type { Spot } from "./arms-types.ts";
-import { C, drop, fold, font, write } from "./ink.ts";
+import { C, fold, font, write } from "./ink.ts";
 import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
@@ -84,10 +84,10 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 }
 
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
-/** `by`: who has just called it. `n`: what it scrapes off her this turn. */
+/** `by`: who has just called it. `n`: what it scrapes off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (player two, 2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
-  if (n > 0) { const m = e.mark(f), x = m.x - 12 * z, y = m.y + 37 * z; drop(t, x, y, 7.5 * z, C.hurt); write(t, `−${n}`, x + 11 * z, y + z, 21 * z, "#ff9384", "left"); }
+  if (n > 0) { const m = e.mark(f); write(t, `scrapes ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : name;

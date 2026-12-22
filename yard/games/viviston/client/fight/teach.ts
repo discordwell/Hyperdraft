@@ -4,7 +4,7 @@
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { handsOn } from "./seam.ts";
+import { caughtIn, handsOn } from "./seam.ts";
 
 const KEY = "yard.viviston.fight.seen";
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
@@ -41,7 +41,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x)) : undefined, "It fires from the lit window.");
   say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
   // A ship that fires or goes off though it is caught speaks for itself.
-  const fast = f.foes.find((x: Foe) => rules.caught(f, x) && !x.acts.some((a) => does(x, a, rules.ends(f), true)));
+  const fast = f.foes.find((x: Foe) => rules.caught(f, x) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
   say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't fire now." : "Caught. It does nothing now.");
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
