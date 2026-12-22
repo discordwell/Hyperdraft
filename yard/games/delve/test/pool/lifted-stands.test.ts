@@ -37,7 +37,8 @@ function countsOf(key: KindKey, own: number): Game {
 const mends = (f: Fight): number[] => f.told.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "mended" ? [e.n] : []));
 
 describe("a card that stands, lifted a tier: its face says what it does", () => {
-  // Walls on both sides of it, a footing, a digger on the face, a hit, foes that strike the walls, and Cracks to add to.
+  // Two walls to its left and, from the third Work, one to its right, so a wall is the first the foes strike till then; a
+  // footing, a hit, a digger on the face, and Cracks to add to.
   const setup: Setup = { place: "hall", foes: [{ hit: 3, holds: { cracks: 1 } }, { night: true, hit: 2 }, {}], seam: { metal: 0, ore: 5000 } };
   const play = (card: Card, game: Game, lift: number): { readonly told: Fight["told"][]; readonly at: number[] } => {
     const f = fight(["shalewall", card, "turf", "wedgecairn", "pick", "sledge", "wall"], { ...setup, game });
@@ -46,7 +47,7 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
       if (lift > 0) c.kept = { [String(f.uid(1))]: lift };
     });
     const told: Fight["told"][] = [];
-    for (const row of ["0@0 1@1 2@2 3@3 5@4 4@7", "5@4 4@7", "6@5 4@7"]) {
+    for (const row of ["0@0 2@1 1@2 3@3 5@4 4@7", "5@4 4@7", "6@5 4@7", "4@7"]) {
       f.work(row);
       // Less the narration of each fire, which says that the row lifted it.
       told.push(f.told.map((e) => (e.e === "mech" && e.ev === "fired" ? { ...e, told: "" } : e)));
