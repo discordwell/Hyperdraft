@@ -1,5 +1,5 @@
 import type { Mechanic } from "../../../packages/core/src/index.ts";
-import { changeStacks } from "../../../packages/core/src/index.ts";
+import { applyStatus, drive, fireHook } from "../../../packages/core/src/index.ts";
 
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Grit (+2 damage per hit for this fight).";
 const options = () => [""];
@@ -9,7 +9,13 @@ export const wick: Mechanic = {
   rules: [{ id: "wick.spark", text: wickRule }], check: () => [],
   hooks: {
     turnEnd(sim) {
-      if (sim.enc.player.energy === 1) changeStacks(sim, { unit: "player" }, "grit", 2);
+      // The wick lights before end-turn Habits read Grit and before the Jar carries energy.
+      if (sim.enc.player.energy === 1) {
+        applyStatus(sim, { unit: "player" }, "grit", 2, { source: { src: "case" }, target: null, subject: null, paired: false });
+        drive(sim);
+      }
+      fireHook(sim, { on: "turnEnd" });
+      drive(sim);
     },
   },
   endTurn: {

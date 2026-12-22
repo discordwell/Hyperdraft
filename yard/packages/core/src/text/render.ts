@@ -25,7 +25,7 @@ import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passiv
 import type { TextCtx } from "../rules.ts";
 import { doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { hitWordsText, shownAttack } from "../ops/attack.ts";
-import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
@@ -204,6 +204,11 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
     case "hasMeter":
       return "if the rival's meter is not full";
     case "compare":
+      if ("exactly" in cond) {
+        if (cond.of.count === "energy") return `if you have exactly ${cond.exactly} energy`;
+        if (cond.of.count === "playedThisTurn" && !cond.of.only && cond.exactly === 0) return "if you played no cards this turn";
+        return `if ${equalPhrase(tc, cond.of)} is exactly ${cond.exactly}`;
+      }
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";

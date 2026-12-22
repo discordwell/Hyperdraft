@@ -9,6 +9,8 @@ const fights: CaseDef[] = [];
 const leads: LeadDef[] = [];
 const attack = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const shell = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
+const grow = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
+const shadow: Op = { op: "addJunk", card: cardKey("shadow"), to: "drawTop" };
 const curse = (status: "shaken" | "exposed" | "bleeding"): Op => ({ op: "applyStatus", status, stacks: 2, target: { sel: "player" } });
 type Move = [string, ...Op[]];
 
@@ -34,24 +36,51 @@ function coast(act: ActNo, name: string, cast: [string, string, string, string, 
     return { enemy: id, cast: null, ownStep: null };
   }
   const surge = 4 + act * 3;
-  const crab = foe("crab", cast[0], 19 + act * 10, ["Pincer", attack(surge)], ["Tuck in", shell(4 * act), attack(4)], ["Scuttle", attack(act + 3, 2)]);
-  const jelly = foe("jelly", cast[1], 10 + act * 6, ["Pulse", attack(3 + act)], ["Sting", curse("bleeding"), attack(2 * act)]);
-  const gull = foe("gull", cast[2], 21 + act * 13, ["Screech", curse("exposed"), attack(3)], ["Dive", attack(surge + 5)], ["Bank", attack(surge), shell(4)]);
-  const ray = foe("ray", cast[3], 29 + act * 24, ["Undertow", attack(surge + 3), curse("shaken")], ["Breach", attack(5 + act, 2)], ["Sink", shell(9), attack(surge)]);
-  const boss = foe("boss", cast[4], [0, 88, 141, 219][act]!,
-    ["Black tide", attack(surge + 3), act === 1 ? shell(5) : curse(act === 2 ? "exposed" : "bleeding")],
-    ["Shipwreck", attack(4 + act, act + 1)], ["Low water", shell(5 * act), attack(6)],
-    ["High water", attack(10 + act * 6)]);
+  // Glass Harbour teaches the alternating attack and guard. In the Choir, a
+  // chime to the right of another foe protects it. In the Sound, a missed
+  // chance to interrupt a foe costs the next draw or powers up its next hit.
+  const crab = foe("crab", cast[0], 19 + act * 10, ["Pincer", attack(surge)],
+    act === 3 ? ["Black nacre", shell(16), shadow] : ["Tuck in", shell(4 * act), attack(4)],
+    ["Scuttle", attack(act + 3, 2)]);
+  const jelly = foe("jelly", cast[1], 10 + act * 6,
+    act === 2 ? ["Peal", attack(4), { op: "gainBlock", target: { sel: "leftOfSelf" }, amount: 11 }] :
+    act === 3 ? ["Moonburn", curse("bleeding"), attack(3)] : ["Pulse", attack(4)],
+    act === 3 ? ["Falling stars", attack(3, 3)] : ["Sting", curse("bleeding"), attack(2 * act)]);
+  const gull = foe("gull", cast[2], 21 + act * 13,
+    act === 3 ? ["Snatch", shadow, attack(6)] : ["Screech", curse("exposed"), attack(3)],
+    ["Dive", attack(surge + 5)],
+    act === 2 ? ["Updraft", grow(3), shell(8)] : ["Bank", attack(surge), shell(4)]);
+  const ray = foe("ray", cast[3], 29 + act * 24, ["Undertow", attack(surge + 3), curse("shaken")],
+    ["Breach", attack(5 + act, 2)],
+    act === 1 ? ["Sink", shell(9), attack(surge)] :
+    act === 2 ? ["Bass note", curse("exposed"), shell(12)] : ["Swallow the sun", grow(3), attack(9)]);
+
+  // The three keepers ask for different answers. Save Block for the King's
+  // high water, clear the Choir's reinforcements, race the growing eclipse.
+  const boss = act === 1 ? foe("boss", cast[4], 88,
+    ["Black tide", attack(10), shell(5)], ["Shipwreck", attack(5, 2)],
+    ["Low water", shell(5), attack(6)], ["High water", attack(16)]) :
+    act === 2 ? foe("boss", cast[4], 141,
+      ["Toll", attack(13), curse("exposed")],
+      ["Refrain", attack(6, 2), { op: "summon", enemy: jelly.enemy, count: 1, upTo: 1 }],
+      ["Undersong", shell(10), attack(5)], ["Final chord", attack(19)]) :
+    foe("boss", cast[4], 219,
+      ["Black tide", attack(16), curse("bleeding")], ["Penumbra", attack(7, 3), shadow],
+      ["Waxing dark", grow(2), shell(15), attack(6)], ["Totality", attack(28)]);
+  // The extra gold is visible before committing to the tougher detours.
+  const salvage = (key: string) => key === "reef" ? 25 : key === "jetty" ? 12 : 0;
   function fight(key: string, title: string, tier: CaseDef["tier"], ...slots: typeof crab[]) {
     const id = caseId(prefix + key);
     fights.push({ id, name: title, act, tier, street: false, place: { plate: `bg/district/${prefix}coast`, mirror: false, ways: [] },
-      opening: null, people: [], enemies: slots, waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [] });
+      opening: null, people: [], enemies: slots, waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
+      onClose: salvage(key) ? [{ op: "reward", grant: { grant: "gold", amount: salvage(key) } }] : [], followUps: [] });
     return id;
   }
   function route(kind: LeadDef["kind"], key: string, title: string, ...slots: typeof crab[]) {
     const id = leadId(prefix + key);
     const target = fight(key, title, kind === "elite" ? "elite" : "normal", ...slots);
-    const text = slots.map(slot => enemies.find(enemy => enemy.id === slot.enemy)!.name).join(" + ");
+    const foes = slots.map(slot => enemies.find(enemy => enemy.id === slot.enemy)!.name).join(" + ");
+    const text = salvage(key) ? `${foes} · +${salvage(key)} gold` : foes;
     leads.push({ id, act, kind, title, text, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] });
     return id;
   }
@@ -60,7 +89,7 @@ function coast(act: ActNo, name: string, cast: [string, string, string, string, 
     midpoint: route("midpoint", "pier", "Broken Pier", crab, jelly),
     elites: [route("elite", "deep", "Deep Channel", ray)],
     pool: [route("pool", "mast", "Crow's Nest", gull), route("pool", "pool", "Tide Pools", jelly, jelly),
-      route("pool", "jetty", "Old Jetty", crab, jelly), route("pool", "reef", "White Reef", gull, jelly)],
+      route("pool", "jetty", "Old Jetty", gull, jelly), route("pool", "reef", "White Reef", gull, crab)],
     street: [route("street", "shoal", "The Shoal", crab)] };
 }
 

@@ -31,13 +31,25 @@ The client renders original vector sheets from `yard/games/mothlight/client/spri
 
 The shared search pilot scores rewards, shop choices and upgrades in the context of deck and relic effects for compatible packs. The combat search did not change. Before the difficulty adjustment, the earlier policy won 23 of 32 Hard confirm seeds and the contextual policy won 31. At intensity 2 the contextual policy won 14 of those 32, losing seven times at the second boss and eleven at the third. Reproduce the current result with `pnpm sim:damage runs --game mothlight --skill expert --hard --runs 32 --seeds confirm --workers 3 --out /tmp/current.json`. These seeds have already been inspected; they are not a fresh validation set.
 
-Hard now uses intensity 2. Regular and Act 1 are unchanged. Let `step = (act - 1) × intensity`. Multiply base health by `1 + step × 0.28` for regular foes and `1 + step × 0.09` for elites and bosses, rounding to nearest before the existing Hard multiplier. Add `ceil(1.5 × step / hits)` damage per hit to each attack. No player-dependent scaling.
+Hard now uses intensity 2. Regular and Act 1 are unchanged. Let `step = (act - 1) × intensity`. Multiply base health by `1 + step × 0.28` for regular foes and `1 + step × 0.09` for elites and bosses, rounding to nearest before the existing Hard multiplier. Add `ceil(1.5 × step / hits)` damage per hit to each attack. No player-dependent scaling. The figures below are the pre-expansion pressure comparison. The reward expansion follows it and keeps intensity 2.
 
 | Intensity | Wins | Offered Fan the Wick or Bell Buoy in first three card rewards | Neither offered | Act 3 non-boss turn-one wins |
 | --- | --- | --- | --- | --- |
 | Original (0) | 47/48 | 24/24 | 23/24 | 153/192 |
 | 1 | 39/48 | 23/24 | 16/24 | 131/180 |
 | Live (2) | 18/48 | 13/24 | 5/24 | 100/160 |
+
+## Reward expansion and evaluator pass
+
+The reward pool now has 82 playable cards across 39 common, 29 uncommon and 14 rare rewards. The four starter cards remain separate. The new cards cover several distinct plans. These include exact-energy Wick timing, Block that becomes damage, hand exhaustion, bleeding, delayed draws, topdecking, enemy hesitation, multi-hit Grit payoffs and seven Habits. Shadow and Soot are special encounter cards and never appear as rewards.
+
+The hosted sample contained two anonymous Hard run logs. One stopped early and one completed a win. In the completed log, 42 reward slots held 17 distinct cards and the two boss rewards repeated the same trio. The expanded pool is intended to address that pattern while keeping the artifacts strong.
+
+On the same 48 development Hard seeds, the first expanded pool raised the average to 29.88 distinct offers across 36.38 slots. Only 2 of 120 Act 3 reward screens had no new card. The current contextual draft evaluator reached 30.50 distinct offers across 37.19 slots and 3 of 132 Act 3 screens without a new card. It selected 72 distinct nonstarter cards and played 71 across the batch. The evaluator won 16 of those 48 runs and 13 of a separate 32-seed confirmation batch. These are bot measurements, so they describe coverage and evaluator behavior rather than a human win rate.
+
+The evaluator now estimates Block already built during a turn, reads player Grit separately from enemy marks and values a hit that follows Block on the same card. Exact Wick setups use a bell-shaped estimate instead of being treated as nearly impossible. Multi-hit damage includes the Grit stacks that the deck can reasonably bank. The changes are covered by strategic policy tests and apply only to compatible deck-engine packs.
+
+The broad harness census ran 150 encounters and 120 runs for each random and greedy policy. Every card, relic, Habit and enemy action fired at least once in the sampled encounters. It found no stalls or problems. The three Shoal leads were intentionally absent from those whole runs and were exercised in encounter samples.
 
 With `--runs 48 --seeds dev`, the live fight records matched the intensity 2 experiment on all 48 seeds, excluding elapsed time. Route scoring must read Hard base HP too; otherwise two routes change. Eight losses came at the second boss and 22 at the third. This concentration is intentional. The offer split is descriptive, not proof of causation. The win rate remains above the roughly 20% expert target; preserve one-turn wins and never require Wick when lethal is available.
 

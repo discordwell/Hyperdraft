@@ -6,7 +6,7 @@
 // well-formed log that does not replay is never counted; every table is split by difficulty and has a table per
 // fight; every rate carries its count, and one from fewer than --least runs is not printed.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game } from "../../packages/core/src/index.ts";
@@ -18,6 +18,7 @@ import { gitCommit, makeBot, publicModel } from "../../packages/sim/src/index.ts
 import type { ActionKey } from "../../packages/shell/src/engine.ts";
 import { loadShellClient } from "../../packages/shell/node/load.ts";
 import { RunRecord } from "../../packages/shell/src/session/record.ts";
+import { shown } from "../cmd/owner-runs.ts";
 import { loadGame } from "../cmd/check.ts";
 import { buildsFilesBeside, digestsReader, readRuns, servedBuilds } from "../cmd/runs.ts";
 import { runOnBuild } from "../run/on-build.ts";
@@ -26,17 +27,27 @@ import { corporaOf, fightsFromMarks, rateText, runsHtml, runsText, sections, she
 import { YARD } from "./toy.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
-const OWNER = join(YARD, "playtests", "runlogs");
+const OWNER_LOGS = [
+  "r-5dd89281-4974-4a26-ad27-9f13534d77c1.jsonl",
+  "r-c97019de-354e-4aa9-872a-0f90c3580c50.jsonl",
+  "r-ef5d21e2-11f4-4c76-98fa-eb386267a727.jsonl",
+];
 
 // The owner's runs were written by builds whose content this tree no longer has (the trunk's Her Mark changed it), so
 // none replays here: each needs its own build, and only builds.jsonl may name one.
 describe("the owner's three recorded runs", () => {
+  // Other playtests share this directory. Only the three versioned logs belong to this replay fixture.
+  const dir = testDir("yard-owner-logs-");
+  beforeAll(() => {
+    for (const name of OWNER_LOGS) copyFileSync(join(YARD, "playtests", "runlogs", name), join(dir, name));
+  });
+
   it("with no builds.jsonl, hands no run to another build, and lists each with its game and why", async () => {
     const asked: string[] = [];
-    const r = await readRuns({ folders: [OWNER], root: YARD, least: 1, reference: null, workers: 1, builds: null, onBuild: async (commit) => (asked.push(commit), { commit, read: [], refused: [], text: "" }) });
+    const r = await readRuns({ folders: [dir], root: YARD, least: 1, reference: null, workers: 1, builds: null, onBuild: async (commit) => (asked.push(commit), { commit, read: [], refused: [], text: "" }) });
     expect(asked).toEqual([]);
     expect(r.read).toBe(0);
-    expect(r.notReplayed.map((x) => x.file).sort()).toEqual(["playtests/runlogs/r-5dd89281-4974-4a26-ad27-9f13534d77c1.jsonl", "playtests/runlogs/r-c97019de-354e-4aa9-872a-0f90c3580c50.jsonl", "playtests/runlogs/r-ef5d21e2-11f4-4c76-98fa-eb386267a727.jsonl"]);
+    expect(r.notReplayed.map((x) => x.file).sort()).toEqual(OWNER_LOGS.map(name => shown(YARD, join(dir, name))));
     // Refused by content hash or by schema, whichever this tree has moved on, or (the run played on extra loose) by its
     // tuning, which the game no longer names since the one tuning (2026-12-08): either way no other build is asked.
     for (const x of r.notReplayed) expect(x).toMatchObject({ game: "noir", reason: expect.stringMatching(/^refused: (its (content hash|state schema) |it was played on the tuning "extra-loose", which this build cannot make ).*; no builds\.jsonl names the builds the site served, so no other build is asked/) });
@@ -46,7 +57,7 @@ describe("the owner's three recorded runs", () => {
   it("hands a run to its own build only when builds.jsonl names that build", async () => {
     const asked: string[] = [];
     const r = await readRuns({
-      folders: [OWNER],
+      folders: [dir],
       root: YARD,
       least: 1,
       reference: null,

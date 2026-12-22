@@ -1,18 +1,19 @@
 import type { PointerEvent } from "react";
-import { useRef, useState } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -23,11 +24,9 @@ import type { Shape } from "./engine.tsx";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, HERO, SLOT, SLOTS, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
-
-const CARD = { w: 120, h: 170 } as const;
 
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
   return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
@@ -52,12 +51,58 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
   );
 }
 
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
-  const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
+function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string; readonly label?: string | undefined }) {
+  const line = props.lines.join(" · ");
+  const tip = useTip({ title: props.title, line });
+  if (props.lines.length === 0) return null;
   return (
-    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
-      {what} <span data-value-of="choice-left">{props.choice.remaining}</span>
+    <span {...tip} role="img" aria-label={`${props.title}. ${line}`} className="display row" style={{ alignItems: "center", gap: 6, fontSize: "var(--fs-md)", color: "var(--line)" }}>
+      <Glyph name={props.glyph} size={20} />
+      {props.label ?? <>
+        <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
+        {props.title}
+      </>}
     </span>
+  );
+}
+
+function Reminders({ enc }: { readonly enc: EncounterView }) {
+  const habit = enc.habits.length === 1 ? cardLabel(enc.habits[0]!) : "";
+  return (
+    <div className="col" style={{ position: "absolute", right: 20, top: 18, gap: 7, alignItems: "flex-end" }}>
+      <Reminder glyph="habit" title="Habits" valueOf="habits" label={habit && habit.length <= 16 ? habit : undefined} lines={enc.habits.map(h => `${cardLabel(h)} — ${habitLine(h)}`)} />
+      <Reminder glyph="later" title="Next turn" valueOf="next-turn" lines={enc.nextTurn.map(line => line.replace(/^Next turn: /, ""))} />
+    </div>
+  );
+}
+
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+  const top = props.choice.choice === "topdeck";
+  return (
+    <span role="status" data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 98, fontSize: "var(--fs-md)", color: "var(--focus)" }}>
+      {top ? "Pick" : "Exhaust up to"} <span data-value-of="choice-left">{props.choice.remaining}</span>{top && " to draw next"}
+    </span>
+  );
+}
+
+function EndTurn({ enc, action, dress }: { readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
+  // The public forecast already includes effects that fire before the attack,
+  // including Block from Anchor Light and enemies defeated by Sea Wall.
+  const { afterBlock, unknown } = enc.incoming;
+  const hits = unknown.length ? "Some attacks are unknown." : `Enemy attacks deal ${afterBlock} damage after Block.`;
+  const wick = enc.energy === 1;
+  const tip = useTip({ title: "End turn", line: `${hits} ${wick ? "Wick lit. Gain 2 Grit." : "End with exactly 1 energy for 2 Grit."}` });
+  return (
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+      {dress?.endTurn === undefined ? (
+        <span>END TURN<br /><small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick • +2 Grit" : "1 energy → +2 Grit"}</small></span>
+      ) : (
+        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
+          {dress.endTurn}
+          <span>END TURN</span>
+        </span>
+      )}
+    </ActionButton>
   );
 }
 
@@ -79,11 +124,35 @@ export function Held(props: { readonly o: Observation }) {
 
 const PEEK_LIFT = 44;
 
-export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
-  const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
+/** Identify each card even when the visible strip is narrower than its title bar. */
+function Spine({ card, width }: { readonly card: HandCard; readonly width: number }) {
+  const fx = useStore().fx;
+  const flying = () => fx.flying(card.uid);
+  const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
+  const title = cardLabel(card);
+  const room = width - 10;
+  const longest = Math.max(...title.split(/\s+/).map(word => word.length));
+  const size = Math.max(11, Math.min(14, Math.floor(room / (longest * 0.65))));
+  const name = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = name.current;
+    if (el === null) return;
+    // Keep a long single word such as Searchlight whole, even with ten cards.
+    el.style.transform = el.scrollWidth > room ? `scaleX(${room / el.scrollWidth})` : "";
+  }, [title, room]);
   return (
-    <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
-      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
+    <span aria-hidden="true" data-spine-marks="" style={{ position: "absolute", left: 5, top: 64, width: room, bottom: 7, display: "flex", flexDirection: "column", alignItems: "center", color: "var(--on-card)", pointerEvents: "none", visibility: hidden ? "hidden" : "visible" }}>
+      <Art artKey={`card/${card.card}`} w={110} h={55} style={{ height: 49, borderRadius: 2 }} />
+      {room >= 50 && <span ref={name} data-spine-name="" className="display" style={{ margin: "auto", maxWidth: "100%", fontSize: size, lineHeight: 1.15, textAlign: "center", textWrap: "balance", transformOrigin: "left" }}>{title}</span>}
+    </span>
+  );
+}
+
+export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
+  const left = Math.max(0, Math.min(props.room - SLOT.w, props.slot.x));
+  return (
+    <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: SLOT.w, height: SLOT.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+      <Card face={faceOf(props.card, -1)} w={SLOT.w} h={SLOT.h} zone="peek" playable={props.card.playable} kindWord={props.card.type === "habit"} />
     </div>
   );
 }
@@ -128,7 +197,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     });
   };
   const hero = placed(HERO);
-  const slots = handRow(held.hand.length, l.hand.w, SLOT, SLOT.gap, SLOTS);
+  const slots = l.slots(held.hand.length);
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
@@ -173,12 +242,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
-        <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
+        <div className="col" style={{ position: "absolute", left: 20, top: 22, gap: 11 }}>
           {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
-          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
-          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
+          <Counter glyph="draw" n={held.draw} title="Draw pile" line={held.top.length === 0 ? "Cards still to draw." : `Draw next in this order — ${held.top.join(", ")}.`} valueOf="draw" zone="draw" />
+          <Counter glyph="discard" n={held.discard} title="Discard pile" line="These cards can be drawn again after a shuffle." valueOf="discard" zone="discard" />
+          <Counter glyph="exhausted" n={held.exhausted} title="Exhausted" line="Cards set aside until this fight ends." valueOf="exhausted" zone="exhausted" />
         </div>
-        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x - (dress === null ? 0 : l.window.x), top: 18, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x - (dress === null ? 0 : l.window.x), top: 18, width: l.hand.w, height: l.hand.h }}>
           {slots.map((r, i) => {
             const h = held.hand[i];
             const at = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
@@ -186,7 +256,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...at, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={h.type === "habit"} tips selected={aim === h.uid} spine={r.spine} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             const fan = { "data-fan": "hand" };
             const control =
               choice !== null ? (
@@ -212,18 +282,20 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid) return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });
                 }}
               >
                 {control}
+                {r.spine && <Spine card={h} width={r.inSight} />}
               </div>
             );
           })}
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
         </div>
+        <Reminders enc={enc} />
         {choice !== null && <ChoicePrompt choice={choice} />}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
           <UndoButton />
@@ -231,18 +303,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               DONE
             </ActionButton>
-          ) : (
-            <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              {dress?.endTurn === undefined ? (
-                <span>END TURN<br /><small style={{ fontSize: 15 }}>{enc.energy === 1 ? "Wick lit • +2 Grit" : "1 energy → +2 Grit"}</small></span>
-              ) : (
-                <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-                  {dress.endTurn}
-                  <span>END TURN</span>
-                </span>
-              )}
-            </ActionButton>
-          )}
+          ) : choice !== null ? null : <EndTurn enc={enc} action={end} dress={dress} />}
         </div>
       </div>
       <DragLayer faceOf={(uid) => {

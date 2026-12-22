@@ -28,7 +28,7 @@ import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from ".
 type Props = ViewProps<Shape>;
 
 const CARD = { w: 152, h: 212 } as const;
-const SMALL = { w: 96, h: 134 } as const;
+const SMALL = { w: 124, h: 174, gap: 8 } as const;
 
 const pageObs = (m: Model) => m.shown ?? m.obs;
 
@@ -64,8 +64,9 @@ export function MapButton(props: { readonly send: Props["send"] }) {
 
 function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: Rect | null }) {
   const w = props.window ?? null;
+  const fence = props.region === "fence";
   return (
-    <div data-region={props.region} className="col" style={{ position: "absolute", ...(w === null ? { left: 0, right: 0, top: 36, bottom: 0 } : { left: w.x, top: w.y, width: w.w, height: w.h }), alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
+    <div data-region={props.region} className="col" style={{ position: "absolute", ...(w === null ? { left: 0, right: 0, top: 36, bottom: 0 } : { left: w.x, top: w.y, width: w.w, height: w.h }), alignItems: "center", justifyContent: "center", gap: fence ? 10 : 20, padding: fence ? 12 : 24 }}>
       {props.children}
     </div>
   );
@@ -118,7 +119,7 @@ function Offered(props: { readonly cards: readonly { readonly face: CardFaceView
   const small = props.small === true || props.cards.length > 5;
   const size = small ? SMALL : CARD;
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? 10 : 18, flexWrap: "wrap", maxHeight: props.zone === "remove" ? 280 : 470, overflowY: "auto", width: small ? (SMALL.w + 10) * 9 : undefined }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: small ? SMALL.gap : 18, flexWrap: "wrap", maxHeight: props.zone === "remove" ? 2 * SMALL.h + SMALL.gap : 470, overflowY: "auto", width: small ? (SMALL.w + SMALL.gap) * 7 : undefined }}>
       {props.cards.map((c) => (
         <ActionButton key={c.uid} actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
           <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
@@ -269,9 +270,9 @@ function Ending(props: Dressed) {
 function Deck(props: Props) {
   const o = props.model.obs;
   return (
-    <div className="row" data-zone="deck" style={{ gap: 6, marginTop: 8 }}>
+    <div className="row" data-zone="deck" style={{ gap: SMALL.gap, marginTop: 8, justifyContent: "center" }}>
       {(o?.run.deck ?? []).map((c) => (
-        <Card key={c.uid} face={faceOf(c)} w={104} h={146} zone="deck" kindWord={false} />
+        <Card key={c.uid} face={faceOf(c)} w={SMALL.w} h={SMALL.h} zone="deck" kindWord={c.type === "habit"} />
       ))}
     </div>
   );
