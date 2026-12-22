@@ -15,7 +15,7 @@ import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView } from "..
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
+import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -117,6 +117,24 @@ describe("what a foe holds or does on the stage", () => {
     expect(shieldAt(bearer, [sign("stops")])).toEqual({ from: 3, to: 5 });
     expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
     expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
+  });
+
+  // Regression (2026-12-22, seen with the page's own motion on): her light left the column as the last card fired, and nothing went when he took it.
+  it("leaves a light beside the course until the Lamp-thief takes it, one set there this Work too", () => {
+    const work = (s: DelveState): DelveState => {
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const before: DelveState = { inner: foeFight([{ key: "thief", move: "Snatch" }], ["lamp"]).s, row: [] };
+    const lamp = engine.observe(before).inner.run.deck.find((c) => (c.card as string) === "delve_lamp")!.uid as unknown as number;
+    const laid = engine.step(before, KEY.lay(lamp, 0));
+    if (!laid.ok) throw new Error(laid.reason);
+    const [shown, obs] = [engine.observe(laid.state), engine.observe(work(laid.state))];
+    const view = { ...engine.present(laid.state), fired: shown.turn!.fires.length };
+    expect(shown.turn!.after.signs).toContainEqual({ foe: expect.any(Number), kind: "takes", on: { light: lamp } });
+    expect(besideShown({ obs, shown, view }).map((b) => b.uid)).toContain(lamp);
+    expect(besideShown({ obs, shown: null, view }).map((b) => b.uid)).not.toContain(lamp);
   });
 
   it("puts what the King takes in his own arms until his next turn, and then in the Hall Miner's he hands it to", () => {
