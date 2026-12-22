@@ -26,6 +26,8 @@ async function hand(name, size, touch) {
   await page.waitForFunction(() => !document.querySelector('.tb-guide').dataset.tone && window.table.state.turn === 1 && window.table.state.hand.length); await lay('L1')
   await page.waitForFunction(() => document.querySelector('.tb-guide').dataset.tone === 'good'); assert.equal(await said(), 'good')
   await page.getByRole('button', { name: 'Skip' }).click(); await page.waitForFunction(() => !window.table.guided)
+  // After the first lessons the menu is open, and the voyage is the first thing in it. (22 December: they left a player in a single fight, and the voyage had to be looked for.)
+  assert.equal(await page.locator('.box.menu button').first().getAttribute('data-do'), 'voyage'); await page.keyboard.press('Escape')
 
   // A press lifts a card and spends nothing; the next one lays it, or puts it back when it is nowhere near a place.
   const { card, place } = await spot('L2'); await press(...card); assert.equal(await loaded(), 0); await press(size.width - 60, size.height / 2); assert.equal(await page.locator('.card.up').count(), 0)
