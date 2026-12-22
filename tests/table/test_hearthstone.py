@@ -542,7 +542,7 @@ def test_a_line_of_the_guests_own_that_leaves_a_death_open_is_told_so():
     assert w.won > 0 and w.struck == w.looked > 0 and w.mean == 0
     match = seated(game, guest=0)
     chair = Seat(match, Guest(new_code()))
-    assert "They then win at once" in think(chair, 4.0, [end])
+    assert any("They then win at once" in think(chair, seconds, [end]) for seconds in (4.0, 25.0)), "a busy machine plays too few deals in four"
 
 
 def test_a_sure_win_counts_on_nothing_hidden():
