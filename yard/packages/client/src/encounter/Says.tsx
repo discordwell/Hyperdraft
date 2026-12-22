@@ -79,11 +79,12 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   const left = now?.left;
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null) return null;
-  // A long one is set smaller and keeps to its line: on two it pushed what the spend does under END TURN.
+  // A long one is set smaller and keeps to its line, cut short where the smallest letters do not fit (its tip has it
+  // whole): on two lines it pushed what the spend does under END TURN.
   const { u, clip, phone } = props.m.layout;
   const size = Math.max(12, Math.min(Math.max(13, 17 * u), phone === true ? Infinity : (clip.w - 16) / (0.5 * says.short.length)));
   return (
-    <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: size, ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
+    <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: size, ...(phone === true ? { flexBasis: "auto" } : now === undefined || now === null ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } : {}) }}>
       {now?.pot === undefined ? says.short : <PotNow m={props.m} pot={now.pot} />}
       {left !== undefined && (
         <span className="enc-says-left" data-left={left.n} aria-label={`${left.n} of ${left.of}`}>
