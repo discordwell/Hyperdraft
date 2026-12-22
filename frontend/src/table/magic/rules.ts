@@ -15,7 +15,7 @@ function endWord(move: Move): string {
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
-  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
+  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^No answer/.test(move.label) ? 'No answer' : /^Let their turn end/.test(move.label) ? 'Let it end' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
 }
 
 /** What a player does with their own things before it comes to anything, and waving on what comes. */
@@ -39,6 +39,9 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): str
 
 /** Where in their turn you are asked. */
 const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw: 'Their draw step', main1: 'Their first main', begin: 'Before they attack', attackers: 'They attack', blockers: 'Blocks are made', damage: 'After the blows', end_combat: 'After the fight', main2: 'Their second main', end: 'Their end step', cleanup: 'Their end step' };
+
+/** What ended it, as either core says it. */
+const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
 export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies' | 'cause'> = {
   terms: TERMS,
@@ -67,6 +70,6 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
     return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
   },
-  cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${{ life: 'life ran out', 'empty library': 'library ran out' }[cause] ?? cause}`),
+  cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
 };

@@ -3,6 +3,9 @@
 One card, one job: no two cards here do the same thing at another size. An effect is a small function of the ``Sea``;
 ``Card.on`` says when it runs. A number stands once: ``n`` fills ``{n}`` in the text and is given to the effect.
 ``worth`` is what the bots add to a card's plain size.
+
+"When you fire it" is said of everything that a boat does with a shot of its own turn (the moments fire, kill and hit
+flagship, Ram, and sinking when spent): what it fires back as a guard does none of that.
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ KEYWORDS = {
     "homing": ("Homing", "Its torpedo loses nothing to distance."),
     "ambush": ("Ambush", f"+{AMBUSH} power while it is dark."),
     "quick": ("Quick", "Fires on the turn it is launched."),
-    "ram": ("Ram", "Damage left over when it sinks a boat hits the enemy Flagship."),
+    "ram": ("Ram", "When you fire it and it sinks a boat, the damage left over hits the enemy Flagship."),
     "escort": ("Escort", "Guarding does not use up its torpedo."),
     "tether": ("Cover", "Guards against any shot, whatever depths it crosses."),
     "aircraft": ("Aircraft", "Cannot guard."),
@@ -95,16 +98,16 @@ def _startle(sea, boat, prey):
 
 ECHO_REPEATER = _boat("Echo Repeater", 2, 1, 4, "A boat you find loses its torpedo until its next turn.",
                       on={"finds": _startle}, art="echo_repeater", worth=1.0)
-OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 4, "When it fires, gain {n} Torpedo.", n=1,
+OLD_CAMPAIGNER = _boat("Old Campaigner", 3, 3, 4, "When you fire it, gain {n} Torpedo.", n=1,
                        art="type_vii_veteran", worth=1.0,
                        on={"fire": lambda sea, boat, target, n: sea.gain(boat.side, torpedoes=n)})
 PACK_LEADER = _boat("Pack Leader", 3, 2, 4, "Your other boats at its depth have +{n} power.", n=1,
                     art="diesel_electric_sub", worth=1.5,
                     aura=lambda sea, source, boat, n: n if source.depth == boat.depth else 0)
-THE_ACE = _boat("The Ace", 4, 5, 3, "When it sinks a boat, it loads again.", art="iron_coffin_veteran",
+THE_ACE = _boat("The Ace", 4, 5, 3, "When you fire it and it sinks a boat, it loads again.", art="iron_coffin_veteran",
                 on={"kill": lambda sea, boat: sea.load(boat)}, worth=1.5)
 HAMMERHEAD = _boat("Hammerhead", 4, 4, 5, keys="ram", art="frogman_squad", worth=0.5)
-LONG_HUNTER = _boat("Long Hunter", 5, 5, 5, "When it hits the Flagship, draw {n} cards.", n=2, keys="homing", art="type_ix_long_hunter",
+LONG_HUNTER = _boat("Long Hunter", 5, 5, 5, "When you fire it and it hits the Flagship, draw {n} cards.", n=2, keys="homing", art="type_ix_long_hunter",
                     on={"hit flagship": lambda sea, boat, n: sea.draw(boat.side, n)}, worth=1.5)
 
 
@@ -155,7 +158,7 @@ RUBBER_DECOY = _boat("Rubber Decoy", 1, 0, 1, "When it is found, it is gone: the
                      floor=CRUSH, art="decoy_buoy", on={"found": _burst_decoy}, worth=1.0)
 JAMMER_BOAT = _boat("Jammer Boat", 2, 2, 4, "Looking at your other boats costs 1 Sonar more. Enemy aircraft have 1 less power.", keys="jammer",
                     art="pilot_cadet", worth=1.0)
-NIGHT_HUNTER = _boat("Night Hunter", 3, 4, 3, "When it sinks a boat, it goes dark.", art="u_class_stalker",
+NIGHT_HUNTER = _boat("Night Hunter", 3, 4, 3, "When you fire it and it sinks a boat, it goes dark.", art="u_class_stalker",
                      on={"kill": lambda sea, boat: sea.hide(boat)}, worth=1.0)
 
 
@@ -238,7 +241,9 @@ def _scan(sea, boat):
 RECON_DRONE = _boat("Recon Drone", 1, 1, 1, "At the start of your turn, it finds the shallowest dark boat at the Surface or Periscope.",
                     floor=SURFACE, keys="drone, homing, aircraft", art="recon_drone", on={"start": _scan}, worth=1.5)
 ESCORT_FRIGATE = _boat("Escort Frigate", 2, 1, 5, floor=SURFACE, keys="tether, homing", art="escort_frigate", worth=1.0)
-PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, floor=SURFACE, keys="homing, aircraft", art="patrol_bomber")
+PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, "When you fire it, the enemy loses {n} Sonar.", n=1, floor=SURFACE,
+                      keys="homing, aircraft", art="patrol_bomber", worth=0.5,
+                      on={"fire": lambda sea, boat, target, n: sea.gain(_foe(boat), sonar=-n)})
 LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Drone.", floor=SURFACE,
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
@@ -251,7 +256,7 @@ FLEET_CARRIER = _boat("Fleet Carrier", 5, 2, 7, "When launched, launch {n} Drone
 FLEET_ADMIRAL = _boat("Fleet Admiral", 5, 3, 7, "Your Drones have +1 power for each depth the light has sunk.",
                       floor=SURFACE, art="coastguard_cutter", worth=3.0,
                       aura=lambda sea, source, boat: sea.light if "drone" in boat.card.keys else 0)
-CRASH_BOAT = _boat("Crash Boat", 1, 4, 1, "Sinks after it fires.", floor=PERISCOPE, keys="spent", art="crash_boat_pilot")
+CRASH_BOAT = _boat("Crash Boat", 1, 4, 1, "Sinks after you fire it.", floor=PERISCOPE, keys="spent", art="crash_boat_pilot")
 
 
 def _flare(sea, me, depth):
@@ -313,7 +318,7 @@ def _wave(sea, boat, target, n):
             sea.hurt(other, n, "Triton")
 
 
-TRITON = _boat("Triton", 6, 6, 8, "When it fires, every other boat at the target's depth takes {n} damage.", n=2,
+TRITON = _boat("Triton", 6, 6, 8, "When you fire it, every other boat at the target's depth takes {n} damage.", n=2,
                floor=CRUSH, art="triton_class", on={"fire": _wave}, worth=1.5)
 CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "Your boats dive without Sonar. When one dives, {n} damage to the enemy Flagship.",
                         n=1, keys="free dives", art="crush_capacitor", worth=3.0,

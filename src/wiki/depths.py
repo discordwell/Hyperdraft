@@ -104,6 +104,8 @@ MANUAL = (
         ("Can a dark boat guard?", "Yes, and it is seen then."),
         ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
         ("Can anybody guard against the shot of a guard?", "No."),
+        ("Does a guard do what its card does “when you fire it”?", "No. It fires back, and that is all."),
+        ("Why was I not asked about a shot?", "No boat of yours could have changed what came of it."),
     ), "test_guarding_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",

@@ -305,6 +305,16 @@ def test_aurora_is_paid_a_torpedo_for_a_drone_and_for_nothing_else():
     assert (s.sides[0].torpedoes, s.sides[0].sonar) == (1, 0)
 
 
+def test_a_patrol_bomber_costs_the_enemy_sonar_whenever_it_fires():
+    s = sea({"Patrol Bomber": SURFACE}, {"Triton": SURFACE})
+    for left in (1, 0):
+        s.sides[1].sonar, s.boats["Patrol Bomber"].loaded = left, True
+        C.do(s, Move("fire", "Patrol Bomber", ("Triton",)))
+        if s.shot is not None:
+            C.do(s, Move("let"))
+        assert s.sides[1].sonar == 0
+
+
 def test_every_wolfpack_doctrine_counts():
     s = sea({"Hammerhead": MID, "Wolf Cub": MID})
     s.sides[0].shots = 2
@@ -312,25 +322,102 @@ def test_every_wolfpack_doctrine_counts():
     assert [s.power(s.boats[n]) - CARDS[n].power for n in ("Hammerhead", "Wolf Cub")] == [4, 6]
 
 
-@pytest.mark.parametrize("seed", range(8))
-def test_the_aim_says_what_each_known_guard_takes_and_gives_back(seed):
-    """What the page shows before a shot is what happens when that boat then steps in."""
-    for game, d in _walk(seed, 60):
-        shown = board(game, d.seat)
-        for boat in (shown["cards"][i] | {"id": i} for i in shown["you"]["boats"]):
-            for target, aim in boat.get("aims", {}).items():
-                for guard, answer in aim["guards"].items():
-                    assert (answer is None) == (not shown["cards"][guard]["known"])
-                    if answer is None:
-                        continue
-                    s = game.sea.copy()
-                    C.do(s, Move("fire", boat["id"], (target,)))
-                    left = {i: s.boats[i].left for i in (boat["id"], guard)}
-                    C.do(s, Move("guard", guard, (boat["id"],)))
-                    after = {i: s.boats[i].left if i in s.boats else 0 for i in left}
-                    assert after[guard] == max(0, left[guard] - answer["takes"]) or "Leviathan" in shown["cards"][guard]["name"]
-                    assert after[boat["id"]] == max(0, left[boat["id"]] - answer["back"])
-                    assert answer["sinks_it"] == (left[boat["id"]] <= answer["back"])
+def _hulls(shown: dict) -> dict[str, int]:
+    """The hull on every boat whose number the page shows."""
+    return {i: max(0, shown["cards"][i]["left"]) for who in ("you", "foe") for i in shown[who]["boats"] if "left" in shown["cards"][i]}
+
+
+def _changes(game: DepthsGame, seat: str, *ids: str) -> dict[str, int]:
+    """The hulls that are others on the page once these moves are made, 0 for a boat that is gone."""
+    before, played = _hulls(board(game, seat)), game.copied()
+    for id_ in ids:
+        if id_ != "let" or played.sea.shot is not None:
+            d = PORT.decision(played)
+            assert PORT.apply(played, next(a for a in PORT.legal(played, d) if a.id == id_)).ok
+    after = _hulls(board(played, seat))
+    return {i: after.get(i, 0) for i in before if after.get(i, 0) != before[i]}
+
+
+def _all_answers(game: DepthsGame, seat: str):
+    """Everything the page says ahead about a shot, beside what then comes of it: (what is said, what happens, the moves)."""
+    shown = board(game, seat)
+    if shown["shot"]:
+        yield shown["shot"]["hull_left"], _changes(game, seat, "let"), ("let",)
+        for guard, answer in shown["shot"]["guards"].items():
+            if shown["shot"]["seen"]:
+                yield answer["hull_left"], _changes(game, seat, f"guard:{guard}"), (guard,)
+    for boat in shown["you"]["boats"]:
+        for target, aim in shown["cards"][boat].get("aims", {}).items():
+            fire = f"fire:{boat}:{target}"
+            yield aim["hull_left"], _changes(game, seat, fire, "let"), (fire,)
+            for guard, answer in aim["guards"].items():
+                assert (answer is None) == (not shown["cards"][guard]["known"])
+                if answer is not None:
+                    yield answer["hull_left"], _changes(game, seat, fire, f"guard:{guard}"), (fire, guard)
+
+
+@pytest.mark.parametrize("seed", range(24))
+def test_what_is_shown_of_a_guard_is_what_the_board_shows_afterwards(seed):
+    """For the guard, the shooter, and whatever lies behind them, on both sides of a shot."""
+    for game, d in _walk(seed, 90):
+        for said, happens, how in _all_answers(game, d.seat):
+            assert said == happens, how
+
+
+def test_what_goes_through_a_sinking_guard_is_shown_and_said():
+    s = sea({"Listening Post": PERISCOPE, "Wolf Cub": PERISCOPE}, {"Hammerhead": SURFACE})
+    s.boats["f0"].loaded, s.active = False, 1
+    s.find(s.boats["f0"])
+    C.do(s, Move("fire", "Hammerhead", ("f0",)))
+    s.boats["Wolf Cub"].damage = 1
+    game, flag = DepthsGame(s), s.boats["f0"].left
+    through = CARDS["Hammerhead"].power - 1 - 1
+    assert board(game, "p1")["shot"]["guards"]["Wolf Cub"]["hull_left"] == {"Wolf Cub": 0, "f0": flag - through}
+    assert board(game, "p1")["shot"]["guards"]["Listening Post"]["hull_left"] == {"Listening Post": 0}
+    guard = next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == "guard:Wolf Cub")
+    assert f"your Flagship {flag} → {flag - through}" in guard.label
+
+
+def _outcome(s: C.Sea, move: Move, guard: str) -> object:
+    """Everything that comes of an answer, but that the guard has been seen and its torpedo is gone."""
+    after = s.copy()
+    C.do(after, move)
+    if after.winner is not None:
+        return after.winner
+    return ([(b.id, b.depth, b.damage, b.extra, None if b.id == guard else (b.found, b.loaded)) for b in after.boats.values()],
+            [(x.torpedoes, x.sonar, len(x.hand), len(x.wreck)) for x in after.sides])
+
+
+@pytest.mark.parametrize("seed", range(24))
+def test_a_turn_stops_for_a_guard_only_where_one_changes_what_happens(seed):
+    """Of the boats that lie in a torpedo's way loaded, those are asked for with which the match goes on differently."""
+    for game, _ in _walk(seed, 90):
+        for fire in (m for m in C.moves(game.sea) if m.kind == "fire"):
+            s = game.sea.copy()
+            shooter, target = s.boats[fire.source], s.boats[fire.targets[0]]
+            if s.unanswered(shooter):
+                continue
+            s.boats["x"] = C.Boat("x", CARDS["Bathyscaphe"], target.side, shooter.depth)  # so that the shot always hangs
+            s.sides[target.side].sonar = C.CAP
+            C.do(s, fire)
+            if s.winner is not None:
+                continue
+            low, high = sorted((shooter.depth, target.depth))
+            for b in list(s.boats.values()):
+                if b.side == target.side and b.loaded and b.card.kind == C.BOAT and not b.has("aircraft") and (low <= b.depth <= high or b.has("tether")):
+                    changes = _outcome(s, Move("guard", b.id, (shooter.id,)), b.id) != _outcome(s, Move("let"), b.id)
+                    assert (b in s.guards()) == changes, (fire, b.id)
+
+
+@pytest.mark.parametrize("shooter, target, hull", [("Hammerhead", "Bathyscaphe", 1), ("Crash Boat", "Triton", 8), ("Hammerhead", "f1", 1)])
+def test_nobody_is_asked_whether_a_boat_takes_its_own_hit_for_nothing(shooter, target, hull):
+    """It has nothing to fire back, the shooter sinks anyway, or the match is lost by the hit."""
+    s = sea({shooter: PERISCOPE}, {target: PERISCOPE} if target in CARDS else {})
+    s.boats["f1"].loaded = target == "f1"
+    s.boats[target].damage = s.boats[target].card.hull - hull
+    s.find(s.boats[target])
+    C.do(s, Move("fire", shooter, (target,)))
+    assert s.shot is None and C.to_move(s) in (0, None)
 
 
 def test_a_shot_that_may_be_guarded_does_not_promise_its_damage():

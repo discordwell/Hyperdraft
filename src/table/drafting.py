@@ -11,7 +11,7 @@ from src.ai.draft.run import LEAST, NAMES, Drafting, Refused, pair_of, plan_of
 from src.cards.cube import BASICS
 from src.engine import draft_core as D
 from src.engine import draft_run as R
-from src.table.guest import NOTE_LENGTH, Guest, chapters, clean, looked_up
+from src.table.guest import NAMELESS, NOTE_LENGTH, Guest, chapters, clean, looked_up
 
 WORDS = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
 GAME, PAGE = "draft", "drafting"  # its page of the handbook: src/table/guides/draft/drafting.md
@@ -33,7 +33,7 @@ class Chair:
 
     # ---------------------------------------------------------------- reading
     def welcome(self, name: str) -> str:
-        self.guest.name = clean(name, 40) or "An AI"
+        self.guest.name = clean(name, 40) or NAMELESS
         self.guest.told.clear()
         parts = chapters(GAME, PAGE)
         rest = [h for h in chapters(GAME, "game") if h not in parts]

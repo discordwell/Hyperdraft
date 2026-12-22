@@ -1,5 +1,6 @@
 /** A person's own AI at the table: how it gets to its seat, and what it says from there. No key of theirs comes here. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Sheet } from './kit/Sheet';
 import type { Visitor } from './types';
 
 const NAME = 'hyperdraft';
@@ -41,6 +42,22 @@ export function Connect({ words, onLeave }: { words: string; onLeave: () => void
         <button type="button" className="t-button" onClick={onLeave}>Leave</button>
       </section>
     </div>
+  );
+}
+
+/** `calls`: the button beside these words has the message for it. */
+export const quietWords = (name: string, calls: boolean): string => `${name} has gone quiet.${calls ? '' : ' Tell it to go on in its own app.'}`;
+
+/** What the button says; the server calls one that never said its name "An AI". */
+export const backWords = (name: string): string => `Call ${name === 'An AI' ? 'your AI' : name} back`;
+
+/** The message again, for an AI that has stopped or whose chat is gone. */
+export function CallBack({ name, words, onClose }: { name: string; words: string; onClose: () => void }) {
+  return (
+    <Sheet title={backWords(name)} onClose={onClose} className="t-guest">
+      <p>Send it this in its chat, or in a new one. It goes on where it stood.</p>
+      <Copied text={words} what="message" main />
+    </Sheet>
   );
 }
 
