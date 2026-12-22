@@ -11,10 +11,9 @@ import * as R from './rules.mjs'
 import * as V from '../board/voyage.js'
 const { CARDS, FOES, PARTS, RULES, clone } = C, D = C.B.dirs
 
-// ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way; h: fire
-const COST = [0, 1, 2, 1], steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring][Math.abs(w)](c, Math.sign(w))
+// ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way, 4 lights out; h: fire
+const steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring, C.hide][Math.abs(w)](c, Math.sign(w))
 export function go(s, p) {
-  if (p.h && Math.abs(p.w) === 2) return null
   const c = clone(s); if (!steer(c, p.w)) return null
   for (const [uid, b, at] of p.cards) { const i = c.hand.findIndex((q) => q.uid === uid); if (i < 0 || !C.lay(c, i, b, at)) return null }
   if (p.h && !C.fire(c)) return null
@@ -33,7 +32,7 @@ function value(s) {
   for (const p of s.torps) v += p.mine ? 2 : -4
   return v
 }
-const helms = (s) => [0, ...(s.helm ? [] : [-1, 1]), ...(C.canPull(s) ? [-2, 2] : []), ...[-1, 1].filter((by) => C.canRing(s, by)).map((by) => by * 3)]
+const helms = (s) => [0, ...(s.helm ? [] : [-1, 1]), ...(C.canPull(s) ? [-2, 2] : []), ...[-1, 1].filter((by) => C.canRing(s, by)).map((by) => by * 3), ...(C.canHide(s) ? [4] : [])]
 function places(s, id) {
   const now = C.asNow(s, id), at = C.marksOf(s, id); if (at.length || CARDS[now].now || now === 'fighters') return at.map((q) => [0, q])
   const g = C.grid(s); return [0, 1, 2, 3, 4, 5].filter((b) => C.canLay(s, id, b, g)).map((b) => [b])
@@ -42,7 +41,7 @@ function places(s, id) {
 function plans(s, score, width, keep, ways = helms(s)) {
   const out = []
   for (const w of ways) for (const h of [0, 1]) {
-    const left = s.orders - COST[Math.abs(w)] - h; if (left < 0) continue
+    const left = s.orders - (w === 4 ? s.orders : w ? 1 : 0) - h; if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
     for (let k = 0; k < left + s.hand.filter((c) => CARDS[C.asNow(s, c.id)].free).length; k++) {
@@ -71,7 +70,6 @@ function ahead(s, k) {
   for (const w of helms(s)) {
     let top = null, high = -1e9
     for (const h of [0, 1]) for (const order of [[0, 1, 2], [3, 4, 5], [1, 4, 0, 3]]) {
-      if (h && Math.abs(w) === 2) continue
       const c = clone(s); steer(c, w); let left = c.orders - h
       for (const q of hand) {
         if (!left) break; const i = c.hand.findIndex((r) => r.uid === q.uid)
@@ -166,7 +164,7 @@ async function count(jobs, cores, set) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {

@@ -23,7 +23,7 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 /** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
-  was = { me, then: after, chips: f.seen.me.bays }; if (f.seen.turn === 1) broke = []
+  was = { me, then: after, chips: f.seen.me.bays, dark: me.dark }; if (f.seen.turn === 1) broke = []
   ice(t, me, after)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
@@ -55,6 +55,7 @@ function floes(t, [x, y]) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
+  t.root.classList.toggle('dark', !!(t.busy && was ? was.dark : (future?.seen ?? v).me.dark))
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.chips) bay(t, was.me, c, v) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
   const next = future.turns[0], now = t.over ? future.seen : v // with a card over a bay: as it would be
@@ -71,7 +72,7 @@ function marks(t, future) {
   for (const q of now.foes) foe(t, q, future, goes)
   due(t, v)
   const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
-  runs(t, future); fires(t, v); apart(t)
+  runs(t, future); fires(t, v); out(v); apart(t)
 }
 /** A Torpedo held over a bay: the line it will run, turn by turn, whom it meets there and when. Nobody has given another order by then. (A fresh player, 2026-12-22: "its path missed by one column each time".) */
 const WHEN = ['this turn', 'next turn', 'the turn after', 'in three turns']
@@ -151,6 +152,12 @@ function fires(t, v) {
   const bays = goes === loaded ? (goes === 1 ? '1 bay' : `${goes} bays`) : `${goes} of ${loaded} bays`
   const does = `${out ? `${out} shot out first, ` : ''}${!brings(turn) ? 'she is lost before' : !loaded ? 'none is left to fire' : !goes ? 'nobody comes past' : wrecks.length ? `wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : 'wrecks nobody'}`
   say(`${v.me.fires ? 'She fires' : 'Fire'} ${goes ? bays : ''}<small>${does}</small>`, `${v.me.fires ? 'told' : wrecks.length ? 'good' : goes ? '' : 'none'}${out ? ' less' : ''}`)
+}
+
+/** The one bold thing that is left when she is going down (a fresh player, 2026-12-22: "slowly drowning"). */
+function out(v) {
+  const b = root.querySelector('[data-key="dark"]'); if (!b) return
+  b.className = b.disabled ? 'fire' : 'fire good'; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: `Lights out<small>${b.disabled && !v.me.dark ? 'once a fight' : `${v.me.hull > 1 ? '1 is left. ' : ''}Nobody fires, nobody moves`}</small>` }), b.querySelector('kbd'))
 }
 
 // ---------------------------------------------------------------- while a turn plays
