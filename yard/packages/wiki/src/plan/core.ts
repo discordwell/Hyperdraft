@@ -1,0 +1,606 @@
+// A plan (plan.ts `RunPlan`) read from a game on core: its things and their words from its content, its pools, odds and
+// luck from the numbers core's rewards and shop roll by (core run/rewards.ts, run/fence.ts, run/economy.ts), its acts
+// from its own maps (core-acts.ts). Nothing is stated here that a table of the game does not say.
+//
+// What a pack does not say, a module's act at a stop, what a surprise is, how a module weighs a page of cards, the game
+// says in `games/<id>/wiki/plan.ts`, exported as `own` (`OwnPlan`), from its module's own tables. `coreDeal`
+// (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
+
+import * as core from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, PlayableCardDef, RelicDef, RunState } from "@yard/core";
+import {
+  capitalize,
+  cardLabel,
+  cardTextAt,
+  fenceOnlyCards,
+  goldRange,
+  hasEnergyPool,
+  initialRun,
+  mechOfferWeight,
+  modulePays,
+  moneyWord,
+  mulBps,
+  offerSlots,
+  onMap,
+  orList,
+  relicText,
+  relicWord,
+  rewardCards,
+  seed,
+  shopOnlyCards,
+  shelfParts,
+  starterTier,
+  tierMark,
+  topTier,
+  withVoice,
+  wordsOf,
+} from "@yard/core";
+import type { GameArt } from "../art.ts";
+import type { WikiGame } from "../build.ts";
+import type { Source } from "../game.ts";
+import { ART_DIR, finalName } from "../pictures.ts";
+import { layAct, layings } from "./core-acts.ts";
+import type { Laid } from "./core-acts.ts";
+import type { OwnDeal } from "./core-deal.ts";
+import { BOSS, stopGroups } from "./core-stops.ts";
+import type { StopGroup } from "./core-stops.ts";
+import type { Act, Draw, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
+
+export { coreDeal } from "./core-deal.ts";
+export type { OwnDeal } from "./core-deal.ts";
+
+/** What a plan is read from: the source a wiki is built from (game.ts `Source`), or as much of it as this. */
+export type PlanSource = Pick<Source, "game" | "lastAct"> & {
+  readonly wiki: { readonly title: string };
+  readonly art: Pick<GameArt, "card" | "relic">;
+  /** The address a picture has on the wiki, by its art key (`planPicture`). Absent, no thing shows one. */
+  readonly picture?: (key: string) => string | undefined;
+};
+
+/** What a game on core says of a run that its pack does not. Every part may be left out. */
+export type OwnPlan = {
+  /** What each step of a kind of thing is called, by the kind's id ("card", "relic"), the first as he finds it. Absent, the game's words for its tiers. */
+  readonly steps?: Readonly<Record<string, readonly string[]>>;
+  /** What a card's face shows beside its words at a tier: `{ Cost: "1 mana and 1 Glow", Body: "1/1" }`. Absent, the energy it costs. */
+  readonly figures?: (card: PlayableCardDef, tier: number) => Readonly<Record<string, string>>;
+  /**
+   * Where a card or a relic comes from that no offer brings, by its id in core, in one line; `hidden` where only an event
+   * brings it. One that no offer brings, that he does not start with and that stands here not is left out (`unplanned`).
+   */
+  readonly from?: Readonly<Record<string, string | { readonly hidden: string }>>;
+  /** Lists of the module's own things (guests, parts), after the cards and the relics, and the things in them. */
+  readonly kinds?: readonly Kind[];
+  readonly things?: readonly Thing[];
+  /** Pools of its own, or in place of core's: `cards` (a fight's page), `shelf` (the shop's cards), `found`, `sold` and `boss` (relics). */
+  readonly pools?: Readonly<Record<string, Pool>>;
+  readonly sets?: RunPlan["sets"];
+  readonly keeps?: RunPlan["keeps"];
+  readonly luck?: Readonly<Record<string, Luck>>;
+  /** What a fight's page of cards is in an act where a module weighs the cards (core `Mechanic.offerWeight`): `draws` is the page as core alone would draw it. */
+  readonly page?: (draws: readonly Draw[], tier: CaseTier, act: ActNo) => Partial<Offer>;
+  /** What a stop gives that core does not say, by its id in the plan: lines after core's, or in their place with `instead`; offers beside core's. */
+  readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once">> & { readonly instead?: true }>>;
+  /** What a run is given before its first stop, beside core's first choice. */
+  readonly opens?: readonly Offer[];
+  /** What the page keeps shut of an act beside core's, by the act's number. */
+  readonly hidden?: Readonly<Record<number, readonly Hidden[]>>;
+  /** What the odds take for granted beside the page's own line. */
+  readonly taken?: string;
+  /** How the test plays the module's part of a run (core-deal.ts). */
+  readonly deal?: OwnDeal;
+};
+
+// ---------------------------------------------------------------------------
+// Words
+
+const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+const manyOf = (one: string): string => (one.endsWith("y") && !/[aeiou]y$/.test(one) ? `${one.slice(0, -1)}ies` : `${one}s`);
+
+/** A share in basis points as a person says it: "three tenths", "a third", "half". */
+export function shareWords(bps: number): string {
+  if (bps % 1000 === 0 && bps !== 5000 && bps < 10000) return bps === 1000 ? "a tenth" : bps === 2000 ? "a fifth" : `${numberWord(bps / 1000)} tenths`;
+  const said: Readonly<Record<number, string>> = { 2500: "a quarter", 3333: "a third", 5000: "half", 6667: "two thirds", 7500: "three quarters" };
+  return said[bps] ?? `${bps / 100}%`;
+}
+
+// ---------------------------------------------------------------------------
+// Things
+
+const cardId = (id: string): string => `c:${id}`;
+const relicId = (id: string): string => `r:${id}`;
+
+/** A relic only the shop sells, by the player's word for the shop's own. */
+const relicRarity = (r: RelicDef["rarity"]): Rarity => (r === "fence" ? "shop" : r);
+
+/** A card's words and figures at each tier it can have, from the one it is found at. */
+function cardForms(game: Game, def: PlayableCardDef, figures: OwnPlan["figures"]): Form[] {
+  const tc = withVoice({ game, combat: null }, "you");
+  const from = starterTier(game);
+  const top = def.oneForm === true || def.basic === true ? from : topTier(game);
+  return Array.from({ length: top - from + 1 }, (_, i): Form => {
+    const tier = from + i;
+    const mark = tierMark(game, def, tier);
+    const shown = figures?.(def, tier) ?? (hasEnergyPool(game) ? { Cost: String(tier > from ? def.upgraded.cost : def.base.cost) } : {});
+    return {
+      // A tier the game has a word for is named by its step ("Bluesilver"); one marked with a plus is part of the name.
+      ...(mark.plus > 0 ? { name: cardLabel({ name: def.name, tierMark: mark }) } : {}),
+      text: cardTextAt(tc, def, tier),
+      ...(Object.keys(shown).length === 0 ? {} : { figures: shown }),
+    };
+  });
+}
+
+/** What the steps of a card are called: the game's words for its tiers, else as it is found and upgraded. */
+function cardSteps(game: Game): readonly string[] {
+  const from = starterTier(game);
+  const any = Object.values(game.content.cards).find((c) => c.type !== "junk");
+  return Array.from({ length: topTier(game) - from + 1 }, (_, i) => {
+    const word = any === undefined ? null : tierMark(game, any, from + i).word;
+    if (word !== null) return capitalize(word);
+    return i === 0 ? "As found" : `${capitalize(upgradeWord(game).done)}${i === 1 ? "" : ` ${numberWord(i)} times`}`;
+  });
+}
+
+/** A game's own word for making a card better, where its core has one ("practise", "practised"). */
+const upgradeWord = (game: Game): { readonly act: string; readonly done: string } => (wordsOf(game) as { readonly upgrade?: { readonly act: string; readonly done: string } }).upgrade ?? { act: "upgrade", done: "upgraded" };
+
+const starts = (n: number): string => `You start with ${numberWord(n)}.`;
+
+function thingsOf(source: PlanSource, own: OwnPlan, pooled: ReadonlySet<string>): Thing[] {
+  const { game } = source;
+  const tc = withVoice({ game, combat: null }, "you");
+  const pic = (key: string): { picture?: string } => {
+    const at = source.picture?.(key);
+    return at === undefined ? {} : { picture: at };
+  };
+  const deck = game.content.starterDeck as readonly string[];
+  const from = (id: string, page: string): Pick<Thing, "from" | "hidden"> | null => {
+    if (pooled.has(page)) return {};
+    const n = deck.filter((c) => c === id).length;
+    const said = own.from?.[id] ?? (n > 0 ? starts(n) : undefined);
+    if (said === undefined) return null;
+    return typeof said === "string" ? { from: said } : { from: said.hidden, hidden: true };
+  };
+  const cards = Object.values(game.content.cards).flatMap((def): Thing[] => {
+    const where = def.type === "junk" ? null : from(def.id, cardId(def.id));
+    if (def.type === "junk" || where === null) return [];
+    return [{ id: cardId(def.id), kind: "card", name: def.name, rarity: def.rarity, forms: cardForms(game, def, own.figures), ...where, ...pic(source.art.card(def.id)) }];
+  });
+  const relics = Object.values(game.content.relics).flatMap((def): Thing[] => {
+    const where = from(def.id, relicId(def.id));
+    if (where === null) return [];
+    return [{ id: relicId(def.id), kind: "relic", name: def.name, rarity: relicRarity(def.rarity), forms: [{ text: relicText(tc, def) }], ...where, ...pic(source.art.relic(def.id)) }];
+  });
+  return [...cards, ...relics, ...(own.things ?? [])];
+}
+
+/** The cards and relics of the content that the plan says nothing of: no offer brings them, the deck does not start with them, and `own.from` is silent. */
+export function unplanned(source: PlanSource, plan: RunPlan): string[] {
+  const said = new Set(plan.things.map((t) => t.id));
+  const cards = Object.values(source.game.content.cards).filter((c) => c.type !== "junk");
+  return [...cards.map((c) => cardId(c.id)), ...Object.values(source.game.content.relics).map((r) => relicId(r.id))].filter((id) => !said.has(id));
+}
+
+// ---------------------------------------------------------------------------
+// Pools, odds and offers
+
+/** The names of core's own pools. */
+const POOL = { cards: "cards", shelf: "shelf", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstRelics: "firstRelics" } as const;
+const LUCK = "rare";
+
+type Rarities = Readonly<Record<Rarity, number>>;
+type Reader = { readonly source: PlanSource; readonly own: OwnPlan; readonly game: Game; readonly run: RunState; readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity>; readonly luck: Luck | null };
+
+const acts = (game: Game): readonly ActNo[] => game.content.acts.map((a) => a.act);
+const lastAct = (game: Game): ActNo => game.content.acts.at(-1)!.act;
+
+/** Core's rule for a rarity that a pool holds none of, where this core has one (`nearestRarity`); else any card of the pool may come. */
+const nearest = (core as unknown as { readonly nearestRarity?: (left: readonly { readonly rarity: string }[], wanted: string) => readonly { readonly rarity: string }[] }).nearestRarity;
+
+/**
+ * Odds in points of a hundred, over the rarities the pool holds: the chance of a rarity it holds nothing of falls to what
+ * core deals in its place, so the page never says a chance of a thing there is none of.
+ */
+function oddsIn(r: Reader, pool: string, odds: Rarities): Rarities {
+  return fitted(r, pool, Object.fromEntries(Object.entries(odds).map(([k, bps]) => [k, bps / 100])));
+}
+function fitted(r: Reader, pool: string, odds: Rarities): Rarities {
+  const held = r.pools[pool]!.holds.map((h) => ({ rarity: r.rarity.get(h.id) ?? "" }));
+  const out: Record<Rarity, number> = {};
+  for (const [rarity, n] of Object.entries(odds)) {
+    const here = held.some((h) => h.rarity === rarity);
+    // A rarity the luck moves stays in the odds though its own chance be none.
+    if (n === 0 && r.luck === null) continue;
+    if (here || n === 0) out[rarity] = (out[rarity] ?? 0) + n;
+    else {
+      const instead = nearest === undefined ? held : nearest(held, rarity);
+      for (const h of instead) out[h.rarity] = (out[h.rarity] ?? 0) + n / instead.length;
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, x]) => [k, Math.round(x * 1e6) / 1e6]));
+}
+
+const lucky = (r: Reader): { luck?: string } => (r.luck === null ? {} : { luck: LUCK });
+
+/** Draws alike and side by side as one. */
+function together(draws: readonly Draw[]): Draw[] {
+  const out: Draw[] = [];
+  for (const d of draws) {
+    const last = out.at(-1);
+    const { times: _n, ...key } = d;
+    const { times: _m, ...was } = last ?? { pool: "" };
+    if (last !== undefined && JSON.stringify(key) === JSON.stringify(was)) out[out.length - 1] = { ...last, times: (last.times ?? 1) + (d.times ?? 1) };
+    else out.push(d);
+  }
+  return out;
+}
+
+/** A page of cards after a fight of this tier, or at a prize: each place as core draws it (economy.ts `offerSlots`). */
+function pageDraws(r: Reader, tier: CaseTier | "rare" | "power", joins?: CaseTier): Draw[] {
+  const eco = r.game.content.economy;
+  return together(
+    offerSlots(r.game, r.run, tier, joins).map((slot): Draw => {
+      if (slot === "power" && r.pools[POOL.powers] !== undefined) return { pool: POOL.powers, ...lucky(r) };
+      if (slot === "power" || slot === "rare") return { pool: POOL.cards, odds: oddsIn(r, POOL.cards, { rare: 10000 }), ...lucky(r) };
+      return { pool: POOL.cards, odds: oddsIn(r, POOL.cards, eco.offerOdds[slot]), ...lucky(r) };
+    }),
+  );
+}
+
+/** Offers that differ from act to act, those alike once with the acts they are made in. */
+function byAct(all: readonly ActNo[], of: (act: ActNo) => Offer | null, every: number): Offer[] {
+  const out = new Map<string, { readonly offer: Offer; readonly acts: number[] }>();
+  for (const act of all) {
+    const offer = of(act);
+    if (offer === null) continue;
+    const key = JSON.stringify(offer);
+    const had = out.get(key);
+    if (had === undefined) out.set(key, { offer, acts: [act] });
+    else had.acts.push(act);
+  }
+  return [...out.values()].map(({ offer, acts: at }) => (at.length === every ? offer : { ...offer, acts: at }));
+}
+
+/** The chance that a card comes upgraded, by act, or the tiers it comes at by act in the game's words. */
+function comes(game: Game): Pick<Offer, "improved" | "note"> {
+  const eco = game.content.economy;
+  const by = eco.offerTierByAct;
+  if (by === undefined) {
+    if (eco.upgradedOfferByAct.every((n) => n === 0)) return {};
+    return { improved: acts(game).map((a) => eco.upgradedOfferByAct[Math.min(a, 3) - 1]! / 10000), note: "A rare never does." };
+  }
+  const steps = cardSteps(game);
+  const from = starterTier(game);
+  const says = acts(game).map((a) => {
+    const at = Math.min(a, by.tier.length) - 1;
+    const share = by.below[at]! / 10000;
+    const [up, down] = [by.tier[at]!, Math.max(from, by.tier[at]! - 1)].map((t) => lower(steps[t - from]!)) as [string, string];
+    const what = share === 0 || up === down ? up : share === 1 ? down : share === 0.5 ? `${down} or ${up}, as likely` : `${up}, or ${down} ${Math.round(100 * share)} times in 100`;
+    return `Act ${a}: ${what}.`;
+  });
+  return { note: says.join(" ") };
+}
+
+/** A page of cards by act, as the game's module has it where it weighs them. */
+function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: number): Offer[] {
+  const note = comes(r.game);
+  return byAct(
+    at,
+    (act) => {
+      const drawn = pageDraws(r, tier);
+      const own = r.own.page?.(drawn, tier, act);
+      const draws = own?.draws?.map((d) => (d.odds === undefined ? d : { ...d, odds: fitted(r, d.pool, d.odds) })) ?? drawn;
+      return draws.length === 0 ? null : { how: "choose", ...note, ...own, draws };
+    },
+    every,
+  );
+}
+
+const relicDraw = (pool: string, times: number): Draw => ({ pool, ...(times === 1 ? {} : { times }) });
+
+/** What a case gives as it closes beside its tier's pay: its `reward` operations. */
+function closing(r: Reader, def: CaseDef): { readonly offers: readonly Offer[]; readonly gives: readonly string[] } {
+  const offers: Offer[] = [];
+  const gives: string[] = [];
+  for (const op of def.onClose) {
+    if (op.op !== "reward") continue;
+    const g = op.grant;
+    if (g.grant === "gold") gives.push(`${def.name} pays ${g.amount} ${moneyWord(wordsOf(r.game))} more.`);
+    else if (g.grant === "relic" && g.tier === "normal") offers.push({ how: "given", draws: [relicDraw(POOL.found, 1)] });
+    else if (g.grant === "relic") offers.push({ how: "choose", draws: [relicDraw(POOL.boss, r.game.content.economy.offerSize)] });
+    else if (g.grant === "card") offers.push({ how: "choose", draws: pageDraws(r, g.tier) });
+  }
+  return { offers, gives };
+}
+
+const prices = (of: Readonly<Record<Rarity, number>>, pool: Pool, rarity: ReadonlyMap<string, Rarity>, as: (n: number) => number = (n) => n): Readonly<Record<Rarity, string>> => {
+  const here = new Set(pool.holds.map((h) => rarity.get(h.id)));
+  return Object.fromEntries(Object.entries(of).flatMap(([k, n]) => (here.has(k) ? [[k, String(as(n))] as const] : [])));
+};
+
+/** What stands in the shop (core run/fence.ts `rollFenceStock`). */
+function shopOffers(r: Reader): Offer[] {
+  const eco = r.game.content.economy;
+  const { fence } = eco;
+  const part = shelfParts(fence);
+  const odds = eco.offerOdds[fence.odds ?? "normal"];
+  const draws = together(
+    Array.from({ length: fence.cards }, (_, i): Draw => {
+      const pool = part(i) === "shopOnly" ? POOL.own : POOL.shelf;
+      return { pool, odds: oddsIn(r, pool, odds) };
+    }),
+  );
+  const fixed = fence.fixed ?? 0;
+  const notes = [
+    ...(fence.halfPrice > 0 ? [`${capitalize(numberWord(fence.halfPrice))} of them ${fence.halfPrice === 1 ? "is" : "are"} at half price.`] : []),
+    ...(fixed > 0 ? [`${capitalize(numberWord(fixed))} come ${lower(cardSteps(r.game)[1] ?? "upgraded")}, for ${shareWords(fence.fixedMarkup ?? 0)} as much again.`] : []),
+    ...(eco.offerTierByAct === undefined ? [] : [comes(r.game).note!]),
+  ];
+  const both: Pool = { holds: [...r.pools[POOL.shelf]!.holds, ...((fence.shopOnly ?? 0) > 0 ? r.pools[POOL.own]!.holds : [])] };
+  const out: Offer[] = fence.cards === 0 ? [] : [{ how: "buy", draws, price: prices(eco.cardPrice, both, r.rarity), ...(notes.length === 0 ? {} : { note: notes.join(" ") }) }];
+  const second = fence.secondShelf;
+  if (second !== undefined && r.pools[POOL.second] !== undefined) {
+    const by = second.price?.byRarity ?? eco.cardPrice;
+    const up = (n: number): number => (second.price?.byRarity === undefined ? n + mulBps(n, second.price?.markup ?? 0) : n);
+    out.push({ how: "buy", draws: [{ pool: POOL.second, odds: oddsIn(r, POOL.second, eco.offerOdds.normal), times: second.cards }], price: prices(by, r.pools[POOL.second]!, r.rarity, up), note: `Sold here only.${eco.offerTierByAct === undefined ? "" : ` ${comes(r.game).note!}`}` });
+  }
+  if (fence.relics > 0) out.push({ how: "buy", draws: [relicDraw(POOL.sold, fence.relics)], price: prices({ ...eco.relicPrice, shop: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity) });
+  return out;
+}
+
+/** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
+function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
+  const relics = Object.values(game.content.relics);
+  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ leaves: "owned", holds: relics.filter((d) => rarities.includes(d.rarity)).map((d) => ({ id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }) })) });
+  const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
+  const { economy, firstChoice } = game.content;
+  const all: Record<string, Pool> = {
+    [POOL.cards]: ofCards(rewardCards(game)),
+    [POOL.shelf]: ofCards(rewardCards(game)),
+    [POOL.own]: ofCards(shopOnlyCards(game)),
+    [POOL.second]: ofCards(fenceOnlyCards(game)),
+    [POOL.powers]: ofCards(rewardCards(game).filter((c) => (economy.powers ?? []).includes(c.id))),
+    [POOL.found]: ofRelics(["common", "uncommon", "rare"]),
+    [POOL.sold]: ofRelics(["common", "uncommon", "rare", "fence"]),
+    [POOL.boss]: ofRelics(["boss"]),
+    [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
+    [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
+    ...own.pools,
+  };
+  const rarity = new Map<string, Rarity>([
+    ...Object.values(game.content.cards).map((c): [string, Rarity] => [cardId(c.id), c.rarity]),
+    ...relics.map((d): [string, Rarity] => [relicId(d.id), relicRarity(d.rarity)]),
+    ...(own.things ?? []).map((t): [string, Rarity] => [t.id, t.rarity ?? ""]),
+  ]);
+  return { pools: Object.fromEntries(Object.entries(all).filter(([, p]) => p.holds.length > 0)), rarity };
+}
+
+// ---------------------------------------------------------------------------
+// Stops
+
+type Fights = ReadonlyMap<StopId, ReadonlyMap<number, readonly CaseId[]>>;
+
+/** What a fight of a tier pays and heals, in lines. `bossless`: the last act's boss pays nothing, so its line stands apart. */
+function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>): string[] {
+  const { game } = r;
+  const eco = game.content.economy;
+  const w = wordsOf(game);
+  const money = moneyWord(w);
+  const out: string[] = [];
+  const { lo, hi } = goldRange(eco, tier);
+  if (hi > 0) out.push(`Pays ${lo === hi ? lo : `${lo} to ${hi}`} ${money}.`);
+  // What the game's modules pay for it, act by act where they differ.
+  const pays = [...cases].flatMap(([act, ids]) => {
+    const each = ids.map((c) => modulePays(game, c).map((p) => p.words).join(" and "));
+    return each.length > 0 && each[0] !== "" && each.every((e) => e === each[0]) ? [{ act, says: each[0]! }] : [];
+  });
+  if (pays.length > 0) out.push(new Set(pays.map((p) => p.says)).size === 1 ? `Pays ${pays[0]!.says}.` : `Pays ${pays.map((p) => `${p.says} in Act ${p.act}`).join(", ")}.`);
+  const heals = eco.healAfterCase.regular;
+  if (heals > 0) out.push(`Heals ${heals} health.`);
+  for (const ids of cases.values())
+    for (const id of ids) {
+      const def = game.content.cases[id]!;
+      const times = (def as { readonly goldTimes?: number }).goldTimes ?? 1;
+      if (times > 1 && hi > 0) out.push(`${def.name} pays ${times === 2 ? "twice" : `${numberWord(times)} times`} that.`);
+      out.push(...closing(r, def).gives);
+    }
+  const pass = eco.passPays;
+  if (pass !== undefined && (pass.health > 0 || pass.gold > 0)) out.push(`Take no card, and you ${[...(pass.health > 0 ? [`heal ${pass.health}`] : []), ...(pass.gold > 0 ? [`get ${pass.gold} ${money}`] : [])].join(" and ")}.`);
+  return out;
+}
+
+/** The heal of a rest: a share of the most health she has. */
+const restWords = (game: Game): string => {
+  const { restHeal, maxHp } = game.content.economy;
+  return `${shareWords(restHeal)} of your full health (${mulBps(maxHp, restHeal)} as you start)`;
+};
+const studyWords = (game: Game): string => {
+  const n = game.content.economy.studyUpgrades;
+  return `${upgradeWord(game).act} ${n === 1 ? "a card" : `${numberWord(n)} cards`}`;
+};
+const shopWords = (game: Game): string[] => {
+  const { removal, fence } = game.content.economy;
+  return fence.removal === "none" ? [] : [`Takes a card out of your deck for ${removal.base} ${moneyWord(wordsOf(game))}, and ${removal.step} more each time.`];
+};
+
+/** A stop of the map with what core says it gives. */
+function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
+  const { game } = r;
+  const eco = game.content.economy;
+  const { does } = g.def;
+  const base = { id: g.id, name: g.word, as: g.as };
+  switch (does.does) {
+    case "fight": {
+      const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
+      const relics: Offer[] = does.tier === "elite" && eco.eliteRelicOffer > 0 ? [{ how: eco.eliteRelicOffer === 1 ? "given" : "choose", draws: [relicDraw(POOL.found, eco.eliteRelicOffer)] }] : [];
+      return { ...base, gives: fightGives(r, does.tier, at), offers: [...relics, ...pageOffers(r, does.tier, acts(game), acts(game).length)] };
+    }
+    case "rest":
+      return { ...base, gives: [`Heals ${restWords(game)}.`] };
+    case "study":
+      return { ...base, gives: [`${capitalize(studyWords(game))}.`] };
+    case "fence":
+      return { ...base, gives: shopWords(game), offers: shopOffers(r) };
+    case "either": {
+      const ways = does.of.flatMap((d) => (d === "rest" ? [`heal ${restWords(game)}`] : d === "study" ? [studyWords(game)] : ["shop"]));
+      return { ...base, gives: [`${capitalize(ways.length === 2 ? ways.join(", or ") : orList(ways))}.`, ...(does.acts === undefined ? [] : [`Or ${does.acts}.`])], ...(does.of.includes("fence") ? { offers: shopOffers(r) } : {}) };
+    }
+    case "prize": {
+      const money = (does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(wordsOf(game))}.`] : [];
+      const offers: Offer[] = [
+        ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.found, does.relics!)] }] : []),
+        ...(does.card === undefined ? [] : [{ how: "choose" as const, draws: pageDraws(r, does.card), ...comes(game) }]),
+        ...(does.cards === undefined ? [] : [{ how: "choose" as const, draws: [{ pool: `at:${g.id}`, times: does.cards.length }] }]),
+      ];
+      return { ...base, ...(money.length > 0 ? { gives: money } : {}), ...(offers.length > 0 ? { offers } : {}) };
+    }
+    case "event":
+      return { ...base, gives: [does.says] };
+    case "mech":
+      return base;
+  }
+}
+
+/** The act's last fight: what the bosses before the last one pay (core `closeCase`). */
+function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, CaseId>): Stop {
+  const { game } = r;
+  const eco = game.content.economy;
+  const before = acts(game).filter((a) => a !== lastAct(game));
+  const cases = new Map(before.map((a) => [a as number, [bosses.get(a)!]]));
+  const heals = eco.bossHealMissing.regular;
+  // No more than an act has of them: a game with two boss keepsakes an act offers both.
+  const most = Math.max(0, ...before.map((a) => r.pools[POOL.boss]?.holds.filter((h) => h.acts?.includes(a) ?? true).length ?? 0));
+  const relics: Offer[] = most === 0 ? [] : [{ how: "choose", draws: [relicDraw(POOL.boss, Math.min(most, eco.offerSize))], acts: before }];
+  const every = acts(game).length;
+  return {
+    id: BOSS,
+    name,
+    as: "boss",
+    gives: [
+      ...(before.length === 0 ? [] : [...fightGives(r, "boss", cases), ...(heals > 0 ? [`Then you heal ${heals >= 10000 ? "all" : shareWords(heals) + " of"} the health you have lost.`] : [])]),
+      `${before.length === 0 ? "It ends the run" : "The last one ends the run"} and pays nothing.`,
+    ],
+    offers: [...relics, ...pageOffers(r, "boss", before, every)],
+  };
+}
+
+/** What a stop gives with the game's own lines and offers in or beside core's. */
+function withOwn(s: Stop, own: OwnPlan): Stop {
+  const o = own.stops?.[s.id];
+  if (o === undefined) return s;
+  const { instead, gives, offers, ...rest } = o;
+  const lines = [...(instead === true ? [] : (s.gives ?? [])), ...(gives ?? [])];
+  const all = [...(s.offers ?? []), ...(offers ?? [])];
+  return { ...s, ...rest, ...(lines.length > 0 ? { gives: lines } : {}), ...(all.length > 0 ? { offers: all } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Acts
+
+/** Who stands at a kind of stop, by how often a way met each; two fights of one name are one. */
+function whoOf(r: Reader, met: ReadonlyMap<CaseId, number>, extra: (c: CaseId) => readonly Offer[]): Who[] {
+  const all = [...met.values()].reduce((a, b) => a + b, 0);
+  const by = new Map<string, { chance: number; page: string; offers: readonly Offer[] }>();
+  for (const [id, n] of met) {
+    const { name } = r.game.content.cases[id]!;
+    const had = by.get(name);
+    by.set(name, { chance: (had?.chance ?? 0) + n / all, page: had?.page ?? `k:${id}`, offers: had?.offers ?? extra(id) });
+  }
+  return [...by].map(([name, w]) => ({ name, chance: w.chance, page: w.page, ...(w.offers.length > 0 ? { offers: w.offers } : {}) })).sort((a, b) => b.chance - a.chance || (a.name < b.name ? -1 : 1));
+}
+
+function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], bosses: ReadonlyMap<number, CaseId>): Act {
+  const { game } = r;
+  const def = game.content.acts.find((a) => a.act === act)!;
+  const last = act === lastAct(game);
+  const who: Record<StopId, readonly Who[]> = {};
+  const hidden: Hidden[] = [];
+  // The wiki of a game that tells nothing of its last act's own foes names them only behind a press.
+  const shut = last && r.source.lastAct === "left out";
+  for (const [stop, met] of laid.met) {
+    const all = whoOf(r, met, (c) => closing(r, game.content.cases[c]!).offers);
+    const g = groups.find((x) => x.id === stop)!;
+    if (g.def.hidden === true || shut) hidden.push({ title: g.def.hidden === true ? `What stands behind ${g.word}` : `Who stands at a ${lower(g.word)}`, lines: all.map((w) => w.name) });
+    else who[stop] = all;
+  }
+  const boss = game.content.cases[bosses.get(act)!]!;
+  const bossOffers = closing(r, boss).offers;
+  if (last) hidden.push({ title: "The last boss", lines: [boss.name] });
+  else who[BOSS] = [{ name: boss.name, chance: 1, page: `k:${boss.id}`, ...(bossOffers.length > 0 ? { offers: bossOffers } : {}) }];
+  hidden.push(...(r.own.hidden?.[act] ?? []));
+  const { met: _met, ...rest } = laid;
+  return { name: `Act ${act}: ${def.name}`, ...rest, ...(Object.keys(who).length > 0 ? { who } : {}), ...(hidden.length > 0 ? { hidden } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// The plan
+
+function opensOf(r: Reader): Offer[] {
+  const first = r.game.content.firstChoice;
+  if (first === undefined) return [];
+  const note = first.at === "firstFight" ? { note: "After your first fight." } : {};
+  return [
+    ...((first.cards ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstCards, first.draw ?? first.cards!.length)], ...note }] : []),
+    ...((first.relics ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstRelics, first.drawRelics ?? first.relics!.length)], ...note }] : []),
+  ];
+}
+
+/** The plan of a game on core, from what its wiki is built from and what the game says itself. */
+export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
+  const { game } = source;
+  if (!onMap(game)) throw new Error(`${game.content.name}'s run is on no map: core.ts reads a map's`);
+  const eco = game.content.economy;
+  const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
+  if (mechOfferWeight(game, run) !== null && own.page === undefined) throw new Error(`${game.content.name}'s module weighs the cards of a page (core Mechanic.offerWeight), and its wiki/plan.ts does not say how (OwnPlan.page)`);
+  const { pools, rarity } = poolsOf(game, own);
+  const pity = eco.rarePity;
+  const luck: Luck | null = pity.start === 0 && pity.perCommon === 0 ? null : { raises: "rare", from: "common", start: pity.start / 100, adds: { common: pity.perCommon / 100 } };
+  const r: Reader = { source, own, game, run, pools, rarity, luck };
+  const rules = game.content.map!;
+  const groups = stopGroups(rules);
+  for (const g of groups) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
+  const bosses = new Map(game.content.acts.map((a) => [a.act as number, core.bossCase(game, { ...run, act: a.act })]));
+  const runs = layings(game);
+  const laid = new Map(acts(game).map((a) => [a, layAct(game, runs, a)]));
+  const cases: Fights = new Map(groups.map((g) => [g.id, new Map([...laid].flatMap(([act, l]) => (l.met.has(g.id) ? [[act as number, [...l.met.get(g.id)!.keys()]] as const] : [])))]));
+  const stops = [...groups.map((g) => stopOf(r, g, cases)), bossStop(r, rules.last.word, bosses)].map((s) => withOwn(s, own));
+  const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, bosses));
+  const opens = [...opensOf(r), ...(own.opens ?? [])];
+  // Only the pools an offer draws from, and only the things a pool holds, that he starts with, or that the game speaks of.
+  const drawn = new Set([...opens, ...stops.flatMap((s) => s.offers ?? []), ...plans.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))].flatMap((o) => o.draws.map((d) => d.pool)));
+  for (const k of Object.values(own.keeps ?? {})) k.pools.forEach((p) => drawn.add(p));
+  const used = Object.fromEntries(Object.entries(pools).filter(([k]) => drawn.has(k)));
+  const pooled = new Set(Object.values(used).flatMap((p) => p.holds.map((h) => h.id)));
+  const word = relicWord(wordsOf(game));
+  const steps = own.steps?.["card"] ?? cardSteps(game);
+  return {
+    game: game.content.name,
+    title: source.wiki.title,
+    kinds: [
+      { id: "card", one: "card", many: "cards", ...(steps.length > 1 ? { steps } : {}) },
+      { id: "relic", one: word, many: manyOf(word), ...(own.steps?.["relic"] === undefined ? {} : { steps: own.steps["relic"] }) },
+      ...(own.kinds ?? []),
+    ],
+    things: thingsOf(source, own, pooled),
+    pools: used,
+    ...(own.sets === undefined ? {} : { sets: own.sets }),
+    ...(own.keeps === undefined ? {} : { keeps: own.keeps }),
+    ...(luck === null && own.luck === undefined ? {} : { luck: { ...(luck === null ? {} : { [LUCK]: luck }), ...own.luck } }),
+    stops,
+    acts: plans,
+    ...(opens.length > 0 ? { opens } : {}),
+    ...(own.taken === undefined ? {} : { taken: own.taken }),
+  };
+}
+
+/** The address of a thing's picture on the wiki, as its own page has it (pictures.ts `fillPictures`), or none: the art run's final, else the game's drawing. */
+export const planPicture =
+  (wiki: Pick<WikiGame, "finals" | "draw">) =>
+  (key: string): string | undefined => {
+    const name = finalName(key);
+    const file = wiki.finals?.get(name);
+    if (file !== undefined) return `${ART_DIR}/${file.split("/").at(-1)}`;
+    return wiki.draw === undefined ? undefined : `${ART_DIR}/${name}.svg`;
+  };
