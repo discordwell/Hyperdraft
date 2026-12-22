@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Sequence
 
+from src.server.bot_room import give_way
 from src.server.models import GameLogEntry
 
 if TYPE_CHECKING:
@@ -272,6 +273,7 @@ class ModeAdapter:
                 break
 
             await broadcast_state(session)
+            await give_way(session)
 
     # --- Action handling --------------------------------------------------
     async def handle_action(
