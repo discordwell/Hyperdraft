@@ -27,6 +27,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { playOf } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -268,13 +269,13 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
-/** What a foe's own rule does as a blow of its own, in the Work: the Hound's bite, the Watch's spear, the pick in the row. */
-const STRIKES: ReadonlySet<string> = new Set(["bite", "spear", "pick"]);
+/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Watch's spear and the pick in the row, and a rock that rolls into what stands. One that rolls at Wren strikes as any move does. */
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "spear" || s.kind === "pick" || (s.kind === "rolls" && "card" in s.on);
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
-  if (sign === null || !STRIKES.has(sign.kind)) return [];
+  if (sign === null || !strikes(sign)) return [];
   const { list, i } = placeOf(cue);
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;

@@ -45,6 +45,8 @@ export type FoeCtx = {
   readonly make: (move?: string) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
   readonly throwDown: (uid: number) => void;
+  /** Strikes one wall of hers and nothing else, wherever it stands: what passes it is lost. */
+  readonly strikeWall: (uid: number, amount: number) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };

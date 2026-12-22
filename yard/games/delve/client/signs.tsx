@@ -19,16 +19,17 @@ import { blockAt, cellAt, encounterOf, foeNameIn, foeNamed, pageObs, rosterOf } 
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
- * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, and a stone left on one.
+ * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
+ * the one a Fieldstone faces.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies";
+type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "faces";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. */
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -45,9 +46,11 @@ const NOBODY = -1;
 
 const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
-const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite", lit: "spear", lies: "breaks" };
+const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls" };
 /** Whether `x` says `s` too: a card spent on a stone says that the stone breaks. */
 const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && x.kind === "breaks" && "block" in s.on && "card" in x.on);
+/** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
+const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
 /**
  * Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said.
@@ -60,13 +63,13 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
     if (i < 0) out.push(s);
     else out[i] = s;
   }
-  return out.filter((s) => !out.some((x) => saidBy(s, x) && sameThing(x.on, s.on)));
+  return out.filter((s) => !out.some((x) => saidThere(s, x)));
 }
 
 /** What a foe is doing there once `done` has happened: a lamp's light goes with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
   now.flatMap((s) => {
-    if (done.some((d) => saidBy(s, d) && s.kind !== "lit" && sameThing(s.on, d.on))) return [];
+    if (done.some((d) => s.kind !== "lit" && saidThere(s, d))) return [];
     const moved = s.kind === "lit" ? done.findLast((d) => d.kind === "lamp" && d.foe === s.foe) : undefined;
     return [moved === undefined ? s : { ...s, on: moved.on }];
   });
@@ -117,6 +120,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
   pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
+  rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
   bite: { as: "tag", glyph: "jaws", title: "Bite", rank: 59, blow: true },
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
@@ -132,6 +136,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
   "laid-pick": { as: "tag", glyph: "foe-pick", title: "Pick", rank: 25 },
   waits: { as: "tag", glyph: "jaws", title: "Waits", rank: 24 },
+  faces: { as: "tag", glyph: "rolls", title: "Faces this block", rank: 23 },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
@@ -198,6 +203,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
+  faces: (foe) => `${foe} faces this block. It won't roll this turn.`,
   covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
@@ -236,7 +242,7 @@ export function SignTag(props: { readonly sign: Sign; readonly n?: string | unde
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: "none", ...(sign.kind === "waits" || sign.kind === "laid-pick" ? { opacity: 0.65 } : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: "none", ...(sign.kind === "waits" || sign.kind === "laid-pick" || sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span>{n}</span>}
     </span>

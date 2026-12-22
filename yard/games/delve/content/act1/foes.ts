@@ -13,8 +13,8 @@
 // Each foe cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
 // hides the next move, never the order). Each is its own figure for the art plan:
 //
-// - Fieldstone: a small risen stone, a night thing. It rolls into you twice, battering your walls, then settles and
-//   grows harder. The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
+// - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
+//   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
 // - Standing Stone: the Stone Ring, the act's second harder fight. Three stand in the ring and move as one: they face
 //   in (Guard and Rise), lean on you, then topple onto your walls. A Lampstone set down makes every one of them shy.
 // - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
@@ -57,7 +57,7 @@ const WOLF: EnemyId = enemyId("delve_wolf");
 
 // ---- the act's new kinds ----------------------------------------------------------------------------------------
 
-const ROLL = move("Roll", "earth", hit(8, 1, "batter"));
+const ROLL = move("Roll", "earth", hit(8, 1, "reach"));
 const SETTLE = move("Settle", null, guard(4), rise(1));
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 

@@ -13,6 +13,7 @@ import { dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
+import { strikeAlone } from "../struck.ts";
 import { freeBlocks } from "../work.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
@@ -27,6 +28,7 @@ import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
 import { maren } from "./maren.ts";
+import { pebble } from "./pebble.ts";
 import { serpent } from "./serpent.ts";
 import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
@@ -50,6 +52,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   household,
   hungry,
   maren,
+  pebble,
   serpent,
   shell,
   stowe,
@@ -151,6 +154,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     sign,
     strike: (amount, flags) => {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+    },
+    strikeWall: (uid, amount) => {
+      const w = c.built.find((b) => b.uid === uid);
+      if (w !== undefined && amount > 0) strikeAlone(es, c, w, amount, foe as EnemyUid);
     },
     throwDown: (uid) => {
       const at = c.built.findIndex((b) => b.uid === uid);
