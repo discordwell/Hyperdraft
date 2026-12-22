@@ -44,7 +44,8 @@ export const fightOf = (s: S): unknown => {
 type Offered = ReturnType<E["legal"]>;
 /** The key that ends a turn, as a fight's acts name it (`FightAct.kind`). */
 const endIn = (legal: Offered): ActionKey | undefined => legal.find((l) => (l.action as { readonly fight?: { readonly kind?: string } | null }).fight?.kind === "end")?.key;
-const endOf = (e: E, s: S): ActionKey | undefined => endIn(e.legal(e.observe(s)));
+/** The key that ends the turn from a state, where one is offered. */
+export const endOf = (e: E, s: S): ActionKey | undefined => endIn(e.legal(e.observe(s)));
 
 /** From what a page offers alone, with no state to look ahead in: the turn's end where there is one, else anything. */
 export const lastPick = (seed: number): ((legal: Offered) => ActionKey | null) => {

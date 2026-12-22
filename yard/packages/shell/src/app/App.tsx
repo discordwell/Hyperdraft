@@ -20,6 +20,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
+import { Settling, pressSettled, watchSettling } from "../ui/settle.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
@@ -64,9 +65,9 @@ tips.setWiki((page) => wiki.open(page));
  * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
  * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[], fills: boolean): BoxResult {
+function useBox(forms: readonly Form[], fills: boolean, bleeds: boolean): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills), [v.w, v.h, v.insets, forms, fills]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
 }
 
 /**
@@ -76,7 +77,7 @@ function useBox(forms: readonly Form[], fills: boolean): BoxResult {
 export function withBleed(box: DesignBox, window: number): DesignBox {
   const left = Math.max(0, box.offset.x / box.scale);
   const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
-  return left === 0 && right === 0 ? box : { ...box, bleed: { left, right } };
+  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -207,7 +208,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         labels={snap.shell.settings.labels}
         scale={props.box.scale}
         form={props.box.form ?? "desk"}
-        {...(props.box.bleed === undefined ? {} : { bleed: props.box.bleed })}
+        {...(props.box.bleed === undefined || store.game.stage.bleeds !== true ? {} : { bleed: props.box.bleed })}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
         onApi={(api) => {
@@ -348,7 +349,7 @@ export function App() {
   const snap = useSnap();
   const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true);
+  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true, store.game.bleeds === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   const bleeds = store.game.stage.bleeds === true;
@@ -371,6 +372,10 @@ export function App() {
   /** The thing a finger's tap during a replay landed on, once its tap ended the replay: its click may press it. */
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // When each control came into the open, for a game that has them settle before they take a press (ui/settle.ts).
+  const settleMs = store.game.settleMs;
+  const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
+  useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
   const heldFocus = useRef<HTMLElement | null>(null);
@@ -386,6 +391,7 @@ export function App() {
   }, [ask !== null]);
   const { views } = store.game;
   store.hasStage = Stage !== null;
+  store.settling = settling;
   const s = snap.shell;
   const route = routeOf(views, snap);
   const kind = pageKindOf(s, route);
@@ -524,6 +530,12 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
+        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp)) {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;

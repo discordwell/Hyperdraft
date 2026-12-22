@@ -52,6 +52,9 @@ export type MarksState = {
 
 const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: 0, hush: null });
 
+/** Cards dealt each turn beside the five (Night Shift). */
+export const moreDealt = (s: CageState): number => s.fam?.marks?.drawMore ?? 0;
+
 /** This family's state in a fight, made fresh where the fight (or a save made before the pool) has none. */
 export function marksOf(s: CageState): MarksState {
   const fam = (s.fam ??= {});
@@ -91,10 +94,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (aim !== undefined && n > 0) addJittery(marksOf(s), port, aim.uid, n);
       return;
     case "jitterLoose":
-      for (const th of kit.loose()) if (n > 0) addJittery(marksOf(s), port, th.uid, n);
+      for (const th of kit.reached()) if (n > 0) addJittery(marksOf(s), port, th.uid, n);
       return;
     case "starLoose":
-      for (const th of kit.loose()) port.setStars(th.uid, th.stars + 1);
+      for (const th of kit.reached()) port.setStars(th.uid, th.stars + 1);
       return;
     case "scareByStar":
       if (aim === undefined) return;
@@ -118,7 +121,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "spookLoose":
       // B7: a uid stands once for each Spooked on it (types.ts `CageState.spooked`).
-      for (const th of kit.loose()) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(th.uid);
+      for (const th of kit.reached()) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(th.uid);
       return;
     case "findAll":
       for (const th of port.things()) {
@@ -183,7 +186,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "findAll":
       return "find every hiding thing: each shows its intent";
     case "weld":
-      // No word of what stays or leaves ("move" is one to page.look-alike's reader): the guard's move is Cut the Bars.
+      // No word of what stays or leaves ("move" is one to page.look-alike's reader).
       return `nothing can cut your bars ${until(k)}`;
     case "hushNext":
       return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";

@@ -14,7 +14,7 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { cardByUid, cardOf, faceAt, wordsOf, youngOf } from "./data.ts";
-import { allMine, biggest, byId, causeOf, floorStatic, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costNow, pay, payProblem } from "./mana.ts";
@@ -23,6 +23,7 @@ import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "
 import { castOnce } from "./run.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
+import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
 import { NEXT_FREE, SAILS } from "./verbs/index.ts";
 import { cheaper, copy, join } from "./verbs/join.ts";
@@ -292,6 +293,9 @@ function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: C
   const first = s.ledger.turn.tricks === 0 && s.kept.length > 0 ? keptStatic(es, s, "firstagain") : 0;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
   happens(es, s, uid, named, cause, 1 + again + first);
+  // Counted once the play is over: one that happens twice is played once.
+  const card = cardByUid(es, uid)!;
+  if (wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("comeback")) === true) s.flags[`${PLAYED}${uid}`] = (s.flags[`${PLAYED}${uid}`] ?? 0) + 1;
 }
 /** A trick a follower lets out: it happens, free, and nothing hears it played. */
 export function castTrick(es: EncSim, s: FallState, uid: number, o: { readonly times: number; readonly cause: Cause }): void {
@@ -406,7 +410,7 @@ export function fallPlayedTo(_es: EncSim, s: FallState, card: CardUid): PlayedTo
 // ---- a follower's Act, the ink, the stones ----------------------------------------------------------------------------------------
 
 /** How many cards the next ink takes. */
-export const inkTakes = (es: EncSim, s: FallState): number => Math.max(1, s.ledger.fight.inks + 1 - floorStatic(es, s, "ink_less"));
+export const inkTakes = (es: EncSim, s: FallState): number => Math.max(1, s.ledger.fight.inks + 1 - floorSum(es, s, "ink_less"));
 /** What a card's cloud does, by colour; empty for one of no colour, where she picks. */
 export function cloudsOf(es: EncSim, uid: number): readonly Colour[] {
   const card = cardByUid(es, uid);

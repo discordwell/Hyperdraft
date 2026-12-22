@@ -47,8 +47,68 @@ describe("a page the wiki holds back until its act", () => {
     expect(answerLocal("what does the drowned queen do", openPages(FILE), null).answer).toContain("Swing: 6 damage");
   });
 
+  // Regression (2026-12-22): "how much health does the drowned queen have" was told what health is, and "what does the
+  // drowned miner do" what the Miner does, whose name is a part of his.
+  it("is told to a question of its health, and to one whose name for it holds an open foe's", () => {
+    const health = { id: "t:health", kind: "term", title: "Health", short: "What a foe has left.", text: "What a foe has left.", links: [] };
+    const file = openPages(parseAskFile({ v: 1, game: "tiny", title: "Tiny", build: "y", pages: [health, foe("miner", "Miner")], later: [foe("drowned", "Drowned Miner", 3), { ...foe("wyrm", "Old Wyrm", 2), text: "Health 30.\nOther words for it: wyrm." }] })!);
+    const said = (q: string): string => answerLocal(q, file, null).held ?? answerLocal(q, file, null).pages[0]!;
+    expect(["how much health does the old wyrm have", "how much health does wyrm have", "how do i beat wyrm", "what does the drowned miner do", "how much health does the drowned miner have"].map(said)).toEqual(["e:wyrm", "e:wyrm", "e:wyrm", "e:drowned", "e:drowned"]);
+    expect(["what is health", "how much health does the miner have", "what does the miner do"].map(said)).toEqual(["t:health", "e:miner", "e:miner"]);
+  });
+
+  // Regression (2026-12-22): "who is Rosa Quill?" was told that she waits in Act 3, where a friend of the story stands
+  // among the foes.
+  it("is told to no question where the game says so, and opens at its act all the same", () => {
+    const file = parseAskFile({ v: 1, game: "tiny", title: "Tiny", build: "z", pages: [foe("crab", "The Crab")], later: [{ ...foe("friend", "Rosa Quill", 2), unsaid: true }] })!;
+    expect(answerLocal("who is rosa quill", openPages(file), null)).toEqual({ answer: "The rules say nothing on that. Try a word from a card.", pages: [] });
+    setPagesFile(file);
+    expect(hasPage("e:friend")).toBe(false);
+    reachAct(2);
+    expect(hasPage("e:friend")).toBe(true);
+  });
+
   it("gives way to an open page the question names too", () => {
     expect(answerLocal("does the crab come before the drowned queen", openPages(FILE), null)).toMatchObject({ pages: ["e:crab"] });
+  });
+});
+
+describe("a page the wiki holds back until a foe has stood", () => {
+  const queen = foe("queen", "The Drowned Queen", 2);
+  const file = parseAskFile({
+    v: 1, game: "tiny", title: "Tiny", build: "z", pages: [foe("crab", "The Crab")], later: [queen],
+    met: [{ ...foe("tide", "The Risen Tide"), met: ["e:tide"] }, { ...queen, text: "Comes back: the Risen Tide.", met: ["e:tide"] }, foe("lost", "No Foes")],
+  })!;
+  const page = (id: string) => openPages(file).pages.find((p) => p.id === id);
+
+  it("says nothing of it before, not even that there is one", () => {
+    setPagesFile(file);
+    reachAct(2);
+    expect([hasPage("e:queen"), hasPage("e:tide"), hasPage("e:lost")]).toEqual([true, false, false]);
+    expect(page("e:queen")!.text).not.toContain("Risen Tide");
+    expect(openPages(file).met).toBeUndefined();
+    expect(JSON.stringify(answerLocal("what does the risen tide do", openPages(file), null))).not.toMatch(/Risen/);
+  });
+
+  it("opens it once the foe stands in a fight, with the whole page of the foe that came back, kept for the next page", () => {
+    const storage = memoryStore();
+    const enemies: { enemy: string }[] = [];
+    const game: GameClient<TinyShape> = { ...tiny, sort: { ...tiny.sort, observation: () => ({ run: { act: 2 }, screen: { enemies } }) } };
+    const { store } = testStore({ storage, game });
+    setPagesFile(file);
+    const stop = followActs(store as never);
+    store.newRun("regular", { seed: 1 });
+    expect(hasPage("e:tide")).toBe(false);
+    enemies.push({ enemy: "tide" });
+    store.openDrawer("settings");
+    expect(hasPage("e:tide")).toBe(true);
+    expect(page("e:queen")!.text).toBe("Comes back: the Risen Tide.");
+    expect(openPages(file).pages.filter((p) => p.id === "e:queen")).toHaveLength(1);
+    stop();
+    forgetPages();
+    setPagesFile(file);
+    followActs(testStore({ storage, game: tiny }).store as never)();
+    expect(hasPage("e:tide")).toBe(true);
   });
 });
 

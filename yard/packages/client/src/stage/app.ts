@@ -39,8 +39,10 @@ import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, Standing, standsAt } from "./standing.ts";
+import { ahead } from "../shared/assets/ahead.ts";
 import { loadRelief } from "./relief.ts";
 import { bodyState, hasBody, isMade, loadBody } from "./body.ts";
+import { keepsShape } from "./noir-cast.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
@@ -565,12 +567,12 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       // In the 3D fight a fighter is a body and his paintings are never shown, so none is fetched; whoever only stands and
-      // waits shows one painting and its relief. Regression (the owner's line, 2026-12-22): the first scene stood empty for
+      // waits shows one painting, and the relief that lights it once everybody stands. Regression (the owner's line, 2026-12-22): the first scene stood empty for
       // 15 seconds behind the 39 paintings and reliefs of three people, two of them never drawn.
       const needs = !this.cinema ? "all" : r.kind === "fighter" ? "measures" : "one";
       const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
-      if (loads.length > 0 && needs === "one") void this.track(loadRelief(paintingFile(r.id, r.role, "idle")));
+      if (loads.length > 0 && needs === "one") void this.track(ahead.settled().then(() => loadRelief(paintingFile(r.id, r.role, "idle"))));
       const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
     }
@@ -609,7 +611,7 @@ export class StageApp {
       // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone who stands by or waits at a
       // door is a body too once he has one, and is drawn as painted until then.
       const real = stance !== null && stance.art.status === "real";
-      const painted = real && (r.kind !== "fighter" || bodyState(stance.file) === "ready");
+      const painted = real && (r.kind !== "fighter" || (solid && bodyState(stance.file) === "ready"));
       // Until his body has come he stands in the dark, a shape of the cast's.
       const coming = solid && real && bodyState(stance.file) === "coming";
       if (painted) {
@@ -707,7 +709,7 @@ export class StageApp {
 
   /** Whether he is a body of his own (body.ts) in the 3D fight: a fighter who has one, or someone who only stands by or waits and has one. */
   private solid(r: Rig): boolean {
-    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) : isMade(paintingFile(r.id, r.role, "idle")));
+    return this.cinema != null && (r.kind === "fighter" ? hasBody(artIdOf(r.id)) && !keepsShape(r.id) : isMade(paintingFile(r.id, r.role, "idle")));
   }
 
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */

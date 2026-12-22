@@ -52,9 +52,11 @@ describe("a page of three cards", () => {
 });
 
 describe("once she owns three cards of one build", () => {
+  const BUILDS = ["shoal", "gulp", "vent", "rise", "bones", "sting", "ink"] as const;
+  const started = BUILDS.filter((b) => Object.values(DECK_CARDS).some((c) => c.data.starts === true && c.data.builds[0] === b));
   // The rarest build of the pool, where a page that keeps a place for it shows most.
   const count = (b: Build) => Object.values(DECK_CARDS).filter((c) => c.rarity !== "starter" && c.data.builds.includes(b)).length;
-  const build = (["shoal", "gulp", "vent", "rise", "bones", "sting", "ink"] as const).filter((b) => count(b) >= 4).sort((a, b) => count(a) - count(b))[0]!;
+  const build = started.filter((b) => count(b) >= 4).sort((a, b) => count(a) - count(b))[0]!;
   const keys = Object.keys(DECK_CARDS).filter((k) => DECK_CARDS[k]!.rarity !== "starter" && DECK_CARDS[k]!.data.builds.includes(build));
   // Three that share no other build often enough to count for it too.
   const three = keys.flatMap((a, i) => keys.slice(i + 1).flatMap((b, j) => keys.slice(i + j + 2).map((c) => [a, b, c]))).find((k) => buildsHeld(game, owning(2, k)).length === 1)!;
@@ -64,6 +66,13 @@ describe("once she owns three cards of one build", () => {
     const owned = share(pages(owning(2, three)), has(build));
     // Half of the pages without one now have one; the pages of a run that owns two of them are near those of one that owns three.
     expect(Math.abs(owned - (two + (1 - two) / 2))).toBeLessThan(0.06);
+  });
+
+  it("no place is kept for a build that nothing in the game starts, whatever cards name it", () => {
+    for (const b of BUILDS.filter((x) => !started.includes(x))) {
+      const all = Object.keys(DECK_CARDS).filter((k) => DECK_CARDS[k]!.rarity !== "starter" && DECK_CARDS[k]!.data.builds.includes(b));
+      expect(buildsHeld(game, owning(2, all)).map((h) => h.build)).not.toContain(b);
+    }
   });
 
   it("the cards she started with count for no build", () => {

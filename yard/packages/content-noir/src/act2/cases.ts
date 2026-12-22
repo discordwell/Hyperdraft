@@ -221,6 +221,8 @@ const furnace: Place = { plate: "bg/case/the_deacons_furnace", mirror: false, wa
 /** A buffer elite: Coyle hits every other turn and his Sermon grows everyone around him, so the order of the kills is the case. */
 export const deaconsFurnace: CaseDef = {
   id: DEACONS_FURNACE, name: "Coyle's Furnace", act: 2, tier: "elite", street: false,
+  // His Sermon grows his choir as it is: with the act's whole growth on him too he cost half as much again as the other hard cases.
+  grows: { days: [2, 9], healthBps: [9000, 15000] },
   place: furnace,
   opening: { who: { by: "enemy", enemy: COYLE }, says: "Put every page in the fire, boys." },
   people: [],

@@ -25,7 +25,7 @@ import { DEALS } from "../deals/index.ts";
 import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
-import { ENEMIES } from "./foes.ts";
+import { ENEMIES, WOKEN_ON_HARD } from "./foes.ts";
 import { HARD } from "./hard.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
@@ -88,7 +88,13 @@ const economy: Economy = {
   // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
   // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
   // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open" },
+  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): Tansy trades. A card of Wren's pays for one of hers
+  // of the same rarity, and it comes in the metal of the card given, so a raise is never lost by a trade and never got by
+  // one. A card of the first pack is worth less than a common: it pays for one with gold on top, as much as she takes to
+  // put a first card out (`removal.base`), so at her stall a card of the pack goes out for 75 or goes in for a common for
+  // 75. Four to trade for, was five to buy: nothing but a card of Wren's holds a player back from them. Her own two cards
+  // and her keepsakes are for gold, as they were, and so is taking a card out: without it only a rest makes a deck smaller.
+  fence: { cards: 4, relics: 3, halfPrice: 0, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open", trade: { starter: 75 } },
   // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
   // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
   offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
@@ -159,7 +165,7 @@ const tuning: DelveTuning = {
   // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
   // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
   // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.
-  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: NOISE_TUNING },
+  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: { ...NOISE_TUNING, hardHp: WOKEN_ON_HARD } },
 };
 
 const content: Content = {

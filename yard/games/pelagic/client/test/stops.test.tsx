@@ -99,7 +99,7 @@ function buttonOf(markup: string, key: string): string {
 
 /** Every stop page, by name: its state, the region it draws, and the keys it leaves to a press of another control. */
 const PAGES: readonly { readonly name: string; readonly state: () => GameState; readonly region: string; readonly behind?: RegExp }[] = [
-  { name: "the cleaners", state: () => atStop(STOP.shop), region: "fence", behind: /^removeCard:/ },
+  { name: "the cleaners", state: () => atStop(STOP.shop), region: "fence", behind: /^(removeCard|mech:fall:practice):/ },
   { name: "a Rest", state: () => atStop(STOP.rest), region: "rest" },
   { name: "a Rest's practice", state: () => after(atStop(STOP.rest), (k) => k === "offDuty:study"), region: "study" },
   { name: "the Treasure", state: () => atStop(STOP.treasure), region: "treasure" },

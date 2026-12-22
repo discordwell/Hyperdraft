@@ -212,6 +212,16 @@ describe("a card practised at the shop", () => {
     expect(once.run.gold - twice.run.gold).toBe(100);
   });
 
+  it("is of a copy that goes down, not of its like at home", () => {
+    // Regression (the deck's page, 2026-12-22): one of each was the first she came by, the very one that had stayed home.
+    const { home } = fallRunOf(board.run);
+    const rockfish = deckCards(board.run).filter((c) => c.card === board.run.deck[home[0] as CardUid]!.card);
+    expect(rockfish.length).toBeGreaterThan(1);
+    const sold = offers(shopping(g, board, 400)).map((k) => Number(k.slice(PRACTICE.length)));
+    expect(sold.filter((uid) => rockfish.some((c) => c.uid === uid))).toHaveLength(1);
+    expect(sold).not.toContain(home[0]);
+  });
+
   it("offers no source and no junk, and nothing she cannot pay", () => {
     const s = shopping(g, board, 400);
     for (const k of offers(s)) expect(s.run.deck[Number(k.slice(PRACTICE.length)) as CardUid]!.card).not.toMatch(/^source_|^silt$/);
