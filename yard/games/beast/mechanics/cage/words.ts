@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foesWait, saysOf } from "./foes/index.ts";
+import { askOf, barsOf, foesWait, saysNow } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -1331,7 +1331,7 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysOf(th.enemy, ctx.hard === true)!, ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...(foesWait(s, port, th) ? { waits: true as const } : {}),
     };
@@ -1572,6 +1572,8 @@ export function enemyOpText(ev: string, n: number): string {
     // The Hard tuning (2026-12-22; index.ts `swing`).
     case "swing":
       return `if none of it gets past your Block, it swings back on him: ${n} Fright`;
+    case "burn":
+      return "burns open the last cell you shut";
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
       return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";

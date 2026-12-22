@@ -177,7 +177,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Hall Moth's (8/4; 4, 6), a car's size (12/5): 5, then 9.
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 20, push: 9, cls: "safe", moves: [move("Batter", "fist", 5), move("Dive at the Light", "fist", 9)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
-  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 20, push: 7, cls: "euclid", moves: [move("Grab", "reach", 5), move("Feel About", "reach", 4, 3)] },
+  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
   // Night Guard's (14/5; 6, 9 and 2 bars cut): 8, then 12 and 3 bars off the cage (within the starter's 18, section 9).
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Baton", "club", 8), move("Cut the Bars", "club", 12, 1, { ev: "cut", n: 3 })] },
   // Rat Swarm's (19/7; 3x3, 5): it sits and stares, then fetches three times.
@@ -186,7 +186,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // It has an arm for every extra card he draws (2026-12-22).
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", tally: { of: "drawn", free: 1 }, moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
-  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 44, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 6), move("Roll Over", "reach", 4, 3), move("Wall of Hide", "reach", 12)] },
+  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), move("Roll Over", "reach", 5, 3), move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682

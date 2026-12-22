@@ -77,8 +77,8 @@ describe("the order the hooks are asked in", () => {
     const f = foeFight(["eyes", { key: "monitor", in: true }], [], { bars: 20 });
     heard.length = 0;
     endTurn(f.s, "press", f.game);
-    // The turn's own copies are asked first; the last eight are the turn's.
-    expect(heard.slice(-8)).toEqual(["eyes types", "monitor types", "eyes walks", "monitor walks", "eyes pulls", "monitor pulls", "monitor slips 20/13", "eyes shut without it, 1"]);
+    // The turn's own copies are asked first; the last five are the turn's.
+    expect(heard.slice(-5)).toEqual(["eyes types", "eyes walks", "eyes pulls", "monitor slips 20/13", "eyes shut without it, 1"]);
   });
 
   it("nothing that is just in takes part in the turn's end", () => {

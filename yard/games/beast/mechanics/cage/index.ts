@@ -40,7 +40,7 @@ import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, 
 import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
-import { cagePort, cardInfo, dryPort, quietBlock } from "./port.ts";
+import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
 import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
@@ -292,13 +292,12 @@ const FOE_RULES: FoeRules = {
     if (cageOf(s).foes?.[foe] !== undefined) foeFalls(pointOf(es, cageOf(s)), foe, es.enc.defeated.at(-1)?.caged === foe ? "shut" : "gone");
   },
   move: (es, s, foe, picked) => {
+    // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
+    if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
     const a = askedOf(es, s, foe);
     if (a?.foe.shows === undefined) return picked;
     const actions = enemyDef(es.game.content, es.enc.enemies.find((e) => e.uid === foe)!.enemy).pattern.actions;
-    const name = a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name);
-    const move = actions.find((m) => m.name === name);
-    if (move === undefined) throw new Error(`cage/foes/${a.x.me.ask}.ts: it has no move ${name}`);
-    return move.id;
+    return moveNamed(es, foe, a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name));
   },
   attack: (es, s, foe, as) => {
     const a = askedOf(es, s, foe);
@@ -487,6 +486,12 @@ export const cage: Mechanic = {
       if (ev === "open") return open(es, st, n);
       if (ev === "forget") return forget(es, st, n, by);
       if (ev === "swing") return swing(es, st, n, by);
+      if (ev === "burn") {
+        const { port, kit } = pointOf(es, st);
+        const cell = kit.openCell();
+        if (cell !== null && by !== null) port.sign({ foe: by, kind: "burns", on: { cell } });
+        return;
+      }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
       if (ev === "fade") return;
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);

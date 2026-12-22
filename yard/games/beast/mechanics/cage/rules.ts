@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foesDone, foesDrew, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foesDone, foesDrew, foesEnter, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -415,8 +415,12 @@ export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(u
  */
 function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): boolean {
   const th = viewOf(port, uid);
-  if (th === undefined || !inCage(s, uid) || wornOut(s, uid)) return false;
-  (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
+  if (th === undefined || !inCage(s, uid)) return false;
+  // What needs the whole cage squeezes out one that is worn out too, and is not counted.
+  if (by.kind !== "squeezed") {
+    if (wornOut(s, uid)) return false;
+    (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
+  }
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
   s.escaped = (s.escaped ?? 0) + 1;
@@ -433,10 +437,15 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
  * step, and what was in it comes in like a new arrival, at half its nerve, with no panic and no marks, and makes no move
  * this turn. Returns the place the cell had, or null with none to open.
  */
-function openCell(s: CageState, port: CagePort): number | null {
+function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
   const cell = s.cells.pop();
   if (cell === undefined) return null;
-  for (const { uid, turn } of port.letOut(cell.kinds)) {
+  s.opening = true;
+  const back = port.letOut(cell.kinds);
+  // In the things' own turn core tells no one that a thing came in, so they take up their rules here.
+  foesEnter(pointCtx(s, port, ctx));
+  delete s.opening;
+  for (const { uid, turn } of back) {
     s.arrived[key(uid)] = turn;
     s.opened = [...(s.opened ?? []), uid];
     port.emit("arrived", 1, uid);
@@ -749,7 +758,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     runIn: () => runIn(s, port, ctx),
     goIn: (uid) => goIn(s, port, ctx, uid),
     getOut: (uid, by) => getOut(s, port, ctx, uid, by),
-    openCell: () => openCell(s, port),
+    openCell: () => openCell(s, port, ctx),
     noise: (n) => landNoise(s, port, ctx, { ...n, stray: true }),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
     aimAgain: (uid) => {

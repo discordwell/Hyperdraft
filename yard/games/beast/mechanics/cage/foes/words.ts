@@ -13,8 +13,11 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
   barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
+  pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
+  squeezed: ({ who, on }) => `${who} squeezes ${on} out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
+  burns: ({ who }) => `${who} burns open the last cell you shut.`,
 };
 
 /** A sign in words: `thing` and `card` name one by its uid. */
@@ -29,8 +32,6 @@ const WORN = "It has got out twice and it's worn out, so it stays in.";
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, and that it is worn out. */
 export const asksText = (x: { readonly foe?: { readonly says: string }; readonly worn?: true }): readonly string[] => [...(x.foe === undefined ? [] : [x.foe.says]), ...(x.worn === true ? [WORN] : [])];
 
-/** For the wiki page of a thing that gets out by its rule: how it stands once it is out. */
-export const GETS_OUT: readonly string[] = [
-  "It gets out at half its nerve, or the Fright it had if that is less, with no panic, and makes its move that turn. The door uses up the bars as any door does.",
-  "It gets out twice in a fight at most. After that it is worn out and stays in.",
-];
+/** For the wiki page of a thing that lets one out, itself or another: how that one stands once it is out. */
+export const IS_OUT = "A thing that gets out this way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it makes its move that turn.";
+export const WORN_OUT = "A thing gets out twice in a fight at most. After that it is worn out and stays in.";
