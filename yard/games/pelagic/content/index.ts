@@ -238,6 +238,8 @@ const words: Partial<Words> = {
   notesOnIntent: true,
   statusEnds: "ends",
   hits: "reached",
+  // "Lancetfish hits for 8: 8 stopped on your floor, and you take nothing": guards meet a strike before anything of hers.
+  takenBeforeBlock: "stopped on your floor",
   // A kin's health rising: its damage worn off as her turn starts, or a bite's +1 toughness (promise 8: nothing heals).
   foeRecovers: "gains",
   dayOffName: { rest: "Rest", study: "Practise", fence: "The cleaners" },

@@ -10,8 +10,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { AskFile, AskPage, Question } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import { useStill } from "../cinema/use-still.ts";
 import { Art } from "../ui/Art.tsx";
+import { useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer } from "./ask.ts";
@@ -353,9 +353,7 @@ function PagePicture(props: { readonly page: AskPage }) {
   const phone = useForm() === "phone";
   const { kind } = props.page;
   const id = props.page.id.slice(2);
-  const foes = game.wiki?.foes;
-  const figure = foes?.key(id) ?? `enemy/${id}`;
-  const still = useStill(foes?.stills, kind === "foe" ? figure : null);
+  const foe = useFoePicture(kind === "foe" ? id : null);
   const at: CSSProperties = { float: "right", margin: "0 0 8px 12px" };
   if (kind === "card") {
     const face = game.wiki?.cardFace?.(id) ?? null;
@@ -367,14 +365,13 @@ function PagePicture(props: { readonly page: AskPage }) {
     );
   }
   if (kind !== "foe" && kind !== "trophy") return null;
-  const foe = kind === "trophy" || still === "waiting" ? null : still === "none" ? game.art.figure(figure, "idle") : still.url;
   // A figure still being drawn keeps its place, so the words beside it do not move when it comes (BRIEF 5.13).
-  if (kind === "foe" && foe === null && still !== "waiting") return null;
+  if (kind === "foe" && foe === null) return null;
   const side = PICTURE[kind][phone ? "phone" : "desk"];
   return (
     <span data-wiki-picture={props.page.id} style={{ ...at, width: side, height: side }}>
       {kind === "trophy" && <Art artKey={`relic/${id}`} w={side} h={side} fit="contain" />}
-      {foe !== null && <img src={foe} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
+      {foe !== null && foe !== "waiting" && <img src={foe.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}
     </span>
   );
 }
