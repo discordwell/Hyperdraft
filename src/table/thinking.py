@@ -27,6 +27,7 @@ SHOWN = 4  # lines told
 MOST_MOVES = 40  # of one turn
 WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
+ALONE = 8  # deals for the only line there is: nothing waits on how good it is
 TOLD = 3  # tries after which it is told how many of them a line won
 SURE = 100  # deals after which a line may be called clearly ahead, in a game that says how many are ``enough``
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
@@ -189,7 +190,7 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
         return []
     first = tuple(found[0]) if found else None
     if not rules.at_risk(game, seat):
-        return weigh(rules, game, seat, lines, seed, until=until, keep=own, first=first)
+        return weigh(rules, game, seat, lines, seed, until=until, tries=ALONE if len(lines) == 1 else 0, keep=own, first=first)
     fared = weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own, first=first)
     return look_twice(rules, game, seat, fared, seed, own=own, until=until)
 
