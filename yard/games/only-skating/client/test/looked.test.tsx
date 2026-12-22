@@ -17,6 +17,8 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/looked.test.tsx
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -465,13 +467,12 @@ describe("the stand-in pictures", () => {
   });
 
   // Screen 9: Marble and Bell-Metal Bearings were one picture, offered side by side.
-  it("tell every part of the pack apart", () => {
-    const ids = Object.keys(game.content.relics);
+  it("are not needed for a part: each has a picture of its own", () => {
     const pictures = new Map<string, string>();
-    for (const id of ids) {
-      const svg = standIn(`relic/${id}`, "idle")!;
-      expect(pictures.get(svg), `${id} drawn as ${pictures.get(svg) === undefined ? "" : "another part"}`).toBeUndefined();
-      pictures.set(svg, id);
+    for (const id of Object.keys(game.content.relics)) {
+      const drawn = createHash("sha1").update(readFileSync(new URL(`../../../../../art-runs/yard-only-skating/final/vigil/relic.${id}.webp`, import.meta.url))).digest("hex");
+      expect(pictures.get(drawn), id).toBeUndefined();
+      pictures.set(drawn, id);
     }
   });
 });
