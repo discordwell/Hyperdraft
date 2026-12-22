@@ -290,6 +290,9 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   return { pass: n, block: true };
 }
 
-export function fallAfterHit(es: EncSim, s: FallState): void {
-  if (es.run.hp < s.hpAtHit) s.touched = true;
+export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
+  const lost = s.hpAtHit - es.run.hp;
+  if (lost <= 0) return;
+  s.touched = true;
+  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy) });
 }
