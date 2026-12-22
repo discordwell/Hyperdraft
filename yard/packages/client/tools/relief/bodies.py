@@ -70,18 +70,33 @@ class Cutter:
     """SAM's mask for a few clicks on a painting."""
 
     def __init__(self, art, models):
-        self.art, self.models, self.seen, self.net = art, models, {}, None
+        self.art, self.models, self.seen, self.net = art, models, {}, {}
+
+    def run(self, file, given):
+        if file not in self.net:
+            o = ort.SessionOptions()
+            o.intra_op_num_threads = 4
+            self.net[file] = ort.InferenceSession(os.path.join(self.models, file), o)
+        return self.net[file].run(None, given)
 
     def look(self, name):
+        """What SAM makes of a painting. It takes seconds and 1 GB, so it is kept beside the models until the painting changes."""
         if name not in self.seen:
-            if self.net is None:
-                o = ort.SessionOptions()
-                o.intra_op_num_threads = 6
-                self.net = [ort.InferenceSession(os.path.join(self.models, f), o) for f in ("vision_encoder.onnx", "prompt_encoder_mask_decoder.onnx")]
-            im = np.asarray(Image.open(os.path.join(self.art, name + ".webp")).convert("RGBA")).astype(np.float32) / 255
+            file = os.path.join(self.art, name + ".webp")
+            with open(file, "rb") as f:
+                kept = os.path.join(self.models, "../seen", f"{name}.{zlib.crc32(f.read()):08x}.npz")
+            if os.path.exists(kept):
+                with np.load(kept) as z:
+                    self.seen[name] = [z[k].astype(np.float32) for k in ("a", "b", "c")]
+                return self.seen[name]
+            im = np.asarray(Image.open(file).convert("RGBA")).astype(np.float32) / 255
             rgb = cv2.resize(im[..., :3] * im[..., 3:] + 0.5 * (1 - im[..., 3:]), (1024, 1024), interpolation=cv2.INTER_AREA)
             x = ((rgb - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
-            self.seen[name] = self.net[0].run(None, {"pixel_values": x})
+            self.seen[name] = self.run("vision_encoder.onnx", {"pixel_values": x})
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            half = f"{kept[:-4]}.{os.getpid()}.npz"
+            np.savez(half, **{k: v.astype(np.float16) for k, v in zip("abc", self.seen[name])})
+            os.replace(half, kept)
         return self.seen[name]
 
     def mask(self, name, size, inside, outside):
@@ -89,7 +104,7 @@ class Cutter:
         e = self.look(name)
         points = np.array(list(inside) + list(outside), np.float32).reshape(-1, 2) * np.array([1024 / W, 1024 / H], np.float32)
         labels = np.array([1] * len(inside) + [0] * len(outside), np.int64)
-        iou, m, _ = self.net[1].run(None, {
+        iou, m, _ = self.run("prompt_encoder_mask_decoder.onnx", {
             "input_points": points[None, None], "input_labels": labels[None, None], "input_boxes": np.zeros((1, 0, 4), np.float32),
             "image_embeddings.0": e[0], "image_embeddings.1": e[1], "image_embeddings.2": e[2],
         })
@@ -406,7 +421,8 @@ def weigh(part, P, j, tall, foot):
     if part[:3] == "leg":
         # Hip, knee, ankle: his seat stays with him, his shin and shoe go together.
         hip, knee, ankle = (np.array(q, float) for q in j[part])
-        up = np.hypot(*(P - hip).T)
+        # Down his thigh from the hip: all that is level with the joint goes with his seat, or a wide thigh's corner swings out of his coat.
+        up = np.maximum(0, (P - hip) @ (knee - hip) / np.hypot(*(knee - hip)))
         bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
         top = ramp(0.09 * tall, 0.02 * tall, up)
         w[:, BONE["hips"]], w[:, BONE[part]], w[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
@@ -480,7 +496,11 @@ def reaches(part, parts, m, z, over, j, tall):
         # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows below the knee.
         _, _, far = reach_of(j[part], H, W)
         low = far[m & (yy > j[part][1][1])]
-        under = (under | (grown & cloth & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
+        beside = under & grow(m, 6)
+        under = (under | (grown & (cloth | arms) & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        # The two never part along their seam while he stands.
+        under |= beside
     if part[:3] == "arm" and m.any():
         # An arm runs in no thicker than it shows: the bend of an elbow is not webbed with skin.
         _, _, far = reach_of(chain_of(part, j), H, W)
@@ -488,6 +508,7 @@ def reaches(part, parts, m, z, over, j, tall):
     if part == "body":
         # The collar goes on round behind the neck, so a head that turns opens nothing.
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
+        under |= seat(parts, j, tall)
     if part[:4] == "prop":
         under |= shut & solid & ~m & over
     if part == "head":
@@ -496,6 +517,26 @@ def reaches(part, parts, m, z, over, j, tall):
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
     return under
+
+
+def seat(parts, j, tall):
+    """His seat, behind the tops of his legs down to where they part: a stride opens nothing at his hips."""
+    legs = [p for p in ("legA", "legB") if p in parts and p in j]
+    if len(legs) < 2:
+        return np.zeros_like(parts["body"])
+    H, W = parts["body"].shape
+    yy, xx = np.mgrid[:H, :W]
+    both = parts["legA"] | parts["legB"]
+    # Where they part: the first row under the hips with a gap between them; a tenth of him down where they never do.
+    top = min(j[p][0][1] for p in legs)
+    a, b = (int(j[p][0][0]) for p in legs)
+    solid = sum(parts.values(), np.zeros((H, W), int)) > 0
+    gaps = [y for y in range(int(top), int(min(top + 0.25 * tall, H - 1))) if not solid[y, min(a, b) : max(a, b)].all()]
+    fork = gaps[0] if gaps else min(top + 0.11 * tall, H - 1)
+    # Round below, so it never looks out beside a thigh.
+    mid, half = (a + b) / 2, abs(a - b) / 2 + 0.03 * tall
+    down = np.clip((yy - top) / max(1, fork - top), 0, 1)
+    return both & (yy < fork - 4) & (np.abs(xx - mid) < half * np.sqrt(1 - down))
 
 
 def inside(mask):
@@ -528,8 +569,8 @@ def stiff(front, m, full):
     return plane + 5 * np.tanh((front - plane) / 5)
 
 
-def solid_part(part, full, m, z, low, rgb, whole):
-    """One part's depth in front, behind and along its outline over its box, and its colours in front and behind."""
+def solid_part(part, full, m, z, low, rgb, whole, same):
+    """`same`: where what lies over the part is the same cloth, so it is painted there as that is. One part's depth in front, behind and along its outline over its box, and its colours in front and behind."""
     rnd, most, _ = SHAPE[part]
     core = shrink(m, 3)
     core = core if core.sum() > 40 else m
@@ -563,10 +604,14 @@ def solid_part(part, full, m, z, low, rgb, whole):
     if hidden.sum() > 150:
         H, W = m.shape
         half = lambda q: cv2.resize(q.astype(np.float32), (max(8, W // 2), max(8, H // 2)), interpolation=cv2.INTER_AREA)
-        made = paint_in(half(np.where(own[..., None], rgb, soft)), half(ink) > 0.99, half(grow(hidden, 2)) > 0.01, half(soft))
+        # Of the cloth about it: a shirt under an arm is not mended with trousers.
+        about = ink & (ndi.distance_transform_edt(~hidden) < 45)
+        about = about if about.sum() > 0.5 * hidden.sum() else ink
+        made = paint_in(half(np.where(own[..., None], rgb, soft)), half(about) > 0.99, half(grow(hidden, 2)) > 0.01, half(soft))
         made = cv2.resize(made, (W, H), interpolation=cv2.INTER_CUBIC)
         t = np.clip(ndi.distance_transform_edt(hidden) / 3, 0, 1)[..., None]
         paint = np.where(hidden[..., None], paint * (1 - t) + made * t, paint)
+        paint = np.where((hidden & same)[..., None], rgb, paint)
     outline = ink & (inside(whole) < 10)
     outline = outline if outline.sum() > 30 else ink
     behind = fill(np.where(outline[..., None], cv2.blur(rgb, (5, 5)), 0), outline, ground)
@@ -657,7 +702,8 @@ def build(name, spec, cutter, readings, out):
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c])
+        same = seat(parts, j, tall) if part == "body" else np.zeros((H, W), bool)
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c], same[c])
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
