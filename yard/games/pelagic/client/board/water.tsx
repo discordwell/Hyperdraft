@@ -42,7 +42,7 @@ import type { Board, Fish, Kin, Lane } from "./board.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
-import { edgeOf } from "./pale.ts";
+import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
@@ -498,7 +498,7 @@ export function Water(props: Props) {
 function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; /** Somebody is told to rise into it. */ readonly full: boolean; readonly phone: boolean }) {
   const strong = props.lit || props.full;
   return (
-    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", pointerEvents: "none", borderRadius: props.phone ? 8 : 12, border: `${strong ? 3 : 2}px dashed ${props.full ? "var(--game-glow)" : "var(--line)"}`, background: "rgba(201,245,101,.14)", color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: strong ? 0.9 : 0.5 }}>
+    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", pointerEvents: "none", borderRadius: props.phone ? 8 : 12, border: `${strong ? 3 : 2}px dashed ${props.full ? "var(--game-glow)" : "var(--line)"}`, background: PLATE.slot, color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: strong ? 0.9 : 0.5 }}>
       <Glyph name="rise" size={props.phone ? 24 : 46} />
     </div>
   );
@@ -617,7 +617,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     onBlur: () => point(false),
   });
   // What asks for one of hers rings it as a foe is ringed; one named already, of several, is filled.
-  const ring: CSSProperties = named ? { ...PLATE.aimed, ...(props.names!.marked.has(f.id) ? { background: "rgba(201,245,101,.34)" } : {}), ...(props.on ? PLATE.landing : {}), borderRadius: "46%" } : {};
+  const ring: CSSProperties = named ? { ...PLATE.aimed, ...(props.names!.marked.has(f.id) ? { background: PLATE.markedLight } : {}), ...(props.on ? PLATE.landing : {}), borderRadius: "46%" } : {};
   const size = { w: fishSize(f).w * props.wide, h: fishSize(f).h * props.wide };
   const card: Record<string, string> = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
   return (

@@ -6,13 +6,13 @@
 
 import type { Colour } from "../../../mechanics/types.ts";
 import type { Act } from "../../../skin/palette.ts";
-import { IN_INK, pooled, veil } from "../cloud.ts";
+import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
 import { clamp, lerp, smooth } from "../measure.ts";
 import type { Scene } from "../scene.ts";
-import type { Slot } from "./arms.ts";
-import { FRONT, limb, placeOf, reach, slotsAt } from "./arms.ts";
-import { choice, inPlace, place } from "./place.ts";
+import type { Slot } from "./skin-arms.ts";
+import { FRONT, limb, placeOf, reach, slotsAt } from "./skin-arms.ts";
+import { choice, inPlace, place } from "./skin-place.ts";
 
 type G = CanvasRenderingContext2D;
 export const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];

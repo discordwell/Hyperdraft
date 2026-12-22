@@ -63,6 +63,14 @@ export const PLATE = {
   aimed: { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)" },
   /** The one of them the held card is over. */
   landing: { border: "5px solid #c9f565", boxShadow: "0 0 0 4px rgba(27,65,53,.85), inset 0 0 30px rgba(201,245,101,.8)" },
+  /** Marked, or the one the held thing would go to. */
+  marked: "#c9f565",
+  open: "#fcfff5",
+  /** The light over a marked fish, and in the slot a fish rises to. */
+  markedLight: "rgba(201,245,101,.34)",
+  slot: "rgba(201,245,101,.14)",
+  /** A choice beside a follower: a bubble of clearer water. */
+  bubble: "radial-gradient(circle at 36% 26%, rgba(252,255,245,.5), rgba(27,65,53,.62) 58%, rgba(27,65,53,.78))",
   inked: { background: "#3a2450", color: "#fdeef6", borderColor: "#fdeef6", boxShadow: "0 0 0 3px #7d5a9c" },
 } as const;
 
