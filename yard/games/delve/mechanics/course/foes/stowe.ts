@@ -2,9 +2,12 @@
 // on, before he strikes, and holds them in his own fist. On his next turn a Hall Miner with empty arms carries them off;
 // with none he lets them go. The fist is the critic's: when he handed them on at once, felling the Miner in front, which
 // every front hit does, left him nothing to take with on more than half his turns.
+//
+// At each notch of his health bar a Hall Miner steps in front of him at once, in her Work too (as asked, 2026-12-22):
+// of 95 decks that beat him 58 lost no health to him, as nothing came between their second hit and their tenth.
 
-import type { EnemyState } from "../../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin } from "../../../../../packages/core/src/index.ts";
+import type { EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
+import { actionId, addBlock, addEnemy, arrivalOrigin } from "../../../../../packages/core/src/index.ts";
 import { KING, act3FoeId } from "../../../content/act3/foes.ts";
 import { KIT } from "../../../content/kit.ts";
 import { onCourse } from "../ops/counts.ts";
@@ -38,6 +41,34 @@ function lastStanding({ c }: FoeCtx): Target | null {
   return b === undefined ? null : { card: b.uid, at: b.at };
 }
 
+/** How many notches of his bar his health is at or under. */
+const behind = ({ es, foe }: FoeCtx): number => {
+  const { hp, maxHp } = es.enc.enemies.find((e) => e.uid === foe)!;
+  return Array.from({ length: KING.parts - 1 }, (_, i) => i + 1).filter((i) => hp * KING.parts <= maxHp * i).length;
+};
+
+/** One Hall Miner more comes in and stands in front of him, while fewer than his cap stand. He closes ranks before he strikes. */
+function call(x: FoeCtx): void {
+  const { es, foe } = x;
+  if (rank(x).length >= KING.rankCap) return;
+  x.sign("calls", { foe });
+  addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, opensOn: actionId("hallminer_2"), ...placeOf(es, MINER) });
+}
+
+/**
+ * For each notch his health has come past since this was last asked a Hall Miner steps in, and his men close ranks: Guard
+ * for him until his turn, so a row that takes three notches in one Work has more to come through than one that takes one a
+ * turn. What he mends back is ahead of him again. A fight saved before he had notches starts from the health it has.
+ */
+function stepsIn(x: FoeCtx): void {
+  const now = behind(x), was = (x.me.own?.["past"] as number | undefined) ?? now;
+  x.me.own = { ...x.me.own, past: now };
+  for (let i = was; i < now; i++) {
+    call(x);
+    addBlock(x.es, { unit: "enemy", uid: x.foe as EnemyUid }, KING.closes[x.hard ? 1 : 0]);
+  }
+}
+
 /** He opens his fist: a Hall Miner with empty arms carries off what is in it, or with none it is hers again. */
 function passOn(x: FoeCtx): void {
   const { c, me } = x;
@@ -52,6 +83,9 @@ function passOn(x: FoeCtx): void {
   Object.assign(me, { holds: [], n: 0 });
 }
 
+/** What each of his moves mends, said once for all of them: his page has it above his turns (wiki/king.ts). */
+export const MENDS_SAID = `At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
+
 export const stowe: Foe = {
   says: () => "Each turn he takes the card that hurt most, and its block. A Hall Miner carries them off.",
   more: [
@@ -59,25 +93,30 @@ export const stowe: Foe = {
     "He holds them until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
+    `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, a Hall Miner steps in front of him at once, in the middle of your Work too, and what fires after that meets the Miner. His men close ranks as he does: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn. One hit past two notches brings two, and twice the Guard. No more than ${KING.rankCap} stand at a time.`,
+    MENDS_SAID,
     `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
   has: (me, thing) => heldSaid(me, thing, "holds"),
+  enters: (x) => void (x.me.own = { past: 0 }),
+  landed: stepsIn,
+  sees: stepsIn,
   counted: (x, done) => {
+    const { most: _, ...own } = x.me.own ?? {};
     const most = hurtMost(x, done);
-    x.me.own = most === null ? {} : { most };
+    x.me.own = most === null ? own : { ...own, most };
   },
   acts: (x) => {
-    const most = x.me.own?.["most"] as Target | undefined;
-    delete x.me.own;
+    const { most: took, ...own } = x.me.own ?? {};
+    const most = took as Target | undefined;
+    x.me.own = own;
     passOn(x);
     const target = most ?? lastStanding(x);
     if (target !== null) Object.assign(x.me, takeCard(x, target.card, target.at));
   },
   after: (x) => {
-    const { es, foe } = x;
-    const all = rank(x);
-    if (es.run.flags.includes(KIT.song) || all.length >= KING.rankCap || all.some((e) => armsEmpty(x.c.foes?.[e.uid]))) return;
-    x.sign("calls", { foe });
-    addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, ...placeOf(es, MINER) });
+    // What the Cracks took, and what he has mended.
+    stepsIn(x);
+    if (!x.es.run.flags.includes(KIT.song) && !rank(x).some((e) => armsEmpty(x.c.foes?.[e.uid]))) call(x);
   },
 };

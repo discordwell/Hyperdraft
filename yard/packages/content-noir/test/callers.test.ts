@@ -45,6 +45,30 @@ function answered(s: GameState, way: string): GameState {
   return out;
 }
 
+// Regression (a player's log, 2026-12-22): 60 gold to Rosa on day 3 for 30 back in Act 2 and more in Act 3, and nothing in the
+// run said so afterwards.
+describe("what somebody promised you", () => {
+  it("stands open in the run until he has been back about all of it, each time with what it came to", () => {
+    let s = morning("rosa_wants_a_partner");
+    expect(observe(noir, s).run.promises).toBeUndefined();
+    s = answered(s, "partner");
+    const rosa = { name: "Rosa Wants a Partner", by: "bust/rosa", label: "Go in with her", says: get("rosa_wants_a_partner").ways[0]!.later! };
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [] }]);
+    s.run.act = 2;
+    s.run.day = 2;
+    s = answered(s, "take");
+    const first = { act: 2, day: 2, pays: "", gets: "30 gold" };
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [first] }]);
+    s.run.act = 3;
+    s = answered(s, "take");
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "140 gold and 1 of 2 relics" }] }]);
+  });
+
+  it("is not there for an answer nobody comes back about", () => {
+    expect(observe(noir, answered(morning("rosa_wants_a_partner"), "supper")).run.promises).toBeUndefined();
+  });
+});
+
 describe("callers at the office", () => {
   it("one comes on each of two mornings, and nothing else can be done until he is answered; the day goes on after", () => {
     let s = morning("rosa_wants_a_partner");
@@ -108,6 +132,19 @@ describe("callers at the office", () => {
     const due = (): GameState => morning("big_sals_terms", { act: 2, day: 6, called: [{ id: "big_sals_terms", way: "big", act: 1, day: 3 }] });
     expect(sentTo(answered(due(), "pay").run, { tier: "boss" })).toBeNull();
     expect(sentTo(answered(due(), "not_today").run, { tier: "boss" })).not.toBeNull();
+  });
+
+  it("a piece for the kit is not promised where the kit has no room: it says the gold it pays instead", () => {
+    const s = morning("big_sal_on_the_landing", { act: 3 });
+    const said = (g: GameState): string => JSON.stringify(office(g)!.ways.find((w) => w.label.startsWith("Twenty")));
+    expect(said(s)).toContain("the bell off Big Sal's door");
+    expect(answered(s, "coat").run.kit).toHaveLength(1);
+    const full = structuredClone(s);
+    full.run.kit = (["candle", "chant", "chalk"] as const).map((kind) => ({ kind, name: kind, from: "caller" as const, elite: false }));
+    expect(said(full)).toContain("15 gold, for your kit is full");
+    const after = answered(full, "coat");
+    expect(after.run.kit).toEqual(full.run.kit);
+    expect(after.run.gold - full.run.gold).toBe(15 - 20);
   });
 
   it("who called in the last run comes last in the next", () => {

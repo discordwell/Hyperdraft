@@ -3,20 +3,21 @@
 // found (src/readings-watch.ts). Where nothing but what is seen, heard or told changed since the build a page was read on,
 // the page gets a line that it stands for the new build too, and nothing is played. A build that a newer one with other
 // rules follows before half of its plain runs are played is left for that one. A reading that came to too few runs to say
-// anything leaves the page there is, with a line that says so; --once with more --minutes goes on from those runs.
+// anything leaves the page there is, with a line that says so; --once with more --minutes goes on from those runs. A page
+// somebody puts on the trunk for a build while it is being read stays, and the one made here is left in the state folder.
 //
-//   node packages/sim/bin/readings-watch.ts --worktree DIR --state DIR [--minutes 35] [--workers 8] [--every 120]
-//   node packages/sim/bin/readings-watch.ts --worktree DIR --state DIR --once ID [--to DIR]
+//   node packages/sim/bin/readings-watch.ts --state DIR [--minutes 35] [--workers 8] [--every 120]
+//   node packages/sim/bin/readings-watch.ts --state DIR --once ID [--to DIR]
 //   node packages/sim/bin/readings-watch.ts --same-rules ID:SHA:SHA
 //
-//   --worktree DIR  a worktree of its own on the trunk, made if there is none; it holds the readings alone
 //   --state DIR     its log (watch.log), its runs and pages: outside the repository. Keep it: a reading stopped half way
 //                   goes on from there
 //   --minutes M     the longest a reading plays (default 35)
 //   --workers W     runs at once (default: every core)
 //   --every S       seconds between looks (default 120)
 //   --once ID       reads the build hosted for ID now, read before or not, and ends. A build whose time is played out
-//                   is written again from its runs. With --to DIR the page goes there and no further
+//                   is written again from its runs, or played again where the test players have been mended since. With
+//                   --to DIR the page goes there and no further
 //   --same-rules ID:A:B   plays nothing: ends with 0 where two builds of a game have the same rules, with 1 where they
 //                   differ or it cannot be told
 //   --remote NAME --main BRANCH --trunk BRANCH   (default origin, main, yard-trunk)
@@ -30,12 +31,12 @@ import { availableParallelism } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { atEnd } from "../../tmp/src/index.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
-import { brought, checked, fetched, hosted, lastFacts, look, readOne, sameRules } from "../src/readings-watch.ts";
+import { brought, checked, fetched, hosted, lastFacts, look, readOne, sameRules, whyOf } from "../src/readings-watch.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
 
-const TAKES = ["worktree", "state", "minutes", "workers", "every", "once", "to", "remote", "main", "trunk", "repo", "same-rules"];
+const TAKES = ["state", "minutes", "workers", "every", "once", "to", "remote", "main", "trunk", "repo", "same-rules"];
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i += 2) {
   const [flag, value] = [process.argv[i]!, process.argv[i + 1]];
@@ -138,14 +139,13 @@ function read(h: Hosted, dir: string, last: string | null, overtaken: () => bool
       clearInterval(looks);
       if (code === 0) done("read");
       else if (left) done("overtaken");
-      else fail(new Error(`${signal === null ? `it ended with code ${code}` : `it was stopped (${signal})`}: ${said.trim().split("\n").slice(-6).join(" | ").slice(-800)}`));
+      else fail(new Error(`${signal === null ? `it ended with code ${code}` : `it was stopped (${signal})`}: ${whyOf(said)}`));
     });
   });
 }
 
 const w: Watch = checked({
   repo,
-  worktree: resolve(need("worktree")),
   state,
   remote,
   main: args.get("main") ?? "main",

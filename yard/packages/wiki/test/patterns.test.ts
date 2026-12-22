@@ -4,8 +4,8 @@
 // 2026-12-07).
 
 import { describe, expect, it } from "vitest";
-import type { EnemyDef, Game } from "@yard/core";
-import { enemyId } from "@yard/core";
+import type { ActionDef, EnemyDef, FlagDef, Game, Op } from "@yard/core";
+import { actionId, enemyId } from "@yard/core";
 import { fixture } from "../../sim/test/contract/fixture.ts";
 import { buildWiki } from "../src/build.ts";
 import { checkPatterns, sectionText } from "../src/checks.ts";
@@ -53,6 +53,46 @@ describe("the check of a foe's moves on its page", () => {
     expect(faults(told(WHEN, "Swing: 9 damage.", MOVES[1]!))).toEqual([expect.stringContaining("does not print “Swing 6”")]);
     expect(faults(told(...MOVES))).toEqual([expect.stringContaining("says nothing of when it makes them")]);
     expect(faults(told(WHEN, ...MOVES), [], (html) => html.replace("chooses its", "picks a"))).toEqual([expect.stringContaining(`does not print its own line “${WHEN}”`)]);
+  });
+
+  // Regression (2026-12-22, hyperdraft): Delve!'s King mends at each of his moves unless you have a thing from his keepers.
+  // His page says so once, where the kit's list said it seventeen times, and the check called every one of his moves missing.
+  describe("told once for all the moves it belongs to", () => {
+    const flag = { id: "bucket", meaning: "You have the King's bucket." } as unknown as FlagDef;
+    const unless = (...effect: Op[]): Op => ({ op: "if", cond: { cond: "flag", flag: flag.id, set: true }, then: [], else: effect });
+    const mends = unless({ op: "mend", amount: 2, target: { sel: "self" } });
+    const [swing, brace] = dummy.pattern.actions as unknown as readonly [ActionDef, ActionDef];
+    const king = (...actions: ActionDef[]): EnemyDef => ({ ...dummy, pattern: { ...dummy.pattern, actions: actions as unknown as EnemyDef["pattern"]["actions"] } });
+    const faultsOf = (foe: EnemyDef, lines: readonly string[], more: Partial<PackWikiData["own"]> = {}): readonly string[] => {
+      const g = game(foe);
+      const pack = { title: "The Cairn", game: { ...g, content: { ...g.content, flags: { ...g.content.flags, [flag.id]: flag } } } as Game };
+      const data: PackWikiData = { foldsFrom: 2, own: { ...told(...lines).own, ...more } };
+      const { files } = buildWiki(packWiki(pack, data), { seeds: 4, fights: false });
+      return checkPatterns(buildModel(packSource(pack, data), packBook(pack.game), []), files).details;
+    };
+    const both = king({ ...swing, effect: [...swing.effect, mends] }, { ...brace, effect: [...brace.effect, mends] });
+    const ONCE = "It mends 2 at each of its moves, unless you have the King's bucket.";
+
+    it("takes a flag's clause said once, with what it does and when, for every move that has it", () => {
+      expect(faultsOf(both, [ONCE, ...MOVES])).toEqual([]);
+      expect(faultsOf(both, [WHEN, ...MOVES])).toHaveLength(2);
+      expect(faultsOf(both, ["It mends at each of its moves, unless you have the King's bucket.", ...MOVES])).toHaveLength(2);
+      expect(faultsOf(both, ["It mends 2 at each of its moves.", ...MOVES])).toHaveLength(2);
+      expect(faultsOf(both, [ONCE, "Swing: 9 damage.", MOVES[1]!])).toEqual([expect.stringContaining("does not print “Swing: 6 damage and mends 2, unless you have the King's bucket”")]);
+    });
+
+    it("takes a move told as it stands, with when it does nothing after it", () => {
+      const shield = king({ ...swing, effect: [unless(...swing.effect)] }, brace);
+      expect(faultsOf(shield, [WHEN, "Swing: 6 damage. No damage if you have the King's bucket.", MOVES[1]!])).toEqual([]);
+      expect(faultsOf(shield, [WHEN, "Swing: 6 damage.", MOVES[1]!])).toHaveLength(1);
+    });
+
+    it("may leave out a move that no order comes to, but not one the game's wiki says the fight calls for", () => {
+      const old: ActionDef = { ...swing, id: actionId("old_blow"), name: "Old Blow", effect: [{ op: "attack", amount: 11, times: 1 }] };
+      const kept = king(swing, brace, old);
+      expect(faultsOf(kept, [WHEN, ...MOVES])).toEqual([]);
+      expect(faultsOf(kept, [WHEN, ...MOVES], { lines: { called: "On the last turn: " } })).toEqual([expect.stringContaining("does not print “Old Blow 11”")]);
+    });
   });
 
   it("holds the moves of a foe met later, and of what one comes back as, behind the press", () => {

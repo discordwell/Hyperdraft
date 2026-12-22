@@ -29,10 +29,14 @@ export function habitTrait(h: FoeHabit): TraitDef {
       return { id: "keeps", name: "Finders Keepers", says: `Each turn it eats the last card left in your hand, up to ${numberWord(h.n)}. It coughs them up when it falls.` };
     case "signs":
       return { id: "signs", name: "No", says: `Each turn he bans the kind of trick you played most in your last. Each one you play hits you for ${h.n}.` };
+    case "learns":
+      return { id: "learns", name: "Not Twice", says: `Each trick of the kind you played most last turn hits you for ${h.n}.` };
     case "fat":
       return { id: "fat", name: "Hot Fat", says: `Land on him and hot fat spits back: it hits you for 1 for each ${h.n} health the landing took.` };
     case "seen":
       return { id: "seen", name: "Seen Better", says: `A landing no bigger than the best you have put on him does ${h.n === 2 ? "half" : `one part in ${h.n}`}.` };
+    case "long":
+      return { id: "long", name: "Too Long", says: `Each trick past your ${NTH[h.n] ?? `${h.n}th`} in a turn hits you for ${h.hits ?? 0}.` };
     case "interest": {
       const says = (n: number): string => `It hits ${n} harder every turn.`;
       return { id: "interest", name: "Interest", says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
@@ -148,10 +152,35 @@ export function landedOnHabit(es: EncSim, uid: EnemyUid, took: number): void {
   if (n > 0) dealHit(es, { src: "enemy", enemy: uid }, { unit: "enemy", uid }, { unit: "player" }, n, true);
 }
 
-/** A trick has joined the line: one of the kind the sign forbids is a hit on her for each foe that holds the sign up. */
+/** Every foe standing that hits her for a kind of trick: by the sign he puts up, or by what he has seen her play. */
+const against = (es: EncSim): ReturnType<typeof having> => [...having(es, "signs"), ...having(es, "learns")];
+
+/** A trick has joined the line: one of the kind they are against is a hit on her for each foe that is. */
 export function trickAgainstSign(es: EncSim, s: LineState, kind: Kind | null): void {
   if (kind === null || kind !== s.sign) return;
-  for (const { foe, n } of having(es, "signs")) dealHit(es, { src: "enemy", enemy: foe.uid }, { unit: "enemy", uid: foe.uid }, { unit: "player" }, n, true);
+  for (const { foe, n } of against(es)) dealHit(es, { src: "enemy", enemy: foe.uid }, { unit: "enemy", uid: foe.uid }, { unit: "player" }, n, true);
+}
+
+/** How many more tricks she may play this turn before each hits her, by the shortest patience standing, and what each costs from all who count. */
+function patience(es: EncSim, s: LineState): ManagementView["long"] {
+  const who = es.enc.enemies.flatMap((foe) => {
+    const h = foe.hp > 0 ? habitOf(es.game, foe.enemy) : null;
+    return h?.does === "long" ? [h] : [];
+  });
+  if (who.length === 0) return null;
+  const n = Math.min(...who.map((h) => h.n));
+  return { left: Math.max(0, n - s.tricksThisTurn), hits: who.reduce((sum, h) => sum + (h.n === n ? (h.hits ?? 0) : 0), 0) };
+}
+
+/** The same said to her: how many are left, or that each one costs from here. */
+export const longSays = (v: NonNullable<ManagementView["long"]>): string => (v.left === 0 ? `each trick more this turn hits you for ${v.hits}.` : `${v.left === 1 ? "one more trick" : `${v.left} more tricks`} this turn, and each one after hits you for ${v.hits}.`);
+
+/** A trick has been counted this turn: past what one of them has the patience for, it is a hit on her for each of them. */
+export function trickTooMany(es: EncSim, s: LineState): void {
+  for (const foe of [...es.enc.enemies]) {
+    const h = foe.hp > 0 ? habitOf(es.game, foe.enemy) : null;
+    if (h?.does === "long" && s.tricksThisTurn > h.n) dealHit(es, { src: "enemy", enemy: foe.uid }, { unit: "enemy", uid: foe.uid }, { unit: "player" }, h.hits ?? 0, true);
+  }
 }
 
 /** The card Lost Property eats if her turn ends now, and who eats it: the last in her hand, while one of them has room. */
@@ -179,30 +208,32 @@ function mostOf(bar: Readonly<Record<Kind, number>>): Kind | null {
 
 /**
  * Her turn starts: a foe she rode past is up later by its number, and the sign goes up against the kind of trick she
- * played most last turn (`printed`, before it is counted afresh); against the spot's own kind as the fight opens, and
- * the same as before after a turn with no trick in it.
+ * played most last turn (`printed`, before it is counted afresh); against the spot's own kind as the fight opens, where
+ * there is a sign, and the same as before after a turn with no trick in it.
  */
 export function habitsAtTurnStart(es: EncSim, s: LineState): void {
   if (s.rode) {
     for (const { foe, n } of having(es, "upLate")) setStacks(es, foe, FOE_STATUS.upLate, ((foe.statuses as unknown as Record<string, number>)[FOE_STATUS.upLate] ?? 0) + n);
   }
   const holder = having(es, "signs")[0];
+  const seer = having(es, "learns")[0];
   const before = s.sign;
-  s.sign = holder === undefined ? null : (mostOf(s.printed) ?? s.sign ?? s.spot.kinds[0] ?? KINDS[0]!);
-  if (holder !== undefined && s.sign !== null && s.sign !== before) {
+  s.sign = holder === undefined && seer === undefined ? null : (mostOf(s.printed) ?? s.sign ?? (holder === undefined ? null : (s.spot.kinds[0] ?? KINDS[0]!)));
+  if (s.sign !== null && s.sign !== before) {
     const kind = s.sign;
-    emitMech(es, LINE, FOE_EV.signed, KINDS.indexOf(kind), () => `${foeName(es, holder.foe.uid)} puts up a sign: NO ${KIND_WORD[kind].many.toUpperCase()}.`);
+    emitMech(es, LINE, FOE_EV.signed, KINDS.indexOf(kind), () => (holder === undefined ? `${foeName(es, seer!.foe.uid)} has seen your ${KIND_WORD[kind].many}.` : `${foeName(es, holder.foe.uid)} puts up a sign: NO ${KIND_WORD[kind].many.toUpperCase()}.`));
   }
 }
 
 /** What the Management's foes do to her now, for the screens (`ManagementView`). */
 export function managementNow(es: EncSim, s: LineState): ManagementView {
   const nth = hushedNth(es);
-  const signs = having(es, "signs");
+  const signs = against(es);
   return {
     worms: spinsLost(es),
     hush: nth === null ? null : { nth, next: hushedNow(es, s) },
     sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + h.n, 0) },
+    long: patience(es, s),
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
     fat: having(es, "fat").map(({ foe, n }) => ({ uid: foe.uid as number, per: n })),

@@ -1,11 +1,10 @@
-// Who waits with the act's boss (2026-12-22; dig on). What the noise told and a won fight ended before is not gone: it
-// goes on ahead to the act's boss and comes in there. So no dig is free for being the last Work's, and a deck that ends
-// its fights fast carries what it woke to the one fight that matters.
+// Who waits with the act's boss (2026-12-22; dig on). Who the winning Work woke is not gone: he goes on ahead to the act's
+// boss and comes in there. So no dig is free for being the last Work's.
 //
-//   who    the first that the noise had told, or owed for the winning Work, as heavy as it was told
-//   most   one: each after makes him heavier instead (2.10: heavier, not a crowd): by a level for one a fight's noise had
-//          told; by health alone for one she dug on for (`Wait.more`), so all of its price is the number the page shows
-//   when   with the boss, the start of `waitTurn`, never the first turn, shown from it as any told arrival is; in the next
+//   who    the first that a winning Work woke, or she woke digging on, as heavy as it woke him
+//   most   one: each after makes him heavier instead (2.10: heavier, not a crowd): by a level for one a fight's noise
+//          woke; by health alone for one she dug on for (`Wait.more`), so all of its price is the number the page shows
+//   when   with the boss, the start of `waitTurn`, never the first turn, shown from it; in the next
 //          fight he stands from its first turn, for the page she woke him on and the map both showed him
 //   where  with the act's boss; or in the next fight she walks into, for one woken between fights (`sendAhead`'s room), who is
 //          in as it opens. Where that is the boss's own fight, who waits there comes as many levels heavier as he had

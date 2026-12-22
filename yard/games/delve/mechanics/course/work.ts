@@ -36,16 +36,16 @@ import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } f
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { breakStones } from "./foes/stones.ts";
-import { countOf, isLight, isLit, isOtherWall, isWall, onCourse, works } from "./ops/counts.ts";
+import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
-import { dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
+import { burnOre, dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
 import { falls, gain as gainHealth, strikesOff } from "./ops/walls.ts";
-import { idleAt, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
+import { idleAt, liftAfter, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
 const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.at + b.width;
@@ -189,7 +189,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow, stopped: new Set() };
+  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow, stopped: new Set() };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -214,7 +214,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         return all.filter((f) => litFoe(f, all));
       case "night":
         return all.filter((f) => port.night(f));
-      // A3 r1 S44: the foes that arrived this fight (the noise's record, through the port: Ambush).
+      // A3 r1 S44: the foes that came in this fight (Ambush).
       case "arrived": {
         const came = new Set(port.arrived());
         return all.filter((f) => came.has(f));
@@ -244,7 +244,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
   /** One hit of `strike`'s, and what it dealt; null for one not made. */
   const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
-    if (!port.foes().includes(f)) return null;
+    if (r.noHits === true || !port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
     const lift = own + lifted(card, f, opts);
@@ -460,7 +460,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       if (per !== undefined)
         fx.later(() => {
           if (!c.built.includes(w)) return;
-          w.health += fx.count(per.count, { built: w, end: fx.end }) * sizeAt(t, per.per, tier);
+          w.health += fx.count(per.count, { built: w }) * sizeAt(t, per.per, tier);
           if (w.health > 0) return;
           c.built.splice(c.built.indexOf(w), 1);
           port.emit("broke", 1, { card: w.uid, block: w.at });
@@ -550,7 +550,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(...aim) : x.front(by));
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
-      foes: (who, by) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, ...(by === undefined ? aim : from(by))),
+      foes: (who, by) => {
+        const named = b >= 0 && w.spread[b] === true ? "every" : who;
+        const found = foesOf(named, ...(by === undefined ? aim : from(by)));
+        if (named === "lit" || named === "night" || named === "arrived") port.counts?.(s.uid, named, found.length);
+        return found;
+      },
       front,
       count: (count, self) => {
         const n = countOf({ ...x, front }, count, self);
@@ -586,8 +591,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     }
     const self = s.built;
     if (self !== null) {
-      if (tier === self.tier) delete self.lift;
-      else self.lift = tier - self.tier;
+      const lift = liftAfter(s.data, self, tier);
+      if (lift === 0) delete self.lift;
+      else self.lift = lift;
     }
     const fx = at(self, fresh);
     if (s.data.spike !== undefined && self !== null) {
@@ -643,9 +649,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           // this Work counts and one laid to its right does not yet. Nothing laid before it adds to the count. A3 r1 B2
           // (synthesis 3, decision 2): its hits are separate, each on the foes its op names as they stand, so a hit
           // that fells the front foe moves the rest on to the next, and each draws its own snap.
-          // A3 r1 S14: the count through the one reader, so a footing laid to its left this Work counts (Set the Foot).
           const each = sized(tier, op.size);
-          const times = driveHits(op, x.count(op.count, { built: self, end }));
+          const times = driveHits(op, x.count(op.count, { built: self }));
           for (let k = 0; k < times && !port.over(); k++) fx.hit(fx.foes(op.who), each);
           break;
         }
@@ -653,7 +658,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           // A3 r1: every count is read by ops/counts.ts `countOf`, and `per` may be a Size at the card's tier (S15b).
           const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
           const strikes = (): void => {
-            const count = fx.count(op.count, { built: self, end });
+            const count = fx.count(op.count, { built: self });
+            if (op.burns === true) burnOre(fx);
             fx.hit(fx.foes(op.who), () => perCount(op, count, per));
           };
           // 2026-12-22: Burst the Vein counts and hits once the row has fired, the digger on the face last of all.
@@ -726,8 +732,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** Whether the card or thing in block `b` digs, fired at `tier`: all it may do under a foe's shield (2026-12-22, as asked: "nothing under his shield does anything but dig"). */
   const digsAt = (s: Slot, b: number, tier: Tier): boolean => digsHere({ ...x, s, b, end: b + s.width - 1, tier }) || s.data.ops.some(digsAnywhere);
 
-  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, unless a deal holds it to one (`WorkRules.once`). */
-  const firesAt = (b: number, s: Slot | null): number => (s !== null && r.once?.(s.data, s.tier) === true ? 1 : 1 + extra[b]!);
+  const left = r.fires === undefined ? 0 : leftInHand(x).length;
+  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, or as a deal has it (`WorkRules.fires`). */
+  const firesAt = (b: number, s: Slot | null): number => (s === null || r.fires === undefined ? 1 + extra[b]! : r.fires(s, 1 + extra[b]!, left));
   /** A block as the foes that wait at one read it. */
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
   for (let b = 0; b < len; b++) {
@@ -832,6 +839,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
   const port: WorkPort = {
     foes: () => [],
     night: () => false,
+    arrived: () => [],
     snaps: () => 0,
     snap: none,
     hit: () => null,

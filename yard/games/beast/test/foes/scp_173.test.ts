@@ -1,6 +1,7 @@
 // SCP-173 (mechanics/cage/foes/scp_173.ts): it makes its move unless the last card of his turn was aimed at it.
 
 import { describe, expect, it } from "vitest";
+import { STANDS } from "../../mechanics/cage/foes/scp_173.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, moveOf, playIn } from "../helpers/foe-fight.ts";
 
@@ -38,5 +39,20 @@ describe("SCP-173", () => {
     const steps = (g: FoeFight): number => lineOf(g, 0).foe?.steps ?? 0;
     const [moved, held] = [asShown(f).after, asShown(after(f, [0, 0])).after];
     expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.lostBy === "watched"])).toEqual([["Scrape Closer 6", 1, false], ["Scrape Closer 6", 0, false]]);
+  });
+
+  // Regression (a first-time player, 2026-12-22): they looked at it on turn one, nothing on the screen marked it held, and it
+  // wound up all the same.
+  it("does not wind up while he looks on turn one: its sign is crossed out at once, and next turn it winds up again", () => {
+    // As its room has it open: it winds up, and its order is still to begin.
+    const f = foeFight([{ key: "scp_173", move: STANDS }], HAND, { pile: HAND, before: (es) => void (es.enc.enemies[0]!.cursor.taken = 0) });
+    const at = (g: FoeFight): string => moveOf(g, 0);
+    const winds = "Stand in the Light: winds up, and hits for 14 next turn";
+    const [looked, away] = [after(f, [0, 0]), after(f, [0, 0], [1])];
+    expect([f, looked, away].map((g) => [at(g), lineOf(g, 0).foe?.lostBy])).toEqual([[winds, undefined], ["Hesitate", "watched"], [winds, undefined]]);
+    const [held, moved] = [asShown(looked), asShown(away)];
+    expect([held, moved].map((t) => [t.lost, t.signs.map((x) => [x.kind, x.n]), at(t.after)])).toEqual([[0, [], winds], [0, [["winds", 14]], "Snap 14"]]);
+    // The turn after goes on as if the first had not been.
+    expect(at(asShown(held.after).after)).toBe("Snap 14");
   });
 });

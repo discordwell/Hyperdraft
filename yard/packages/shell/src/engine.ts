@@ -91,6 +91,11 @@ export type Engine<G extends GameShape> = {
   readonly schema: number;
   /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
   contentHash(variant: string | null): string | null;
+  /**
+   * A run an earlier build saved, as this build's state, or null where it cannot go on here: a game changes while people
+   * are in the middle of runs, and without this each change of its content refuses them. A game on core says `anyBuild` in
+   * its pack and hands the state to core's `continueRetired`. What `observe` or `legal` cannot read is refused by itself.
+   */
   migrateSave?(state: unknown, previousHash: string, currentHash: string): StateOf<G> | null;
   /** The named tunings; empty for a game with none. */
   readonly variants: readonly Variant[];

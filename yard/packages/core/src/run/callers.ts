@@ -4,7 +4,7 @@
 // last run met last. The acts are the case module's between fights (core mechanic.ts HubActs): given, so the morning
 // waits for an answer, and none of them takes the day.
 
-import type { CallerDef, CallerGift, CallerPrice, CallerWay, FindDef } from "../content.ts";
+import type { ActNo, CallerDef, CallerGift, CallerPrice, CallerWay, FindDef } from "../content.ts";
 import type { NonEmpty } from "../symbols.ts";
 import type { HubActs } from "../mechanic.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -17,7 +17,7 @@ import { setFlag } from "./flags.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { gainGold, giveRelic, healRun, openGifts, takeRelicAway } from "./rewards.ts";
 import { endDay } from "./days.ts";
-import { dealFindOf, kitHolds } from "./kit.ts";
+import { dealFind, dealFindOf, kitHolds } from "./kit.ts";
 import { raiseTier, topTier, upgradable } from "./off-duty.ts";
 import { lastOpenDay } from "./leads.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
@@ -105,6 +105,12 @@ function canPay(game: Game, run: RunState, p: CallerPrice): boolean {
 }
 /** The piece somebody gives: the first of his the kit has none like, or his first where there is nothing to look in. */
 const pieceFor = (run: RunState | null, of: NonEmpty<FindDef>): FindDef => of.find((f) => !kitHolds(run?.kit, f.kind)) ?? of[0];
+const found = (find: FindDef) => ({ id: "caller", tier: "normal", find }) as const;
+/** What a piece pays instead where the kit has no room for it, or null where it goes in. */
+const noRoom = (run: RunState | null, of: NonEmpty<FindDef>): number | null => {
+  const deal = dealFind(run?.kit ?? [], found(pieceFor(run, of)));
+  return deal !== null && "refused" in deal ? deal.gold : null;
+};
 
 /** Whether there is anything to give: a fight already behind you, or a shelf with nothing on it, is no answer. */
 function canGive(game: Game, run: RunState, g: CallerGift): boolean {
@@ -156,7 +162,7 @@ export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[]
     sim.log.emit({ e: "cardGained", card: createCard(run, g.card, tier, "run", gainPlace(sim.state)), def: g.card, tier, lifetime: "run" });
   } else if ("betters" in g) for (const c of upgradable(sim.game, run).filter((x) => g.betters.includes(x.card))) raiseTier(sim, c.uid);
   else if ("waits" in g) run.leads = run.leads.map((l) => ({ ...l, lastDay: lastOpenDay(sim.game, run, l.lastDay + g.waits) }));
-  else if ("piece" in g) dealFindOf(sim, { id: "caller", tier: "normal", find: pieceFor(run, g.piece) }, gainGold);
+  else if ("piece" in g) dealFindOf(sim, found(pieceFor(run, g.piece)), gainGold);
   else if ("work" in g) return [{ choice: "deck", does: g.work, n: g.n ?? 1 }];
   else if ("leftBehind" in g) {
     const key = rngKeys.caller(id, g.leftBehind);
@@ -214,6 +220,8 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("exhibit" in g) return `an exhibit, ${game.content.flags[g.exhibit]?.name ?? g.exhibit}`;
   if ("sends" in g) return `${a(game.content.enemies[g.sends]?.name ?? g.sends)} in this act's boss fight`;
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
+  // Said before he pays for it: with a full kit he gets gold and not the piece.
+  if ("piece" in g && noRoom(run, g.piece) !== null) return `${noRoom(run, g.piece)} gold, for your kit is full`;
   if ("piece" in g) return `${inside(pieceFor(run, g.piece).name)}, a head start at the last ${encounterWord(wordsOf(game))}`;
   if ("leftBehind" in g) return g.leftBehind === "cards" ? "1 of the best cards you ever left behind, upgraded" : "1 of the relics you left behind";
   if ("tonight" in g) return `${game.content.cases[g.tonight]?.name ?? g.tonight}, now, and the day is still yours`;
@@ -244,6 +252,29 @@ export function wayWords(game: Game, run: RunState | null, w: CallerWay): { read
   return { pays: has((w.pays ?? []).map((p) => priceWords(game, run, p))), gets: has(w.gets.map((g) => giftWords(game, run, g))) };
 }
 
+/** Who comes another day because of this answer. */
+const backFor = (game: Game, c: CallerDef, w: CallerWay): readonly CallerDef[] => (game.content.callers?.list ?? []).filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
+
+/** What an answer at the office is still to bring, in the words it was given for; `came`: each time somebody has been about it, with what you gave and got then. */
+export type PromiseView = { readonly name: string; readonly by: string; readonly label: string; readonly says: string; readonly open: boolean; readonly came: readonly { readonly act: ActNo; readonly day: number; readonly pays: string; readonly gets: string }[] };
+
+/** Every answer somebody is to come back about, in the order they were given. One that comes of another is told with it. */
+export function promisesOf(game: Game, run: RunState): readonly PromiseView[] {
+  const called = run.called ?? [];
+  return called.flatMap((m) => {
+    const c = game.content.callers?.list.find((x) => x.id === m.id);
+    const w = c?.ways.find((x) => x.id === m.way);
+    if (c === undefined || w === undefined) return [];
+    const back = backFor(game, c, w);
+    if (back.length === 0) return [];
+    const came = called.flatMap((n) => {
+      const then = back.find((x) => x.id === n.id)?.ways.find((x) => x.id === n.way);
+      return then === undefined ? [] : [{ act: n.act, day: n.day, ...wayWords(game, null, then) }];
+    });
+    return [{ name: c.name, by: c.by, label: w.label, says: w.later ?? "", open: came.length < back.length, came }];
+  });
+}
+
 // ---- about what it is worth, for the test players: in gold, 6 to a point of health ----------------------------------
 
 const HEALTH = 6;
@@ -259,7 +290,7 @@ export function giftWorth(game: Game, run: RunState, g: CallerGift): number {
   if ("cuts" in g) return oldAndNew(game, run).reduce((t, c) => t + (game.content.starterDeck.includes(c.card) ? 48 : -54), 0);
   if ("work" in g) return (g.n ?? 1) * (g.work === "remove" ? 48 : 54);
   if ("relic" in g) return g.worth;
-  if ("piece" in g) return 36;
+  if ("piece" in g) return noRoom(run, g.piece) ?? 36;
   if ("leftBehind" in g) return 84;
   // A hard case's pay and no day gone, against what it hurts.
   if ("tonight" in g) return run.hp * 4 > run.maxHp * 3 ? 60 : -180;
@@ -288,7 +319,7 @@ function priceWorth(p: CallerPrice): number {
 /** An answer's worth, what it brings back later at three fifths of it: the run may be over by then. */
 function worth(game: Game, run: RunState, c: CallerDef, w: CallerWay): number {
   const sum = (x: CallerWay): number => x.gets.reduce((t, g) => t + giftWorth(game, run, g), 0) - (x.pays ?? []).reduce((t, p) => t + priceWorth(p), 0);
-  const back = (game.content.callers?.list ?? []).filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
+  const back = backFor(game, c, w);
   return 5 * sum(w) + 3 * back.reduce((t, x) => t + Math.max(...x.ways.map(sum)), 0);
 }
 

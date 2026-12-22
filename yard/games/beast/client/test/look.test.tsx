@@ -172,10 +172,11 @@ describe("the glyphs", () => {
   });
 
   // His pink is his alone (packet section 1): his chalk, his tallies, his route, the play triangle, the tag on a cage,
-  // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out.
+  // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out, and the heart he hangs on two
+  // in one cell, whole or broken (A Cell for Two).
   it("puts his pink on his own things alone", () => {
     const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift"];
+    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift", "paired", "leftOver"];
     expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
     expect(CHALK).toBe(PALETTE.pink);
   });
@@ -664,8 +665,18 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(p, named[i]).not.toBe(cup);
       expect(others, named[i]).not.toContain(p);
     }
-    // Act 1's close, which the seam names by its scene, is the painting the style made of it.
-    expect(art.picture("scene/a1-close")).toBe(art.picture(ART.close(1)));
+  });
+
+  // Regression (a first-time player, 2026-12-22): Act 1's close was told on its painting as it was made, with the
+  // Counting Man in the cage, though the run's boss is The Grey Man.
+  it("tells Act 1's close on its painting, with The Grey Man in the cage and the painting's own bars before him", () => {
+    expect(art.picture(ART.close(1))).toBeNull();
+    const close = at(ART.close(1));
+    expect([...close.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual([art.picture("panel/act1_close")]);
+    // Another boss for the act needs another drawing here.
+    expect(story.cast.find((p) => p.id === "boss-1")?.name).toBe("the Grey Man");
+    expect(who(close)).toEqual(["boss-1"]);
+    expect(close).toMatch(/<g clip-path="url\(#between-bars\)">.*data-who="boss-1"/s);
   });
 
   it("draws the end card as his cell with one mark on the wall, and his own reading with the book upside down", () => {

@@ -170,6 +170,9 @@ export type PointCtx = { readonly s: CageState; readonly port: CagePort; readonl
 /** What a point that folds a number is given: the state and the rules' context, with no port (it changes nothing). */
 export type FoldCtx = { readonly s: CageState; readonly ctx: RuleCtx };
 
+/** Hears one part of a push past the thing's own number and its panic: what gives it, by key, and how much (under 0: takes). */
+export type PushTold = (by: TrophyKey | "cage_match" | "rule", n: number) => void;
+
 /**
  * The points of the cage's rules a family acts at. Each is called where its comment says, for every family in
  * `families()`' order; one that returns a number is folded (each family given what the one before returned). None is
@@ -230,8 +233,8 @@ export type Points = {
   readonly echoed?: (p: PointCtx & { readonly from: ThingView; readonly n: number }) => void;
   /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Clicker, Foam Finger, Name Tags. */
   readonly ran?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. Returns the push. */
-  readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number }) => number;
+  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. `told`: hears what each adds or takes, for the page's sum. Returns the push. */
+  readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number; readonly told?: PushTold }) => number;
   /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Collector's Shelf. Returns the heads. */
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
   /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Hard Hat, Folding Chairs, Turnstile. */

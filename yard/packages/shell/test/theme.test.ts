@@ -35,7 +35,8 @@ function clientFiles(): { readonly f: string; readonly rel: string; readonly tex
 }
 
 const COLOUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/;
-const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*(?<![\w.-])(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b/;
+/** A colour by its name in a string or a style sheet; `red` with a comma or a brace after it is a value the code holds (`${red}`). */
+const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*(?<![\w.-])(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b(?!\s*[,}])/;
 
 /** Every line of the client files outside skin files that matches `re`. */
 function linesMatching(re: RegExp, fs = clientFiles()): string[] {

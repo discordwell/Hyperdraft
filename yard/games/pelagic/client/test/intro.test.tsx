@@ -7,7 +7,7 @@ import { introScreens } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
-import { INTRO, SAID } from "../intro.ts";
+import { BEGUN, HOME, INTRO, SAID } from "../intro.ts";
 import { ART } from "../shape.tsx";
 
 const screens = introScreens(INTRO);
@@ -35,7 +35,7 @@ describe("the intro", () => {
   });
 
   it("says each line as its speaker says it in the bible", () => {
-    const off = SAID.flat().flatMap((s) => {
+    const off = [...SAID, BEGUN[2], BEGUN[3], HOME].flat().flatMap((s) => {
       const said = (scene(s.scene)?.lines ?? []).filter((l) => l.by === s.by).flatMap((l) => sentences(l.text));
       return sentences(s.text)
         .filter((x) => !said.includes(x))

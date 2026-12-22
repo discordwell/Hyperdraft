@@ -32,13 +32,13 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { cup, endTurnShell } from "../skin/ui.ts";
 import { PHONE_MATH, RunBar } from "./bar.tsx";
 import type { Board } from "./board/board.ts";
-import { actKey } from "./board/act.ts";
+import { actKey, riseKey } from "./board/act.ts";
 import { boardOf, playingOf } from "./board/board.ts";
-import { live } from "./board/live.ts";
+import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { Water, useHeld, useMath } from "./board/water.tsx";
+import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { faceInHand, faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
@@ -54,7 +54,7 @@ import { Ways } from "./ways.tsx";
 import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgFace, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
+import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -594,6 +594,16 @@ export function Fight(props: Props) {
   const l = layoutFor(m, box);
   const hands = presentedHand(m);
   const board = boardOf(m, held);
+  const riser = useRiser(m, board);
+  const handBox = useRef<HTMLDivElement>(null);
+  // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
+  const rose = useRef<number | null>(null);
+  const row = handRow(m);
+  const newest = row.at(-1)?.uid ?? null;
+  useLayoutEffect(() => {
+    if (riser !== null) rose.current = riser.view.card;
+    if ((riser !== null || (newest !== null && newest === rose.current)) && handBox.current !== null) handBox.current.scrollLeft = handBox.current.scrollWidth;
+  }, [riser?.id, newest]);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
   const z = sizesOf(box);
@@ -608,7 +618,7 @@ export function Fight(props: Props) {
   const spending = t?.spend?.open === true;
   /** The card picked up by a press, waiting for what it goes to. */
   const aim = m.local.hand?.card ?? null;
-  const viewOf = (uid: number): HandView | null => fall.hand.find((x) => x.card === uid) ?? null;
+  const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   const aimName = aim === null ? "" : (cardOfHand(aim)?.name ?? "the card");
   const lit = new Set(aiming?.names ?? []);
@@ -617,6 +627,8 @@ export function Fight(props: Props) {
   const goes = t !== null && aiming?.view != null && cardOfHand(aiming.uid)?.playable === true ? { t, view: aiming.view, was: aiming.was } : null;
   /** What the play she holds comes to at once. */
   const after = t === null || aiming?.key == null ? null : (ahead(t, { t: "key", key: aiming.key })?.now ?? null);
+  /** The play she holds tells nothing, so it does nothing (test/ahead.test.ts holds the two to be one). */
+  const idle = after !== null && after.told.length === 0 && after.unknown.draws === 0;
   /** The card picked up that no play takes now. */
   const dead = t !== null && goes === null && aim !== null && cardOfHand(aim)?.playable === false ? cardOfHand(aim) : null;
   const onWater = goes !== null && dropOn(goes.t, goes.view, goes.was, DROP.stage).do === "act";
@@ -720,13 +732,10 @@ export function Fight(props: Props) {
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
   // ---- the hand
-  // What stands in Maren's arms has left the row.
-  const row = hands.hand.filter((x) => !m.local.arms.some((a) => a.card === x.uid));
   /** Whether Maren takes a card as ink now: then a card no play takes can be lifted too. */
   const inks = t !== null && armsOut(fall, m.local.arms.length) > 0;
-  // An empty place at its end for each follower told to rise: what stands in it is the water's to draw.
-  const rising = t?.draft.orders.filter((x) => x.kind === "r").length ?? 0;
-  const slots = slotsOf(box, l, row.length + rising);
+  // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
+  const slots = slotsOf(box, l, row.length + (riser === null ? 0 : 1));
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : row.findIndex((x) => x.uid === peekUid);
   // A card laid too small for its words shows its whole face when it is pointed at or picked.
@@ -785,7 +794,7 @@ export function Fight(props: Props) {
       {onWater && colourAt(aiming?.over ?? null) === undefined && <div data-region="water-asks" aria-hidden="true" style={{ ...at(l.stage), zIndex: 1, pointerEvents: "none", boxShadow: "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" }} />}
       {/* One no play takes now, picked up for its ink: a press on the water says why, and puts it back. */}
       {dead !== null && <WaterButton name={aimName} line={`${sentence(dead.why)}. Press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
-      {goes !== null && aim !== null && <WaterButton name={aimName} line={onWater ? `Press the water to play ${aimName}, or press the card again to put it back.` : `Press what ${aimName} is for, or press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
+      {goes !== null && aim !== null && <WaterButton name={aimName} line={onWater ? `${idle ? "Nothing would change now. " : ""}Press the water to play ${aimName}, or press the card again to put it back.` : `Press what ${aimName} is for, or press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
       {/* Over the open water's own button, and under whoever swims there. */}
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={t === null || spending || aiming?.view == null ? null : { view: aiming.view, over: aiming.over }} onPress={aiming?.dragged === true ? null : press} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}
@@ -850,12 +859,12 @@ export function Fight(props: Props) {
       {!phone && piles}
       {/* Its own stacking context: the cards' order and the peek over them stay under the page's panels, drawers and tips. A
           phone's hand too long for a finger's step on each card scrolls along. */}
-      <div data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
+      <div ref={handBox} data-zone={ZONE.hand} onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)} style={{ ...at(l.hand), isolation: "isolate", ...(handScrolls ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
         {slots.map((r, i) => {
           const h = row[i];
           // An empty slot draws nothing, the cards keeping their places.
           if (h === undefined) return null;
-          const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+          const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1, transition: "left .16s ease-out" } as const;
           const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
           const fan = { "data-fan": ZONE.hand };
           const chosen = choice === null ? null : (m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === h.uid; })?.key ?? null);
@@ -926,6 +935,8 @@ export function Fight(props: Props) {
             </div>
           );
         })}
+        {/* The room of the card a held riser would be, which the row scrolls to. */}
+        {riser !== null && <span aria-hidden="true" style={{ position: "absolute", left: handEnd - 1, top: 0, width: 1, height: 1 }} />}
         {/* What the play she holds would draw or look at: a back for each, for nobody knows them. */}
         {after !== null && after.unknown.draws > 0 && row[0] !== undefined && !handScrolls && <Backs n={after.unknown.draws} face={faceOf(row[0], row[0].uid)} x={handEnd + 8} w={l.hand.w} foot={slots[0]!.y + slots[0]!.h} card={{ w: slots[0]!.w * 0.62, h: slots[0]!.h * 0.62 }} />}
         {!phone && peeked !== null && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: Math.max(0, Math.min(l.hand.w - z.card.w, peeked.slot.x)), y: peeked.slot.y - z.card.h * PEEK_LIFT }} size={z.card} />}
@@ -940,13 +951,13 @@ export function Fight(props: Props) {
 }
 
 /** The letter each place in the water is named by for a fish taken by its number; `g` again is the next strike. */
-const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", r: "r", g: "g" };
+const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", g: "g" };
 
 /**
  * The fight's keys. A fish by its number (1 to 6, in the order they joined), then its place by a letter: A attacks, W
- * waits, E eats, R rises, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one
- * result); T is its Act, at once or, where that names something, with what it may name lit. With none taken: E ends the
- * turn, M turns MATH.
+ * waits, E eats, G guards, once for each strike in turn (the owner, 2026-12-21: three ways to give an order, one result);
+ * R has it rise, at once; T is its Act, at once or, where that names something, with what it may name lit. With none
+ * taken: E ends the turn, M turns MATH.
  */
 export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
@@ -966,6 +977,14 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: next });
+    return true;
+  }
+  if (t !== null && m.local.pick !== null && key === "r") {
+    const up = riseKey(fish.find((x) => x.id === m.local.pick) ?? null);
+    if (up === null) return true;
+    risesSaid("done");
+    send({ kind: "local", msg: { t: "pick", follower: null } });
+    send({ kind: "act", key: up });
     return true;
   }
   if (t !== null && m.local.pick !== null && key === "t") {

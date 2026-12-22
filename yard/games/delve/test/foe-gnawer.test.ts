@@ -7,6 +7,7 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { ruleOf, saysOf } from "../mechanics/course/foes/index.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
+import { NOISE } from "../mechanics/types.ts";
 import { courseIn, edit, read, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn } from "./helpers/foe-fight.ts";
@@ -65,6 +66,17 @@ describe("the Root Gnawer", () => {
   it("a thing of a fight saved before the order was kept is the oldest", () => {
     const t = turn([{ stands: "wall" }, { stands: "cairn" }], [GNAWER]);
     expect(t.down).toEqual([[0, 0]]);
+  });
+
+  // Test for the class: pool/draws-in.test.ts. What is shown before Work is held to what happens (`asShown`).
+  it("brings its thing down and bites as well once the dark has drawn in, and only then", () => {
+    const drawn = (still: number) => turn(["wall", "cairn"], [GNAWER], { before: (es) => { (es.enc.mech![NOISE] as { still?: number }).still = still; } });
+    const [before, after] = [drawn(5), drawn(6)];
+    expect([before.down, before.lost, before.heads]).toEqual([[[0, 0]], 0, ["Bring Down"]]);
+    expect([after.down, after.lost, after.heads, standing(after)]).toEqual([[[0, 0]], 7, ["Bring Down and Bite"], [1]]);
+    // A second wall is still up as it bites, and meets the bite.
+    const walls = turn(["wall", "wall"], [GNAWER], { before: (es) => { (es.enc.mech![NOISE] as { still?: number }).still = 6; } });
+    expect([walls.down, walls.lost]).toEqual([[[0, 0]], 0]);
   });
 
   it("comes up in An Old Tunnel once the Work that split the rock is done: nothing in the row strikes it, and it sits that turn out", () => {

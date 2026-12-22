@@ -6,6 +6,7 @@ import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFacto
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
+import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, saysSnap, snapsPast } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
@@ -90,7 +91,7 @@ export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void) => void;
-  readonly guarded: (gained: number) => void;
+  readonly guarded: (gained: number, by?: number) => void;
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
 
@@ -116,6 +117,7 @@ export function coursePort(es: EncSim): WorkPort {
       const e = enemyByUid(es, foe as EnemyUid);
       return e !== null && isNight(es.game, e.enemy);
     },
+    arrived: () => cameLate(es),
     snaps: (foe) => {
       const e = enemyByUid(es, foe as EnemyUid);
       return e === null ? 0 : snapsOf(es.game, e.enemy);
@@ -141,17 +143,17 @@ export function coursePort(es: EncSim): WorkPort {
       const guard = e.block;
       const out: { amount: number; lost: number; guard: number } = { guard: 0, amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
       const deal = (): void => {
-        out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true, [], most);
+        out.lost = dealHit(es, card === OF_THE_COURSE ? { src: "module", id: COURSE } : { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true, [], most);
       };
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
       out.guard = Math.max(0, guard - e.block);
       return out satisfies Dealt;
     },
-    guard: (amount) => {
+    guard: (amount, by) => {
       const was = es.enc.player.block;
       addBlock(es, { unit: "player" }, amount);
-      watch?.guarded(es.enc.player.block - was);
+      watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
     stone: (foe) => hesitate(es, foe as EnemyUid),
@@ -197,6 +199,9 @@ export function coursePort(es: EncSim): WorkPort {
     ...poolPort(es),
   };
 }
+
+/** The source of a hit that no card makes: a blow that Wren's Guard alone sends back (deals.ts `sendBack`). */
+export const OF_THE_COURSE = 0;
 
 /** A hit made outside the Work, a Buttress's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {

@@ -327,7 +327,8 @@ describe("a ride and their turn", () => {
   });
 
   it("names each foe as the actor of its own act: the wagon shoots as a boss, the Bailiff come for the debt strikes", () => {
-    const s = wagonFight();
+    // The Bailiff who opened the fight takes aim on its first turn, and swings on the second.
+    const s = take(wagonFight(), "endTurn:ride").state;
     const t1 = take(s, "endTurn:ride");
     const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
@@ -364,7 +365,7 @@ describe("the gods' moments", () => {
 
   it("hold for a Bailiff come in and for one gone over to her, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
-    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "pose", who: FIG.yours(1), pose: "land", as: "move" }, { beat: "hold", ms: HOLD.turned }]);
+    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "arrive", who: FIG.yours(1), from: "right" }, { beat: "hold", ms: HOLD.turned }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
     expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
   });
