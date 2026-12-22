@@ -16,7 +16,7 @@
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
@@ -539,7 +539,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (e.e === "arrived") hp.set(e.enemy as number, e.hp);
     if (burnt === null) onBurn(e, "next");
   };
-  es.run.hp = Number.MAX_SAFE_INTEGER;
+  es.run.hp += UNHURT;
+  es.run.maxHp += UNHURT;
   burning = null;
   runTurnEnd(es, "");
   return { ...read, burnt: burnt ?? new Map(hp) };

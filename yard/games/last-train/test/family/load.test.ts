@@ -599,3 +599,25 @@ describe("the load in company", () => {
     expect([said.won, said.cows]).toEqual([true, []]);
   });
 });
+
+// ---- what grows of itself ------------------------------------------------------------------------------------------
+
+describe("what makes more of itself", () => {
+  // Regression (random trains, 2026-12-22): Heat for each Heat, on every activation of a pass for each Heat, ran past every
+  // number there is, and the fight was no longer one that could be saved.
+  it("stops where a number still says something, however often it is done", () => {
+    const game = gameWith({
+      stokers_pride: { cost: 0, played: [{ do: "highball", per: "heat" }] },
+      brace: { coupled: [{ do: "heat", n: 4, per: "heat" }] },
+      bellows: { coupled: [{ do: "multiply", what: "heat", by: 2 }] },
+      headbutt: { cost: 0, played: [{ do: "hit", n: 1, doubles: "heat" }] },
+    });
+    const f = fightWith(game, { hand: ["stokers_pride", "headbutt"], cars: ["brace", "bellows"], energy: 3 });
+    const grown = playsAsSaid(game, heated(game, f.s, 500), `play:${f.hand[0]!}`);
+    // Once for each Heat is 99 passes at the most, each adding 9,999 twice at the most.
+    expect(trainIn(grown, game).heat).toBeLessThanOrEqual(500 + 99 * 2 * 9_999);
+    const foe = read(grown, game).enc.enemies[0]!.uid as number;
+    const hits = flat(play(grown, f.hand[1]!, foe, game).events).flatMap((e) => (e.e === "hit" ? [e.amount] : []));
+    expect(hits).toEqual([9_999]);
+  });
+});

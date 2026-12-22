@@ -17,9 +17,9 @@ import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
 import { block, move } from "../content/foes/rows.ts";
 import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, keeps, playsAsSaid } from "./helpers/ahead.ts";
-import { fightWith, gameWith } from "./helpers/own-cards.ts";
+import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
-import { edit } from "./helpers/train-fixture.ts";
+import { act, edit } from "./helpers/train-fixture.ts";
 
 /** A small seeded roll: the test picks its decks, plays and ends by it. */
 function roller(seed: number): (n: number) => number {
@@ -359,6 +359,24 @@ describe("what the page promises, played", () => {
     expect(said.fire!.gone.map((g) => [g.at, g.card])).toEqual(cars.map((c) => ["next", c]));
     // Each deals the foe its burn, the second one's too.
     expect(said.fire!.foes![String(uids(state)[0])]!.n).toBe(healthOf(done(own, state, "").state, uids(state)[0]!));
+  });
+
+  // Regression (random trains, 2026-12-22): a copy of the fight read ahead kept Daisy standing at a million health and more,
+  // and a carriage that hits for a share of her health felled every foe on it: in the fires' reading, and over the foes' heads.
+  it("a carriage that hits for half her health hits for half of what she has, on every copy read ahead", () => {
+    const own = gameWith({ headbutt: { coupled: [{ do: "hit", n: 0, equal: { of: "health", bps: 5000 } }, { do: "on", hears: "lost", who: "self", then: [{ do: "hit", n: 0, equal: { of: "health", bps: 5000 } }] }] } });
+    const { s: dealt, hand, cars } = fightWith(own, { hand: ["headbutt"], cars: ["headbutt"], energy: 3 });
+    const s = edit(dealt, (es, t) => {
+      es.run.hp = 20;
+      es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp = 300;
+      t.alight = { [String(cars[0])]: 2 };
+    }, own);
+    expect(seen(own, s).enemies[0]!.intent!.nothing).toBeNull();
+    const laid = act(s, `mech:train:lay:${hand[0]!}@2`, own).state;
+    expect(seen(own, laid).enemies[0]!.intent!.nothing).toBeNull();
+    const { said } = endsAsSaid(own, laid);
+    expect(said.fire!.gone).toMatchObject([{ at: "next", card: cars[0], fells: [] }]);
+    expect(said.fire!.foes![String(uids(s)[0])]!.falls).toBe(false);
   });
 
   // Regression (random trains, 2026-12-22): a card that drew was read on more than one draw only while the fight went on, so

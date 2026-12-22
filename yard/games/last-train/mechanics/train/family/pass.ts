@@ -10,7 +10,7 @@ import type { ActOf, HoldOf, Which, Who } from "../../types.ts";
 import { MAY_ACTIVATE, SCALE_COUNTS, at } from "../../types.ts";
 import type { TrainCtx } from "../../types.ts";
 import type { Doing } from "../acts.ts";
-import { fromOf, tally } from "../acts.ts";
+import { fromOf, roundsOf } from "../acts.ts";
 import { forEach } from "../face.ts";
 import { layDrag } from "../foe-words/first.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
@@ -241,7 +241,7 @@ export const PASS: Family<
       // A card played has it: a pass starts no pass.
       does: (ctx, a, d) => {
         if (d.at.face !== "played") return;
-        const n = a.per === undefined ? 1 : tally(ctx, d, a.per);
+        const n = a.per === undefined ? 1 : roundsOf(ctx, d, a.per);
         for (let i = 0; i < n && !ctx.port.over(); i++) highball(ctx, a.clean === true);
       },
       // What a Highball does is the keyword's to say (wiki/terms.ts), once for every card that says it.

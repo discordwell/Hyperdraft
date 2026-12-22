@@ -109,6 +109,8 @@ export type Tally =
  * Block.
  *
  * "Deal 4 damage, and 4 more for each repeat" is one hit of `{ n: 4, per: "repeatsTurn", plus: 4 }`, never two.
+ *
+ * No number comes to more than 9,999, and nothing is done more than 99 times over for a count (train/acts.ts).
  */
 export type Count = { readonly n: number; readonly per?: Tally; readonly every?: number; readonly plus?: number; readonly least?: number; readonly up?: true };
 

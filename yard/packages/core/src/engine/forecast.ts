@@ -53,15 +53,13 @@ import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { UNHURT } from "./unhurt.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
 const quiet = createLog(false);
-
-/** The copy's HP: so high that no hit ends the forecast before the last one. */
-const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
@@ -212,7 +210,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
-    state.run.hp = UNHURT;
+    // So high that no hit ends the forecast before the last one.
+    state.run.hp += UNHURT;
     let acting: Entry | null = null;
     let events = 0;
     let enemyTurn = false;

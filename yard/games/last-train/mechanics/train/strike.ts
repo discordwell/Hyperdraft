@@ -4,7 +4,7 @@
 
 import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
-import { aboutOf, amount, cowsOf, doAll, tally } from "./acts.ts";
+import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, tally } from "./acts.ts";
 import { aimOf } from "./aim.ts";
 import { foeOwn, kinFell } from "./foes.ts";
 import { happens } from "./hear.ts";
@@ -41,7 +41,8 @@ export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
   let n = amount(ctx, d, act, cows);
   if (act.equal !== undefined) n += Math.floor((tally(ctx, d, act.equal.of) * act.equal.bps) / 10000);
   if (act.doubles !== undefined) n *= 2 ** tally(ctx, d, act.doubles);
-  const rounds = (act.times ?? 1) + (act.timesPer === undefined ? 0 : tally(ctx, d, act.timesPer));
+  n = capped(n);
+  const rounds = (act.times ?? 1) + (act.timesPer === undefined ? 0 : roundsOf(ctx, d, act.timesPer));
   let felled = false;
   for (let i = 0; i < rounds && !ctx.port.over(); i++) felled = (act.to === undefined ? hitOne(ctx, d, n) : hitEach(ctx, d, act.to, n)) || felled;
   if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);

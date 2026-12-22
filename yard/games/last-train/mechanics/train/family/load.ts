@@ -9,7 +9,7 @@
 import type { ActOf, TrainCtx, Who } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
-import { aboutOf, amount, cowsFor, doAll, fromOf } from "../acts.ts";
+import { aboutOf, amount, capped, cowsFor, doAll, fromOf } from "../acts.ts";
 import { counted, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
 import { cowsAboard, holding, reaches } from "../holds.ts";
@@ -83,11 +83,11 @@ function heatThere(a: ActOf<"heat">, _w: Saying, p: Place): Part | null {
 /** The act `multiply`. */
 function multiply(ctx: TrainCtx, a: ActOf<"multiply">, d: Doing): void {
   if (a.what === "block") {
-    const more = ctx.port.block() * (a.by - 1);
+    const more = capped(ctx.port.block() * (a.by - 1));
     if (more > 0) ctx.port.gainBlock(more);
     return;
   }
-  const more = ctx.s.heat * (a.by - 1);
+  const more = capped(ctx.s.heat * (a.by - 1));
   if (more > 0) ctx.port.emit("heat", more, aboutOf(d));
   ctx.s.heat += more;
 }

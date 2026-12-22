@@ -69,10 +69,16 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null): vo
   hear(ctx, "played", { card }, nth, newChain("hand"));
 }
 
+/** The most a count reads, and an act's number comes to: Heat for each Heat, or a hit that doubles for each card drawn, else runs past every number there is. */
+export const NUMBER_MOST = 9_999;
+/** The most times over a count makes an act do its work: past it no foe stands, and the page would wait on the reading. */
+export const ROUNDS_MOST = 99;
+export const capped = (n: number): number => Math.min(NUMBER_MOST, n);
+
 /** A count's number now (language.ts `Tally`). One that counts the cards laid holds them where they are: they are no longer to be taken back. */
 export function tally(ctx: TrainCtx, d: Doing, of: Tally): number {
   if (readsLays(of)) laysCounted(ctx);
-  return tallyRow(of).reads(ctx, d);
+  return capped(tallyRow(of).reads(ctx, d));
 }
 
 /** A `Count` as it stands now. `cows`: what each number it prints is more by, where it is damage or Block. */
@@ -83,8 +89,11 @@ export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {
     n = c.every === undefined ? n * has : c.up === true ? Math.ceil((n * has) / c.every) : n * Math.floor(has / c.every);
   }
   if (c.plus !== undefined) n += c.plus + cows;
-  return c.least === undefined ? n : Math.max(n, c.least);
+  return capped(c.least === undefined ? n : Math.max(n, c.least));
 }
+
+/** How many times over an act does its work for a count. */
+export const roundsOf = (ctx: TrainCtx, d: Doing, of: Tally): number => Math.min(ROUNDS_MOST, tally(ctx, d, of));
 
 /** Whether what a condition asks is so. */
 export const holdsTrue = (ctx: TrainCtx, d: Doing, when: Cond): boolean => tally(ctx, d, when.count) >= (when.least ?? 1);

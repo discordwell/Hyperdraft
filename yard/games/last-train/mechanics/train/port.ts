@@ -39,6 +39,7 @@ import {
   intentHidden,
   loseBlock,
   loseHp,
+  realHp,
   shuffleIn,
   statusTableOf,
   tierMark,
@@ -218,8 +219,8 @@ export function portOf(es: EncSim): TrainPort {
     room: () => es.game.content.economy.handCap - es.enc.piles.hand.length,
     energy: () => es.enc.player.energy,
     block: () => es.enc.player.block,
-    health: () => es.run.hp,
-    maxHealth: () => es.run.maxHp,
+    health: () => realHp(es.run.hp),
+    maxHealth: () => realHp(es.run.maxHp),
     money: () => es.run.gold,
     turn: () => es.enc.turn,
     card: (uid) => {
