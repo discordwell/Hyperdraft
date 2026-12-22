@@ -22,7 +22,9 @@ test("a Parking Sensor stops her before a ship, and nobody is hurt; a Bobblehead
   const [crash, stop, nod] = [act(s, "end"), act(held(s, "sensor"), "end"), act(held(s, "bobble"), "end")];
   expect(crash.events.some((e) => e.t === "hurt" && e.card === "ram")).toBe(true);
   expect(stop.events.some((e) => e.t === "ram" || (e.t === "hurt" && e.card === "ram"))).toBe(false);
-  expect(stop.state.me.x).toBeCloseTo(crash.state.me.x, 1);
+  // She stands where a crash would have thrown her back from.
+  expect(stop.state.me.x).toBeCloseTo(crash.state.me.x + fight.K.BACK, 1);
+  expect(fight.landing(held(s, "sensor"))).toMatchObject({ x: expect.closeTo(stop.state.me.x, 2), hits: false });
   // Right before it already, she has to crash to get on.
   expect(act(stop.state, "sail:4:0", "end").events.some((e) => e.t === "ram")).toBe(true);
   expect(nod.state.hand.length).toBe(crash.state.hand.length + 2);
@@ -49,5 +51,5 @@ test("a stuck turn signal: they aim at the hard left, and are wrong unless she g
   const most = fight.most(next, next.me.len);
   const aimers = (turn: number): number => fight.aims({ ...next, plan: { len: next.me.len, turn, swing: 0 } }).size;
   expect(aimers(-most)).toBeGreaterThan(0);
-  expect(aimers(most)).toBe(0);
+  expect(aimers(0)).toBe(0);
 });

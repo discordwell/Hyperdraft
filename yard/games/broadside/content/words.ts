@@ -296,12 +296,6 @@ export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } 
   house: { who: "Jo", says: "She got the good cups out.", choices: { tea: "Sit down and have some tea", cups: "Take the good cups" } },
 };
 
-/** The page between two acts: what ended, and why the next begins. */
-export const SEAMS: readonly { readonly title: string; readonly says: string }[] = [
-  { title: "The freeway", says: "Everybody is already going very fast." },
-  { title: "The coast road", says: "The gate opened at last. Behind it there is no traffic at all." },
-];
-
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 
 export const END_WORDS = { won: "You passed.", lost: (name: string) => `Towed. It was ${name.replace(/^The /, "the ")}.` } as const;
@@ -474,7 +468,7 @@ export const TERM_WORDS = {
   wheel: { name: "The wheel", forms: ["the wheel"], short: "Any card can go to the wheel instead of a side. It buys a sharper turn or more speed, for this turn." },
   bumper: { name: "Bumper", forms: ["[Bb]umper"], short: "Stops that much harm to its side of the ship. It stays until it is used up." },
   burn: { name: "Burn", forms: ["[Bb]urns?"], short: "A ship loses that much hull before it drives, and then burns 1 less." },
-  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: `A ship that is shoved and cannot go on takes ${K.CRASH} for each space that was left, and so does the ship it hit, which is shoved on by the rest. If you drive into one, it takes as much as you have driven, and you take ${K.RECOIL} and stop.` },
+  crash: { name: "Crash", forms: ["crash(?:es)?", "[Cc]rashing"], short: `A ship that is shoved and cannot go on takes ${K.CRASH} for each space that was left, and so does the ship it hit, which is shoved on by the rest. If you drive into one, it takes as much as you have driven, and you take ${K.RECOIL} and are thrown ${K.BACK} spaces back.` },
   shove: { name: "Shove", forms: ["[Ss]hoves?"], short: "Moves a ship away from you, and the course it had planned moves with it." },
   aims: { name: "Aims at you", forms: ["[Aa]ims? at you"], short: "Its honk would hit you where your drive ends. Until then you hit it double." },
   "door-to-door": { name: "Door to door", forms: ["[Dd]oor to door"], short: "So near that a honk hits double. If it has a gun on that side, it honks back." },

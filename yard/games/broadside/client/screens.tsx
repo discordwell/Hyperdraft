@@ -1,9 +1,9 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { tongue } from "../content/game.ts";
 import { TITLE } from "../content/names.ts";
-import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SEAMS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
+import { BUTTONS, DOCK_PAGE, END_PAGE, END_WORDS, OFFER_WORDS, PICK_WORDS, SHOP_WORDS, TITLE_WORDS } from "../content/words.ts";
 import type { Page as RunPage } from "../rules/observe.ts";
 import type { CardOffer, Difficulty } from "../rules/types.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -21,7 +21,7 @@ import { Grid, grouped } from "./grid.tsx";
 import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
 import { ArtifactStrip, Coin, Cover, Go, Page, type Props, Strip, barOf, isPhone } from "./parts.tsx";
-import { Pinned, Place, placeDoes, spotOf } from "./place.tsx";
+import { Pinned, Place, placeDoes, roadOf, spotOf } from "./place.tsx";
 import { ink } from "./theme.ts";
 
 type PageOf<K extends string> = Extract<RunPage, { readonly at: K }>;
@@ -115,27 +115,36 @@ export function OfferedCard(props: { readonly card: CardOffer; readonly actionKe
   return <ActionButton actionKey={props.actionKey} className="bs-hold" control="card" tip={tip}><CardFace id={props.card.id} level={props.card.level} w={props.w} /></ActionButton>;
 }
 
+/** After a fight you sit at your own wheel on the road you won: cards stand on the dash, coins lie in the ashtray, and a
+ * souvenir hangs from the mirror. On the first morning the same seat is still in the garage, with three to choose from. */
 export function OfferPage(props: Props) {
-  const page = props.model.obs?.page;
+  const { box, model } = props;
+  const page = model.obs?.page;
   if (page === undefined || !("ask" in page) || page.ask !== "offer") return null;
-  const phone = isPhone(props.box);
-  const { cards, artifacts, pass, gained } = page;
+  const phone = isPhone(box);
+  const { cards, artifacts, pass, gained, gold } = page;
   const both = cards !== null && artifacts !== null;
-  const { w, h } = props.box.size;
+  const { w, h } = box.size;
   const n = cards?.length ?? 1;
-  const cardW = phone ? Math.min(both ? 104 : 148, (w * (both ? 0.5 : 0.94) - 12 * n) / n) : Math.min(both ? 176 : 232, (w - 120) / n - 24, (h - 300) / TALL);
+  const fought = page.from === "fight" || page.from === "hard" || page.from === "boss";
+  const set = page.from === "opening" ? "gift" : artifacts !== null ? "prize" : "won";
+  const mirror = spotOf(box, set, "mirror");
+  const cardW = phone ? Math.min(both ? 104 : 148, (w * (both ? 0.5 : 0.56)) / n) : Math.min(both ? 176 : 226, (w - 700) / n - 24, (h - 300) / TALL);
+  const title = OFFER_WORDS.title[page.from] ?? (cards === null ? OFFER_WORDS.artifact : OFFER_WORDS.card);
   return (
-    <Page {...props} at="offer">
-      <div className="bs-offer" data-both={both}>
-        <Head under={page.gold > 0 || gained !== null ? (
-          <span className="bs-spoils">
-            {page.gold > 0 && <Coin n={page.gold} plus size={phone ? 24 : 32} />}
-            {gained !== null && <Gained id={gained} phone={phone} />}
-          </span>
-        ) : undefined}>{OFFER_WORDS.title[page.from] ?? (cards === null ? OFFER_WORDS.artifact : OFFER_WORDS.card)}</Head>
+    <Page {...props} at="offer" behind={<Place box={box} name={set} road={roadOf(model.obs?.act ?? 1)} data={{ gold, boss: page.from === "boss", fought }} />}>
+      <div className="bs-offer" data-both={both} data-from={page.from} style={{ "--mirror": `${mirror.y - barOf(box)}px` } as CSSProperties}>
+        <Head>{title}</Head>
+        {artifacts !== null && (
+          <section className="bs-hangs" data-n={artifacts.length}>
+            {both && <h2 className="bs-unseen">{OFFER_WORDS.half.artifacts}</h2>}
+            {artifacts.map((id) => <Hanging key={id} id={id} size={phone ? (both ? 40 : 60) : both ? 64 : 124} />)}
+            {page.from !== "opening" && <ActionButton actionKey="decline" className="bs-plain bs-pass" control="decline">{BUTTONS.decline(artifacts.length)}</ActionButton>}
+          </section>
+        )}
         {cards !== null && (
           <section className="bs-offer-cards">
-            {both && <h2>{OFFER_WORDS.half.cards}</h2>}
+            {both && <h2 className="bs-unseen">{OFFER_WORDS.half.cards}</h2>}
             <div className="bs-row">{cards.map((c) => <OfferedCard key={c.id} card={c} actionKey={`card:${c.id}`} w={cardW} />)}</div>
             <ActionButton actionKey="pass" className="bs-plain bs-pass" control="pass">
               {BUTTONS.pass(null)}
@@ -144,20 +153,26 @@ export function OfferPage(props: Props) {
             </ActionButton>
           </section>
         )}
-        {artifacts !== null && (
-          <section className="bs-offer-artifacts">
-            {both && <h2>{OFFER_WORDS.half.artifacts}</h2>}
-            {artifacts.map((id) => <ArtifactStrip key={id} id={id} actionKey={`artifact:${id}`} size={phone ? 40 : both ? 52 : 68} className={both ? "" : "bs-strip-large"} />)}
-            {page.from !== "opening" && <ActionButton actionKey="decline" className="bs-plain bs-pass" control="decline">{BUTTONS.decline(artifacts.length)}</ActionButton>}
-          </section>
-        )}
       </div>
+      {gained !== null && <div className="bs-gained" style={{ left: mirror.x, top: mirror.y - barOf(box) }}><Gained id={gained} size={phone ? 54 : 92} /></div>}
+      {gold > 0 && <div className="bs-spoils" style={{ left: spotOf(box, set, "tray").x, top: spotOf(box, set, "tray").y - barOf(box) }}><Coin n={gold} plus size={phone ? 20 : 30} /></div>}
     </Page>
   );
 }
 
-function Gained({ id, phone }: { readonly id: string; readonly phone: boolean }) {
-  return <span className="bs-gained" {...useArtifactTip(id)}><Badge id={id} size={phone ? 34 : 44} /><span><b>{tongue.name(id)}</b><span>{tongue.artifactWords(id)}</span></span></span>;
+/** A souvenir on its chain, with a paper tag that says what it does: the whole of it is the button. */
+function Hanging({ id, size }: { readonly id: string; readonly size: number }) {
+  return (
+    <ActionButton actionKey={`artifact:${id}`} className="bs-hang" control={`artifact-${id}`} tip={useArtifactTip(id)}>
+      <Badge id={id} size={size} />
+      <span className="bs-tagged"><b>{tongue.name(id)}</b><span>{tongue.artifactWords(id)}</span></span>
+    </ActionButton>
+  );
+}
+
+/** The one that came with a hard fight: it hangs there already. */
+function Gained({ id, size }: { readonly id: string; readonly size: number }) {
+  return <div className="bs-hang" {...useArtifactTip(id)}><Badge id={id} size={size} /><span className="bs-tagged"><b>{tongue.name(id)}</b><span>{tongue.artifactWords(id)}</span></span></div>;
 }
 
 // ---------------------------------------------------------------------------
@@ -286,22 +301,6 @@ export function DockPage(props: Props) {
             );
           })}
         </div>
-      </div>
-    </Page>
-  );
-}
-
-export function SeamPage(props: Props) {
-  const page = placeOf(props, "seam");
-  const { obs } = props.model;
-  if (page === null || obs === null) return null;
-  const words = SEAMS[obs.act - 1];
-  return (
-    <Page {...props} at="seam" corner={<Go actionKey="on">{actName(obs.act + 1)}</Go>}>
-      <div className="bs-seam">
-        <Picture name="flag" size={isPhone(props.box) ? 70 : 150} style={{ color: ink("gold") }} />
-        <Head under={words?.says}>{words?.title}</Head>
-        {page.mends > 0 && <b className="bs-mend bs-mend-big"><Picture name="hull" size={isPhone(props.box) ? 26 : 38} />+{page.mends}</b>}
       </div>
     </Page>
   );

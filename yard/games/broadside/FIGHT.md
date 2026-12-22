@@ -48,6 +48,7 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 ## Shoves and crashes
 
 - `crash`: `to` is what slid (or `me`), `from` what it hit (none at the rim), `n` the spaces that were left, `x, y` where. One shove can give several, each after the `push` of the ship before it: play them in their order, one knock after the other.
+- A crash that stops her drive throws her `K.BACK` spaces straight back, or to what stands there: a `push` with `to: "me"` right after the `ram`. Her course is drawn to the crash, her ship where the push ends; `fight.landing(s)` is that place, and `aims` reads it.
 - `spin`: `to` faces `h` now, and its course with it.
 - `s.pile` is what every crash does more for each space, `s.saved` what the bumpers kept for the next honk: both worth a small sign when they are not 0.
 

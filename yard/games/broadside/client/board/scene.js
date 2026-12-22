@@ -8,6 +8,7 @@ import * as S from './look/ships.js'
 import * as NEW from './look/standins.js'
 import { film, Paint, PAINT, put, offset, lot, streetLamps, trafficLight, cones } from './look/road.js'
 import { Fx, honk, struck, scrape, crash, dying, smoke, burning, thrust } from './look/effects.js'
+import { BLOWS, DRIVERS_BLOW, HEARD, Props, WIND } from './look/blows.js'
 import { makeTurn, timeline } from './turn.js'
 
 export const F = 4
@@ -109,7 +110,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
   function resize(w, h, free) { W = w; H = h; box = free; R.setSize(Math.round(W * scale), Math.round(H * scale), false); fin.size(Math.round(W * scale), Math.round(H * scale)); fit() }
 
   // -------------------------------------------------------------- ships
-  const pool = {}, recs = {}, hues = {}, turn = makeTurn()
+  const pool = {}, recs = {}, hues = {}, turn = makeTurn(), props = new Props()
   let mineCones = [], conePaint = [], gate = null
   const guns = (kind) => rules.kindOf({ kind }).guns, touches = (kind) => guns(kind)[0]?.side === 'touch', tail = (s, f) => rules.kindOf(f).chain && s.foes.find((q) => rules.kindOf(q).chain) !== f
   /** each driver a hue of its own, and a long ship one for all its parts */
@@ -120,15 +121,15 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
   function put3(id, kind, x, y, h) {
     const key = kind + (hues[id] ?? ''); let r = recs[id]; if (r && r.key !== key) { drop(id); r = null }
     r ??= recs[id] = { id, kind, key, ship: (pool[key] ??= []).pop() ?? look(kind).make(hues[id]), hurt: { left: 0, right: 0 }, seed: Object.keys(recs).length * 1.7, out: { left: 1, right: 1, front: 1, back: 1 }, fold: 0 }
-    Object.assign(r, { x, y, h, wreck: false, sink: 0, bank: 0, v: 0, gone: false, slide: null, rope: null, rub: null, gaveUp: false }); r.ship.scale.setScalar(look(kind).size); r.ship.visible = true; world.fleet.add(r.ship); r.ship.damage({ ...r.hurt, bow: 0, power: 0 }); r.ship.blink(0)
+    Object.assign(r, { x, y, h, wreck: false, boot: false, off: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }, wx: x * F, wz: y * F, sink: 0, bank: 0, v: 0, gone: false, slide: null, rope: null, rub: null, gaveUp: false }); r.ship.scale.setScalar(look(kind).size); r.ship.visible = true; world.fleet.add(r.ship); r.ship.damage({ ...r.hurt, bow: 0, power: 0 }); r.ship.blink(0)
     return r
   }
   function drop(id) { const r = recs[id]; if (!r) return; r.ship.removeFromParent(); r.ship.damage({ left: 0, right: 0, bow: 0, power: 0 }); (pool[r.key] ??= []).push(r.ship); delete recs[id] }
   /** stand everything of this state on the road; a turn that was still playing is over */
   function dress(s, fresh) {
-    turn.stop(); if (fresh) { for (const id in recs) drop(id); for (const id in hues) delete hues[id] } paintAll(s)
+    turn.stop(); world.fleet.add(props); if (fresh) { for (const id in recs) drop(id); for (const id in hues) delete hues[id] } paintAll(s)
     const alive = new Set(['me', ...s.foes.map((f) => f.id), ...s.blocks.map((q) => q.id)]); for (const id in recs) if (!alive.has(id)) drop(id)
-    put3('me', 'me', s.me.x, s.me.y, s.me.h); for (const f of s.foes) { const r = put3(f.id, f.kind, f.x, f.y, f.h); r.hp = f.hp; r.max = f.max; r.burn = f.burn; if (fresh) { const w = 1 - f.hp / f.max; r.hurt = { left: w, right: w }; r.fold = f.open; r.ship.damage(r.hurt) } }
+    put3('me', 'me', s.me.x, s.me.y, s.me.h); for (const f of s.foes) { const r = put3(f.id, f.kind, f.x, f.y, f.h); r.hp = f.hp; r.max = f.max; r.burn = f.burn; r.boot = f.tar >= s.turn; if (fresh) { const w = 1 - f.hp / f.max; r.hurt = { left: w, right: w }; r.fold = f.open; r.ship.damage(r.hurt) } }
     for (const q of s.blocks) lieDown(put3(q.id, q.kind, q.x, q.y, q.h))
     if (fresh) { const w = clamp((1 - s.hp / s.max) * 0.8); recs.me.hurt = { left: w, right: w }; recs.me.ship.damage(recs.me.hurt) }
     gate?.removeFromParent(); gate = null; if (s.item.kind === 'cones' && s.item.done === 'open') { const [x1, y1, x2, y2] = rules.endsOf(s.item, K.CONES).map((v) => v * F); gate = cones([{ x: x1, z: y1, a: 0, s: 1.25, lit: 1 }, { x: x2, z: y2, a: 1, s: 1.25, lit: 1 }]); world.fleet.add(gate) }
@@ -185,7 +186,8 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
   function plan(s, fc, { bright = false, hover = null, aims = new Set() } = {}) {
     clear(); planned = { s, fc, aims }
     const P = world.plan, O = world.top, ev = fc.events, mine = ev.find((e) => e.t === 'sail' && e.id === 'me'), ends = {}, where = {}, mute = {}; if (!mine) { P.done(); O.done(); return { end: [s.me.x, s.me.y, s.me.h], where, ends } }
-    const path = mine.path, n = path.length - 3, end = [path[n], path[n + 1], path[n + 2] + (mine.swing || 0)], fired = new Set(), kit = (l) => rules.kitOf(s, l.c)
+    const path = mine.path, n = path.length - 3, end = [path[n], path[n + 1], path[n + 2] + (mine.swing || 0)], flung = ev.find((e) => e.t === 'push' && e.to === 'me'), fired = new Set(), kit = (l) => rules.kitOf(s, l.c)
+    if (flung) { end[0] = flung.x; end[1] = flung.y } // a crash throws her back: she ends there, not at the end of her course
     fan(s, bright ? 1.25 : 0.8)
     for (const e of ev) if (e.by === 'me' && e.t === 'hit' && e.side) fired.add(e.side)
     const load = (side) => s.ports[side].some((l) => !kit(l).stays), far = (side) => Math.max(1, ...s.ports[side].map((l) => kit(l).far))
@@ -239,26 +241,39 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
 
   // -------------------------------------------------------------- the turn, played
   /** on: { test(done, where), pop(x, y, dmg, whose, m), hp(id, hp), burn(id, n), flag(id), mine(hp, e, x, y), sound(name, what), done() } */
-  function play(was, all, next, on) {
+  function play(was, all, loads, next, on) {
     const spot = (yes) => { clear(); if (was.item.kind !== 'pass') test(world.plan, was, yes); world.plan.done() }
     spot(false); world.light.show('green')
-    const { item } = was, kindOf = Object.fromEntries(was.foes.map((f) => [f.id, f.kind])), L = timeline(all.map((e) => (e.t === 'hurt' && e.from && !e.answer && kindOf[e.from] && touches(kindOf[e.from]) ? { ...e, side: undefined, touch: 1 } : e))), { mine, ev } = L, me = recs.me, cues = [], fxs = [], moves = [], stays = new Set((next?.blocks ?? []).map((q) => q.id))
+    const { item } = was, kindOf = Object.fromEntries(was.foes.map((f) => [f.id, f.kind])), L = timeline(all.map((e) => (e.t === 'hurt' && e.from && !e.answer && kindOf[e.from] && touches(kindOf[e.from]) ? { ...e, side: undefined, touch: 1 } : e)), loads), { mine, ev } = L, me = recs.me, cues = [], fxs = [], moves = [], stays = new Set((next?.blocks ?? []).map((q) => q.id))
     const cue = (t, f) => cues.push([t, f]), show = (t0, d, draw) => fxs.push({ t0, d, draw }), now = () => turn.now.t
     if (mine) moves.push({ r: me, path: mine.path, of: mine.of, at: L.prog, t0: 0, t1: L.T1, swing: mine.swing || 0 }), cue(0, () => on.sound('drive', { len: was.plan.len, turn: was.plan.turn + (mine.swing || 0) }))
     for (const g of L.goes) for (const e of g.sails) { const r = recs[e.id]; if (r) moves.push({ r, path: e.path, of: e.of, t0: g.t0, t1: g.t0 + g.d, at: (q) => { const k = clamp((q - g.t0) / g.d); return k * k * (3 - 2 * k) * 0.6 + k * 0.4 } }) }
 
     // a horn, and what it lands on
     const dist = (r, q) => Math.max(1.5, Math.hypot(q.x - r.x, q.y - r.y) * F - 4.5), facing = (f, q) => (q.y - f.y) * Math.cos(f.h * RAD) - (q.x - f.x) * Math.sin(f.h * RAD) < 0 ? 'left' : 'right'
+    /** two that strike and are struck: the sides of them that face each other, as they stand this moment */
+    const meet = (r, q, from) => {
+      const A = V(r.x * F, 1.7, r.y * F), B = V(q.x * F, 1.6, q.y * F), d = B.clone().sub(A).setY(0), D = d.length() || 1; d.divideScalar(D); const a = A.clone().addScaledVector(d, Math.min(K.ME * F * 0.7, D * 0.35)), b = B.clone().addScaledVector(d, -Math.min((q.kind && q !== me ? rules.kindOf(q).r : K.ME) * F * 0.7, D * 0.35))
+      return { fx: world.fx, props, me: r, to: q.ship ? q : null, from, d, n: V(-d.z, 0, d.x), a, b, dist: a.distanceTo(b), ang: Math.atan2(d.z, d.x), s: facing(r, q) === 'left' ? -1 : 1, hue: hues[q.id] ?? HUES.yellow }
+    }
     const blown = new Set()
     for (const e of ev) {
-      if (e.q === undefined) continue; const by = e.t === 'hurt' ? e.from : e.t === 'bow' ? 'me' : e.t === 'cover' && e.act ? ev.find((v) => v.t === 'hit' && v.q === e.q)?.by : e.by, id = `${by}|${e.q.toFixed(2)}|${by === 'me' ? e.side ?? 'bow' : ''}`; if (!by || blown.has(id) || (e.t === 'bow' && e.n) || !recs[by] || (by !== 'me' && kindOf[by] && touches(kindOf[by]))) continue; blown.add(id)
-      const mineToo = by === 'me', side0 = mineToo ? (e.t === 'bow' ? 'front' : LR[e.side]) : null, loaded = mineToo ? was.ports[e.side ?? 'bow'].filter((l) => !rules.kitOf(was, l.c).stays).length : 1, power = mineToo ? 0.62 + 0.28 * loaded : 1
-      let blasts = []; const both = mineToo && ev.some((v) => v !== e && v.q !== undefined && !v.act && v.by === 'me' && Math.abs(v.q - e.q) < 0.03 && v.side !== e.side)
+      if (e.q === undefined) continue; const by = e.t === 'hurt' ? e.from : e.t === 'bow' || e.blow === 'stomp' ? 'me' : e.t === 'cover' && e.act ? ev.find((v) => v.t === 'hit' && v.q === e.q)?.by : e.by, mineToo = by === 'me', blow = !mineToo ? DRIVERS_BLOW[kindOf[by]] ?? 'honk' : e.t === 'bow' || e.answer || e.again ? e.blow ?? 'honk' : e.blow
+      if (!by || !blow || (e.t === 'bow' && e.n) || !recs[by] || (!mineToo && kindOf[by] && touches(kindOf[by]))) continue
+      const own = mineToo && blow !== 'honk', id = `${by}|${e.q.toFixed(2)}|${mineToo ? e.side ?? 'bow' : ''}|${own && blow !== 'stomp' ? blow + e.to : blow}`; if (blown.has(id)) continue; blown.add(id)
+      const whom = () => e.t === 'miss' || e.t === 'bow' ? null : e.t === 'hurt' || (e.t === 'cover' && e.from === 'me') ? me : recs[e.to]
+      // the motion: it winds up a moment before, and lands when the rules say it does
+      const first = blow === 'pass' || blow === 'tyre' ? ev.find((v) => v.t === 'hit' && v.card === e.card && v.at === e.at && v.to !== e.to)?.to : null, gun = mineToo ? null : guns(kindOf[by])[0]
+      show(e.q - WIND, WIND + 1.7, (t) => { const r = recs[by]; if (!r || r.gone) return; let q = blow === 'stomp' ? r : whom(); if (!q) { const h = (r.h + (gun?.side === 'port' ? -90 : gun?.side === 'starboard' ? 90 : 0)) * RAD, l = gun?.reach ?? K.FRONT; q = { x: r.x + Math.cos(h) * l, y: r.y + Math.sin(h) * l } } BLOWS[blow](meet(r, q, recs[first]), t - WIND) })
+      const [goes, lands] = HEARD[blow] ?? []; if (goes) cue(e.q, () => on.sound(goes)); if (lands) cue(e.z + 0.001, () => { on.sound(lands, { power: 1 }); if (own) quake(0.3) }); if (blow === 'stomp') cue(e.z, () => { quake(0.7); punch = 1 }); if (blow === 'boot') cue(e.z, () => { const q = recs[e.to]; if (q) q.boot = true })
+      if (own && blow !== 'donut' && blow !== 'mirror') continue
+      const side0 = mineToo ? (e.t === 'bow' ? 'front' : LR[e.side]) : null, loaded = mineToo ? new Set(ev.filter((v) => v.t === 'hit' && v.q === e.q && v.side === e.side && v.card !== 'small').map((v) => v.card)).size : 1, power = mineToo ? 0.62 + 0.28 * loaded : 1, quiet = blow === 'news' || blow === 'arm' || own
+      let blasts = []; const both = mineToo && ev.some((v) => v !== e && v.q !== undefined && !v.act && v.by === 'me' && v.blow === 'honk' && Math.abs(v.q - e.q) < 0.03 && v.side !== e.side)
       cue(e.q, () => {
-        const r = recs[by], to = e.t === 'miss' || e.t === 'bow' ? null : e.t === 'hurt' || (e.t === 'cover' && e.from === 'me') ? me : recs[e.to], g = mineToo ? null : guns(r.kind)[0]?.side, sides = mineToo ? [side0] : g === 'round' ? ['left', 'right'] : g === 'bow' ? ['front'] : g === 'stern' ? ['back'] : [to ? facing(r, to) : 'left']
+        const r = recs[by], to = whom(), g = mineToo ? null : guns(r.kind)[0]?.side, sides = mineToo ? [side0] : g === 'round' ? ['left', 'right'] : g === 'bow' ? ['front'] : g === 'stern' ? ['back'] : [to ? facing(r, to) : 'left']
         if (mineToo) quake(0.05 + 0.06 * loaded * (both ? 1.4 : 1)); blasts = sides.filter((q) => r.ship.count[q]).map((q) => [q, to ? dist(r, to) : (g ? guns(r.kind)[0].reach ?? 5 : K.FRONT) * F * 0.8]); if (blasts.length) on.sound('honk', { me: mineToo, kind: r.kind, size: Math.min(5, 1 + loaded + (e.close && loaded > 2 ? 1 : 0)), both })
       })
-      show(e.q, 3.4, (q) => { const r = recs[by]; if (r) for (const [side, d] of blasts) r.lean = clamp((r.lean ?? 0) + honk(world.fx, r.ship, side, q, { dist: d, lean: false, power }), -0.3, 0.3) })
+      if (!quiet) show(e.q, 3.4, (q) => { const r = recs[by]; if (r) for (const [side, d] of blasts) r.lean = clamp((r.lean ?? 0) + honk(world.fx, r.ship, side, q, { dist: d, lean: false, power }), -0.3, 0.3) })
     }
     const land = (r, side, n, dmg) => { const b = r.hurt[side], to = clamp(r === me ? b + dmg / was.max * 1.4 : Math.max(b, 1 - r.hp / (r.max || 30))); r.hurt[side] = to; show(now(), 3.2, (z) => { r.lean = (r.lean ?? 0) + struck(world.fx, r.ship, side, z, { hits: n, hurt: to, before: b, lean: false, seed: n + 3 }) }) }
     const sideHit = (r, e) => { const s = e.by === 'me' ? me : recs[e.by]; return s && s !== r ? facing(r, s) : 'left' }
@@ -285,7 +300,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       if (e.t === 'hurt') cue(e.z, () => { const q = recs[e.from], side = e.side === 'port' ? 'left' : e.side === 'starboard' ? 'right' : q ? facing(me, q) : 'left'; if (e.dmg) land(me, side, Math.min(6, 2 + Math.round(e.dmg / 3)), e.dmg); on.mine(e.hp, e, me.x, me.y); on.sound(e.dmg ? 'hurt' : 'clang', { n: e.dmg }); quake(0.25 + e.dmg * 0.02) })
     }
     function hideCone(G, e) { G.children.forEach((m) => { if (!m.isInstancedMesh) return; const M = new T.Matrix4(), p = V(); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); p.setFromMatrixPosition(M); if (Math.hypot(p.x - e.x * F, p.z - e.y * F) < 0.4) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true } } }) }
-    turn.start({ cues, fxs, moves, total: timeline(all).total, next, on, path: mine?.path ?? [], of: mine?.of ?? 1, prog: L.prog, T1: L.T1 })
+    turn.start({ ev, cues, fxs, moves, total: timeline(all, loads).total, next, on, path: mine?.path ?? [], of: mine?.of ?? 1, prog: L.prog, T1: L.T1 })
   }
 
   // -------------------------------------------------------------- the clock
@@ -295,8 +310,8 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
   const blink = (t) => (Math.sin(t * 7.5) > -0.2 ? 1 : 0.05)
   /** let dt seconds go by. at: how many seconds into its turn she is, when one plays */
   function tick(dt, at = null) {
-    clock += dt; clearFlashes(); const w = world, fx = w.fx; fx.begin(cam); U.uTime.value = clock
-    for (const id in recs) { recs[id].lean = 0; recs[id].v = 0 }
+    clock += dt; clearFlashes(); const w = world, fx = w.fx; fx.begin(cam); props.begin(); U.uTime.value = clock
+    for (const id in recs) { const r = recs[id]; r.lean = 0; r.v = 0; r.wx = r.x * F; r.wz = r.y * F; for (const k in r.off) r.off[k] = 0 }
     if (turn.now) {
       const P = turn.now, me = recs.me, before = P.t, over = turn.to(at ?? P.t + dt), step = Math.max(P.t - before, 1e-3)
       for (const m of P.moves) {
@@ -313,10 +328,10 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       const r = recs[id], s = r.ship, busy = !!turn.now
       if (r.slide) { const q = r.slide, k = clamp(((turn.now?.t ?? 9e9) - q.t0) / 0.45), e = 1 - (1 - k) ** 3; r.x = lerp(q.x0, q.x, e); r.y = lerp(q.y0, q.y, e); r.h = turnTo(q.h0, q.h, e) }
       if (r.rope && turn.now) { const q = r.rope, m = recs.me, h = m.h * RAD, a = q.side === 'port' ? -1 : q.side === 'starboard' ? 1 : 0, o = q.side === 'stern' ? -1.2 : q.side === 'bow' ? 1.6 : 0, k = smooth(0, 0.35, turn.now.t - q.t0); r.x = lerp(q.x, m.x - Math.sin(h) * a * q.r + Math.cos(h) * o * q.r, k); r.y = lerp(q.y, m.y + Math.cos(h) * a * q.r + Math.sin(h) * o * q.r, k); r.h = turnTo(q.h, m.h, k) }
-      s.place(r.x * F, r.y * F, r.h * RAD); s.position.y = Math.sin(clock * 0.9 + r.seed) * 0.07 - (r.sink || 0)
+      s.place(r.x * F + r.off.x, r.y * F + r.off.z, r.h * RAD + r.off.yaw); s.position.y = Math.sin(clock * 0.9 + r.seed) * 0.07 - (r.sink || 0) + r.off.y
       if (r.wreck) { s.lean(0.3, 0.05); s.position.y -= 0.12; smoke(fx, s, clock + r.seed, { vel: 0, hurt: 1, k: phone ? 0.5 : 0.8 }); continue }
-      if (!r.gone) s.lean(clamp(r.lean + (r.bank ?? 0) + Math.sin(clock * 0.7 + r.seed) * 0.008, -0.4, 0.4), 0)
-      if (r.gone) continue
+      if (!r.gone) s.lean(clamp(r.lean + (r.bank ?? 0) + Math.sin(clock * 0.7 + r.seed) * 0.008 + r.off.roll, -0.5, 0.5), r.off.pitch)
+      if (r.gone) continue; if (r.boot) props.put('boot', V(1.4, look(r.kind).high * 0.55, 0).applyMatrix4(s.matrixWorld), [0, -r.h * RAD, 0], 0.95)
       const p = planned, f = p?.s.foes.find((q) => q.id === id), bend = id === 'me' ? p?.s.plan.turn : f?.plan?.turn, len = id === 'me' ? p?.s.plan.len : f?.plan?.len, was = id === 'me' ? p?.s.me.len : f?.len, aimed = !busy && p?.aims.has(id)
       s.lamps({ head: aimed ? 1.6 : 0.9, left: !busy && bend < -8 ? blink(clock + r.seed) : 0, right: !busy && bend > 8 ? blink(clock + r.seed) : 0, brake: !busy && len !== undefined && len < was - 0.4 ? 1 : 0, beacon: r.kind === 'rig' ? blink(clock) : 0, red: r.kind === 'bus' ? blink(clock) : 0 })
       if (aimed) for (const q of s.lampAt('head')) fx.flare(q, 2.1 + 0.5 * Math.sin(clock * 9), '#fff2a8', { k: 1.1, turn: clock * 0.6, points: 4 })
@@ -327,7 +342,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       else if (Math.max(r.hurt.left, r.hurt.right) > 0.55) burning(fx, s, r.hurt.left > r.hurt.right ? 'left' : 'right', clock, { k: 0.5 })
       if (!busy) for (const g of s.guns) { const side = g.side === 'left' ? 'port' : g.side === 'right' ? 'starboard' : g.side === 'back' ? 'stern' : 'bow'; let heat = 0; if (id === 'me') heat = p?.s.ports[side].some((l) => !rules.kitOf(p.s, l.c).stays) ? 0.75 + 0.2 * Math.sin(clock * 5 + g.i) : 0.12; else if (f?.open && !(f.mute & BIT[g.side]) && guns(f.kind).some((u) => u.side === side || u.side === 'round' || u.side === 'touch')) heat = 0.5 + 0.3 * Math.sin(clock * 5 + g.i); s.setGun(g, 0, heat, r.out[g.side]) }
     }
-    fx.end()
+    fx.end(); props.end()
     if (calm()) shake = punch = 0
     const zoom = 1 + 0.045 * punch * punch; if (zoom !== cam.zoom) { cam.zoom = zoom; cam.updateProjectionMatrix() } punch = Math.max(0, punch - dt * 2.2)
     if (shake > 0) { shake = Math.max(0, shake - dt * 1.8); cam.position.y += Math.sin(clock * 71) * shake * 0.5; cam.position.x += Math.sin(clock * 57) * shake * 0.5; cam.updateMatrixWorld() }

@@ -12,7 +12,8 @@ import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
-import { ChartPage, DockPage, EndPage, OfferPage, PickPage, SeamPage, ShopPage, Title } from "./screens.tsx";
+import { ChartPage, DockPage, EndPage, OfferPage, PickPage, ShopPage, Title } from "./screens.tsx";
+import { SEAM_CSS, SeamPage } from "./seam.tsx";
 import { SOUND } from "./sound/index.ts";
 import { STOP_CSS, StopPage } from "./stop.tsx";
 import { skins } from "./theme.ts";
@@ -23,7 +24,7 @@ const styled = (Of: View<Shape>): View<Shape> => (props) => {
   if (document.getElementById("bs-css") === null) {
     const at = document.createElement("style");
     at.id = "bs-css";
-    at.textContent = CSS + VOICES_CSS + STOP_CSS;
+    at.textContent = CSS + VOICES_CSS + STOP_CSS + SEAM_CSS;
     document.head.append(at);
   }
   return <Of {...props} />;

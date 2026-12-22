@@ -28,9 +28,7 @@ export function endsOf(i: Pick<Item, "x" | "y" | "h">, half: number): [number, n
 }
 
 /** Whether a drive does what the item asks. A pass is seen as it happens. */
-export function doneBy(i: Item, b: Drive, last: number): boolean {
-  const x = b.x[last]!;
-  const y = b.y[last]!;
+export function doneBy(i: Item, b: Drive, last: number, { x, y } = { x: b.x[last]!, y: b.y[last]! }): boolean {
   if (i.kind === "spot") return Math.hypot(x - i.x, y - i.y) <= K.SPOT;
   if (i.kind === "pass") return false;
   const [x1, y1, x2, y2] = endsOf(i, i.kind === "cones" ? K.CONES : K.LINE);
