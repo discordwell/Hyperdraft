@@ -14,8 +14,8 @@ Everything in `../players/README.md`, and of that:
 
 | | |
 |---|---|
-| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button, which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
-| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
+| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers or a list of them, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button (`hot`: its letter on the keyboard), which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
+| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
 | events | the kernel's, and `{ t: 'shot', id, cells, at }` from a foe that fires: its whole line, and where it landed, or null. Say it when it hits nobody too. `{ t: 'draw' }` when a card is drawn within the turn: what was seen cannot be undone |
 | orders | `give(s, { what: 'wheel', by, text }, ...)`. `text` is what stands under Next turn. `what` finds the words her people answer with in `../orders/orders.json` |
 | also | `DECKS`, `start(seed, lineup, difficulty, deck)`. `make('square' or 'hex')` puts the choice of a board in the menu |
@@ -40,7 +40,7 @@ For a toy with marks of its own: `options.marks(table, future)` is called at the
 whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.
 
 `words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
-and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`).
+and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`). A fight with a `deck` picks that deck when it is chosen.
 
 **Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
 is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand

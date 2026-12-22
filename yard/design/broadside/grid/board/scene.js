@@ -116,7 +116,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const rest = (b) => { const [x, z] = flat(b.at); return { x, z, turn: face(b.face), hurt: b.hullMax ? (b.id === 'me' ? 1 : 0.8) * (1 - b.hull / b.hullMax) : 0, run: 0, sunk: false } }
   function put(b) {
     let p = on.get(b.id); if (p) return p
-    const kind = kindOf(b); p = b.id === 'me' ? makeHer() : kind === 'hulk' ? hulk(make, Number(b.id.replace(/\D/g, ''))) : make(kind, { side: b.mine ? 'you' : 'them', square: S })
+    const kind = kindOf(b); p = b.id === 'me' ? makeHer() : kind === 'hulk' ? hulk(make, Number(b.id.replace(/\D/g, ''))) : make(kind, { side: b.mine ? 'you' : 'them', square: S * (b.big ?? 1) })
     if (b.id === 'me') p.add(deck)
     p.rides = b.rides
     cut(p); space.scene.add(p); on.set(b.id, p); return p
