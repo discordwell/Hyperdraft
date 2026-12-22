@@ -32,7 +32,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "mussel-shell": keepsake("Mussel Shell", "common", "+8 most health.", "run: maxhp+8"),
   "small-net": waits("run", keepsake("Small Net", "common", "Your deck may be two cards smaller.", "run: least-2")),
   "fishing-float": keepsake("Fishing Float", "common", "As a fight opens, look at the top four cards of your deck and take one.", "fight: look(4)"),
-  "tide-table": keepsake("Tide Table", "common", "On your fourth turn of each fight, draw three more cards.", "starts if turn==4: draw(3)"),
+  "tide-table": keepsake("Tide Table", "common", "On your fourth turn of each fight, draw two more cards.", "starts if turn==4: draw(2)"),
   "ships-bell": keepsake("Ship's Bell", "common", "The first follower you cast each fight costs 1 less and is Quick.", "static first_less: 1"),
   spyglass: waits("run", keepsake("Spyglass", "uncommon", "Each offer shows a fourth card, one that goes with the deck you have.", "run: offer+1 leaning")),
   purse: waits("run", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),
@@ -53,7 +53,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "brass-pulley": keepsake("Brass Pulley", "common", "The first follower you take back each turn costs 1 less to cast.", "lifted yours once: cheaper(it,1)"),
   "egg-case": keepsake("Egg Case", "common", "When a follower goes back to your hand, drop 1 food.", "lifted yours: drop(1)"),
   cork: keepsake("Cork", "uncommon", "When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card.", "joins yours if n==4: mana(2); draw(1)"),
-  barnacles: keepsake("Barnacles", "uncommon", "The first follower to join each turn has grown 2.", "joins yours if n==1: grow(it,2)"),
+  barnacles: keepsake("Barnacles", "uncommon", "The first follower to join each turn has grown 1.", "joins yours if n==1: grow(it,1)"),
   "divers-weight": keepsake("Diver's Weight", "rare", "What the first follower you cast each fight does as it joins happens three times.", "static first_thrice: 1"),
 
   // ---- mouths ----------------------------------------------------------------------------------------------------
@@ -80,7 +80,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   "glass-bottle": keepsake("Glass Bottle", "common", "The first follower to sink each fight leaves 3 more food.", "sinks yours oncefight: drop(3)"),
   "picked-bones": keepsake("Picked Bones", "common", "Your followers leave 1 more food when they sink.", "sinks yours: drop(1)"),
-  "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 3.", "sinks yours once: hit(hunter,3)"),
+  "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 2.", "sinks yours once: hit(hunter,2)"),
   "whale-rib": waits("home", keepsake("Whale Rib", "uncommon", "Each fight starts with the two dearest followers you left at home in your spent pile.", "fight: homebones(2)")),
   "rib-cage": keepsake("Rib Cage", "uncommon", "Followers that join from your spent pile are Quick and have grown 2.", "static fromspent: 2"),
   "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest follower to sink last round joins again.", "starts oncefight: amber()"),
@@ -88,9 +88,9 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
 
   // ---- spines ----------------------------------------------------------------------------------------------------
 
-  "spiny-shell": keepsake("Spiny Shell", "common", "The first follower hit each round deals its power to the hunter.", "struck yours once: hit(hunter,pw(sub))"),
+  "spiny-shell": keepsake("Spiny Shell", "common", "The first time a follower is hit each round, the hunter takes 2.", "struck yours once: hit(hunter,2)"),
   "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
-  "loose-spine": keepsake("Loose Spine", "uncommon", "What strikes one of your guards is Stung 1.", "struck yours: sting(it,1)"),
+  "loose-spine": keepsake("Loose Spine", "uncommon", "The first foe to strike one of your guards each round is Stung 1.", "struck yours once: sting(it,1)"),
   "jar-of-stings": waits(4, keepsake("Jar of Stings", "rare", "Whenever a foe is Stung, it is Stung 1 more.", "static sting_more: 1")),
 
   // ---- ink and tricks --------------------------------------------------------------------------------------------
