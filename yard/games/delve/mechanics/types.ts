@@ -112,10 +112,11 @@ export type Size = { readonly m: number; readonly plus: number; readonly d?: num
  * - `statuses`: the different statuses on the front foe;
  * - `kinds`: of a Cairn, a wall, an edge, a light and a Cracks card, those laid or standing this Work (L28);
  * - `cracksFront`: the Cracks on the front foe;
+ * - `hand`: the cards left in the hand, junk among them: those not laid this Work (2026-12-22, Clear the Rubble);
  * - `own`: a spike's own number.
  */
-export type Count = FeedKind | "edges" | "oreDug" | "oreBeyond" | "marks" | "foes" | "statuses" | "kinds" | "cracksFront" | "own";
-export const COUNTS: readonly Count[] = [...FEED_KINDS, "edges", "oreDug", "oreBeyond", "marks", "foes", "statuses", "kinds", "cracksFront", "own"];
+export type Count = FeedKind | "edges" | "oreDug" | "oreBeyond" | "marks" | "foes" | "statuses" | "kinds" | "cracksFront" | "hand" | "own";
+export const COUNTS: readonly Count[] = [...FEED_KINDS, "edges", "oreDug", "oreBeyond", "marks", "foes", "statuses", "kinds", "cracksFront", "hand", "own"];
 
 /**
  * A status as a card names it (A3 r1 section 5). The game's table holds each under its id (content/statuses.ts):
@@ -297,22 +298,28 @@ export type PoolOp =
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
   | { readonly op: "again"; readonly up?: Whole }
-  /** S33: the first card past an empty block to its right fires twice, a tier higher for each empty block between (Leave a Gap). */
-  | { readonly op: "acrossGap" }
+  /** S33 (2026-12-22): the first card past the empty blocks just right of it fires once more for each of them, and gains `up` tiers (Leave a Gap). */
+  | { readonly op: "acrossGap"; readonly up: Whole }
+  /** 2026-12-22: each card to the right gains a tier more than the card before it, the first none; the last gains `last` more (Read the Grain). */
+  | { readonly op: "climb"; readonly at: "right"; readonly last: Whole }
   /** S34: draw `n` cards more next turn (Second Wind; Glowworm Jar as it is built). */
   | { readonly op: "drawNext"; readonly n: Whole }
   /** S34: draw `per` cards more next turn for each of `count` (Counting Stones by the Cairns). */
   | { readonly op: "drawPer"; readonly count: Count; readonly per: Whole }
-  /** S34: up to `n` cards in hand stay for next turn (Set Aside). */
+  /** S34 (2026-12-22): after this Work the first `n` cards left in the hand stay there for next turn, each a tier higher for the rest of the fight (Set Aside). */
   | { readonly op: "keep"; readonly n: Whole }
+  /** 2026-12-22: after this Work the attacks left in the hand fire from it, the widest first, one for each light lit, `up` tiers higher (Bright as Day). */
+  | { readonly op: "fireHand"; readonly up: Whole }
   /** S34: the card there goes back to the hand after this Work (Wheelbarrow). */
   | { readonly op: "returnNext"; readonly at: "next" }
   /** S37: `times` separate hits of `size` on `who` (Hail of Stones: two hits, M times). */
   | { readonly op: "hits"; readonly who: Who; readonly size: Size; readonly times: number | Size }
   /** S39: the farthest foe moves to the front (Hook; ask A3-move-foe). */
   | { readonly op: "pull"; readonly who: "farthest" }
-  /** S40: every frozen block thaws now (Sand the Blocks). */
+  /** S40: every frozen block thaws now, and none freezes before the next Work (Sand the Blocks). */
   | { readonly op: "thaw" }
+  /** 2026-12-22: each block left empty this Work is sanded: the card laid there next turn gains `n` tiers (Sand the Blocks). */
+  | { readonly op: "sand"; readonly n: Whole }
   /** S41: Wren's Guard stays to her next turn (Dig In). */
   | { readonly op: "guardStays" }
   /** S41: this turn every foe's hits strike walls first, reach too (Get Behind the Wall). */
@@ -323,9 +330,9 @@ export type PoolOp =
   | { readonly op: "forgeFree" }
   /** S45: spend `n` ore from the pack, then do `then`; with too little ore, nothing (Pay Dirt). */
   | { readonly op: "spendOre"; readonly n: number; readonly then: readonly CourseOp[] }
-  /** S45: Wren mends `size` health (Crust of Bread). */
+  /** S45 (2026-12-22): Wren mends the health the foes' last turn took, at most `size` a fire (Crust of Bread). */
   | { readonly op: "mend"; readonly size: Size }
-  /** S45: every junk card in hand leaves the fight, and Wren draws that many next turn (Clear the Rubble). */
+  /** S45: every junk card in the hand leaves the fight (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
@@ -510,12 +517,19 @@ export type CourseState = {
   extra?: number;
   /** S45 (2026-12-22): the first raise at the forge after this fight costs no ore (Keld's Commission): the close owes it (forge.ts `withFree`). Absent: no. */
   freeRaise?: true;
-  /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
+  /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
   /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
   honed?: { [uid: string]: number };
   /** 2026-12-22: tiers every edge fires higher for the rest of the fight (Keld's Mark). Absent: 0. Written by family `edges`. */
   edgeUp?: number;
+  /**
+   * 2026-12-22 (Sand the Blocks): the tiers the card laid on each block gains in the next Work, by the block (from 0). The
+   * Work it is read in spends all of it, laid on or not. Absent: no block is sanded.
+   */
+  sand?: { [block: string]: number };
+  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took and no card has mended yet. Absent: none. */
+  lost?: number;
   /**
    * ADDENDUM-13 item 2 (2026-12-20, LN523): what the foe's hit under way did to the course, told once the hit has landed
    * (course/index.ts `afterHit`), so the log says the hit before the wall it struck. Absent between hits.
@@ -618,6 +632,12 @@ export type FoeRef = number;
  */
 export type WorkPort = BasePort & PoolPort;
 
+/** A card in the hand as the Work reads it (`WorkPort.hand`): its uid, its card, its tier, its width, and whether it is junk. */
+export type InHand = { readonly uid: number; readonly card: string; readonly tier: Tier; readonly width: number; readonly junk: boolean };
+
+/** The `at` of a card that fires from the hand (Bright as Day, 2026-12-22): no block, and nothing beside it. */
+export const FROM_HAND = -2;
+
 /** A unit a status names: a foe, or Wren. */
 export type StatusUnit = FoeRef | "wren";
 
@@ -648,15 +668,15 @@ export type PoolPort = {
   // family `row` (P-neutral)
   /** Wren draws `n` cards more at her next turn's start. */
   readonly drawNext: (n: number) => void;
-  /** Up to `n` cards in hand stay at the turn's end. */
-  readonly keep: (n: number) => void;
+  /** The cards in the hand now, left to right, junk and the cards laid this Work among them. */
+  readonly hand: () => readonly InHand[];
   /** The card goes back to the hand after this Work. */
   readonly returnNext: (card: number) => void;
   /** The foe moves to the front of the line (ask A3-move-foe). */
   readonly pull: (foe: FoeRef) => void;
   /** Wren mends `n` health (core `healPlayer`). */
   readonly mend: (n: number) => void;
-  /** Every junk card in hand leaves the fight; returns how many. */
+  /** Every junk card in the hand leaves the fight; returns how many. */
   readonly exhaustJunk: () => number;
   /** The ore in the pack, all metals. */
   readonly ore: () => number;
@@ -708,7 +728,8 @@ export type BasePort = {
   /**
    * The Work fired the card `card` (a uid) standing or laid at block `at`, at tier `tier`, for its `times`th time this
    * Work (from 1). Called once a fire, in block order; a thing beside the course fires first, as the Work starts, with
-   * `at` -1 (round 4 of T4: Temper and Light the Room fire from there). The forecast (each block's "what fires here, at
+   * `at` -1 (round 4 of T4: Temper and Light the Room fire from there), and a card of the hand after the row, with `at`
+   * `FROM_HAND`. The forecast (each block's "what fires here, at
    * which tier", promises 3 and 30) and the text game read it from a dry run; the real port ignores it.
    */
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
@@ -788,6 +809,9 @@ export const COURSE_EVENTS = {
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
+  sanded: "the blocks left empty this Work were sanded for next turn (n: how many)",
+  gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",
+  stayed: "cards stay in the hand for next turn (n: how many)",
   drew: "Wren draws more next turn (n: how many)",
   spent: "ore was spent from the pack (n: the ore)",
   healed: "Wren mended (n: the health)",

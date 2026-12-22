@@ -114,6 +114,7 @@ function countTerms(c: Count): TermId[] {
     case "kinds":
       return [T.cairn, T.wall, T.light, T.edge];
     case "foes":
+    case "hand":
     case "own":
       return [];
   }
@@ -195,9 +196,12 @@ const OP_SAYS: OpSays = {
   oreAgain: () => ({ makes: [T.ore] }),
   again: () => NONE,
   acrossGap: () => NONE,
+  climb: () => NONE,
+  sand: () => NONE,
   drawNext: () => NONE,
   drawPer: (o) => ({ reads: countTerms(o.count) }),
   keep: () => NONE,
+  fireHand: () => ({ reads: [T.light] }),
   returnNext: () => NONE,
   hits: (o) => ({ reads: whoReads(o.who) }),
   pull: () => NONE,
@@ -262,7 +266,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   crock: NONE,
   vest: { makes: [T.guard] },
   hardhat: { reads: [T.dark, T.guard] },
-  saltpouch: { reads: [T.rime] },
+  saltpouch: NONE,
   wedgebag: { status: { term: T.cracks, on: "foes", ways: ["puts"] } },
   gloves: { status: { term: T.rise, on: "you", ways: ["puts"] } },
   strap: { makes: [T.ore, T.noise], reads: [T.dig] },
@@ -453,9 +457,10 @@ export const terms: GameTerms = {
         "Each card you laid fires once on its block, and everything built fires too, the thing built in this Work included.",
         "A card fires at its tier, raised by every tier it gained to its left in this Work.",
         "Then the foes act.",
-        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside keeps them.",
+        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside or a Salt Pouch keeps them.",
+        "Bright as Day fires attacks from your hand after the Work. Each holds no block, so nothing is next to it, and no foe snaps at it.",
       ],
-      rules: ["course.work-order", "course.tier"],
+      rules: ["course.work-order", "course.tier", "course.hand-stays", "course.hand-fires"],
     }),
     row({
       id: T.course,
@@ -478,8 +483,8 @@ export const terms: GameTerms = {
       // Lower case, and "Block 2" as the narration names one: the genre's Block is Guard (W1 r1 p1, looker-rules F3).
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
-      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card."],
-      rules: ["course.width", "course.stands", "course.full"],
+      page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands the blocks you leave empty: next turn the card laid on one gains tiers."],
+      rules: ["course.width", "course.stands", "course.full", "course.sand"],
     }),
     row({
       id: T.width,

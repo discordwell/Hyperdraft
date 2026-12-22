@@ -1528,6 +1528,13 @@ function dugSoFar(o: Observation, data: CourseCardData | null): string {
   return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
 }
 
+/** For a card that mends what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
+function lostSoFar(o: Observation, data: CourseCardData | null): string {
+  if (data?.ops.some((op) => op.op === "mend") !== true) return "";
+  const lost = (encounterOf(o)?.mech?.["course"] as CourseView | undefined)?.lost;
+  return lost === undefined ? "" : lost === 0 ? " Their last turn took nothing." : ` Their last turn took ${lost}.`;
+}
+
 /** A card the page draws: its face and the sentence its tooltip says. */
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
@@ -1592,7 +1599,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, strikes, dealt, c.tier), data, c.tier, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised ?? c.text}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
+    said: { title: c.name, line: `${raised ?? c.text}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
 

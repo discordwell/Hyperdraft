@@ -15,7 +15,7 @@
 // and a cycle through the registry would read this family before it is defined.
 
 import type { Count, CourseCardData, CourseTuning, Tier } from "../../types.ts";
-import { TIER_NAMES } from "../../types.ts";
+import { FROM_HAND, TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
@@ -82,12 +82,18 @@ export function countEdges(slots: readonly (EdgeSlot | null | undefined)[], afte
 export const countedEdges = (x: WorkCtx, after = -1): number => countEdges(x.slots, after, x.r.t, x.r.starterTier, x.c.seam.metal);
 
 /**
- * The tiers the card in block `b` keeps for the fight, which the Work adds to the tier it fires at (work.ts), in every
- * Work it is laid or stands in: its own (`tierKeep`: Hone, Keld's Heirloom; `CourseState.kept`), and every edge's
- * (`edgesKeep`: Keld's Mark; `CourseState.edgeUp`).
+ * Whether the card firing in block `b` is an edge: on the course as this Work counts it (Draw the Edge makes one of any
+ * card), from the hand by its own words, and never beside the course.
  */
-export function keptTiers(x: WorkCtx, s: { readonly uid: number }, b: number): number {
-  return (x.c.kept?.[String(s.uid)] ?? 0) + ((x.edges[b] ?? 0) > 0 ? (x.c.edgeUp ?? 0) : 0);
+export const edgeAt = (x: WorkCtx, s: { readonly data: CourseCardData }, b: number): boolean => (b === FROM_HAND ? s.data.kind === "edge" : (x.edges[b] ?? 0) > 0);
+
+/**
+ * The tiers the card in block `b` keeps for the fight, which the Work adds to the tier it fires at (work.ts), in every
+ * Work it is laid or stands in, or fires from the hand (`FROM_HAND`): its own (`tierKeep`: Hone, Keld's Heirloom;
+ * `CourseState.kept`), and every edge's (`edgesKeep`: Keld's Mark; `CourseState.edgeUp`).
+ */
+export function keptTiers(x: WorkCtx, s: { readonly uid: number; readonly data: CourseCardData }, b: number): number {
+  return (x.c.kept?.[String(s.uid)] ?? 0) + (edgeAt(x, s, b) ? (x.c.edgeUp ?? 0) : 0);
 }
 
 /** The card keeps `n` tiers more for the rest of the fight. */

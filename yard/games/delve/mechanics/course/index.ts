@@ -20,7 +20,7 @@ import { isLight, isLit, lightsLit } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
-import { guardKept, reachMeetsWalls, rowTurnStart, saltedNow } from "./ops/row.ts";
+import { foesTurnStarts, guardKept, handStays, reachMeetsWalls, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
@@ -139,8 +139,8 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
  * `nextFrozen`). Returns the blocks it froze, told once the hit has landed (`afterHit`).
  */
 function rime(es: EncSim, c: CourseState, frost: number): number {
-  // Keepsake point `rime` (Salt Pouch: one block fewer); nothing freezes while Sand the Blocks holds (ops/row.ts).
-  const n = saltedNow(c) ? 0 : atPoint("rime", { es, c, n: frost });
+  // Nothing freezes while Sand the Blocks holds (ops/row.ts).
+  const n = saltedNow(c) ? 0 : frost;
   if (n <= 0) return 0;
   const until = es.enc.turn + 1;
   c.rime = { n: c.rime.until === until ? c.rime.n + n : n, until };
@@ -435,6 +435,7 @@ function observe(es: EncSim, s: Json): Json {
     free: free[i] ?? false,
     rime: b === null && free[i] !== true,
     face: face === i,
+    ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
   }));
   const view: CourseView = {
     place: c.place,
@@ -445,6 +446,7 @@ function observe(es: EncSim, s: Json): Json {
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
+    lost: c.lost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
     beyond: c.beyond ?? 0,
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
@@ -619,6 +621,10 @@ const RULES: readonly MechRule[] = [
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
   { id: "course.first-hand", text: `A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds ${edgeBarWords(COURSE_TUNING, STARTER_TIER) === null ? "an edge" : "an edge it counts"}. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead, then the rest in the shuffle's order.` },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
+  // The cards round (2026-12-22): what the cards left in the hand and the blocks left empty do.
+  { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },
+  { id: "course.hand-fires", text: "A card that fires from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as fired and not as laid, and goes to the discard pile as the turn ends." },
+  { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's tiers, and a wide card over two sanded blocks gains once, the more of the two." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
@@ -675,13 +681,16 @@ export const course: Mechanic = {
   // A3 r2 (the critics B1 and R8; ask A3-guard-stays answered): Dig In's mark keeps Wren's Guard through her next turn's
   // start. Core reads it before the modules' turn start, and the course's turn start clears the mark.
   keepsBlock: (es, s) => (guardKept(st(s)) ? es.enc.player.block : 0),
+  // 2026-12-22 (Set Aside, Salt Pouch): a card that stays for next turn never leaves the hand.
+  keepsHand: (_es, s) => handStays(st(s)) as readonly CardUid[],
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
-      // The row's marks (Sand the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts.
-      rowTurnStart(c);
+      // The row's marks (Sand the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts, and what the
+      // foes' turn took is counted for Crust of Bread.
+      rowTurnStart(c, es.run.hp);
       shy(es, c, t);
       ravenous(es, c, t);
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.
@@ -707,6 +716,9 @@ export const course: Mechanic = {
       if (es.enc.outcome !== null) return;
       shy(es, c, r.t);
       ravenous(es, c, r.t);
+      // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
+      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      foesTurnStarts(c, es.run.hp);
     },
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).

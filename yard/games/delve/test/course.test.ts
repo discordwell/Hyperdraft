@@ -985,14 +985,14 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided since A3 r1 ("whole";
   // bold B1, LN167 R1: no wait) it lifts the two edges it counts to its right their whole three tiers (`temperPer` 1, the A3
-  // r1 fixer's step): the Chisel and the Pick hit 48 and 60. "fewer" (the rule before) 24 and 36, round 6's "waits" 12
-  // and 24. Turn 2 is the same on each: two edges it counts laid to its right, 3 tiers, the Mattock 74, the Pick digs the
+  // r1 fixer's step): the Chisel and the Pick hit 36 and 60 (Read the Grain gives its first card none since 2026-12-22, its second a
+  // tier). "fewer" (the rule before) 12 and 36, round 6's "waits" 8 and 24. Turn 2 is the same on each: two edges it counts laid to its right, 3 tiers, the Mattock 74, the Pick digs the
   // seam's 6 ore and then hits 36. Past roots-metal a tier adds 12 M (promise 4; A1 r1 verifier finding 7).
-  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 48 and 60 as decided (whole), 24 and 36 one step fewer, 12 and 24 waiting; then 74, 6 ore and 36", () => {
+  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 36 and 60 as decided (whole), 12 and 36 one step fewer, 8 and 24 waiting; then 74, 6 ore and 36", () => {
     const run = (temperSet: "fewer" | "waits" | "whole") => smith(withTuning({ temperSet }));
-    expect(run("fewer").hits).toEqual([[24, 36], [74, 36]]);
-    expect(run("waits").hits).toEqual([[12, 24], [74, 36]]);
-    expect(run("whole").hits).toEqual([[48, 60], [74, 36]]);
+    expect(run("fewer").hits).toEqual([[12, 36], [74, 36]]);
+    expect(run("waits").hits).toEqual([[8, 24], [74, 36]]);
+    expect(run("whole").hits).toEqual([[36, 60], [74, 36]]);
     const r = smith();
     expect(r.hits).toEqual(run("whole").hits);
     // Set, it rings, and it keeps block 1 for the fight (A3 r1, bold B1): no beside event, and the block is held at turn 2.
@@ -1255,11 +1255,11 @@ describe("the course's words: a card's text from its course data, and the course
     const SECTION_3: Readonly<Partial<Record<KindKey, string>>> = {
       pick: "Edge. Hit the front foe for 5. On the seam's face it digs 2 ore instead.",
       mattock: "Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead.",
-      sledge: "Edge. Hit every foe for 12.",
+      sledge: "Edge. Hit every foe for 15. It counts as two edges.",
       chisel: "Edge. Hit the farthest foe for 5. The next card gains a tier.",
       brace: "Guard 6.",
       swing: "The next card fires twice.",
-      grain: "Every card to the right gains a tier.",
+      grain: "The second card to the right gains a tier, the third 2, the fourth 3, and so on.",
       prop: "Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.",
       wall: "Wall 10, +5 each fire. At 0 health it breaks.",
       // A4 r2 (2026-12-18, LN442, LN444): a light says it is one, and that it stays lit beside the course all fight.

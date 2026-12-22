@@ -242,6 +242,8 @@ export type Outcome = {
    * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
    */
   readonly onFace: number | null;
+  /** The blocks the Work leaves sanded, each with the tiers the card laid there next turn gains (Sand the Blocks; 2026-12-22). */
+  readonly sand: Readonly<Record<number, number>>;
   /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
    * the rings toward the next mark, and a tell owed if the row passes one. Null when the fight has no noise.
@@ -290,6 +292,16 @@ export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly steps: number; readonly counts: boolean }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean };
+
+/**
+ * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
+ * cards that stay there for next turn (Set Aside, Salt Pouch) with the tiers each gains for the fight, and the cards that
+ * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires.
+ */
+export type LeftInHand = {
+  readonly stay: readonly { readonly uid: number; readonly up: number }[];
+  readonly fires: readonly { readonly uid: number; readonly tier: number; readonly times: number }[];
+};
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
@@ -351,6 +363,12 @@ export type CourseTurn = {
    * by uid, for each card a Draw the Edge before it makes one or more of.
    */
   readonly drawn?: Readonly<Record<number, number>>;
+  /** What the Work as laid does with the cards left in the hand. */
+  readonly left: LeftInHand;
+  /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
+  readonly leftIf: Readonly<Record<number, LeftInHand>>;
+  /** Each empty block a laid card counts (Leave a Gap), with that card's uid. */
+  readonly gaps: Readonly<Record<number, number>>;
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };
