@@ -1,0 +1,90 @@
+{
+ "rows": [
+  {
+   "kind": "card",
+   "id": "well_done",
+   "name": "Well Done",
+   "paint": "blue",
+   "night": 3,
+   "card": "One big round kettle grill of glossy azure-blue enamelled iron, seen from the side and tilted a little, filling four fifths of the picture's height: a deep round bowl on three short pale steel legs, its domed lid thrown right back on its hinge, and a crown of pale blue flames with lemon hearts standing up all round the rim. On the grate, in the place of the steak, lies one tall pointed cowboy boot, cooked through: charred deep slate, its toe curled up and one thin curl of white smoke rising from it, with a neat white paper frill round its top, as a cook dresses a chop. There is no meat anywhere and nobody in the picture.",
+   "car": "A grill car: a flatcar carrying one big round kettle grill, a deep bowl with a domed lid shut down on it, a small round vent on the lid's top with pale blue light in it, three short stout pale steel legs and one big pale steel hinge at the back. A long-handled fork hangs on a hook on its side, and its two tines curve like a pair of cow's horns.",
+   "foot": "grill",
+   "high": 1.5,
+   "long": "two thirds",
+   "painted": "The bowl and the lid are freshly painted {paint}; the rim between them is pale steel.",
+   "work": "the domed lid flung right up and back on its hinge, and one great tongue of pale blue flame with a lemon heart roaring up out of the bowl and bending forward over its rim toward screen-left; the horned fork swinging on its hook"
+  },
+  {
+   "kind": "card",
+   "id": "kerosene",
+   "name": "Kerosene",
+   "paint": "black",
+   "night": 3,
+   "card": "One big garden watering can, side-on, tipped forward toward the left and pouring: a round-shouldered can painted a {colour} all over, with a pale steel hoop round its foot, a high arched handle, and a long straight spout ending in a wide round rose. What falls from the rose is kerosene, in long shining pale drops, and where the drops land along the bottom of the picture they have come up as flowers: a neat row of four flames in the shape of tulips, pale blue with lemon hearts, each on a thin green stem with two leaves. It is all as peaceful as a garden.",
+   "behind": "The can fills the upper three quarters of the picture, a clear lilac shape against the dark bottle-green night, with a pale halo round it and a few lemon-white sparks going up from the tulips. No hand holds the can and nobody is in the picture.",
+   "car": "A kerosene car: a flatcar carrying one giant watering can, side-on, its long straight spout reaching up and forward toward screen-left and ending in a wide round rose, its high arched handle at the back, a pale steel hoop round its foot and another round its neck. Close under the spout, out of a crack between two planks of the deck, one small flame has come up in the shape of a tulip, pale blue with a lemon heart, on a thin green stem with two leaves.",
+   "foot": "can",
+   "high": 1.5,
+   "long": "two thirds",
+   "painted": "The can, its spout and its handle are freshly painted {paint}; its rose is slate iron.",
+   "work": "the can tipped forward on the front edge of its foot, pouring from its rose toward screen-left a short shower of long pale shining drops, and along the front of the deck where they fall a row of five flame tulips standing up tall, pale blue with lemon hearts, the nearest to the spout the tallest"
+  },
+  {
+   "kind": "card",
+   "id": "ash_blanket",
+   "name": "Ash Blanket",
+   "paint": "white",
+   "night": 2,
+   "card": "An old-fashioned iron bed, painted {colour}, seen from the side and a little from above, with round knobs on its posts, and over it a thick quilt of bone-white squares, tucked in smooth and tight, falling in one big soft shape that fills most of the picture. Tucked up in it in a row, their tops on one long white pillow, lie three hot cinders: rough many-sided lumps of dark slate-grey clinker with thin bright lemon-white cracks glowing in them, no faces, no eyes, only lumps. The smallest, at the end, wears a little white nightcap with a bobble. A thread of pale smoke goes up from under the quilt's edge, as quiet as a snore.",
+   "behind": "The picture is nearly all white against an iron-blue night of far chimneys and steam, soft and out of focus, with a pale halo round the bed and only two or three sparks.",
+   "car": "A blanket car: a flatcar carrying an old-fashioned iron bed standing lengthwise, its head end toward screen-right, tall round-knobbed posts at the head and shorter ones at the foot. A thick quilt of plain squares is tucked tight over it and hangs to the planks on the near side, and at the head end three rough lumps of dark slate-grey clinker, with thin lemon-white cracks glowing in them, lie in a row on a long pillow with the quilt drawn up under them; the smallest wears a little nightcap with a bobble. They are lumps, with no faces.",
+   "foot": "bed",
+   "high": 1,
+   "long": "three quarters",
+   "painted": "The bedstead, the quilt, the pillow and the nightcap are all {paint}, with soft pale grey only in the folds.",
+   "work": "the quilt thrown up off the bed and standing taut in the air at the foot end, toward screen-left, one tall broad square like a shield wall, two lemon-white glints on its face; the three lumps bounced up a little above the bare white mattress, glowing brighter, the nightcap in the air over the smallest"
+  },
+  {
+   "kind": "foe",
+   "id": "slag_ladle",
+   "name": "Slag Ladle",
+   "like": "machine",
+   "wide": true,
+   "who": "one of the works' own machines, sent out along the line to pour white-hot slag across it",
+   "unlike": "with no boiler and no arms",
+   "look": "A great open iron pot, as wide as it is tall, hung between two stout uprights on a low chassis with four small flanged rail wheels. The pot has the shape of a gravy boat, made for a giant's table: a broad pouring lip drawn out long toward screen-left, a deep round belly and a high curled handle at the back toward screen-right. It is brim-full of molten slag, smooth and lemon-white, with a thin edge of pale blue flame. Over the curled handle hangs a folded napkin, as over a waiter's arm. It is a machine, not an animal or a person: no face, no eyes, no mouth, no teeth, no arms, no legs, and nothing on it that could read as a face. Nothing is written on it. It is read by its silhouette: a huge gravy boat on wheels. Its iron is a muted grey-blue slate with pale steel rivets and bands, and one broad band of {raspberry}, is painted round the pot's belly; the seam under its rim glows lemon-white hot. The napkin is bone white with one raspberry stripe.",
+   "parts": "pot, handle, napkin, uprights, wheels",
+   "idle": "standing level on its four wheels, the pot upright between its uprights and full to the brim, one fat drop of slag just hanging from the end of its lip",
+   "attack": "the pour: the pot tipped far forward toward screen-left, its lip low and its curled handle high, and a thick smooth tongue of lemon-white slag with a pale blue edge pouring out of the lip, forward and down. The slag ends in the air in four heavy round drops, all of them higher than the bottom of the wheels: it lands on nothing and makes no pool. All four wheels stay on one level line",
+   "hit": "the whole machine rocked back on its two back wheels with its front wheels off the ground, the pot swung the wrong way so that its lip points at the sky, a big lemon-white slop of slag thrown up out of it and back over the handle, the napkin blown off the handle and open in the air behind; one rivet popping off. No slag falls below the wheels"
+  }
+ ],
+ "changes": [
+  {
+   "in": [
+    "raw/card.well_done.png"
+   ],
+   "from": "close round the grill",
+   "to": "close round it",
+   "why": "what is behind a card's subject is said in one wording, so it cannot name the grill"
+  },
+  {
+   "in": [
+    "raw/char.car_ash_blanket.idle.png",
+    "raw/char.car_ash_blanket.attack.png"
+   ],
+   "from": "Its head posts rise about as high above the deck as the flatcar itself is from its wheels to its deck, and it takes up",
+   "to": "It rises above the deck about as high as the flatcar itself is from its wheels to its deck, and takes up",
+   "why": "how high a machine stands is said in one wording, the one most of the first carriages have, and not of one part of it"
+  },
+  {
+   "in": [
+    "raw/char.slag_ladle.attack.png",
+    "raw/char.slag_ladle.hit.png"
+   ],
+   "from": "Only the machine and the slag described above, with no backdrop",
+   "to": "Only the figure and what is described above as flying from it, with no backdrop",
+   "why": "the first carriages' own sentence, since not every foe pours slag"
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+[
+ {
+  "kind": "card",
+  "id": "crankshaft",
+  "name": "Crankshaft",
+  "paint": "blue",
+  "night": 1,
+  "card": "A kicking machine, side-on and large: four cowboy boots of {colour} enamel in a row on one thick pale steel crankshaft, every toe to the left, and each boot twice as big as the one behind it. The last, at the right, is a baby's shoe with one round button; then comes a child's boot, then a man's, and the first, at the left, is a giant's, with a pale steel toecap and a spur, four fifths of the picture's height, just swinging up to kick. A small plain hand crank sticks out of the shaft's right-hand end, beside the baby's shoe. The four boots climb from right to left in one bold rising line that reads at once; the shoe is found last. Nobody is in the picture.",
+  "car": "A kicking car: a flatcar carrying four cowboy boots on one crankshaft: the thick pale steel shaft lies along the deck on two low slate bearing blocks, with a hand crank at its back end toward screen-right, and on its cranks stand the four boots in a row, all their toes toward screen-left, each twice as big as the one behind it: at the back a baby's shoe with one round button, then a child's boot, then a man's, and at the front a giant's boot with a pale steel toecap and a small round spur.",
+  "foot": [
+   "two bearing blocks",
+   "four boots"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The four boots are freshly painted {paint}; the shaft, the crank and the toecap are pale steel.",
+  "work": "the shaft has gone round and the giant's boot has kicked: swung up level on its crank toward screen-left, toe first, a sharp lemon-white flash of four points at its toecap; behind it the man's boot is on its way up and the child's boot is just leaving the deck, while the baby's shoe still stands there"
+ },
+ {
+  "kind": "card",
+  "id": "round_trip",
+  "name": "Round Trip",
+  "paint": "white",
+  "night": 2,
+  "also": [
+   "cow"
+  ],
+  "card": "A small old fairground merry-go-round, seen from the side, going round: a wide round canopy with a scalloped edge, {colour} with stripes of pale grey, on one thick turned post, a low round platform under it, and three mounts passing in front, each beside its own upright pole. The two at the sides are wooden horses, bone white all over, in mid-gallop. The one in the middle is a real cow, black and white, standing square on her four legs on the platform, side-on, chewing, her eyes half closed: she got on some time ago and has seen no reason to get off. The canopy makes one broad bold shape, four fifths of the picture's height with the platform, and the cow stands out dark against all that white.",
+  "car": "A merry-go-round car: a flatcar carrying a small fairground merry-go-round: a low round platform, one thick turned post in its middle, a wide round canopy over it with a scalloped edge and a ball on its top, and three carved wooden mounts on the near side, each on an upright pole, all facing screen-left and each at a different height. The first and the last are horses in mid-gallop; the one between them is a cow, standing, with two short horns. They are smooth carved toys, not animals.",
+  "foot": "platform",
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The canopy, the post, the platform and the three mounts are all {paint}, with soft pale grey only in the canopy's stripes.",
+  "work": "the merry-go-round is going round hard: the canopy tilted toward screen-left with its scalloped edge flung up and out like a dancer's skirt, the three mounts swung far out from the post on their poles, the cow highest of all, and bright lemon-white light shining out from under the canopy"
+ },
+ {
+  "kind": "card",
+  "id": "slingshot",
+  "name": "Slingshot",
+  "paint": "black",
+  "night": 3,
+  "card": "A giant's slingshot, drawn back and about to let go toward the left: one thick forked post of {colour} enamel, its two prongs curving up like a cow's horns, and in place of the elastic somebody's long woollen drawers, bone white, one ankle knotted round each prong and both legs stretched tight to the right. Their seat, with its two round buttons, is hooked back on a pale steel catch, and in it sits one hot cinder as big as a bucket, a rough lump of dark slate clinker with bright lemon-white cracks glowing in it; a thread of pale smoke goes up where the wool begins to singe. The fork, the long white legs and the glowing lump make one bold shape across the picture. Nobody is in the picture.",
+  "car": "A slingshot car: a flatcar carrying a giant's slingshot, turned a little toward the viewer so that both its prongs show: one thick forked post rises from a slate block at the middle of the deck, its two prongs curving up and out like a cow's horns. In place of the elastic it has somebody's long woollen drawers, one ankle knotted round the tip of each prong, hanging slack between them like washing on a line, and in their sagging seat, under two round buttons, lies one rough lump of dark slate clinker with thin lemon-white cracks glowing in it.",
+  "foot": "block",
+  "high": 1.5,
+  "long": "half",
+  "painted": "The forked post, prongs and all, is freshly painted {paint}; the drawers are bone white.",
+  "work": "the slingshot has let go: the drawers have snapped forward between the prongs, both legs stretched out toward screen-left with the empty seat at their end, the two prongs bend after them, and just ahead the lump of clinker flies off up and to the left, blazing lemon-white with a short tail of pale blue flame"
+ },
+ {
+  "kind": "card",
+  "id": "iron_hide",
+  "name": "Iron Hide",
+  "paint": "white",
+  "night": 1,
+  "also": [
+   "cow"
+  ],
+  "card": "A black-and-white cow, side-on, facing left, wearing a great iron dome as a tortoise wears its shell: a few big riveted plates, {colour} with two large dark slate patches that carry on the pattern of her own hide, its rim down to her knees all round. Out of the front comes only her calm head, chewing, her eyes half closed; under the rim show four neat hooves, and at the back hangs her tail. The Devil's long slate pitchfork, a raspberry-pink band round its shaft, has just come down on the very top of the dome and had the worst of it: it is bent like a bow and its three tines are curled up like a moustache. The dome is one huge smooth round shape, four fifths of the picture's height.",
+  "car": "A shell car: a flatcar carrying one huge iron dome like the shell of a giant tortoise, longer than it is high, made of a few big plates with pale steel rivets, with two large dark slate patches on it like a cow's. At its front end, toward screen-left, a low round archway is cut in its rim, just big enough for a cow to put her head out, and a thick pale steel shutter stands drawn up above it; from its back end, toward screen-right, hangs a cow's tail made of jointed pale steel, with a tuft: it is the lever that works the shutter.",
+  "foot": "dome",
+  "high": 1,
+  "long": "two thirds",
+  "painted": "The plates of the dome are all {paint}, but for the two slate patches.",
+  "work": "the shell has shut: the shutter is slammed down over the archway, a short lemon-white flash at its foot, and the steel tail has sprung straight up in the air; a slate pitchfork bounces off the top of the dome, its shaft bent like a bow and its three tines curled up, with one bright lemon-white star where it struck"
+ },
+ {
+  "kind": "card",
+  "id": "udder_destruction",
+  "name": "Udder Destruction",
+  "paint": "blue",
+  "night": 3,
+  "also": [
+   "cow"
+  ],
+  "card": "A black-and-white cow stands side-on, facing left, right across a detonator: a square box of {colour} enamel with pale steel corners, on the ground under her belly, between her front legs and her hind legs, its thick pale steel plunger drawn all the way up, with a wide crossbar on top to push it down by. Her round udder has come to rest on that crossbar, with all her weight behind it, and the bar has just begun to sink. She has noticed nothing: she looks straight ahead, chewing, her eyes half closed. One thick cream cord runs from the box along the ground and out of the picture at the right. The cow's long back over the bright blue box is the whole picture, four fifths of its height.",
+  "car": "A detonator car: a flatcar carrying one giant blasting box: a square iron box with pale steel corners and two round pale steel knobs side by side on its lid, and standing high out of the middle of the lid a thick pale steel plunger, drawn all the way up, with a wide crossbar on top for two hands to push down. Beside it on the deck, toward screen-right, waits a small three-legged milking stool with a clean white pail on it, as if somebody were about to sit down and milk the thing.",
+  "foot": [
+   "blasting box",
+   "milking stool"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The four sides and the lid of the box are freshly painted {paint}; the stool is slate.",
+  "work": "the plunger is slammed all the way down, its crossbar flat on the lid, and the box goes off: its sides bulge, lemon-white light bursts from every seam, and one great jagged lemon-white flash with a pale blue edge stands up behind it, twice as wide as the box; the stool and the pail fly up in the air toward screen-right"
+ },
+ {
+  "kind": "card",
+  "id": "calving_season",
+  "name": "Calving Season",
+  "paint": "pink",
+  "night": 2,
+  "also": [
+   "cows"
+  ],
+  "card": "One enormous old-fashioned pram, a baby carriage, side-on: a deep round body and a big folding hood of {colour} enamel, four tall thin spoked wheels and a long curved handle of pale steel at the right. It was made for one. Four calves are packed into it shoulder to shoulder, one black and white, one dun, one grey, one white, only their heads and their wide ears over the edge, all looking out to the left with the same calm, sleepy look. The smallest, squeezed in at the end, wears a white baby's bonnet with two holes for its ears. The hood stands up behind them like half an eggshell, and the pram fills four fifths of the picture's height. Nobody pushes it.",
+  "car": "A nursery car: a flatcar carrying one enormous old-fashioned pram, a baby carriage with a deep round body like half an egg, a big folding hood drawn up over its back end, toward screen-right, a long curved handle behind the hood, and four spoked wheels. A thick white blanket is tucked in smooth and tight over it from edge to edge, and under the blanket are three round bumps in a row, each with two small points to it, as of ears. Nobody looks out.",
+  "foot": [
+   "pram's four wheels"
+  ],
+  "high": 1.5,
+  "long": "two thirds",
+  "painted": "The pram's body and its hood are freshly painted {paint}; its wheels and its handle are pale steel.",
+  "work": "the pram has tipped far forward on its front wheels toward screen-left, its handle high in the air and its hood snapped right back, and the white blanket has shot out over its front edge like a slide, down to the deck; above it two small white baby's bonnets fly up, each with two holes for the ears"
+ }
+]
