@@ -43,7 +43,7 @@ function ice(t, me, after) {
 function cracks(t, cells, wide = 0) {
   const rays = wide ? 21 : 13, far = wide ? 3 + wide * 2 : 4
   const { S, low } = t.scene, pts = cells.map((c) => t.scene.flat(c)), x = pts.reduce((a, q) => a + q[0], 0) / pts.length, z = pts.reduce((a, q) => a + q[1], 0) / pts.length, r = (n) => { const v = Math.sin(x * 1.3 + z * 2.7 + n * 74.7) * 43758.5; return v - Math.floor(v) }
-  for (let i = 0; i < rays; i++) { let a = (i + r(i)) / rays * 6.283, p = [x, z]; for (let k = 0; k < far; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - (4 * k) / far, '#eaf6ff', 0.95 - (0.8 * k) / far, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
+  for (let i = 0; i < rays; i++) { let a = (i + r(i)) / rays * 6.283, p = [x + Math.cos(a) * S * 0.3, z + Math.sin(a) * S * 0.3]; for (let k = 0; k < far; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - (4 * k) / far, '#eaf6ff', 0.95 - (0.8 * k) / far, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
 }
 /** Open water with what is left of the ice: broken the same way each time it is drawn. */
 function floes(t, [x, y]) {
@@ -94,7 +94,7 @@ function apart(t) {
   const box = (e) => e.getBoundingClientRect(), over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
   const still = [...t.root.querySelectorAll('.tag:is(.chip,.hit)')].map(box), mid = t.scene.px(t.scene.flat(t.seen.me.at), t.scene.UP)[1]
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e), up = (b.top + b.bottom) / 2 < mid; let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
-  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.needs[data-rim])')].map(box)
+  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-top > *')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
   for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
     const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
@@ -127,7 +127,7 @@ function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
   const under = gone?.why === 'crushed'
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
-  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && 'in her wake: only a Tug stops it'), (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && 'in her wake: only a Tug stops it'), (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
