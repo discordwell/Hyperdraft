@@ -319,8 +319,9 @@ export const heavier = (t: Pick<NoiseTuningAll, "hpPerLevel">, hp: number, level
 const comesAt = (x: Told): number => x.due + (x.held === undefined ? 0 : 1);
 
 /**
- * One arrival comes in now, in front of the rest, so a row that would fell them meets him first (core `addEnemy` at its weight's health, its Rise by `changeStacks`), is recorded with its
- * uid and level (S44: what Ambush strikes; Rope and Bell's and Toll Jar's pay), and is said.
+ * One arrival comes in now, in front of the rest, so a row that would fell them meets him first (core `addEnemy` at its
+ * weight's health, its Rise by `changeStacks`), is recorded with its uid and level (S44: what Ambush strikes; Rope and
+ * Bell's and Toll Jar's pay), and is said.
  */
 function bringIn(es: EncSim, n: NoiseFight, who: Wait): void {
   const w = weightOf(es.game, es.run, who.kind, who.level, who.more);

@@ -717,14 +717,11 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // the place it stood in at rest. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is
   // the Work's end, an arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work,
   // their plates, statuses and intents blinking out, before the replay came to the tell.
-  const noise = noiseOf(o);
-  const told = (noise?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
+  const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;
-  // The one asleep by the seam is counted in the foes' size from the first, so that none shrinks as he comes up.
-  const asleep = (noise?.next ?? null) !== null && foes.length === (enc?.enemies.length ?? 0) ? 1 : 0;
-  const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group + asleep);
+  const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   return fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
 }
 
@@ -740,10 +737,16 @@ function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<num
   return new Set(line.filter((uid, i) => !held.has(uid) && !inView.has(uid) && line.slice(i + 1).some((x) => held.has(x))));
 }
 
-/** The most foes a fight stands at once as written: the room's foes and every wave it brings in. */
+/**
+ * The most foes a fight stands at once as written: the room's foes and every wave it brings in; and in a fight of one or
+ * two, who sleeps by the seam, so that none shrinks as he comes up. A larger fight keeps its foes as large as they stand
+ * until then (the King's line needs the room his rank leaves it).
+ */
 export function packOf(o: DelveObs, enc: EncounterView): number {
   const c = playedGame(o.inner).content.cases[enc.case.id];
-  return c === undefined ? 0 : c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
+  if (c === undefined) return 0;
+  const written = c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
+  return Math.max(written, Math.min(COMMON_PACK, written + 1));
 }
 
 /** The most blocks a course holds, as the run's tuning says (8.1); 0 for no top (A3 r1 cap 1). */
