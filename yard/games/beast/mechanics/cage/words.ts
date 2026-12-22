@@ -419,9 +419,13 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It); `stops` where its Fright stops, said after the number it makes now. */
 type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number; stops?: string };
-/** A card's Loud as its last sentence says it: its place on the face, whether a count makes it, and what the run's trophies make of a number. */
-type LoudSaid = { readonly text: string; readonly op: number; readonly counted: boolean; readonly lift: (n: number) => number };
-
+/** A card's Loud as its last sentence says it: its place on the face, and its number under the run's trophies, 0 for a quiet card. */
+type LoudSaid = { readonly text: string; readonly op: number; readonly n: number };
+/** What it is in the fight now, where that is another number: a count's (Encore), a power's, or none under a hush. */
+const loudNow = (loud: LoudSaid | null, read: ReturnType<typeof amountsNow>): AmountNow | null => {
+  const now = loud === null ? null : read({ op: loud.op, floor: null });
+  return now === null || now.n === loud!.n ? null : now;
+};
 
 /** The numbers a clause's counts make now, in its words' order. */
 const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
@@ -487,11 +491,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       // A3 r2 (TT-4): the Loud the run's trophies give it for good: The Bullhorn's on a card of the big noise's size as
       // printed, Second Camera's on an aimed card; Indoor Voice keeps a card of Loud 1 silent.
       const t = cageTuning(game);
-      const lift = (n: number): number => n + (said.held.has("bullhorn") && n >= t.bigLoud ? t.bullhorn : 0) + (said.held.has("second_camera") && aimedCard ? TROPHY_NUMBERS.second_camera.loud : 0);
-      const lifted = lift(k);
+      const lifted = k + (said.held.has("bullhorn") && k >= t.bigLoud ? t.bullhorn : 0) + (said.held.has("second_camera") && aimedCard ? TROPHY_NUMBERS.second_camera.loud : 0);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
-      const text = by?.ev === "loudAsTop" ? words(by.ev, lifted) : by !== null ? words(by.ev, by.n) : lifted === 1 && said.held.has("indoor") ? "quiet" : words("loud", lifted);
-      loud = { text, op: i, counted: by !== null, lift };
+      const silent = lifted === 1 && said.held.has("indoor");
+      const text = by?.ev === "loudAsTop" ? words(by.ev, lifted) : by !== null ? words(by.ev, by.n) : silent ? "quiet" : words("loud", lifted);
+      loud = { text, op: i, n: silent ? 0 : lifted };
       continue;
     }
     if (LOUD_BY.has(op.ev)) {
@@ -653,11 +657,14 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   // `pocket` keeps it only where it is not played, as Sticky Note's words say of the card it keeps.
   if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Unplayed, it stays in your hand.");
   if (loud !== null) {
-    const own = loud.counted ? (read?.({ op: loud.op, floor: null }) ?? null) : null;
-    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.lift(own.n)} now)`));
+    const own = read === null ? null : loudNow(loud, read);
+    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${own.n === 0 ? "quiet" : loud.text === "quiet" ? `Loud ${own.n}` : own.n} now)`));
   }
   return sentences.join(" ");
 }
+
+/** The Loud a card's words say under the run's trophies, for the horn on its face: 0 for a quiet card, null for one the cage does not word. */
+export const loudSaid = (game: Game, card: CardDef, tier: number, held?: readonly string[]): number | null => clausesOf(game, card, tier, held)?.loud?.n ?? null;
 
 /** The numbers a hand card's counts make now, in its face's order: what its words say, for a narrow face's chips. */
 export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
@@ -666,9 +673,7 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   const said = inst === undefined || def === undefined ? null : clausesOf(es.game, def, inst.tier, es.run.relics);
   if (said === null) return [];
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
-  const { loud } = said;
-  const own = loud?.counted === true ? read({ op: loud.op, floor: null }) : null;
-  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [{ ...own, n: loud!.lift(own.n) }])];
+  return [...said.body.flatMap((b) => numbersOf(b, read)), ...[loudNow(said.loud, read)].filter((a) => a !== null)];
 }
 
 /** What a found card says under Same Again Porridge, in place of "Used up.". */

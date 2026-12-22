@@ -480,7 +480,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "creepLooseByNoise":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise`;
     case "barsOnOwnRun":
-      return `what runs in puts up ${k === 100 ? "" : `${shareWord(k)} `}its push in bars`;
+      // This card's own run-ins alone: "what runs in puts up its push in bars" read as the whole turn's (a first-time player, 2026-12-22).
+      return `put up bars for ${k === 100 ? "" : `${shareWord(k)} `}the push it drives in`;
     default:
       return ev;
   }

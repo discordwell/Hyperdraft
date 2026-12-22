@@ -32,7 +32,7 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
-import { numberWord } from "../mechanics/cage/words.ts";
+import { loudSaid, numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
@@ -1022,24 +1022,25 @@ function faceDef(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card
 }
 
 /**
- * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): its cage `loud` operation, or null
- * for a quiet card or one that is never played (Hard's junk). The skin's cost slot draws it.
+ * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
+ * the run's trophies, or null for a quiet card or one that is never played (Hard's junk). The skin's cost slot draws it.
+ * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
+ * said 1 and its words Loud 2.
  */
 export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
-  const face = faceDef(o, c);
-  if (face === null) return null;
-  const n = cageOps(face.effect).find((x) => x.ev === "loud")?.n ?? 0;
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const def = defOf(o, c.card as string);
+  const n = def === null ? null : loudSaid(gameAt(o), def, c.tier, o?.run.relics.map((r) => r.relic as string));
+  return n === null || n <= 0 ? null : n;
 }
 
-/** A card in the hand's Loud as it stands now: the Loud its count makes (Encore's better face), else the number printed. */
+/** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
 export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): number | null {
   const effect = faceDef(o, h)?.effect ?? [];
   const made = cageOf(o)?.now?.[String(h.uid)]?.find((a) => {
     const op = effect[a.op];
     return op?.op === "mech" && op.ev === "loud";
   });
-  return made?.n ?? loudNumber(o, h);
+  return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
 }
 
 /**
