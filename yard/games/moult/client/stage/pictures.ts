@@ -1,0 +1,19 @@
+// Made by tools/figures.mjs from the painter's pictures; mended by hand in tools/mend.json. Do not edit.
+
+/** A picture cut to its outline: its size in px, where it stands (shares of its width and height), and its height against its figure's at rest. */
+export type Pic = { readonly url: string; readonly w: number; readonly h: number; readonly foot: readonly [number, number]; readonly tall: number };
+
+export const PICTURES: Readonly<Record<string, Pic>> = {
+  "foe/corpse-carrier/rest": { url: new URL("../pictures/foe/corpse-carrier/rest.webp", import.meta.url).href, w: 1231, h: 817, foot: [0.497, 0.999], tall: 1 },
+  "foe/sexton/rest": { url: new URL("../pictures/foe/sexton/rest.webp", import.meta.url).href, w: 1249, h: 619, foot: [0.55, 0.999], tall: 1 },
+  "foe/stag/rest": { url: new URL("../pictures/foe/stag/rest.webp", import.meta.url).href, w: 1299, h: 1002, foot: [0.559, 0.999], tall: 1 },
+  "ground/hanger-wood": { url: new URL("../pictures/ground/hanger-wood.webp", import.meta.url).href, w: 1536, h: 1024, foot: [0.5, 1], tall: 1 },
+  "hero/crush": { url: new URL("../pictures/hero/crush.webp", import.meta.url).href, w: 1018, h: 669, foot: [0.484, 0.999], tall: 0.778 },
+  "hero/guard": { url: new URL("../pictures/hero/guard.webp", import.meta.url).href, w: 717, h: 828, foot: [0.5, 0.999], tall: 0.962 },
+  "hero/idle": { url: new URL("../pictures/hero/idle.webp", import.meta.url).href, w: 794, h: 860, foot: [0.5, 0.999], tall: 1 },
+  "hero/jab": { url: new URL("../pictures/hero/jab.webp", import.meta.url).href, w: 783, h: 856, foot: [0.403, 0.999], tall: 0.995 },
+  "hero/windup": { url: new URL("../pictures/hero/windup.webp", import.meta.url).href, w: 907, h: 711, foot: [0.527, 0.999], tall: 0.827 },
+};
+
+/** How high each stands against her, hers 1. */
+export const TALL: Readonly<Record<string, number>> = {"hero":1,"cast":1,"watchman":0.95,"trapjaw":0.8,"corpse-carrier":0.95,"bombardier":0.7,"sexton":0.72,"sexton-hen":0.62,"grub":0.35,"ked":0.36,"pismire":0.45,"snail-hunter":0.7,"squire":0.98,"antlion":1.05,"slater":0.9,"annis":1.1,"stag":1.4,"wallfish":1.75,"hornet":1.25};
