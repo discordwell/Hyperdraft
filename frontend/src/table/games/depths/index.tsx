@@ -1,0 +1,44 @@
+import { defineGame } from '../../module';
+import { Painting } from '../../kit';
+import { Board } from './Board';
+import { beat, tell } from './beats';
+import { DEPTH_NAMES, type Card, type DepthsBoard } from './board';
+import { Face } from './Face';
+import { Hidden, Path } from './Screens';
+import TERMS from './terms.json';
+import './depths.css';
+
+const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
+const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
+const KINDS: Partial<Record<Card['kind'], string>> = { order: 'Order', standing: 'Standing order: it stays', mine: 'Mine', boat: 'Boat' };
+
+export default defineGame<DepthsBoard>({
+  id: 'depths',
+  name: 'Depths',
+  line: 'You cannot shoot what you cannot see.',
+  theme: {
+    '--t-ground': '#0b222c', '--t-ink': '#f1ead3', '--t-panel': '#e9e1ca', '--t-panel-ink': '#14242b', '--t-accent': '#a33a25', '--t-accent-ink': '#fff4dc',
+    '--t-can': '#f3dc9a', '--t-aim': '#f1ead3', '--t-good': '#2b7c6e', '--t-bad': '#a3301c', '--t-radius': '3px', '--t-card-w': '150px',
+    '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif", '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif",
+  },
+  Board,
+  Face,
+  DeckFace: ({ deck }) => <Painting art={deck.art} width={320} />,
+  intro: [
+    { title: 'You cannot shoot what you cannot see', text: 'A boat in the dark is only a shadow. Pay Sonar to look at it, then fire. A boat that fires is seen; a boat that dives is gone again.', picture: <Hidden /> },
+    { title: 'Every depth between takes one off', text: 'A torpedo hits hardest at its own depth, and a loaded boat on its way can take the blow and fire back. Sink their Flagship.', picture: <Path /> },
+  ],
+  terms: TERMS,
+  about: (card) => {
+    if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.` };
+    const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
+    return { text: card.text || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys };
+  },
+  emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
+  beat: (raw, board, step) => beat(raw, board, step),
+  tell,
+  turnName: (board) => `Round ${board.round}`,
+  modeName: (move) => (move.modes[0] ? 'Stay dark: 1 Sonar' : 'Be seen'),
+  endWord: (move) => (move.kind === 'let' ? 'Brace' : 'End turn'),
+  banner: (board) => (board.shot ? null : 'Your turn'),
+});

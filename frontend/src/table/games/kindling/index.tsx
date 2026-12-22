@@ -27,6 +27,7 @@ export default defineGame<KinBoard>({
   ],
   terms: TERMS,
   signs,
+  emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,
   about,
   beat,

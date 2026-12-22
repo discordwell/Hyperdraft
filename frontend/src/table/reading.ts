@@ -30,15 +30,16 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
     let hover: ReturnType<typeof setTimeout> | undefined;
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
-    let wanted: string | null = null;
+    let next: string | null = null; // the card a hover is about to open
     const soon = (card: ReturnType<typeof readable>) => {
       clearTimeout(hover);
-      wanted = card?.id ?? null;
       const s = live.current;
       if (s.looking?.pinned) return;
       if (s.looking && s.looking.id !== card?.id) setLooking(null);
+      next = card && !s.hold ? card.id : null;
       if (!card || s.hold) return;
       hover = setTimeout(() => {
+        next = null;
         const t = live.current;
         if (!t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
       }, HOVER_MS);
@@ -51,9 +52,9 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
       const target = e.target as Element;
       const still = e.clientX === at.x && e.clientY === at.y;
       setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
-      const card = readable(target);
-      if (still && card && card.id === wanted && !e.buttons) return; // it rose to the mouse, and is still the one pointed at
-      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : card);
+      const same = readable(target)?.id;
+      if (still && same !== undefined && (same === next || same === live.current.looking?.id)) return; // the card came up under it
+      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : readable(target));
     };
     const out = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
