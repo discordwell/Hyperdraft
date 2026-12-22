@@ -130,7 +130,7 @@ describe("a run's sounds", () => {
   });
 
   it("the lantern says which way it went at each fight won", () => {
-    const said = { lit: "lantern.kept", kept: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
+    const said = { lit: "lantern.kept", kept: "lantern.kept", given: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
     for (const s of steps) {
       const heard = sounds(s).filter((x) => Object.values(said).includes(x as "fight.won"));
       const to = engine.observe(s.to);

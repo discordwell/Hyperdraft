@@ -150,7 +150,7 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
 function won(at: At): Ask[] {
   const boss = (fightOf(at.before)?.enemies ?? []).some((x) => weightOf(x.enemy) === "boss");
   const last = at.obs?.lantern.last;
-  const lamp = last === "lit" || last === "kept" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
+  const lamp = last === "lit" || last === "kept" || last === "given" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
   if (!boss) return [{ sound: lamp, after: 160, dip: last === "lit" ? 6 : 3 }];
   // After the third the night's end is heard, and nothing over it.
   return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
