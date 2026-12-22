@@ -11,3 +11,6 @@
 - A page without a place of its own stands on an empty street in its road's light.
 - The offers after a fight are the driver's seat (`cabin.js`): the mirror hangs to the right when there is only something won on it, in the middle and wide when there are souvenirs to choose from.
 - The map (`map.js`): the page lays out the stops in its own pixels and tells the set where the ways run; the town is what is left over when the streets are cut out of the ground, so any chart fits. A stop's sign is the same on the map and in the legend; where you can go next is a mint ring and a sign that grows, never another colour.
+- Shops: looked at straight on (`ahead` in shops.js shifts the picture instead of tilting the eye), so a shelf in the set is a shelf on the page. Where the shelves are is in plan.js, in the page's pixels, and both sides read it.
+- Gas station: a real rack with the price on the board's edge, Wes and the pumps beside it. Throwing out a card is a can on the last shelf, not a line of text. A slot takes a ship's part as well as a card, when there are parts.
+- Garage: the ship is up on the lift with as many plates off as hull is missing. Pointing at the repair shows her mended.

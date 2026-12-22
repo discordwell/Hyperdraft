@@ -26,6 +26,7 @@ export const CSS = `
 
 /* What lies on a plane of the place. */
 .bs-pin { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.bs-main > .bs-pin { top: calc(-1 * var(--bar)); }
 
 /* The run bar: plates over the road. */
 .bs-bar { position: absolute; inset: 0 0 auto; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-family: var(--font-display); font-weight: 700; font-size: 25px; line-height: 1; pointer-events: none; }
@@ -100,8 +101,8 @@ export const CSS = `
 .bs button.bs-strip { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 22px; text-align: left; ${PLATE} overflow: hidden; font-size: 16px; min-height: 64px; }
 .bs button.bs-strip::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 8px; border-radius: 8px 0 0 8px; background: var(--tone); }
 .bs button.bs-strip:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--game-ink), 0 0 0 5px var(--game-gold), 0 8px 12px 3px color-mix(in srgb, var(--game-ink) 35%, transparent); }
-.bs button.bs-strip:disabled { background: color-mix(in srgb, var(--game-paper) 70%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--game-faded) 55%, transparent); }
-.bs button.bs-strip:disabled > * { opacity: 0.6; }
+.bs button.bs-strip:disabled { background: color-mix(in srgb, var(--game-paper) 72%, var(--game-lilac)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--game-faded) 70%, transparent); }
+.bs button.bs-strip:disabled > :not(.bs-strip-right) { opacity: 0.72; }
 .bs-strip-pic { color: var(--tone); flex: none; --cut: var(--game-paper); }
 .bs-strip-pic:empty { display: none; }
 .bs-strip-text { flex: 1; min-width: 0; display: grid; gap: 3px; font: 500 16px/1.25 var(--font-body); color: var(--game-buff); }
@@ -202,21 +203,31 @@ export const CSS = `
 .bs-legend .bs-sign { filter: none; }
 
 /* The shop, the dock and what is met on the way. */
-.bs-shop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 8px 32px 84px; }
-.bs-shop .bs-row { margin-bottom: 14px; }
-.bs-ware { display: grid; justify-items: center; gap: 8px; }
-.bs-ware[data-open="false"] .bs-card { opacity: 0.6; }
-.bs-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; line-height: 1; }
-.bs-ware > .bs-tag { ${PLATE} padding: 5px 12px 6px 8px; }
-.bs-tag em { font: 700 14px/1 var(--font-display); background: var(--game-coral); color: var(--game-white); border-radius: 4px; padding: 3px 6px; }
-.bs-shelf { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; }
-.bs button.bs-ware-strip { align-items: flex-start; gap: 10px; padding: 14px 14px 46px 20px; min-height: 146px; }
-.bs-ware-strip .bs-strip-right { position: absolute; right: 14px; bottom: 12px; }
+.bs-rack .bs-ware, .bs-counter, .bs-jobs { position: absolute; margin-top: calc(-1 * var(--bar)); }
+.bs-ware .bs-card { box-shadow: 0 0 0 2px var(--game-ink), 0 10px 14px 0 color-mix(in srgb, var(--game-ink) 45%, transparent); }
+.bs-ware[data-open="false"] .bs-card { filter: saturate(0.55) brightness(0.94); }
+.bs-ware > .bs-tag { position: absolute; left: 0; right: 0; bottom: 0; height: var(--lip); display: flex; align-items: center; justify-content: center; }
+.bs-tag { display: inline-flex; align-items: center; gap: 7px; font-size: 24px; line-height: 1; }
+.bs-tag em { font: 700 15px/1 var(--font-display); background: var(--game-gold); color: var(--game-ink); border-radius: 4px; padding: 4px 6px 5px; }
+.bs-ware > .bs-tag .bs-coin { background: var(--game-paper); border-radius: 5px; padding: 2px 9px 3px 7px; box-shadow: 0 0 0 2px var(--game-ink); }
+.bs button.bs-bin { position: absolute; inset: 0 0 var(--lip); padding: 0; background: none; border: none; border-radius: 12px; }
+.bs-bin b { position: absolute; top: 4px; left: -4px; right: -4px; padding: 6px 4px 8px; font: 700 19px/1.05 var(--font-display); text-wrap: balance; ${PLATE} }
+.bs button.bs-bin:hover:not(:disabled), .bs button.bs-bin:focus-visible { outline: none; box-shadow: 0 0 0 6px var(--game-gold); }
+.bs button.bs-bin:disabled b { background: color-mix(in srgb, var(--game-paper) 78%, transparent); color: var(--game-faded); }
+.bs-counter { left: 24px; right: 24px; top: 652px; height: 146px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.bs button.bs-ware-strip { align-items: flex-start; gap: 12px; padding: 14px 14px 44px 20px; min-height: 0; height: 100%; }
+.bs-ware-strip .bs-strip-right { position: absolute; right: 14px; bottom: 11px; }
 .bs-ware-strip .bs-tag { flex-direction: row-reverse; }
-main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5fr 7fr; align-items: center; gap: 40px; padding: 0 80px 70px; }
-.bs-place-side { display: grid; justify-items: center; gap: 26px; --cut: var(--game-paper); }
-.bs-place-side .bs-head { color: var(--game-ink); max-width: 480px; }
-.bs-place-list { display: grid; gap: 16px; }
+.bs-sals { height: 100%; ${"background: var(--game-coral); color: var(--game-white);"} border-radius: 16px; box-shadow: inset 0 0 0 5px var(--game-coral), inset 0 0 0 9px var(--game-white); display: grid; align-content: center; justify-items: center; gap: 10px; }
+.bs-sals h1 { font-size: 56px; margin: 0; }
+.bs-sals p { font: 600 28px/1 var(--font-body); }
+.bs-jobs { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 16px 22px; box-sizing: border-box; }
+.bs-job { position: relative; display: block; }
+.bs-job:nth-child(odd) { transform: rotate(-0.5deg); }
+.bs-job:nth-child(even) { transform: rotate(0.45deg); }
+.bs-job::after { content: ""; position: absolute; left: 50%; top: -8px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, var(--game-white) 0 12%, var(--game-coral) 16% 100%); box-shadow: 0 0 0 2px var(--game-ink), 0 5px 4px 1px color-mix(in srgb, var(--game-ink) 35%, transparent); }
+.bs-job { flex: 1; max-height: 196px; }
+.bs-job button.bs-strip-large { height: 100%; }
 .bs-deal .bs-strip-text { grid-template-columns: 2fr 3fr; column-gap: 14px; }
 .bs-deal .bs-strip-text > b { grid-column: 1 / -1; }
 .bs-price { color: var(--game-coral); }
@@ -307,19 +318,19 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] .bs-kept li > span:last-child { font-size: 13px; line-height: 1.12; }
 .bs[data-form="phone"] .bs-kept li > span:last-child b { font-size: 16px; }
 .bs[data-form="phone"] .bs-boss-name b { font-size: 16px; padding: 5px 11px 6px; }
-.bs[data-form="phone"] .bs-shop { padding: 6px 10px 0; justify-content: flex-start; }
-.bs[data-form="phone"] .bs-shop .bs-row { margin-bottom: 0; }
-.bs[data-form="phone"] .bs-ware { gap: 3px; }
 .bs[data-form="phone"] .bs-tag { font-size: 16px; gap: 4px; }
-.bs[data-form="phone"] .bs-ware > .bs-tag { padding: 2px 7px 3px 5px; }
+.bs[data-form="phone"] .bs-ware > .bs-tag .bs-coin { padding: 0 6px 1px 4px; }
 .bs[data-form="phone"] .bs-tag em { font-size: 11px; padding: 2px 3px; }
-.bs[data-form="phone"] button.bs-ware-strip { min-height: 88px; padding: 6px 8px 25px 13px; gap: 6px; }
-.bs[data-form="phone"] .bs-ware-strip .bs-strip-right { right: 8px; bottom: 6px; }
-.bs[data-form="phone"] .bs-ware-strip .bs-strip-text { font-size: 12px; line-height: 1.1; }
-.bs[data-form="phone"] .bs-ware-strip .bs-strip-text > b { font-size: 15px; }
-.bs[data-form="phone"] main > .bs-place { grid-template-columns: 2fr 3fr; gap: 14px; padding: 0 14px 48px; }
-.bs[data-form="phone"] .bs-place-side { gap: 8px; }
-.bs[data-form="phone"] .bs-place-list { gap: 8px; }
+.bs[data-form="phone"] .bs-counter { left: 18px; right: 18px; top: 225px; height: 88px; gap: 6px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.bs[data-form="phone"] button.bs-ware-strip { align-items: flex-start; padding: 3px 6px 0 14px; }
+.bs[data-form="phone"] .bs-ware-strip .bs-strip-pic { position: absolute; left: 13px; top: 3px; }
+.bs[data-form="phone"] .bs-ware-strip .bs-strip-right { right: 7px; bottom: 5px; }
+.bs[data-form="phone"] .bs-ware-strip .bs-strip-text { font-size: 11.5px; line-height: 1.08; }
+.bs[data-form="phone"] .bs-ware-strip .bs-strip-text { display: block; }
+.bs[data-form="phone"] .bs-ware-strip .bs-strip-text > b { display: flex; align-items: center; min-height: 27px; padding: 0 0 3px 32px; font-size: 15px; line-height: 0.95; }
+.bs[data-form="phone"] .bs-jobs { padding: 6px 8px; gap: 7px; }
+.bs[data-form="phone"] .bs-job::after { width: 12px; height: 12px; top: -4px; }
+.bs[data-form="phone"] .bs-job { max-height: 92px; }
 .bs[data-form="phone"] .bs-end { gap: 8px; padding: 0 12px 54px; }
 .bs[data-form="phone"] .bs-facts { gap: 3px 18px; }
 .bs[data-form="phone"] .bs-facts li { font-size: 13px; gap: 5px; }

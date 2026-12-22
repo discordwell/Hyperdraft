@@ -36,7 +36,6 @@ const INK = {
 } as const;
 
 /** What each kind of stop's sign is painted in. */
-export const STOP_INK = { fight: "coral", hard: "gold", shop: "sky", dock: "mint", unknown: "pink", find: "brown", boss: "ink" } as const;
 
 /** Each build's colours: its paint, a darker one, and what is drawn on them. */
 const BUILD_INK = {

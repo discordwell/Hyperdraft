@@ -22,6 +22,7 @@ import type { PictureName } from "./pictures.tsx";
 import { Picture } from "./pictures.tsx";
 import { ArtifactStrip, Coin, Cover, Go, Page, type Props, Strip, barOf, isPhone } from "./parts.tsx";
 import { Pinned, Place, placeDoes, roadOf, spotOf } from "./place.tsx";
+import { JOBS, RACK, boardOf } from "./place/plan.js";
 import { ink } from "./theme.ts";
 
 type PageOf<K extends string> = Extract<RunPage, { readonly at: K }>;
@@ -234,75 +235,87 @@ function shelvesOf(shop: string, cards: readonly string[], things: readonly stri
   return shelves;
 }
 
+/** You are pulled in at the pumps. The cards stand on the station's own rack, the price on the edge of the board under each;
+ * souvenirs and the odd thing lie on the counter, and the can on the last shelf takes a card you no longer want. */
 export function ShopPage(props: Props) {
   const { box, model } = props;
   const page = placeOf(props, "shop");
   if (page === null || model.obs === null) return null;
   const phone = isPhone(box);
-  const gold = model.purse.gold;
-  const gap = phone ? 6 : 16;
+  const rack = RACK[phone ? "phone" : "desk"];
   const { act, chart } = model.obs;
   const kept = shelvesOf(`${act}:${chart.at}:${chart.boss}`, page.cards.map((c) => c.id), [...page.artifacts, ...page.odd].map((x) => x.id));
-  const n = Math.max(7, kept.cards.length);
-  const cardW = Math.min(phone ? 106 : 186, (box.size.w - (phone ? 20 : 64) - gap * (n - 1)) / n);
-  const tag = (ware: { readonly price: number; readonly sale: boolean; readonly open: boolean }) => (
+  const tag = (ware: { readonly price: number; readonly sale: boolean }) => (
     <span className="bs-tag" data-sale={ware.sale}>
-      <Coin n={ware.price} size={phone ? 16 : 20} poor={ware.price > gold} />
+      <Coin n={ware.price} size={phone ? 16 : 21} poor={ware.price > model.purse.gold} />
       {ware.sale && <em>{SHOP_WORDS.sale}</em>}
     </span>
   );
+  const slot = (i: number): CSSProperties => {
+    const row = Math.floor(i / rack.cols);
+    return { left: rack.x + rack.pad + (i % rack.cols) * (rack.card + rack.gap), top: rack.rows[row], width: rack.card, height: boardOf(rack, row) - (rack.rows[row] ?? 0) + rack.lip, "--lip": `${rack.lip}px` } as CSSProperties;
+  };
+  const { removal } = page;
   return (
-    <Page {...props} at="shop" corner={<Go actionKey="leave">{BUTTONS.leave}</Go>}>
-      <div className="bs-shop" style={{ gap }}>
-        <div className="bs-row" style={{ gap }}>
-          {kept.cards.map((id) => page.cards.find((c) => c.id === id) ?? id).map((c) => typeof c === "string" ? <span key={c} style={{ width: cardW, height: cardW * TALL + (phone ? 19 : 32) }} /> : (
-            <span key={c.id} className="bs-ware" data-open={c.open}>
-              <OfferedCard card={c} actionKey={`buy:${c.id}`} w={cardW} />
-              {tag(c)}
-            </span>
-          ))}
-        </div>
-        <div className="bs-shelf" style={{ gap }}>
-          {kept.things.map((id) => {
-            const a = page.artifacts.find((x) => x.id === id);
-            const o = page.odd.find((x) => x.id === id);
-            if (a !== undefined) return <ArtifactStrip key={id} id={id} actionKey={`buy:${id}`} size={phone ? 30 : 48} right={tag(a)} className="bs-ware-strip" />;
-            if (o === undefined) return <span key={id} />;
-            return <Strip key={id} actionKey={`buy:${id}`} picture={<Picture name="price" size={phone ? 24 : 38} />} title={oddName(id)} tone={ink("gold")} right={tag(o)} className="bs-ware-strip"><span>{o.words}</span></Strip>;
-          })}
-          {page.removal !== null && (
-            <Strip actionKey="remove" picture={<Picture name="remove" size={phone ? 26 : 42} />} title={BUTTONS.remove} tone={ink("coral")} right={tag({ price: page.removal.price, sale: false, open: page.removal.open })} className="bs-ware-strip" />
-          )}
-        </div>
+    <Page {...props} at="shop" behind={<Place box={box} name="station" road={roadOf(act)} data={{ bin: removal !== null }} />} corner={<Go actionKey="leave">{BUTTONS.leave}</Go>}>
+      <h1 className="bs-unseen">{SHOP_WORDS.title}</h1>
+      <div className="bs-rack">
+        {kept.cards.map((id, i) => ({ c: page.cards.find((x) => x.id === id), i })).map(({ c, i }) => c !== undefined && (
+          <span key={c.id} className="bs-ware" data-open={c.open} style={slot(i)}>
+            <OfferedCard card={c} actionKey={`buy:${c.id}`} w={rack.card} />
+            {tag(c)}
+          </span>
+        ))}
+        {!phone && removal !== null && (
+          <span className="bs-ware" data-open={removal.open} style={slot(rack.cols * rack.rows.length - 1)}>
+            <ActionButton actionKey="remove" className="bs-bin" control="remove"><b>{BUTTONS.remove}</b></ActionButton>
+            {tag({ price: removal.price, sale: false })}
+          </span>
+        )}
+      </div>
+      <div className="bs-counter">
+        {kept.things.map((id) => {
+          const a = page.artifacts.find((x) => x.id === id);
+          const o = page.odd.find((x) => x.id === id);
+          if (a !== undefined) return <ArtifactStrip key={id} id={id} actionKey={`buy:${id}`} size={phone ? 28 : 54} right={tag(a)} className="bs-ware-strip" />;
+          if (o === undefined) return <span key={id} />;
+          return <Strip key={id} actionKey={`buy:${id}`} picture={<Picture name="price" size={phone ? 24 : 42} />} title={oddName(id)} tone={ink("gold")} right={tag(o)} className="bs-ware-strip"><span>{o.words}</span></Strip>;
+        })}
+        {phone && removal !== null && <Strip actionKey="remove" picture={<Picture name="remove" size={26} />} title={BUTTONS.remove} tone={ink("coral")} right={tag({ price: removal.price, sale: false })} className="bs-ware-strip" />}
       </div>
     </Page>
   );
 }
 
+// ---------------------------------------------------------------------------
+// The garage.
+
 const BERTH_PICTURE: Readonly<Record<string, PictureName>> = { repair: "hammer", refit: "upgrade", overhaul: "helm", temper: "gold" };
 
+/** Your ship is up on Sal's lift with every hole in her to be seen, and the jobs are pinned to the board beside it. */
 export function DockPage(props: Props) {
+  const { box, model } = props;
   const page = placeOf(props, "dock");
-  const { purse } = props.model;
-  if (page === null) return null;
-  const phone = isPhone(props.box);
+  if (page === null || model.obs === null) return null;
+  const { hull, hullMax } = model.purse;
+  const phone = isPhone(box);
+  const { x, y, w, h } = JOBS[phone ? "phone" : "desk"];
+  const mends = page.berths.find((b) => b.id === "repair")?.mends ?? 0;
   return (
-    <Page {...props} at="dock" corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
-      <div className="bs-place">
-        <div className="bs-place-side" style={{ color: ink("mint") }}>
-          <Picture name="dock" size={phone ? 92 : 220} />
-          <Head under={DOCK_PAGE.says}>{DOCK_PAGE.title}</Head>
-        </div>
-        <div className="bs-place-list">
-          {page.berths.map((b) => {
-            const mends = b.id === "repair";
-            return (
-              <Strip key={b.id} actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 54} />} title={berthName(b.id)} tone={mends ? ink("mint") : ink("sky")} {...(mends && (b.mends > 0 || purse.hull === purse.hullMax) ? { right: <b className="bs-mend bs-mend-big">{b.mends > 0 ? DOCK_PAGE.mends(b.mends) : DOCK_PAGE.whole}</b> } : {})}>
+    <Page {...props} at="dock" behind={<Place box={box} name="garage" road={roadOf(model.obs.act)} data={{ hurt: 1 - hull / hullMax, mends: mends / hullMax }} />} corner={<Go actionKey="leave" quiet>{BUTTONS.leave}</Go>}>
+      <Pinned box={box} place="garage" at="sign" w={560} h={150}><div className="bs-sals"><h1>{DOCK_PAGE.title}</h1><p>{DOCK_PAGE.says}</p></div></Pinned>
+      <div className="bs-jobs" style={{ left: x, top: y, width: w, height: h }}>
+        {page.berths.map((b) => {
+          const repair = b.id === "repair";
+          const whole = repair && b.mends === 0 && hull === hullMax;
+          return (
+            <span key={b.id} className="bs-job" {...(repair ? { onPointerEnter: () => placeDoes("mend"), onPointerLeave: () => placeDoes("leave") } : {})}>
+              <Strip actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 62} />} title={berthName(b.id)} tone={repair ? ink("mint") : ink("sky")} {...(repair && (b.mends > 0 || whole) ? { right: <b className="bs-mend bs-mend-big">{whole ? DOCK_PAGE.whole : DOCK_PAGE.mends(b.mends)}</b> } : {})}>
                 <span>{b.words}</span>
               </Strip>
-            );
-          })}
-        </div>
+            </span>
+          );
+        })}
       </div>
     </Page>
   );
