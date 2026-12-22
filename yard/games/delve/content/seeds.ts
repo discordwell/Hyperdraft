@@ -48,7 +48,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
   ],
   temper: [
-    { card: "hatchet", says: "Edges lift each other, and this one hits the farthest foe." },
+    { card: "hatchet", says: "Temper lifts the Hatchet, and it fires again when it fells." },
     { card: "drawedge", says: "Temper lifts edges. Lay your best after Draw the Edge." },
     { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
   ],
