@@ -106,6 +106,10 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([h, playIn(h, 0, 1), playIn(playIn(h, 0, 1), 1)].map((g) => stance(g)[0])).toEqual([null, "order", null]);
     const v = foeFight(["vents", "clerk"], ["surprise", "duck"]);
     expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => stance(g)[0])).toEqual([null, null, "hides"]);
+    // Its stilt is up at him only while its move will land: not in the cage, nor once it has lost the move.
+    expect(stance(foeFight(["fence_walker", { key: "fence_walker", in: true }], ["duck"], { bars: 40 }))).toEqual(["stalks", null]);
+    const lost = foeFight(["fence_walker"], ["duck"], { before: (es) => void es.enc.enemies.forEach((e) => (e.intent = { ...e.intent!, hesitate: true })) });
+    expect(stance(lost)).toEqual([null]);
     expect(stance(foeFight(["hands", "clerk"], ["duck"]))).toEqual(["holds", null]);
     expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
