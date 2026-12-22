@@ -162,14 +162,18 @@ export function lay(s, i, S, g, x) {
 
 /** Whether a side can fire: a card that only counts does not fire by itself. */
 export const fires = (s, S) => s.guns[S].some((c) => c?.ready && CARDS[c.card].shoots)
+/** The guns across her that fire with this side, through a Cross Passage. */
+const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
+/** How strong each shot is if this side fires now; 0 if it cannot. */
+export const strength = (s, S) => (fires(s, S) ? count(s, S) + across(s, S).reduce((n, [, , c]) => n + value(s, c), 0) : 0)
 /** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open; a card that does not fire has counted, and stays.
  *  (The design's model spends that one too. Counted 2026-12-22: the dull ones win as little as before, NEXT 12 of 42 and not 5, and the three toys keep one rule.) */
 export function fire(s, S) {
   const guns = s.guns[S]
   if (s.over || !fires(s, S)) return false
-  let n = count(s, S), hits = 0
-  const crew = guns.map((c, g) => c?.ready && CARDS[c.card].shoots && [S, g, c]).filter(Boolean)
-  s.parts.forEach((p, g) => { const c = s.guns[other[S]][g]; if (p === 'passage' && c?.ready && CARDS[c.card].shoots) { n += value(s, c); crew.push([other[S], g, c]) } })
+  let hits = 0
+  const n = strength(s, S)
+  const crew = guns.map((c, g) => c?.ready && CARDS[c.card].shoots && [S, g, c]).filter(Boolean).concat(across(s, S))
   const side = S === 'L' ? 'port' : 'starboard'
   for (const [T, g, c] of crew) {
     s.guns[T][g] = null; s.pile.push(c.card); s.open[T + g] = 1
@@ -200,7 +204,7 @@ const won = (s) => { if (!s.over && !s.late.length && !foes(s).some((p) => p.kin
 // ---------------------------------------------------------------- END: they shoot, bombs fall, they go, torpedoes run, she swings
 /** Who shoots at this END and at which guns. Whatever is in line with her shoots; S is null for the bridge, between the two sides. */
 export function shots(s) {
-  return s.pieces.filter((p) => p.side === 'foe' && p.wait === 0 && FOES[p.kind] && FOES[p.kind].shot !== 'crash').map((p) => {
+  return s.pieces.filter((p) => p.side === 'foe' && p.wait === 0 && FOES[p.kind] && FOES[p.kind].shot !== 'crash' && !hides(s, p)).map((p) => {
     const z = zone(p), shot = FOES[p.kind].shot, e = z === 'front' ? 0 : 4
     if (z === 'corner') return null
     if (shot === 'rake') return z === 'back' && p.l ? { p, z, hits: [4, 3, 2, 1, 0].map((g) => [p.l < 0 ? 'L' : 'R', g]) } : null
@@ -209,6 +213,8 @@ export function shots(s) {
     return { p, z, hits: shot === 'two' ? [['L', e], ['R', e]] : [[p.l < 0 ? 'L' : p.l > 0 ? 'R' : null, e]] }
   }).filter(Boolean)
 }
+/** It waits behind a Freighter, and does not shoot. */
+export const hides = (s, p) => beside(zone(p)) && between(s, p)?.kind === 'breaker'
 const between = (s, p) => { const z = zone(p); return s.pieces.filter((q) => q !== p && zone(q) === z && over(q, beside(z) ? p.f : q.f, beside(z) ? q.l : p.l) && ring(q) < ring(p)).sort((a, b) => ring(a) - ring(b))[0] }
 /** From where it is to the edge of her hull, cell by cell. */
 const line = (s, p) => { const z = zone(p), out = []; for (let r = ring(p) - 1; r > (beside(z) ? 1 : 3); r--) out.push(beside(z) ? cell(s, p.f, r * Math.sign(p.l)) : cell(s, r * Math.sign(p.f), p.l)); return out }
@@ -232,10 +238,20 @@ function shoot(s, { p, z, hits, torpedo }) {
 }
 const shotOf = (p) => FOES[p.kind].shot
 
+/** Behind a Freighter that comes on, in one of its three rows: there Toll Boats and Torpedo Boats of its side wait until it is gone, and hold their fire. So her shots have a row worth waiting for.
+ *  Not in the design. Counted 2026-12-22 in Behind each other: a shot goes through two foes in 17 of 24 fights with One Great Side (6 of 12 before), in 11 of 24 with Hold Her Steady (2 of 12), in 3 of 24 with the boats. */
+function lee(s, p) {
+  for (const b of foes(s)) if (b.kind === 'breaker' && beside(zone(b)) && ring(b) > NEAR && zone(b) === zone(p)) {
+    const l = Math.sign(b.l) * ring(b), rows = [0, 1, -1].map((f) => [f, l]).filter(([f, k]) => !s.pieces.some((q) => q !== p && q !== b && q.to && q.to[0] === f && q.to[1] === k)).sort((x, y) => Math.abs(x[0] - p.f) - Math.abs(y[0] - p.f))
+    if (rows.length) return rows[0]
+  }
+}
 /** Where it goes at END, said when the turn begins: one rule each, and each reads her guns as they are then. */
 export function plan(s, p) {
   if (p.kind === 'torpedo') return
   const n = (S) => s.guns[S].filter(Boolean).length, emptier = n('L') < n('R') ? -1 : n('R') < n('L') ? 1 : p.l < 0 ? -1 : 1, mine = p.l < 0 ? 'L' : 'R'
+  const behind = (p.kind === 'toll' || p.kind === 'torpedoer') && lee(s, p)
+  if (behind) { p.to = behind; p.lee = 1; return } p.lee = 0
   if (p.kind === 'toll') {
     const from = Math.max(0, Math.min(4, 2 - p.f)); let least = 99
     p.to = [2 - from, p.l < 0 ? -NEAR : NEAR]
@@ -246,7 +262,7 @@ export function plan(s, p) {
   else { // the icebreaker: on whichever side of her it is, it comes on, and a friend in its way holds it off
     const z = zone(p); p.hits = 0; p.wait = 9
     if (z === 'corner') { p.to = [0, FAR * emptier]; return }
-    const ends = !beside(z), way = s.pieces.filter((q) => q !== p && q.side === 'foe' && q.kind !== 'torpedo' && zone(q) === z && ring(q) < ring(p) && Math.abs(ends ? q.l : q.f) <= 1).map(ring), hold = way.length ? Math.max(...way) + 1 : 0, r = Math.max(hold, ring(p) - 1)
+    const ends = !beside(z), way = s.pieces.filter((q) => q !== p && q.side === 'foe' && q.kind !== 'torpedo' && !q.lee && zone(q) === z && ring(q) < ring(p) && Math.abs(ends ? q.l : q.f) <= 1).map(ring), hold = way.length ? Math.max(...way) + 1 : 0, r = Math.max(hold, ring(p) - 1)
     if (r < NEAR) p.hits = emptier
     const d = Math.max(NEAR, r)
     p.to = { front: [d, 0], back: [-d, 0], L: [0, -d], R: [0, d] }[z]
