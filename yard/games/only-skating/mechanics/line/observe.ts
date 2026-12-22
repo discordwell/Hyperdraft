@@ -366,7 +366,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
-    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, stamped: s.company.stamped, waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
+    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
     beats: beats === null ? null : cardName(es, beats),
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;

@@ -7,8 +7,8 @@
 // - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn, from one fight into the next too, until
 //   she plays it: free, and once more for every turn it waited. Now, or once more tomorrow;
 // - the Stamp of Approval (the Inspector) has the last trick of a landing that beats her best one made out again: another
-//   of it in her deck for good, and in her next hand while the fight goes on. So which trick last is which trick she wants
-//   nine of, on the energy she has.
+//   of it in her deck for good, in her next hand and free until she has played it once. So which trick last is which trick
+//   she wants nine of, on the energy she has.
 //
 // The first card, the one held back, the last trick: three hands on one turn. Their names and words are `parts.ts`'s.
 
@@ -79,9 +79,10 @@ export function wormsStart(es: EncSim, s: LineState): void {
   if (holds(es, "can_of_worms")) partDid(es, "can_of_worms", barSize(s.company.eaten));
 }
 
-/** A fight opens with whoever came up with her: the worms, and the card that waits is in her hand. */
+/** A fight opens with whoever came up with her: the worms, the card that waits, and what the Inspector has just had made out, are there. */
 export function companyOpens(es: EncSim, s: LineState): void {
   wormsStart(es, s);
+  for (const u of s.company.fresh ?? []) if (es.run.deck[u as CardUid] !== undefined) toHandOrDiscard(es, u as CardUid);
   const w = s.company.waits ?? null;
   if (w === null) return;
   // One that left her deck since (sold, eaten, taken out) waits no longer.
@@ -89,12 +90,13 @@ export function companyOpens(es: EncSim, s: LineState): void {
   else toHandOrDiscard(es, w.uid as CardUid);
 }
 
-/** Whether somebody has seen to it that this card costs nothing: it waited for her. */
-export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.waits?.uid === (card as number);
+/** Whether somebody has seen to it that this card costs nothing: it waited for her, or is just made out. */
+export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.waits?.uid === (card as number) || s.company.fresh?.includes(card as number) === true;
 
-/** A card has been played: one that waited is an ordinary card again. */
+/** A card has been played: one that waited, or was just made out, is an ordinary card from now on. */
 export function playedOnce(s: LineState, card: CardUid): void {
   if (s.company.waits?.uid === (card as number)) s.company = { ...s.company, waits: null };
+  if (s.company.fresh?.includes(card as number) === true) s.company = { ...s.company, fresh: s.company.fresh.filter((u) => u !== card) };
 }
 
 /** The trick the Inspector makes out again for a landing that beats her best: the line's last that is hers for the run. */
@@ -118,7 +120,7 @@ export function stamps(es: EncSim, s: LineState, deals: number): void {
     es.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
     toDiscard(es, uid);
     s.next.back.push(uid);
-    s.company = { ...s.company, stamped: [...s.company.stamped, uid as number] };
+    s.company = { ...s.company, stamped: [...s.company.stamped, uid as number], fresh: [...(s.company.fresh ?? []), uid as number] };
   }
   partDid(es, "stamp_of_approval", deals);
 }

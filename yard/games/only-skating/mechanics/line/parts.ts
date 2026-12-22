@@ -533,7 +533,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   stamp_of_approval: {
     works: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each time you beat your best landing, you get another of its last trick for good. It's in your next hand.",
+    says: () => "Each time you beat your best landing, you get another of its last trick for good. It's in your next hand, free until you play it.",
     did: (n) => `${n}, your best`,
     // Five more by the middle of what is left of the run, each in her hand in half the fights.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin")),
