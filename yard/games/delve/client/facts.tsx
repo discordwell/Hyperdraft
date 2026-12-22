@@ -240,7 +240,8 @@ function fill(s: S): S {
     for (let at = 0; at < turn.course.len && next === null; at++)
       for (const h of order) {
         const spot = turn.spots[h.uid]?.[at];
-        if (spot !== undefined && "key" in spot) {
+        // A free block only: a move onto a laid card may put that card back in the hand, and the row is never full.
+        if (spot !== undefined && "key" in spot && spot.back === undefined) {
           next = spot.key;
           break;
         }
