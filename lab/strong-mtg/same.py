@@ -10,7 +10,7 @@ with counted(Counter()):
     PORT.start(g); seats=list(g.state.players); bots={s:bot(s,"regular",seed+i,False) for i,s in enumerate(seats)}; k=0
     while (d:=PORT.decision(g)) is not None and k<3000 and g.state.turn_number<40 and len(out)<N:
         k+=1
-        if d.kind=="main" and rng.random()<.15:
+        if d.kind=="main" and rng.random()<.15 and g.state.turn_number>=int(os.environ.get("FROM","0")):
             w=fork_for_seat(g,d.seat,PORT,random.Random(k)); t=time.process_time()
             with uncollected(): r=Q.play_out(w,d.seat,k,turns)
             tot+=time.process_time()-t; out.append(round(r,6))

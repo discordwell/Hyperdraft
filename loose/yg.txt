@@ -1,0 +1,516 @@
+====================================================================================================
+Your turn 1, before the battle
+You: 8000 life points, 5 in hand, 35 in deck
+ hand:
+  [1a] Elemental HERO Stratos, level 4 WIND Warrior, 1800/300
+  [e] Reinforcement of the Army, normal spell
+  [25] Mirror Force, normal trap, answers attack
+  [12] Reinforcement of the Army, normal spell
+  [a] Call of the Haunted, continuous trap, answers attack/end
+They: 8000 life points, 5 in hand, 35 in deck
+Cards of theirs not seen yet: Black Luster Soldier - Envoy of the Beginning, Chaos Sorcerer, Airknight Parshath, Tribe-Infecting Virus, Breaker the Magical Warrior, D.D. Warrior Lady, Magician of Faith x2, Sangan, Sinister Serpent, Spirit Reaper x2, Dekoichi the Battlechanted Locomotive x2, Man-Eater Bug, Pot of Greed, Graceful Charity, Heavy Storm, Mystical Space Typhoon x2, Snatch Steal, Premature Burial, Nobleman of Crossout x2, Metamorphosis x3, Scapegoat x3, Book of Moon, Mirror Force, Torrential Tribute, Ring of Destruction, Sakuretsu Armor x2, Call of the Haunted, Dust Tornado, Solemn Judgment, Bottomless Trap Hole
+
+What these cards say:
+Elemental HERO Stratos: When summoned: take a HERO from your deck, or destroy 1 spell or trap for each other HERO you have.
+Reinforcement of the Army: Take a level 4 or lower Warrior from your deck.
+Mirror Force: When they attack: destroy all their monsters that stand in attack.
+Call of the Haunted: Summon 1 monster from your graveyard in attack. If this card goes, so does the monster, and the other way round.
+
+YOUR MOVE (main):
+summon:1a:  Summon Elemental HERO Stratos
+set:1a:  Set Elemental HERO Stratos face-down
+play:e:  Play Reinforcement of the Army
+set:e:  Set Reinforcement of the Army face-down
+set:25:  Set Mirror Force face-down
+play:12:  Play Reinforcement of the Army
+set:12:  Set Reinforcement of the Army face-down
+set:a:  Set Call of the Haunted face-down
+end::  End turn
+
+Lines weighed for you, best first:
+1. WINS 56% of 911 (+-1) Summon Elemental HERO Stratos; Take Elemental HERO Wildheart; Play Reinforcement of the Army; Take Marauding Captain; Play Reinforcement of the Army; Take Exiled Force; Set Mirror Force face-down; Set Call of the Haunted face-down; End turn
+   as moves: summon:1a:, pick:1a:1d, play:e:, pick:e:7, play:12:, pick:12:5, set:25:, set:a:, end::
+   - you: hand size 5 -> 3
+   - [1a] Elemental HERO Stratos: your hand -> your monsters
+   - [e] Reinforcement of the Army: your hand -> your grave
+   - [25] Mirror Force: your hand -> your backs
+   - [12] Reinforcement of the Army: your hand -> your grave
+   - [a] Call of the Haunted: your hand -> your backs
+   - [1d] Elemental HERO Wildheart: new -> your hand
+   - [7] Marauding Captain: new -> your hand
+   - [5] Exiled Force: new -> your hand
+   Their likely answers: Set a card face-down (2 of 3), Set a monster face-down (2 of 3), Play Pot of Greed (1 of 3), Breaker the Magical Warrior 1900 attacks Elemental HERO Stratos 1800 (1 of 3), Summon Breaker the Magical Warrior (1 of 3)
+2. WINS 52% of 911 (+-1) Set Mirror Force face-down; Summon Elemental HERO Stratos; Take Elemental HERO Stratos; Play Reinforcement of the Army; Take Elemental HERO Wildheart; Play Reinforcement of the Army; Take Marauding Captain; Set Call of the Haunted face-down; End turn
+   as moves: set:25:, summon:1a:, pick:1a:16, play:e:, pick:e:1d, play:12:, pick:12:7, set:a:, end::
+   - you: hand size 5 -> 3
+   - [1a] Elemental HERO Stratos: your hand -> your monsters
+   - [e] Reinforcement of the Army: your hand -> your grave
+   - [25] Mirror Force: your hand -> your backs
+   - [12] Reinforcement of the Army: your hand -> your grave
+   - [a] Call of the Haunted: your hand -> your backs
+3. WINS 49% of 405 (+-2) Play Reinforcement of the Army; Take Marauding Captain; Summon Marauding Captain; Summon Elemental HERO Stratos; Take Elemental HERO Wildheart; Play Reinforcement of the Army; Take Elemental HERO Wildheart; Set Mirror Force face-down; Set Call of the Haunted face-down; End turn
+   as moves: play:e:, pick:e:7, summon:7:, pick:7:1a, pick:1a:1d, play:12:, pick:12:20, set:25:, set:a:, end::
+   - you: hand size 5 -> 2
+   - [1a] Elemental HERO Stratos: your hand -> your monsters
+   - [e] Reinforcement of the Army: your hand -> your grave
+   - [25] Mirror Force: your hand -> your backs
+   - [12] Reinforcement of the Army: your hand -> your grave
+   - [a] Call of the Haunted: your hand -> your backs
+4. WINS 47% of 405 (+-2) Play Reinforcement of the Army; Take Goblin Attack Force; Play Reinforcement of the Army; Take Elemental HERO Stratos; Summon Elemental HERO Stratos; Take Elemental HERO Wildheart; Set Mirror Force face-down; Set Call of the Haunted face-down; End turn
+   as moves: play:e:, pick:e:3, play:12:, pick:12:16, summon:1a:, pick:1a:1d, set:25:, set:a:, end::
+   - you: hand size 5 -> 3
+   - [1a] Elemental HERO Stratos: your hand -> your monsters
+   - [e] Reinforcement of the Army: your hand -> your grave
+   - [25] Mirror Force: your hand -> your backs
+   - [12] Reinforcement of the Army: your hand -> your grave
+   - [a] Call of the Haunted: your hand -> your backs
+They hold 5 cards you have not seen, out of these 40 (chance that at least one is in hand): Metamorphosis x3 34%, Scapegoat x3 34%, Dekoichi the Battlechanted Locomotive x2 24%, Magician of Faith x2 24%, Mystical Space Typhoon x2 24%, Nobleman of Crossout x2 24%, Sakuretsu Armor x2 24%, Spirit Reaper x2 24%, Airknight Parshath 12%, Black Luster Soldier - Envoy of the Beginning 12%, Book of Moon 12%, Bottomless Trap Hole 12%, Breaker the Magical Warrior 12%, Call of the Haunted 12%, Chaos Sorcerer 12%, D.D. Warrior Lady 12%, Dust Tornado 12%, Graceful Charity 12%, Heavy Storm 12%, Man-Eater Bug 12%, Mirror Force 12%, Pot of Greed 12%, Premature Burial 12%, Ring of Destruction 12%, Sangan 12%, Sinister Serpent 12%, Snatch Steal 12%, Solemn Judgment 12%, Torrential Tribute 12%, Tribe-Infecting Virus 12%
+-- 0.9 s
+>>  (['Summon Elemental HERO Stratos', 'Take Elemental HERO Wildheart', 'Play Reinforcement of the Army', 'Take Marauding Captain', 'Play Reinforcement of the Army', 'Take Exiled Force', 'Set Mirror Force face-down', 'Set Call of the Haunted face-down', 'End turn'], None)
+====================================================================================================
+Since you looked:
+- They: Set a monster face-down
+   - they: hand size 6 -> 5
+   - [38] Face-down monster: new -> their monsters
+- They: Play Scapegoat
+   - they: hand size 5 -> 4
+   - [29] Scapegoat: new -> their grave
+   - [54] Sheep Token: new -> their monsters
+   - [55] Sheep Token: new -> their monsters
+   - [56] Sheep Token: new -> their monsters
+   - [57] Sheep Token: new -> their monsters
+- They: Guess the 2nd face-down card: it answers an attack
+   - [a] Call of the Haunted: your backs -> your grave
+- They: End turn
+   - you: hand size 3 -> 4
+   - [11] Pot of Greed: new -> your hand
+
+Your turn 2, before the battle
+You: 8000 life points, 4 in hand, 31 in deck
+ hand:
+  [1d] Elemental HERO Wildheart, level 4 EARTH Warrior, 1500/1600
+  [7] Marauding Captain, level 3 EARTH Warrior, 1200/400
+  [5] Exiled Force, level 4 EARTH Warrior, 1000/1000
+  [11] Pot of Greed, normal spell
+ monsters:
+  [1a] Elemental HERO Stratos, level 4 WIND Warrior, 1800/300, in attack, can attack
+ spells and traps:
+  [25] Mirror Force, normal trap, face-down, let pass: a summon, the end of a turn, answers attack
+ graveyard: Reinforcement of the Army, Reinforcement of the Army, Call of the Haunted
+They: 8000 life points, 4 in hand, 34 in deck
+ monsters:
+  [54] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [55] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [38] a face-down monster, face-down in defence
+  [56] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [57] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+ graveyard: Scapegoat
+Attack [1a] -> [54]: 1800 against 0: the target falls
+Attack [1a] -> [55]: 1800 against 0: the target falls
+Attack [1a] -> [38]: 1800 against a face-down monster
+Attack [1a] -> [56]: 1800 against 0: the target falls
+Attack [1a] -> [57]: 1800 against 0: the target falls
+Cards of theirs not seen yet: Black Luster Soldier - Envoy of the Beginning, Chaos Sorcerer, Airknight Parshath, Tribe-Infecting Virus, Breaker the Magical Warrior, D.D. Warrior Lady, Magician of Faith x2, Sangan, Sinister Serpent, Spirit Reaper x2, Dekoichi the Battlechanted Locomotive x2, Man-Eater Bug, Pot of Greed, Graceful Charity, Heavy Storm, Mystical Space Typhoon x2, Snatch Steal, Premature Burial, Nobleman of Crossout x2, Metamorphosis x3, Scapegoat x2, Book of Moon, Mirror Force, Torrential Tribute, Ring of Destruction, Sakuretsu Armor x2, Call of the Haunted, Dust Tornado, Solemn Judgment, Bottomless Trap Hole
+
+What these cards say:
+Elemental HERO Wildheart: Traps do nothing to it.
+Marauding Captain: When you Normal Summon it, summon a level 4 or lower monster from your hand. They cannot attack your other Warriors.
+Exiled Force: Give it up: destroy 1 monster.
+Pot of Greed: Draw 2 cards.
+Scapegoat: Four Sheep (0/0) come to your side in defence. On the turn you play it you summon no other monster; you may still set one.
+Sheep Token: It cannot be tributed for a Tribute Summon.
+
+YOUR MOVE (main):
+summon:1d:  Summon Elemental HERO Wildheart
+set:1d:  Set Elemental HERO Wildheart face-down
+summon:7:  Summon Marauding Captain
+set:7:  Set Marauding Captain face-down
+summon:5:  Summon Exiled Force
+set:5:  Set Exiled Force face-down
+play:11:  Play Pot of Greed (turns something up)
+set:11:  Set Pot of Greed face-down
+turn:1a:  Elemental HERO Stratos to defence
+Elemental HERO Stratos 1800 attacks: attack:1a:54 the 1st Sheep Token 0; attack:1a:55 the 2nd Sheep Token 0; attack:1a:38 the face-down monster (turns something up); attack:1a:56 the 3rd Sheep Token 0; attack:1a:57 the 4th Sheep Token 0
+end::  End turn
+
+Lines weighed for you, best first:
+1. WINS 47% of 1082 (+-1) Play Pot of Greed
+   as moves: play:11:
+   - you: hand size 4 -> 5
+   - [11] Pot of Greed: your hand -> your grave
+2. WINS 43% of 1082 (+-1) Summon Elemental HERO Wildheart; Play Pot of Greed
+   as moves: summon:1d:, play:11:
+   - [1d] Elemental HERO Wildheart: your hand -> your monsters
+   - [11] Pot of Greed: your hand -> your grave
+3. WINS 43% of 450 (+-2) Summon Exiled Force; Play Pot of Greed
+   as moves: summon:5:, play:11:
+   - [5] Exiled Force: your hand -> your monsters
+   - [11] Pot of Greed: your hand -> your grave
+They hold 4 cards you have not seen, out of these 39 (chance that at least one is in hand): Metamorphosis x3 28%, Dekoichi the Battlechanted Locomotive x2 20%, Magician of Faith x2 20%, Mystical Space Typhoon x2 20%, Nobleman of Crossout x2 20%, Sakuretsu Armor x2 20%, Scapegoat x2 20%, Spirit Reaper x2 20%, Airknight Parshath 10%, Black Luster Soldier - Envoy of the Beginning 10%, Book of Moon 10%, Bottomless Trap Hole 10%, Breaker the Magical Warrior 10%, Call of the Haunted 10%, Chaos Sorcerer 10%, D.D. Warrior Lady 10%, Dust Tornado 10%, Graceful Charity 10%, Heavy Storm 10%, Man-Eater Bug 10%, Mirror Force 10%, Pot of Greed 10%, Premature Burial 10%, Ring of Destruction 10%, Sangan 10%, Sinister Serpent 10%, Snatch Steal 10%, Solemn Judgment 10%, Torrential Tribute 10%, Tribe-Infecting Virus 10%
+-- 0.9 s
+>>  (['Play Pot of Greed'], None)
+====================================================================================================
+Your turn 2, before the battle
+You: 8000 life points, 5 in hand, 29 in deck
+ hand:
+  [1d] Elemental HERO Wildheart, level 4 EARTH Warrior, 1500/1600
+  [7] Marauding Captain, level 3 EARTH Warrior, 1200/400
+  [5] Exiled Force, level 4 EARTH Warrior, 1000/1000
+  [2] Smashing Ground, normal spell
+  [20] Elemental HERO Wildheart, level 4 EARTH Warrior, 1500/1600
+ monsters:
+  [1a] Elemental HERO Stratos, level 4 WIND Warrior, 1800/300, in attack, can attack
+ spells and traps:
+  [25] Mirror Force, normal trap, face-down, let pass: a summon, the end of a turn, answers attack
+ graveyard: Reinforcement of the Army, Reinforcement of the Army, Call of the Haunted, Pot of Greed
+They: 8000 life points, 4 in hand, 34 in deck
+ monsters:
+  [54] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [55] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [38] a face-down monster, face-down in defence
+  [56] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [57] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+ graveyard: Scapegoat
+Attack [1a] -> [54]: 1800 against 0: the target falls
+Attack [1a] -> [55]: 1800 against 0: the target falls
+Attack [1a] -> [38]: 1800 against a face-down monster
+Attack [1a] -> [56]: 1800 against 0: the target falls
+Attack [1a] -> [57]: 1800 against 0: the target falls
+Cards of theirs not seen yet: Black Luster Soldier - Envoy of the Beginning, Chaos Sorcerer, Airknight Parshath, Tribe-Infecting Virus, Breaker the Magical Warrior, D.D. Warrior Lady, Magician of Faith x2, Sangan, Sinister Serpent, Spirit Reaper x2, Dekoichi the Battlechanted Locomotive x2, Man-Eater Bug, Pot of Greed, Graceful Charity, Heavy Storm, Mystical Space Typhoon x2, Snatch Steal, Premature Burial, Nobleman of Crossout x2, Metamorphosis x3, Scapegoat x2, Book of Moon, Mirror Force, Torrential Tribute, Ring of Destruction, Sakuretsu Armor x2, Call of the Haunted, Dust Tornado, Solemn Judgment, Bottomless Trap Hole
+
+What these cards say:
+Smashing Ground: Destroy their face-up monster with the highest DEF.
+
+YOUR MOVE (main):
+summon:1d:  Summon Elemental HERO Wildheart
+set:1d:  Set Elemental HERO Wildheart face-down
+summon:7:  Summon Marauding Captain
+set:7:  Set Marauding Captain face-down
+summon:5:  Summon Exiled Force
+set:5:  Set Exiled Force face-down
+play:2:54  Play Smashing Ground on the 1st Sheep Token
+play:2:55  Play Smashing Ground on the 2nd Sheep Token
+play:2:56  Play Smashing Ground on the 3rd Sheep Token
+play:2:57  Play Smashing Ground on the 4th Sheep Token
+set:2:  Set Smashing Ground face-down
+summon:20:  Summon Elemental HERO Wildheart
+set:20:  Set Elemental HERO Wildheart face-down
+turn:1a:  Elemental HERO Stratos to defence
+Elemental HERO Stratos 1800 attacks: attack:1a:54 the 1st Sheep Token 0; attack:1a:55 the 2nd Sheep Token 0; attack:1a:38 the face-down monster (turns something up); attack:1a:56 the 3rd Sheep Token 0; attack:1a:57 the 4th Sheep Token 0
+end::  End turn
+
+Lines weighed for you, best first:
+1. WINS 59% of 968 (+-1) Summon Marauding Captain; Summon Elemental HERO Wildheart; Elemental HERO Stratos 1800 attacks the 1st Sheep Token 0; Marauding Captain 1200 attacks the 1st Sheep Token 0; Elemental HERO Wildheart 1500 attacks the 1st Sheep Token 0; End turn
+   as moves: summon:7:, pick:7:1d, attack:1a:54, attack:7:55, attack:1d:56, end::
+   - you: hand size 5 -> 3
+   - [1d] Elemental HERO Wildheart: your hand -> your monsters
+   - [7] Marauding Captain: your hand -> your monsters
+   - [54] Sheep Token: their monsters -> out of sight
+   - [55] Sheep Token: their monsters -> out of sight
+   - [56] Sheep Token: their monsters -> out of sight
+   Their likely answers: Set a monster face-down (2 of 3), Discard Magician of Faith (1 of 3), Summon Breaker the Magical Warrior (1 of 3), Breaker the Magical Warrior 1900 attacks Marauding Captain 1200 (1 of 3), Play Graceful Charity (1 of 3)
+2. WINS 57% of 968 (+-1) Summon Marauding Captain; Summon Exiled Force; Elemental HERO Stratos 1800 attacks the 1st Sheep Token 0; Marauding Captain 1200 attacks the 1st Sheep Token 0; Exiled Force 1000 attacks the 1st Sheep Token 0; Use Exiled Force on the face-down monster
+   as moves: summon:7:, pick:7:5, attack:1a:54, attack:7:55, attack:5:56, use:5:38
+   - you: hand size 5 -> 3
+   - [7] Marauding Captain: your hand -> your monsters
+   - [5] Exiled Force: your hand -> your grave
+   - [54] Sheep Token: their monsters -> out of sight
+   - [55] Sheep Token: their monsters -> out of sight
+   - [38] ?: their monsters -> their grave
+3. WINS 56% of 418 (+-2) Summon Exiled Force; Elemental HERO Stratos 1800 attacks the 1st Sheep Token 0; Exiled Force 1000 attacks the 1st Sheep Token 0; Use Exiled Force on the face-down monster
+   as moves: summon:5:, attack:1a:54, attack:5:55, use:5:38
+   - you: hand size 5 -> 4
+   - [5] Exiled Force: your hand -> your grave
+   - [54] Sheep Token: their monsters -> out of sight
+   - [55] Sheep Token: their monsters -> out of sight
+   - [38] ?: their monsters -> their grave
+4. WINS 55% of 418 (+-2) Summon Marauding Captain; Summon Elemental HERO Wildheart; Elemental HERO Wildheart 1500 attacks the 1st Sheep Token 0; Marauding Captain 1200 attacks the face-down monster
+   as moves: summon:7:, pick:7:1d, attack:1d:54, attack:7:38
+   - you: hand size 5 -> 3
+   - they: hand size 4 -> ?
+   - [1d] Elemental HERO Wildheart: your hand -> your monsters
+   - [7] Marauding Captain: your hand -> your monsters
+   - [29] Scapegoat: may leave their grave
+   - [54] Sheep Token: may leave their monsters
+They hold 4 cards you have not seen, out of these 39 (chance that at least one is in hand): Metamorphosis x3 28%, Dekoichi the Battlechanted Locomotive x2 20%, Magician of Faith x2 20%, Mystical Space Typhoon x2 20%, Nobleman of Crossout x2 20%, Sakuretsu Armor x2 20%, Scapegoat x2 20%, Spirit Reaper x2 20%, Airknight Parshath 10%, Black Luster Soldier - Envoy of the Beginning 10%, Book of Moon 10%, Bottomless Trap Hole 10%, Breaker the Magical Warrior 10%, Call of the Haunted 10%, Chaos Sorcerer 10%, D.D. Warrior Lady 10%, Dust Tornado 10%, Graceful Charity 10%, Heavy Storm 10%, Man-Eater Bug 10%, Mirror Force 10%, Pot of Greed 10%, Premature Burial 10%, Ring of Destruction 10%, Sangan 10%, Sinister Serpent 10%, Snatch Steal 10%, Solemn Judgment 10%, Torrential Tribute 10%, Tribe-Infecting Virus 10%
+-- 0.9 s
+>>  (['Summon Marauding Captain', 'Summon Elemental HERO Wildheart', 'Elemental HERO Stratos 1800 attacks the 1st Sheep Token 0', 'Marauding Captain 1200 attacks the 1st Sheep Token 0', 'Elemental HERO Wildheart 1500 attacks the 1st Sheep Token 0', 'End turn'], None)
+====================================================================================================
+Since you looked:
+- They: Set a monster face-down
+   - they: hand size 5 -> 4
+   - [35] Face-down monster: new -> their monsters
+- They: Flip Magician of Faith
+   - they: hand size 4 -> 5
+   - [29] Scapegoat: their grave -> their hand
+   - [38] Magician of Faith: atk None -> 300, def None -> 400, stands set -> atk, held by None -> none
+- They: Guess the face-down card: it answers an attack
+   - [25] Mirror Force: your backs -> your grave
+- They: End turn
+   - you: hand size 3 -> 4
+   - they: can lose 0 -> 1500
+   - [6] The A. Forces: new -> your hand
+
+Your turn 3, before the battle
+You: 8000 life points, 4 in hand, 28 in deck
+ hand:
+  [5] Exiled Force, level 4 EARTH Warrior, 1000/1000
+  [2] Smashing Ground, normal spell
+  [20] Elemental HERO Wildheart, level 4 EARTH Warrior, 1500/1600
+  [6] The A. Forces, continuous spell
+ monsters:
+  [1a] Elemental HERO Stratos, level 4 WIND Warrior, 1800/300, in attack, can attack
+  [7] Marauding Captain, level 3 EARTH Warrior, 1200/400, in attack, can attack
+  [1d] Elemental HERO Wildheart, level 4 EARTH Warrior, 1500/1600, in attack, can attack
+ graveyard: Reinforcement of the Army, Reinforcement of the Army, Call of the Haunted, Pot of Greed, Mirror Force
+They: 8000 life points, 5 in hand, 33 in deck, can lose 1500 in battle this turn to what stands there now
+ hand:
+  [29] Scapegoat, quick spell, answers attack/end/hit
+ monsters:
+  [35] a face-down monster, face-down in defence
+  [38] Magician of Faith, level 1 LIGHT Spellcaster, 300/400, in attack
+  [57] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+Attack [1a] -> [35]: 1800 against a face-down monster
+Attack [1a] -> [38]: 1800 against 300: the target falls, the other side take 1500
+Attack [1a] -> [57]: 1800 against 0: the target falls
+Attack [7] -> [35]: 1200 against a face-down monster
+Attack [7] -> [38]: 1200 against 300: the target falls, the other side take 900
+Attack [7] -> [57]: 1200 against 0: the target falls
+Attack [1d] -> [35]: 1500 against a face-down monster
+Attack [1d] -> [38]: 1500 against 300: the target falls, the other side take 1200
+Attack [1d] -> [57]: 1500 against 0: the target falls
+Cards of theirs not seen yet: Black Luster Soldier - Envoy of the Beginning, Chaos Sorcerer, Airknight Parshath, Tribe-Infecting Virus, Breaker the Magical Warrior, D.D. Warrior Lady, Magician of Faith, Sangan, Sinister Serpent, Spirit Reaper x2, Dekoichi the Battlechanted Locomotive x2, Man-Eater Bug, Pot of Greed, Graceful Charity, Heavy Storm, Mystical Space Typhoon x2, Snatch Steal, Premature Burial, Nobleman of Crossout x2, Metamorphosis x3, Scapegoat x3, Book of Moon, Mirror Force, Torrential Tribute, Ring of Destruction, Sakuretsu Armor x2, Call of the Haunted, Dust Tornado, Solemn Judgment, Bottomless Trap Hole
+
+What these cards say:
+The A. Forces: Your Warriors have +200 ATK for each Warrior you have.
+Magician of Faith: Flip: take 1 spell from your graveyard.
+
+YOUR MOVE (main):
+summon:5:  Summon Exiled Force
+set:5:  Set Exiled Force face-down
+play:2:38  Play Smashing Ground on Magician of Faith
+set:2:  Set Smashing Ground face-down
+summon:20:  Summon Elemental HERO Wildheart
+set:20:  Set Elemental HERO Wildheart face-down
+play:6:  Play The A. Forces
+set:6:  Set The A. Forces face-down
+turn:1a:  Elemental HERO Stratos to defence
+turn:7:  Marauding Captain to defence
+turn:1d:  Elemental HERO Wildheart to defence
+Elemental HERO Stratos 1800 attacks: attack:1a:35 the face-down monster (turns something up); attack:1a:38 Magician of Faith 300; attack:1a:57 Sheep Token 0
+Marauding Captain 1200 attacks: attack:7:35 the face-down monster (turns something up); attack:7:38 Magician of Faith 300; attack:7:57 Sheep Token 0
+Elemental HERO Wildheart 1500 attacks: attack:1d:35 the face-down monster (turns something up); attack:1d:38 Magician of Faith 300; attack:1d:57 Sheep Token 0
+end::  End turn
+
+Lines weighed for you, best first:
+1. WINS 71% of 447 (+-2) Play The A. Forces; Summon Elemental HERO Wildheart; the 2nd Elemental HERO Wildheart 2300 attacks Magician of Faith 300; Marauding Captain 2000 attacks Sheep Token 0; the 1st Elemental HERO Wildheart 2300 attacks the face-down monster
+   as moves: play:6:, summon:20:, attack:20:38, attack:7:57, attack:1d:35
+   - you: hand size 4 -> 2
+   - they: life 8000 -> 6000, can lose 1500 -> ?
+   - [20] Elemental HERO Wildheart: your hand -> your monsters
+   - [6] The A. Forces: your hand -> your backs
+   - [1a] Elemental HERO Stratos: atk 1800 -> 2600
+   - [7] Marauding Captain: atk 1200 -> 2000
+   - [1d] Elemental HERO Wildheart: atk 1500 -> 2300
+   - [35] ?: may leave their monsters
+   - [38] Magician of Faith: may leave their monsters
+   - [57] Sheep Token: may leave their monsters
+   Their likely answers: Destroy Elemental HERO Stratos (1 of 1)
+2. WINS 71% of 447 (+-2) Summon Elemental HERO Wildheart; Play The A. Forces; Elemental HERO Stratos 2600 attacks Magician of Faith 300; the 1st Elemental HERO Wildheart 2300 attacks Sheep Token 0; Marauding Captain 2000 attacks the face-down monster
+   as moves: summon:20:, play:6:, attack:1a:38, attack:1d:57, attack:7:35
+   - you: hand size 4 -> 2
+   - they: life 8000 -> 5700, can lose 1500 -> ?
+   - [20] Elemental HERO Wildheart: your hand -> your monsters
+   - [6] The A. Forces: your hand -> your backs
+   - [1a] Elemental HERO Stratos: atk 1800 -> 2600
+   - [7] Marauding Captain: atk 1200 -> 2000
+3. WINS 73% of 205 (+-3) Summon Elemental HERO Wildheart; Play The A. Forces; Elemental HERO Stratos 2600 attacks Magician of Faith 300; the 2nd Elemental HERO Wildheart 2300 attacks the face-down monster
+   as moves: summon:20:, play:6:, attack:1a:38, attack:20:35
+   - you: hand size 4 -> 2
+   - they: life 8000 -> 5700, can lose 1500 -> ?
+   - [20] Elemental HERO Wildheart: your hand -> your monsters
+   - [6] The A. Forces: your hand -> your backs
+   - [1a] Elemental HERO Stratos: atk 1800 -> 2600
+   - [7] Marauding Captain: atk 1200 -> 2000
+4. WINS 73% of 205 (+-3) Play The A. Forces; Summon Elemental HERO Wildheart; Elemental HERO Stratos 2600 attacks Magician of Faith 300; the 2nd Elemental HERO Wildheart 2300 attacks Sheep Token 0; the 1st Elemental HERO Wildheart 2300 attacks the face-down monster
+   as moves: play:6:, summon:20:, attack:1a:38, attack:20:57, attack:1d:35
+   - you: hand size 4 -> 2
+   - they: life 8000 -> 5700, can lose 1500 -> ?
+   - [20] Elemental HERO Wildheart: your hand -> your monsters
+   - [6] The A. Forces: your hand -> your backs
+   - [1a] Elemental HERO Stratos: atk 1800 -> 2600
+   - [7] Marauding Captain: atk 1200 -> 2000
+They hold 4 cards you have not seen, out of these 39 (chance that at least one is in hand): Metamorphosis x3 28%, Scapegoat x3 28%, Dekoichi the Battlechanted Locomotive x2 20%, Mystical Space Typhoon x2 20%, Nobleman of Crossout x2 20%, Sakuretsu Armor x2 20%, Spirit Reaper x2 20%, Airknight Parshath 10%, Black Luster Soldier - Envoy of the Beginning 10%, Book of Moon 10%, Bottomless Trap Hole 10%, Breaker the Magical Warrior 10%, Call of the Haunted 10%, Chaos Sorcerer 10%, D.D. Warrior Lady 10%, Dust Tornado 10%, Graceful Charity 10%, Heavy Storm 10%, Magician of Faith 10%, Man-Eater Bug 10%, Mirror Force 10%, Pot of Greed 10%, Premature Burial 10%, Ring of Destruction 10%, Sangan 10%, Sinister Serpent 10%, Snatch Steal 10%, Solemn Judgment 10%, Torrential Tribute 10%, Tribe-Infecting Virus 10%
+-- 0.9 s
+>>  (['Play The A. Forces', 'Summon Elemental HERO Wildheart', 'the 2nd Elemental HERO Wildheart 2300 attacks Magician of Faith 300', 'Marauding Captain 2000 attacks Sheep Token 0', 'the 1st Elemental HERO Wildheart 2300 attacks the face-down monster'], None)
+====================================================================================================
+Since you looked:
+- They: Take Sinister Serpent
+   - they: hand size 5 -> 6
+   - [2b] Sinister Serpent: new -> their hand
+
+Your turn 3, in battle
+You: 8000 life points, 2 in hand, 28 in deck, has summoned this turn
+ hand:
+  [5] Exiled Force, level 4 EARTH Warrior, 1000/1000
+  [2] Smashing Ground, normal spell
+ monsters:
+  [1a] Elemental HERO Stratos, level 4 WIND Warrior, 2600/300, in attack, can attack
+  [7] Marauding Captain, level 3 EARTH Warrior, 2000/400, in attack, It has attacked
+  [1d] Elemental HERO Wildheart, level 4 EARTH Warrior, 2300/1600, in attack, It has attacked
+  [20] Elemental HERO Wildheart, level 4 EARTH Warrior, 2300/1600, in attack, It has attacked
+ spells and traps:
+  [6] The A. Forces, continuous spell
+ graveyard: Reinforcement of the Army, Reinforcement of the Army, Call of the Haunted, Pot of Greed, Mirror Force
+They: 6000 life points, 6 in hand, 32 in deck, can lose 2600 in battle this turn to what stands there now
+ hand:
+  [29] Scapegoat, quick spell, answers attack/end/hit
+  [2b] Sinister Serpent, level 1 WATER Reptile, 300/250
+ graveyard: Magician of Faith, Sangan
+Attack [1a] -> directly: 2600 against 0: the other side take 2600
+No more attacks this turn after any of these: set Smashing Ground
+Cards of theirs not seen yet: Black Luster Soldier - Envoy of the Beginning, Chaos Sorcerer, Airknight Parshath, Tribe-Infecting Virus, Breaker the Magical Warrior, D.D. Warrior Lady, Magician of Faith, Sinister Serpent, Spirit Reaper x2, Dekoichi the Battlechanted Locomotive x2, Man-Eater Bug, Pot of Greed, Graceful Charity, Heavy Storm, Mystical Space Typhoon x2, Snatch Steal, Premature Burial, Nobleman of Crossout x2, Metamorphosis x3, Scapegoat x3, Book of Moon, Mirror Force, Torrential Tribute, Ring of Destruction, Sakuretsu Armor x2, Call of the Haunted, Dust Tornado, Solemn Judgment, Bottomless Trap Hole
+
+What these cards say:
+Sinister Serpent: At the start of your turn it returns from your graveyard to your hand.
+Sangan: When it goes from the field to the graveyard, take 1 monster with 1500 ATK or less from your deck.
+
+YOUR MOVE (main):
+set:2:  Set Smashing Ground face-down
+turn:1a:  Elemental HERO Stratos to defence
+Elemental HERO Stratos 2600 attacks: attack:1a: directly
+end::  End turn
+
+Lines weighed for you, best first:
+1. WINS 71% of 1029 (+-1) Elemental HERO Stratos 2600 attacks directly; End turn
+   as moves: attack:1a:, end::
+   - they: life 6000 -> 3400, can lose 2600 -> 0
+   Their likely answers: Set a card face-down (3 of 3), Set a monster face-down (3 of 3), Play Mystical Space Typhoon on The A. Forces (2 of 3), Play Heavy Storm (1 of 3), Play Scapegoat (1 of 3)
+2. WINS 55% of 1029 (+-2) End turn
+   as moves: end::
+   - they: can lose 2600 -> 0, hand size 6 -> 7
+3. WINS 52% of 437 (+-2) Elemental HERO Stratos to defence; End turn
+   as moves: turn:1a:, end::
+   - they: can lose 2600 -> 0
+   - [1a] Elemental HERO Stratos: stands atk -> def
+They hold 4 cards you have not seen, out of these 38 (chance that at least one is in hand): Metamorphosis x3 29%, Scapegoat x3 29%, Dekoichi the Battlechanted Locomotive x2 20%, Mystical Space Typhoon x2 20%, Nobleman of Crossout x2 20%, Sakuretsu Armor x2 20%, Spirit Reaper x2 20%, Airknight Parshath 11%, Black Luster Soldier - Envoy of the Beginning 11%, Book of Moon 11%, Bottomless Trap Hole 11%, Breaker the Magical Warrior 11%, Call of the Haunted 11%, Chaos Sorcerer 11%, D.D. Warrior Lady 11%, Dust Tornado 11%, Graceful Charity 11%, Heavy Storm 11%, Magician of Faith 11%, Man-Eater Bug 11%, Mirror Force 11%, Pot of Greed 11%, Premature Burial 11%, Ring of Destruction 11%, Sinister Serpent 11%, Snatch Steal 11%, Solemn Judgment 11%, Torrential Tribute 11%, Tribe-Infecting Virus 11%
+-- 0.9 s
+>>  (['Elemental HERO Stratos 2600 attacks directly', 'End turn'], None)
+====================================================================================================
+Since you looked:
+- They: Play Scapegoat
+   - they: hand size 7 -> 6
+   - [29] Scapegoat: their hand -> their grave
+   - [58] Sheep Token: new -> their monsters
+   - [59] Sheep Token: new -> their monsters
+   - [5a] Sheep Token: new -> their monsters
+   - [5b] Sheep Token: new -> their monsters
+- They: Set a monster face-down
+   - they: hand size 6 -> 5
+   - [2b] Sinister Serpent: their hand -> their monsters
+- They: Set a card face-down
+   - they: hand size 5 -> 4
+   - [39] Face-down card: new -> their backs
+- They: End turn
+   - you: hand size 2 -> 3
+   - [28] Reinforcement of the Army: new -> your hand
+
+Your turn 4, before the battle
+You: 8000 life points, 3 in hand, 27 in deck
+ hand:
+  [5] Exiled Force, level 4 EARTH Warrior, 1000/1000
+  [2] Smashing Ground, normal spell
+  [28] Reinforcement of the Army, normal spell
+ monsters:
+  [1a] Elemental HERO Stratos, level 4 WIND Warrior, 2600/300, in attack, can attack
+  [7] Marauding Captain, level 3 EARTH Warrior, 2000/400, in attack, can attack
+  [1d] Elemental HERO Wildheart, level 4 EARTH Warrior, 2300/1600, in attack, can attack
+  [20] Elemental HERO Wildheart, level 4 EARTH Warrior, 2300/1600, in attack, can attack
+ spells and traps:
+  [6] The A. Forces, continuous spell
+ graveyard: Reinforcement of the Army, Reinforcement of the Army, Call of the Haunted, Pot of Greed, Mirror Force
+They: 3400 life points, 4 in hand, 31 in deck
+ monsters:
+  [58] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [59] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [5a] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [5b] Sheep Token, level 1 EARTH Beast, 0/0, in defence
+  [2b] Sinister Serpent, level 1 WATER Reptile, 300/250, face-down in defence
+ spells and traps:
+  [39] a face-down card, face-down
+ graveyard: Magician of Faith, Sangan, Scapegoat
+Attack [1a] -> [58]: 2600 against 0: the target falls
+Attack [1a] -> [59]: 2600 against 0: the target falls
+Attack [1a] -> [5a]: 2600 against 0: the target falls
+Attack [1a] -> [5b]: 2600 against 0: the target falls
+Attack [1a] -> [2b]: 2600 against 250: the target falls
+Attack [7] -> [58]: 2000 against 0: the target falls
+Attack [7] -> [59]: 2000 against 0: the target falls
+Attack [7] -> [5a]: 2000 against 0: the target falls
+Attack [7] -> [5b]: 2000 against 0: the target falls
+Attack [7] -> [2b]: 2000 against 250: the target falls
+Attack [1d] -> [58]: 2300 against 0: the target falls
+Attack [1d] -> [59]: 2300 against 0: the target falls
+Attack [1d] -> [5a]: 2300 against 0: the target falls
+Attack [1d] -> [5b]: 2300 against 0: the target falls
+Attack [1d] -> [2b]: 2300 against 250: the target falls
+Attack [20] -> [58]: 2300 against 0: the target falls
+Attack [20] -> [59]: 2300 against 0: the target falls
+Attack [20] -> [5a]: 2300 against 0: the target falls
+Attack [20] -> [5b]: 2300 against 0: the target falls
+Attack [20] -> [2b]: 2300 against 250: the target falls
+Cards of theirs not seen yet: Black Luster Soldier - Envoy of the Beginning, Chaos Sorcerer, Airknight Parshath, Tribe-Infecting Virus, Breaker the Magical Warrior, D.D. Warrior Lady, Magician of Faith, Sinister Serpent, Spirit Reaper x2, Dekoichi the Battlechanted Locomotive x2, Man-Eater Bug, Pot of Greed, Graceful Charity, Heavy Storm, Mystical Space Typhoon x2, Snatch Steal, Premature Burial, Nobleman of Crossout x2, Metamorphosis x3, Scapegoat x2, Book of Moon, Mirror Force, Torrential Tribute, Ring of Destruction, Sakuretsu Armor x2, Call of the Haunted, Dust Tornado, Solemn Judgment, Bottomless Trap Hole
+
+YOUR MOVE (main):
+summon:5:  Summon Exiled Force
+set:5:  Set Exiled Force face-down
+play:2:58  Play Smashing Ground on the 1st Sheep Token
+play:2:59  Play Smashing Ground on the 2nd Sheep Token
+play:2:5a  Play Smashing Ground on the 3rd Sheep Token
+play:2:5b  Play Smashing Ground on the 4th Sheep Token
+set:2:  Set Smashing Ground face-down
+play:28:  Play Reinforcement of the Army
+set:28:  Set Reinforcement of the Army face-down
+turn:1a:  Elemental HERO Stratos to defence
+turn:7:  Marauding Captain to defence
+turn:1d:  the 1st Elemental HERO Wildheart to defence
+turn:20:  the 2nd Elemental HERO Wildheart to defence
+Elemental HERO Stratos 2600 attacks: attack:1a:58 the 1st Sheep Token 0; attack:1a:59 the 2nd Sheep Token 0; attack:1a:5a the 3rd Sheep Token 0; attack:1a:5b the 4th Sheep Token 0; attack:1a:2b Sinister Serpent 250
+Marauding Captain 2000 attacks: attack:7:58 the 1st Sheep Token 0; attack:7:59 the 2nd Sheep Token 0; attack:7:5a the 3rd Sheep Token 0; attack:7:5b the 4th Sheep Token 0; attack:7:2b Sinister Serpent 250
+the 1st Elemental HERO Wildheart 2300 attacks: attack:1d:58 the 1st Sheep Token 0; attack:1d:59 the 2nd Sheep Token 0; attack:1d:5a the 3rd Sheep Token 0; attack:1d:5b the 4th Sheep Token 0; attack:1d:2b Sinister Serpent 250
+the 2nd Elemental HERO Wildheart 2300 attacks: attack:20:58 the 1st Sheep Token 0; attack:20:59 the 2nd Sheep Token 0; attack:20:5a the 3rd Sheep Token 0; attack:20:5b the 4th Sheep Token 0; attack:20:2b Sinister Serpent 250
+end::  End turn
+
+Lines weighed for you, best first:
+1. WINS 84% of 385 (+-2) Play Reinforcement of the Army; Take Elemental HERO Stratos; Summon Elemental HERO Stratos; Destroy the face-down card
+   as moves: play:28:, pick:28:16, summon:16:, pick:16:39
+   - you: hand size 3 -> 2
+   - [28] Reinforcement of the Army: your hand -> your grave
+   - [1a] Elemental HERO Stratos: atk 2600 -> 2800
+   - [7] Marauding Captain: atk 2000 -> 2200
+   - [1d] Elemental HERO Wildheart: atk 2300 -> 2500
+   - [20] Elemental HERO Wildheart: atk 2300 -> 2500
+   - [39] ?: their backs -> their grave
+   - [16] Elemental HERO Stratos: new -> your monsters
+2. WINS 61% of 385 (+-2) the 1st Elemental HERO Wildheart 2300 attacks Sinister Serpent 250; Play Reinforcement of the Army; Take Amazoness Swords Woman; Summon Amazoness Swords Woman; End turn
+   as moves: attack:1d:2b, play:28:, pick:28:9, summon:9:, end::
+   - you: hand size 3 -> 2
+   - [28] Reinforcement of the Army: your hand -> your grave
+   - [1a] Elemental HERO Stratos: atk 2600 -> 2800
+   - [7] Marauding Captain: atk 2000 -> 2200
+   - [1d] Elemental HERO Wildheart: atk 2300 -> 2500
+   - [20] Elemental HERO Wildheart: atk 2300 -> 2500
+3. WINS 58% of 154 (+-4) Marauding Captain 2000 attacks Sinister Serpent 250; the 1st Elemental HERO Wildheart 2300 attacks the 1st Sheep Token 0; Play Reinforcement of the Army; Take Amazoness Swords Woman; Summon Amazoness Swords Woman; Set Smashing Ground face-down; End turn
+   as moves: attack:7:2b, attack:1d:58, play:28:, pick:28:9, summon:9:, set:2:, end::
+   - you: hand size 3 -> 1
+   - [2] Smashing Ground: your hand -> your backs
+   - [28] Reinforcement of the Army: your hand -> your grave
+   - [1a] Elemental HERO Stratos: atk 2600 -> 2800
+   - [7] Marauding Captain: atk 2000 -> 2200
+   - [1d] Elemental HERO Wildheart: atk 2300 -> 2500
+They hold 4 cards you have not seen, out of these 37 (chance that at least one is in hand): Metamorphosis x3 30%, Dekoichi the Battlechanted Locomotive x2 21%, Mystical Space Typhoon x2 21%, Nobleman of Crossout x2 21%, Sakuretsu Armor x2 21%, Scapegoat x2 21%, Spirit Reaper x2 21%, Airknight Parshath 11%, Black Luster Soldier - Envoy of the Beginning 11%, Book of Moon 11%, Bottomless Trap Hole 11%, Breaker the Magical Warrior 11%, Call of the Haunted 11%, Chaos Sorcerer 11%, D.D. Warrior Lady 11%, Dust Tornado 11%, Graceful Charity 11%, Heavy Storm 11%, Magician of Faith 11%, Man-Eater Bug 11%, Mirror Force 11%, Pot of Greed 11%, Premature Burial 11%, Ring of Destruction 11%, Sinister Serpent 11%, Snatch Steal 11%, Solemn Judgment 11%, Torrential Tribute 11%, Tribe-Infecting Virus 11%
+-- 0.9 s
+>>  (['Play Reinforcement of the Army'], None)
+>> after their answer (['Take Elemental HERO Stratos', 'Summon Elemental HERO Stratos'], None)
+>> after their answer (['Destroy the face-down card'], None)
+None

@@ -8,7 +8,7 @@ while time.time()<end:
     PORT.start(g); seats=list(g.state.players); bots={s:bot(s,"regular",seed+i) for i,s in enumerate(seats)}; k=0
     while (d:=PORT.decision(g)) is not None and k<3000 and g.state.turn_number<40 and time.time()<end:
         k+=1
-        if d.kind=="main" and rng.random()<.12:
+        if d.kind=="main" and rng.random()<.2 and g.state.turn_number>5:
             w=fork_for_seat(g,d.seat,PORT,random.Random(k)); t=time.perf_counter()
             with uncollected():
                 pr.enable(); Q.play_out(w,d.seat,k,turns); pr.disable()

@@ -1,6 +1,6 @@
 import sys, os, json
 SNAP = os.environ.get('SNAP', 'new')
-sys.path.insert(0, os.path.expanduser(f'~/lab/hs-sure-snap/{SNAP}'))
+sys.path.insert(0, os.environ.get('TREE') or os.path.expanduser(f'~/lab/hs-sure-snap/{SNAP}'))
 from src.cards.hearth import decks
 from src.engine import hearthstone_core as C
 from src.ai.hearthstone import bot as B

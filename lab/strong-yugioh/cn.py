@@ -12,9 +12,9 @@ NAMES = sorted(DECKS)
 class Think:
     """What `think` does with so many seconds of one core: the lines, each played on in the same deals, the worse half out each round; its first line is played up to
     what it turns up or what they answer."""
-    def __init__(self, seat, rng, sec=.5, ahead=3, count=8, old=0, share=.33, sampled=40, firsts=3, step=24, sure=1, lost=0):
+    def __init__(self, seat, rng, sec=.5, ahead=3, count=8, old=0, share=.33, sampled=40, firsts=3, step=24, sure=1, lost=0, tiny=0, look=2):
         self.me, self.rng, self.sec, self.ahead, self.count, self.old, self.share = seat, rng, float(sec), int(ahead), int(count), int(old), float(share)
-        self.kw = dict(sampled=int(sampled), firsts=int(firsts), step=int(step)); self.sure = int(sure); self.lost = int(lost); self.plan = []; self.n = [0, 0, 0]; self.at = None
+        self.kw = dict(sampled=int(sampled), firsts=int(firsts), step=int(step)); self.sure = int(sure); self.lost = int(lost); self.tiny = int(tiny); self.look = int(look); self.plan = []; self.n = [0, 0, 0]; self.at = None
     def __call__(self, d):
         me, legal = self.me, Y.moves(d, every=True)
         if self.at != (d.turn, d.active): self.plan = []
@@ -44,15 +44,44 @@ class Think:
             ends = began + (until - began) * r / rounds; n = 0
             while time.process_time() < ends or n < 2:
                 seed = self.rng.getrandbits(60); n += 1
-                for x in alive: x[1] += G.fares(d, self.me, x[0], seed, self.ahead); x[2] += 1; self.n[0] += 1
+                for x in alive: x[1] += G.fares(d, self.me, x[0], seed, self.ahead, self.tiny, self.look); x[2] += 1; self.n[0] += 1
             alive.sort(key=lambda x: -x[1] / x[2]); alive = alive[:(len(alive) + 1) // 2]
             if len(alive) == 1: break
         self.n[1] += 1; self.n[2] += len(lines)
         return alive[0][0]
     def answered(self, m):
         if m[0] != 'pass': self.plan = []
+class Vent:
+    def __init__(self, seat, rng, k=4, more=1, r=1, same=0): self.me, self.rng, self.k, self.plan, self.more, self.r = seat, rng, int(k), [], int(more), int(r); self.same = int(same)
+    def answered(self, m): pass
+    def __call__(self, d):
+        if getattr(self, 'at', None) != d.turn: self.plan = []
+        self.at = d.turn
+        if d.ask.kind != 'main': 
+            if self.plan and self.plan[0] in Y.moves(d): return self.plan.pop(0)
+            return sense.quick(d, self.rng)
+        if self.plan:
+            m = self.plan.pop(0)
+            if m in Y.moves(d): return m
+            self.plan = []
+        best, top = (), -1
+        w0 = G.dealt(d, self.me, self.rng)
+        for _ in range(self.k):
+            w = w0.copy() if self.same else G.dealt(d, self.me, self.rng); line = []; turn = w.turn
+            while w.over is None and w.turn == turn:
+                m = sense.quick(w, self.rng)
+                if w.ask.seat == self.me: line.append(m)
+                Y.take(w, m)
+            v = 0
+            for _ in range(self.r):
+                x = w.copy() if self.r > 1 else w; x.seed ^= self.rng.getrandbits(60)
+                sense.play_out(x, self.rng, turn + 1 + self.more); v += G.judge.chance(x, self.me)
+            if v > top: best, top = line, v
+        self.plan = list(best); return self.plan.pop(0)
 def mk(spec, seat, rng):
     name, _, more = spec.partition(':'); kw = dict(x.split('=') for x in more.split(',') if x)
+    if name == 'quick': return lambda d: sense.quick(d, rng)
+    if name == 'vent': return Vent(seat, rng, **kw)
     if name == 'think': return Think(seat, rng, **kw)
     base = getattr(B, name.upper())
     m = dataclasses.replace(base, **{k: type(getattr(base, k))(float(v)) for k, v in kw.items()})
