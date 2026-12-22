@@ -256,7 +256,7 @@ const CSS = `
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
-[data-form="phone"] [data-region="page-rules"] button { min-height: 47px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-form="phone"] [data-region="page-rules"] button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] :is([data-region="intro"], [data-wiki-scrim]) { ${OVER("var(--ground)")} }
