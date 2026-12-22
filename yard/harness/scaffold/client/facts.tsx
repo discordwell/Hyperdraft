@@ -252,8 +252,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-played", s);
       }
     } else if (v === "board" && o.run.map !== undefined) {
-      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled.
-      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled. At an
+      // event the board is the event's page, on the day of the map before it, and has its own frame (below).
+      if (eventOf({ obs: o as Tried, shown: null }) === null) push(`run-map-${o.run.act}-${o.run.day}`, s);
       // A prize stop on the way, taken aside once: its relic offered, and the run bar once it is taken.
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
