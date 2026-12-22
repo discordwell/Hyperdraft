@@ -192,11 +192,11 @@ describe("cards that ask for a different turn", () => {
   const steps = (s: GameState): number => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0) : 0; };
   const uids = (s: GameState): number[] => enc(s).piles.hand.map((h) => h.uid as number);
 
-  it("Talk Him Down shakes a man by 2, and one with 8 health or less for each Shaken on him walks out", () => {
+  it("Talk Him Down shakes a man by 2, and one with 10 health or less for each Shaken on him walks out", () => {
     const at = (health: number, before: number) => edit(bar("talk_him_down"), (x) => { enc(x).enemies[0]!.hp = health; enc(x).enemies[0]!.statuses.shaken = before; });
-    expect([shaken(play(noir, at(17, 0), 1, 1), 1), hp(play(noir, at(17, 0), 1, 1), 1)]).toEqual([2, 17]);
-    expect(enc(play(noir, at(16, 0), 1, 1)).enemies.some((e) => e.uid === 1)).toBe(false);
-    expect(enc(play(noir, at(40, 3), 1, 1)).enemies.some((e) => e.uid === 1)).toBe(false);
+    expect([shaken(play(noir, at(21, 0), 1, 1), 1), hp(play(noir, at(21, 0), 1, 1), 1)]).toEqual([2, 21]);
+    expect(enc(play(noir, at(20, 0), 1, 1)).enemies.some((e) => e.uid === 1)).toBe(false);
+    expect(enc(play(noir, at(50, 3), 1, 1)).enemies.some((e) => e.uid === 1)).toBe(false);
   });
 
   it("A Little Pressure goes back to the hand, for as long as there is energy", () => {

@@ -189,7 +189,7 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
     case "targetHurt":
       return 0.4;
     case "targetAtMost":
-      return 0.5;
+      return 0.6;
     case "targetAboutToAttack": {
       const p = rates.cond["targetAboutToAttack"] ?? 0.6;
       return c.is ? p : 1 - p;
@@ -374,7 +374,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       case "flee":
         // What he had left.
-        add(x, "dmg", 18 * mult);
+        add(x, "dmg", 20 * mult);
         break;
       case "takeGrit":
         // About one man in three has some, and two of it: off him and onto you.

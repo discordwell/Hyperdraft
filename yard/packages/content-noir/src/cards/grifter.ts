@@ -27,7 +27,7 @@ const raise: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
 const freezeTarget: Op = { op: "changeIntent", target: chosen, to: "hesitate" };
 
 const subject = { sel: "subject" } as const;
-const talkedDown: Condition = { cond: "targetAtMost", health: perShaken(8, 0) };
+const talkedDown: Condition = { cond: "targetAtMost", health: perShaken(10, 0) };
 
 // 2026-12-06, BRIEF 5.10 (the owner: "there's just not enough bleed"; a power that spikes in every deck): the Grifter's
 // Demon Form, Spire's Noxious Fumes. With rule 77's decay of 1 a stack grows by 2 a turn, so a boss carries about 10 as
@@ -62,7 +62,7 @@ export const grifterCards: readonly CardDef[] = [
   },
   {
     id: cardId("talk_him_down"), name: "Talk Him Down", rarity: "common", archetype: "grifter", type: "skill", symbols: ["key"],
-    // What a pile of Shaken is for: past 8 health for each, he puts the bottle down and walks out, an elite or a boss too.
+    // What a pile of Shaken is for: past 10 health for each, he puts the bottle down and walks out, an elite or a boss too.
     base: face(1, [apply("shaken", 2), { op: "if", cond: talkedDown, then: [{ op: "flee", target: chosen }], else: [] }]),
     upgraded: face(1, [apply("shaken", 2), { op: "if", cond: talkedDown, then: [{ op: "flee", target: chosen }, fill(2)], else: [] }]),
   },
