@@ -1,6 +1,6 @@
 """The port of Clankers: ``src/engine/clankers_core.py`` for the table and the ladder.
 
-``HAND`` is the person's: every card in the hand has its own moves. ``PORT`` is the bots' and the ladder's: of two
+``HAND`` is the person's: every card in the hand has its own moves, and all ready robots can be sent at once. ``PORT`` is the bots' and the ladder's: of two
 cards alike it lists one. A move's id is its tuple joined by spaces, so ``weld c12 c7`` reads as it is played.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.engine import clankers_core as C
 
 SEATS = C.SEATS
+SEND_ALL = "send all"
 
 
 class ClankersGame:
@@ -42,6 +43,21 @@ def parse(move_id: str) -> C.Move:
         if move_id.startswith(kind + " "):
             return kind, move_id[len(kind) + 1:]
     return tuple(move_id.split(" "))
+
+
+def _picked(option: str) -> tuple[Optional[str], tuple[str, ...]]:
+    """What an answer to a card's question is about: what is taken up, and the things it goes to."""
+    if option == "no":
+        return None, ()
+    if option in SEATS:
+        return None, (f"core_{option}",)
+    part, _, robot = option.partition(">")
+    return (part, (robot,)) if robot else (None, (part,))
+
+
+def _all_ready(s: C.State) -> list[str]:
+    """The robots that could still be sent in this attack."""
+    return [m[1] for m in C.moves(s) if m[0] == "send"]
 
 
 def _shows(s: C.State, m: C.Move) -> bool:
@@ -83,16 +99,29 @@ class Port:
         acts = [self._action(s, m, None) for m in self.moves(s)]
         if self.every_copy:
             acts += [self._action(s, m, why) for m, why in C.refused(s)]
+            ready = _all_ready(s)
+            if len(ready) > 1:
+                acts.append(Action(SEND_ALL, f"Send {'all' if not s.sent else 'the other'} {len(ready)} to attack", "send_all"))
         return acts
 
     def _action(self, s: C.State, m: C.Move, why: Optional[str]) -> Action:
         kind = m[0]
-        return Action(" ".join(m), C.label(s, m), kind, source=m[1] if len(m) > 1 and kind != "pick" else None,
-                      targets=(m[-1],) if len(m) > 2 and not (kind == "act" and len(m) == 3) else (),
-                      disabled_reason=why, chance=why is None and _shows(s, m))
+        source = m[1] if len(m) > 1 else None
+        targets = (m[-1],) if len(m) > 2 and not (kind == "act" and len(m) == 3) else ()
+        if kind == "pick":
+            source, targets = _picked(m[1])
+        return Action(" ".join(m), C.label(s, m), kind, source=source, targets=targets, disabled_reason=why,
+                      chance=why is None and _shows(s, m))
 
     def apply(self, game: ClankersGame, a: Action) -> Result:
         s = game.state
+        if a.id == SEND_ALL and self.every_copy:
+            for x in _all_ready(s):
+                C.do(s, ("send", x))
+            if s.log is not None:
+                s.log = []
+            game.digest = hashlib.sha256((game.digest + a.id).encode()).hexdigest()
+            return Result(True)
         m = parse(a.id)
         if C.to_move(s) is None:
             return Result(False, "The match is over")

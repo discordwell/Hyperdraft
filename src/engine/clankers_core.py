@@ -29,9 +29,12 @@ A question a card asks ("take a part from the yard") is an ``Ask`` in ``State.as
 from __future__ import annotations
 
 import importlib
+import threading
 from dataclasses import dataclass, field
 from random import Random
 from typing import Any, Callable, Iterator, NamedTuple, Optional
+
+from src.engine import faults
 
 WORKSHOP = 40
 HAND = 6
@@ -73,6 +76,9 @@ class Card:
     acts: tuple["Act", ...] = ()
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
 
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, dodges=False, needs=(), targets=())
+
     def __reduce__(self):
         return card, (self.name,)
 
@@ -113,6 +119,7 @@ class Asking(NamedTuple):
 ASKS: dict[str, Asking] = {}
 MODULES = tuple(f"src.cards.clankers.CLAN.data.{m}" for m in ("forge", "ethos", "mirth", "bulwark"))
 _CARDS: dict[str, Card] = {}
+_reading = threading.Lock()
 DECKS: dict[str, "DeckList"] = {}
 
 
@@ -127,16 +134,31 @@ class DeckList:
 
 
 def catalog() -> dict[str, Card]:
+    """Every card by name, read when it is first asked for: by one, while whoever else asks waits."""
     if not _CARDS:
-        for module in MODULES:
-            mod = importlib.import_module(module)
-            for c in mod.CARDS:
-                if c.name in _CARDS:
-                    raise ValueError(f"two cards are named {c.name}")
-                _CARDS[c.name] = c
-            for d in mod.DECKS:
-                DECKS[d.id] = d
+        with _reading:
+            if not _CARDS:
+                _fill()
     return _CARDS
+
+
+def _fill() -> None:
+    cards: dict[str, Card] = {}
+    for module in MODULES:
+        mod = importlib.import_module(module)
+        for c in mod.CARDS:
+            if c.name in cards:
+                raise ValueError(f"two cards are named {c.name}")
+            cards[c.name] = c
+        for d in mod.DECKS:
+            DECKS[d.id] = d
+    for key, a in ASKS.items():
+        ASKS[key] = Asking(a.words, faults.skips(a.options, _asker, ()), faults.skips(a.do, _asker))
+    _CARDS.update(cards)
+
+
+def _asker(s: "State", q: Ask, *_: Any) -> str:
+    return q.by
 
 
 def card(name: str) -> Card:

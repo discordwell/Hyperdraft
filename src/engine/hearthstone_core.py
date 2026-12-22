@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
+from src.engine import faults
+
 LIFE = 30
 HAND_MAX = 10
 BOARD_MAX = 6
@@ -76,6 +78,9 @@ class Def:
     worth: float = 0.0  # what the bot adds for what the numbers do not show, while it is in play
     aim: str = ""  # for the bot: "foe", "own" or "both": whom it is worth aiming at
     ember_aim: str = ""
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, target_if=False, price=0, tax=0, size=(1, 1), aura=0, glow_aura=0, trap=False)
 
     @property
     def is_trap(self) -> bool:

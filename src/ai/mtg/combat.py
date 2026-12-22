@@ -131,7 +131,6 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from typing import Callable, Iterator, Optional
 
-from src.ai.core.planner import WIN
 from src.engine.combat import divide_damage
 from src.engine.planeswalker import get_loyalty, is_planeswalker
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
@@ -140,6 +139,7 @@ from src.engine.warp import is_warp_pending
 KEYWORDS = frozenset({"flying", "reach", "first_strike", "double_strike", "deathtouch", "lifelink",
                       "trample", "menace", "vigilance", "indestructible", "shadow", "cant_be_blocked"})
 
+WIN = 1e9               # what a won combat scores: more than anything else can add up to
 MAX_BLOCK_SIDE = 6      # attackers, and blockers, the block solver enumerates
 MAX_ATTACKERS = 8       # creatures the attack chooser sends at most
 MAX_ATTACKS = 4096      # attack assignments the chooser tries at most
@@ -562,7 +562,7 @@ def life_value(life: int) -> float:
 def default_score(outcome: Outcome, seat: str) -> float:
     """How good ``outcome`` is for ``seat``.
 
-    ``WIN`` (the planner's) when the opponent has lost and ``seat`` has not, ``-WIN`` the other
+    ``WIN`` when the opponent has lost and ``seat`` has not, ``-WIN`` the other
     way, 0 when both have. Otherwise, the value of ``seat``'s surviving creatures less the
     opponent's (a unit's ``value``), the same for
     planeswalkers (``WALKER_BASE`` plus ``WALKER_LOYALTY`` per loyalty), plus

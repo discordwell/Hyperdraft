@@ -44,9 +44,6 @@ ALLOW_GLOBS=(
   "src/engine/scp_*.py"
   "tests/auto_repair/*"
 )
-# Deliberately NOT included: src/cards/custom/* — the repair_prompt only
-# authorizes the eight base game modes. Custom-set fixes go through the
-# normal spice-pass workflow with human review.
 
 log() {
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [${LOG_TAG}] $*"

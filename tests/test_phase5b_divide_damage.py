@@ -46,8 +46,8 @@ from src.engine.targeting import (
 from src.engine.types import PendingChoice
 from src.engine.game import make_land
 
-from src.cards.test_cards import SOUL_WARDEN
-from src.cards.tarkir_dragonstorm import TWIN_BOLT
+from mtg_small_cards import SOUL_WARDEN
+from mtg_small_cards import TWIN_BOLT
 from src.cards.card_factories import make_instant
 from src.cards.interceptor_helpers import make_divide_damage_resolve
 

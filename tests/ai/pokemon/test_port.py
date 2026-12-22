@@ -12,6 +12,7 @@ from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS
 from src.cards.pokemon.printed.decks import DECKS
+from src.engine import pokemon_core as C
 from src.table.game import Setup
 from src.table.games.pokemon import GAME
 from src.table.match import UNSURE, Match
@@ -58,6 +59,32 @@ def test_the_board_names_nothing_hidden_and_every_move_has_its_own_words():
         assert all(a.disabled_reason for a in moves if a.id not in {b.id for b in moves if not b.disabled_reason})
         assert {a.id for a in PORT.legal(g, d)} <= {a.id for a in moves if not a.disabled_reason}
         assert GAME.tell(json.loads(board))
+
+
+def test_a_set_of_cards_a_bot_picks_in_an_order_of_its_own_can_be_played_again():
+    """Chien-Pao's Hail Blade: the bot named its Energy in an order that the list, which names each set once, leaves
+    out. Five of eight such matches could not be opened again after a restart."""
+
+    class AnyOrder:
+        def __init__(self, seed: int):
+            self.rng, self.unlisted = random.Random(seed), 0
+
+        def decide(self, g, d, port):
+            move = self.rng.choice(C.moves(g))
+            self.unlisted += "|".join(move) not in {a.id for a in port.legal(g, d)}
+            return PORT.action(g, SEATS.index(d.seat), move)
+
+    unlisted = 0
+    for seed in range(4):
+        match = Match("m", Setup("pokemon", ("Chien-Pao", "Gardevoir"), 0, "regular", seed))
+        bot, rng = AnyOrder(seed), random.Random(seed)
+        match.bots = dict.fromkeys(match.bots, bot)
+        for _ in range(80):
+            if match.ended is None and not match.foe_step():
+                match.act(rng.choice([a for a in match.legal() if not a.disabled_reason]).id)
+        assert Match.replay("m", match.setup, match.log).board() == match.board()
+        unlisted += bot.unlisted
+    assert unlisted, "every pick was on the list: this shows nothing"
 
 
 def test_a_preview_never_calls_a_coin_sure():

@@ -21,6 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 POKEMON, ITEM, SUPPORTER, STADIUM, TOOL, ENERGY = "pokemon", "item", "supporter", "stadium", "tool", "energy"
 BENCH, PRIZES, HAND = 5, 6, 7
 WEAKNESS, RESISTANCE = 2, 30  # an attack's damage to the Active: so many times as much, so much less
@@ -39,6 +41,9 @@ class Attack:
     amount: Optional[Callable] = None  # (g, me, mon) -> the damage before Weakness; the printed damage without it
     most: Optional[Callable] = None  # the same, for one that a choice or a coin still decides: the most it may be
     run: Optional[Callable] = None  # (g, me, attack): the whole effect; by default ``hit`` with ``amount``
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, amount=self.damage, most=self.damage)
 
 
 @dataclass(frozen=True, eq=False)
@@ -79,6 +84,9 @@ class Card:
     art: str = ""
     artist: str = ""
     n: int = 0  # its place in the card list: one number for each name
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, aims=())
 
     def ability_named(self, *names: str) -> bool:
         return self.ability is not None and self.ability.name in names
@@ -572,7 +580,7 @@ class Game:
         possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something."""
         options = tuple(options)
         if len(options) + (stop is not None) <= 1 and not always:
-            then(self, seat, options[0] if options else None, *data)
+            _go_on(self, more.get("source", ""), then, seat, options[0] if options else None, *data)
             return
         assert self.asked is None, f"{kind} asked while {self.asked} is open"
         self.asked = Ask(seat, kind, prompt, options, then, data, stop, **more)
@@ -614,13 +622,13 @@ class Game:
 
     def answer(self, pick: Optional[str]) -> None:
         a, self.asked = self.asked, None
-        a.then(self, a.seat, pick, *a.data)
+        _go_on(self, a.source, a.then, a.seat, pick, *a.data)
 
     # ------------------------------------------------------------ the engine's own steps
     def run(self) -> None:
         while self.todo and self.asked is None and not self.over:
             fn, args = self.todo.pop(0)
-            fn(self, *args)
+            _go_on(self, "", fn, *args)
 
     def end(self, winner: Optional[int], cause: str) -> None:
         if not self.over:
@@ -629,8 +637,13 @@ class Game:
             self.todo.clear()
 
 
+def _go_on(g: Game, source: str, then: Callable, *args: Any) -> None:
+    """Do what was left for later: a step of the engine's own, or a card's, which is skipped if it trips."""
+    (then if then.__module__ == __name__ else faults.skips(then, source))(g, *args)
+
+
 def _so_many(g: Game, seat: int, pick: Optional[str], pool: tuple, then: Callable, data: tuple) -> None:
-    then(g, seat, pool[:int(pick or 0)], *data)
+    _go_on(g, "", then, seat, pool[:int(pick or 0)], *data)
 
 
 def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple, low: int, high: int, kind: str,
@@ -645,7 +658,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
         if len(pool) - at < low - len(got):
             floor = 0
     if pick is None or len(got) >= high or not pool:
-        then(g, seat, got, *data)
+        _go_on(g, dict(more).get("source", ""), then, seat, got, *data)
         return
     options = tuple(g.names(pool))
     count = f"{prompt} ({len(got) + 1} of {high})" if high > 1 else prompt

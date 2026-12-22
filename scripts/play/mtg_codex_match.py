@@ -81,24 +81,14 @@ def _game_over(referee: CodexMTGRefereeState) -> bool:
     return referee.game.is_game_over()
 
 
-def _deck_from_custom_set(set_code: str, focal: str | None, *, synergy: bool) -> tuple[list[CardDefinition], str]:
-    from src.cards.custom import CUSTOM_SETS
-    from scripts.play.capability_test import _load_synergy_registry, build_synergy_deck
-    from scripts.play.custom_set_tournament import build_set_deck
+def _served_deck(deck_id: str) -> list[CardDefinition]:
+    from src.cards import ALL_CARDS
+    from src.decks.deck import load_deck
+    from src.decks.served import ALL_DECKS
 
-    set_code = set_code.upper()
-    if set_code not in CUSTOM_SETS:
-        raise ValueError(f"Unknown custom set '{set_code}'. Available: {sorted(CUSTOM_SETS)}")
-    cards = CUSTOM_SETS[set_code]
-    if synergy:
-        if not focal:
-            raise ValueError("A focal card is required for a synergy deck")
-        registry = _load_synergy_registry(set_code)
-        if focal not in registry:
-            raise ValueError(f"Focal {focal!r} missing from {set_code} synergy registry")
-        return build_synergy_deck(focal, registry[focal], cards), f"{set_code}:synergy:{focal}"
-    deck, _info = build_set_deck(set_code, cards)
-    return deck, f"{set_code}:baseline"
+    if deck_id not in ALL_DECKS:
+        raise ValueError(f"Unknown deck '{deck_id}'. Available: {sorted(ALL_DECKS)}")
+    return load_deck(ALL_CARDS, ALL_DECKS[deck_id])
 
 
 async def initialize_referee_from_decks(
@@ -136,18 +126,16 @@ async def initialize_referee_from_decks(
 
 async def initialize_referee(
     *,
-    set_code: str,
-    focal: str,
+    deck1: str,
+    deck2: str,
     seed: int,
     match_id: str = "mtg-codex",
 ) -> CodexMTGRefereeState:
-    p1_deck, p1_id = _deck_from_custom_set(set_code, focal, synergy=True)
-    p2_deck, p2_id = _deck_from_custom_set(set_code, focal, synergy=False)
     return await initialize_referee_from_decks(
-        p1_deck=p1_deck,
-        p2_deck=p2_deck,
-        p1_deck_id=p1_id,
-        p2_deck_id=p2_id,
+        p1_deck=_served_deck(deck1),
+        p2_deck=_served_deck(deck2),
+        p1_deck_id=deck1,
+        p2_deck_id=deck2,
         seed=seed,
         match_id=match_id,
     )
@@ -434,13 +422,13 @@ async def run_fallback_match_from_decks(
 
 async def run_fallback_match(
     *,
-    set_code: str,
-    focal: str,
+    deck1: str,
+    deck2: str,
     seed: int,
     max_actions: int,
     match_id: str = "mtg-codex-smoke",
 ) -> CodexMTGRefereeState:
-    referee = await initialize_referee(set_code=set_code, focal=focal, seed=seed, match_id=match_id)
+    referee = await initialize_referee(deck1=deck1, deck2=deck2, seed=seed, match_id=match_id)
     for _ in range(max_actions):
         if _game_over(referee):
             break
@@ -466,25 +454,20 @@ def _write_transcript(referee: CodexMTGRefereeState, path: Path) -> None:
     }, indent=2), encoding="utf-8")
 
 
-def write_transcript(referee: CodexMTGRefereeState, path: Path) -> None:
-    """Public wrapper used by spice-loop orchestration."""
-    _write_transcript(referee, path)
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="MTG Codex mirror referee; no model/API calls.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     smoke = sub.add_parser("smoke", help="Run deterministic fallback smoke match")
-    smoke.add_argument("--set", default="PKH")
-    smoke.add_argument("--focal", default="Pikachu, Thunder Champion")
+    smoke.add_argument("--deck1", default="mono_red_netdeck")
+    smoke.add_argument("--deck2", default="golgari_midrange_netdeck")
     smoke.add_argument("--seed", type=int, default=20260510)
     smoke.add_argument("--max-actions", type=int, default=12)
     smoke.add_argument("--out", default="logs/mtg_codex_smoke.json")
 
     init = sub.add_parser("init", help="Initialize a persisted referee state")
-    init.add_argument("--set", default="PKH")
-    init.add_argument("--focal", default="Pikachu, Thunder Champion")
+    init.add_argument("--deck1", default="mono_red_netdeck")
+    init.add_argument("--deck2", default="golgari_midrange_netdeck")
     init.add_argument("--seed", type=int, default=20260510)
     init.add_argument("--state", required=True)
     init.add_argument("--match-id", default="mtg-codex-live")
@@ -505,8 +488,8 @@ def build_parser() -> argparse.ArgumentParser:
 async def _main_async(args: argparse.Namespace) -> None:
     if args.command == "smoke":
         referee = await run_fallback_match(
-            set_code=args.set,
-            focal=args.focal,
+            deck1=args.deck1,
+            deck2=args.deck2,
             seed=args.seed,
             max_actions=args.max_actions,
         )
@@ -514,7 +497,7 @@ async def _main_async(args: argparse.Namespace) -> None:
         print(json.dumps({"summary": public_summary(referee), "transcript": args.out}, indent=2))
         return
     if args.command == "init":
-        referee = await initialize_referee(set_code=args.set, focal=args.focal, seed=args.seed, match_id=args.match_id)
+        referee = await initialize_referee(deck1=args.deck1, deck2=args.deck2, seed=args.seed, match_id=args.match_id)
         _save_state(referee, Path(args.state))
         print(json.dumps(public_summary(referee), indent=2))
         return
