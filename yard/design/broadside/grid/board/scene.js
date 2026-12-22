@@ -33,6 +33,14 @@ class Paint extends T.Mesh {
       for (let j = 0; j < n; j++) { const s = (j + (dash ? 0.22 : 0)) / n, e = (j + (dash ? 0.78 : 1)) / n, p = [a[0] + dx * s, a[1] + dz * s], q = [a[0] + dx * e, a[1] + dz * e]; this.tri([p[0] + nx, p[1] + nz], [p[0] - nx, p[1] - nz], [q[0] - nx, q[1] - nz], y, k); this.tri([p[0] + nx, p[1] + nz], [q[0] - nx, q[1] - nz], [q[0] + nx, q[1] + nz], y, k) }
     }
   }
+  /** slanting bars across a convex cell: they are read on a ship full of lamps, where a tint is lost */
+  hatch(pts, color, k, y, { every = 9, w = 3.2 } = {}) {
+    const at = pts.map(([x, z]) => (x + z) * Math.SQRT1_2)
+    for (let i = Math.floor(Math.min(...at) / every); i * every < Math.max(...at); i++) {
+      const cut = []; for (let j = 0; j < pts.length; j++) { const a = pts[j], b = pts[(j + 1) % pts.length], u = at[j] - i * every, v = at[(j + 1) % pts.length] - i * every; if (u * v < 0) { const q = u / (u - v); cut.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]) } }
+      if (cut.length === 2) this.line(cut, w, color, k, { y })
+    }
+  }
   tip([x, z], a, s, color, k, y = 0.7) { const c = Math.cos(a), n = Math.sin(a), at = (u, v) => [x + (u * c - v * n) * s, z + (u * n + v * c) * s]; this.poly([at(0.5, 0), at(-0.5, 0.5), at(-0.2, 0), at(-0.5, -0.5)], color, k, y) }
   done() { this.geometry.dispose(); this.geometry = new T.BufferGeometry(); this.geometry.setAttribute('position', new T.Float32BufferAttribute(this.P, 3)); this.geometry.setAttribute('color', new T.Float32BufferAttribute(this.C, 4)); this.visible = this.P.length > 0 }
 }
@@ -114,7 +122,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     cut(p); space.scene.add(p); on.set(b.id, p); return p
   }
   /** How her guns stand, told to her. */
-  const arm = (me) => { const l = guns(me), p = on.get('me'); if (l && p) ship.arm(p, l) }
+  const arm = (me, quiet = false) => { const l = guns(me), p = on.get('me'); if (l && p) ship.arm(p, l, { quiet }) }
   /** Everybody where they belong, at once: at the beginning, after an undo, and when a turn is over or cut short. parts: [{ on: [ahead, across], piece }] bolted to her. */
   function settle(bodies, glide = 0) {
     for (const w of [...waits]) { waits.delete(w); w.go() }
@@ -123,7 +131,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (b.id === 'me') arm(b) }
+    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (b.id === 'me') arm(b, glide > 0) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = { ...q, x: q.x + Math.cos(q.turn) * S * 0.5, z: q.z + Math.sin(q.turn) * S * 0.5 }; aboard(p) }
     if (eye.new && on.has('me')) { const h = on.get('me').at0; eye.new = false; eye.x = h.x; eye.z = h.z; eye.a = wrap(h.turn); sky() } // what begins stands there at once; the picture comes round only when she does
     if (!was) return

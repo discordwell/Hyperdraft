@@ -9,7 +9,7 @@ import { makeSix, taken } from './six.js'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
 import SAID from '../orders/orders.json'
 
-const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff6673', GOLD = '#ffe39a', WHITE = '#ffffff'
+const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff2d62' /* a cold red: gold is hers */, GOLD = '#ffe39a', WHITE = '#ffffff'
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
@@ -130,7 +130,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
         const k = one(s.by), harm = s.mine ? GOLD : HARM
         if (s.guns) { sheet(s, 0.24 * k); add(nos, s.lines[s.lines.length >> 1].cells[0] ?? s.lines[s.lines.length >> 1].from, { n: s.n, mine: true, k }); continue }
         const l = s.lines[0], end = l.at ? l.cells.findIndex((c) => same(c, l.at)) : l.cells.length
-        l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4) })
+        l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4); if (on && !s.mine) p.hatch(sc.poly(c, 0.94), harm, (i <= end ? 0.9 : 0.35) * k, sc.UP + 0.2) })
         if (l.cells.length) add(nos, l.cells[0], { n: s.n, mine: s.mine, k })
         for (const h of s.hits) if (h.to === 'me') add(lands, h.cell ?? l.at, { ...h, k })
       }
@@ -255,7 +255,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
 
   /** Another ship: the page is read again, for she brings her own light and her own ground, and the fight goes on where it stood. */
   const PAUSED = `broadside.fight.${words.title ?? ''}`
-  function change(ship) { try { sessionStorage.setItem(PAUSED, JSON.stringify({ S, choice })) } catch {} another(ship) }
+  function change(ship) { try { if (!guide) sessionStorage.setItem(PAUSED, JSON.stringify({ S, choice })) } catch {} another(ship) }
   function paused() { try { const t = sessionStorage.getItem(PAUSED); sessionStorage.removeItem(PAUSED); return t && JSON.parse(t) } catch { return null } }
 
   // ------------------------------------------------ the finger and the keys

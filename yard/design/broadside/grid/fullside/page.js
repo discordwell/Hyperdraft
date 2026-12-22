@@ -51,10 +51,17 @@ function marks(t, future) {
 
 /** One gun, told beside her rail and not on her: a name and a number. Gold counts now, dark counts from next turn. A thin line leads to the gun. */
 function gun(t, g, struck, out) {
+<<<<<<< HEAD
   const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug ? 3 : 2.1)))
   if (!g.id) { if (g.open && performance.now() < speaks) return; const q = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(q, '#ff6673', 0.35, sc.UP + 0.3); else q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(at, 0, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]; sc.high.line([sc.flat(by(me, f, l * 1.25)), at], 1.6, g.laid ? '#9fb2d2' : '#ffe39a', 0.8, { y: sc.UP * 0.6 })
   t.tag(at, 0, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
+=======
+  const sc = t.scene
+  if (!g.id) { if (g.open && performance.now() < speaks) return; const at = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(at, '#ff2d62', 0.35, sc.UP + 0.3); else at.forEach((q, i) => sc.high.line([q, at[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(sc.flat(g.cell), sc.UP, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
+  const w = cards[g.id]
+  t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
+>>>>>>> origin/broadside/main
 }
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls) {
@@ -86,7 +93,11 @@ function land(what, d, t) {
       const n = d.lines.length, { first, span } = d.pace; speaks = performance.now() + (first + span) * 1000; t.draw()
       d.lines.forEach((line, i) => { let left = d.some; const stops = d.does.filter((q) => q.t === 'hit' && Math.round(q.f * n) === i + 1).map((q) => { left = q.dmg ? Math.max(0, left - q.dmg) : 0; return { cell: q.cell, left } }); flies(t, { ...line, stops }, d.some, (first + i / n * span) * 1000, 260) })
     }
+<<<<<<< HEAD
     if (d.do === 'turn' && d.id === 'me') chips = []
+=======
+    if (d.do === 'turn' && d.id === 'me') { chips = []; t.draw() }
+>>>>>>> origin/broadside/main
     return false
   }
   if (what === 'hit' && d.to === 'me' && d.card) {
