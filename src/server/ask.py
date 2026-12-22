@@ -874,7 +874,9 @@ class Asker:
             held = (stamp, {})
             self.wikis[game.id] = held
         if act not in held[1]:
-            held[1][act] = read_wiki(path, act)
+            new = read_wiki(path, act)
+            # One reading for every act the file holds nothing more for: ten of Delve's stood in 32 MB (cardgames, 2026-12-22).
+            held[1][act] = next((w for w in held[1].values() if w is not None and new is not None and w.act == new.act), new)
         wiki = held[1][act]
         if wiki is None:
             raise Refused(404, "no-wiki")

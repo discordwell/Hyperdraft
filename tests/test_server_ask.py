@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from src.server import ask
 from src.server.ask import AskSettings
 from src.server.roguelike import mount_roguelikes
+from src.server.shelf import Shelf
 
 from roguelike_shelf import folder, put
 
@@ -959,6 +960,18 @@ def test_a_page_held_back_is_sent_once_the_player_has_come_to_its_act(tmp_path, 
         assert "Drowned Queen hits" in sent(2) and "Old Wyrm hits" in sent(2) and "Lost One hits" not in sent(2)
         # As far as the file goes is as far as there is.
         assert _post(client, q=q, act=7).status_code == 200 and len(model.seen) == 3
+
+
+# Each act a request can name kept a reading of its own, though the file holds nothing more for most: ten of Delve's stood
+# in 32 MB (cardgames, 2026-12-22).
+def test_acts_the_file_holds_nothing_more_for_share_one_reading(tmp_path):
+    later = [{"id": "e:queen", "kind": "foe", "title": "Drowned Queen", "text": "Health 40.", "links": [], "act": 2}]
+    _game(tmp_path, ask_json=json.dumps({"v": 1, "game": GAME, "title": "The King Below", "build": "b1", "pages": PAGES, "later": later}))
+    game = Shelf(tmp_path).now().find(GAME)
+    asker = ask.Asker(AskSettings(key=KEY))
+    read = [asker.wiki(game, act) for act in range(10)]
+    assert len({id(w) for w in read}) == 2 and read[0] is read[1] and all(w is read[2] for w in read[3:])
+    assert ["e:queen" in w.ids for w in read[:4]] == [False, False, True, True]
 
 
 # Per visitor: the rightmost X-Forwarded-For entry, the one the site's proxy adds. A leftmost entry is the client's own.
