@@ -4,7 +4,7 @@
 // last run met last. The acts are the case module's between fights (core mechanic.ts HubActs): given, so the morning
 // waits for an answer, and none of them takes the day.
 
-import type { CallerDef, CallerGift, CallerPrice, CallerWay, FindDef } from "../content.ts";
+import type { ActNo, CallerDef, CallerGift, CallerPrice, CallerWay, FindDef } from "../content.ts";
 import type { NonEmpty } from "../symbols.ts";
 import type { HubActs } from "../mechanic.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -252,6 +252,29 @@ export function wayWords(game: Game, run: RunState | null, w: CallerWay): { read
   return { pays: has((w.pays ?? []).map((p) => priceWords(game, run, p))), gets: has(w.gets.map((g) => giftWords(game, run, g))) };
 }
 
+/** Who comes another day because of this answer. */
+const backFor = (game: Game, c: CallerDef, w: CallerWay): readonly CallerDef[] => (game.content.callers?.list ?? []).filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
+
+/** What an answer at the office is still to bring, in the words it was given for; `came`: each time somebody has been about it, with what you gave and got then. */
+export type PromiseView = { readonly name: string; readonly by: string; readonly label: string; readonly says: string; readonly open: boolean; readonly came: readonly { readonly act: ActNo; readonly day: number; readonly pays: string; readonly gets: string }[] };
+
+/** Every answer somebody is to come back about, in the order they were given. One that comes of another is told with it. */
+export function promisesOf(game: Game, run: RunState): readonly PromiseView[] {
+  const called = run.called ?? [];
+  return called.flatMap((m) => {
+    const c = game.content.callers?.list.find((x) => x.id === m.id);
+    const w = c?.ways.find((x) => x.id === m.way);
+    if (c === undefined || w === undefined) return [];
+    const back = backFor(game, c, w);
+    if (back.length === 0) return [];
+    const came = called.flatMap((n) => {
+      const then = back.find((x) => x.id === n.id)?.ways.find((x) => x.id === n.way);
+      return then === undefined ? [] : [{ act: n.act, day: n.day, ...wayWords(game, null, then) }];
+    });
+    return [{ name: c.name, by: c.by, label: w.label, says: w.later ?? "", open: came.length < back.length, came }];
+  });
+}
+
 // ---- about what it is worth, for the test players: in gold, 6 to a point of health ----------------------------------
 
 const HEALTH = 6;
@@ -296,7 +319,7 @@ function priceWorth(p: CallerPrice): number {
 /** An answer's worth, what it brings back later at three fifths of it: the run may be over by then. */
 function worth(game: Game, run: RunState, c: CallerDef, w: CallerWay): number {
   const sum = (x: CallerWay): number => x.gets.reduce((t, g) => t + giftWorth(game, run, g), 0) - (x.pays ?? []).reduce((t, p) => t + priceWorth(p), 0);
-  const back = (game.content.callers?.list ?? []).filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
+  const back = backFor(game, c, w);
   return 5 * sum(w) + 3 * back.reduce((t, x) => t + Math.max(...x.ways.map(sum)), 0);
 }
 

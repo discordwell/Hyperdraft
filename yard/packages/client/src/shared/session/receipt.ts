@@ -98,7 +98,8 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
   const filledNow = events.some((b) => [...walk([b])].some((x) => !("block" in x) && x.e === "stepFilled" && x.optional));
-  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts } } : {};
+  // What it did in the room (20 more in the pot, which the case then paid) is no pay of its own: the slip adds up.
+  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts.filter((p) => p.part !== "mech") } } : {};
   // Written by this step (the close's, or the optional step filled by it), or by the optional step on an earlier turn.
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
