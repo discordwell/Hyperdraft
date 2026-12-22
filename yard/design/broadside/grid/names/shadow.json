@@ -64,7 +64,7 @@
   "parts": {
     "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered next turn: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
     "bowTugs": { "was": "Tugs at the Bow", "name": "Bow Tugs", "text": "Once a fight, for an order, she swings this turn and not the next.", "piece": "claw" },
-    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count 2 more.", "piece": "twin" },
+    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count 1 more.", "piece": "twin" },
     "grapnels": { "was": "new", "name": "Grapnels", "text": "What her guns hit and do not break cannot move for a turn.", "piece": "anchor" }
   },
   "foes": {

@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
 import { board, lessons, where } from './lessons.mjs'
+import { PARTS } from './core.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
 
@@ -116,4 +117,7 @@ test('a fight ends: a Depot Ship left alone breaks off once its boats are out', 
 test('In the dark the wheel answers at once, whether it was ordered before the lights went out or after', () => { // 22 December: ordered first, it still came a turn late
   const s = { ...board([['freighter', 1, 8, 2]], { orders: 2 }), lights: 3 }, press = (q, key) => rules.step(q, key).state, wheel = rules.legal(s).find((k) => k.key.startsWith('wheel')).key
   for (const both of [[wheel, 'dark'], ['dark', wheel]]) { const q = both.reduce(press, s); assert.equal(q.helm.in, 1); assert.notEqual(press(q, 'end').face, s.face) }
+})
+test('Twin Breech says what it does', () => { // 22 December: the words said 2 more and the middle bays counted 1 more
+  assert.match(WORDS.parts.breech.text, new RegExp(`count ${PARTS.breech.more} more`))
 })
