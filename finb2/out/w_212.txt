@@ -1,0 +1,142 @@
+== turn 0 seat 0 rate 1 tape [1, 1, 0, 3]
+   0: cap 40 cash 0 hand ['Hyena', 'Magpie', 'Hyena', 'Magpie', 'Short Sale']
+      
+   1: cap 40 cash 0 hand ['Ticker', 'Overdraft', 'Grasshopper', 'Bluff', 'Overdraft', 'Umbrella', 'Hare']
+      
+     0 keep
+     1 keep
+== turn 1 seat 0 rate 1 tape [1, 1, 0, 3]
+   0: cap 40 cash 1 hand ['Magpie', 'Hyena', 'Magpie', 'Short Sale', 'Default', 'Lemmings']
+      
+   1: cap 40 cash 0 hand ['Ticker', 'Grasshopper', 'Overdraft', 'Hare', 'Grasshopper', 'Hummingbird', 'Umbrella']
+      
+     0 end
+== turn 2 seat 1 rate 1 tape [1, 1, 0, 3]
+   0: cap 40 cash 1 hand ['Magpie', 'Hyena', 'Magpie', 'Short Sale', 'Default', 'Lemmings']
+      
+   1: cap 40 cash 1 hand ['Ticker', 'Grasshopper', 'Overdraft', 'Hare', 'Grasshopper', 'Hummingbird', 'Umbrella', 'Fox']
+      
+     1 play Hare ()
+     1 play Overdraft ('Hare',)
+     1 play Hummingbird ()
+     1 send Hare
+     1 fight
+     1 play Grasshopper ()
+     1 borrow Hummingbird 1
+     1 play Umbrella ('Hummingbird',)
+     1 end
+== turn 3 seat 0 rate 1 tape [1, 0, 3, 1]
+   0: cap 35 cash 2 hand ['Magpie', 'Hyena', 'Magpie', 'Short Sale', 'Default', 'Lemmings', 'Dead Cat Bounce']
+      
+   1: cap 36 cash 0 hand ['Ticker', 'Grasshopper', 'Fox']
+      [Hare 5/2 D3/0 z new] [Hummingbird 3/2 D1/1 new+Umbrella] [Grasshopper 2/2 new]
+     0 play Magpie ()
+     0 borrow Magpie 1
+     0 play Short Sale ('Hare',)
+     0 end
+== turn 4 seat 1 rate 1 tape [1, 0, 3, 1]
+   0: cap 34 cash 0 hand ['Hyena', 'Magpie', 'Default', 'Lemmings', 'Dead Cat Bounce']
+      [Magpie 3/2 D1/1 new]
+   1: cap 33 cash 2 hand ['Ticker', 'Grasshopper', 'Fox', 'Cheetah']
+      [Hummingbird 3/2 D1/1+Umbrella] [Grasshopper 2/2]
+     1 play Fox ()
+     1 send Hummingbird
+     1 send Grasshopper
+     1 fight
+     0 done
+     1 play Grasshopper ()
+     1 end
+== turn 5 seat 0 rate 0 tape [0, 3, 1, 0]
+   0: cap 29 cash 3 hand ['Hyena', 'Magpie', 'Default', 'Lemmings', 'Dead Cat Bounce', 'Short Sale']
+      [Magpie 3/2 D1/1]
+   1: cap 32 cash 0 hand ['Ticker', 'Cheetah']
+      [Hummingbird 3/2 D1/1 z+Umbrella] [Grasshopper 2/2 z] [Fox 2/3 D0/1 new] [Grasshopper 2/2 new]
+     0 play Hyena ()
+     0 borrow Hyena 2
+     0 play Magpie ()
+     0 end
+== turn 6 seat 1 rate 0 tape [0, 3, 1, 0]
+   0: cap 29 cash 0 hand ['Default', 'Lemmings', 'Dead Cat Bounce', 'Short Sale']
+      [Magpie 3/2 D1/1] [Hyena 5/3 D2/2 new] [Magpie 2/2 D0/1 new]
+   1: cap 32 cash 3 hand ['Ticker', 'Cheetah', 'Pump and Dump']
+      [Hummingbird 3/2 D1/1+Umbrella] [Grasshopper 2/2] [Fox 2/3 D0/1] [Grasshopper 2/2]
+     1 send Hummingbird
+     1 fight
+     1 play Cheetah ()
+     1 borrow Fox 1
+     1 play Ticker ()
+     1 end
+== turn 7 seat 0 rate 3 tape [3, 1, 0, 2]
+   0: cap 26 cash 4 hand ['Default', 'Lemmings', 'Dead Cat Bounce', 'Short Sale', 'Crash']
+      [Magpie 3/2 D1/1] [Hyena 5/3 D2/2] [Magpie 2/2 D0/1]
+   1: cap 32 cash 0 hand ['Pump and Dump']
+      [Hummingbird 3/2 D1/1 z+Umbrella] [Grasshopper 2/2] [Fox 3/3 D1/1] [Grasshopper 2/2] [Cheetah 4/3 D0/3 new] [Ticker 0/0 new]
+     0 repay Hyena 2
+     0 play Lemmings ()
+     0 use Magpie ('Lemming',)
+     0 use Magpie ('Lemming',)
+     0 borrow Magpie 1
+     0 send Magpie
+     0 send Magpie
+     0 fight
+     1 done
+     0 play Default ('Magpie',)
+     0 borrow Hyena 2
+     0 play Chapter Eleven ('Hyena',)
+     0 end
+== turn 8 seat 1 rate 3 tape [3, 1, 0, 2]
+   0: cap 23 cash 0 hand ['Dead Cat Bounce', 'Short Sale', 'Crash', 'Vulture', 'Crash']
+      [Magpie 3/2 D1/1 z] [Lemming 1/1 new] [Hyena 3/3 D0/2 new]
+   1: cap 17 cash 4 hand ['Pump and Dump', 'Bluff']
+      [Hummingbird 3/2 D1/1+Umbrella] [Grasshopper 2/2] [Fox 3/3 D1/1] [Grasshopper 2/2] [Cheetah 4/3 D0/3] [Ticker 0/0]
+     1 play Pump and Dump ('Hummingbird',)
+     1 send Fox
+     1 send Hummingbird
+     1 send Grasshopper
+     1 send Grasshopper
+     1 fight
+     0 block Lemming Fox
+     0 done
+     1 repay Fox 1
+     1 play Bluff ('Hyena',)
+     1 play Short Sale ('Magpie',)
+     1 end
+== turn 9 seat 0 rate 1 tape [1, 0, 2, 1]
+   0: cap 13 cash 5 hand ['Dead Cat Bounce', 'Short Sale', 'Crash', 'Vulture', 'Crash', 'Cockroach']
+      [Hyena 3/3 D0/2]
+   1: cap 13 cash 0 hand ['Hummingbird', 'Stock Split']
+      [Hummingbird 2/1 D0/1 z] [Grasshopper 2/2 z] [Fox 2/3 D0/1 z] [Grasshopper 2/2 z] [Cheetah 4/3 D0/3] [Ticker 0/0]
+     0 play Vulture ()
+     0 play Short Sale ('Hummingbird',)
+     0 play Cockroach ()
+     0 borrow Hyena 2
+     0 play Dead Cat Bounce ('Magpie',)
+     0 send Hyena
+     0 send Magpie
+     0 fight
+     1 block Cheetah Hyena
+     1 done
+     0 borrow Magpie 1
+     0 end
+== turn 10 seat 1 rate 1 tape [1, 0, 2, 1]
+   0: cap 10 cash 1 hand ['Crash', 'Crash']
+      [Vulture 6/7 D0/2 new] [Cockroach 1/1 new]
+   1: cap 11 cash 5 hand ['Hummingbird', 'Stock Split', 'Stock Split']
+      [Grasshopper 2/2] [Fox 2/3 D0/1] [Grasshopper 2/2] [Ticker 0/0]
+     1 play Stock Split ('Fox',)
+     1 play Stock Split ('Fox',)
+     1 send Grasshopper
+     1 send Grasshopper
+     1 fight
+     1 borrow Fox 1
+     1 play Hummingbird ()
+     1 end
+== turn 11 seat 0 rate 0 tape [0, 2, 1, 1]
+   0: cap 6 cash 5 hand ['Crash', 'Crash', 'Cockroach']
+      [Vulture 6/7 D0/2] [Cockroach 1/1]
+   1: cap 10 cash 0 hand ['Fox']
+      [Grasshopper 2/2 z] [Fox 3/3 D1/1] [Grasshopper 2/2 z] [Fox 2/3 D0/1] [Fox 2/3 D0/1] [Hummingbird 2/1 D0/1 new] [Ticker 0/0]
+     0 play Crash ()
+     0 send Vulture
+     0 fight
+WINNER 0 11 out of Capital

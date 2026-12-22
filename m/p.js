@@ -1,4 +1,4 @@
-const PID='0c17f51417114627';
+const PID='801a724b3e084982';
 const P = async()=> (await fetch('http://127.0.0.1:8261/api/table/'+PID+'?since=999999')).json();
 const open = async()=>{ if(!page.url().includes(PID)){ await page.goto('http://127.0.0.1:8262/play/'+PID); await page.waitForSelector('.t-play',{timeout:60000}); await wait(5000);} };
 const at = async(name, where='')=> page.evaluate(([n,w])=>{ const all=[...document.querySelectorAll(w+' [data-id], '+w+' [data-card], '+w+' [data-thing]')]; const e=all.find(x=>(x.getAttribute('aria-label')||x.title||x.innerText||'').includes(n)); if(!e) return null; const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2,r.width,r.height] },[name,where]);
@@ -20,4 +20,10 @@ const names=()=>page.evaluate(()=>[...document.querySelectorAll('.t-hand-card')]
 const settle=async()=>{ for(let i=0;i<40;i++){ const p=await P(); if(p.over) return 'OVER'; if(p.turn==='you'&&!(await page.locator('.t-controls button:has-text("Next")').count())) { await wait(700); return 'mine' } await wait(700);} return 'late' };
 const act=async(t)=>{ await go(t); await wait(900); };
 const attack=async(...ns)=>{ for(const n of ns){ await tapAt(await thing(n)); await tapAt([300,330]); await wait(500);} };
-await shot('k0'); await tcast('Swamp'); await wait(500); await tcast('Sentinel'); await wait(3500); const r=[await brief()]; await go('End turn'); await wait(1500); for(let i=0;i<5;i++){ await settle(); const b=await brief(); r.push(b); if(b[2].includes('End turn')) break; await shot('k'+(i+1)); await go(await page.evaluate(()=>document.querySelector('.t-end').innerText)); await wait(1200);} await wait(1500); await shot('k9'); return [r, await names()]
+const turnOver=async()=>{ for(let i=0;i<60;i++){ const p=await P(); if(p.over) return 'OVER'; if(p.turn==='you'&&!(await page.evaluate(()=>document.querySelector('.t-play').hasAttribute('data-watching')))) return 'mine'; await wait(300);} return 'late'; };
+const play=async(name,to)=>{ await page.mouse.move(860,520); await wait(350); const b=await page.locator('.t-hand-card[aria-label^="'+name+'"]').first().boundingBox(); await page.mouse.click(b.x+30,b.y+50); await wait(450); const q=to?await thing(to):mid; await page.mouse.click(q[0],q[1]-(to?20:0)); await wait(900); return turnOver(); };
+const send=async(...ns)=>{ for(const n of ns){ const t=await thing(n); await page.mouse.click(t[0],t[1]-10); await wait(400); await page.mouse.click(860,300); await wait(700);} };
+const end=async()=>{ await page.locator('.t-controls .t-end').click(); await wait(700); const r=await turnOver(); await wait(500); return [r, await page.evaluate(()=>document.querySelector('.t-end')?.innerText)]; };
+const see=async(n)=>{ await shot(n); return [await brief(), await names()]; };
+const upto=async(tag)=>{ const r=[]; for(let i=0;i<7;i++){ const e=await end(); const p=await P(); if(p.over){ r.push(p.over); await wait(3000); await shot(tag+i); break; } await shot(tag+i); const b=(await brief()); r.push([b[0],p.moves.filter(m=>!m.source).map(m=>m.label)]); if(e[1]==="End turn") break; } return [r,(await brief())[2],await names()]; };
+await wait(800); const a=await play("Sear","Ouroboroid"); await shot("j0"); return [a, await upto("j")]

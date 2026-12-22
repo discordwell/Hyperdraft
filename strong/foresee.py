@@ -27,6 +27,12 @@ def world(p,seen,picks,rng):
             open_=[k for k in range(3) if len(others[k].pool)<p.size*p.round]
             k=max(open_,key=lambda k:sum(x in pairs[k] for x in COLOURS[c])+rng.random()*.9); others[k].take(c)
     front=[list(p.pack),None,None,None]
+    for j in range(min(4,n+1)):  # what went out of a pack before it first came here
+        for t in range(j):
+            for _ in range(p.take): c=max((fresh.pop() for _ in range(4)),key=lambda x:RATINGS[x]+rng.gauss(0,.7)) if len(fresh)>150 else fresh.pop(); others[((j-t)*step)%4-1].take(c)
+    for j in range(n-3):  # and between two sights of it: who of the three is not known
+        now=seen[start+j+4] if j+4<n else p.pack; out=[c for c in seen[start+j] if c not in now and c not in picks[start+j]]; rng.shuffle(out)
+        for i,c in enumerate(out): others[i%3].take(c)
     for j in range(max(0,n-3),n):
         k=n-j; pack=[c for c in seen[start+j] if c not in picks[start+j]]
         for t in range(1,k): takes((-t*step)%4,pack,p.take)
@@ -37,8 +43,7 @@ def world(p,seen,picks,rng):
         front[(q*step)%4]=pack
     later=[[] for _ in range((p.round+1)*4)]+[[fresh.pop() for _ in range(p.size)] for _ in range((R.PACKS-p.round-1)*4)]
     return front,others,later
-def clone(d):
-    o=Drafter.__new__(Drafter); o.eye,o.taste=d.eye,d.taste; o.pool=list(d.pool); o.seen=dict(d.seen); o.tags=type(d.tags)(); o.tags.gives=dict(d.tags.gives); o.tags.wants=dict(d.tags.wants); return o
+def clone(d): return d.copied()
 def lead(p,me,w,pair,foes=1.0):
     front,others,later=w; q=R.Pod.__new__(R.Pod); q.packs=later; q.others=[clone(o) for o in others]; q.take=p.take; q.size=p.size; q.pool=list(p.pool); q.round=p.round; q.number=p.number; q.front=[list(f) for f in front]
     m=clone(me); names=list(pair)
@@ -75,7 +80,7 @@ def pod(seed,mk):
     while not p.done:
         names=me.choose(p) if isinstance(me,Fore) else me.choose(p.pack,min(p.take,len(p.pack)),p.part,p.number); p.pick(names); [me.take(n) for n in names]
     return best_deck(p.pool)[2],S.mean(best_deck(o.pool)[2] for o in p.others),getattr(me,'changed',0),p.pool,[o.pool for o in p.others]
-KINDS={'hard':lambda s:Drafter(f'{s} me',taste=0.0,eye=HARD),'fore':lambda s:Fore(s),'fore_own':lambda s:Fore(s,foes=0.0),'quick':lambda s:Fore(s,wide=5,plan=((4,3),(8,1))),'t5':lambda s:Fore(s,trust=5),'t60':lambda s:Fore(s,trust=60),'t20':lambda s:Fore(s,trust=20),'t20b':lambda s:Fore(s,trust=20,plan=((12,8),(24,4),(48,1)))}
+KINDS={'own':lambda s:Fore(s,foes=0.0,trust=20,plan=((12,6),(24,2),(24,1))),'hard':lambda s:Drafter(f'{s} me',taste=0.0,eye=HARD),'fore':lambda s:Fore(s),'fore_own':lambda s:Fore(s,foes=0.0),'quick':lambda s:Fore(s,wide=5,plan=((4,3),(8,1))),'t5':lambda s:Fore(s,trust=5),'t60':lambda s:Fore(s,trust=60),'t20':lambda s:Fore(s,trust=20),'t20b':lambda s:Fore(s,trust=20,plan=((12,8),(24,4),(48,1)))}
 def job(x): t=time.process_time(); r=pod(x[1],KINDS[x[0]]); return x,r,time.process_time()-t
 if __name__=='__main__':
     from multiprocessing import Pool

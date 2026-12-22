@@ -1,0 +1,4 @@
+300 of 300 matches in 335s; turns 16.3; first wins 52% +-6; {'the hero fell': 298, 'the deck ran out': 2}
+seconds: a match 2.91, a turn 0.178, slowest move 4.93
+hard v regular 243 of 300 81% +-4
+  Druid 66/32  Hunte 83/23  Mage 91/46  Palad 96/26  Pries 81/42  Rogue 57/44  Shama 94/32  Warlo 78/37  Warri 100/18

@@ -17,14 +17,15 @@ def one(a):
     for k in range(tries):
         d=C.clone(s); deal_hidden(d,me,rng)
         for o in out:
-            t=C.clone(d); b._play(t,o[1]); o[2].append(B.play_on(t,me,random.Random(k)))
+            t=C.clone(d); b._play(t,o[1]); o[2].append(B.play_on(t,me,random.Random(k),999,B.QUICKER))
     names=lambda m:' / '.join(C.label(s,B.parse(z)) if B.parse(z) in C.moves(s) else z for z in m)
     return seed,s.turn,(x,y),len(found),[(round(n,1),names(m),st.mean(r)) for n,m,r in out],[[a-b for a,b in zip(o[2],out[0][2])] for o in out]
 if __name__=='__main__':
+    DD=tuple(lab.opt("-d").split(",")) if "-d" in sys.argv else None
     N,T,spec=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]; D=list(C.decks()); v='-v' in sys.argv
     with mp.Pool(4) as p:
         reg=[];cnt=[];spread=[]
-        for r in p.imap_unordered(one,[(9000+k,D[k%4],D[k//4%4],T,spec) for k in range(N)]):
+        for r in p.imap_unordered(one,[(9000+k,*(DD or (D[k%4],D[k//4%4])),T,spec) for k in range(N)]):
             if r is None: continue
             seed,turn,dd,nf,outs,diff=r; m=[o[2] for o in outs]; reg.append(max(m)-m[0]); cnt.append(len(outs)); spread.append(max(m)-min(m))
             if v:

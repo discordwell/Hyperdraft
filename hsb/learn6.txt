@@ -1,0 +1,4 @@
+11701 matches
+400: seen 0.4219, unseen 0.4358, right 0.783 64s
+213337 positions, 957 weights -> j6.json
+j6.json beats src/ai/hearthstone/judge.json 47.3% of 1000 (+-3.1)

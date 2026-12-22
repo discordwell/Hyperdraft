@@ -1,0 +1,16 @@
+The Cover Story {"from":{"x":123.52594757080078,"y":773.225830078125,"l":80.50619506835938,"w":86.03950500488281,"h":119.0418701171875,"t":713.7048950195312},"to":[],"last":{"x":195,"y":460}} t-place scp-cell < scp-house < scp-dive < scp < t-board
+{
+ "game": "scp",
+ "size": "phone",
+ "moves": 45,
+ "over": null,
+ "pressed": 74,
+ "previews": 23,
+ "preview_ms": {
+  "median": 93,
+  "worst": 131
+ },
+ "wrong": {
+  "could not be made on the board: play (The Cover Story)": 1
+ }
+}

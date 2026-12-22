@@ -1,0 +1,16 @@
+Tap Multiversal Passage (1 of 2) for W {"from":{"x":120,"y":627,"l":103,"w":34,"h":34,"t":610},"to":[],"last":{"x":195,"y":460}}  < t-inspect-words < t-inspect < t-shade t-inspect-shade < t-place ty-home
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 220,
+ "over": null,
+ "pressed": 78,
+ "previews": 204,
+ "preview_ms": {
+  "median": 135,
+  "worst": 3092
+ },
+ "wrong": {
+  "could not be made on the board: mana (Tap Multiversal Passage (1 of 2) for W)": 1
+ }
+}

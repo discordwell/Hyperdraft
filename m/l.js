@@ -1,4 +1,4 @@
-await page.goto('http://127.0.0.1:8262/play/545e0559e47f4df8'); await page.waitForSelector('.t-play',{timeout:60000}); await wait(4000);
-const mv = async (re) => { const p = await (await fetch('http://127.0.0.1:8261/api/table/545e0559e47f4df8?since=999999')).json(); const m = p.moves.find((x)=>re.test(x.label)); if(!m) return p.moves.map(x=>x.label).slice(0,30); await fetch('http://127.0.0.1:8261/api/table/545e0559e47f4df8/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({move:m.id,at:p.last})}); await wait(600); return m.label };
-const out=[]; for (const r of [/^Cast Vivien Reid/]) out.push(await mv(r));
-await page.reload(); await page.waitForSelector('.t-play'); await wait(4500); await shot('ask6-'+size); return out.map(o=>Array.isArray(o)?o.slice(0,12):o)
+await page.goto('http://127.0.0.1:8262/play/5961f41ebd734ac8'); await page.waitForSelector('.t-play',{timeout:60000}); await wait(4000);
+const mv = async (re) => { const p = await (await fetch('http://127.0.0.1:8261/api/table/5961f41ebd734ac8?since=999999')).json(); const m = p.moves.find((x)=>re.test(x.label)); if(!m) return p.moves.map(x=>x.label).slice(0,30); await fetch('http://127.0.0.1:8261/api/table/5961f41ebd734ac8/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({move:m.id,at:p.last})}); await wait(600); return m.label };
+const out=[]; for (const r of []) out.push(await mv(r));
+await page.reload(); await page.waitForSelector('.t-play'); await wait(4500); await shot('gy-'+size); return out.map(o=>Array.isArray(o)?o.slice(0,12):o)

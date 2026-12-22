@@ -16,7 +16,9 @@ HARD = dict(beam=8, ends=12, worlds=3, steps=10); REG = dict(beam=2, ends=2, wor
 def load(spec):
     snap, _, rest = spec.partition(":")
     if TREE:
-        m = importlib.import_module(f"src.ai.d_{snap}.think"); return m, effort(m, rest)
+        snap, _, file = snap.partition("@"); m = importlib.import_module(f"src.ai.d_{snap}.think")
+        if file: m.JUDGE = importlib.import_module(f"src.ai.d_{snap}.judge").Judge(json.load(open("/tmp/depthsbal/" + file)))
+        return m, effort(m, rest)
     name = "think_" + snap.replace("-", "_").replace("/", "_")
     if name not in sys.modules:
         jf = f"/tmp/depthsbal/s/{snap}/src/ai/depths/judge.py"

@@ -1,0 +1,1 @@
+const upto=async(tag)=>{ const r=[]; for(let i=0;i<7;i++){ const e=await end(); const p=await P(); if(p.over){ r.push(p.over); await wait(3000); await shot(tag+i); break; } await shot(tag+i); const b=(await brief()); r.push([b[0],p.moves.filter(m=>!m.source).map(m=>m.label)]); if(e[1]==="End turn") break; } return [r,(await brief())[2],await names()]; };

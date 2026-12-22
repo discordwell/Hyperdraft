@@ -1,0 +1,167 @@
+    > Keep this hand
+    > Looks through its hand
+    > Put back 1 card
+--- turn 1 Shaman mana 1  chance 0.09
+   Mage 30+0 deck 24 hand 6[Coal Thrower:1, Moon Spark:1, Coal Thrower:1, Lantern Goblin:2, Falling Star:4, The Moon Queen:8]
+        fire[]
+        board[]
+   Sham 30+0 deck 24 hand 6[Thunderbolt:1, Smoke Drinker:2, Hearth Keeper:4, Wind Singer:2, Stone Elder:4, Fox Spirits:3]
+        fire[]
+        board[]
+    > Burn Thunderbolt, Ember on Ayame of the Moon
+    > Play Smoke Drinker
+    > Stone Spirit: 0/2, Taunt
+    > End turn
+--- turn 2 Mage mana 2  chance 0.33
+   Mage 27+0 deck 22 hand 8[Coal Thrower:1, Moon Spark:1, Coal Thrower:1, Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Cloud Reader:2]
+        fire[]
+        board[]
+   Sham 30+0 deck 24 hand 4[Hearth Keeper:4, Wind Singer:2, Stone Elder:4, Fox Spirits:3]
+        fire[Thunderbolt:1]
+        board[Smoke Drinker 1/4, Stone Spirit 0/2]
+    > Burn Cloud Reader
+    > Play Moon Spark on Smoke Drinker (2/4)
+    > Moonbeam on Stone Spirit (0/2)
+    > End turn
+--- turn 3 Shaman mana 1  chance 0.11
+   Mage 27+0 deck 22 hand 6[Coal Thrower:1, Coal Thrower:1, Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4]
+        fire[Cloud Reader:2]
+        board[]
+   Sham 30+0 deck 22 hand 6[Hearth Keeper:4, Wind Singer:2, Stone Elder:4, Fox Spirits:3, Frog Song:3, Black Storm:3]
+        fire[Thunderbolt:0]
+        board[Stone Spirit 0/1]
+    > Burn Hearth Keeper
+    > Play Wind Singer
+    > Stone Spirit: 0/2, Taunt
+    > Its own Stone Spirit no. 1 (1/1) attacks Ayame of the Moon
+    > End turn
+--- turn 4 Mage mana 2  chance 0.37
+   Mage 26+0 deck 20 hand 8[Coal Thrower:1, Coal Thrower:1, Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Cloud Reader:2, Sky Dancer:3]
+        fire[Cloud Reader:1]
+        board[]
+   Sham 30+0 deck 22 hand 4[Stone Elder:4, Fox Spirits:3, Frog Song:3, Black Storm:3]
+        fire[Thunderbolt:0, Hearth Keeper:4]
+        board[Stone Spirit 1/1, Wind Singer 1/3, Stone Spirit 1/2]
+    > Burn Cloud Reader
+    > Play Sky Dancer
+    > End turn
+--- turn 5 Shaman mana 2  chance 0.07
+   Mage 26+0 deck 20 hand 6[Coal Thrower:1, Coal Thrower:1, Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4]
+        fire[Cloud Reader:1, Cloud Reader:2]
+        board[Sky Dancer 2/4]
+   Sham 30+0 deck 20 hand 6[Stone Elder:4, Fox Spirits:3, Frog Song:3, Black Storm:3, Smoke Drinker:2, Stone Breaker:4]
+        fire[Thunderbolt:0, Hearth Keeper:3]
+        board[Stone Spirit 1/1, Wind Singer 1/3, Stone Spirit 1/2]
+    > Burn Stone Elder
+    > Play Frog Song on Sky Dancer (2/4)
+    > Its own Stone Spirit no. 1 (1/1) attacks Frog (0/1)
+    > Its own Wind Singer (1/3) attacks Ayame of the Moon
+    > Its own Stone Spirit no. 2 (1/2) attacks Ayame of the Moon
+    > End turn
+--- turn 6 Mage mana 3  chance 0.43
+   Mage 24+0 deck 18 hand 8[Coal Thrower:1, Coal Thrower:1, Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Echo:1, Star Charts:3]
+        fire[Cloud Reader:0, Cloud Reader:1]
+        board[]
+   Sham 30+0 deck 20 hand 4[Fox Spirits:3, Black Storm:3, Smoke Drinker:2, Stone Breaker:4]
+        fire[Thunderbolt:0, Hearth Keeper:3, Stone Elder:4]
+        board[Stone Spirit 1/1, Wind Singer 1/3, Stone Spirit 1/2]
+    > Burn Coal Thrower, Ember on Wind Singer (1/3)
+    > Play Star Charts
+    > Burn Coal Thrower
+    > Wind Singer (1/2)
+    > Moonbeam on Stone Spirit no. 2 (0/2)
+    > End turn
+--- turn 7 Shaman mana 4  chance 0.12
+   Mage 24+0 deck 18 hand 5[Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Echo:1]
+        fire[Cloud Reader:0, Cloud Reader:1, Coal Thrower:1, Coal Thrower:1]
+        board[]
+   Sham 30+0 deck 18 hand 6[Fox Spirits:3, Black Storm:3, Smoke Drinker:2, Stone Breaker:4, Tide Walker:3, Thunderbolt:1]
+        fire[Thunderbolt:0, Hearth Keeper:2, Stone Elder:3]
+        board[Stone Spirit 0/1, Stone Spirit 0/1]
+    > Play Stone Breaker on Cloud Reader no. 1
+    > Burn Fox Spirits
+    > End turn
+--- turn 8 Mage mana 4  chance 0.40
+   Mage 24+0 deck 16 hand 7[Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Echo:1, Echo:1, Sky Dancer:3]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0]
+        board[]
+   Sham 30+0 deck 18 hand 4[Black Storm:3, Smoke Drinker:2, Tide Walker:3, Thunderbolt:1]
+        fire[Thunderbolt:0, Hearth Keeper:2, Stone Elder:3, Fox Spirits:3]
+        board[Stone Spirit 0/1, Stone Spirit 0/1, Stone Breaker 4/3]
+    > Play Sky Dancer
+    > Burn Echo, Ember on Stone Breaker (4/3)
+    > Moonbeam on Raiko Stormcaller
+    > End turn
+--- turn 9 Shaman mana 5  chance 0.07
+   Mage 24+0 deck 16 hand 5[Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Echo:1]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0, Echo:1]
+        board[Sky Dancer 2/4]
+   Sham 28+0 deck 16 hand 6[Black Storm:3, Smoke Drinker:2, Tide Walker:3, Thunderbolt:1, Tide Dragon:8, Five Stars:2]
+        fire[Thunderbolt:0, Hearth Keeper:1, Stone Elder:2, Fox Spirits:2]
+        board[Stone Breaker 4/2]
+    > Play Tide Walker
+    > Its own Stone Breaker (4/2) attacks Sky Dancer (2/4)
+    > Play Smoke Drinker
+    > Burn Thunderbolt, Ember on Ayame of the Moon
+    > Flame Spirit: 1/1
+    > End turn
+--- turn 10 Mage mana 5  chance 0.15
+   Mage 21+0 deck 14 hand 7[Lantern Goblin:2, Falling Star:4, The Moon Queen:8, Falling Star:4, Echo:1, Scroll Keeper:5, Temple Guardian:4]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0, Echo:0]
+        board[]
+   Sham 28+0 deck 16 hand 3[Black Storm:3, Tide Dragon:6, Five Stars:2]
+        fire[Thunderbolt:0, Hearth Keeper:1, Stone Elder:2, Fox Spirits:2, Thunderbolt:1]
+        board[Tide Walker 5/5, Smoke Drinker 2/4, Flame Spirit 1/1]
+    > Play Falling Star on Tide Walker (5/5)
+    > Burn Temple Guardian
+    > Moonbeam on Flame Spirit (1/1)
+    > End turn
+--- turn 11 Shaman mana 4  chance 0.20
+   Mage 21+3 deck 14 hand 5[Lantern Goblin:2, The Moon Queen:8, Falling Star:4, Echo:1, Scroll Keeper:5]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0, Echo:0, Temple Guardian:4]
+        board[]
+   Sham 28+0 deck 14 hand 5[Black Storm:3, Tide Dragon:8, Five Stars:2, Tide Walker:3, Tide Dragon:8]
+        fire[Thunderbolt:0, Hearth Keeper:0, Stone Elder:1, Fox Spirits:1, Thunderbolt:0]
+        board[Smoke Drinker 3/4]
+    > Take back Hearth Keeper
+    > Play Hearth Keeper
+    > Play Tide Walker
+    > Burn Tide Dragon
+    > Its own Smoke Drinker (4/4) attacks Ayame of the Moon
+    > Stone Spirit: 0/2, Taunt
+    > Play Five Stars
+    > Play Black Storm
+    > Play Tide Dragon
+    > Its own Tide Dragon (4/6) attacks Ayame of the Moon
+    > Its own Tide Dragon (4/6) attacks Ayame of the Moon
+    > End turn
+--- turn 12 Mage mana 6  chance 0.01
+   Mage 12+0 deck 12 hand 7[Lantern Goblin:2, The Moon Queen:8, Falling Star:4, Echo:1, Scroll Keeper:5, Moon Spark:1, Rising Tide:6]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0, Echo:0, Temple Guardian:3]
+        board[]
+   Sham 28+0 deck 14 hand 0[]
+        fire[Thunderbolt:0, Stone Elder:1, Fox Spirits:1, Thunderbolt:0, Tide Dragon:8]
+        board[Smoke Drinker 4/4, Hearth Keeper 3/5, Tide Walker 10/10, Stone Spirit 0/2, Tide Dragon 4/6]
+    > Play Rising Tide
+    > Burn Echo, Ember on Tide Walker (10/5)
+    > Play Moon Spark on Tide Walker (10/4)
+    > End turn
+--- turn 13 Shaman mana 1  chance 0.36
+   Mage 12+0 deck 12 hand 4[Lantern Goblin:2, The Moon Queen:8, Falling Star:4, Scroll Keeper:5]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0, Echo:0, Temple Guardian:3, Echo:1]
+        board[]
+   Sham 28+0 deck 12 hand 2[Clear Sky:1, Red Sky Dragon:8]
+        fire[Thunderbolt:0, Stone Elder:0, Fox Spirits:0, Thunderbolt:0, Tide Dragon:7]
+        board[Tide Dragon 4/6]
+    > Its own Tide Dragon (4/6) attacks Ayame of the Moon
+    > Its own Tide Dragon (4/6) attacks Ayame of the Moon
+    > Storm Spirit: 0/2, your spells deal 1 more
+    > Take back Thunderbolt no. 1
+    > Play Thunderbolt on Ayame of the Moon
+   Mage 0+0 deck 12 hand 4[Lantern Goblin:2, The Moon Queen:8, Falling Star:4, Scroll Keeper:5]
+        fire[Cloud Reader:0, Coal Thrower:0, Coal Thrower:0, Echo:0, Temple Guardian:3, Echo:1]
+        board[]
+   Sham 28+0 deck 12 hand 2[Clear Sky:1, Red Sky Dragon:8]
+        fire[Stone Elder:0, Fox Spirits:0, Thunderbolt:0, Tide Dragon:7]
+        board[Tide Dragon 4/6, Storm Spirit 0/2]
+winner 1 the hero fell turns 13 [0.22, 0.21] [1.2, 1.1]

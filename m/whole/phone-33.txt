@@ -1,0 +1,16 @@
+Tap Mountain for R {"from":{"x":120,"y":627,"l":103,"w":34,"h":34,"t":610},"to":[],"last":{"x":195,"y":460}}  < t-inspect-words < t-inspect < t-shade t-inspect-shade < t-place ty-home
+{
+ "game": "mtg",
+ "size": "phone",
+ "moves": 220,
+ "over": null,
+ "pressed": 346,
+ "previews": 354,
+ "preview_ms": {
+  "median": 104,
+  "worst": 2681
+ },
+ "wrong": {
+  "could not be made on the board: mana (Tap Mountain for R)": 1
+ }
+}

@@ -1,0 +1,2 @@
+hard:tries=80  v  regular: 0.752+-0.060 of 202; ms a turn 557.7 v 2.5, longest 5.7
+  with {'Bear Raid': '0.76 (34)', 'Bull Run': '0.65 (34)', 'Old Money': '0.71 (34)', 'Quick Money': '0.82 (34)', 'The Deep End': '0.75 (32)', 'Vulture Fund': '0.82 (34)'}

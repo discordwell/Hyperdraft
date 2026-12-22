@@ -1,0 +1,21 @@
+191 matches; first seat 0.461+-0.071; half-turns p10/50/90 12/17/31; in debt 34%; ends {'out of Capital': 191}
+  lost to {'attack': '44%', 'due': '21%', 'rate': '16%', 'Grizzly': '6%', 'Weasel': '4%', 'Zombie Company': '2%', 'Hyena': '2%', 'Pump and Dump': '2%', 'Default': '1%', 'Monopoly': '1%', 'dry': '1%', 'Loan Shark': '0%'}
+                Bull Run Bear Raid Old Money Vulture F Quick Mon The Deep       all
+  Bull Run             -  0.31/39          -         -         -         -  0.31 (39)
+  Bear Raid     0.69/39          -  0.37/38   0.45/38   0.50/38   0.55/38   0.51 (191)
+  Old Money            -  0.63/38          -         -         -         -  0.63 (38)
+  Vulture Fund         -  0.55/38          -         -         -         -  0.55 (38)
+  Quick Money          -  0.50/38          -         -         -         -  0.50 (38)
+  The Deep End         -  0.45/38          -         -         -         -  0.45 (38)
+   Bull Run 0.31: card played% / win when played - win when seen and not
+     Day Trader 97% 0.26|1.00; Bull Calf 100% 0.31|0.00; Dove 91% 0.33|0.67; Stag 100% 0.42|0.00; Golden Calf 100% 0.30|0.00; Charging Bull 70% 0.30|0.50; Unicorn 69% 0.18|0.40; Groundhog 85% 0.31|0.60; To the Moon 46% 0.25|0.36; Rocket Boots 88% 0.39|0.00; Golden Parachute 71% 0.35|0.43; Merger 81% 0.32|0.17; Bailout 57% 0.38|0.42; Buyout 78% 0.36|0.29; Umbrella 79% 0.27|0.50; Too Big to Fail 100% 0.31|0.00
+   Bear Raid 0.51: card played% / win when played - win when seen and not
+     Bear Cub 98% 0.51|1.00; Weasel 97% 0.49|1.00; Hedgehog 95% 0.50|0.50; Bloodhound 95% 0.51|0.62; Grizzly 79% 0.57|0.43; Black Swan 74% 0.56|0.45; Toxic Loan 73% 0.52|0.60; Margin Call 54% 0.54|0.48; Downgrade 67% 0.43|0.69; Rate Hike 52% 0.47|0.58; Compound Interest 95% 0.52|0.62; Bear Market 96% 0.47|1.00; Foreclose 64% 0.56|0.39; Short Sale 81% 0.49|0.59; Forced Sale 71% 0.55|0.46
+   Old Money 0.63: card played% / win when played - win when seen and not
+     Squirrel 100% 0.65|0.00; Cash Cow 100% 0.63|0.00; Golden Goose 44% 0.47|0.74; Fat Cat 95% 0.60|1.00; Hawk 59% 0.55|0.73; Landlord 95% 0.61|1.00; Elephant 66% 0.72|0.46; Piggy Bank 97% 0.67|0.00; Trust Fund 95% 0.66|0.50; Monopoly 89% 0.69|0.50; Dividend 95% 0.60|1.00; Hot Tip 84% 0.61|0.67; Short Sale 89% 0.58|1.00; Forced Sale 82% 0.61|0.71; Crash 89% 0.67|0.50
+   Vulture Fund 0.55: card played% / win when played - win when seen and not
+     Cockroach 100% 0.55|0.00; Lemmings 75% 0.52|0.67; Vulture 97% 0.56|1.00; Hyena 100% 0.57|0.00; Magpie 97% 0.57|0.00; Zombie Company 86% 0.58|0.40; Phoenix 54% 0.55|0.53; Night Owl 81% 0.53|0.57; Dead Cat Bounce 89% 0.55|0.50; Default 91% 0.53|0.67; Chapter Eleven 78% 0.57|0.50; Estate Sale 94% 0.59|0.50; Crash 50% 0.61|0.56; Short Sale 86% 0.56|0.60; Forced Sale 81% 0.66|0.14
+   Quick Money 0.50: card played% / win when played - win when seen and not
+     Hare 79% 0.42|0.86; Grasshopper 89% 0.45|0.50; Hummingbird 95% 0.46|1.00; Fox 94% 0.48|0.50; Lone Wolf 97% 0.52|1.00; Cheetah 79% 0.52|0.43; Overdraft 81% 0.52|0.43; After Hours 77% 0.63|0.12; Bluff 79% 0.58|0.43; Hot Tip 67% 0.50|0.55; Stock Split 84% 0.55|0.33; Ticker 100% 0.52|0.00; Short Sale 85% 0.54|0.60; Pump and Dump 89% 0.58|0.00; Umbrella 80% 0.54|0.43
+   The Deep End 0.45: card played% / win when played - win when seen and not
+     Pilot Fish 100% 0.43|0.00; Anglerfish 94% 0.38|1.00; Jellyfish 100% 0.45|0.00; Loan Shark 100% 0.47|0.00; Pike 100% 0.47|0.00; Crocodile 84% 0.45|0.50; Whale 66% 0.52|0.31; Dark Pool 91% 0.50|0.00; Piranhas 100% 0.45|0.00; Riptide 91% 0.43|0.67; Tripwire 97% 0.44|0.00; Undertow 89% 0.45|0.50; Poison Pill 97% 0.46|0.00; Foreclose 61% 0.43|0.47; Audit 93% 0.52|0.50; Short Sale 58% 0.47|0.43

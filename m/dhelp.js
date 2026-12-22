@@ -1,0 +1,5 @@
+const turnOver=async()=>{ for(let i=0;i<60;i++){ const p=await P(); if(p.over) return 'OVER'; if(p.turn==='you'&&!(await page.evaluate(()=>document.querySelector('.t-play').hasAttribute('data-watching')))) return 'mine'; await wait(300);} return 'late'; };
+const play=async(name,to)=>{ await page.mouse.move(860,520); await wait(350); const b=await page.locator('.t-hand-card[aria-label^="'+name+'"]').first().boundingBox(); await page.mouse.click(b.x+30,b.y+50); await wait(450); const q=to?await thing(to):mid; await page.mouse.click(q[0],q[1]-(to?20:0)); await wait(900); return turnOver(); };
+const send=async(...ns)=>{ for(const n of ns){ const t=await thing(n); await page.mouse.click(t[0],t[1]-10); await wait(400); await page.mouse.click(860,300); await wait(700);} };
+const end=async()=>{ await page.locator('.t-controls .t-end').click(); await wait(700); const r=await turnOver(); await wait(500); return [r, await page.evaluate(()=>document.querySelector('.t-end')?.innerText)]; };
+const see=async(n)=>{ await shot(n); return [await brief(), await names()]; };

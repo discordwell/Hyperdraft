@@ -1,0 +1,13 @@
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 220,
+ "over": null,
+ "pressed": 62,
+ "previews": 258,
+ "preview_ms": {
+  "median": 128,
+  "worst": 2842
+ },
+ "wrong": {}
+}

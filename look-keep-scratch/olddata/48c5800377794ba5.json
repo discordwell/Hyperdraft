@@ -1,0 +1,1 @@
+{"id": "48c5800377794ba5", "setup": {"game": "yugioh", "decks": ["goat", "warrior"], "you": 1, "level": "hard", "seed": 25, "options": {}, "guest": null}, "log": ["play:c0000015:", "pick:c0000015:c000001c", "pick:c0000015:c0000016", "summon:c0000027:", "set:c000000d:", "set:c0000009:", "end::"], "guest": null, "faults": [], "over": false}

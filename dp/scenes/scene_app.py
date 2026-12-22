@@ -43,7 +43,13 @@ def jam(s, me):
     s.boats[C.FLAG_IDS[1 - me]].found = True
     hand(s, me, ["Patrol Bomber", "Recon Drone", "Jammer Boat", "Listening Post", "Crush-Depth Doctrine"])
 
-SCENES = {9004: jam, 9001: crush, 9002: post, 9003: guard}
+def dark(s, me):
+    put(s, me, [("Phantom", 3), ("Stalker", 2), ("Night Hunter", 2)])
+    put(s, 1 - me, [("Echo Repeater", 1), ("Wolf Cub", 2), ("Pack Runner", 2)])
+    s.boats[C.FLAG_IDS[1 - me]].found = True
+    hand(s, me, ["Jammer Boat", "Listening Post", "Stalker"])
+
+SCENES = {9005: dark, 9004: jam, 9001: crush, 9002: post, 9003: guard}
 deal = D.Depths.deal
 def scene(self, setup):
     dealt = deal(self, setup)

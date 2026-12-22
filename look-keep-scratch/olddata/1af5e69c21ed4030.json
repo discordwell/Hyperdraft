@@ -1,0 +1,1 @@
+{"id": "1af5e69c21ed4030", "setup": {"game": "mtg", "decks": ["golgari_midrange_netdeck", "mono_red_netdeck"], "you": 1, "level": "hard", "seed": 25, "options": {}, "guest": null}, "log": ["mulligan", "keep", "choose:[\"c0000042\"]"], "guest": null, "faults": [], "over": false}

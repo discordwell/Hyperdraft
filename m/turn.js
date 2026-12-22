@@ -1,0 +1,1 @@
+const until=async(tag)=>{ const r=[]; for(let i=0;i<8;i++){ r.push(await end()); const p=await P(); if(p.over){ r.push(p.over); break; } if(r.at(-1)[1]==='End turn'&&i) break; if(!/End turn|Attack/.test(r.at(-1)[1])){ await shot(tag+i); r.push((await brief())[2].slice(0,8)); } } await wait(800); await shot(tag+'z'); return [r, await brief(), await names()]; };

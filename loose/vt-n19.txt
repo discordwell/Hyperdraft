@@ -1,0 +1,30 @@
+ ✓ src/table/games/scp/words.test.ts (1 test) 30ms
+ ✓ src/table/kit/canvas.test.tsx (1 test) 743ms
+   ✓ a canvas whose drawing the browser takes away is replaced, and painted again 695ms
+stderr | src/table/LoadGame.test.tsx > keeps a way back when a game trips over its own drawing
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/LoadGame.test.tsx (1 test) 246ms
+ ✓ src/test/storage.test.ts (2 tests) 16ms
+ ✓ src/table/games/hearthstone/Pane.test.tsx (2 tests) 1531ms
+   ✓ shows the painting while the glass is being cut 836ms
+   ✓ shows the painting where the browser cannot make glass 678ms
+ ✓ src/table/games/cats/Stage.test.tsx (1 test) 134ms
+ ✓ src/table/games/finance/Hand.test.tsx (1 test) 324ms
+   ✓ draws a card that a preview says will be drawn and does not name 323ms
+ ✓ src/table/games/finance/Street.test.tsx (1 test) 648ms
+   ✓ shows today’s bill while End turn is pointed at, not the bill of the day after 632ms
+ ✓ src/table/games/clankers/beat.test.ts (1 test) 27ms
+ ✓ src/table/kit/face.test.ts (1 test) 8ms
+ ✓ src/table/games/finance/rate.test.ts (2 tests) 101ms
+ ✓ src/table/games/scp/Reveal.test.tsx (1 test) 82ms
+ ✓ src/draft/index.test.ts (1 test) 19ms
+ ✓ src/table/magic/ranks.test.ts (1 test) 17ms
+ ✓ src/table/games/cats/Drawn.test.tsx (1 test) 29ms
+
+ Test Files  82 passed (82)
+      Tests  826 passed | 1 skipped (827)
+   Start at  12:04:40
+   Duration  128.38s (transform 51.11s, setup 41.80s, collect 177.80s, tests 248.73s, environment 212.32s, prepare 59.30s)
+

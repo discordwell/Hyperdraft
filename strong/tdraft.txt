@@ -1,0 +1,452 @@
+strategy-doc bootstrap: seeded=9 skipped=0 (preserved existing)
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+Hyperdraft API Server starting...
+Your code: M543-L27S
+The person's link, to watch you draft and play: https://testserver/draft/draft/run/fee3022396814475
+Now `sit`.
+You sit at a Magic draft with Ada, Bruno and Cleo, our bots at Regular. The person watches.
+
+## The draft
+Three packs of fourteen go round a table of four. You take two cards and pass the rest on; the pack comes back after four picks with what the others left. After three packs you have 42 cards, build a deck of forty from them, and play each of the three others once. Every card exists once: what you pass on, somebody may play against you.
+
+What counts is how good your 23 spells are, card by card. Take the strongest cards while you can still be anything, lean to two colours by the end of the first pack, and stay in them from the middle of the second. A card you cannot cast is worth nothing, a plain one in your colours is.
+
+## The numbers
+Every card comes with two. The second is how much it helped decks win over thousands of our own matches. The first is that same worth for your pile as it stands: less for a colour you are not in, a little more for what goes with cards you hold. Nine points more over a whole deck win about twelve matches in a hundred more, so a pick is worth thinking about where two cards are more than half a point apart in opposite ways, and otherwise the first number is right.
+
+## What a deck needs
+Seventeen lands and 23 spells: 14 or more creatures, six or more cards for two mana or less, and no more than four or five for five mana and up. A creature on the table by your second turn wins about fifteen matches in a hundred more. Four to seven cards that remove a creature. A third colour is not worth it.
+
+The colour pairs are equally strong; none wins by its name. A plan (spells, counters, sacrifice) tips the scale between two cards that are equally good, and is no reason for a weak one.
+
+## After a win
+You take one card of the deck you beat. It starts in your hand in the next match, beside the seven. A strong card for one to three mana (a removal spell, a good early creature) won about fifteen matches in a hundred more, a great six-mana creature about eight.
+
+`handbook` has more: The game; Combat; Removal; The first hand; The card you won; When it is decided; Running out of cards; Against Blink; Against Life; Against All out; Against Counters; Against Ninjas; Against Spells; Against Evolve; Against Sacrifice; Against Graveyard; Against Heavyweights. It also takes a card's name.
+
+Pack 1 of 3, pick 1 of 7. You have 0 cards.
+The pack. The first number is what the card is worth to your deck as it stands, the second how good it is by itself (2.7 is a card one is content to play, 5 the best there are):
+4.6 4.6  Ophiomancer {2}{B} Creature — Human Shaman 2/2: At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
+4.6 4.6  Burst Lightning {R} Instant: Kicker {4} (You may pay an additional {4} as you cast this spell.) Burst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.
+4.2 4.2  Healer's Hawk {W} Creature — Bird 1/1: Flying Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+4.1 4.1  Vampire Nighthawk {1}{B}{B} Creature — Vampire Shaman 2/3: Flying Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.) Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+3.4 3.4  Briarhorn {3}{G} Creature — Elemental 3/3: Flash When this creature enters, target creature gets +3/+3 until end of turn. Evoke {1}{G} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+3.3 3.3  Fumigate {3}{W}{W} Sorcery: Destroy all creatures. You gain 1 life for each creature destroyed this way.
+3.2 4.0  Terminate {B}{R} Instant: Destroy target creature. It can't be regenerated.
+3.1 3.1  Prey Upon {G} Sorcery: Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)
+2.7 2.7  Pilgrim's Eye {3} Artifact Creature — Thopter 1/1: Flying When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+2.2 3.0  Leafkin Avenger {2}{R}{G} Creature — Elemental Druid 4/3: {T}: Add {G} for each creature with power 4 or greater you control. {7}{R}: This creature deals damage equal to its power to target player or planeswalker.
+2.1 2.1  Impact Tremors {1}{R} Enchantment: Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+2.1 2.1  Treasure Cruise {7}{U} Sorcery: Delve (Each card you exile from your graveyard while casting this spell pays for {1}.) Draw three cards.
+1.7 1.7  Curiosity {U} Enchantment — Aura: Enchant creature Whenever enchanted creature deals damage to an opponent, you may draw a card.
+1.3 2.1  Cruel Celebrant {W}{B} Creature — Vampire 1/2: Whenever this creature or another creature or planeswalker you control dies, each opponent loses 1 life and you gain 1 life.
+YOUR PICK: take 2. `play` with their names, for instance ["Ophiomancer", "Burst Lightning"], the two our own drafter would take.
+=== 1 ['Ophiomancer', 'Burst Lightning']
+You: take Ophiomancer; take Burst Lightning.
+
+Pack 1 of 3, pick 2 of 7. You have 2 cards.
+red: Burst Lightning (1); black: Ophiomancer (3).
+The pack. The first number is what the card is worth to your deck as it stands, the second how good it is by itself (2.7 is a card one is content to play, 5 the best there are):
+4.7 4.6  Judith, the Scourge Diva {1}{B}{R} Legendary Creature — Human Shaman 2/2: Other creatures you control get +1/+0. Whenever a nontoken creature you control dies, Judith deals 1 damage to any target.
+4.1 4.5  Banisher Priest {1}{W}{W} Creature — Human Cleric 2/2: When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
+3.8 3.8  Arc Trail {1}{R} Sorcery: Arc Trail deals 2 damage to any target and 1 damage to any other target.
+3.5 4.5  Baleful Strix {U}{B} Artifact Creature — Bird 1/1: Flying, deathtouch When this creature enters, draw a card.
+3.2 3.1  Tragic Slip {B} Instant: Target creature gets -1/-1 until end of turn. Morbid — That creature gets -13/-13 until end of turn instead if a creature died this turn.
+3.0 3.4  Raise the Alarm {1}{W} Instant: Create two 1/1 white Soldier creature tokens.
+3.0 3.0  Alloy Myr {3} Artifact Creature — Myr 2/2: {T}: Add one mana of any color.
+2.6 3.0  Ajani's Pridemate {1}{W} Creature — Cat Soldier 2/2: Whenever you gain life, put a +1/+1 counter on this creature.
+2.4 2.8  Augur of Bolas {1}{U} Creature — Merfolk Wizard 1/3: When this creature enters, look at the top three cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in any order.
+2.3 2.7  Mulldrifter {4}{U} Creature — Elemental 2/2: Flying When this creature enters, draw two cards. Evoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)
+2.3 2.2  Victimize {2}{B} Sorcery: Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.
+1.5 1.5  Goblin Bushwhacker {R} Creature — Goblin Warrior 1/1: Kicker {R} (You may pay an additional {R} as you cast this spell.) When this creature enters, if it was kicked, creatures you control get +1/+0 and gain haste until end of turn.
+YOUR PICK: take 2. `play` with their names, for instance ["Judith, the Scourge Diva", "Banisher Priest"], the two our own drafter would take.
+=== 2 ['Judith, the Scourge Diva', 'Banisher Priest']
+You: take Judith, the Scourge Diva; take Banisher Priest.
+
+Pack 1 of 3, pick 3 of 7. You have 4 cards.
+red: Burst Lightning (1); white: Banisher Priest (3); B/R: Judith, the Scourge Diva (3); black: Ophiomancer (3).
+The pack. The first number is what the card is worth to your deck as it stands, the second how good it is by itself (2.7 is a card one is content to play, 5 the best there are):
+4.8 4.8  Ravenous Chupacabra {2}{B}{B} Creature — Beast Horror 2/2: When this creature enters, destroy target creature an opponent controls.
+4.4 4.9  Blade Splicer {2}{W} Creature — Phyrexian Human Artificer 1/1: When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token. Golems you control have first strike.
+3.2 3.1  Liliana's Specter {1}{B}{B} Creature — Specter 2/1: Flying When this creature enters, each opponent discards a card.
+3.1 3.6  Adanto Vanguard {1}{W} Creature — Vampire Soldier 1/1: As long as this creature is attacking, it gets +2/+0. Pay 4 life: This creature gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
+2.7 3.7  Heroic Reinforcements {2}{R}{W} Sorcery: Create two 1/1 white Soldier creature tokens. Until end of turn, creatures you control get +1/+1 and gain haste. (They can attack and {T} this turn.)
+2.7 3.4  Epic Confrontation {1}{G} Sorcery: Target creature you control gets +1/+2 until end of turn. It fights target creature you don't control. (Each deals damage equal to its power to the other.)
+1.3 2.0  Archaeomancer {2}{U}{U} Creature — Human Wizard 1/2: When this creature enters, return target instant or sorcery card from your graveyard to your hand.
+1.2 2.0  Penumbra Spider {2}{G}{G} Creature — Spider 2/4: Reach When this creature dies, create a 2/4 black Spider creature token with reach.
+1.1 2.4  Sprite Dragon {U}{R} Creature — Faerie Dragon 1/1: Flying, haste Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.
+0.7 2.8  Master Biomancer {2}{G}{U} Creature — Elf Wizard 2/4: Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in addition to its other types.
+YOUR PICK: take 2. `play` with their names, for instance ["Ravenous Chupacabra", "Blade Splicer"], the two our own drafter would take.HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+
+=== 9 ['Luminarch Aspirant', 'Sunlance']
+You: take Luminarch Aspirant; take Sunlance.
+
+Pack 2 of 3, pick 3 of 7. You have 18 cards.
+red: Burst Lightning (1), Goblin Instigator (2); white: Healer's Hawk (1), Soul Warden (1), Sunlance (1), Luminarch Aspirant (2), Raise the Alarm (2), Banisher Priest (3), Blade Splicer (3), Archangel of Thune (5); U/R: Sprite Dragon (2); B/R: Terminate (2), Judith, the Scourge Diva (3); no colour: Alloy Myr (3); black: Ophiomancer (3), Ravenous Chupacabra (4), Throat Slitter (5); blue: Archaeomancer (4).
+Most of it is WB, Life: Gain a little life every turn, and be paid for each drop of it.
+The others seem to be in: Ada UG, Bruno WB, Cleo RG.
+The pack. The first number is what the card is worth to your deck as it stands, the second how good it is by itself (2.7 is a card one is content to play, 5 the best there are):
+4.4 4.2  Doom Blade {1}{B} Instant: Destroy target nonblack creature.
+3.4 3.1  Angel of Vitality {2}{W} Creature — Angel 2/2: Flying If you would gain life, you gain that much life plus 1 instead. This creature gets +2/+2 as long as you have 25 or more life.
+2.2 4.3  Man-o'-War {2}{U} Creature — Jellyfish 2/2: When this creature enters, return target creature to its owner's hand.
+2.0 1.9  Meteor Golem {7} Artifact Creature — Golem 3/3: When this creature enters, destroy target nonland permanent an opponent controls.
+1.9 2.8  Viashino Pyromancer {1}{R} Creature — Lizard Wizard 2/1: When this creature enters, it deals 2 damage to target player or planeswalker.
+1.8 2.9  Mayhem Devil {1}{B}{R} Creature — Devil 3/3: Whenever a player sacrifices a permanent, this creature deals 1 damage to any target.
+1.6 1.1  Bone Splinters {B} Sorcery: As an additional cost to cast this spell, sacrifice a creature. Destroy target creature.
+0.6 2.7  Good-Fortune Unicorn {1}{G}{W} Creature — Unicorn 2/2: Whenever another creature you control enters, put a +1/+1 counter on that creature.
+0.5 2.6  Overrun {2}{G}{G}{G} Sorcery: Creatures you control get +3/+3 and gain trample until end of turn. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)
+-0.1 4.6  Shardless Agent {1}{G}{U} Artifact Creature — Human Rogue 2/2: Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
+YOUR PICK: take 2. `play` with their names, for instance ["Doom Blade", "Angel of Vitality"], the two our own drafter would take.
+=== 20 ['Sower of Temptation', 'Fatal Push']
+You: take Sower of Temptation; take Fatal Push.
+
+Pack 3 of 3, pick 7 of 7. You have 40 cards.
+no colour: Bonesplitter (1), Skullclamp (1), Alloy Myr (3), Solemn Simulacrum (4), Meteor Golem (7); red: Burst Lightning (1), Goblin Bombardment (2), Goblin Instigator (2); black: Fatal Push (1), Dokuchi Silencer (2), Doom Blade (2), Reassembling Skeleton (2), Ophiomancer (3), Ravenous Chupacabra (4), Okiba-Gang Shinobi (5), Throat Slitter (5), Grave Titan (6); W/R: Figure of Destiny (1); white: Healer's Hawk (1), Soul Warden (1), Sunlance (1), Swords to Plowshares (1), Thraben Inspector (1), Luminarch Aspirant (2), Raise the Alarm (2), Wall of Omens (2), Angel of Vitality (3), Banisher Priest (3), Blade Splicer (3), Inspiring Overseer (3), Restoration Angel (4), Angel of Invention (5), Archangel of Thune (5); U/R: Sprite Dragon (2); B/R: Terminate (2), Judith, the Scourge Diva (3); W/G: Good-Fortune Unicorn (3); B/G: Putrefy (3); blue: Archaeomancer (4), Sower of Temptation (4).
+Most of it is WB, Life: Gain a little life every turn, and be paid for each drop of it.
+The others seem to be in: Ada UG, Bruno WB, Cleo RG.
+Taken from this pack since you held it: Crocanura, Flametongue Kavu, Gatekeeper of Malakir, Moonsnare Specialist, Mortify, Slither Blade.
+The pack. The first number is what the card is worth to your deck as it stands, the second how good it is by itself (2.7 is a card one is content to play, 5 the best there are):
+3.1 5.1  Reflector Mage {1}{W}{U} Creature — Human Wizard 2/3
+2.6 2.5  Phyrexian Rager {2}{B} Creature — Phyrexian Horror 2/2
+YOUR PICK: take 2. `play` with their names, for instance ["Reflector Mage", "Phyrexian Rager"], the two our own drafter would take.
+=== 21 ['Reflector Mage', 'Phyrexian Rager']
+You: take Reflector Mage; take Phyrexian Rager.
+
+Your deck for the match against Ada: 23 spells, 17 of them creatures, and 11 Plains, 6 Swamp.
+  1 mana: Bonesplitter 3.0, Healer's Hawk 4.2, Skullclamp 3.6, Soul Warden 5.1, Sunlance 3.6, Swords to Plowshares 4.0, Thraben Inspector 3.6
+  2 mana: Doom Blade 4.2, Luminarch Aspirant 4.9, Raise the Alarm 3.4, Wall of Omens 3.7
+  3 mana: Alloy Myr 3.0, Angel of Vitality 3.1, Banisher Priest 4.5, Blade Splicer 4.9, Inspiring Overseer 3.9, Ophiomancer 4.6
+  4 mana: Ravenous Chupacabra 4.8, Restoration Angel 4.0
+  5 mana: Angel of Invention 4.7, Archangel of Thune 4.6, Throat Slitter 4.0
+  6 or more mana: Grave Titan 4.0
+Not in it: Sower of Temptation 5.8, Reflector Mage 5.1, Judith, the Scourge Diva 4.6, Burst Lightning 4.6, Figure of Destiny 4.4, Terminate 4.0, Goblin Instigator 3.7, Putrefy 3.0, Goblin Bombardment 2.9, Solemn Simulacrum 2.7, Good-Fortune Unicorn 2.7, Phyrexian Rager 2.5, Sprite Dragon 2.4, Okiba-Gang Shinobi 2.3, Dokuchi Silencer 2.3, Archaeomancer 2.0, Fatal Push 2.0, Meteor Golem 1.9, Reassembling Skeleton 1.6.
+YOUR DECK: `play` ["begin"] deals the match with it. Before that you may change it: "in:<card>", "out:<card>", "pair:WU" (our best 40 in these colours), "lands:W9 U8". Lands follow the spells by themselves unless you set them.
+Our best deck by colours, by the sum of its cards: WB 97, WR 93, WU 92.
+=== 22 ['begin']
+You: begin.
+
+Turn 1, your turn, before the first turn.
+You: 20 life, 7 cards in hand, 33 in the library.
+ Your lands: 0, untapped none. Mana still to be had: 0. The land for this turn is still to be played.
+ Your hand:
+  [c5] Thraben Inspector {W}
+  [c19] Bonesplitter {1}
+  [c21] Restoration Angel {3}{W}
+  [c37] Throat Slitter {4}{B}
+  [c38] Plains land
+  [c15] Skullclamp {1}
+  [c9] Sunlance {W}
+They: 20 life, 7 cards in hand, 33 in the library.
+ Their lands: 0, untapped none. Mana still to be had: 0.
+
+What these cards say:
+Thraben Inspector: When this creature enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+Bonesplitter: Equipped creature gets +2/+0.
+Equip {1}
+Restoration Angel: Flash
+Flying
+When this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.
+Throat Slitter: Ninjutsu {2}{B} ({2}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)
+Whenever this creature deals combat damage to a player, destroy target nonblack creature that player controls.
+Plains: ({T}: Add {W}.)
+Skullclamp: Equipped creature gets +1/-1.
+Whenever equipped creature dies, draw two cards.
+Equip {1}
+Sunlance: Sunlance deals 3 damage to target nonwhite creature.
+
+YOUR MOVE (mulligan):
+["keep"]  Keep this hand
+["mulligan"]  Draw a new hand, one card smaller
+
+Lines weighed for you, best first:
+1. WINS 56% of 22 (+-9) Draw a new hand, one card smaller
+   as moves: ["mulligan"]
+   - [c5] Thraben Inspector: your hand -> out of sight
+   - [c19] Bonesplitter: your hand -> out of sight
+   - [c21] Restoration Angel: your hand -> out of sight
+   - [c37] Throat Slitter: your hand -> out of sight
+   - [c38] Plains: your hand -> out of sight
+   - [c15] Skullclamp: your hand -> out of sight
+   - [c9] Sunlance: your hand -> out of sight
+They hold 7 cards you have not seen, out of these 40 (chance that at least one is in hand): Forest x9 86%, Island x8 82%, Augur of Bolas 18%, Cloudfin Raptor 18%, Crocanura 18%, Curiosity 18%, Faerie Seer 18%, Jadelight Ranger 18%, Man-o'-War 18%, Merfolk Branchwalker 18%, Mist-Syndicate Naga 18%, Murmuring Mystic 18%, Phantasmal Dragon 18%, Pteramander 18%, Ram Through 18%, Renegade Krasis 18%, Rishkar, Peema Renegade 18%, Scavenging Ooze 18%, Shambleshark 18%, Spectral Sailor 18%, Steel Leaf Champion 18%, Tetsuko Umezawa, Fugitive 18%, Thragtusk 18%, Treasure Cruise 18%, Zegana, Utopian Speaker 18%HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+
+=== 23 ['["mulligan"]']
+You: Draw a new hand, one card smaller.
+
+Turn 1, your turn, before the first turn.
+You: 20 life, 7 cards in hand, 33 in the library.
+ Your lands: 0, untapped none. Mana still to be had: 0. The land for this turn is still to be played.
+ Your hand:
+  [c11] Swamp land
+  [c2] Plains land
+  [c39] Archangel of Thune {3}{W}{W}
+  [c40] Ophiomancer {2}{B}
+  [c20] Inspiring Overseer {2}{W}
+  [c8] Angel of Vitality {2}{W}
+  [c36] Doom Blade {1}{B}
+They: 20 life, 7 cards in hand, 33 in the library.
+ Their lands: 0, untapped none. Mana still to be had: 0.
+
+What these cards say:
+Swamp: ({T}: Add {B}.)
+Archangel of Thune: Flying
+Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+Whenever you gain life, put a +1/+1 counter on each creature you control.
+Ophiomancer: At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
+Inspiring Overseer: Flying
+When this creature enters, you gain 1 life and draw a card.
+Angel of Vitality: Flying
+If you would gain life, you gain that much life plus 1 instead.
+This creature gets +2/+2 as long as you have 25 or more life.
+Doom Blade: Destroy target nonblack creature.
+
+YOUR MOVE (mulligan):
+["keep"]  Keep this hand
+["mulligan"]  Draw a new hand, one card smaller
+
+Lines weighed for you, best first:
+1. WINS 66% of 15 (+-12) Keep this hand
+   as moves: ["keep"]
+They hold 7 cards you have not seen, out of these 40 (chance that at least one is in hand): Forest x9 86%, Island x8 82%, Augur of Bolas 18%, Cloudfin Raptor 18%, Crocanura 18%, Curiosity 18%, Faerie Seer 18%, Jadelight Ranger 18%, Man-o'-War 18%, Merfolk Branchwalker 18%, Mist-Syndicate Naga 18%, Murmuring Mystic 18%, Phantasmal Dragon 18%, Pteramander 18%, Ram Through 18%, Renegade Krasis 18%, Rishkar, Peema Renegade 18%, Scavenging Ooze 18%, Shambleshark 18%, Spectral Sailor 18%, Steel Leaf Champion 18%, Tetsuko Umezawa, Fugitive 18%, Thragtusk 18%, Treasure Cruise 18%, Zegana, Utopian Speaker 18%
+=== 46 ['send:c14', 'send:c20', 'send:t85', 'send:t96', 'send:t97', 'go:attack']
+You: Angel of Invention attacks; Inspiring Overseer attacks; Snake attacks; Servo attacks; 2nd Servo attacks; Attack: Angel of Invention, Inspiring Overseer, Snake, Servo and 2nd Servo.
+
+Since you looked:
+- Out of life
+
+Turn 15, your turn, end of combat.
+You: 3 life, 3 cards in hand, 26 in the library.
+ Your lands: 5, untapped 3 Plains, 2 Swamp. Mana still to be had: 5 (up to 3 W, up to 2 B). The land for this turn is still to be played.
+ Your creatures:
+  [c40] Ophiomancer 3/3
+  [t85] Snake 2/2, deathtouch, tapped, token
+  [c20] Inspiring Overseer 3/2, flying, tapped
+  [c14] Angel of Invention 2/1, flying, lifelink, vigilance
+  [t96] Servo 2/2, tapped, token
+  [t97] Servo 2/2, tapped, token
+ Your hand:
+  [c39] Archangel of Thune {3}{W}{W}
+  [c32] Plains land
+  [c16] Plains land
+ Your graveyard (3): Doom Blade, Restoration Angel, Alloy Myr
+They: -3 life, 6 cards in hand, 26 in the library.
+ Their lands: 4, untapped 4 Forest. Mana still to be had: 4 (up to 4 G).
+ Their creatures:
+  [c55] Steel Leaf Champion 5/4, can't be blocked by power 2 or less, tapped
+ Their graveyard (3): Scavenging Ooze, Ram Through, Renegade Krasis
+Your attack (done):
+  [c14] Angel of Invention attacks them, not blocked: 0 damage gets through
+  [c20] Inspiring Overseer attacks them, not blocked: 0 damage gets through
+  [t85] Snake attacks them, not blocked: 0 damage gets through
+  [t96] Servo attacks them, not blocked: 0 damage gets through
+  [t97] Servo attacks them, not blocked: 0 damage gets through
+
+The match is over. You won (Out of life).
+
+The table: You 1-0, Cleo 1-0, Ada 0-1, Bruno 0-1.
+You won: take one card of the deck you beat, a copy. It starts in your hand in the next match, beside the seven, and must be of your colours to be cast. By what it is worth in a first hand:
+4.6 (not your colours)  Mist-Syndicate Naga {2}{U} Creature — Snake Ninja 3/1: Ninjutsu {2}{U} ({2}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.) Whenever this creature deals combat damage to a player, create a token that's a copy of this creature.
+4.3 (not your colours)  Man-o'-War {2}{U} Creature — Jellyfish 2/2
+4.1 (not your colours)  Scavenging Ooze {1}{G} Creature — Ooze 2/2: {G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.
+3.9 (not your colours)  Pteramander {U} Creature — Salamander Drake 1/1: Flying {7}{U}: Adapt 4. This ability costs {1} less to activate for each instant and sorcery card in your graveyard. (If this creature has no +1/+1 counters on it, put four +1/+1 counters on it.)
+3.9 (not your colours)  Cloudfin Raptor {U} Creature — Bird Mutant 0/1
+3.7 (not your colours)  Rishkar, Peema Renegade {2}{G} Legendary Creature — Elf Druid 2/2
+3.5 (not your colours)  Ram Through {1}{G} Instant: Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess damage is dealt to that creature's controller instead.
+3.5 (not your colours)  Spectral Sailor {U} Creature — Spirit Pirate 1/1
+3.5 (not your colours)  Shambleshark {G}{U} Creature — Shark Crab 2/1
+3.4 (not your colours)  Merfolk Branchwalker {1}{G} Creature — Merfolk Scout 2/1: When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+3.3 (not your colours)  Tetsuko Umezawa, Fugitive {1}{U} Legendary Creature — Human Rogue 1/3
+3.3 (not your colours)  Jadelight Ranger {1}{G}{G} Creature — Merfolk Scout Ranger 2/1
+YOUR CARD: `play` with its name: ["Mist-Syndicate Naga"].
+=== 72 ['send:c77', 'go:attack']
+You: Soul Warden attacks; Attack: Soul Warden.
+
+Since you looked:
+- Out of life
+
+Turn 12, your turn, end of combat.
+You: 19 life, 4 cards in hand, 26 in the library.
+ Your lands: 5, untapped 3 Swamp, 2 Plains. Mana still to be had: 5 (up to 2 W, up to 3 B). The land for this turn is still to be played.
+ Your creatures:
+  [c77] Soul Warden 4/4, +1/+1 3 counters, tapped
+ Your other permanents:
+  [c78] Bonesplitter
+ Your hand:
+  [c57] Grave Titan {4}{B}{B}
+  [c82] Mist-Syndicate Naga {2}{U}
+  [c79] Sunlance {W}
+  [c64] Plains land
+ Your graveyard (4): Doom Blade, Luminarch Aspirant, Ravenous Chupacabra, Thraben Inspector
+They: -3 life, 6 cards in hand, 28 in the library.
+ Their lands: 3, untapped none. Mana still to be had: 0.
+ Their graveyard (4): Travel Preparations, Ornithopter, Monastery Swiftspear, Fiery Cannonade
+Your attack (done):
+  [c77] Soul Warden attacks them, not blocked: 0 damage gets through
+
+The match is over. You won (Out of life).
+
+The table: You 2-0, Ada 1-1, Cleo 1-1, Bruno 0-2.
+You won: take one card of the deck you beat, a copy. It starts in your hand in the next match, beside the seven, and must be of your colours to be cast. By what it is worth in a first hand:
+3.7  Walking Ballista {X}{X} Artifact Creature — Construct 0/0
+3.0  Hangarback Walker {X}{X} Artifact Creature — Construct 0/0: This creature enters with X +1/+1 counters on it. When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying for each +1/+1 counter on this creature. {1}, {T}: Put a +1/+1 counter on this creature.
+5.3 (not your colours)  Legion Warboss {2}{R} Creature — Goblin Soldier 2/2: Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.) At the beginning of combat on your turn, create a 1/1 red Goblin creature token. That token gains haste until end of turn and attacks this combat if able.
+3.9 (not your colours)  Domri's Ambush {R}{G} Sorcery
+3.9 (not your colours)  Tireless Tracker {2}{G} Creature — Human Scout 3/2
+3.8 (not your colours)  Arc Trail {1}{R} Sorcery
+3.6 (not your colours)  Hellrider {2}{R}{R} Creature — Devil 3/3: Haste Whenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.
+3.6 (not your colours)  Call of the Herd {2}{G} Sorcery: Create a 3/3 green Elephant creature token. Flashback {3}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+3.4 (not your colours)  Banefire {X}{R} Sorcery
+3.2 (not your colours)  Glorybringer {3}{R}{R} Creature — Dragon 4/4: Flying, haste You may exert this creature as it attacks. When you do, it deals 4 damage to target non-Dragon creature an opponent controls. (An exerted creature won't untap during your next untap step.)
+3.2 (not your colours)  Verdurous Gearhulk {3}{G}{G} Artifact Creature — Construct 4/4
+3.2 (not your colours)  Pia and Kiran Nalaar {2}{R}{R} Legendary Creature — Human Artificer 2/2: When Pia and Kiran Nalaar enters, create two 1/1 colorless Thopter artifact creature tokens with flying. {2}{R}, Sacrifice an artifact: Pia and Kiran Nalaar deals 2 damage to any target.
+YOUR CARD: `play` with its name: ["Walking Ballista"].HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://testserver/mcp "HTTP/1.1 200 OK"
+HTTP Request: GET http://testserver/api/draft/fee3022396814475 "HTTP/1.1 200 OK"
+HTTP Request: GET http://testserver/api/draft/fee3022396814475 "HTTP/1.1 200 OK"
+StreamableHTTP session manager shutting down
+
+=== 98 ['send:c12', 'send:c34', 'send:c37', 'send:c5', 'send:t113', 'send:t114', 'go:attack']
+You: Inspiring Overseer attacks; Grave Titan attacks; Ravenous Chupacabra attacks; Restoration Angel attacks; Zombie attacks; 2nd Zombie attacks; Attack: Inspiring Overseer, Grave Titan, Ravenous Chupacabra, Restoration Angel, Zombie and 2nd Zombie.
+
+Since you looked:
+- Out of life
+
+Turn 17, your turn, end of combat.
+You: 17 life, 3 cards in hand, 23 in the library.
+ Your lands: 6, untapped 4 Swamp, 2 Plains. Mana still to be had: 6 (up to 2 W, up to 4 B). The land for this turn is still to be played.
+ Your creatures:
+  [c22] Wall of Omens 0/4, defender
+  [c12] Inspiring Overseer 2/1, flying, tapped
+  [c5] Restoration Angel 3/4, flash, flying, tapped
+  [c37] Ravenous Chupacabra 3/1, tapped
+  [c34] Grave Titan 6/6, deathtouch, tapped
+  [t113] Zombie 2/2, tapped, token
+  [t114] Zombie 2/2, tapped, token
+  [t116] Zombie 2/2, came this turn, token
+  [t117] Zombie 2/2, came this turn, token
+ Your other permanents:
+  [c3] Skullclamp, on [c37] Ravenous Chupacabra
+ Your hand:
+  [c26] Sunlance {W}
+  [c18] Luminarch Aspirant {1}{W}
+  [c14] Plains land
+ Your graveyard (3): Walking Ballista, Swords to Plowshares, Angel of Invention
+They: -15 life, 0 cards in hand, 19 in the library.
+ Their lands: 7, untapped 2 Plains, 5 Swamp. Mana still to be had: 7 (up to 2 W, up to 5 B).
+ Their other permanents:
+  [c43] Glorious Anthem
+ Their graveyard (12): Village Rites, Plains, Stitcher's Supplier, 2 Swamp, Cemetery Reaper, Kor Skyfisher, Reanimate, Unbreakable Formation, Blood Artist, Gatekeeper of Malakir, Vicious Offering
+ Their exile (1): Vampire Nighthawk
+Your attack (done):
+  [c12] Inspiring Overseer attacks them, not blocked: 0 damage gets through
+  [c34] Grave Titan attacks them, not blocked: 0 damage gets through
+  [c37] Ravenous Chupacabra attacks them, not blocked: 0 damage gets through
+  [c5] Restoration Angel attacks them, not blocked: 0 damage gets through
+  [t113] Zombie attacks them, not blocked: 0 damage gets through
+  [t114] Zombie attacks them, not blocked: 0 damage gets through
+
+The match is over. You won (Out of life).
+
+The table: You 3-0, Cleo 2-1, Ada 1-2, Bruno 0-3.
+The draft is over.
+98 calls, letters read 230652
+[3, 0] {'code': 'M543-L27S', 'name': 'Tester', 'here': True, 'said': None}
+Hyperdraft API Server shutting down...

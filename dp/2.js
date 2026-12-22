@@ -1,0 +1,3 @@
+g.launch = async (id, d, x) => { const r = await page.evaluate((t) => { const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === t); const r = e.getBoundingClientRect(); return { x: r.left + 14, y: r.top + r.height * 0.6 } }, id); const b = await place(`depth_${d}`); b.x = x ?? b.x
+  await page.mouse.move(r.x, r.y); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(r.x + (b.x - r.x) * i / 12, r.y + (b.y - r.y) * i / 12); await wait(16) } await wait(900); await shot('launching'); await page.mouse.up(); await wait(1000) }
+await g.end(); await wait(400); await shot('foe1'); return await g.look('t2a')

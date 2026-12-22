@@ -43,6 +43,7 @@ def stir(s, rng):
         of = [h for h in side.hand + side.library if h.card.kind == C.STANDING and "play" not in h.card.on]
         if of:
             h = rng.choice(of); (side.hand if h in side.hand else side.library).remove(h); side.standing.append(h)
+os.makedirs(os.path.dirname(ask.out), exist_ok=True)
 def work(k):
     rng = random.Random(f"{ask.seed}:{k}"); M, E = load(ask.player); names = list(FLEETS); end = time.time() + ask.seconds; n = kept = 0
     with open(f"{ask.out}.{ask.seed}-{k}", "w") as out:

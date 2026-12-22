@@ -1,0 +1,392 @@
+    > Keep this hand
+    > Keep this hand
+--- turn 1 Mage mana 1  chance 0.05
+   Prie 30+0 deck 24 hand 6[Bell Ringer:1, Ash Reader:2, Burning Prayer:2, Mercy Turned:4, Stone Breaker:4, Paper Ward:1]
+        fire[]
+        board[]
+   Mage 30+0 deck 24 hand 6[Lantern Goblin:2, Moon Spark:1, Mirror Twin:4, Falling Star:4, The Moon Queen:8, Cloud Reader:2]
+        fire[]
+        board[]
+    > Burn Lantern Goblin
+    > Moonbeam on Mother Hikari
+    > End turn
+--- turn 2 Priest mana 2  chance 0.72
+   Prie 29+0 deck 22 hand 8[Bell Ringer:1, Ash Reader:2, Burning Prayer:2, Mercy Turned:4, Stone Breaker:4, Paper Ward:1, Temple Guardian:4, Smoke Drinker:2]
+        fire[]
+        board[]
+   Mage 30+0 deck 23 hand 6[Moon Spark:1, Mirror Twin:4, Falling Star:4, The Moon Queen:8, Cloud Reader:2, Temple Guardian:4]
+        fire[Lantern Goblin:2]
+        board[]
+    > Play Smoke Drinker
+    > Burn Ash Reader
+    > Play Paper Ward on its own Smoke Drinker (2/4)
+    > End turn
+--- turn 3 Mage mana 2  chance 0.02
+   Prie 29+0 deck 21 hand 6[Bell Ringer:1, Burning Prayer:2, Mercy Turned:4, Stone Breaker:4, Temple Guardian:4, Burning Prayer:2]
+        fire[Ash Reader:2]
+        board[Smoke Drinker 2/6]
+   Mage 30+0 deck 21 hand 8[Moon Spark:1, Mirror Twin:4, Falling Star:4, The Moon Queen:8, Cloud Reader:2, Temple Guardian:4, Coal Thrower:1, Moonlit Warden:4]
+        fire[Lantern Goblin:1]
+        board[]
+    > Burn Cloud Reader
+    > Play Coal Thrower
+    > Moonbeam on Smoke Drinker (3/6)
+    > End turn
+--- turn 4 Priest mana 2  chance 0.84
+   Prie 29+0 deck 19 hand 8[Bell Ringer:1, Burning Prayer:2, Mercy Turned:4, Stone Breaker:4, Temple Guardian:4, Burning Prayer:2, Last Rites:4, Wandering Healer:3]
+        fire[Ash Reader:1]
+        board[Smoke Drinker 3/5]
+   Mage 30+0 deck 21 hand 6[Moon Spark:1, Mirror Twin:4, Falling Star:4, The Moon Queen:8, Temple Guardian:4, Moonlit Warden:4]
+        fire[Lantern Goblin:1, Cloud Reader:2]
+        board[Coal Thrower 2/1]
+    > Burn Last Rites, Ember on Coal Thrower (2/1)
+    > Play Wandering Healer on its own Smoke Drinker (4/5)
+    > Its own Smoke Drinker (4/6) attacks Ayame of the Moon
+    > End turn
+--- turn 5 Mage mana 3  chance 0.01
+   Prie 29+0 deck 19 hand 6[Bell Ringer:1, Burning Prayer:2, Mercy Turned:4, Stone Breaker:4, Temple Guardian:4, Burning Prayer:2]
+        fire[Ash Reader:1, Last Rites:4]
+        board[Smoke Drinker 4/6, Wandering Healer 3/3]
+   Mage 26+0 deck 19 hand 8[Moon Spark:1, Mirror Twin:4, Falling Star:4, The Moon Queen:8, Temple Guardian:4, Moonlit Warden:4, Star Charts:3, Moon Spark:1]
+        fire[Lantern Goblin:0, Cloud Reader:1]
+        board[]
+    > Burn Moonlit Warden
+    > Play Falling Star on Smoke Drinker (5/6)
+    > End turn
+--- turn 6 Priest mana 3  chance 0.78
+   Prie 29+0 deck 17 hand 8[Bell Ringer:1, Burning Prayer:2, Mercy Turned:4, Stone Breaker:4, Temple Guardian:4, Burning Prayer:2, Open Heart:5, Speaker for the Ashes:7]
+        fire[Ash Reader:0, Last Rites:3]
+        board[Wandering Healer 3/3]
+   Mage 26+0 deck 19 hand 6[Moon Spark:1, Mirror Twin:4, The Moon Queen:8, Temple Guardian:4, Star Charts:3, Moon Spark:1]
+        fire[Lantern Goblin:0, Cloud Reader:1, Moonlit Warden:4]
+        board[]
+    > Burn Open Heart
+    > Play Stone Breaker on Moonlit Warden
+    > Its own Wandering Healer (3/3) attacks Ayame of the Moon
+    > End turn
+--- turn 7 Mage mana 3  chance 0.01
+   Prie 29+0 deck 17 hand 6[Bell Ringer:1, Burning Prayer:2, Mercy Turned:4, Temple Guardian:4, Burning Prayer:2, Speaker for the Ashes:7]
+        fire[Ash Reader:0, Last Rites:3, Open Heart:5]
+        board[Wandering Healer 3/3, Stone Breaker 4/3]
+   Mage 23+0 deck 17 hand 8[Moon Spark:1, Mirror Twin:4, The Moon Queen:8, Temple Guardian:4, Star Charts:3, Moon Spark:1, Moonlit Warden:4, Scroll Keeper:5]
+        fire[Lantern Goblin:0, Cloud Reader:0]
+        board[]
+    > Burn Moonlit Warden
+    > Play Moon Spark on Stone Breaker (4/3)
+    > Play Star Charts
+    > Burn Temple Guardian
+    > Play Moon Spark on Wandering Healer (3/3)
+    > End turn
+--- turn 8 Priest mana 4  chance 0.81
+   Prie 29+0 deck 15 hand 8[Bell Ringer:1, Burning Prayer:2, Mercy Turned:4, Temple Guardian:4, Burning Prayer:2, Speaker for the Ashes:7, Call Them Back:5, Bell Ringer:1]
+        fire[Ash Reader:0, Last Rites:2, Open Heart:4]
+        board[]
+   Mage 23+6 deck 17 hand 3[Mirror Twin:4, The Moon Queen:8, Scroll Keeper:5]
+        fire[Lantern Goblin:0, Cloud Reader:0, Moonlit Warden:4, Temple Guardian:4]
+        board[]
+    > Play Temple Guardian
+    > Burn Call Them Back
+    > Play Bell Ringer
+    > End turn
+--- turn 9 Mage mana 5  chance 0.02
+   Prie 29+0 deck 15 hand 5[Burning Prayer:2, Mercy Turned:4, Burning Prayer:2, Speaker for the Ashes:7, Bell Ringer:1]
+        fire[Ash Reader:0, Last Rites:2, Open Heart:4, Call Them Back:5]
+        board[Temple Guardian 2/7, Bell Ringer 1/3]
+   Mage 23+6 deck 15 hand 5[Mirror Twin:4, The Moon Queen:8, Scroll Keeper:5, Star Charts:3, Mirror Twin:4]
+        fire[Lantern Goblin:0, Cloud Reader:0, Moonlit Warden:3, Temple Guardian:3]
+        board[]
+    > Play Mirror Twin
+    > Burn Scroll Keeper
+    > Moonbeam on Temple Guardian (2/7)
+    > End turn
+--- turn 10 Priest mana 5  chance 0.83
+   Prie 29+0 deck 13 hand 7[Burning Prayer:2, Mercy Turned:4, Burning Prayer:2, Speaker for the Ashes:7, Bell Ringer:1, Steal the Fire:4, Wandering Healer:3]
+        fire[Ash Reader:0, Last Rites:1, Open Heart:3, Call Them Back:4]
+        board[Temple Guardian 2/6, Bell Ringer 1/3]
+   Mage 23+6 deck 15 hand 3[The Moon Queen:8, Star Charts:3, Mirror Twin:4]
+        fire[Lantern Goblin:0, Cloud Reader:0, Moonlit Warden:3, Temple Guardian:3, Scroll Keeper:5]
+        board[Mirror Twin 3/4]
+    > Play Steal the Fire on Cloud Reader
+    > Play Burning Prayer on Mirror Twin (3/4)
+    > Burn Speaker for the Ashes
+    > Its own Temple Guardian (2/6) attacks Ayame of the Moon
+    > Play Bell Ringer
+    > Its own Bell Ringer no. 1 (1/3) attacks Ayame of the Moon
+    > End turn
+--- turn 11 Mage mana 5  chance 0.00
+   Prie 30+0 deck 13 hand 3[Mercy Turned:4, Burning Prayer:2, Wandering Healer:3]
+        fire[Ash Reader:0, Last Rites:1, Open Heart:3, Call Them Back:4, Cloud Reader:0, Speaker for the Ashes:7]
+        board[Temple Guardian 2/6, Bell Ringer 1/3, Bell Ringer 1/3]
+   Mage 23+3 deck 13 hand 5[The Moon Queen:8, Star Charts:3, Mirror Twin:4, Lantern Goblin:2, Cold Moon:3]
+        fire[Lantern Goblin:0, Moonlit Warden:2, Temple Guardian:2, Scroll Keeper:4]
+        board[]
+    > Burn Cold Moon, Ember on Temple Guardian (2/6)
+    > Play Star Charts
+    > Burn Lantern Goblin
+    > Play Falling Star on Temple Guardian (2/6)
+    > End turn
+--- turn 12 Priest mana 7  chance 0.97
+   Prie 30+0 deck 11 hand 5[Mercy Turned:4, Burning Prayer:2, Wandering Healer:3, Cellar Scorpion:3, Last Rites:4]
+        fire[Ash Reader:0, Last Rites:0, Open Heart:2, Call Them Back:3, Cloud Reader:0, Speaker for the Ashes:6]
+        board[Bell Ringer 1/3, Bell Ringer 1/3]
+   Mage 23+3 deck 11 hand 3[The Moon Queen:8, Mirror Twin:4, The Moon Queen:8]
+        fire[Lantern Goblin:0, Moonlit Warden:2, Temple Guardian:2, Scroll Keeper:4, Cold Moon:3, Lantern Goblin:2]
+        board[]
+    > Play Mercy Turned
+    > Burn Cellar Scorpion
+    > Its own Bell Ringer no. 1 (1/3) attacks Ayame of the Moon
+    > Its own Bell Ringer no. 2 (1/3) attacks Ayame of the Moon
+    > End turn
+--- turn 13 Mage mana 7  chance 0.00
+   Prie 30+0 deck 11 hand 3[Burning Prayer:2, Wandering Healer:3, Last Rites:4]
+        fire[Ash Reader:0, Last Rites:0, Open Heart:2, Call Them Back:3, Cloud Reader:0, Speaker for the Ashes:6, Cellar Scorpion:3]
+        board[Bell Ringer 1/3, Bell Ringer 1/3, Mercy Turned 3/5]
+   Mage 23+1 deck 9 hand 5[The Moon Queen:8, Mirror Twin:4, The Moon Queen:8, Cloud Reader:2, Echo:1]
+        fire[Lantern Goblin:0, Moonlit Warden:1, Temple Guardian:1, Scroll Keeper:3, Cold Moon:2, Lantern Goblin:1]
+        board[]
+    > Burn Cloud Reader
+    > Play The Moon Queen
+    > End turn
+--- turn 14 Priest mana 8  chance 0.90
+   Prie 30+0 deck 9 hand 5[Burning Prayer:2, Wandering Healer:3, Last Rites:4, Ash Gleaner:4, Paper Ward:1]
+        fire[Ash Reader:0, Last Rites:0, Open Heart:1, Call Them Back:2, Cloud Reader:0, Speaker for the Ashes:5, Cellar Scorpion:2]
+        board[Bell Ringer 1/3, Bell Ringer 1/3, Mercy Turned 3/5]
+   Mage 23+4 deck 7 hand 5[Mirror Twin:4, The Moon Queen:8, Echo:1, Coal Thrower:1, Scroll Keeper:5]
+        fire[Lantern Goblin:0, Moonlit Warden:1, Temple Guardian:1, Scroll Keeper:3, Cold Moon:2, Lantern Goblin:1, Cloud Reader:2]
+        board[The Moon Queen 6/6]
+    > Play Last Rites on The Moon Queen (6/6)
+    > Its own Mercy Turned (3/5) attacks Ayame of the Moon
+    > Take back Last Rites
+    > Its own Bell Ringer no. 2 (1/3) attacks Ayame of the Moon
+    > Play Paper Ward on its own Bell Ringer no. 1 (1/3)
+    > End turn
+--- turn 15 Mage mana 8  chance 0.01
+   Prie 30+0 deck 8 hand 5[Burning Prayer:2, Wandering Healer:3, Ash Gleaner:4, Last Rites:0, Morning Star:9]
+        fire[Ash Reader:0, Open Heart:1, Call Them Back:2, Cloud Reader:0, Speaker for the Ashes:5, Cellar Scorpion:2]
+        board[Bell Ringer 1/5, Bell Ringer 1/3, Mercy Turned 3/5]
+   Mage 23+0 deck 5 hand 7[Mirror Twin:4, The Moon Queen:8, Echo:1, Coal Thrower:1, Scroll Keeper:5, Rising Tide:6, Sky Dancer:3]
+        fire[Lantern Goblin:0, Moonlit Warden:0, Temple Guardian:0, Scroll Keeper:2, Cold Moon:1, Lantern Goblin:0, Cloud Reader:1]
+        board[]
+    > Play Mirror Twin
+    > Burn Rising Tide
+    > Play Sky Dancer
+    > Moonbeam on Bell Ringer no. 2 (1/1)
+    > End turn
+--- turn 16 Priest mana 7  chance 0.72
+   Prie 30+0 deck 6 hand 7[Burning Prayer:2, Wandering Healer:3, Ash Gleaner:4, Last Rites:0, Morning Star:9, The Whisper:8, Temple Guardian:4]
+        fire[Ash Reader:0, Open Heart:0, Call Them Back:1, Cloud Reader:0, Speaker for the Ashes:4, Cellar Scorpion:1]
+        board[Bell Ringer 1/3, Mercy Turned 3/3]
+   Mage 23+0 deck 5 hand 4[The Moon Queen:8, Echo:1, Coal Thrower:1, Scroll Keeper:5]
+        fire[Lantern Goblin:0, Moonlit Warden:0, Temple Guardian:0, Scroll Keeper:2, Cold Moon:1, Lantern Goblin:0, Cloud Reader:1, Rising Tide:6]
+        board[Mirror Twin 3/4, Sky Dancer 2/4]
+    > Play Burning Prayer on Mirror Twin (3/4)
+    > Play Last Rites on Sky Dancer (2/4)
+    > Burn Morning Star
+    > Play Ash Gleaner on Open Heart
+    > Burn The Whisper
+    > Play Open Heart
+    > End turn
+--- turn 17 Mage mana 9  chance 0.00
+   Prie 30+0 deck 4 hand 4[Wandering Healer:3, Temple Guardian:4, Smoke Drinker:2, Steal the Fire:4]
+        fire[Ash Reader:0, Call Them Back:1, Cloud Reader:0, Speaker for the Ashes:4, Cellar Scorpion:1, Morning Star:9, The Whisper:8]
+        board[Bell Ringer 1/5, Mercy Turned 3/5, Ash Gleaner 3/4]
+   Mage 16+0 deck 3 hand 6[The Moon Queen:8, Echo:1, Coal Thrower:1, Scroll Keeper:5, Sky Dancer:3, Rising Tide:6]
+        fire[Lantern Goblin:0, Moonlit Warden:0, Temple Guardian:0, Scroll Keeper:1, Cold Moon:0, Lantern Goblin:0, Cloud Reader:0, Rising Tide:5]
+        board[]
+    > Play Rising Tide
+    > Play Sky Dancer
+    > Burn Coal Thrower, Ember on Mother Hikari
+    > End turn
+--- turn 18 Priest mana 8  chance 0.79
+   Prie 26+0 deck 2 hand 6[Wandering Healer:3, Temple Guardian:4, Smoke Drinker:2, Steal the Fire:3, Mercy Turned:4, Cellar Scorpion:3]
+        fire[Ash Reader:0, Call Them Back:0, Cloud Reader:0, Speaker for the Ashes:3, Cellar Scorpion:0, Morning Star:8, The Whisper:7]
+        board[]
+   Mage 16+0 deck 3 hand 3[The Moon Queen:8, Echo:1, Scroll Keeper:5]
+        fire[Lantern Goblin:0, Moonlit Warden:0, Temple Guardian:0, Scroll Keeper:1, Cold Moon:0, Lantern Goblin:0, Cloud Reader:0, Rising Tide:5, Coal Thrower:1]
+        board[Sky Dancer 2/4]
+    > Play Steal the Fire on Moonlit Warden
+    > Take back Speaker for the Ashes
+    > Play Speaker for the Ashes on Temple Guardian
+    > Play Cellar Scorpion
+    > Its own Cellar Scorpion (1/3) attacks Sky Dancer (2/4)
+    > End turn
+--- turn 19 Mage mana 9  chance 0.00
+   Prie 26+0 deck 2 hand 4[Wandering Healer:3, Temple Guardian:4, Smoke Drinker:2, Mercy Turned:4]
+        fire[Ash Reader:0, Call Them Back:0, Cloud Reader:0, Cellar Scorpion:0, Morning Star:8, The Whisper:7, Moonlit Warden:0]
+        board[Speaker for the Ashes 5/5, Temple Guardian 2/7, Cellar Scorpion 1/1]
+   Mage 16+0 deck 1 hand 5[The Moon Queen:8, Echo:1, Scroll Keeper:5, Echo:1, Temple Guardian:4]
+        fire[Lantern Goblin:0, Temple Guardian:0, Scroll Keeper:0, Cold Moon:0, Lantern Goblin:0, Cloud Reader:0, Rising Tide:4, Coal Thrower:0]
+        board[]
+    > Play Scroll Keeper on Cold Moon
+    > Play Cold Moon
+    > Play Temple Guardian
+    > Take back Scroll Keeper
+    > Play Scroll Keeper on Cold Moon
+    > End turn
+--- turn 20 Priest mana 8  chance 0.89
+   Prie 26+0 deck 0 hand 6[Wandering Healer:3, Temple Guardian:4, Smoke Drinker:2, Mercy Turned:4, Ash Reader:2, Red Sky Dragon:8]
+        fire[Ash Reader:0, Call Them Back:0, Cloud Reader:0, Cellar Scorpion:0, Morning Star:7, The Whisper:6, Moonlit Warden:0]
+        board[Speaker for the Ashes 5/3, Temple Guardian 2/5]
+   Mage 16+0 deck 1 hand 4[The Moon Queen:8, Echo:1, Echo:1, Cold Moon:0]
+        fire[Lantern Goblin:0, Temple Guardian:0, Cold Moon:0, Lantern Goblin:0, Cloud Reader:0, Rising Tide:4, Coal Thrower:0]
+        board[Scroll Keeper 3/5, Temple Guardian 2/7, Scroll Keeper 3/5]
+    > Play Mercy Turned
+    > Play Wandering Healer on its own Mother Hikari
+    > Burn Temple Guardian
+    > Mercy on its own Temple Guardian (2/5)
+    > End turn
+--- turn 21 Mage mana 7  chance 0.00
+   Prie 30+3 deck 0 hand 3[Smoke Drinker:2, Ash Reader:2, Red Sky Dragon:8]
+        fire[Ash Reader:0, Call Them Back:0, Cloud Reader:0, Cellar Scorpion:0, Morning Star:7, The Whisper:6, Moonlit Warden:0, Temple Guardian:4]
+        board[Speaker for the Ashes 5/3, Temple Guardian 2/7, Mercy Turned 3/5, Wandering Healer 3/3]
+   Mage 10+0 deck 0 hand 6[The Moon Queen:8, Echo:1, Echo:1, Cold Moon:0, Red Sky Dragon:8, Lantern Goblin:0]
+        fire[Temple Guardian:0, Cold Moon:0, Lantern Goblin:0, Cloud Reader:0, Rising Tide:3, Coal Thrower:0]
+        board[Scroll Keeper 3/5, Temple Guardian 2/7, Scroll Keeper 3/5]
+    > Play Cold Moon
+    > Play Echo on Temple Guardian
+    > Play Echo on Temple Guardian
+    > Burn Lantern Goblin
+    > Play Temple Guardian
+    > End turn
+--- turn 22 Priest mana 7  chance 0.95
+   Prie 30+3 deck 0 hand 5[Smoke Drinker:2, Ash Reader:2, Red Sky Dragon:8, Ash Reader:0, Call Them Back:0]
+        fire[Cloud Reader:0, Cellar Scorpion:0, Morning Star:6, The Whisper:5, Moonlit Warden:0, Temple Guardian:3]
+        board[Speaker for the Ashes 5/1, Temple Guardian 2/5, Mercy Turned 3/3, Wandering Healer 3/1]
+   Mage 10+6 deck 0 hand 2[The Moon Queen:8, Red Sky Dragon:8]
+        fire[Cold Moon:0, Lantern Goblin:0, Cloud Reader:0, Rising Tide:3, Coal Thrower:0, Lantern Goblin:0]
+        board[Scroll Keeper 3/5, Temple Guardian 2/7, Scroll Keeper 3/5, Temple Guardian 2/7]
+    > Burn Ash Reader
+    > Play Red Sky Dragon
+    > Play Call Them Back
+    > Temple Guardian
+    > End turn
+--- turn 23 Mage mana 5  chance 0.00
+   Prie 30+3 deck 0 hand 2[Smoke Drinker:2, Ash Reader:0]
+        fire[Cloud Reader:0, Cellar Scorpion:0, Morning Star:6, The Whisper:5, Moonlit Warden:0, Temple Guardian:3, Ash Reader:2]
+        board[Temple Guardian 2/2, Red Sky Dragon 7/7, Temple Guardian 2/7]
+   Mage 10+6 deck 0 hand 4[The Moon Queen:8, Red Sky Dragon:8, Cold Moon:0, Lantern Goblin:0]
+        fire[Cloud Reader:0, Rising Tide:2, Coal Thrower:0, Lantern Goblin:0]
+        board[Scroll Keeper 3/2, Temple Guardian 2/4, Scroll Keeper 3/2, Temple Guardian 2/4]
+    > Play Cold Moon
+    > Burn Red Sky Dragon, Ember on Temple Guardian (2/5)
+    > Its own Scroll Keeper no. 1 (3/2) attacks Temple Guardian (2/3)
+    > Its own Scroll Keeper (3/2) attacks Mother Hikari
+    > Its own Temple Guardian no. 1 (2/4) attacks Mother Hikari
+    > Its own Temple Guardian no. 2 (2/4) attacks Mother Hikari
+    > Moonbeam on Mother Hikari
+    > Play Lantern Goblin
+    > End turn
+--- turn 24 Priest mana 6  chance 0.95
+   Prie 25+0 deck 0 hand 4[Smoke Drinker:2, Ash Reader:0, Cloud Reader:0, Cellar Scorpion:0]
+        fire[Morning Star:5, The Whisper:4, Moonlit Warden:0, Temple Guardian:2, Ash Reader:1]
+        board[Red Sky Dragon 7/5]
+   Mage 10+6 deck 0 hand 1[The Moon Queen:8]
+        fire[Cloud Reader:0, Rising Tide:2, Coal Thrower:0, Lantern Goblin:0, Red Sky Dragon:8]
+        board[Temple Guardian 2/4, Scroll Keeper 3/2, Temple Guardian 2/4, Lantern Goblin 2/2]
+    > Take back Morning Star
+    > Play Morning Star
+    > Play Cellar Scorpion
+    > Its own Cellar Scorpion (1/3) attacks Temple Guardian no. 1 (2/4)
+    > Play Ash Reader on Cloud Reader
+    > End turn
+--- turn 25 Mage mana 4  chance 0.00
+   Prie 25+0 deck 0 hand 3[Smoke Drinker:2, Cloud Reader:0, Cloud Reader:2]
+        fire[The Whisper:4, Moonlit Warden:0, Temple Guardian:2, Ash Reader:1]
+        board[Red Sky Dragon 7/5, Morning Star 7/9, Cellar Scorpion 1/1, Ash Reader 2/3]
+   Mage 10+6 deck 0 hand 3[The Moon Queen:8, Cloud Reader:0, Rising Tide:1]
+        fire[Coal Thrower:0, Lantern Goblin:0, Red Sky Dragon:7]
+        board[Scroll Keeper 3/2, Temple Guardian 2/4, Lantern Goblin 2/2]
+    > Burn Cloud Reader
+    > Play Rising Tide
+    > Moonbeam on Morning Star (7/4)
+    > Its own Scroll Keeper (3/2) attacks Morning Star (7/3)
+    > Its own Temple Guardian (2/4) attacks Mother Hikari
+    > Its own Lantern Goblin (2/2) attacks Mother Hikari
+    > End turn
+--- turn 26 Priest mana 3  chance 0.90
+   Prie 26+0 deck 0 hand 5[Smoke Drinker:2, Cloud Reader:0, Cloud Reader:2, The Whisper:3, Moonlit Warden:0]
+        fire[Temple Guardian:1, Ash Reader:0]
+        board[]
+   Mage 10+6 deck 0 hand 1[The Moon Queen:8]
+        fire[Coal Thrower:0, Lantern Goblin:0, Red Sky Dragon:7, Cloud Reader:0]
+        board[Temple Guardian 2/4, Lantern Goblin 2/2]
+    > Play Smoke Drinker
+    > Burn Cloud Reader
+    > Mercy on its own Mother Hikari
+    > Play Moonlit Warden
+    > End turn
+--- turn 27 Mage mana 3  chance 0.01
+   Prie 28+0 deck 0 hand 2[Cloud Reader:0, The Whisper:3]
+        fire[Temple Guardian:1, Ash Reader:0, Cloud Reader:2]
+        board[Smoke Drinker 2/4, Moonlit Warden 3/5]
+   Mage 10+6 deck 0 hand 3[The Moon Queen:8, Coal Thrower:0, Lantern Goblin:0]
+        fire[Red Sky Dragon:6, Cloud Reader:0]
+        board[Temple Guardian 2/4, Lantern Goblin 2/2]
+    > Its own Lantern Goblin (2/2) attacks Smoke Drinker (2/4)
+    > Its own Temple Guardian (2/4) attacks Smoke Drinker (2/2)
+    > Burn Coal Thrower, Ember on Moonlit Warden (3/5)
+    > End turn
+--- turn 28 Priest mana 2  chance 0.91
+   Prie 28+0 deck 0 hand 4[Cloud Reader:0, The Whisper:3, Temple Guardian:0, Ash Reader:0]
+        fire[Cloud Reader:1]
+        board[Moonlit Warden 3/4]
+   Mage 10+6 deck 0 hand 2[The Moon Queen:8, Lantern Goblin:0]
+        fire[Red Sky Dragon:6, Cloud Reader:0, Coal Thrower:0]
+        board[Temple Guardian 2/2]
+    > Play Ash Reader on Red Sky Dragon
+    > Burn Red Sky Dragon, Ember on Temple Guardian (2/2)
+    > Its own Moonlit Warden (3/4) attacks Ayame of the Moon
+    > Mercy on its own Mother Hikari
+    > Play Temple Guardian
+    > Play Cloud Reader
+    > End turn
+--- turn 29 Mage mana 2  chance 0.01
+   Prie 30+0 deck 0 hand 1[The Whisper:3]
+        fire[Cloud Reader:1, Red Sky Dragon:8]
+        board[Moonlit Warden 3/4, Ash Reader 2/3, Temple Guardian 2/7, Cloud Reader 2/2]
+   Mage 10+3 deck 0 hand 4[The Moon Queen:8, Lantern Goblin:0, Red Sky Dragon:5, Cloud Reader:0]
+        fire[Coal Thrower:0]
+        board[]
+    > Burn Cloud Reader
+    > Moonbeam on Mother Hikari
+    > End turn
+--- turn 30 Priest mana 1  chance 0.93
+   Prie 29+0 deck 0 hand 3[The Whisper:3, Cloud Reader:0, Red Sky Dragon:7]
+        fire[]
+        board[Moonlit Warden 3/4, Ash Reader 2/3, Temple Guardian 2/7, Cloud Reader 2/2]
+   Mage 10+3 deck 0 hand 3[The Moon Queen:8, Lantern Goblin:0, Red Sky Dragon:5]
+        fire[Coal Thrower:0, Cloud Reader:0]
+        board[]
+    > Burn Red Sky Dragon, Ember on Ayame of the Moon
+    > Its own Moonlit Warden (3/4) attacks Ayame of the Moon
+    > Its own Ash Reader (2/3) attacks Ayame of the Moon
+    > Its own Temple Guardian (2/7) attacks Ayame of the Moon
+    > Its own Cloud Reader (2/2) attacks Ayame of the Moon
+    > Mercy on its own Mother Hikari
+    > End turn
+--- turn 31 Mage mana 1  chance 0.00
+   Prie 30+0 deck 0 hand 2[The Whisper:3, Cloud Reader:0]
+        fire[Red Sky Dragon:7]
+        board[Moonlit Warden 3/4, Ash Reader 2/3, Temple Guardian 2/7, Cloud Reader 2/2]
+   Mage 2+0 deck 0 hand 5[The Moon Queen:8, Lantern Goblin:0, Red Sky Dragon:5, Coal Thrower:0, Cloud Reader:0]
+        fire[]
+        board[]
+    > Burn Cloud Reader
+    > Moonbeam on Mother Hikari
+    > Play Coal Thrower
+    > End turn
+--- turn 32 Priest mana 1  chance 0.99
+   Prie 28+0 deck 0 hand 3[The Whisper:3, Cloud Reader:0, Red Sky Dragon:6]
+        fire[]
+        board[Moonlit Warden 3/4, Ash Reader 2/3, Temple Guardian 2/7, Cloud Reader 2/2]
+   Mage 2+0 deck 0 hand 3[The Moon Queen:8, Lantern Goblin:0, Red Sky Dragon:5]
+        fire[Cloud Reader:0]
+        board[Coal Thrower 2/1]
+    > Its own Moonlit Warden (3/4) attacks Ayame of the Moon
+   Prie 28+0 deck 0 hand 3[The Whisper:3, Cloud Reader:0, Red Sky Dragon:6]
+        fire[]
+        board[Moonlit Warden 3/4, Ash Reader 2/3, Temple Guardian 2/7, Cloud Reader 2/2]
+   Mage 0+0 deck 0 hand 3[The Moon Queen:8, Lantern Goblin:0, Red Sky Dragon:5]
+        fire[Cloud Reader:0]
+        board[Coal Thrower 2/1]
+winner 0 the hero fell turns 32 [0.37, 0.39] [3.3, 3.1]

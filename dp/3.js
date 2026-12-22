@@ -1,0 +1,1 @@
+await g.scan('f0'); await shot('t2look'); await g.pull('b3','f0',{name:'t2aim'}); await wait(1500); await shot('t2fired'); await g.pull('f1','f0',{name:'t2aim2'}); await wait(1500); await g.launch('b7',3,120); return await g.look('t2b')
