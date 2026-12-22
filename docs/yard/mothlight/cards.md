@@ -286,6 +286,8 @@ Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper
 
 A win at the beacon of Act 1 or 2 gives 2 max health for each light that this table would have kept, and leaves one of them. Win there on any other energy and the next act begins dark.
 
+A win that puts the lights out heals you 3 for each, up to your most health. A card or a stop that puts them out heals nothing, and a lantern that is kept has none to give.
+
 ### 2. The wick catches
 
 Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Wick Trimmer, Double Wick and Black Candle, and by the upgraded Lantern Spark.
