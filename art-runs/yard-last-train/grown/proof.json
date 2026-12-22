@@ -85,6 +85,14 @@
    "from": "Only the machine and the slag described above, with no backdrop",
    "to": "Only the figure and what is described above as flying from it, with no backdrop",
    "why": "the first carriages' own sentence, since not every foe pours slag"
+  },
+  {
+   "in": [
+    "raw/card.ash_blanket.png"
+   ],
+   "from": "its plum line from it, not its shape.",
+   "to": "its plum line from it, not its shape. That machine is not in this picture, and neither is the railway car under it: it lends its paint and nothing else.",
+   "why": "the painter once copied the white machine itself into Ash Blanket, so every white card says that it only lends its paint"
   }
  ]
 }

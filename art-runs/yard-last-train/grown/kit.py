@@ -130,7 +130,7 @@ PAINTS = {
         "names": r"bone[- ]white",
         "ref": "char.car_double_shift.idle.png",
         "enamel": "bone-white enamel",
-        "card": "The first reference image is the place, to be shown behind the subject, blurred and quiet. The second is a bone-white machine of the same train: take its bone-white paint and its plum line from it, not its shape.",
+        "card": "The first reference image is the place, to be shown behind the subject, blurred and quiet. The second is a bone-white machine of the same train: take its bone-white paint and its plum line from it, not its shape. That machine is not in this picture, and neither is the railway car under it: it lends its paint and nothing else.",
     },
     "black": {
         "colour": "soft smoke lilac",
