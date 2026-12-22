@@ -33,7 +33,8 @@ def cat_no(cid: str) -> int:
 def covered(h: E.House, me: int) -> bool:
     """Whether the cat on the floor is under the blanket for this side."""
     t = h.trick
-    return h.phase == E.ANSWER and h.leader != me and E.unseen(h, t.lead) and not h.seen[me] >> t.lead & 1
+    return (h.phase == E.ANSWER and h.leader != me and t.answer is None and E.unseen(h, t.lead)
+            and not h.seen[me] >> t.lead & 1)
 
 
 def shows_something(h: E.House, move: int) -> bool:

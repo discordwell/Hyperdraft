@@ -83,3 +83,5 @@ export const CONDITIONS: Record<string, { colour: string; sign: ReactNode }> = {
   Poisoned: { colour: '#7b3fa0', sign: <path d="M12 4c2.3 3.6 5 6.2 5 9.8a5 5 0 0 1-10 0C7 10.2 9.7 7.6 12 4Zm-2 9.5h.1m3.9 0h.1" {...line} /> },
   Burned: { colour: '#dd4a1f', sign: <path d="M12.6 3c.5 3-3 5-4.5 7.5C5.5 15 8.5 20 12.3 20s6-3.5 5-7c-.5-1.7-1.3-2.6-1.8-4-.5 1-1 1.5-1.7 1.9.6-3 .5-5.6-1.2-7.9Z" fill="currentColor" /> },
 };
+
+export const ConditionSign = ({ name }: { name: string }) => <svg viewBox="0 0 24 24" aria-hidden>{CONDITIONS[name]?.sign}</svg>;

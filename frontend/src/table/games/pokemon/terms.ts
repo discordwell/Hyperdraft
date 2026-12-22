@@ -14,7 +14,7 @@ export const TERMS: Readonly<Record<string, string>> = {
   Confused: 'When it attacks, a coin is flipped: on tails it hurts itself for 30 instead.',
   Poisoned: 'It loses 10 between turns.',
   Burned: 'It loses 20 between turns. Then a coin is flipped: heads puts it out.',
-  'damage counter': 'Ten damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance.',
+  'damage counter': '10 damage. Counters that are put on a Pokémon are not changed by Weakness or Resistance.',
   'Retreat Cost': 'The Energy you discard to send in another Pokémon, once a turn.',
   Ability: 'Is used in your turn without ending it, or always works.',
   Tool: 'One on each Pokémon. It stays until the Pokémon leaves play.',
@@ -22,7 +22,7 @@ export const TERMS: Readonly<Record<string, string>> = {
   Stadium: 'The place, for both sides, until another is played. One a turn.',
   'Basic Pokémon': 'Can be put on your Bench from the hand.',
   'Rule Box': 'The words at the foot of a Pokémon ex or a Radiant Pokémon.',
-  ex: 'When it is Knocked Out, the other side takes 2 Prize cards.',
+  ex: 'When it is Knocked Out, the other side takes two Prize cards.',
   Tera: 'Takes no damage from attacks while it is on the Bench.',
   'ACE SPEC': 'A deck holds only one of these.',
 };

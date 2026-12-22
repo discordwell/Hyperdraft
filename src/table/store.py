@@ -7,6 +7,7 @@ import dataclasses
 import json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -18,6 +19,7 @@ FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
 KEEP_S = 14 * 24 * 3600
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
+_writing = threading.Lock()
 
 
 def _path(match_id: str, folder: Optional[Path] = None) -> Optional[Path]:
@@ -29,15 +31,16 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
     if path is None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    record = {"id": match.id, "setup": dataclasses.asdict(match.setup), "log": match.log, "guest": guest, "faults": match.faults,
-              "over": match.ended is not None}
-    beside = path.with_suffix(".new")
-    beside.write_text(json.dumps(record))
-    beside.replace(path)
-    if guest and _CODE.fullmatch(guest["code"]):
-        seat = path.with_name(f"{guest['code']}.json")
-        if not seat.is_file():
-            seat.write_text(json.dumps({"match": match.id}))
+    with _writing:  # a guest's move and the end of the bot's turn save the same match at once: the later one stays
+        record = {"id": match.id, "setup": dataclasses.asdict(match.setup), "log": match.log, "guest": guest, "faults": match.faults,
+                  "over": match.ended is not None}
+        beside = path.with_suffix(".new")
+        beside.write_text(json.dumps(record))
+        beside.replace(path)
+        if guest and _CODE.fullmatch(guest["code"]):
+            seat = path.with_name(f"{guest['code']}.json")
+            if not seat.is_file():
+                seat.write_text(json.dumps({"match": match.id}))
 
 
 def match_of(code: str, folder: Optional[Path] = None) -> Optional[str]:

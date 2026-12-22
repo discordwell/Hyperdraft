@@ -55,6 +55,18 @@ export function wornBy(board: McBoard, who: Who): Worn {
   return { weapon: name('weapon'), armor: name('armor'), tool: name('tool') };
 }
 
+/** How somebody strikes: each in the way it is made for. */
+export type Blow = 'slash' | 'charge' | 'slam' | 'swoop' | 'blink' | 'blast' | 'arrow' | 'fire' | 'snow' | 'beam';
+const BLOWS: Record<string, Blow> = {
+  Creeper: 'blast', 'Hidden Creeper': 'blast', 'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
+  'Snow Golem': 'snow', 'Elder Guardian': 'beam', 'Atraxa, Grand Unifier': 'beam', 'The Old Watcher': 'beam', Enderman: 'blink', 'The Man from the Fog': 'blink', 'Shadow Crawler': 'blink', 'Lost Soul': 'blink',
+  'Iron Golem': 'slam', Warden: 'slam', 'Vorinclex, Voice of Hunger': 'slam', 'Sheoldred, the Whispering One': 'charge', 'Shulker Sentry': 'charge',
+};
+export function blowOf(card: McCard | undefined): Blow {
+  if (!known(card)) return 'slash';
+  return BLOWS[card.name] ?? (card.keywords.includes('Flies') ? 'swoop' : /beast|spider/.test(figOf(card).kind ?? '') ? 'charge' : 'slash');
+}
+
 const BIG: Record<string, number> = { Ravager: 0.86, 'Panda Forager': 0.92, 'Ender Dragon': 0.86, 'Vorinclex, Voice of Hunger': 0.8, 'Sheoldred, the Whispering One': 0.86, Warden: 0.86, Enderman: 0.94, 'The Man from the Fog': 0.9, 'Cave Dweller': 0.94, 'Elder Guardian': 0.9 };
 const FLAT = new Set(['Bed', 'Farm Plot', 'Torch']);
 const TALL = new Set(['Village Watchtower']);
@@ -78,11 +90,11 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
   const solid: View['solid'] = [];
   const ghost = (id: string) => (ghosts?.has(id) ? 0.55 : undefined);
 
-  const mobAt = (id: string, card: McCard, at: P3, who: Who) => {
+  const mobAt = (id: string, card: McCard, at: P3, who: Who, crowd = 1) => {
     const fig = figOf(card);
     const flies = card.keywords.includes('Flies');
     actors.push({
-      id, fig, at, yaw: places.yaw(who), how: card.frozen || (card.tired && !flies) ? 'sit' : 'guard', size: size.folk * (BIG[card.name] ?? 1),
+      id, fig, at, yaw: places.yaw(who), how: card.frozen || (card.tired && !flies) ? 'sit' : 'guard', size: size.folk * (BIG[card.name] ?? 1) * (crowd > 3 ? 0.88 : 1),
       as: card.kind === 'monster' ? 'monster' : 'folk', fade: card.hidden ? 0.5 : ghost(id), tint: card.frozen ? [0.62, 0.86, 1.25] : card.tired ? [0.8, 0.8, 0.86] : undefined,
       up: flies ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0, shadow: 0.38,
     });
@@ -92,7 +104,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
     const side = board[who];
     board.lanes.forEach((lane, n) => {
       const ids = order(board, lane[who].mobs).filter((id) => known(board.cards[id]));
-      ids.forEach((id, i) => mobAt(id, board.cards[id], places.mob(who, n, i, ids.length), who));
+      ids.forEach((id, i) => mobAt(id, board.cards[id], places.mob(who, n, i, ids.length), who, ids.length));
     });
     side.base.forEach((square, q) => {
       const card = square.piece ? board.cards[square.piece] : undefined;
@@ -123,7 +135,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
     const mines = out >= 0 && board.lanes[out][who].mined;
     actors.push({
       id: side.id, fig: hero(decks[who], wornBy(board, who), who === 'foe'), at: out < 0 ? places.home(who) : places.out(who, out, mines), yaw: places.yaw(who) * (who === 'you' && !phone ? 0.8 : 1),
-      how: out < 0 ? 'stand' : mines ? 'work' : 'guard', size: phone ? 0.92 : 1.06, as: 'folk', up: 0, shadow: 0.4,
+      how: out < 0 ? 'stand' : mines ? 'work' : 'guard', size: size.you, as: 'folk', up: 0, shadow: 0.46,
     });
   });
 

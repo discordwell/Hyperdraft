@@ -60,9 +60,10 @@ def plans(root: Game, me: int, judge: Judge, width: int, nodes: int, known: Opti
                         next_.score += OPEN * min(3, g.sides[me].mana)
                     done.append(next_)
                 else:
-                    if g.ask is None and g.active == me:
+                    if g.ask is None:
                         done.append(next_)
-                    found.append(next_)
+                    if g.seat == me:
+                        found.append(next_)
             if left <= 0:
                 break
         found.sort(key=lambda x: -x.score)

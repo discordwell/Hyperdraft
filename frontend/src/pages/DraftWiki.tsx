@@ -211,7 +211,7 @@ function CardEntry({ card, decks, makers }: { card: WikiCard; decks: string[]; m
       )}
       {(decks.length > 0 || makers.length > 0) && (
         <p className="wiki-in">
-          {makers.length > 0 ? 'From ' : 'In '}
+          {makers.length > 0 ? 'See ' : 'In '}
           {makers.length > 0
             ? makers.map((m, i) => <span key={m.face.name}>{i > 0 && ', '}<To anchor={cardAnchor(m.key)}>{m.face.name}</To></span>)
             : decks.map((d, i) => <span key={d}>{i > 0 && ', '}<To anchor={deckAnchor(d)}>{d}</To></span>)}

@@ -179,9 +179,11 @@ function unpicked(on: OffscreenCanvas, r: Dice): OffscreenCanvas {
   return sheet;
 }
 
-/** The ribs of the warp, laid over all that is woven: a tile. */
-export function ribs(k: number): OffscreenCanvas {
-  const n = 96, tile = new OffscreenCanvas(Math.round(n * k), Math.round(n * k)), c = tile.getContext('2d')!, r = dice(5);
+/** The ribs of the warp, laid over all that is woven: a tile of 96 units, drawn on `tile`. */
+export function ribs(tile: HTMLCanvasElement, k: number): HTMLCanvasElement {
+  const n = 96, r = dice(5);
+  tile.width = tile.height = Math.round(n * k);
+  const c = tile.getContext('2d')!;
   c.scale(k, k);
   for (let x = 0; x < n; x += 3) {
     c.fillStyle = 'rgba(20,8,24,.20)';

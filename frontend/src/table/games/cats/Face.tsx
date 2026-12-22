@@ -1,0 +1,22 @@
+/** One cat held up to be read, or small in a list: its picture on a card, and its number. */
+import type { FaceProps } from '../../module';
+import { Cat, Drawing } from './Drawn';
+import { Tag } from './Signs';
+import type { CatCard } from './types';
+
+const SIZE = { tiny: 0.42, hand: 0.72, unit: 1.1, large: 1.75 } as const;
+export const BREEDS: Record<string, string> = { sleek: 'Sleek', fluffy: 'Fluffy', scrappy: 'Scrappy', sneaky: 'Sneaky' };
+
+export function Face({ card, size }: FaceProps<CatCard>) {
+  const u = SIZE[size];
+  return (
+    <span className="cats-card" data-size={size} data-breed={card?.breed} style={{ '--u': u } as React.CSSProperties}>
+      <span className="cats-card-floor" />
+      {!card ? <Drawing name="blanket" u={u} style={{ left: '50%', top: '88%' }} />
+        : card.kind === 'place' ? <Drawing name={card.key as 'couch'} u={u * 1.1} style={{ left: '50%', top: card.key === 'sunbeam' ? '50%' : '74%' }} />
+          : <Cat k={card.key} pose="sit" u={u} live={size === 'large' ? 2 : 0} style={{ left: '50%', top: '88%' }} />}
+      {card?.kind === 'cat' && <Tag r={u * 17} className="cats-card-tag" style={{}}>{card.number}</Tag>}
+      {card?.kind === 'cat' && size !== 'tiny' && size !== 'large' && <span className="cats-card-name">{card.name}</span>}
+    </span>
+  );
+}
