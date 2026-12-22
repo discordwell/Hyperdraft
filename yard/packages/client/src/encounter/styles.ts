@@ -44,6 +44,11 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
+.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); padding: calc(6 * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
+.enc-pays-list .enc-pays { justify-content: space-between; }
+.enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
+.enc-pays[data-pays="not"] { opacity: 0.5; }
+.enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
 .enc-pays .pay-owes { font-size: 0.88em; white-space: nowrap; }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
@@ -81,6 +86,7 @@ export const ENCOUNTER_CSS = `
 .enc-beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
 .enc-tray { padding: calc(4 * var(--u)); border: 2px solid var(--step-tray); border-radius: calc(8 * var(--u)); }
 .enc-join { align-self: center; display: inline-flex; color: var(--step-join); --cut: var(--step-band); }
+.enc-join[data-join="or"] { padding: 0 calc(7 * var(--u)); }
 .enc-join[data-done="true"] { color: var(--step-join-done); }
 .enc-tile {
   position: relative; box-sizing: border-box; min-width: calc(64 * var(--u)); height: calc(68 * var(--u));
@@ -116,6 +122,7 @@ export const ENCOUNTER_CSS = `
   height: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
   border: 1.5px solid var(--chip-board-rim); border-top: none; border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--chip-board);
 }
+.enc-tab-n { font-size: calc(19 * var(--u)); line-height: 1; padding-right: calc(3 * var(--u)); }
 .enc-tab-life { background: var(--chip-harm); color: var(--on-chip-harm); border-color: var(--chip-harm-rim); --cut: var(--chip-harm); --glyph: var(--on-chip-harm); font-size: calc(17 * var(--u)); line-height: 1; padding-right: calc(6 * var(--u)); }
 .enc-tile-mark { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); display: inline-flex; }
 /* Rule 193 (Her Mark 4c, K4): the kit's piece a step is worked with, in its tile's bottom left corner beside the pips,
