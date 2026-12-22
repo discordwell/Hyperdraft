@@ -155,35 +155,78 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
   );
 }
 
-/** The ways the monster in your hand can be put down, and at a desk the free hollow each stands for. */
-function usePads(): { ways: ('atk' | 'set')[]; slots: number[] | null } {
-  const court = useCourt(), { open, board } = usePlay<DuelBoard>();
-  const ways = (['atk', 'set'] as const).filter((p) => open(`place:${p}`)), free = board.you.monsters.flatMap((id, i) => (id === null ? [i] : []));
-  return { ways, slots: !court.phone && free.length >= ways.length ? free.slice(0, ways.length) : null };
+type Way = 'atk' | 'set' | 'play';
+const WAYS: Record<Way, { label: string; word: string }> = {
+  atk: { label: 'Standing in attack', word: 'Attack' }, set: { label: 'Face-down', word: 'Face-down' }, play: { label: 'Play it now', word: 'Play' },
+};
+
+/** Where what you hold out of the hand can be put, from left to right, and the free hollow each stands for (at a desk, when there are enough). */
+interface Pads {
+  row: 'monsters' | 'backs';
+  ways: Way[];
+  slots: number[] | null;
 }
 
-/** Where the monster in your hand can be put down: standing, to strike, or lying face-down. */
-function Pads({ card }: { card: Card }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), { ways, slots } = usePads();
-  const mid = court.monster('you', 0, NOBODY, 'atk', 0);
+/** Face-up on the left and face-down on the right, always. A card with one way only has its whole row for it: null. */
+function usePads(): Pads | null {
+  const court = useCourt(), { open, board, hold, asked } = usePlay<DuelBoard>();
+  const held = hold?.source && !hold.picked.length && board.you.hand.includes(hold.source) ? board.cards[hold.source] : undefined;
+  if (!held) return null;
+  const row = held.kind === 'monster' ? 'monsters' : 'backs', [up, down] = board.you.next[row];
+  const now = row === 'backs' && open('place:set') && (open('table') || [...asked.spots.keys()].some((s) => s.startsWith('thing:')));
+  const ways: Way[] = row === 'monsters' ? (['atk', 'set'] as const).filter((way) => open(`place:${way}`)) : now ? [...(open('table') ? ['play' as const] : []), 'set'] : [];
+  if (!ways.length) return null;
+  return { row, ways, slots: court.phone || up < 0 || (ways.length > 1 && up === down) ? null : ways.map((way) => (way === 'set' ? down : up)) };
+}
+
+/** A piece of the floor to put a card on, with what it means there. */
+function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: number }) {
+  const court = useCourt(), { aim } = usePlay<DuelBoard>(), monster = card.kind === 'monster';
+  const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
+  const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
+  const sign = way === 'atk' ? 'blade' : way === 'play' ? 'spell' : monster ? 'shield' : 'back';
+  const own = {
+    className: 'yg-pad', 'data-way': way, 'data-row': monster ? 'monsters' : 'backs',
+    style: { left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top },
+  };
+  const top = (
+    <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * 0.26, 52)}px` }}>
+      <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={sign} />{monster && (way === 'atk' ? card.atk : card.def)}</span>
+      <small>{WAYS[way].word}</small>
+    </span>
+  );
+  // To play a spell it may be let go anywhere on the open table: this only says so.
+  if (way === 'play') return <div {...own} data-aimed={aim === 'table' ? '' : undefined}>{top}</div>;
+  return <Place name={way} label={WAYS[way].label} {...own}>{top}</Place>;
+}
+
+function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), { row, ways, slots } = pads, monsters = row === 'monsters';
+  const mid = monsters ? court.monster('you', 0, NOBODY, 'atk', 0) : court.back('you', 0, NOBODY, true), pits = slots && court.pits('you', row, board.you[row]);
+  // Without a hollow for each they lie over the row: on a phone always.
+  const step = court.phone ? 340 : monsters ? 480 : 300, w = court.phone ? 320 : monsters ? 440 : 280, shift = !monsters && ways.length === 1 ? 0.5 : (ways.length - 1) / 2;
+  return ways.map((way, i) => (
+    <Pad key={way} way={way} card={card} wide={court.phone ? (monsters ? 176 : 116) : monsters ? 222 : 132}
+      at={pits && slots ? pits[slots[i]] : { x: (!monsters && ways.length === 1 ? shift : i - shift) * step, y: 0, z: mid.z, w, h: 0, d: monsters && !court.phone ? 226 : mid.d }} />
+  ));
+}
+
+/** What a monster of yours that you hold can do without aiming at a card: strike at the other player, whose whole side is the
+ * place for it, or turn to the other stance, on a small slab at its foot. */
+function Acts() {
+  const court = useCourt(), { board, hold, open, card } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
+  const block = useBlock()(id ?? ''), own = id ? card(id) : undefined;
+  if (!id || !own || !block) return null;
+  const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, foot = flat(court, block, block.h)[2], left = flat(court, block, block.h)[3], guards = own.stands === 'atk';
   return (
     <>
-      {ways.map((way, i) => {
-        const wide = court.phone ? 176 : 222;
-        const at: Block = slots ? court.pits('you', 'monsters', board.you.monsters)[slots[i]]
-          : { x: (i - (ways.length - 1) / 2) * (court.phone ? 340 : 480), y: 0, z: mid.z, w: court.phone ? 320 : 440, h: 0, d: court.phone ? mid.d : 226 };
-        const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
-        const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
-        return (
-          <Place key={way} name={way} label={way === 'set' ? 'Face-down in defence' : 'Standing in attack'} className="yg-pad" data-way={way}
-            style={{ left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top }}>
-            <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * 0.26, 52)}px` }}>
-              <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={way === 'atk' ? 'blade' : 'shield'} />{way === 'atk' ? card.atk : card.def}</span>
-              <small>{way === 'atk' ? 'Attack' : 'Face-down'}</small>
-            </span>
-          </Place>
-        );
-      })}
+      {open('place:foe') && <Place name="foe" className="yg-foe" label="The other player" style={{ left: 0, top: 0, width: court.W, height: river }} />}
+      {open('place:turn') && (
+        <Place name="turn" className="yg-stance" label={guards ? 'Turn to defence' : 'Turn to attack'} style={{ left: (left[0] + foot[0]) / 2, top: foot[1] }}>
+          <span className="yg-chip" data-tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}</span>
+          <small>{guards ? 'To defence' : 'To attack'}</small>
+        </Place>
+      )}
     </>
   );
 }
@@ -201,11 +244,11 @@ function Cords({ block }: { block: (id: string) => Block | null }) {
 }
 
 export function Field({ risen }: { risen: readonly string[] }) {
-  const court = useCourt(), { board, hold, aimed } = usePlay<DuelBoard>();
-  const fight = useFight(), block = useBlock(), { ways, slots } = usePads();
+  const court = useCourt(), { board, hold } = usePlay<DuelBoard>();
+  const fight = useFight(), block = useBlock(), pads = usePads();
   const rows = { foe: { monsters: useRow('foe', 'monsters'), backs: useRow('foe', 'backs') }, you: { monsters: useRow('you', 'monsters'), backs: useRow('you', 'backs') } };
-  const inHand = hold?.source && board.you.hand.includes(hold.source) ? board.cards[hold.source] : undefined;
-  const monster = inHand?.kind === 'monster' && hold!.picked.length === 0 ? inHand : undefined;
+  const inHand = hold?.source && board.you.hand.includes(hold.source) && !hold.picked.length ? board.cards[hold.source] : undefined;
+  const monster = inHand?.kind === 'monster';
   const ids = (row: { id: string }[]) => row.map((c) => c.id || null);
   const pits = (['foe', 'you'] as const).flatMap((side) => (['monsters', 'backs'] as const).flatMap((row) => court.pits(side, row, ids(rows[side][row])).map((b, i) => ({ key: `${side}${row}${i}`, side, row, i, ...hollow(court, b) }))));
   const lies = (side: Side) => {
@@ -214,9 +257,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
   };
   const stands = (side: Side) => {
     const cards = ids(rows[side].monsters);
-    // What comes out of your hand is seen where you hold it: standing in the one hollow, lying in the other.
-    const at = (id: string, i: number) => (slots && id === hold?.source && aimed ? slots[ways.indexOf(aimed.placement as 'atk' | 'set')] ?? i : i);
-    return rows[side].monsters.map(({ id, ghost }, i) => id && <Monster key={id} {...{ id, side, ghost, fight }} slot={ghost ? at(id, i) : i} row={cards} />);
+    return rows[side].monsters.map(({ id, ghost }, i) => id && <Monster key={id} {...{ id, side, ghost, fight }} slot={i} row={cards} />);
   };
   /** A row of yours as one place, with what stands in it: wherever in the row a card is let go, it goes there. */
   const lane = (row: 'monsters' | 'backs') => {
@@ -234,12 +275,13 @@ export function Field({ risen }: { risen: readonly string[] }) {
       <Cords block={block} />
       {stands('foe')}
       {lies('foe')}
-      {/* A monster in hand has its own two places; the rows around them mean the same, for a hand that lets go beside one. */}
-      <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={monster ? undefined : 'set'} className="yg-lane" style={mine.backs} label="Your set cards">
-        <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{lies('you')}</div>
+      <Acts />
+      {/* What has two ways to go has a place for each; a trap has all of your rows, and nothing else: elsewhere it goes back. */}
+      <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label="Your set cards">
+        <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{pads?.row === 'backs' && inHand && <PadsOf pads={pads} card={inHand} />}{lies('you')}</div>
       </Place></div>
-      <div className="yg-around" data-place={monster ? 'atk' : undefined}><Place name={monster ? undefined : 'atk'} className="yg-lane" data-quiet="" style={mine.monsters} label="Your monsters">
-        <div className="yg-home" style={{ left: -mine.monsters.left, top: -mine.monsters.top }}>{monster && <Pads card={monster} />}{stands('you')}</div>
+      <div className="yg-around" data-place={monster ? 'atk' : inHand && !pads ? 'set' : undefined}><Place name={monster ? undefined : 'atk'} className="yg-lane" data-quiet="" style={mine.monsters} label="Your monsters">
+        <div className="yg-home" style={{ left: -mine.monsters.left, top: -mine.monsters.top }}>{pads?.row === 'monsters' && inHand && <PadsOf pads={pads} card={inHand} />}{stands('you')}</div>
       </Place></div>
     </>
   );
