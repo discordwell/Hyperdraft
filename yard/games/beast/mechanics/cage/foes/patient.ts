@@ -10,7 +10,7 @@ export const patient: Foe = {
   more: [
     "It does the same for anyone who isn't a patient, and the front patient that's loose is the one that steps in.",
     "All the card would do to the one you aimed at, it does to the patient. Your noise goes round it.",
-    "Fright past its nerve is panic, and so is every noise it hears in the cage: calm it, or keep quiet.",
+    "Fright past its nerve is panic, and so is every noise it hears in the cage.",
     "It is one more in the cage for prize money and for every card that counts them.",
   ],
   reaches: stepsIn,

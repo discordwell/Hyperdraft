@@ -30,7 +30,20 @@ and the way back leads to the answer. On a phone the box stands in the panel's h
 
 `packages/wiki/src/plan/`. `plan.ts` is the contract, `odds.ts` works the odds out and rolls nothing, `core.ts` reads a game on
 core, `page.ts` draws it in the game's skin and letters. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
-a point. What a map hides under one word is one stop, and what it may be lies behind a press.
+a point. What a map hides under one word is one stop, and what it may be lies behind a press, each with how likely it is.
+
+Its numbers are Regular's. Its section "On Hard" says what Hard changes, read from the pack and the content (`src/hard.ts`); a
+foe's own page says the same of that foe. What only a shop sells reads "For sale only" and is counted by how often it is seen.
+An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
+
+What a game adds, each only where its data cannot say it:
+
+| Where | What |
+| --- | --- |
+| `plan.ts`, `own.hard` | A line for each thing the game's own rules change on Hard |
+| `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
+| `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
+| `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 
 ## Checks
 

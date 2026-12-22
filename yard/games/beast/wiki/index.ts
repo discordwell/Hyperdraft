@@ -28,7 +28,7 @@ import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
-import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
+import { caseParts, enemyParts, letIn, mapStops, oneHandPays, runParts } from "./parts.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
@@ -207,7 +207,7 @@ export const wikiData: PackWikiData = {
               title: "A Hard fight you pass waits for you",
               // W1 r2, looker-first-timer surprise 1: going past is taking another stop on its row, whether or not a path
               // led to it (core run/map.ts `travel`).
-              text: "If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there.",
+              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3. ${letIn(game)}`,
               // The map's own, which no module's rule states (content/map.ts `PLAN.passed`).
               rules: [],
             },
@@ -232,6 +232,7 @@ export const wikiData: PackWikiData = {
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).
   own: {
+    pays: (id) => oneHandPays(game, id),
     caseParts: (id) => caseParts(game, id),
     enemyParts: (id) => enemyParts(game, id),
     runParts: runParts(game),
@@ -240,5 +241,7 @@ export const wikiData: PackWikiData = {
     strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
     lines: { flags: "What the run remembers", called: ON_LAST_TURN },
+    // Act 3's script sets it as the last fight ends, and its words name nobody: it stands in that act's fold.
+    flagActs: { beast_a3_spider_kept: 3 },
   },
 };
