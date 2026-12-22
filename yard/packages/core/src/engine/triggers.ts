@@ -33,6 +33,7 @@ export type HookEvent =
   | { readonly on: "meterFull" }
   /** `paired`: whether the card was Paired as it left the hand to be spent (V19); `shows`: the symbols it was spent with (F2). */
   | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean; readonly shows: readonly CardSymbol[] }
+  | { readonly on: "symbolSpent" }
   | { readonly on: "turnEnd" }
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
@@ -322,8 +323,36 @@ export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
  */
 export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
-  return mechSymbols(es, uid, baseSymbols(es, uid));
+  const shows = mechSymbols(es, uid, baseSymbols(es, uid));
+  const { turnState, piles } = es.enc;
+  // The `thisTurn` operation's "wild": the cards in the hand, and those played with Both, which are spent beside them.
+  return turnState.allWild === true && (piles.hand.some((h) => h.uid === uid) || turnState.bothPlayed.includes(uid)) ? shows.map(() => "wild" as const) : shows;
 }
+
+/**
+ * The symbols among `shows` that something in play is still waiting for (the `symbolSpent` hook), a wild being none:
+ * for each, whose triggers it is a first for. They are no longer waiting for it after this.
+ */
+export function firstSeen(es: EncSim, shows: readonly CardSymbol[]): readonly ((source: EffectSource) => boolean)[] {
+  if (!mayFire(es, "symbolSpent")) return [];
+  const out: ((source: EffectSource) => boolean)[] = [];
+  for (const sym of new Set(shows)) {
+    if (sym === "wild") continue;
+    const waited = new Set<string>();
+    forEachPassive(es, (passives, source) => {
+      if (passives.triggers.some((t) => t.on === "symbolSpent") && !symbolsSeen(es, source()).includes(sym)) waited.add(seenBy(source()));
+    });
+    if (waited.size === 0) continue;
+    for (const who of waited) es.enc.symbolsSeen = { ...es.enc.symbolsSeen, [who]: [...(es.enc.symbolsSeen?.[who] ?? []), sym] };
+    out.push((source) => waited.has(seenBy(source)));
+  }
+  return out;
+}
+
+const seenBy = (source: EffectSource): string => (source.src === "habit" ? `habit ${source.card}` : source.src === "relic" ? `relic ${source.relic}` : source.src);
+
+/** The symbols something in play has had its first of (the `symbolSpent` hook). */
+export const symbolsSeen = (es: EncSim, source: EffectSource): readonly Sym[] => es.enc.symbolsSeen?.[seenBy(source)] ?? [];
 
 /** The symbols a room's rule has taken off a card for now (`symbolsOf`): its own that do not count. A drunk's dead card is not one of these, nor one the rule turned into wilds: it has other symbols, and none is missing. */
 export function struckSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
