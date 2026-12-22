@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import { caseId, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import type { ActNo, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 
 function play(state: GameState, key: string) {
@@ -13,30 +13,41 @@ function play(state: GameState, key: string) {
 
 const open = () => play(newRun(game, { seed: seed(1), difficulty: "regular" }), "takeRelic:moth_jar");
 
-it.each([
-  ["regular", 1, "shore", 29, 7],
-  ["hard", 1, "shore", 29, 7],
-  ["regular", 2, "shore", 39, 10],
-  ["hard", 2, "shore", 61, 13],
-  ["hard", 3, "shore", 104, 19],
-  ["regular", 3, "deep", 101, 16],
-  ["hard", 3, "deep", 261, 22],
-  ["hard", 3, "beacon", 567, 22],
-] as const)("%s act %i %s shows and deals the tuned attack", (difficulty, act, room, hp, damage) => {
+const at = (difficulty: "regular" | "hard", act: ActNo, fight: string): GameState => {
   const state = newRun(game, { seed: seed(1), difficulty });
   state.run.act = act;
-  const fight = Object.values(game.content.cases).find(entry => entry.id === `moth_${act}_${room}`)!;
-  startEncounter({ game, state, log: createLog(false) }, { caseId: fight.id, soured: false, street: null });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight), soured: false, street: null });
+  return state;
+};
+const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
+const foesOf = (state: GameState) => {
   const screen = observe(game, state).screen;
-  if (screen.view !== "encounter") throw new Error(fight.name);
-  expect(screen.enemies[0]).toMatchObject({ hp, intent: { text: expect.stringContaining(String(damage)) } });
-  const next = play(state, "endTurn:");
-  const bleeding = room === "beacon" ? 2 : 0;
-  expect(next.run.hp).toBe(state.run.hp - damage - bleeding);
-  if (room === "deep") {
-    const perHit = difficulty === "hard" ? 11 : 8;
-    expect(observe(game, next).screen).toMatchObject({ enemies: [{ intent: { text: `Breach ${perHit}x2` } }] });
-    expect(play(next, "endTurn:").run.hp).toBe(next.run.hp - 2 * perHit);
+  if (screen.view !== "encounter") throw new Error(screen.view);
+  return screen.enemies;
+};
+
+// Over the whole game, not a table of numbers: every foe of every fight, through its first five moves on both settings.
+it.each(["regular", "hard"] as const)("on %s, every hit a foe shows is the hit that lands", (difficulty) => {
+  for (const fight of Object.values(game.content.cases)) {
+    let state = at(difficulty, fight.act, fight.id);
+    for (let turn = 1; turn <= 5; turn++) {
+      if (state.screen.screen !== "encounter") throw new Error(fight.name);
+      state.run.hp = state.run.maxHp;
+      state.screen.enc.player.statuses = { grit: 0, exposed: 0, shaken: 0, bleeding: 0 };
+      const shown = foesOf(state).flatMap((e) => e.intent!.parts).reduce((sum, p) => sum + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+      const landed = step(game, state, legalAction(game, state, "endTurn:")!.action);
+      if (!landed.ok) throw new Error(landed.rejected.reason);
+      const hits = flat(landed.events).reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount : 0), 0);
+      expect(hits, `${fight.name}, turn ${turn}`).toBe(shown);
+      state = landed.state;
+    }
+  }
+});
+
+it("Hard's foes have more health than Regular's, in every fight", () => {
+  for (const fight of Object.values(game.content.cases)) {
+    const [regular, hard] = (["regular", "hard"] as const).map((d) => foesOf(at(d, fight.act, fight.id)).reduce((sum, e) => sum + e.hp, 0));
+    expect(hard, fight.name).toBeGreaterThan(regular!);
   }
 });
 

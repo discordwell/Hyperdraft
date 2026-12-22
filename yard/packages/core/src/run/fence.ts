@@ -1,7 +1,7 @@
 // The Fence (rules 126-127). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CardDef } from "../content.ts";
+import type { ByRarity, CardDef, FenceDef } from "../content.ts";
 import type { FenceCardView, FenceView } from "../observe.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { FenceCard, FenceStock, GameState, RunState } from "../state.ts";
@@ -13,7 +13,7 @@ import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
-import { spendOffDuty } from "./off-duty.ts";
+import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard } from "./rewards.ts";
 import { fenceOnlyCards, foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
 
@@ -42,7 +42,7 @@ export function removalPrice(game: Game, run: RunState): number {
  * empty, so a slot of the shop's own cards never sells a reward card, and its rolls are its own whether or not an
  * earlier slot was filled.
  */
-function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: number) => readonly RewardCard[], odds: ByRarity<Bps>, count: number, price: (c: RewardCard) => number): FenceCard[] {
+function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: number) => readonly RewardCard[], odds: ByRarity<Bps>, count: number, price: (c: RewardCard) => number, fixed: (slot: number) => boolean = () => false): FenceCard[] {
   const eco = game.content.economy;
   const cards: FenceCard[] = [];
   for (let i = 0; i < count; i++) {
@@ -56,7 +56,8 @@ function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: numbe
     // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded). A second
     // shelf's cards follow the same rule on their own stream.
     const tier = eco.offerTierByAct === undefined ? foundTier(game) : offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, TIER_ROLLS + i, 10000));
-    cards.push({ offer: { card: card.id, tier }, price: price(card), sold: false });
+    const up = fixed(i) && tier < topTier(game);
+    cards.push({ offer: { card: card.id, tier: up ? tier + 1 : tier }, price: price(card) + (up ? mulBps(price(card), eco.fence.fixedMarkup ?? 0) : 0), sold: false });
   }
   return cards;
 }
@@ -70,13 +71,25 @@ export function secondShelfPrice(game: Game, card: RewardCard): number {
   return price?.markup === undefined ? base : base + mulBps(base, price.markup);
 }
 
+/** What a slot of the first shelf holds: a card a fight could offer, one a tier up, or one sold only here. */
+export type ShelfPart = "offered" | "fixed" | "shopOnly";
+
+/** What each slot of the first shelf holds, the offered first, then the fixed, then the shop's own: the stock's and the page's. */
+export function shelfParts(fence: Pick<FenceDef, "cards" | "fixed" | "shopOnly">): (slot: number) => ShelfPart {
+  const own = fence.shopOnly ?? 0;
+  const fixed = fence.fixed ?? 0;
+  if (own < 0 || fixed < 0 || own + fixed > fence.cards) throw new Error(`a fence of ${fence.cards} cards has no room for ${own} shopOnly and ${fixed} fixed`);
+  return (slot) => (slot >= fence.cards - own ? "shopOnly" : slot >= fence.cards - own - fixed ? "fixed" : "offered");
+}
+
 /**
  * New stock, rolled with rngKeys.fence(act, visit): 6 different cards (one at
  * half price), 3 relics, one removal. Card rarities follow a normal case's
  * offer odds (rule 123) without pity, or the odds `fence.odds` names; relics are
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
- * the rest from the reward pool, which never holds them.
+ * the rest from the reward pool, which never holds them; the last `fence.fixed`
+ * of the reward cards come a tier up.
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
@@ -85,15 +98,14 @@ export function secondShelfPrice(game: Game, card: RewardCard): number {
 export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
-  const fromReward = eco.fence.cards - (eco.fence.shopOnly ?? 0);
-  if (fromReward < 0 || fromReward > eco.fence.cards) throw new Error(`fence.shopOnly is ${eco.fence.shopOnly}: from 0 to the stock's ${eco.fence.cards} cards`);
+  const part = shelfParts(eco.fence);
   const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
-  const cards = shelfCards(game, run, key, (i) => pools[i < fromReward ? "reward" : "shopOnly"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity]);
+  const cards = shelfCards(game, run, key, (i) => pools[part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
     const slot = cards[at!]!;
-    cards[at!] = { ...slot, price: idiv(slot.price, 2) };
+    cards[at!] = { ...slot, price: idiv(slot.price, 2), full: slot.price };
   }
   const relics: FenceStock["relics"] = [];
   const relicChoices = relicPool(game, run, ["common", "uncommon", "rare", "fence"]);

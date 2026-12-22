@@ -15,7 +15,7 @@ import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
 import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
-import { RARITY_ORDER } from "./model.ts";
+import { RARITY_ORDER, relicRarity } from "./model.ts";
 import type { Rule } from "./rules.ts";
 
 export type ManualBlock =
@@ -100,7 +100,7 @@ export function relicsSection(model: Model, tail: string): ManualSection {
     title: cap(pluralOf(one)),
     blocks: [
       { kind: "p", text: `${model.relics.length} ${pluralOf(one)}.${tail}` },
-      { kind: "table", head: [cap(one), "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(r.def.rarity), r.text]) },
+      { kind: "table", head: [cap(one), "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(relicRarity(r.def.rarity)), r.text]) },
     ],
   };
 }

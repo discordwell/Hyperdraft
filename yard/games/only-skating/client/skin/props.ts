@@ -99,6 +99,27 @@ export function glaive(p: Object3D) {
     rod(p, P.ice, [0, 14, s*1.89], [0, 22, s*2.26], .4);
   }
 }
+// An empty gilt frame, carried by one side, with somebody's trick in mind for it.
+export function pictureFrame(p: Object3D) {
+  const f=group(p,-17,6,1); f.rotation.z=.07;
+  for(const s of both) {
+    box(f,P.bronze,s*17,0,-1,7,58,3.4,.9);
+    box(f,P.brass,s*17,0,1,4.4,54,2.6,.9);
+    box(f,P.bronze,0,s*26,-1,41,7,3.4,.9);
+    box(f,P.brass,0,s*26,1,37,4.4,2.6,.9);
+    rod(f,P.wax,[s*14.4,-23,2.2],[s*14.4,23,2.2],.5);
+    rod(f,P.wax,[-14,s*23.4,2.2],[14,s*23.4,2.2],.5);
+    for(const u of both) {
+      egg(f,P.brass,s*17,u*26,2,5.4,5.4,2.4);
+      egg(f,P.wax,s*17,u*26,3.8,2.3,2.3,1.2);
+      egg(f,P.brass,s*17,u*9,2.4,2.5,4,1.4);
+      egg(f,P.brass,s*7,u*26,2.4,4,2.5,1.4);
+    }
+  }
+  // The wire it hangs by, and the ticket already written.
+  cord(f,P.linen,[[-14,27,0],[0,39,0],[14,27,0]],.42,false);
+  box(f,P.linen,0,-26,3,10,3.6,.7);
+}
 export function hammer(p: Object3D) {
   shaft(p, -36, 44, 1.9);
   for (let j = 0; j<7; j++) ring(p, P.iron, 0, -27+2*j, 0, 2.06, .45, true);
@@ -111,7 +132,7 @@ export function hammer(p: Object3D) {
   egg(head, P.steel, 0, 20, 0, 6.4, 3, 6.4);
   for (const s of both) for (let i = 0; i<4; i++) egg(p, P.brass, s*4.53, 37+i*4, 7.09, .69);
 }
-export function rifle(p: Object3D) {
+export function rifle(p: Object3D, hunting = false) {
   plate(p, P.bark, [[-5, -21], [-4, -4], [-2, 9], [0, 26], [2, 26], [2, -21]], -2.26, 4.52, .48);
   box(p, P.iron, 0, -21, 0, 8.51, 1.32, 5, .3);
   box(p, P.iron, .43, 9.78, 0, 5, 19, 5.23, .68);
@@ -120,10 +141,20 @@ export function rifle(p: Object3D) {
   rod(p, P.nickel, [.98, 20, 0], [.98, 46, 0], 1.42);
   rod(p, P.iron, [-1.26, 22, 0], [-1.26, 39, 0], .74);
   for (const y of [27, 38, 44]) rod(p, P.iron, [.98, y, 0], [.98, y+1.5, 0], 1.92);
-  box(p, P.steel, .3, 40, 0, 7, 1, 3);
-  box(p, P.iron, -2.63, 42, 0, 2.26, 7, 2.4);
-  plate(p, P.edge, [[-4, 44], [-4, 66], [-.84, 60], [-.84, 44]], -.55, 1.18);
-  plate(p, P.steel, [[-3.2, 44], [-3.2, 63], [-.8, 60], [-.8, 44]], .61, .26);
+  if (hunting) {
+    rod(p,P.steel,[.98,44,0],[.98,56,0],1.42);
+    rod(p,P.iron,[.98,51,0],[.98,58,0],2.08);
+    box(p,P.iron,3,9,0,5,3,2);
+    rod(p,P.deep,[5,4,0],[5,23,0],1.94);
+    rod(p,P.bronze,[5,20,0],[5,25,0],2,2.74);
+    rod(p,P.flare,[5,24,0],[5,24.7,0],2.75);
+    ring(p,P.nickel,-3,-1,0,3.41,.67);
+  } else {
+    box(p, P.steel, .3, 40, 0, 7, 1, 3);
+    box(p, P.iron, -2.63, 42, 0, 2.26, 7, 2.4);
+    plate(p, P.edge, [[-4, 44], [-4, 66], [-.84, 60], [-.84, 44]], -.55, 1.18);
+    plate(p, P.steel, [[-3.2, 44], [-3.2, 63], [-.8, 60], [-.8, 44]], .61, .26);
+  }
   rod(p, P.pewter, [0, 4, 2], [0, 8, 3.5], .6);
   egg(p, P.steel, 0, 8, 3.5, 1.26);
   const cell=group(p,-4.5,12,3);
@@ -177,13 +208,17 @@ export function blackSword(p: Object3D) {
   crack(p, [[-3,23,2],[-1,35,2],[-4,41,2],[-1,57,2],[-3,63,2],[0,83,2]], .82);
 }
 
-export function pistolAndWhistle(p: Object3D) {
+export function whistle(p: Object3D) {
   cord(p,P.linen,[[-7,28,10],[-2,21,13],[3,17,14],[9,22,11],[7,28,8]],.38);
   const whistle=group(p,3,17,14);
   whistle.rotation.z=.32;
   ring(whistle,P.brass,0,0,0,1,.32);
   rod(whistle,P.brass,[0,-1,0],[0,-5,0],1.23);
   box(whistle,P.deep,0,-2.21,1.1,1.46,.85,.24);
+  return whistle;
+}
+export function pistolAndWhistle(p: Object3D) {
+  whistle(p);
   const sidearm=group(p,21,-3,13);
   sidearm.rotation.set(0,.44,.69);
   box(sidearm,P.boot,0,-5,0,6,14,5,.8);

@@ -19,8 +19,11 @@ import { useSnap, useStore } from "./context.tsx";
 /** What Hard does, where the game does not say (GameWords.hard). */
 export const HARD_LINE = "Harder fights and less healing.";
 
-const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+/** What Regular is, where the game does not say (GameWords.regular). */
+export const REGULAR_LINE = "Play at normal difficulty.";
+
+const difficulties = (regular: string, hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
+  { v: "regular", label: "REGULAR", title: "Regular", line: regular },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
@@ -47,7 +50,7 @@ export function NewRun() {
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 12 : 18, padding: phone ? PHONE.edge : 24 }}>
       <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
       <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
-        {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
+        {difficulties(store.game.words.regular ?? REGULAR_LINE, store.game.words.hard ?? HARD_LINE).map((d) => (
           <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
         ))}
       </div>

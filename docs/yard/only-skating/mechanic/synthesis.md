@@ -97,8 +97,10 @@ collectors come because she bought. It is a skating game in its verbs: tricks, l
      the same.
 4. Their turn. Whatever she did, the foes left standing act. If she did not land, section 2.4 happens too.
 
-The starter is five Ollies, four Braces and a Boneless: plain cards, weak, of no kind (LN77). Every kind is something
-a deck goes out of its way to take (LN297).
+The starter is three Ollies, two Braces, a Boneless and one weak trick of each kind (LN661, built at T5 r7 as LN669
+asks): an Ollie 180 (a spin) and an Ollie Flip (a flip) in place of two Ollies, a Five-O (a grind, with Block) and a
+Nose Grab (a Hands, with Block) in place of two Braces. Each prints one symbol and is the weakest card of its kind, so
+a card taken is better (LN77). A deck still goes out of its way to take more of a kind (LN297).
 
 ### 2.2 The bar: four kinds, four gods
 
@@ -116,14 +118,19 @@ a deck goes out of its way to take (LN297).
 
 ### 2.3 What a landing hits for
 
-1. **The sum is the arm's** (section 3). The session arm multiplies by spin alone. The codex arm adds spin's share and
-   its length rule.
-2. **Spin multiplies trick points only** (both arms). Trick points are the points of cards that print a symbol, and
-   what readers add. A plain card's points add after the multiplier. The Land button shows it so: "17 × 1.5 + 6".
-3. **The signature line** (LN510). When the bar holds four or more of one kind and no other kind above two, the landing
+1. **The sum is the arm's** (section 3). The session arm multiplies by the line's multiplier. The codex arm adds its
+   length rule beside it.
+2. **The multiplier** (LN665, LN666, built at T5 r7 as LN669 asks, both arms). It is spin's figure (the arm's curve,
+   ×1.25 for a spin in the session arm, the 720 at four), and on top of it 0.25 for each symbol on the bar, and 0.5
+   for a bar of two kinds, 1 for three kinds, 2 for all four. A Kickflip alone lands 9 × 1.25; with a Fifty-Fifty,
+   14 × 2; with a Tail Grab too, 19 × 2.75.
+3. **The multiplier works on trick points only** (both arms). Trick points are the points of cards that print a
+   symbol, and what readers add. A plain card's points add after the multiplier. The Land button shows it so:
+   "17 × 1.5 + 6".
+4. **The signature line** (LN510). When the bar holds four or more of one kind and no other kind above two, the landing
    is a fifth harder for each other kind on the bar: three fifths at most. A line of one kind alone gets nothing, and
    an even mix has no lead.
-4. **Marks that take from a landing** come off last (the lord's sand, the Bought's mark).
+5. **Marks that take from a landing** come off last (the lord's sand, the Bought's mark).
 
 The Land button shows each item and the foes the landing fells.
 
@@ -554,6 +561,10 @@ Wind Up, Carve, Rail Ride, Dig In, Darkslide, Hold Tight, Late Grab and Showboat
 | Ollie | starter | plain | 1 | 6 | | | | costs 0 |
 | Brace | starter | plain | 1 | | | 5 | | and draw 1 |
 | Boneless | starter | plain | 1 | 4 | | 4 | | prints a Hands |
+| Ollie 180 (T5 r7, LN661) | starter | spin | 1 | 4 | spin | | | costs 0 |
+| Ollie Flip (T5 r7, LN661) | starter | flip | 1 | 5 | flip | | | and draw 1 |
+| Five-O (T5 r7, LN661) | starter | grind | 1 | 2 | grind | 4 | | prints two grinds |
+| Nose Grab (T5 r7, LN661) | starter | Hands | 1 | 2 | Hands | 3 | | prints two Hands |
 | Scout | common | plain | 0 | | | | draw 2 | look at 2 first |
 | Bail Out | common | plain | 1 | | | 11 | | costs 0 |
 | Mixtape | uncommon | plain | 0 | | | | draw 1, 1 energy | and 1 energy next turn |
@@ -614,7 +625,8 @@ Wind Up, Carve, Rail Ride, Dig In, Darkslide, Hold Tight, Late Grab and Showboat
   It** (adds half the Block of the grind tricks in the line; LN141. T4 r4's fixer: it read the Block she held, which
   the starter's Brace and Boneless give, against 5.2's readers and LN297). That is 58 cards. Fixed, Owe It and Lean On It cost 0, Pay Them
   Back draws 1, and Long Way Round stays in her hand at the turn's end.
-- **Parts** (14): Bell-Metal Bearings (the first spin trick each turn has one more spin), Folded Deck (a flip saves one
+- **Parts** (14): Bell-Metal Bearings (the second trick of a kind each turn puts one more of that kind; LN663, built at
+  T5 r7, where it was the first spin trick's one more spin), Folded Deck (a flip saves one
   more), Slate Tape (start each fight with 1 Grip), Organ Trucks (2 Block for each grind symbol played), the Dark
   God's Wheels and Cracked Deck (each arm's, section 3), Wire Pads (8 Block as a fight opens), Shrine Nose (the first
   trick each turn adds 4), Brass Kicktail (2 Block for each spin symbol played), Toe Caps (3 Block each turn), Night
@@ -873,7 +885,7 @@ Shared core:
 17. A landing with four or more of one kind and no other kind above two is a fifth harder for each other kind on the
     bar: the signature line.
 18. A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter
-    prints no symbol.
+    holds one weak trick of each kind and nothing else that prints a symbol (LN661, T5 r7).
 19. The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4.
     One feat lets one debt go, a double in one line two, a triple three, each feat's symbols counted apart: a big
     enough trick lets her skip what the gods' power would cost (LN263).
@@ -934,7 +946,11 @@ Shared core:
 53. Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts
     until she lands; played tricks stay out of the deck until she lands.
 
-### 11.3 Forks (`counts.forks`: 4; `bible/forks.json`)
+### 11.3 Forks (`counts.forks`: 2 since T5 r7; `bible/forks.json`)
+
+T5 r7 closed `god-tricks` on `lead` and `spin-on` on `tricks` (run/results/T5/r7/p1/triage.md); their arms and words
+are gone, and their waiters and 540 census are read in `signature`'s population. The table keeps their rows as they
+were decided.
 
 T5's gate lets two stay open. `bargain` is one of them and is the owner's.
 

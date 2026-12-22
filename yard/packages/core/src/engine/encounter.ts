@@ -158,7 +158,10 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   // Rules 35 and 141: a step of the open beat that is already complete at the
   // start (starting progress that fills it) fills now.
   settle(es);
+  // A foe that comes late (content `EnemySlot.late`) is just in: it shows the move it makes a turn later.
+  const late = new Set(def.enemies.flatMap((slot, i) => (slot.late === true ? [`s${i}`] : [])));
   if (enc.outcome === null) showIntents(es, 1);
+  for (const e of enc.enemies) if (late.has(e.origin)) e.justIn = true;
   log.close();
 
   if (enc.outcome === null) startPlayerTurn(es);

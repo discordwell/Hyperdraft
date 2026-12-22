@@ -8,6 +8,7 @@
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
+import { askFor, hasCome, hasLanded, quiet } from "../art/coming.ts";
 import type { ArtTable, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
@@ -55,15 +56,21 @@ export function svgUrl(svg: string): string {
 export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    const over = askFor(url);
     img.decoding = "async";
     img.onload = () => {
+      hasLanded(url);
+      over();
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round((img.naturalWidth || 100) * k));
       c.height = Math.max(1, Math.round((img.naturalHeight || 200) * k));
       c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
       resolve(c);
     };
-    img.onerror = () => reject(new Error(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`));
+    img.onerror = () => {
+      over();
+      reject(new Error(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`));
+    };
     img.src = url;
   });
 }
@@ -140,12 +147,20 @@ const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 
 /** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table. */
 export function loadPose(art: ArtTable, key: string, pose: string): Promise<PoseArt | null> {
+  return loadDrawing(art, key, pose, art.figure(key, pose));
+}
+
+/** A figure's stand-in, which is drawn until its picture is here. */
+export function loadStandIn(art: ArtTable, key: string): Promise<PoseArt | null> {
+  return loadDrawing(art, key, "", null);
+}
+
+function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null): Promise<PoseArt | null> {
   let cache = caches.get(art);
   if (cache === undefined) {
     cache = new Map();
     caches.set(art, cache);
   }
-  const url = art.figure(key, pose);
   const id = url === null ? `${key}|stand-in` : `${key}|${pose}`;
   let p = cache.get(id);
   if (p === undefined) {
@@ -258,21 +273,43 @@ export class ActorView {
 
   /**
    * Loads every pose of the figure once, so a swap mid-move never waits. Returns the loads it starts (none when the
-   * figure is already loading), so the stage draws again as each lands.
+   * figure is already loading), so the stage draws again as each lands. Its idle first: until that is here its stand-in
+   * stands in the figure's place, as tall. Its other poses are asked for once the page waits for no picture, so on a
+   * slow line no blow's drawing holds back a figure, a card or the place itself.
    */
   load(art: ArtTable, key: string, poses: readonly string[]): readonly Promise<void>[] {
     if (this.loading === key) return [];
     this.loading = key;
     this.arts.clear();
     this.idle = null;
+    const mine = () => !this.destroyed && this.loading === key;
+    const here = (pose: string) => {
+      const url = art.figure(key, pose);
+      return url === null || hasCome(url);
+    };
     const idle = poses[0] ?? "idle";
-    return poses.map((pose) =>
-      loadPose(art, key, pose).then((a) => {
-        if (a === null || this.destroyed || this.loading !== key) return;
-        this.arts.set(pose, a);
-        if (pose === idle) this.idle = a;
-      }),
-    );
+    const first = loadPose(art, key, idle).then((a) => {
+      if (a === null || !mine()) return;
+      this.arts.set(idle, a);
+      this.idle = a;
+    });
+    const until = here(idle)
+      ? []
+      : [
+          loadStandIn(art, key).then((a) => {
+            if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
+          }),
+        ];
+    const others = poses.slice(1).map(async (pose) => {
+      if (!here(pose)) {
+        await first;
+        await quiet();
+      }
+      if (!mine()) return;
+      const a = await loadPose(art, key, pose);
+      if (a !== null && mine()) this.arts.set(pose, a);
+    });
+    return [...until, first, ...others];
   }
 
   /** The figure's pixels per texture pixel: its idle drawn at the scene's height for it. */
