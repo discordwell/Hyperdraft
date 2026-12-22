@@ -11,8 +11,11 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
   const { id = '', n = 0, seat = 'you' } = raw;
   const card = board.cards[id] as Card | undefined;
   const home = SIDES.find((s) => board[s].floor.includes(id));
-  /** What the log calls it: "Fox 2" where there are two. */
-  const named = (of: unknown): string => [board.cards[String(of)], step.board.cards[String(of)]].map((c) => c && ((c as Card).called ?? c.name)).find((n) => typeof n === 'string') ?? 'Somebody';
+  /** What the log calls it, always from your side of the street: "your Fox 2", "their Hawk". */
+  const named = (of: unknown): string => {
+    const c = [board.cards[String(of)], step.board.cards[String(of)]].find((one) => typeof (one as Card | undefined)?.name === 'string') as Card | undefined;
+    return !c ? 'somebody' : `${c.side === 'you' ? 'your ' : ''}${c.called ?? c.name}`;
+  };
   const line = (said: string) => said[0].toUpperCase() + said.slice(1);
   /** A number of a Trader that stands there, and what it has become. */
   const more = (of: string, key: 'attack' | 'health' | 'debt', by: number) => {
@@ -45,10 +48,13 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     case 'capital': {
       const set = { [`${seat}.capital`]: board[seat].capital + n };
       if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
-      const why = raw.why === 'due' ? ' for the Debt of a Trader that died' : raw.why === 'dry' ? ': no card left to draw' : raw.why === 'gain' || !raw.why ? '' : `: ${String(raw.why)}`;
+      const it = board.cards[raw.by ?? ''] as Card | undefined;
+      const card = raw.why && !/^(rate|due|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
+      const source = it && SIDES.some((s) => board[s].floor.includes(raw.by!)) ? raw.by! : null;
+      const why = raw.why === 'due' ? ` for the Debt of ${named(raw.by)}` : raw.why === 'dry' ? ': no card left to draw' : card ? ` to ${source ? named(source) : String(raw.why)}` : source ? ` from ${named(source)}` : '';
       const says = raw.why === 'rate' ? `pays the bill of ${-n} Capital` : `${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} Capital${why}`;
       const words = raw.why === 'rate' ? 'The bill' : raw.why === 'due' ? 'Its Debt falls due' : raw.why === 'dry' ? 'No cards left' : undefined;
-      return { kind: raw.why === 'rate' ? 'bill' : 'capital', source: null, targets: [seat], set, words, good: n > 0, by: seat, says };
+      return { kind: raw.why === 'rate' ? 'bill' : 'capital', source, targets: [seat], set, words, good: n > 0, by: seat, says };
     }
     case 'debt':
       // Your own hand has just done it; what they borrow is worth seeing.
@@ -61,7 +67,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     case 'come': {
       const now = step.board.cards[id];
       if (id === step.source || !now || !step.board[seat].floor.includes(id)) return null;
-      return { kind: 'come', by: seat, says: `gets ${named(id)}`, set: { [`cards.${id}`]: now, [`${seat}.floor`]: [...board[seat].floor, id] } };
+      return { kind: 'come', by: seat, says: `gets ${((now as Card).called ?? now.name).replace(/^their /, '')}`, set: { [`cards.${id}`]: now, [`${seat}.floor`]: [...board[seat].floor, id] } };
     }
     case 'leave':
       if (!home || raw.to === 'hand') return null;

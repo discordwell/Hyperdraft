@@ -7,7 +7,7 @@ from typing import Any
 from src.ai.core.port import Action, Result
 from src.ai.finance import registry, search
 from src.ai.finance.judge import JUDGE
-from src.ai.finance.port import PORT, SEATS, move_of, names
+from src.ai.finance.port import PORT, SEATS, label, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Piece
@@ -66,7 +66,8 @@ class Finance(TableGame):
         move = move_of(action.id)
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
             return "Lays an order face down"
-        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
+        seat = C.to_move(game)
+        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".

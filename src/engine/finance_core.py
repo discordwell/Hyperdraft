@@ -770,8 +770,9 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
                 out.append((("unblock", b.id), None))
                 continue
             for a in f.sent:
-                if a not in f.blocks and f.can_block(b, f.find(a)):
-                    out.append((("block", b.id, a), None))
+                why = _block_refusal(f, b, f.find(a))
+                if why is None or refused:
+                    out.append((("block", b.id, a), why))
         out.append((("done",), None))
         return out
     me = f.active
@@ -813,6 +814,18 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
     else:
         out.append((("end",), None))
     return out
+
+
+def _block_refusal(f: Floor, b: Piece, attacker: Piece) -> Optional[str]:
+    if b.spent:
+        return "It attacked: it cannot block until its next turn"
+    if "no block" in b.now_words:
+        return "It cannot block this turn"
+    if f.has(attacker, SLIPS):
+        return f"{attacker.card.name} slips past: nobody can block it"
+    if attacker.id in f.blocks:
+        return "One Trader to each attacker: this one is blocked"
+    return None
 
 
 def _refusal(f: Floor, seat: int, card: Card) -> Optional[str]:
@@ -936,9 +949,11 @@ def _block_move(f: Floor, move: Move) -> Optional[str]:
     kind = move[0]
     if kind == "block":
         b, a = f.find(move[1]), f.find(move[2])
-        if b is None or b.seat == f.active or a is None or a.id not in f.sent or a.id in f.blocks \
-                or b.id in f.blocks.values() or not f.can_block(b, a):
+        if b is None or b.seat == f.active or a is None or a.id not in f.sent or b.id in f.blocks.values():
             return "It cannot block that"
+        why = _block_refusal(f, b, a)
+        if why is not None:
+            return why
         f.blocks[a.id] = b.id
         return None
     if kind == "unblock":
