@@ -12,7 +12,7 @@
     {
       "id": "cage.push",
       "by": "cage",
-      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest.",
+      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class.",
       "kind": "behaviour",
       "examples": [
         "push-by-class"
