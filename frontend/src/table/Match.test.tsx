@@ -335,6 +335,22 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // A card pulled slantwise to where one's own things stand stayed in the hand, and nothing said why (2026-12-22).
+  it.each([
+    ['slantwise in a straight line takes the card it began on, though it passes over another', [[60, 280], [90, 260], [150, 220], [200, 187], [240, 160]], 'Bolt'],
+    ['along the hand and then up takes the card it had come to', [[70, 299], [120, 300], [160, 300], [162, 260], [163, 215], [163, 180], [164, 150]], 'Rock'],
+    ['along the hand takes none', [[70, 299], [120, 300], [160, 296], [190, 290]], null],
+  ] as const)('a finger that goes %s', async (_, way, taken) => {
+    first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
+    await sit('Rock');
+    const [bolt, rock] = ['Bolt', 'Rock'].map((name) => screen.getByLabelText(name));
+    vi.spyOn(screen.getByLabelText('Your hand'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 390, 110));
+    document.elementFromPoint = (x, y) => (y < 200 ? document.querySelector('.t-board')! : x < 110 ? bolt : rock);
+    point('pointerdown', bolt, 30, 300, 'touch');
+    way.forEach(([x, y]) => point('pointermove', window, x, y, 'touch'));
+    expect([bolt, rock].filter((card) => card.dataset.held === 'drag').map((card) => card.getAttribute('aria-label'))).toEqual(taken ? [taken] : []);
+  });
+
   // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
   // it never did it (2026-12-22).
   it('a button that a preview takes away does not forget the one that is tapped', async () => {

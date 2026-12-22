@@ -20,7 +20,24 @@ const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
 const TWICE_MS = 350; // two clicks closer than this are one act
+/** A finger that goes at least this much up for each px sideways takes the card it is on. */
+const UPWARD = 0.7;
 const BESIDE = 'Choose what it goes for, or put it back';
+
+interface Press {
+  id: string | null;
+  target: Element;
+  x: number;
+  y: number;
+  touch: boolean;
+  slid: boolean;
+  hand: boolean;
+  /** What the finger first came down on in the hand, and its way from there. */
+  began: string | null;
+  way: { x: number; y: number }[];
+  /** It has left the hand, upwards. */
+  out: boolean;
+}
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
@@ -58,7 +75,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const pointer = useRef({ x: 0, y: 0, touch: false });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   /** What the pointer went down on. It outlives a new board: a card is often pulled before the last move has come back. */
-  const pressed = useRef<{ id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean } | null>(null);
+  const pressed = useRef<Press | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
   const binders = useRef(new Map<string, (el: HTMLElement | null) => void>());
 
@@ -344,7 +361,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setLooking(null);
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       const id = dataset(target, 'thing');
-      const press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null };
+      const press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, began: id, way: [{ x: e.clientX, y: e.clientY }], out: false };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
       if (touch && target.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId);
       clearTimeout(timer);
@@ -370,16 +387,28 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= SLACK) return;
       clearTimeout(timer);
       if (s.by === 'drag') return;
-      // On a phone a finger slides along the hand to look through it, and up out of it to take the card.
-      const sliding = press.touch && press.hand && (Math.abs(dx) > -dy || dy > 0);
-      if (sliding) {
-        press.slid = true;
-        const over = dataset(document.elementFromPoint(x, y), 'thing');
-        if (over !== null && over !== press.id) {
-          pressed.current = { ...press, id: over, x, y };
-          setRaised(over);
+      // On a phone a finger slides along the hand to look through it, and up out of it to take the card. However it went, once
+      // it is out it has one: the card it came from in a straight line, or else the one it had come to.
+      if (press.touch && press.hand && !press.out) {
+        press.way.push({ x, y });
+        const top = els.current.get('hand')?.getBoundingClientRect().top;
+        press.out = dy < 0 && (top === undefined ? dataset(document.elementFromPoint(x, y), 'hand') === null : y < top - SLACK);
+        if (!press.out && (-dy < Math.abs(dx) * UPWARD || dy > 0)) {
+          press.slid = true;
+          const over = dataset(document.elementFromPoint(x, y), 'thing');
+          if (over !== null && over !== press.id) {
+            pressed.current = { ...press, id: over, x, y };
+            setRaised(over);
+          }
+          return;
         }
-      } else if (usable(press.id) && s.hold?.source !== press.id) pick(press.id!, 'drag', { x: press.x, y: press.y });
+        if (press.out && press.slid) {
+          if (straight(press.way)) Object.assign(press, { id: press.began, ...press.way[0] });
+          press.slid = false;
+          setRaised(null);
+        }
+      }
+      if (usable(press.id) && s.hold?.source !== press.id) pick(press.id!, 'drag', { x: press.x, y: press.y });
       else if (usable(press.id) && s.hold?.picked.length === 0) setBy('drag');
       else if (press.id !== null && !press.slid) {
         const why = s.table.yours && !s.hold ? refusalOf(s.moves, press.id) : null;
@@ -535,6 +564,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       <div className="t-overlay" ref={root}>{over}</div>
     </Here.Provider>
   );
+}
+
+/** Whether a finger went from the first point to the last without a turn: no point lies off the line between them. */
+function straight(way: readonly { x: number; y: number }[]): boolean {
+  const a = way[0], b = way[way.length - 1], far = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return way.every((p) => Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / far < 14);
 }
 
 const within = (el: Element | null | undefined, x: number, y: number): boolean => {
