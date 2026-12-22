@@ -5,7 +5,7 @@ import type { Move } from '../../types';
 import { Blow } from './Blow';
 import { Back, Face, focusOf, personOf, whoIs } from './Face';
 import { Glow } from './glow';
-import { useGlow } from './House';
+import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
 import { Life, Sign } from './marks';
 import { box, doorway, type Site } from './plan';
@@ -20,8 +20,7 @@ export function HallLight({ run, s, on }: { run: Run | null; s: Site; on: boolea
   const state = !run ? 'open' : run.door === null ? 'last' : door?.shut ? 'shut' : 'open';
   const heat = !run ? 0 : run.office ? run.heat : board.cells[placeNumber(run.place) - 1]?.heat ?? 0;
   const lit = useMemo(() => hallLights(state, heat), [state, heat]);
-  const canvas = useGlow((c) => new Glow(c, bakedHall(s.phone), s.hall), lit, s, s.phone ? 'phone' : 'desk', on);
-  return <div className="scp-hall" data-on={on ? '' : undefined}><canvas key={s.phone ? 'phone' : 'desk'} ref={canvas} className="scp-light" aria-hidden /></div>;
+  return <div className="scp-hall" data-on={on ? '' : undefined}><Light make={(c) => new Glow(c, bakedHall(s.phone), s.hall)} lit={lit} s={s} on={on} /></div>;
 }
 
 /** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken. */

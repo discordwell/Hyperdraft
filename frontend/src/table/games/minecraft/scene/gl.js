@@ -124,7 +124,7 @@ export function makePainter(canvas) {
   const soft = isSoft();
   // The browser smooths the whole canvas for every picture it shows: too much without a graphics card, where only what is kept is smoothed.
   const gl = canvas.getContext('webgl2', { antialias: !soft, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const compile = (vs, fs) => {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
