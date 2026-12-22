@@ -48,7 +48,7 @@ const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
 export const carriedWords = (game: Game, c: Carried): string => ownWords(c.says, c.rules, { face: "coupled", t: trainTuning(game), ash: ashTuning(game), place: null, cows: 0 });
 
 /** "a Rustler", as the game names the one who stands in. */
-export const joiner = (game: Game, key: NonNullable<Owed["joins"]>): string => `a ${enemyDef(game.content, foe(CAST_FOES[key].foe)).name}`;
+export const joiner = (game: Game, key: NonNullable<Owed["joins"]>): string => `a ${enemyDef(game.content, foe(CAST_FOES[key])).name}`;
 
 /** What is owed, in a sentence. */
 export function owedWords(game: Game, key: OwedKey, term: Term): string {

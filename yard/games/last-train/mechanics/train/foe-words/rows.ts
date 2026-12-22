@@ -7,7 +7,6 @@
 
 import type { WordHit } from "../../../../../packages/core/src/index.ts";
 import type { FoeCar, FoeData, FoeView, TrainCtx, TrainEnemyEv } from "../../types.ts";
-import { notBuilt } from "../rows.ts";
 
 /** A word without the carriage it names. */
 export type FoeWord = Exclude<TrainEnemyEv, `${string}:${string}`> | "board" | "light" | "freeze";
@@ -24,10 +23,7 @@ export type FoeWordRow = {
   readonly hit?: (ctx: TrainCtx, said: Said) => WordHit;
   /** The flatcar it is about now, which the screen brackets while the word is shown. Absent: it is about none. `foes`: the board. */
   readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
-  readonly unbuilt?: true;
 };
-
-export const foeWordToBuild = (name: FoeWord): FoeWordRow => ({ does: () => notBuilt(name), says: () => notBuilt(name), unbuilt: true });
 
 /** What a foe has of its own, beside where it stands and its part with a boss: a badge on it, whose rule is the row's sentence. */
 export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town">;
@@ -35,7 +31,5 @@ export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town">;
 export type FoeTraitRow = {
   /** Its rule, a whole sentence or two. `nameOf`: another foe's name, for one it brings or becomes. */
   readonly says: (data: FoeData, nameOf: (foe: string) => string) => string;
-  readonly unbuilt?: true;
 };
 
-export const foeTraitToBuild = (name: FoeTrait): FoeTraitRow => ({ says: () => notBuilt(name), unbuilt: true });

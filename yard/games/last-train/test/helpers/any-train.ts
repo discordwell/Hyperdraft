@@ -20,7 +20,6 @@ import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
 import { parsePayload } from "../../mechanics/train/payload.ts";
 import type { Said } from "../../mechanics/train/shape.ts";
 import { rulesProblem, sideProblem } from "../../mechanics/train/shape.ts";
-import { notBuiltYet } from "../../mechanics/train/table.ts";
 import { trainValue } from "../../mechanics/train/value.ts";
 import type { Act, ActKind, ByTier, Count, Hears, Rule, StandingName, Tally, Who, WhoName } from "../../mechanics/types.ts";
 import { HOLDS_ACTS, PAINTS, TRAIN, at } from "../../mechanics/types.ts";
@@ -140,9 +139,7 @@ const HOLDS: Readonly<Record<StandingName, (y: By) => Fields>> = {
   moreDraw: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }), moreEnergy: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }),
   lastStand: n(9), restUpgrades: n(1), pickMore: n(1), shelfMore: n(1), shopLess: n(30), noRest: bare, restAndWork: bare, knowsUnknown: bare,
 };
-const TO_BUILD = new Set(Object.values(notBuiltYet()).flat());
-/** What holds, but for what no row says yet. */
-const HELD = (Object.keys(HOLDS) as StandingName[]).filter((w) => !TO_BUILD.has(`holds ${w}`));
+const HELD = Object.keys(HOLDS) as StandingName[];
 
 /** Every word a random train can say. */
 export const WORDS: readonly string[] = [...new Set<string>([...Object.keys(ACTS), ...TALLIES, ...NAMES, ...HEARS, ...HELD])];

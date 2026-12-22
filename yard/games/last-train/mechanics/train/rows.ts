@@ -1,8 +1,6 @@
 // One row for each word of the language (language.ts), holding all that is known of it: what it does, how a card says it,
 // what it is worth to a deck, and what a card grows with by it. The rows stand in family/, one file for each family of
 // words, so a word is written, worded, priced and mended in one place; table.ts joins them.
-//
-// A word whose row is not written yet is an `unbuilt` one: whatever asks anything of it throws "not built: <name>".
 
 import type { Act, ActKind, ActOf, AshTuning, HoldOf, ScaleCount, StandingName, Tally, TrainCtx, TrainTuning, Which } from "../types.ts";
 import type { Doing } from "./acts.ts";
@@ -41,7 +39,6 @@ export type ActRow<K extends ActKind> = {
   readonly worth: (act: ActOf<K>, v: Pricing) => number;
   /** The count a card grows with by it, beside any its numbers read. */
   readonly grows?: (act: ActOf<K>) => ScaleCount | undefined;
-  readonly unbuilt?: true;
 };
 export type ActRows<K extends ActKind> = { readonly [k in K]: ActRow<k> };
 
@@ -62,7 +59,6 @@ export type TallyRow = {
   readonly mean: number;
   readonly found?: number;
   readonly grows?: ScaleCount;
-  readonly unbuilt?: true;
 };
 
 /** One thing a carriage or a fitting hears. */
@@ -74,7 +70,6 @@ export type HearsRow = {
   /** How often it happens in a turn, for a card's worth. */
   readonly often: number;
   readonly grows?: ScaleCount;
-  readonly unbuilt?: true;
 };
 
 /** How two of a kind that hold at once count: they add up, they multiply, the most or the least one counts, or one is enough. */
@@ -88,7 +83,6 @@ export type HoldRow<S extends StandingName = StandingName> = {
   /** What one turn of it is worth, in points of a foe's health. */
   readonly worth: (rule: HoldOf<S>) => number;
   readonly grows?: ScaleCount;
-  readonly unbuilt?: true;
 };
 export type HoldRows<S extends StandingName> = { readonly [k in S]: HoldRow<k> };
 
@@ -99,36 +93,3 @@ export type Family<A extends ActKind, T extends Tally, H extends string, S exten
   readonly hears: Readonly<Record<H, HearsRow>>;
   readonly holds: HoldRows<S>;
 };
-
-/** What a word with no row yet does, whatever it is asked. */
-export function notBuilt(name: string): never {
-  throw new Error(`not built: ${name}`);
-}
-
-export const actToBuild = <K extends ActKind>(name: K): ActRow<K> => ({ does: () => notBuilt(name), says: () => notBuilt(name), worth: () => notBuilt(name), unbuilt: true });
-/** Regression: a count with no row worded as nothing at all ("Deal 2 damage for each."), so a card that waited for it read as finished. */
-export const tallyToBuild = (name: Tally): TallyRow => ({
-  reads: () => notBuilt(name),
-  get each() {
-    return notBuilt(name);
-  },
-  get many() {
-    return notBuilt(name);
-  },
-  get whole() {
-    return notBuilt(name);
-  },
-  asks: () => notBuilt(name),
-  get mean() {
-    return notBuilt(name);
-  },
-  unbuilt: true,
-});
-export const hearsToBuild = (name: string): HearsRow => ({
-  says: () => notBuilt(name),
-  get often() {
-    return notBuilt(name);
-  },
-  unbuilt: true,
-});
-export const holdToBuild = <S extends StandingName>(name: S, stack: Stack): HoldRow<S> => ({ stack, says: () => notBuilt(name), worth: () => notBuilt(name), unbuilt: true });

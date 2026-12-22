@@ -155,18 +155,18 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => OWED[s.what].worth * (s.what === "downed_tools" ? 1 / fightsLeft(at.run) : shareOf(at, termOf(at, s))),
   },
   tab: {
-    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession.fight)} men instead.`,
+    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
     does: (_sim, r, s) => onRoad(r, { tab: (roadOf(r).tab ?? 0) + s.n }),
     worth: (at, s) => -once(at.run, moneyWorth(s.n)),
   },
   fight: {
-    gives: (at, s) => `Fight ${theFight(at.game, CAST_FIGHTS[s.who].fight)} here and now. Win, and ${inside(s.won.map((w) => givesOf(at, w)).join(" "))}`,
+    gives: (at, s) => `Fight ${theFight(at.game, CAST_FIGHTS[s.who])} here and now. Win, and ${inside(s.won.map((w) => givesOf(at, w)).join(" "))}`,
     does: (_sim, r, s, at) => onRoad(r, { fight: { key: s.who, won: at.choice } }),
     worth: (at, s) => s.won.reduce((n, w) => n + worthOf(at, w), 0) - once(at.run, FIGHT_COSTS.plain),
   },
   ahead: {
     can: (at) => roomAhead(at.run),
-    gives: (at, s) => `${fightName(at.game, CAST_FIGHTS[s.who].fight)}, a hard fight, is put on the line ahead on every track. It pays you both its fittings, not one of two.`,
+    gives: (at, s) => `${fightName(at.game, CAST_FIGHTS[s.who])}, a hard fight, is put on the line ahead on every track. It pays you both its fittings, not one of two.`,
     does: (sim, r, s) => putAhead(sim.state.run, r, s.who),
     worth: (at) => FITTING.uncommon * 1.5 - once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain),
   },

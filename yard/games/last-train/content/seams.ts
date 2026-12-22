@@ -19,7 +19,6 @@ import type { EnemyId, EndingSays, EndingSlot, Line, PersonDef, Speaker } from "
 import { HERO, flagId, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
-import { CAST_FIGHTS, CAST_FOES } from "./events/cast.ts";
 import { EVENTS, EVENT_KEYS } from "./events/index.ts";
 import { DEALS, OFFER_KEYS } from "./events/offers.ts";
 import { foe } from "./keys.ts";
@@ -99,10 +98,6 @@ const SEAM_SCENES: readonly Scene[] = story.seams.flatMap((s) => s.steps.flatMap
 
 // ---- what is said at a stop ------------------------------------------------------------------------------------------
 
-/** Who a stop's line names while another stands in for them (events/cast.ts): it is said once they are written. */
-const AWAY: readonly string[] = [...Object.values(CAST_FIGHTS), ...Object.values(CAST_FOES)].flatMap((c) => ("instead" in c ? [c.instead.toLowerCase()] : []));
-const named = (l: StoryLine): boolean => AWAY.some((who) => l.text.toLowerCase().includes(who));
-
 /** A line of the bible's strings, and who says it. */
 function stringLine(path: string, by: StoryLine["by"]): StoryLine {
   const said = story.strings?.find((x) => x.path === path);
@@ -135,7 +130,7 @@ const STOP_LINES: readonly (readonly [string, string, readonly StoryLine[]])[] =
 
 /** What is said at the stops that ask something of her, by id (core `MapRules.stopScenes`); an id with nothing said is not one. */
 export const STOP_SCENES: Readonly<Record<string, readonly EndingSlot[]>> = Object.fromEntries(
-  STOP_LINES.flatMap(([id, key, lines]) => (lines.length === 0 || lines.some(named) ? [] : [[id, picturesOf(key, lines)]])),
+  STOP_LINES.flatMap(([id, key, lines]) => (lines.length === 0 ? [] : [[id, picturesOf(key, lines)]])),
 );
 
 /** The people who speak at the seams, in the row scenes and at the stops, for the pack's `people`: each the bible's cast member of that id. */

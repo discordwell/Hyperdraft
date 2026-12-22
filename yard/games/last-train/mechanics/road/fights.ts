@@ -10,7 +10,7 @@
 
 import type { CaseTier, EncSim, EnemyId, RelicId, RewardGrant } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, relicPool, rngKeys, rollBelow } from "../../../../packages/core/src/index.ts";
-import { CAST_FIGHTS, CAST_FOES, isItself } from "../../content/events/cast.ts";
+import { CAST_FIGHTS, CAST_FOES } from "../../content/events/cast.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { fight, foe } from "../../content/keys.ts";
 import type { RiderKey } from "../../content/riders.ts";
@@ -34,7 +34,7 @@ export function fightStarts(es: EncSim, s: TrainState, r: TrainRun): void {
   const owed = owedHere(r, run.act, enc.tier);
   for (const { joins } of owed) {
     if (joins === undefined) continue;
-    const id: EnemyId = foe(CAST_FOES[joins].foe);
+    const id: EnemyId = foe(CAST_FOES[joins]);
     addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   }
   for (const { foes } of owed) if (foes !== undefined) for (const e of enc.enemies) e.hp = Math.max(1, Math.ceil((e.maxHp * foes) / 10000));
@@ -45,7 +45,7 @@ export function fightStarts(es: EncSim, s: TrainState, r: TrainRun): void {
   if (rides("mabel")) notes["answers"] = 1;
   if (rides("cow_on_the_line")) notes["sitting"] = 1;
   // The Trestle Gang had a head start on a train that left the Lookout behind.
-  if (isItself("trestle_gang") && enc.caseId === fight(CAST_FIGHTS.trestle_gang.fight) && (roadOf(r).left ?? []).includes("lookout")) s.drag += 1;
+  if (enc.caseId === fight(CAST_FIGHTS.trestle_gang) && (roadOf(r).left ?? []).includes("lookout")) s.drag += 1;
 }
 
 /** n fittings of these rarities, by the seed. */

@@ -6,7 +6,7 @@
 import type { Game, HubActs, MapStop, RunState, RunStep, Sim } from "../../../../packages/core/src/index.ts";
 import { fight } from "../../content/keys.ts";
 import type { CastFight } from "../../content/events/cast.ts";
-import { CAST_FIGHTS, isItself } from "../../content/events/cast.ts";
+import { CAST_FIGHTS } from "../../content/events/cast.ts";
 import { EVENTS } from "../../content/events/index.ts";
 import { STOP_SCENES } from "../../content/seams.ts";
 import { story } from "../../bible/story.ts";
@@ -66,13 +66,12 @@ export const roadHub: HubActs<TrainRun> = {
     // One of each name: a choice worded by what the run did is one choice.
     if (key !== null) return { name: titleOf(key)!, says: [...new Map(EVENTS[key].choices.map((c) => [c.key, c.name])).values()].join(", or ") };
     // The Lookout has seen the Trestle Gang, and says which stop it is.
-    const gang: CastFight = "trestle_gang";
-    return isItself(gang) && stop.case === fight(CAST_FIGHTS[gang].fight) && (r?.riders ?? []).includes("lookout") ? { name: titleOf("a3-saws")!, says: "the Trestle Gang, by what the Lookout saw" } : null;
+    return stop.case === fight(CAST_FIGHTS.trestle_gang) && (r?.riders ?? []).includes("lookout") ? { name: titleOf("a3-saws")!, says: "the Trestle Gang, by what the Lookout saw" } : null;
   },
   scenes: (game, run) => (stopNow(game, run)?.scenes ?? []).filter((id) => Object.hasOwn(STOP_SCENES, id)),
   starts: (_game, _run, r) => {
     const mine = roadOf(r).fight;
-    return mine === undefined ? null : fight(CAST_FIGHTS[mine.key as CastFight].fight);
+    return mine === undefined ? null : fight(CAST_FIGHTS[mine.key as CastFight]);
   },
   owes,
 };
