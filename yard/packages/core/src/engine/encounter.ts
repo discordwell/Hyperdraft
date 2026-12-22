@@ -109,8 +109,8 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     justIn: false,
     exposedFresh: false,
   };
-  es.enc.enemies.push(state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from });
+  es.enc.enemies.splice(arrival.at ?? es.enc.enemies.length, 0, state);
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }) });
   return state;
 }
 
@@ -526,7 +526,7 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
  * (delve's body that gets up, 2026-12-22); absent, all of it.
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly at?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment
@@ -541,7 +541,7 @@ export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
 }
 
 /**
- * Rule 54: joins the right end of the row with full HP (run/difficulty.ts
+ * Rule 54: joins the right end of the row, or place `at` of it from 0, with full HP (run/difficulty.ts
  * enemyMaxHp). During the player's turn it is just in and shows at once the
  * intent of the enemy turn after the coming one; during the enemy turn it
  * waits for rule 53. What the relics give an arrival (`enemyArrived`) it gets
