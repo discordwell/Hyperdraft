@@ -10,7 +10,7 @@ import { UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { faceTexts } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
-import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { CONTROL, ZONE } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";
 import { aspectOf } from "../art.tsx";
@@ -33,7 +33,7 @@ import { refusal, thingPage } from "../wiki.tsx";
 import { keyKinds } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { KeyLines } from "../phone/chart.tsx";
 import { terms } from "../../wiki/terms.ts";
-import { VALUE } from "../shape.tsx";
+import { DROP, VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -65,13 +65,14 @@ describe("the fight on a phone", () => {
         const l = layoutOfModel(model, box, aspectOf)!;
         if (!isPhoneLayout(l)) throw new Error("not a phone layout");
         const hand = presentedHand(model)!.hand;
-        const tabs = tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand });
-        expect(tabs.length, `${id} ${size.w}x${size.h}`).toBe(hand.length);
-        for (const t of tabs) {
+        expect(tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand }).length, `${id} ${size.w}x${size.h}`).toBe(hand.length);
+        for (const t of tagsWith(markup, { "data-hand-card": null })) {
           const r = boxOf(t);
           expect(Math.min(r.w, r.h), `${id} ${size.w}x${size.h} ${t}`).toBeGreaterThanOrEqual(TAP);
         }
-        for (const h of hand) expect(markup).toContain(`aria-label="${esc(h.name)}"`);
+        // Its name alone, or what Enter on it does, for a card with one way to go.
+        const labels = tagsWith(markup, { "data-fan": "hand" }).map((t) => attr(t, "aria-label") ?? "");
+        hand.forEach((h, i) => expect(labels[i], `${id} ${size.w}x${size.h}`).toContain(esc(h.name)));
         const end = tagsWith(markup, { "data-control": CONTROL.endTurn });
         const done = tagsWith(markup, { "data-control": CONTROL.done });
         expect(end.length + done.length, id).toBe(1);
@@ -79,7 +80,8 @@ describe("the fight on a phone", () => {
         expect(r.x + r.w).toBeGreaterThan(size.w - 20);
         expect(r.y + r.h).toBeGreaterThan(size.h - 20);
         // The desk's band, its fanned cards and their peek are not drawn on a phone.
-        expect(tagsWith(markup, { "data-fan": "hand" })).toEqual([]);
+        expect(tagsWith(markup, { "data-card-spine": null })).toEqual([]);
+        expect(tagsWith(markup, { "data-peek": null })).toEqual([]);
         expect(tagsWith(markup, { "data-region": "band" }).length).toBe(1);
       }
   });
@@ -144,14 +146,17 @@ describe("the fight on a phone", () => {
       const places = [...tagsWith(markup, { "data-control": "aim-at" }), ...tagsWith(markup, { "data-control": "lay-here" })];
       expect(intents.length).toBeGreaterThan(0);
       expect(places.length).toBeGreaterThan(0);
-      for (const p of places) for (const i of intents) expect(z(p), `${size.w}x${size.h}`).toBeGreaterThan(z(i));
+      // The places stand in one layer of the hand's, drawn after the table.
+      const layer = tagsWith(markup.slice(markup.indexOf("data-hand=")), {}).find((t) => t.includes("z-index:"))!;
+      expect(markup.indexOf(places[0]!)).toBeGreaterThan(markup.indexOf(layer));
+      for (const i of intents) expect(z(layer), `${size.w}x${size.h}`).toBeGreaterThan(z(i));
     }
   });
 
   it("says a finger's gesture to touch and the desk's to a mouse", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
-    const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => attr(t, "data-tip-line") ?? "");
+    const lines = (m: string) => tagsWith(m, { "data-fan": "hand" }).map((t) => attr(t, "data-tip-line") ?? "");
     // Held, a tab says what its card does, whose words it has no room for. Regression (a player's run, 2026-12-22): it said
     // how a card is played and never what it does.
     expect(lines(touch).length).toBeGreaterThan(0);
@@ -355,7 +360,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     for (const f of ["fight", id])
       for (const size of PHONES) {
         const { markup } = onPhone(f, size, "touch");
-        const discs = [...markup.matchAll(/<button [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
+        const discs = [...markup.matchAll(/<span [^>]*data-tab=""[^>]*>(<span [^>]*>)/g)].map((m) => m[1]!);
         const face = markup.indexOf("data-sheet-face");
         if (f === id) discs.push(/<span [^>]*border-radius:50%[^>]*>/.exec(markup.slice(face))![0]);
         expect(discs.length, `${f} ${size.w}x${size.h}`).toBeGreaterThan(1);
@@ -392,9 +397,9 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         expect(zone.length).toBe(1);
         const row = boxOf(zone[0]!);
         expect(styleOf(zone[0]!, "overflow-x"), `${id} ${size.w}x${size.h}`).not.toBe("auto");
-        for (const t of tagsWith(markup, { "data-tab": null, "data-card-zone": ZONE.hand })) {
+        for (const t of tagsWith(markup, { "data-hand-card": null })) {
           const r = boxOf(t);
-          expect(r.x >= 0 && r.x + r.w <= row.w + 0.5, `${id} ${size.w}x${size.h}: ${attr(t, "aria-label")} at ${r.x}+${r.w} in ${row.w}`).toBe(true);
+          expect(r.x >= 0 && r.x + r.w <= row.w + 0.5, `${id} ${size.w}x${size.h}: ${attr(t, "data-hand-card")} at ${r.x}+${r.w} in ${row.w}`).toBe(true);
         }
       }
     expect(checked).toBeGreaterThan(10);
@@ -453,8 +458,8 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
 
   // Regression (last-train-phone verify r1, plate3.mjs in Chromium and WebKit): with a card held for a foe aboard a
   // carriage, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
-  // opened it; the card was not played. A ring drawn from the plate's layout box fell short of the box its statuses wrap
-  // to (64 px tall in Chromium, 50 in WebKit), so the plate itself is ringed and its explainers let the tap through.
+  // opened it; the card was not played. Its statuses wrap to a taller box than its layout's (64 px tall in Chromium, 50 in
+  // WebKit), so the plate itself takes the tap too, and its explainers let it through.
   it("lets a tap anywhere on a foe's plate play a held card at it", () => {
     const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
     const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, ...l.action.action }] : []));
@@ -475,9 +480,10 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const held = markup.lastIndexOf(`${HELD_AT}=""`, at);
         expect(held, where).toBeGreaterThan(0);
         expect(markup.slice(held, at).includes("data-plate-of="), where).toBe(false);
-        // Ringed round its own box, however tall its statuses make it.
+        // Ringed once, by the hand's place round the foe and its plate.
         const tag = markup.slice(markup.lastIndexOf("<div", at), markup.indexOf(">", at) + 1);
-        expect(styleOf(tag, "outline"), where).toBe("2px dashed var(--game-ring)");
+        expect(styleOf(tag, "outline"), where).toBeUndefined();
+        expect(markup.split(`data-spot="${DROP.foe(p.target as unknown as number)}"`), where).toHaveLength(2);
         // Inside it, the play itself and the explainers the rule lets a tap through (its Strength among them).
         const end = markup.indexOf("data-plate-of=", at + 1);
         const inside = markup.slice(at, end < 0 ? undefined : end);

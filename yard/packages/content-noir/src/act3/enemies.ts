@@ -23,6 +23,10 @@ export const ASHWORTHS_REFLECTION = enemyId("ashworths_reflection");
 export const ASHWORTH = enemyId("ashworth");
 /** Story v2 C9 (the split's ruling 11): the Ashworths' butler, Act 1's man in the study, drawn on `char.butler`. */
 export const GRAVES = enemyId("graves");
+/** Who you let them take in The Client Wants to Go (fights/client.ts), as he is at the last case. */
+export const LUND_MASKED = enemyId("caspar_lund_masked");
+/** Big Sal, as he comes back when you told the man with the lamp where to find him (callers.ts). */
+export const SAL_MASKED = enemyId("big_sal_masked");
 export const VAIL = enemyId("vail");
 export const PENHALLOW = enemyId("penhallow");
 
@@ -30,7 +34,7 @@ export const PENHALLOW = enemyId("penhallow");
  * Act 3's own rule (docs/yard/four-dollars/fights.md, rules 5 and 6): the people Ashworth has at the glass get up again,
  * half as strong, so clearing a room buys two turns and the case's steps end it.
  */
-const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5000 };
+export const GETS_UP: NonNullable<EnemyDef["getsUp"]> = { after: 2, healthBps: 5000 };
 
 // First pass (acts-build, 2026-12-06): Act 3's regulars at about 0.85 of section 2.1's HP and hits. The expert reached
 // Act 3 in 63 of 100 runs and died before its boss in 27 of the 38 that did; Act 3's ordinary cases cost it 16 to 20 HP.
@@ -84,6 +88,8 @@ export const act3Enemies: readonly EnemyDef[] = [
     pattern: cycle([], [action("strikes", "Strikes", [attack(11), apply("grit", 2, self)], "reach")]),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
+  { id: LUND_MASKED, name: "Caspar Lund", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("so_sorry_about_this", "So Sorry About This", [attack(12)], "club")]), triggers: [] },
+  { id: SAL_MASKED, name: "Big Sal", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("nothing_personal_sloane", "Nothing Personal, Sloane", [attack(12)], "fist")]), triggers: [] },
   // Grows: Bleeding on you.
   {
     id: PALE_CRAWLER, name: "Pale Crawler", acts: [3], role: "bruiser", hp: 50,

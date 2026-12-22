@@ -32,6 +32,8 @@ export type CaseReceipt = {
    * Ball's tile, never on that fight's receipt.
    */
   readonly flags?: readonly FlagId[];
+  /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
+  readonly grudges?: number;
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
@@ -91,5 +93,5 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }) };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

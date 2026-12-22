@@ -250,6 +250,8 @@ const BOSS_FALL = 400;
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
  */
 export const FALL_MS = 120;
+/** A fall made by his joints alone, from his feet to his back on the floor (body.ts `down`). */
+export const JOINTED_FALL_MS = 340;
 /**
  * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
  * inks and drains, its drain running on past the `defeated` beat's 400 ms; the beat is no longer (4.10).
@@ -364,9 +366,9 @@ export type Rig = {
   /**
    * Its act's wind-up still to come: from when, to the blow, and the earliest its raise painting may show (its act's start,
    * or the end of a reaction). A reaction before the blow (a Bleeding tick at the act's start, a status, a trigger) plays
-   * first and the wind-up is laid again after it, so neither erases the other.
+   * first and the wind-up is laid again after it, so neither erases the other. `pose`: the pose the blow will land in.
    */
-  coil: { readonly from: number; readonly blow: number; readonly raise: number } | null;
+  coil: { readonly from: number; readonly blow: number; readonly raise: number; readonly pose: string } | null;
   /** When the stage first drew it, on the client's clock (app.ts): its breath starts from there, so a room starts out of step. */
   born: number;
   /**
@@ -431,6 +433,8 @@ export type DirectorEnv = {
    * `guard` and `stagger`, a `defeat` fall, a second attack, `attack2`). Without one, or without this, it moves as before.
    */
   painted?(who: Who, pose: string): boolean;
+  /** Whether a figure does `pose` by the joints of the body it stands in, having no painting of it (body.ts `Act`). */
+  jointed?(who: Who, pose: string): boolean;
   /**
    * Where the top of a figure's head stands in `pose`, from its feet, in px as drawn at rest (actors.ts `headIn`), or null
    * until loaded: a change of painting after a blow is blended for as long as its head has to travel (`blendMs`).
@@ -1136,10 +1140,12 @@ export class Director {
         }
       }
       // A raise painting shows from the wind-up, or while it steps out of the row (never held still before either).
-      r.coil = { from, blow, raise: r.approach > 0 ? t : from };
+      r.coil = { from, blow, raise: r.approach > 0 ? t : from, pose: this.strikePose(r, 1) };
       this.windUp(r);
     } else if (!this.reduced) {
-      // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace.
+      // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace, or his own move.
+      // Of one who strikes nobody the painted blow is that move (the bandsman blows his tuba).
+      if (this.env.jointed?.(uid, "move") === true) r.pose.cut(t, this.env.painted?.(uid, "attack") === true ? "attack" : "move");
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
       r.squash.to(t, beat.windUp, 0.04, ease.out).to(t + beat.windUp, 160, 0, ease.out);
     }
@@ -1179,7 +1185,7 @@ export class Director {
   private rewind(r: Rig, after: number): void {
     const c = r.coil;
     if (c === null || c.blow <= after) return;
-    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)) };
+    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)), pose: c.pose };
     this.windUp(r);
   }
 
@@ -1517,10 +1523,10 @@ export class Director {
    * A fall into the painting just cut to (art top-up 4): it starts where the painting before had its head and comes down
    * faster and faster (rig.ts `sample`'s `from`), landing with a squash and dust, and a heavy's or a boss's stage shake.
    */
-  private fallInto(r: Rig, t: number): void {
+  private fallInto(r: Rig, t: number, ms: number = FALL_MS): void {
     if (this.reduced) return;
-    r.fall = { t0: t, ms: FALL_MS };
-    const land = t + FALL_MS;
+    r.fall = { t0: t, ms };
+    const land = t + ms;
     r.squash.set(land, 0.07).to(land, 220, 0, ease.out);
     this.dust(r, land, 1.4);
     const px = CLASS[r.weight].punch;
@@ -2067,30 +2073,42 @@ export class Director {
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is
     // painted, with the dust and the stage shake a heavy's fall earns, instead of draining away in the hit painting.
     const falls = boss || this.has(r, "defeat");
+    // Everybody else with a body of his own goes over by his joints, onto his back (the lead, 2026-12-22): he leaned back
+    // from the blow and was gone within a tenth of a second, in every fight.
+    const jointed = this.env.jointed?.(uid, "defeat") === true;
     if (this.reduced) {
       if (how === "killed") r.pose.cut(t, falls ? "defeat" : "hit");
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && falls && !boss) {
+    if (how === "killed" && (falls || jointed) && !boss) {
+      const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
-      this.fallInto(r, t);
+      this.fallInto(r, t, ms);
       // Held in colour on the floor, then ink and the drain, which runs on past the 400 ms beat (it holds no press).
-      const ink = t + FALL_MS + FALLEN_HOLD;
-      r.ink.cut(ink, true);
-      r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      // A body on its back is let through whole: the drain wipes from the top down, and lying it has no height to wipe.
+      const ink = t + ms + FALLEN_HOLD;
+      if (jointed) r.alpha.to(ink + 30, FALLEN_DRAIN, 0, ease.inOut);
+      else {
+        r.ink.cut(ink, true);
+        r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      }
       r.leaveAt = ink + 30 + FALLEN_DRAIN;
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
-      const at = boss ? BOSS_FALL : 0;
+      // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
+      const at = boss ? BOSS_FALL + (jointed ? JOINTED_FALL_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
-      if (boss) this.fallInto(r, t);
+      if (boss) this.fallInto(r, t, jointed ? JOINTED_FALL_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
-      r.ink.cut(t + at + beat.inkAt, true);
-      r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);
+      else {
+        r.ink.cut(t + at + beat.inkAt, true);
+        r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      }
       this.dust(r, t + at + 160, 1.2);
       r.leaveAt = t + at + beat.gone;
     } else {

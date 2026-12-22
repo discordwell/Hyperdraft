@@ -1,6 +1,6 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
-import type { Amount, CardDef, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardId, CardInstance, CardUid, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { healthToCome } from "./foes.ts";
@@ -97,7 +97,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
   hp += KEPT * Math.min(6, player.energy);
   const toFell = healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0);
-  const cards = [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
+  const cards = cardsLeft(es.enc);
   if (burnsAll) hp -= OUT * Math.max(0, toFell - LAST * cards.length);
   const armed = [...cards, ...piles.habits].filter((uid) => deals(es.game.content.cards[es.run.deck[uid]!.card]!)).length;
   hp -= (UNARMED[armed] ?? 0) * Math.min(1, toFell / A_FIGHT);
@@ -107,6 +107,17 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   let readers = 0;
   for (const uid of [...piles.unseen, ...piles.window, ...piles.discard]) if (BURNED.has(es.run.deck[uid]!.card)) readers++;
   return hp + Math.min(4, readers) * 0.9 * Math.min(burned.length, 12);
+}
+
+/** The cards a fight still has to play: in hand, to draw and to draw again. */
+const cardsLeft = ({ piles }: EncSim["enc"]): CardUid[] => [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
+/** Whether every card that can hurt a foe, by damage or by Bleeding, has burned this fight. */
+export function unarmed(es: EncSim): boolean {
+  const hurts = (uid: CardUid): boolean => {
+    const def = es.game.content.cards[es.run.deck[uid]!.card]!;
+    return deals(def) || (def.type !== "junk" && opsIn(def.base.effect).some((op) => op.op === "applyStatus" && op.status === "bleeding"));
+  };
+  return es.enc.piles.exhausted.some(hurts) && ![...cardsLeft(es.enc), ...es.enc.piles.habits].some(hurts);
 }
 
 /** Whether playing this deals damage, now or as the fight goes on. */

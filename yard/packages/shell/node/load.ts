@@ -27,20 +27,37 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
 }
 
 /**
+ * As `loadShellClient`, with the part the client makes its drawings with already here (game.ts `ArtTable.part`): vite's
+ * runner imports nothing more once it has given its module, so a part fetched later never comes and every drawing is empty.
+ */
+export async function loadDrawingClient(m: Manifest): Promise<ShellClient> {
+  return (await importShellClient(m, true)).client;
+}
+
+/** The id a client is loaded under with its drawings' part (`loadDrawingClient`). */
+const DRAWS = "virtual:yard-client-draws";
+
+/**
  * The game's client module as `loadShellClient` loads it, and the files it was loaded from: the module itself and every
  * module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them).
  */
-async function importShellClient(m: Manifest): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
+async function importShellClient(m: Manifest, draws = false): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
   const module = join(m.root, c.module);
-  const r = await runnerImport<{ readonly default: ShellClient }>(module, {
+  const entry = {
+    name: "yard-client-draws",
+    enforce: "pre" as const,
+    resolveId: (id: string) => (id === DRAWS ? `\0${DRAWS}` : null),
+    load: (id: string) => (id === `\0${DRAWS}` ? `import client from ${JSON.stringify(module)};\nawait client.art.part?.want();\nexport default client;\n` : null),
+  };
+  const r = await runnerImport<{ readonly default: ShellClient }>(draws ? DRAWS : module, {
     root: SHELL,
     configFile: false,
     logLevel: "error",
     // As the build (vite.config.ts): the client plays the pack its manifest names.
-    plugins: [yardPack(module, m)],
+    plugins: [...(draws ? [entry] : []), yardPack(module, m)],
     // As the build (vite.config.ts): one copy of React whoever imports it, and the manifest's words.
     resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {

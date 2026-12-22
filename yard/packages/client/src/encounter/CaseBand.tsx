@@ -14,12 +14,15 @@
 // the runner's face on it and what it costs at its end.
 
 import type { CardSymbol, SpendLanding } from "@yard/core";
+import { SYMBOLS } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
@@ -30,6 +33,7 @@ import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
+import { PaysList } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
 
@@ -112,8 +116,8 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
             <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true">
               {b.tiles.map((t, ti) => (
                 <Fragment key={t.key}>
-                  {ti > 0 && <Joiner sym="plus" done={false} u={u} reduced={reduced} />}
-                  {tile(t, bi < band.beats.length - 1 ? ["plus", "chevron"] : ["plus"])}
+                  {ti > 0 && <Joiner sym={b.any ? "or" : "plus"} done={false} u={u} reduced={reduced} />}
+                  {tile(t, [b.any ? "or" : "plus", ...(bi < band.beats.length - 1 ? ["chevron" as const] : [])])}
                 </Fragment>
               ))}
             </div>
@@ -136,6 +140,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           {toggle && <FirstToggle on={snap.staging.optionalFirst} wanted={store.optionalFirstWanted()} u={u} reduced={reduced} onPress={() => store.toggleOptionalFirst()} />}
         </>
       )}
+      <PaysList m={m} under={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -152,24 +157,26 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   );
 }
 
-/** A chevron between beats (yellow once the beat before it is done) or a "+" between a tray's tiles, its words on hover. */
-/** A join between steps: "then" between beats, "together" inside a tray. */
-type Join = "chevron" | "plus";
+/** A join between steps: "then" between beats, "together" inside a tray, "or" where any one of them is enough. */
+type Join = "chevron" | "plus" | "or";
+
+const joinWords = (j: Join): TipWords => (j === "or" ? { title: "Any one", line: "Any one of these is enough." } : words(j));
 
 /**
  * A join's words, which on a phone its steps carry: a join is drawn a glyph's size between two steps, and a press of
  * a tap's size there would take the steps' own (DESIGN 1.1 sizes). Each step says the joins it stands in.
  */
 function joinLines(joins: readonly Join[]): string {
-  return joins.map((j) => `${words(j).title}: ${words(j).line}`).join(" ");
+  return joins.map(joinWords).map((w) => `${w.title}: ${w.line}`).join(" ");
 }
 
+/** A chevron between beats (yellow once the beat before it is done), a "+" between a tray's tiles, or the word "or", its words on hover. */
 function Joiner(props: { readonly sym: Join; readonly done: boolean; readonly u: number; readonly reduced: boolean }) {
-  const tip = useTip(words(props.sym), { reduced: props.reduced, focusable: false });
+  const tip = useTip(joinWords(props.sym), { reduced: props.reduced, focusable: false });
   const phone = useForm() === "phone";
   return (
     <span className="enc-join" data-join={props.sym} data-done={props.done ? "true" : undefined} {...(phone ? { "aria-hidden": true } : tip)}>
-      <Sym name={props.sym} size={16 * props.u} />
+      {props.sym === "or" ? <span className="display" style={{ fontSize: 19 * props.u }}>or</span> : <Sym name={props.sym} size={16 * props.u} />}
     </span>
   );
 }
@@ -305,10 +312,22 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       </span>
     );
   }
+  if (w.way === "deed")
+    return (
+      <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
+        <span className="enc-syms">
+          {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
+          <span className="display">{w.mark}</span>
+        </span>
+        {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
+      </span>
+    );
+  // Where a room's rule turns every card into wilds (its `now` says so), a step that takes anything shows the one they show.
+  const wild = w.accepts.length === SYMBOLS.length && ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly wild?: true } | null | undefined)?.wild === true;
   return (
     <span className="enc-way">
       <span className="enc-syms">
-        <Accepts accepts={w.accepts} u={u} />
+        <Accepts accepts={wild ? ["wild"] : w.accepts} u={u} />
         <CoinSlot m={m} step={props.step} reduced={props.reduced} />
       </span>
       <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />
@@ -335,6 +354,7 @@ function Tab(props: { readonly parts: readonly TabPart[]; readonly act: number; 
   const out: ReactNode[] = [];
   props.parts.forEach((p, i) => {
     out.push(<Sym key={`s${i}`} name={p.sym} size={18 * props.u} />);
+    if (p.n !== undefined) out.push(<span key={`n${i}`} className="num enc-tab-n">{p.n}</span>);
     // Faces at a size that reads at 1024 by 768 (19 px; screen look 1, defect 10: at 16 they were blobs).
     for (const f of p.faces) out.push(<EnemyFace key={`f${i}${f}`} enemy={f} act={props.act} size={24 * props.u} />);
   });

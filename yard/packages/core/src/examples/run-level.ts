@@ -18,6 +18,7 @@ import { cardDef, caseDef, deckCards, relicDef } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { actionKey, finishEndedEncounters, legalActions, step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
+import { nobodyCalls } from "../run/callers.ts";
 import { startDay } from "../run/days.ts";
 import { cardsForSale } from "../run/fence.ts";
 import { actDef, openingDay, playCase } from "../run/leads.ts";
@@ -186,6 +187,7 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   if (setup.offDutyLeft !== undefined) run.offDutyLeft = setup.offDutyLeft;
   run.actLog = { ...(setup.actLog ?? { followed: start.day >= 3 ? 1 : 0, lastOffDuty: 0 }) };
   run.removals = setup.removals ?? 0;
+  if (game.content.callers !== undefined) nobodyCalls(game, run);
 
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(true) };

@@ -317,6 +317,7 @@ Used by Marsh Wisp, Ash Moths, Open the Jar, Moth Dance, Moth Swarm, Warm Nest a
 - A Firefly you play burns. It counts as a card burned and as a card played.
 - This keeps a turn finite. If a Firefly could reach the draw pile, Everburning Lamp and Tinderbox could run on it for ever.
 - An upgraded Moth Swarm adds 2 damage to every Firefly for the rest of the fight, those in your hand included.
+- When every card that can hurt a foe has burned, by damage or by Bleeding, each turn starts with a Firefly in your hand. A Power in play that deals damage counts as such a card. Without this a deck that had burned all its blows and kept its Block could neither win nor lose.
 - The Shadows of Marsh Wisp are the ones foes already give. They are gone after the fight.
 
 ### 5. Burning

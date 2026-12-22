@@ -1,4 +1,4 @@
-// The golden hand's own two sounds, drawn in the page by its synth (packages/shell/src/game.ts `AudioSound`): what audio.ts
+// The golden hand's own two sounds and the Last Park's crowd, drawn in the page by its synth (packages/shell/src/game.ts `AudioSound`): what audio.ts
 // lays over the shell's nine.
 
 import type { AudioSound, EventOf } from "../../../packages/shell/src/game.ts";
@@ -142,4 +142,70 @@ export const HAND_SOUNDS: Readonly<Record<Greeting, AudioSound>> = { high_five: 
 /** The sound of a golden hand, by the event that sends it, or null for any other event. */
 export function handSound(e: EventOf<Shape>): Greeting | null {
   return e.e === "mech" && e.by === LINE && e.ev === LINE_EV.hand ? (handAt(lineTuning(game), e.n)?.greeting ?? null) : null;
+}
+
+/** How loud the crowd gets: from a few of them at the first trick of the kind she called to all of them. */
+const LOUDEST = 6;
+
+/**
+ * The crowd, `loud` of `LOUDEST`: many throats on an open vowel, hands clapping, and whistles once they are up. As a trick
+ * goes in, a shout; as she lands (`roar`), all of it at once and longer.
+ */
+function crowdNoise(loud: number, roar: boolean): AudioSound {
+  const k = loud / LOUDEST, end = roar ? 1.5 + k : 0.55 + 0.45 * k;
+  return {
+    bus: "effects",
+    variants: 1,
+    ms: Math.round(end * 1000),
+    // A small crowd sits well under a hit; a full one is as loud as anything.
+    level: Math.round((1 - k) * 14) + (roar ? 0 : 5),
+    draw(ctx) {
+      const out = ctx.destination;
+      const rise = roar ? 0.09 : 0.05;
+      const voices = shaped(ctx, out, [[0, 0], [rise, 1], [end * 0.45, 0.7], [end - 0.02, 0], [end, 0]]);
+      // Throats: noise through the vowel's bands, each swelling at its own pace, so it is people and no waterfall.
+      [[520, 5, 0.9], [860, 6, 1], [1250, 7, 0.7], [2500, 5, 0.32]].slice(0, 2 + Math.ceil(k * 2)).forEach(([hz, q, level], i) => {
+        const g = ctx.createGain(), sway = ctx.createOscillator(), depth = ctx.createGain(), breath = noise(ctx, end);
+        g.gain.value = level!;
+        sway.frequency.value = 5.3 + i * 2.1;
+        depth.gain.value = level! * 0.4;
+        sway.connect(depth).connect(g.gain);
+        g.connect(voices);
+        breath.playbackRate.value = 1 - i * 0.07;
+        breath.connect(filter(ctx, g, "bandpass", hz! * (1 + 0.12 * k), q!));
+        breath.start(0);
+        sway.start(0);
+        sway.stop(end);
+      });
+      choir(ctx, shaped(ctx, out, [[0, 0], [rise, 0.05 + 0.09 * k], [end * 0.5, 0.05], [end, 0]]), [233, 311, 392], 0, end);
+      // Hands, falling where they fall.
+      const claps = Math.round((roar ? 26 : 8) * (0.4 + k));
+      for (let i = 0; i < claps; i++) {
+        const when = rise + ((i * 0.6180339) % 1) * (end - rise - 0.12), hit = noise(ctx, 0.05);
+        hit.connect(filter(ctx, shaped(ctx, out, [[0, 0], [when, 0], [when + 0.002, 0.5], [when + 0.04, 0], [end, 0]]), "bandpass", 1100 + 900 * Math.abs(Math.sin(i * 7)), 1.1));
+        hit.start(when);
+      }
+      // Whistles, two fingers in the mouth.
+      for (let i = 0; i < Math.floor(k * (roar ? 4 : 2)); i++) {
+        const when = rise + 0.07 + i * 0.21, long = 0.3, o = ctx.createOscillator();
+        if (when + long > end) break;
+        o.frequency.setValueAtTime(1750 + 180 * i, when);
+        o.frequency.linearRampToValueAtTime(2900 + 150 * i, when + long * 0.45);
+        o.frequency.linearRampToValueAtTime(2100, when + long);
+        o.connect(shaped(ctx, out, [[0, 0], [when, 0], [when + 0.02, 0.12], [when + long - 0.03, 0.1], [when + long, 0], [end, 0]]));
+        o.start(when);
+        o.stop(when + long);
+      }
+    },
+  };
+}
+
+const CROWD_LEVELS = Array.from({ length: LOUDEST }, (_, i) => i + 1);
+export const CROWD_SOUNDS: Readonly<Record<string, AudioSound>> = Object.fromEntries(CROWD_LEVELS.flatMap((n) => [[`crowd.cheer.${n}`, crowdNoise(n, false)], [`crowd.roar.${n}`, crowdNoise(n, true)]]));
+
+/** The crowd's sound for an event of the last fight, louder with each trick of the kind she called; null for any other. Her answer itself gets a shout from half of them. */
+export function crowdSound(e: EventOf<Shape>): string | null {
+  if (e.e !== "mech" || e.by !== LINE) return null;
+  const at = (n: number): number => Math.min(LOUDEST, Math.max(1, n));
+  return e.ev === LINE_EV.called ? "crowd.roar.3" : e.ev === LINE_EV.cheered ? `crowd.cheer.${at(e.n)}` : e.ev === LINE_EV.roared ? `crowd.roar.${at(e.n)}` : null;
 }

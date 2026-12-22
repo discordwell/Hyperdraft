@@ -21,8 +21,8 @@ export const cuffed: Fight = {
   case: {
     id: CASE, name: "Cuffed to the Witness", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("You're cuffed. Play a card, and the card on its right is pitched with it. You can't pitch any other way.", "Each card you play pitches the next", { rule: { id: "cuffed", until: KEY } }),
-    place: { plate: "bg/district/flats", mirror: false, ways: [] },
+    mech: says("You're cuffed. Play a card, and the card on its right is spent with it. You can't spend any other way.", "Each card you play spends the next", { rule: { id: "cuffed", until: KEY } }),
+    place: { plate: "bg/case/cuffed_to_the_witness", mirror: false, ways: [] },
     opening: { who: { by: "person", person: SID }, says: "I bruise easy, Mr. Sloane." },
     people: [{ who: SID, at: 0.1 }],
     enemies: [slot(GOON), slot(GOON)],
@@ -41,7 +41,7 @@ export const cuffed: Fight = {
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Sid Pomeroy keeps the Ragman's books, and he'll talk. The county wants him walked out the back tonight.", by: "bust/desk_sergeant" },
-  where: { district: "flats", spot: [0.28, 0.66] },
+  where: { district: "flats", spot: [0.24, 0.53] },
   close: {
     speaker: "bust/desk_sergeant", knows: ["precinct", "street"],
     cracked: ["He signed it on your back, I hear. Every page."],

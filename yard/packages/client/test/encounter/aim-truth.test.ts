@@ -136,11 +136,11 @@ describe("the aim tag is what the killing blow does", () => {
     expect(v.enemies.map((e) => e.enemy)).toEqual([RAGMAN]);
     // The chute asks 2 since tune-fights (2026-12-06; it asked 3), and two are held for it.
     expect(v.held.symbols).toEqual(["boot", "key"]);
-    // The look's line left him at 14; since tune-fights (2026-12-06) gave him 150 HP it leaves him at 24, so he is put
-    // back at 14, where Double Cross fells him, the moment the tag was read.
+    // The look's line left him where one Double Cross fells him, the moment the tag was read. He is about to attack, and it
+    // deals 7 to a man who is, so he is put at 7.
     const state = structuredClone(played);
     if (state.screen.screen !== "encounter") throw new Error("not an encounter");
-    state.screen.enc.enemies[0]!.hp = 14;
+    state.screen.enc.enemies[0]!.hp = 7;
     const t = fresh();
     check(game, state, "look 2 boss turn 5", t);
     expect(t.bad).toEqual([]);

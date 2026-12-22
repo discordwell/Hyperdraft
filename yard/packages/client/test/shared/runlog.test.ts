@@ -146,6 +146,8 @@ describe("a run played in the client is recorded", () => {
     expect(queued.length).toBeGreaterThan(0);
     a.pageHidden();
     expect(offline.beacons.length).toBeGreaterThanOrEqual(queued.length);
+    // The hidden page's last try still finds no network.
+    await b.flush();
     offline.online = true;
     await b.flush();
     expect(b.queued()).toEqual([]);
