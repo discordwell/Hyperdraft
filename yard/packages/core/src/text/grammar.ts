@@ -101,9 +101,10 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men". */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
-  return `${enemyName(tc, id)}s`;
+  const name = enemyName(tc, id);
+  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : `${name}s`;
 }
 
 /** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
@@ -177,9 +178,9 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "meterFilled":
       return "box of the meter filled";
     case "enemiesNamed":
-      return `${enemyName(tc, c.enemy)} on the board`;
+      return enemyName(tc, c.enemy);
     case "enemies":
-      return "enemy on the board";
+      return "enemy";
     case "beaten":
       return c.only === "down" ? "man you've put down here" : "man you've beaten here";
     case "litWindows":
@@ -243,9 +244,9 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "meterFilled":
       return "the number of the meter's boxes filled";
     case "enemiesNamed":
-      return `the number of ${enemyNames(tc, c.enemy)} on the board`;
+      return `the number of ${enemyNames(tc, c.enemy)}`;
     case "enemies":
-      return "the number of enemies on the board";
+      return "the number of enemies";
     case "beaten":
       return c.only === "down" ? "the number of men you've put down here" : "the number of men you've beaten here";
     case "litWindows":
@@ -319,7 +320,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${c.target.sel === "subject" || c.target.sel === "self" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }
     case "enemies":
-      return `if ${n} ${more} enemies are on the board`;
+      return `if there are ${n} ${more} enemies`;
     case "beaten":
       return c.only === "down" && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
     case "litWindows":
@@ -335,7 +336,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemiesNamed":
       // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
       if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
-      return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
+      if (n === (atLeast ? 1 : 0)) return `if there is ${atLeast ? "still a" : "no"} ${enemyName(tc, c.enemy)}`;
+      return `if there are ${n} ${more} ${enemyNames(tc, c.enemy)}`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
     case "held":
@@ -366,9 +368,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
 
 /**
  * V10: how many times a hit lands, after its amount: "" once, "twice",
- * "3 times"; a count reads "once for each <this>" outside combat and, in it,
- * the number it comes to, or its words at 0 (countedShown), and in the hand
- * both: "3 times (once for each turn of this encounter)".
+ * "3 times"; a count reads "once for each <this>", or ", and again for each
+ * <this>" after a hit it always has, outside combat and, in it, the number it
+ * comes to, or its words at 0 (countedShown), and in the hand both: "3 times
+ * (once for each turn of this encounter)".
  */
 export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
@@ -376,16 +379,17 @@ export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   return shown === null ? hitsRule(tc, hits) : words(shown === 1 ? "" : times(shown), besideHits(tc, hits));
 }
 
-/** How a count of hits is worked out: "once for each turn of this encounter", "twice, plus once for each filled step". */
+/** How a count of hits is worked out: "once for each turn of this encounter"; after a hit it always has, ", and again for each filled step", "twice, and again for each filled step". */
 function hitsRule(tc: TextCtx, hits: Exclude<Amount, number>): string {
   const { base, per, of } = hits;
-  const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;
-  return base === 0 ? each : `${times(base)}, plus ${each}`;
+  if (base === 0) return `${times(per)} for each ${eachPhrase(tc, of)}`;
+  return `${base === 1 ? "" : times(base)}, and ${per === 1 ? "again" : `${times(per)} more`} for each ${eachPhrase(tc, of)}`;
 }
 
 /** The rule of a counted number of hits in brackets, to stand beside it on a card in your hand; nothing anywhere else. */
 export function besideHits(tc: TextCtx, hits: Amount): string {
-  return tc.inHand !== true || typeof hits === "number" ? "" : `(${hitsRule(tc, hits)})`;
+  if (tc.inHand !== true || typeof hits === "number") return "";
+  return `(${hits.base === 1 ? "once" : ""}${hitsRule(tc, hits)})`;
 }
 
 /** The rule of a counted amount in brackets, to stand beside its number on a card in your hand; nothing anywhere else. */
@@ -396,8 +400,14 @@ export function besideAmount(tc: TextCtx, amount: Amount): string {
   return `(${base === 0 ? "" : `${base}, ${per < 0 ? "minus" : "plus"} `}${Math.abs(per)} for each ${eachPhrase(tc, of)})`;
 }
 
-/** Whether an amount is said as "equal to" its count. The men about to swing are counted one by one, as you would aloud: "draw 1 card for each enemy about to attack". */
-const equals = ({ base, per, of }: Exclude<Amount, number>): boolean => base === 0 && per === 1 && of.count !== "aboutToAttack";
+/** What is a height and not things you count off: Grit, Block, Drunk, energy. */
+const HEIGHTS: ReadonlySet<Count["count"]> = new Set(["statusStacks", "block", "drunk", "energy", "spendLimit", "topCost", "deed", "meterFilled", "mech"]);
+
+/** Whether an amount is said as "equal to" its count. Things are counted off one by one, as you would aloud: "draw 1 card for each enemy about to attack". */
+const equals = ({ base, per, of }: Exclude<Amount, number>): boolean => base === 0 && per === 1 && HEIGHTS.has(of.count);
+
+/** Whether an amount reads "Exposed equal to the target's Shaken" here, its words and not its number. */
+export const saysEqual = (tc: TextCtx, amount: Amount): boolean => typeof amount !== "number" && equals(amount) && countedShown(tc, amount) === null;
 
 /**
  * The number an amount comes to now, when the text is shown in combat and the
@@ -456,7 +466,7 @@ export function quantity(
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;
 }
 
-/** Joins the non-empty parts with spaces. */
+/** Joins the non-empty parts with spaces; a part that opens with a comma sits against the one before it. */
 export function words(...parts: readonly string[]): string {
-  return parts.filter((p) => p !== "").join(" ");
+  return parts.filter((p) => p !== "").join(" ").replaceAll(" ,", ",");
 }

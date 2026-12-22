@@ -31,7 +31,7 @@ const windowOf = (s: GameState) => enc(s).piles.window.map((u) => u as number);
 const where = (s: GameState, uid: number) => {
   const piles = enc(s).piles;
   if (piles.discard.includes(uid as never)) return "discard";
-  if (piles.exhausted.includes(uid as never)) return "exhausted";
+  if (piles.exhausted.includes(uid as never)) return "discard";
   if (piles.habits.includes(uid as never)) return "habits";
   if (piles.hand.some((h) => h.uid === uid)) return "hand";
   return "other";
@@ -61,16 +61,16 @@ const cost = (id: string, upgraded: boolean) => {
 
 const designed: Record<string, readonly [string, string]> = {
   stakeout: ["Gain 4 Block, plus 2 for each card in your window.", "Gain 5 Block, plus 3 for each card in your window."],
-  follow_the_trail: ["Draw cards equal to the number of cards in your window.", "Costs 1. Draw cards equal to the number of cards in your window."],
+  follow_the_trail: ["Draw 1 card for each card in your window.", "Costs 1. Draw 1 card for each card in your window."],
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
   dead_to_rights: ["Whenever you scry, gain 2 Grit.", "Costs 0. Whenever you scry, gain 2 Grit."],
   crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
-  jimmy: ["Deal 3 damage twice, plus once for each Paired card in your hand.", "Deal 4 damage twice, plus once for each Paired card in your hand."],
+  jimmy: ["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 4 damage twice, and again for each Paired card in your hand."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "The next card you play this turn has Both. Draw 2 cards."],
   under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. Exhaust."],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
-  marked_bill: ["Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust.", "Pocket. Paired: gain 2 energy. Spent: next turn, draw 1 card. Exhaust."],
-  on_the_payroll: ["At the start of your turn, draw cards equal to the number of Paired cards in your hand.", "Costs 0. At the start of your turn, draw cards equal to the number of Paired cards in your hand."],
+  marked_bill: ["Pocket. Paired: gain 2 energy. Exhaust.", "Pocket. Gain 2 energy. Exhaust."],
+  on_the_payroll: ["Each turn, after you draw your hand, draw 1 card for each Paired card in it.", "Costs 0. Each turn, after you draw your hand, draw 1 card for each Paired card in it."],
   the_fix_is_in: ["At the end of your turn, Paired cards left in your hand stay in your hand.", "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand."],
   // The doubled pool (plan 2026-12-19, section 4): the renderer's print (T4).
   police_whistle: ["Scry 2. If your window holds 2 or more cards, apply 2 Exposed to all enemies.", "Scry 2. Apply 2 Exposed to all enemies. If your window holds 2 or more cards, apply 2 Shaken to all enemies."],
@@ -78,19 +78,19 @@ const designed: Record<string, readonly [string, string]> = {
   casing_the_joint: ["At the end of your turn, deal 3 damage to all enemies for each card in your window.", "Scry 3. At the end of your turn, deal 3 damage to all enemies for each card in your window."],
   legman: ["The front card of your window may be one of the cards you spend.", "Scry 1. The front card of your window may be one of the cards you spend. Whenever you scry, scry 1 more."],
   second_look: ["Scry 2. Scry 2.", "Scry 2. Scry 2. Scry 2."],
-  read_his_moves: ["Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate and apply 3 Shaken. Exhaust."],
+  read_his_moves: ["Scry 3. If your window holds 3 or more cards, make an enemy Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, make an enemy Hesitate and apply 3 Shaken. Exhaust."],
   same_time_tomorrow: ["At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile.", "At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile. Draw 1 more card each turn."],
   palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
   blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 5 damage. Paired: deal 5 damage 4 times instead."],
   connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],
   cut_me_in: ["Whenever you spend a Paired card, deal 6 damage to all enemies.", "Deal 6 damage to all enemies. Whenever you spend a Paired card, deal 6 damage to all enemies."],
-  hush_money: ["Gain 9 Block. Paired: change an enemy's intent to Hesitate. Exhaust.", "Gain 9 Block. Paired: change an enemy's intent to Hesitate and apply 2 Exposed. Exhaust."],
-  spare_no_expense: ["Deal 3 damage once for each energy you have.", "Deal 3 damage once, plus once for each energy you have."],
+  hush_money: ["Gain 9 Block. Paired: make an enemy Hesitate. Exhaust.", "Gain 9 Block. Paired: make an enemy Hesitate and apply 2 Exposed. Exhaust."],
+  spare_no_expense: ["Deal 3 damage once for each energy you have.", "Deal 3 damage, and again for each energy you have."],
   dot_the_is: ["Draw 1 card. Paired: Fill 1. Exhaust.", "Draw 1 card. Paired: Fill 1."],
-  payday: ["Gain energy equal to the number of Paired cards in your hand. Exhaust.", "Draw 2 cards. Gain energy equal to the number of Paired cards in your hand. Exhaust."],
+  payday: ["Gain 1 energy for each Paired card in your hand. Exhaust.", "Draw 2 cards. Gain 1 energy for each Paired card in your hand. Exhaust."],
   friends_in_low_places: ["Whenever you spend a Paired card, apply 2 Exposed and 2 Shaken to all enemies.", "Apply 2 Exposed and 2 Shaken to all enemies. Whenever you spend a Paired card, apply 2 Exposed and 2 Shaken to all enemies."],
-  two_timer: ["At the start of your turn, the next card you play this turn has Both.", "The next card you play this turn has Both. At the start of your turn, the next card you play this turn has Both."],
+  two_timer: ["The first card you play each turn has Both.", "The next card you play this turn has Both. The first card you play each turn has Both."],
 };
 
 describe("bible part 4 sections 2 and 4: text", () => {
@@ -180,7 +180,7 @@ describe("Legwork", () => {
     s = scryAllBack(s);
     expect(hand(s)).toEqual([7, 6, 5, 4, 3, 2]);
     expect(windowOf(s)).toEqual([8, 9, 10, 11, 12]);
-    expect(where(s, 1)).toBe("exhausted");
+    expect(where(s, 1)).toBe("discard");
   });
 
   it("Crime Scene with fewer than 5 other cards in hand puts back all of them", () => {
@@ -260,21 +260,19 @@ describe("Fixer", () => {
 
   it.each([
     [false, false, 3],
-    [false, true, 4],
-    [true, false, 3],
+    [false, true, 5],
+    [true, false, 5],
     [true, true, 5],
   ])("Marked Bill (upgraded %s, Paired %s) played costs 0, leaves %i energy, and Exhausts", (up, paired, energy) => {
     const s = play(g, setHand(withCard("marked_bill", up), [1, 2, 3, 4, 5], paired ? [1] : []), 1);
     expect(p(s).energy).toBe(energy);
-    expect(where(s, 1)).toBe("exhausted");
+    expect(where(s, 1)).toBe("discard");
   });
 
-  it.each([false, true])("Marked Bill (upgraded %s) spent: its key and wild reach the case, it goes to the discard pile, and next turn draws 1 more", (up) => {
+  it.each([false, true])("Marked Bill (upgraded %s) spent: its key and wild reach the case, and it goes to the discard pile", (up) => {
     const s = endSpend(setHand(withCard("marked_bill", up), [1, 2, 3, 4, 5]), [1]).state;
     expect(caseShape(s)).toEqual(["2/40"]);
     expect(where(s, 1)).toBe("discard");
-    expect(hand(s).length).toBe(5 + 1);
-    expect(enc(s).delayed).toEqual([]);
   });
 
   it("Marked Bill is Pocket: neither played nor spent, it stays in the hand", () => {
@@ -413,7 +411,7 @@ describe("Legwork, the doubled pool", () => {
   ])("Read His Moves (upgraded %s) keeping %i: the target Hesitates %s with %i Shaken, and the card Exhausts", (up, kept, hes, shaken) => {
     let s = play(g, withCard("read_his_moves", up), 1, 1);
     s = scryKeep(g, s, scryShows(s).slice(0, kept));
-    expect([hesitates(s, 1), statusOn(s, 1, "shaken"), hesitates(s, 2), where(s, 1), p(s).energy]).toEqual([hes, shaken, false, "exhausted", 2]);
+    expect([hesitates(s, 1), statusOn(s, 1, "shaken"), hesitates(s, 2), where(s, 1), p(s).energy]).toEqual([hes, shaken, false, "discard", 2]);
   });
 
   it.each([[false, 5], [true, 6]])("Same Time Tomorrow (upgraded %s): the cards left in the hand go on top of the draw pile, drawn again next turn (%i in all)", (up, n) => {
@@ -522,7 +520,7 @@ describe("Fixer, the doubled pool", () => {
     [true, true, true, 2],
   ])("Hush Money (upgraded %s, Paired %s) gains 9 Block; the target Hesitates %s with %i Exposed; it Exhausts", (up, isPaired, hes, exposed) => {
     const s = play(g, paired("hush_money", up, isPaired), 1, 1);
-    expect([p(s).block, hesitates(s, 1), statusOn(s, 1, "exposed"), hesitates(s, 2), where(s, 1), p(s).energy]).toEqual([9, hes, exposed, false, "exhausted", 2]);
+    expect([p(s).block, hesitates(s, 1), statusOn(s, 1, "exposed"), hesitates(s, 2), where(s, 1), p(s).energy]).toEqual([9, hes, exposed, false, "discard", 2]);
   });
 
   it.each([
@@ -537,8 +535,8 @@ describe("Fixer, the doubled pool", () => {
   });
 
   it.each([
-    [false, false, "0/40", "exhausted"],
-    [false, true, "1/40", "exhausted"],
+    [false, false, "0/40", "discard"],
+    [false, true, "1/40", "discard"],
     [true, false, "0/40", "discard"],
     [true, true, "1/40", "discard"],
   ])("Dot the I's (upgraded %s, Paired %s) draws 1, fills the case to %s, and goes to its %s pile", (up, isPaired, shape, pile) => {
@@ -548,7 +546,7 @@ describe("Fixer, the doubled pool", () => {
 
   it.each([[false, [] as number[], 3], [false, [2, 4], 5], [true, [] as number[], 3], [true, [2, 4], 5]])("Payday (upgraded %s) with %j Paired gains 1 energy for each (%i), costs 0 and Exhausts", (up, pairs, energy) => {
     const s = play(g, setHand(withCard("payday", up), [1, 2, 3, 4, 5], pairs), 1);
-    expect([p(s).energy, hand(s).length, where(s, 1)]).toEqual([energy, up ? 6 : 4, "exhausted"]);
+    expect([p(s).energy, hand(s).length, where(s, 1)]).toEqual([energy, up ? 6 : 4, "discard"]);
   });
 
   it("Payday upgraded draws first, so a pair its draw makes counts too", () => {

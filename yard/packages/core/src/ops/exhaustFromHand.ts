@@ -11,6 +11,6 @@ export const exhaustFromHand: OpModule<"exhaustFromHand"> = {
     beginHandChoice(es, "exhaustFromHand", op.n);
   },
   text(op) {
-    return `exhaust up to ${plural(op.n, "card", "cards")} from your hand`;
+    return op.n === 1 ? "you may Exhaust a card from your hand" : `exhaust up to ${plural(op.n, "card", "cards")} from your hand`;
   },
 };
