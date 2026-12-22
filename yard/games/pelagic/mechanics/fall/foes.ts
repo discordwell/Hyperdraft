@@ -35,6 +35,20 @@ export const foeCause = (es: EncSim, uid: EnemyUid): Cause => ({ by: "foe", key:
 
 export const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.enemy);
 
+/** A mark on a hunter's health written for Hard, as it is at this difficulty. */
+export function onHealth(es: EncSim, e: EnemyState, hard: number): number {
+  const { hp, hardBaseHp = hp } = enemyDef(es.game.content, e.enemy);
+  return es.run.difficulty === "hard" ? hard : Math.round((hard * hp) / hardBaseHp);
+}
+
+// ---- a hunt that its hunter's own rule turns ---------------------------------------------------------------------------------
+
+/** The flag of a hunt that has turned, for good: the first turn that comes otherwise. Its hunter has other turns from then on (`FallFoe.turned`), and no more kin come. */
+export const TURNED = "own.turned";
+export const turnsHunt = (es: EncSim, s: FallState): void => void (s.flags[TURNED] ??= es.enc.turn + 1);
+/** How many turns the hunter has had since, this one counted; 0 before. */
+const turnsSince = (s: FallState, turn: number): number => Math.max(0, turn - (s.flags[TURNED] ?? Infinity) + 1);
+
 /** The action a foe shows now, or null before it shows any. */
 export function shownAction(es: EncSim, e: EnemyState): ActionDef | null {
   return e.intent === null ? null : actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
@@ -97,6 +111,11 @@ export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by:
 /** The other foes that stand: a second body eats them. */
 const kinStanding = (es: EncSim, hunter: EnemyUid) => es.enc.enemies.filter((k) => k.uid !== hunter && k.hp > 0).map((k) => k.uid);
 
+/** The body a hunter has still to rise in, at this difficulty's health, or null. */
+export function secondOf(es: EncSim, s: FallState, e: EnemyState): { readonly health: number; readonly each: number } | null {
+  const second = s.risen ? undefined : foeData(es, e)?.second;
+  return second === undefined ? null : { ...second, health: onHealth(es, e, second.health) };
+}
 /** The health a hunter's second body would rise with now. */
 export const risesAt = (es: EncSim, hunter: EnemyUid, second: { readonly health: number; readonly each: number }): number => second.health + second.each * kinStanding(es, hunter).length;
 
@@ -104,15 +123,18 @@ export const risesAt = (es: EncSim, hunter: EnemyUid, second: { readonly health:
 function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
   const uid = e.uid;
   const cause = foeCause(es, uid);
-  const second = s.risen ? undefined : foeData(es, e)?.second;
-  if (second !== undefined) {
+  const second = secondOf(es, s, e);
+  if (second !== null) {
     s.risen = true;
+    turnsHunt(es, s);
     const health = risesAt(es, uid, second);
+    const ate = kinStanding(es, uid).map((k) => kinPower(es, s, enemyByUid(es, k)!));
     defeatEnemies(es, kinStanding(es, uid), "fled");
     (e as { maxHp: number }).maxHp = health;
     healEnemy(es, uid, health);
     Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
     showMarks(es, s, uid);
+    ownHears(es, s, "rose", ate.length, ate.reduce((a, b) => a + b, 0));
     tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
     return;
   }
@@ -217,11 +239,11 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
 const arrivalsOn = (es: EncSim, turn: number): readonly string[] => caseOf(es.game, es.enc.caseId).arrivals?.[String(turn)] ?? [];
 
 /**
- * The kin the hunt said would come this turn, while there is room for one; none once the hunter has risen, and none after a
+ * The kin the hunt said would come this turn, while there is room for one; none once the hunt has turned, and none after a
  * turn she inked with Blot. They act from this round on.
  */
 export function arrive(es: EncSim, s: FallState): void {
-  if (s.risen || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
+  if (s.flags[TURNED] !== undefined || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
   for (const key of arrivalsOn(es, es.enc.turn)) {
     if (!joinsHunt(es, s, key)) return;
   }
@@ -245,7 +267,22 @@ export function stageOf(foe: FallFoe, turn: number): 1 | 2 | 3 {
   return turn >= foe.stages.frenzies ? 3 : turn >= foe.stages.hunts ? 2 : 1;
 }
 
-/** The hunter's stage begins, or its frenzy goes on: each frenzied turn after the first its strikes are stronger. */
+/** The same, in a hunt that may have turned: from then on it is in its frenzy, or, where its own rule says so, hunts on without one. */
+export function stageNow(s: FallState, foe: FallFoe, turn: number): 1 | 2 | 3 {
+  if (foe.turned === undefined || turnsSince(s, turn) === 0) return stageOf(foe, turn);
+  return foe.turned.frenzy ? 3 : 2;
+}
+/** The turn its frenzy begins as the hunt stands; Infinity for never. */
+export function frenziesFrom(s: FallState, foe: FallFoe): number {
+  const at = foe.stages?.frenzies ?? Infinity;
+  const turned = foe.turned === undefined ? undefined : s.flags[TURNED];
+  return turned === undefined ? at : foe.turned!.frenzy ? Math.min(at, turned) : Infinity;
+}
+/** How much stronger its strikes are this turn than in the one before. */
+export const growsNow = (s: FallState, foe: FallFoe, turn: number): number =>
+  turnsSince(s, turn) > 0 && foe.turned?.frenzy === false ? (turnsSince(s, turn) > 1 ? foe.turned.grow : 0) : turn > frenziesFrom(s, foe) ? (foe.stages?.grow ?? 0) : 0;
+
+/** The hunter's stage begins, or it is stronger than the turn before: each turn of its frenzy after the first, and of a hunt that has turned. */
 export function stageTurns(es: EncSim, s: FallState): void {
   const uid = theHunter(es);
   const e = uid === null ? null : enemyByUid(es, uid);
@@ -253,12 +290,12 @@ export function stageTurns(es: EncSim, s: FallState): void {
   if (uid === null || foe?.stages === undefined) return;
   const { turn } = es.enc;
   const own = { who: { e: uid }, cause: ruleCause("stage") } as const;
-  const stage = stageOf(foe, turn);
-  if (turn === 1 || stageOf(foe, turn - 1) !== stage) tell(es, s, FALL_EV.stage, stage, own);
-  else if (stage === 3) {
-    foeGrows(es, s, uid, foe.stages.grow);
-    tell(es, s, FALL_EV.huntGrows, foe.stages.grow, own);
-  }
+  const stage = stageNow(s, foe, turn);
+  if (turn === 1 || stageNow(s, foe, turn - 1) < stage) tell(es, s, FALL_EV.stage, stage, own);
+  const more = growsNow(s, foe, turn);
+  if (more <= 0) return;
+  foeGrows(es, s, uid, more);
+  tell(es, s, FALL_EV.huntGrows, more, own);
 }
 
 /** Shows this action in place of the one it shows. */
@@ -281,13 +318,16 @@ function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
 /**
  * What the hunt shows for this round. Core drew each foe's next act as the hunt's last turn ended; on turn 1 each kin waits
  * instead, and its order begins the round after. A foe shows an Eat only over food: a kin shows its next act in its place,
- * and a hunter the same turn without its Eat, since its turns are the plate's. Then its own rule picks the form.
+ * and a hunter the same turn without its Eat, since its turns are the plate's. Then its own rule picks the form. Once the
+ * hunt has turned the hunter has its other turns, one after another, and the last of them again and again.
  */
 export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    if (!isKin(es, e)) {
+    const turned = isKin(es, e) ? 0 : Math.min(turnsSince(s, es.enc.turn), foeData(es, e)?.turned?.turns ?? 0);
+    if (turned > 0) shows(es, e, pattern.actions.find((x) => x.id === `turned_${turned}`));
+    else if (!isKin(es, e)) {
       const a = shownAction(es, e);
       if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));
       takesForm(es, s, e);
@@ -368,7 +408,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */
@@ -391,7 +431,7 @@ export function fallIntentHidden(es: EncSim, s: FallState, enemy: EnemyUid): boo
 
 /** The kin still to come. */
 export function fallComing(es: EncSim, s: FallState): number {
-  if (s.risen) return 0;
+  if (s.flags[TURNED] !== undefined) return 0;
   return Object.entries(caseOf(es.game, es.enc.caseId).arrivals ?? {}).reduce((n, [turn, kin]) => n + (Number(turn) > es.enc.turn ? kin.length : 0), 0);
 }
 
@@ -420,6 +460,8 @@ export function foesCheck(game: Game): readonly MechFault[] {
       const { stages } = foe;
       if (stages === undefined) out.push(fault("fall.stages", `${at}.mech.fall.stages`, `${e.name} says no turn its hunt and its frenzy begin`));
       else if (then.kind !== "cycle" || opener.length !== stages.frenzies - 1) out.push(fault("fall.stages", `${at}.pattern`, `${e.name} frenzies from turn ${stages.frenzies} and has ${opener.length} turns before its cycle: one action a turn until then`));
+      for (let i = 1; i <= (foe.turned?.turns ?? 0); i++) if (!actions.some((a) => a.id === `turned_${i}`)) out.push(fault("fall.turned", `${at}.pattern`, `${e.name} has ${foe.turned!.turns} turns once its hunt has turned, and no turned_${i}`));
+      if (foe.turned !== undefined && (foe.turned.turns < 1 || foe.turned.grow < 1)) out.push(fault("fall.turned", `${at}.mech.fall.turned`, `${e.name}'s hunt turns, and then it has no turn or does not grow, so the fight could be waited out`));
       if (stages !== undefined && stages.grow < 1) out.push(fault("fall.stages", `${at}.mech.fall.stages`, `${e.name}'s frenzy does not grow, so the fight could be waited out`));
     } else if (!actions.some((a) => holds(a, (op) => isFall(op, "wait")))) out.push(fault("fall.wait", `${at}.pattern`, `${e.name} has no Wait among its actions, and it waits on turn 1`));
     for (const a of actions) {

@@ -437,9 +437,9 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   const hunter = theHunter(now) as number | null;
   const when = (i: number): "end" | "hunt" => (run.hunt !== null && i >= run.hunt ? "hunt" : "end");
   const sum = (who: (t: Told) => boolean, ...evs: readonly Told["ev"][]): number => run.told.reduce((n, t) => n + (evs.includes(t.ev) && who(t) ? t.n : 0), 0);
-  // What the hunter swallows has not sunk, and stands there no more either.
+  // What the hunter swallows, or holds in its mouth, has not sunk, and stands there no more either.
   const sinks = (who: (t: Told) => boolean): { readonly at: "end" | "hunt"; readonly body: Body | null } | null => {
-    const i = run.told.findIndex((t) => (t.ev === FALL_EV.sink || t.ev === FALL_EV.swallowed) && who(t));
+    const i = run.told.findIndex((t) => (t.ev === FALL_EV.sink || t.ev === FALL_EV.swallowed || t.ev === FALL_EV.mouth) && who(t));
     return i < 0 ? null : { at: when(i), body: run.told[i]!.was ?? null };
   };
   const won = then.enc.outcome === "victory";

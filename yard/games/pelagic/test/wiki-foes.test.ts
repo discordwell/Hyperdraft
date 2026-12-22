@@ -80,7 +80,8 @@ describe("a hunter's page", () => {
       for (const a of game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.pattern.actions) {
         const strikes = (ops: typeof a.effect | undefined) => (ops ?? []).flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
         const more = same.includes(/^turn_(\d+)/.exec(a.id)?.[1] ?? "") ? 0 : by;
-        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n) => n + more)]);
+        const last = a.id.startsWith("turned") && linesOf(key, "Turn by turn").join(" ").includes("not the last of the three");
+        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n, i) => n + (last && i === 2 ? 0 : more))]);
       }
     }
   });
@@ -110,7 +111,7 @@ describe("a hunter's page", () => {
   it("gives when it eats, how much, and that its strikes are stronger from the next turn on", () => {
     // The Tiger Shark, which eats every turn, is told so in one line, and is watched in its own hunt below.
     const eaters = FIGHTS.filter(({ key }) => /as turn \d+ starts/.test(linesOf(key, "What it eats").join(" ")));
-    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed", "boss-3"]);
+    expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed"]);
     for (const { key } of eaters) {
       const [, turn, most] = /as turn (\d+) starts, it eats up to (\d+)/.exec(linesOf(key, "What it eats").join(" "))!.map(Number);
       const w = new Alone({ hunt: key });
@@ -168,12 +169,14 @@ describe("a hunter's page", () => {
     for (const { key } of FIGHTS) {
       const w = new Water({ hunt: key, first: "set" });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
-      for (let turn = 2; turn <= 8; turn++) {
+      for (let turn = 2; turn <= 9; turn++) {
         w.state.run.hp = w.state.run.maxHp;
-        const before = w.kin.length;
+        // By who they are: Carmine eats one of his own a turn.
+        const uids = (): number[] => w.es.enc.enemies.slice(1).map((e) => Number(e.uid));
+        const before = uids();
         w.end();
         if (w.state.screen.screen !== "encounter") break;
-        come.push(...(Array(w.kin.length - before).fill(turn) as number[]));
+        come.push(...uids().filter((x) => !before.includes(x)).map(() => turn));
       }
       const said = linesOf(key, "Who comes").join(" ");
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {

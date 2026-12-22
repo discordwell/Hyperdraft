@@ -9,7 +9,7 @@ import type { Rest } from "./stand.ts";
 import { placeOn } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
-import { crowded, den, fishSize, lies } from "./stand.ts";
+import { crowded, fishSize, lies, struckAt } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -123,8 +123,8 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
       const by = b.kin.find((k) => k.holds?.fish === id);
       const k = by === undefined ? undefined : rest.figures.get(by.fig);
       if (c === undefined) return null;
-      const lair = den(b, m);
-      return k === undefined ? { x: lair.x - 190, y: lerp(c.y, lair.y, 0.8) } : { x: lerp(c.x + c.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(c.y, k.y, 0.5) };
+      const at = struckAt(b, m, 190);
+      return k === undefined ? { x: at.x, y: lerp(c.y, at.y, 0.8) } : { x: lerp(c.x + c.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(c.y, k.y, 0.5) };
     },
     (h) => tipOf({ tip: null }, h),
     (h) => bellyOf({ tip: null }, h),
