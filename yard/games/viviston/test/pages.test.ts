@@ -124,6 +124,6 @@ test("a boss's fight that is lost says how much of the ship was left", () => {
   const foes = [{ id: "f1", hull: 60, max: 265 }, { id: "f2", hull: 28, max: 28 }];
   expect(nearOf(foes, [{ t: "hurt", id: "f1", left: 41 }, { t: "hurt", id: "f1", left: 20 }, { t: "hurt", id: "f2", left: 3 }])).toEqual({ left: 20, of: 265 });
   expect(nearOf(foes, [])).toEqual({ left: 60, of: 265 });
-  expect(END.lostLine("Everything in Its Place", { left: 20, of: 265 })).toBe("Lost to Everything in Its Place. It had 20 of 265 left.");
-  expect(END.lostLine("The Picket", null)).toBe("Lost to The Picket.");
+  expect(END.lostLine("Everything in Its Place", { left: 20, of: 265 })).toBe("Against Everything in Its Place. It had 20 of 265 left.");
+  expect(END.lostLine("The Picket", null)).toBe("Against The Picket.");
 });

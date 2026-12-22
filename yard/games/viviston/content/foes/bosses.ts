@@ -75,9 +75,16 @@ export const porter = foe({
 
 const windows = (c: C): readonly SeenFoe[] => c.s.foes.filter((x) => x.kind === "station").sort((p, q) => p.slot - q.slot);
 /** Where the light goes from here: the next along with no hand on it, `k` of them, round to the first. */
-function along(c: C, from: number, k: number): readonly SeenFoe[] {
-  const all = windows(c);
+function along<W extends { readonly id: string; readonly slot: number }>(c: C, all: readonly W[], from: number, k: number): readonly W[] {
   return [...all.filter((x) => x.slot > from), ...all.filter((x) => x.slot <= from)].filter((x) => c.holders(x.id).length === 0).slice(0, k);
+}
+/** The windows as the next turn finds them: one more, if one is opened as this turn ends. It may take a light that was promised to another (found 2026-12-22). */
+function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; readonly slot: number }[] {
+  const all = windows(c);
+  if (f.still > 0 || all.length >= most || !f.acts.some((a) => a.t === "call")) return all;
+  let slot = 0;
+  while (c.s.foes.some((x) => x.slot === slot)) slot++;
+  return [...all, { id: "opens", slot }].sort((p, q) => p.slot - q.slot);
 }
 /** Which gun do you hold? The light is where the next shot comes from; a window with a hand on it is gone past. */
 export const everythingInItsPlace = foe({
@@ -90,7 +97,7 @@ export const everythingInItsPlace = foe({
     caught: () => false,
     turn: (c, f, n) => {
       const k = f.hull * n.half <= f.max ? n.both : n.lit;
-      const lit = along(c, Number(f.memo["at"] ?? -1), k);
+      const lit = along(c, windows(c), Number(f.memo["at"] ?? -1), k);
       c.memo(f, "lit", lit.map((x) => x.id).join());
       const last = lit.at(-1);
       if (last) c.memo(f, "at", last.slot);
@@ -99,10 +106,11 @@ export const everythingInItsPlace = foe({
     // Where it goes next is shown, and changes as hands come and go.
     look: (c, f, n) => {
       const lit = String(f.memo["lit"] ?? "").split(",");
-      const next = along(c, Number(f.memo["at"] ?? -1), f.hull * n.half <= f.max ? n.both : n.lit);
+      const next = along(c, soon(c, f, n.most), Number(f.memo["at"] ?? -1), f.hull * n.half <= f.max ? n.both : n.lit).map((x) => x.id);
+      c.memo(f, "soon", next.join());
       for (const x of windows(c)) {
         if (lit.includes(x.id)) continue;
-        const t = next.includes(x) ? "load" : "none";
+        const t = next.includes(x.id) ? "load" : "none";
         if (x.acts[0]?.t !== t) c.setActs(x, [t === "load" ? { t, in: 1 } : { t }]);
       }
     },

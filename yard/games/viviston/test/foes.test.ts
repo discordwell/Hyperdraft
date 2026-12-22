@@ -5,7 +5,7 @@ import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
 import type { State } from "../fight/types.ts";
-import { textOf } from "../fight/words.ts";
+import { tell, textOf } from "../fight/words.ts";
 import { can, forecast, keys, step } from "../fight/engine.ts";
 import { ask, board, end, events, K, press } from "./board.ts";
 
@@ -82,6 +82,19 @@ it("who breaks the last ship is not killed by the wounds of that same turn, what
   const { over, blood } = end(worn);
   expect({ over, blood }).toEqual({ over: "won", blood: 1 });
   expect(end(s).over).toBe("lost");
+});
+
+// "Lit next" stood on a window whose light went to one that was opened as the turn ended; and to who sees the next turn, all four windows were said to fire (player ten, 2026-12-22).
+it("a window that is said to be lit next is, and no other that stands there, also when one more is opened", () => {
+  let s = end(board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], blood: 9999, people: ["lunt"] }));
+  const windows = (x: State) => x.foes.filter((f) => f.kind === "station"), marked = (x: State, t: string) => windows(x).filter((f) => f.acts[0]?.t === t).map((f) => f.id);
+  for (let i = 0; i < 9; i++) {
+    const then = end(s), said = marked(s, "load"), were = new Set(windows(s).map((f) => f.id));
+    for (const f of windows(s)) if (!marked(s, "shot").includes(f.id)) expect([s.turn, f.id, marked(then, "shot").includes(f.id)]).toEqual([s.turn, f.id, said.includes(f.id)]);
+    for (const f of windows(s)) expect([s.turn, f.id, /Shoots/.test(tell(K, s, f.id).next ?? "")]).toEqual([s.turn, f.id, marked(then, "shot").includes(f.id)]);
+    expect(marked(then, "shot").filter((id) => were.has(id)).length).toBeGreaterThan(0);
+    s = then;
+  }
 });
 
 // The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).

@@ -113,6 +113,12 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
 }
 const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
 
+/** A window that the long ship's lights pass by next turn has a plan, and will not come to it: all four were said to fire, and two do (player ten, 2026-12-22). */
+const unlit = (s: State, f: SeenFoe): boolean => {
+  const soon = f.kind === "station" ? s.foes.find((x) => x.memo["soon"] !== undefined)?.memo["soon"] : undefined;
+  return soon !== undefined && !String(soon).split(",").includes(f.id);
+};
+
 /** The words of a card, those it has learned after them. */
 export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): string => [c, ...c.learned].flatMap(({ card, way }) => { const p = k.book.parts[card]; return p ? [textOf(p, way)] : []; }).join(" ");
 
@@ -136,7 +142,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const acts = foe.still > 0 ? [] : caught ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
       title: nameOf(k, s, foe.id), words: fill(kind.text, kind.n), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it counts {x:times}." : "The first hand on it counts {x:times}, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
-      ...(foe.next === null ? {} : { next: plans(k, s, foe, foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
+      ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
     };
   }
   const x = f.thing(id);

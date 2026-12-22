@@ -43,7 +43,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Asked for in these words by the lead (2026-12-22): a hand of 8 was put on it, and it went from 6 to 5.
   say("cable", f.foes.find((x) => x.kind === "cable" && !held(x.id)), "Each hand on it hauls in 1.");
   // Only while the long ship is there at the end of the turn too: without it no window fires.
-  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x)) : undefined, "It fires from the lit window.");
+  say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It fires from the lit window.");
   say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
   // A ship that fires or goes off though it is caught speaks for itself.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
