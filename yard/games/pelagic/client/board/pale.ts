@@ -49,13 +49,15 @@ export type Waits = Pt & { readonly art: string; readonly name: string; readonly
 export type Edge = { readonly turns: readonly (Pt & { readonly turn: number; readonly kin: Coming["kin"] })[]; readonly kin: readonly Waits[] };
 
 /** Where the kin still to come wait: one under another down the water's right edge, each turn's under its number, the soonest first. */
-export function edgeOf(comes: readonly Coming[], m: Measure): Edge {
+export function edgeOf(b: Pick<Board, "comes" | "hunter">, m: Measure): Edge {
+  const { comes } = b;
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
   const x = m.W - 38;
   const n = comes.reduce((a, c) => a + c.kin.length, 0);
-  const top = m.y(336);
+  // Clear of what is said under his life.
+  const top = m.y(336) + (b.hunter?.view?.second != null ? 34 : 0);
   const foot = m.H - 12;
   // As many as there are stand in what height there is.
   const each = Math.min(50, (foot - top - comes.length * (size + 6)) / Math.max(1, n));
@@ -84,5 +86,5 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     if (!x.goes) nest(g, p, clock);
     pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: fishSize(x).h * 0.92, f: 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : 0.66);
   }
-  for (const k of edgeOf(b.comes, m).kin) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+  for (const k of edgeOf(b, m).kin) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
 }

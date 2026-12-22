@@ -383,7 +383,7 @@ export function Water(props: Props) {
   const held = live.held();
   const overAct = live.scene?.hand?.act === true;
   const ghosts = ghostsAt(b, live.spots, u);
-  const edge = edgeOf(b.comes, u);
+  const edge = edgeOf(b, u);
 
   return (
     <>
@@ -846,9 +846,9 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusChips(h.foe.statuses).length} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={h.foe.statuses} size={Math.round(size * 0.7)} /></Life>
       <div style={{ position: "absolute", left: kx, top: u.hunterBar.y * u.k + size * 0.95, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         {v !== null && <Stages v={v} eats={h.eats} size={letter(u, 16, 11.5)} />}
-        {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} />}
         {!u.phone && intents}
       </div>
+      {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} top={u.hunterBar.y * u.k + size * 0.95 + letter(u, 16, 11.5) * 1.6 + 4} />}
       {u.phone && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
     </>
   );
@@ -894,8 +894,8 @@ function Stages(props: { readonly v: HunterView; readonly eats: EatView | null; 
 }
 
 /** That it rises again when it falls, before it does: at what health, and what each kin still standing adds. */
-const SecondBody = (props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number }) => (
-  <span data-region="second-body" className="display" style={{ ...ROW, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
+const SecondBody = (props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) => (
+  <span data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
     {`Rises again at ${props.second.health}, +${props.second.each} for each kin standing`}
   </span>
 );
