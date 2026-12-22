@@ -479,6 +479,11 @@ describe("the skin", () => {
     expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
     expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
   });
+
+  // 2026-12-22: a card's rules were printed in one face in the hand and in another at a reward, where a button's letters took them.
+  it("prints a card's rules in the rounded face, on a button and off it", () => {
+    expect(voxel.fonts.faces.card).toBe(voxel.fonts.faces.display);
+  });
 });
 
 describe("the packet", () => {
