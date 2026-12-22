@@ -75,7 +75,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   held: (e) => ({ fx: "held", added: e.added }),
   // The tile draws its own tick; this stamp only times its slam (fx.stampOf).
-  stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
+  stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: e.lost === true ? "LOST" : "DONE", size: "sm", id: `done:${e.step}` }),
   rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),
   meter: null,
   meterFull: () => ({ fx: "stamp", target: "[data-region=case-band]", text: "THE TRACK FILLS", size: "lg" }),
