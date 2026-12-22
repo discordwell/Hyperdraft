@@ -94,12 +94,25 @@ describe("the fights, through the engine", () => {
       expect(es.enc.enemies.map((e) => e.enemy)).toEqual([foeId(hunterOf(f.key)), ...FIGHT_SPECS[f.key]!.kin.map(foeId)]);
       for (const e of es.enc.enemies) expect([f.key, e.hp]).toEqual([f.key, game.content.enemies[e.enemy]!.hp]);
       expect([f.key, fallIn(game, s).fall]).toEqual([f.key, f.key === "boss-3" ? WHALE : 0]);
-      // Each foe shows its first move, or the next where its first is an Eat over an empty fall (fall-hunt).
+      // Each foe shows the move it opens on, else its first, or the next where that is an Eat over an empty fall (fall-hunt).
       for (const e of es.enc.enemies) {
         const key = FOES.find((k) => foeId(k) === e.enemy)!;
+        const [opens] = defOf(key).pattern.opener;
         const [first, second] = order(key);
-        expect([f.key, shown(e)]).toEqual([f.key, first!.startsWith("eat") && fallIn(game, s).fall === 0 ? second : first]);
+        expect([f.key, shown(e)]).toEqual([f.key, opens ?? (first!.startsWith("eat") && fallIn(game, s).fall === 0 ? second : first)]);
       }
+    }
+  });
+
+  // The owner, 2026-12-21: "taking unavoidable T1 damage feels bad"; the first ink is worth holding for a strike seen coming.
+  it("no hunter strikes on turn one, and each has one strike bigger than its others, Through, once in its round of moves", () => {
+    for (const f of FIGHTS) {
+      const hunter = read(game, open(f.key)).enc.enemies[0]!;
+      const moves = defOf(hunterOf(f.key)).pattern;
+      const strikes = (id: string) => moves.actions.find((a) => a.id === id)!.effect.flatMap((op) => (op.op === "attack" ? [{ n: (op.amount as number) * (op.times as number), through: op.flags?.includes("through") === true }] : []));
+      expect([f.key, strikes(shown(hunter)!)]).toEqual([f.key, []]);
+      const round = order(hunterOf(f.key)).flatMap(strikes).sort((a, b) => b.n - a.n);
+      expect([f.key, round[0]!.through, round[0]!.n > (round[1]?.n ?? 0)]).toEqual([f.key, true, true]);
     }
   });
 
@@ -117,18 +130,18 @@ describe("the fights, through the engine", () => {
     }
   });
 
-  it("opens the shark's fight as section 9 plays it: 24 health, no kin, Strike 5 Through, its Eat skipped, Strike 7 Through", () => {
+  it("opens the shark's fight on a Grow, then goes round its strikes, its Eat skipped over an empty floor", () => {
     let s = open("a1-shark");
     const [shark, ...kin] = enemiesOf(s);
     expect([shark!.hp, kin.length]).toEqual([24, 0]);
-    expect(order(hunterOf("a1-shark"))).toEqual(["strike_5_through", "eat_3", "strike_7_through"]);
+    expect(order(hunterOf("a1-shark"))).toEqual(["strike_7_through", "eat_3", "strike_13_through"]);
     const seen: (string | null)[] = [shown(shark!)];
-    for (let turn = 0; turn < 2; turn++) {
+    for (let turn = 0; turn < 3; turn++) {
       s = endTurn(game, s).state;
       seen.push(shown(enemiesOf(s)[0]!));
     }
-    // Nothing died, so the fall stays empty and the Eat is never shown (section 9's turn 2).
-    expect(seen).toEqual(["strike_5_through", "strike_7_through", "strike_5_through"]);
+    // Nothing died, so the fall stays empty and the Eat is never shown.
+    expect(seen).toEqual(["grow_1", "strike_7_through", "strike_13_through", "strike_7_through"]);
   });
 
   it("opens Carmine's fight on the whale's 20 with his ring of four showing Eat 2, his Call first, and the kit on her side", () => {

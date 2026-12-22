@@ -11,9 +11,10 @@
 // one more than the page's table until her orders are given.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, Game, GameState, Json, LogEntry } from "../../../packages/core/src/index.ts";
+import type { ActionDef, EventBlock, Game, GameState, Json, LogEntry } from "../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { BASIC } from "../content/keys.ts";
+import { BASIC, hunterOf } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { InkTuning, PelagicTuning } from "../mechanics/types.ts";
@@ -217,15 +218,24 @@ function withInk(g: Game, change: Partial<InkTuning>): Game {
   return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [INK]: { ...t.mech[INK], ...change } as unknown as Json } } as PelagicTuning } };
 }
 
-// Section 9's page traces the ink T4 built (its first ink given, its bills taking turns 2's and 3's draws) and its draw
-// (six to open and one a turn, F15's first-built form), so the example plays on those arms, which stay switches; the
-// standing ink is test/ink-form.test.ts's and the standing draw test/draw.test.ts's (2026-12-21).
+// Section 9's page traces the ink T4 built (its first ink given, its bills taking turns 2's and 3's draws), its draw
+// (six to open and one a turn, F15's first-built form) and the shark's first strikes, so the example plays on those; the
+// standing ink is test/ink-form.test.ts's, the standing draw test/draw.test.ts's and the hunts test/hunts.test.ts's
+// (2026-12-21).
+function pageShark(g: Game): Game {
+  const id = enemyId(idOf(hunterOf("a1-shark")));
+  const def = g.content.enemies[id]!;
+  const at = (n: number): ActionDef => ({ id: actionId(`strike_${n}_through`), name: "Strike", effect: [{ op: "attack", amount: n, times: 1, flags: ["through"] }], how: "bite" });
+  const eat = def.pattern.actions.find((a) => (a.id as string) === "eat_3")!;
+  const pattern = { ...def.pattern, actions: [at(5), eat, at(7)] as const, opener: [], then: { kind: "cycle", order: [at(5).id, eat.id, at(7).id] } } as const;
+  return { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [id]: { ...def, pattern } } } };
+}
 function asPage(g: Game): Game {
   const t = g.content.tuning as PelagicTuning;
   const fall = { ...t.mech[FALL], hand: { ...t.mech[FALL].hand, opening: 6 }, draw: { ...t.mech[FALL].draw, form: "redeal", perTurn: 1 } } as const;
   return { ...g, content: { ...g.content, tuning: { ...t, mech: { ...t.mech, [FALL]: fall } } as PelagicTuning } };
 }
-const asBuilt = asPage(withInk(game, INK_AS_BUILT));
+const asBuilt = pageShark(asPage(withInk(game, INK_AS_BUILT)));
 
 describe("section 9's example fight: the Blue Shark", () => {
   it("plays turn by turn as the page traces it, and is won on turn 9 at 38 health", () => {

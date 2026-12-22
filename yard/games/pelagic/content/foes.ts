@@ -4,7 +4,7 @@
 // Through) and the ring's moves (10: Eat 2, a strike, a wait); every other number is the T3 simulation's case table
 // (round 2's fixer, `foeCase`), as the architect's plan says: a hunter's health its case's at the simulation's 0.8, a
 // kin's its toughness, a kin's strike its power, each foe's moves in the simulation's order, round and round. The
-// hunters' strikes were raised once Bold and the Bite were removed (`HUNTER_SPECS`, 2026-12-21).
+// hunters' strikes, and what a hunter opens on, are since the ink's (`HUNTER_SPECS`, 2026-12-21).
 //
 // The simulation's words are the fall's: its feed is Eat, its swallow Gape, its lure Beckon, its "at light" At glow,
 // its twice core's `times: 2`. A hunter's `power` is what its strikes come to on the turns it strikes (their mean,
@@ -69,16 +69,17 @@ export function strikePowerOf(moves: readonly ActionDef[]): number {
   return strikes.length === 0 ? 0 : Math.round(strikes.reduce((a, b) => a + b, 0) / strikes.length);
 }
 
-/** A foe whose moves come round in the order given; a move met twice is one action named twice in the order. */
-function foe(key: string, name: string, role: EnemyDef["role"], hp: number, data: FallFoe, moves: Moves, acts: EnemyDef["acts"]): EnemyDef {
-  const actions: Moves = [moves[0], ...moves.slice(1).filter((m, i) => !moves.slice(0, i + 1).some((o) => o.id === m.id))];
+/** A foe whose moves come round in the order given, after the one it opens on (`opens`, or none); a move met twice is one action named twice in the order. */
+function foe(key: string, name: string, role: EnemyDef["role"], hp: number, data: FallFoe, moves: Moves, acts: EnemyDef["acts"], opens: ActionDef | null = null): EnemyDef {
+  const all: Moves = opens === null ? moves : [moves[0], ...moves.slice(1), opens];
+  const actions: Moves = [all[0], ...all.slice(1).filter((m, i) => !all.slice(0, i + 1).some((o) => o.id === m.id))];
   return {
     id: foeId(key),
     name,
     acts,
     role,
     hp,
-    pattern: { actions, opener: [], then: { kind: "cycle", order: [moves[0].id, ...moves.slice(1).map((m) => m.id)] }, swaps: [] },
+    pattern: { actions, opener: opens === null ? [] : [opens.id], then: { kind: "cycle", order: [moves[0].id, ...moves.slice(1).map((m) => m.id)] }, swaps: [] },
     triggers: [],
     mech: { [FALL]: data as unknown as Json },
   };
@@ -115,43 +116,49 @@ const kinFoe = (key: Kin): EnemyDef => {
 type HunterSpec = { readonly name: string; readonly hp: number; readonly dark?: true; readonly moves: Moves };
 
 /**
- * The rules unit, 2026-12-21: with Bold and Maren's Bite removed the expert won 49 of 60 Hard runs against 30 of the
- * same 60 before, so the hunters strike harder: Act 1's three hard fights and its boss 1 more on each strike, its
- * first three fights 1 more on their bigger strike, Act 2's hunters 1 more and Act 3's 2 more on each strike (the
- * losses had moved out of Act 3 and back into Act 1 when every hunter struck 1 more). That leaves Hard a little easier
- * than it was (101 of 150 won, 80 of the same 150 before): they are set again once ink and the draw have changed.
- * Section 9's Blue Shark keeps its numbers as the example fight plays them.
- *
  * Each fight's hunter: its name, its health, whether it is dark (a lure's or the eye's: its strike shows its number only
  * while the floor glows, promise 24), and its moves in order. Names are the animals the story's scenes show.
+ *
+ * They make room for the ink (2026-12-21). The owner: "taking unavoidable T1 damage feels bad"; "the first ink should be
+ * completely invincible". So a hunter whose first move would be a strike opens on a Grow instead (`OPENS`), and once a
+ * round of its moves it strikes big: the biggest of its strikes goes Through, which one small guard cannot stop, and its
+ * intent says so. The strikes are the ink's check's start, 2 more on each and 4 more again on the biggest (2 on each hit
+ * of a Twice), measured before the draw brought her a source each turn and before the kin tapped: the balance sets them.
  */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue ----
-  "a1-first-stragglers": { name: "Pack Squid", hp: 10, moves: [call("kin-squid"), reach(2), reach(4)] },
-  "a1-first-threads": { name: "Jelly", hp: 11, moves: [reach(2), eat(2), reach(3)] },
+  "a1-first-stragglers": { name: "Pack Squid", hp: 10, moves: [call("kin-squid"), reach(4), reach(10, "through")] },
+  "a1-first-threads": { name: "Jelly", hp: 11, moves: [reach(4), eat(2), reach(9, "through")] },
   // "A long silver fish with a tall sail on its back" (the story's opening).
-  "a1-first-fangs": { name: "Lancetfish", hp: 12, moves: [strike(3, "through"), strike(4), eat(2)] },
-  "a1-long": { name: "The Long One", hp: 19, moves: [reach(4), call("kin-thread"), reach(5)] },
-  // Section 9's example fight.
-  "a1-shark": { name: "Blue Shark", hp: 24, moves: [strike(5, "through"), eat(3), strike(7, "through")] },
-  "a1-biggest": { name: "Carmine's Biggest", hp: 21, moves: [reach(6), call("kin-squid"), reach(6)] },
-  "boss-1": { name: "Broadbill", hp: 32, moves: [strike(5, "through"), twice(4), grow(1), strike(6, "through")] },
+  "a1-first-fangs": { name: "Lancetfish", hp: 12, moves: [strike(5, "through"), strike(10, "through"), eat(2)] },
+  "a1-long": { name: "The Long One", hp: 19, moves: [reach(6), call("kin-thread"), reach(11, "through")] },
+  // Section 9's example fight plays it at its first numbers (test/example.test.ts).
+  "a1-shark": { name: "Blue Shark", hp: 24, moves: [strike(7, "through"), eat(3), strike(13, "through")] },
+  "a1-biggest": { name: "Carmine's Biggest", hp: 21, moves: [reach(8), call("kin-squid"), reach(12, "through")] },
+  "boss-1": { name: "Broadbill", hp: 32, moves: [strike(7, "through"), twice(8, "through"), grow(1), strike(8, "through")] },
   // ---- Act 2, the Sparks ----
-  "a2-first-lamp": { name: "Dragonfish", hp: 18, dark: true, moves: [strike(4, "beckon"), strike(5), eat(2)] },
-  "a2-first-teeth": { name: "Daggertooth", hp: 19, moves: [strike(5, "gape"), eat(3), strike(4)] },
-  "a2-first-cold": { name: "Cold Squid", hp: 16, moves: [reach(4), call("kin-squid"), reach(4)] },
-  "a2-fangtooth": { name: "Fangtooth", hp: 29, moves: [strike(7, "gape"), strike(6, "through"), eat(3)] },
-  "a2-red": { name: "Stoplight Loosejaw", hp: 27, dark: true, moves: [strike(7, "beckon"), strike(7), call("kin-light")] },
-  "a2-giant": { name: "The Long Arms", hp: 35, dark: true, moves: [reach(10, "atGlow"), reach(4, "through"), reach(8, "atGlow"), grow(1)] },
-  "boss-2": { name: "Auntie Glim", hp: 56, moves: [strike(8, "beckon"), call("kin-drawn"), strike(9, "gape"), eat(3)] },
+  "a2-first-lamp": { name: "Dragonfish", hp: 18, dark: true, moves: [strike(6, "beckon"), strike(11, "through"), eat(2)] },
+  "a2-first-teeth": { name: "Daggertooth", hp: 19, moves: [strike(11, "gape", "through"), eat(3), strike(6)] },
+  "a2-first-cold": { name: "Cold Squid", hp: 16, moves: [reach(6), call("kin-squid"), reach(10, "through")] },
+  "a2-fangtooth": { name: "Fangtooth", hp: 29, moves: [strike(13, "gape", "through"), strike(8, "through"), eat(3)] },
+  "a2-red": { name: "Stoplight Loosejaw", hp: 27, dark: true, moves: [strike(9, "beckon"), strike(13, "through"), call("kin-light")] },
+  "a2-giant": { name: "The Long Arms", hp: 35, dark: true, moves: [reach(16, "atGlow", "through"), reach(6, "through"), reach(10, "atGlow"), grow(1)] },
+  "boss-2": { name: "Auntie Glim", hp: 56, moves: [strike(10, "beckon"), call("kin-drawn"), strike(15, "gape", "through"), eat(3)] },
   // ---- Act 3, the Bottom ----
-  "a3-first-slime": { name: "Hagfish Knot", hp: 16, moves: [eat(4), strike(6), eat(3)] },
-  "a3-first-shells": { name: "Giant Isopod", hp: 24, moves: [strike(6), eat(3), strike(6)] },
-  "a3-first-frozen": { name: "Frozen Squid", hp: 19, moves: [reach(5), call("kin-squid"), reach(6)] },
-  "a3-unfed": { name: "The One That Hasn't Eaten", hp: 40, moves: [strike(9, "gape"), eat(6), strike(10)] },
-  "a3-spider": { name: "Long Legs", hp: 35, moves: [reach(8, "through"), reach(8), eat(3)] },
+  "a3-first-slime": { name: "Hagfish Knot", hp: 16, moves: [eat(4), strike(12, "through"), eat(3)] },
+  "a3-first-shells": { name: "Giant Isopod", hp: 24, moves: [strike(8), eat(3), strike(12, "through")] },
+  "a3-first-frozen": { name: "Frozen Squid", hp: 19, moves: [reach(7), call("kin-squid"), reach(12, "through")] },
+  "a3-unfed": { name: "The One That Hasn't Eaten", hp: 40, moves: [strike(11, "gape"), eat(6), strike(16, "through")] },
+  "a3-spider": { name: "Long Legs", hp: 35, moves: [reach(10, "through"), reach(14, "through"), eat(3)] },
   // On the whale: he Calls his ring first, then strikes, Eats, strikes.
-  "boss-3": { name: "Carmine", hp: 72, moves: [call("kin-squid"), reach(8), eat(4), reach(10)] },
+  "boss-3": { name: "Carmine", hp: 72, moves: [call("kin-squid"), reach(10), eat(4), reach(16, "through")] },
+};
+
+/** What a hunter opens on where its round of moves would begin with a strike, or with an Eat that finds the floor empty and shows the strike after it. */
+const OPENS: ActionDef = grow(1);
+const strikesFirst = (moves: Moves): boolean => {
+  const first = moves.find((m) => m.effect.every((op) => op.op !== "mech" || op.ev !== "eat"));
+  return first !== undefined && first.effect.some((op) => op.op === "attack");
 };
 
 const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisfies Readonly<Record<(typeof FIGHTS)[number]["tier"], EnemyDef["role"]>>;
@@ -161,7 +168,7 @@ const hunterFoe = (fight: (typeof FIGHTS)[number]): EnemyDef => {
   if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
   const power = strikePowerOf(h.moves);
   const data: FallFoe = h.dark === true ? { role: "hunter", family: fight.family, power, dark: true } : { role: "hunter", family: fight.family, power };
-  return foe(hunterOf(fight.key), h.name, ROLE[fight.tier], h.hp, data, h.moves, [fight.act]);
+  return foe(hunterOf(fight.key), h.name, ROLE[fight.tier], h.hp, data, h.moves, [fight.act], strikesFirst(h.moves) ? OPENS : null);
 };
 
 /** The 26 foes (14.5), in content/keys.ts's order: a hunter for each fight, then the six kin. */
