@@ -26,9 +26,10 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
     const draw = () => {
       const box = own.current?.getBoundingClientRect();
       own.current?.querySelectorAll('path').forEach((path, i) => {
-        const a = el(pairs[i].from)?.getBoundingClientRect(), b = el(pairs[i].to)?.getBoundingClientRect();
+        const pair = pairs[i]; // none yet for a line drawn a moment before this effect runs again
+        const a = pair && el(pair.from)?.getBoundingClientRect(), b = pair && el(pair.to)?.getBoundingClientRect();
         if (!a || !b || !box) return path.setAttribute('d', '');
-        const hose = pairs[i].kind === 'hose';
+        const hose = pair.kind === 'hose';
         const x0 = a.left + a.width * (hose ? 0.92 : 0.5) - box.left, y0 = a.top + a.height * (hose ? 0.8 : 0.35) - box.top;
         const x1 = b.left + b.width / 2 - box.left, y1 = b.top + b.height * (hose ? 0.86 : 0.55) - box.top;
         path.setAttribute('d', hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`);
