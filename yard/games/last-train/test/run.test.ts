@@ -492,6 +492,19 @@ describe("what a carriage leaves behind", () => {
     leave(ctx, 1, "hand");
     expect(ctx.s.alight).toEqual({});
   });
+
+  it("the turn it was to sit out: laid again, it activates in the next pass, and one that stayed sits it out", () => {
+    const { f, ctx } = train([
+      [1, "brace"],
+      [2, "brace"],
+    ]);
+    ctx.s.resting = [1, 2];
+    leave(ctx, 1, "hand");
+    onFlatcar(ctx, f, 1, 1);
+    expect(runTrain(ctx, "run")).toBe(1);
+    expect(fired(f)).toEqual([1]);
+    expect(runTrain(ctx, "run")).toBe(2);
+  });
 });
 
 // ---- regressions: what a pass remembers of a carriage, after a Coupling Rod moved it -------------------------------

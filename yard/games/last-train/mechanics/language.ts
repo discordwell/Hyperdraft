@@ -296,8 +296,8 @@ export type Lasts = { readonly till?: Till; readonly uses?: number };
  *   beside this one, or at an end of the train the two nearest it (`sides`); `activate`: each then activates; `again`: then
  *   the one now nearer the front once more.
  * - `destroy`: the carriages named come off, to the discard pile or `to` your hand; `then` once if any did.
- * - `sitOut`: the carriages named miss their own turn in the next pass that comes to it. `tune`: they work as if upgraded
- *   for the rest of the fight. `copy`: n copies of the card on the carriage named into your hand, for this fight.
+ * - `sitOut`: the carriages named miss their own turn in the pass under way, where it has not come yet; between passes, and
+ *   for this carriage itself, in the next one. `tune`: they work as if upgraded for the rest of the fight. `copy`: n copies of the card on the carriage named into your hand, for this fight.
  * - `highball`: the whole train makes a pass now, as with the lever, `per` times a tally; `clean`: it throws no Cinders.
  * - `cows`: n climb aboard each carriage named, or into the cab. `gather`: every cow aboard the train or in the cab climbs
  *   there, but those that are there already; with no such carriage, into the cab.

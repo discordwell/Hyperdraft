@@ -356,7 +356,7 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `laid`: the cards laid this turn and told to the fight, in the order laid. The page's other lays ride the payload.
  * - `heat`: the boiler's count; it stays between turns and is gone at the fight's end (3.5).
  * - `drag`: the rearmost coupled cars, as many as this, sit out each run; a highball clears it (3.7).
- * - `resting`: the cards whose carriages miss their own turn in the next pass that comes to them.
+ * - `resting`: the cards whose carriages miss their own turn in the next pass that comes to them, while they stay coupled.
  * - `boarders`: the foe standing on each boarded car, by flatcar.
  * - `hook`: the card uids the Hangman's hook holds, in the order taken (10.1).
  * - `aim`: the foe the player set the sight on (the act `aim:<foe uid>`, any time in the turn, free). It stays there until
