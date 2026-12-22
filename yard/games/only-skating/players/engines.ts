@@ -4,12 +4,12 @@
 // card that never fires is not done. For every deck: fights won, health lost, turns, the share of turns she rode, the
 // biggest landing's multiplier. The bare starter stands beside them.
 //
-//   node games/only-skating/players/engines.ts [--deck spin,hands2] [--seeds 6] [--fights a1-pilgrims,...|act2] [--eager]
+//   node games/only-skating/players/engines.ts [--deck spin,hands2] [--seeds 6] [--fights a1-pilgrims,...|act2] [--eager] [--swing vertigo,wax]
 //
 // One process plays the decks it is given; run one process a kind for a table in minutes.
 
 import { performance } from "node:perf_hooks";
-import type { CardUid, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import { SCHEMA, cardId, caseId, contentHash, createLog, defOf, initialRun, legalAction, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
@@ -48,8 +48,8 @@ export type DeckRead = {
 
 const flat = (es: readonly LogEntry[]): LogEntry[] => es.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
-/** One deck through the fights on `seeds` shuffles. `eager`: she plays a Style the moment she can pay for it, which says whether the player is right to hold one. */
-export function measure(game: Game, name: string, fights: readonly string[], seeds: number, eager = false): DeckRead {
+/** One deck through the fights on `seeds` shuffles. `eager`: she plays a Style (every one, or the one named) the moment she can pay for it; `never`: a card that is a Pebble in her deck, so it is drawn and does nothing. The two beside each other say what a Style is worth and whether the player is right to hold it. */
+export function measure(game: Game, name: string, fights: readonly string[], seeds: number, eager: boolean | string = false, never: string | null = null): DeckRead {
   const added = ENGINES[name];
   if (added === undefined) throw new Error(`no deck ${name}: ${Object.keys(ENGINES).join(", ")}`);
   const bot = makeBot(game, parseFlags(["--game", "only-skating", ...playerFlags("reference")]).spec);
@@ -59,7 +59,7 @@ export function measure(game: Game, name: string, fights: readonly string[], see
     for (let k = 1; k <= seeds; k++) {
       const run = initialRun(game, {
         seed: seed(k * 7919 + f.length), difficulty: "hard", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [],
-        deck: [...STARTER, ...added].map((c) => ({ card: cardId(c), upgraded: false, tier: 0 })),
+        deck: [...STARTER, ...added].map((c) => ({ card: c === never ? game.content.hardJunk! : cardId(c), upgraded: false, tier: 0 })),
       });
       let state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
       startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight(f) as string), soured: false, street: null });
@@ -77,7 +77,8 @@ export function measure(game: Game, name: string, fights: readonly string[], see
           if (c !== null) seen.add(c);
         }
         const o = observe(game, state);
-        const style = eager ? o.legal.find((l) => l.action.t === "play" && defOf(game, state.run, l.action.card).type === "habit") : undefined;
+        const nameOf = (l: LegalAction): string | null => (l.action.t === "play" ? (defOf(game, state.run, l.action.card).id as string) : null);
+        const style = eager === false ? undefined : o.legal.find((l) => l.action.t === "play" && (eager === true ? defOf(game, state.run, l.action.card).type === "habit" : nameOf(l) === eager));
         const legal = style ?? legalAction(game, state, bot.decide(o, publicModel(game, state)).key);
         if (legal === null) throw new Error("the player chose what is not legal");
         const a = legal.action;
@@ -126,10 +127,19 @@ export function tableOf(r: DeckRead): string {
 if (process.argv[1]?.endsWith("players/engines.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
   const decks = arg("--deck")?.split(",") ?? Object.keys(ENGINES);
+  const seeds = Number(arg("--seeds") ?? 6);
+  const swing = arg("--swing")?.split(",");
   const at = arg("--fights");
   const fights = at === undefined ? ACT1 : /^act\d$/.test(at) ? Object.keys(FIGHTS).filter((k) => `act${FIGHTS[k]!.act}` === at) : at.split(",");
-  for (const d of decks) {
+  // Each card named: the same fights with it played at once, never, and as the player would.
+  for (const k of swing ?? []) {
+    const deck = decks.find((d) => ENGINES[d]!.includes(k as CardKey)) ?? Object.keys(ENGINES).find((d) => ENGINES[d]!.includes(k as CardKey))!;
+    const [now, no, own] = [measure(pack, deck, fights, seeds, k), measure(pack, deck, fights, seeds, false, k), measure(pack, deck, fights, seeds)];
+    const read = (r: DeckRead): string => `${r.won}/${r.fights} won, ${r.lost.toFixed(1)} lost, ${r.turns.toFixed(1)} turns`;
+    console.log(`${k.padEnd(14)} in ${deck.padEnd(7)} at once ${read(now)} | never ${read(no)} | hers ${read(own)}, played in ${own.cards[k]!.fights} of ${own.cards[k]!.hand}`);
+  }
+  for (const d of swing === undefined ? decks : []) {
     const t0 = performance.now();
-    console.log(`${tableOf(measure(pack, d, fights, Number(arg("--seeds") ?? 6), process.argv.includes("--eager")))}\n  (${Math.round((performance.now() - t0) / 1000)} s)`);
+    console.log(`${tableOf(measure(pack, d, fights, seeds, process.argv.includes("--eager")))}\n  (${Math.round((performance.now() - t0) / 1000)} s)`);
   }
 }
