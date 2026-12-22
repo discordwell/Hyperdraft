@@ -19,7 +19,7 @@ import { fightId } from "../content/keys.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
 import { CARDS as SKELETON } from "../content/pool/skeleton.ts";
-import { KINDS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, KIND_KEYS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { burstFright } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
@@ -27,6 +27,8 @@ import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
+import { act, flat } from "./helpers/cage-fixture.ts";
+import { foeFight } from "./helpers/foe-fight.ts";
 
 const KEYS = Object.keys(KINDS) as KindKey[];
 
@@ -157,7 +159,7 @@ describe("a card's words, read from its operations", () => {
   it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says it waits for the next hand", () => {
     expect(textAt("give_away", 0)).toContain("raw 2 cards, then put a card back on top for next turn. Quiet.");
     expect(textAt("read_rules", 0)).toBe("Discard as many as 2 cards from your hand, then draw one more than that. Quiet.");
-    expect(textAt("take_cover", 1)).toBe("Gain 7 Block, and Block you have left stays for your next turn and grows by half. Quiet.");
+    expect(textAt("take_cover", 1)).toBe("Gain 7 Block, then gain half your Block again. Block you have left stays for your next turn. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.
     expect(textAt("last_to_leave", 0)).toBe(`Dare: the next door shuts on ${num("last_to_leave", 0, "bet")} or more. Put up ${num("last_to_leave", 0, "bars")} bars. Used up. Quiet.`);
     expect(textAt("double_dare", 0)).toBe(`Dare: the next door shuts on ${num("double_dare", 0, "bet")} or more. Gain ${num("double_dare", 0, "hype")} Hype. Used up. ${loudSaid(faceOf("double_dare", 0).loud)}`);
@@ -205,6 +207,15 @@ describe("a card's words, read from its operations", () => {
       Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name} tier ${tier}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).length })),
     );
     expect(long.filter((x) => x.letters > 176)).toEqual([]);
+  });
+
+  // The coordinator, 2026-12-22, of the nine cards rebuilt that day: "no upgraded card of the nine you rebuild may go
+  // over 150 letters; if a card needs more words than that, it does one thing too many."
+  it("the nine cards rebuilt say their better face in 150 letters", () => {
+    const nine = ["Take Cover", "Wait For It", "Lean on It", "Cage Match", "Check the Locks", "Tally Marks", "There, There", "Not You", "Behind the Bars"];
+    const faces = Object.values(pack.content.cards).filter((c) => nine.includes(c.name)).map((c) => ({ card: c.name, letters: cardTextAt({ game: pack, combat: null }, c, 1).length }));
+    expect(faces.map((x) => x.card).sort()).toEqual([...nine].sort());
+    expect(faces.filter((x) => x.letters > 150)).toEqual([]);
   });
 });
 
@@ -416,9 +427,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     row: () => 1,
     emit: () => {},
     sign: () => {},
-    strike: () => {},
     strikeFlat: () => {},
-    blowOf: (_uid, amount) => amount,
     card: () => null,
     loseNerveFrom: () => 0,
     setStars: () => {},
@@ -647,5 +656,20 @@ describe("on the probe pack, through the engine", () => {
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
     // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
     expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
+  });
+
+  // Regression (the fresh player, 2026-12-22): Over Your Shoulder's second hit was read aloud as "Cage: aims:again 0."
+  it("no card's play, and no turn's end after it, reads out the name of an event", () => {
+    const wordless = new Set<string>();
+    for (const k of KIND_KEYS) for (const tier of [0, 1]) {
+      const f = foeFight([{ key: "grey", fright: 3 }, { key: "moth", fright: 2 }, { key: "moth", in: true }], [[k, tier], "surprise", "duck"], { bars: 9 });
+      const plays = legalActions(f.game, f.s).filter((l) => l.action.t === "play" && l.action.card === f.hand[0]);
+      for (const l of plays) {
+        const played = act(f.s, l.key, f.game);
+        const ends = legalActions(f.game, played.state).find((x) => x.action.t === "endTurn");
+        for (const e of flat([...played.events, ...(ends === undefined ? [] : act(played.state, ends.key, f.game).events)])) if (e.e === "mech" && e.told === undefined) wordless.add(`${e.by} ${e.ev} (${k})`);
+      }
+    }
+    expect([...wordless]).toEqual([]);
   });
 });

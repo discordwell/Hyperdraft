@@ -592,6 +592,8 @@ export type EncounterState = {
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
+  /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
+  tagged?: RelicId[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
   cuffs?: number;
   /** The fight cost you a day: you wake with so much more health. */
@@ -664,8 +666,11 @@ export type RewardChoice =
  * card offers after it (V32), and is never offered again.
  */
 export type RewardRoll =
-  /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number }
+  /**
+   * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
+   * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
+   */
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number }
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }

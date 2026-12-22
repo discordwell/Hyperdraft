@@ -130,6 +130,18 @@ describe("a Work as it is replayed", () => {
     expect(seen).toEqual([["bite", "pick"], ["pick"], []]);
     expect(signsOf({ obs: engine.observe(r.state), shown: null, view }).length, "the next turn's own").toBeGreaterThan(0);
   });
+
+  // Regression (2026-12-22, seen part way through his turn): the shield slid to the other half and its shade stayed on the old one.
+  it("takes the shade under a shield to the half its bearer turns it to", () => {
+    const f = foeFight([{ key: "bearer" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
+    const s: DelveState = { inner: f.s, row: laysOf(f) };
+    const obs = engine.observe(s), turn = (obs.inner.screen as { readonly turn: number }).turn, { signs } = obs.turn!.after;
+    const turned = signs.findIndex((x) => x.kind === "turns");
+    const shade = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).filter((x) => x.kind === "covers").map((x) => x.on);
+    expect(signs[turned]?.on).toEqual({ block: 0, to: 2 });
+    expect(shade(turned)).toEqual([{ block: 3, to: 5 }]);
+    expect(shade(turned + 1)).toEqual([{ block: 0, to: 2 }]);
+  });
 });
 
 describe("one mark a thing", () => {

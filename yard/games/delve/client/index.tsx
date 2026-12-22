@@ -26,7 +26,7 @@ import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
-import { views } from "./views.tsx";
+import { runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
@@ -142,6 +142,7 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  runSaid,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent },
 });

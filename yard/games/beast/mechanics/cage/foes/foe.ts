@@ -30,12 +30,8 @@ export type FoeCtx = PointCtx &
     readonly take: (cards: readonly number[]) => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
     readonly giveBack: (cards?: readonly number[]) => void;
-    /** It hits him now, a hit as its moves land one: Block stops it. */
-    readonly strike: (amount: number) => void;
     /** It hits him now for just this, the number its sentence says: Block stops it, and neither Cornered nor Starstruck changes it. */
     readonly strikeFlat: (amount: number) => void;
-    /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
-    readonly blowOf: (amount: number) => number;
     /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
     readonly show: (move: string) => void;
   };
@@ -115,8 +111,6 @@ export type Foe = {
   readonly passes?: (x: FoeCtx, past: number, to: readonly ThingView[]) => number | null | undefined;
   /** The cage's own points. Who goes along with what runs in does it at `ran`, with `x.kit.goIn`. */
   readonly at?: FoePoints;
-  /** Everything a card, an echo or a noise ran in is in, before the echo lands. */
-  readonly ranIn?: (x: FoeCtx) => void;
   /** A card of his is done, its run-in with it: once for the whole card. */
   readonly done?: (x: FoeCtx, card: CardDone) => void;
   /** Whether a card of his, by uid, comes back to his hand and not to where its face sends it. Asked as its play finishes, after `done`; past a full hand it is discarded. */
@@ -143,8 +137,12 @@ export type Foe = {
   readonly shut?: (x: FoeCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }) => void;
 
   // ---- its own move (core `FoeRules`) ----
-  /** The move it shows for the turn to come, by name, given the one its pattern chose. */
-  readonly shows?: (x: FoeCtx, picked: string) => string;
+  /**
+   * The move it makes in the place of its order's, by name, while `when` holds: asked as each turn's moves are shown,
+   * and in the middle of his turn as a door shuts without it or a prize takes a thing's move. When that is, is what `says` tells: its wiki page gives that sentence with its order, and
+   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
+   */
+  readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

@@ -218,8 +218,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
   const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
   const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
   return c.waves.map((w, i) => {
+    // Content `WaveDef.afterTurnEnd`.
+    const after = w.afterTurnEnd === true ? ", after the turn that cleared it is played out, so nothing in it strikes them" : "";
     const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
-    const when = own === null ? `When the room is cleared (rule 180)${called}` : `${own}, or sooner if the room is cleared (rule 180)${called}`;
+    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
@@ -450,7 +452,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       enemies,
       waves: describeWaves(game, c).map((w) => asCited(game, w)),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern, c) },
-      optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
+      optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(c.optional.does ?? clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
         rival === null
           ? null
@@ -629,6 +631,11 @@ export function paysText(game: Game, c: CaseDef): string {
     return lo === hi ? lo : { min: lo, max: hi };
   };
   const n = eco.offerSize;
+  // A game whose module counts a fight's cards by how it was fought says the least and the most, and its rule (core `Mechanic.offer`).
+  const earned = game.rules.mechanics.defining.offer;
+  const span = earned?.span(game, c.tier);
+  const some = span === undefined || span.least === span.most ? `${span?.least ?? n}` : `${span.least} to ${span.most}`;
+  const rule = earned === undefined || span === undefined || span.least === span.most ? "" : ` (${earned.says.replace(/\.$/, "").replace(/^A/, "a")})`;
   const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
@@ -656,7 +663,7 @@ export function paysText(game: Game, c: CaseDef): string {
     return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
-  return `${[...head, `1 of ${n} cards, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
+  return `${[...head, `1 of ${some} cards${rule}, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
 }
 
 /**

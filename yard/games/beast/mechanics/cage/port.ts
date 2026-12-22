@@ -8,7 +8,7 @@
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
-import type { ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
@@ -107,9 +107,11 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
 
 /** The card a port is made for, as the rules read it (types.ts `CardInfo`), or null. A3 r1 contract. */
 /** A thing's move by its name, one its pattern picks or one only its own rule shows. */
-export function moveNamed(es: EncSim, uid: EnemyUid, name: string): ActionId {
-  const { enemy } = es.enc.enemies.find((e) => e.uid === uid)!;
-  const move = enemyDef(es.game.content, enemy).pattern.actions.find((m) => m.name === name);
+export const moveNamed = (es: EncSim, uid: EnemyUid, name: string): ActionId => moveIdOf(es.game, es.enc.enemies.find((e) => e.uid === uid)!.enemy, name);
+
+/** The id of a kind's own move, by its name. */
+export function moveIdOf(game: Game, enemy: EnemyId, name: string): ActionId {
+  const move = enemyDef(game.content, enemy).pattern.actions.find((m) => m.name === name);
   if (move === undefined) throw new Error(`${enemy} has no move ${name}`);
   return move.id;
 }
@@ -205,9 +207,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     hurt: (n) => touch(n > 0),
     emit: () => undefined,
     sign: () => touch(true),
-    strike: (_by, n) => touch(n > 0),
     strikeFlat: (_by, n) => touch(n > 0),
-    blowOf: real.blowOf,
     card: real.card,
     firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
@@ -333,16 +333,9 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const about = { foe: asUid(sign.foe), ...("card" in sign.on ? { card: sign.on.card as CardUid } : {}), own: sign as unknown as Json };
       emitMech(es, CAGE, SIGN, sign.n ?? 1, () => signText(sign, (uid) => thingName(es, uid), cardName), about);
     },
-    strike: (uid, amount) => {
-      if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, true);
-    },
     // No attack to core, so no status adds to it or takes from it (core `computeHit`).
     strikeFlat: (uid, amount) => {
       if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
-    },
-    blowOf: (uid, amount) => {
-      const e = find(uid);
-      return e === undefined || amount <= 0 ? 0 : computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),

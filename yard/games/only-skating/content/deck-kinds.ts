@@ -49,9 +49,10 @@ const KINDS_OF_DECK: readonly DeckKind[] = [
   { id: "slam", name: "the Slam", cards: cards(says({ acts: ["wipe", "softFall"], on: ["wipeOut"] })) },
   { id: "purse", name: "the Purse", cards: cards(either(paidIn("coin"), says({ acts: ["coin"] }))) },
   { id: "hand", name: "the Full Hand", cards: cards(either(paidIn("hand"), says({ counts: ["inHand"] }))) },
-  { id: "small", name: "the Small Deck", cards: cards(says({ on: ["shuffle"] })) },
+  { id: "small", name: "the Small Deck", cards: cards(either(says({ on: ["shuffle"] }), (c) => c.snaps !== undefined)) },
   { id: "quickfire", name: "Quickfire", cards: cards(says({ acts: ["land", "landAll"], counts: ["landings"] })) },
-  { id: "crowd", name: "the Crowd", cards: cards(says({ acts: ["flinch"], counts: ["foes", "moreFoes", "foesHit", "coming"] })) },
+  { id: "burner", name: "the Burner", cards: cards(says({ acts: ["clear", "shave"], on: ["shed"] })) },
+  { id: "crowd", name: "the Crowd", cards: cards(either((c) => c.calls === true, says({ acts: ["flinch"], counts: ["foes", "moreFoes", "foesHit", "coming"] }))) },
   { id: "blood", name: "the Blood Deck", cards: cards(says({ acts: ["lose"], on: ["hurt"], counts: ["lost"] })) },
   { id: "endless", name: "the Endless Trick", cards: cards(says({ acts: ["stays", "times", "again"], counts: ["before"] })) },
 ];

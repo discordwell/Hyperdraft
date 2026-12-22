@@ -27,7 +27,9 @@ in it). Work from `packages/client`.
    - `goon.png`: his paintings, and under them his body in the same moments. They should look like the same picture.
    - `film-goon.png`: a stride of his walk, then every change of pose frame by frame. This is where faults show.
    - `turn-goon.png`: him turned as far as the fight ever turns him.
-6. **Look at him in a fight**, once, then land. One look and one mend for each person; then the next.
+6. **Look at him in a fight**, once, then land. `node packages/client/scripts/person-fight.ts <out folder> goon`, from `yard/`
+   after a build, finds the first case he fights in (or stands by in, for `person.<id>`) and photographs him there at rest;
+   with `BLOW=yes` also as his blow lands, which takes minutes. One look and one mend for each person; then the next.
 
 Someone who only stands by has one painting, `person.<id>`. Name him so in every command (`person.sh draft person.tuesday`);
 his file is `tuesday.json` with the one pose `stands`, and he has one sheet. He needs no legs cut.
@@ -61,7 +63,7 @@ under the ones before it. What comes after `body` hangs behind him.
 | `coatA`, `coatB` | Halves of a coat that hangs loose from the shoulders |
 | `legA`, `legB` | In `idle` only: he walks in no other pose |
 | `pack` | What he carries on his back and what trails from it (Penhallow's desk, the diver's hose). Name it after `body` |
-| `body` | What is left. Usually `{}`; it may take `in` and `unlike`, below |
+| `body` | What is left. Usually `{}`; it may take `in` and `unlike`, below, and `polys` to outline what stays his though a limb closes round it (a jacket's flap under his hand) |
 
 **How a part is cut.** Use whichever is quickest:
 
@@ -71,6 +73,7 @@ under the ones before it. What comes after `body` hangs behind him.
 | `more` | A list of further `{in, out, within}` pieces to add (a hand the first clicks missed) |
 | `within` | An outline: this piece counts only inside it. The cure for a sleeve that takes the coat with it |
 | `polys` | Outlines drawn by hand and added whole. The cure for a sleeve or leg that comes out short |
+| `snap` | `true` moves the edge of hand-drawn `polys` onto the painted edge beside it, as a clicked cut's edge is |
 | `under` | Outlines where the part goes on hidden behind what lies over it, for the rare one that the tool ends too soon (a coat's edge behind a hand, Ashworth in `idle`). `body` takes this key too |
 | `near` | How far from the limb's line of joints it may reach, in pixels. It trims `polys` too, so raise it for a wide leg |
 | `unlike` | Outlines whose pixels the hidden cloth is not made from: a belt, a strap, a corselet that would smear down a leg |
@@ -109,12 +112,25 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton). A long
   pole goes on straight behind the hands by itself (the lamplighter).
 - **Put an arm that hangs in front of a leg before that leg.** Else the leg takes the hand.
+- **In an open gown the near leg goes before `body` and the other after it.** The near one stands in front of the gown's
+  inside, and the gown's front hangs over the other. Draw each trouser just inside its own edge, or it takes a dark thread of
+  the gown along (the Professor).
+- **A gun's hand is `handA`, then the gun, then `armA`.** The fingers stay in front of it and the sleeve goes on behind it (the
+  Torpedo).
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
   own leg (the usher, Hale).
 - **One who lies or crawls bends along his spine.** Put `hip` and `chest` where they are in the painting, and the tool sees
   that he lies (the pale crawler). His tail is no coat: left on `body` it bends with him, cut as `coatA` it slides off.
 - **A hand that shows only under a chin goes with the head**: `"armA": "head"` among the joints. Alone, it floats when the
   head lifts.
+- **Name `body` before the legs under a coat or a gown.** They then go on up behind the cloth, and the cloth goes with them as
+  he walks (the Runner, the Nightbird, the Yard Bull). Of legs in trousers up to a short jacket, the same (the Mugger).
+- **Cut hands and hems along the painted line**, on a crop at three or four times the size. A few pixels of jacket in a leg's
+  cut make a ragged hem.
+- **A strap, a satchel, a sack hangs on him, not on a hand**: `"propB": "chest"` (the Runner), or `coatB` with its joint where
+  it is slung (the Ragpicker's sack).
+- **Everyone strikes in his own way.** Give each blow a `strike` of its own: the Mugger brings his pipe down with his whole
+  back, the Pickpocket's fingers go in and close, the Yard Bull's lantern swings on after his arm.
 - **A thing in both hands needs `clasp` in every pose that holds it so**, or it leaves one of them in a blow and on the way
   home (the chorister's book, the picket captain's sign).
 - **What breaks a thing in two is what is cut after it.** A handle behind a fist or a head is carried on straight between its
@@ -122,9 +138,13 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **A thing let go hangs on `root`** (`"joints": {"propA": "root"}`), or on `chest` where he falls with it: a book in the air,
   a sign in pieces, a cap knocked off.
 - **A leg ends at the coat's own hem.** Draw its top along the hem; a straight line across it takes a strip of the coat along,
-  and the hem comes out ragged (the flatfoot).
+  and the hem comes out ragged (the flatfoot). Clicks with a `within` a few pixels above the hem find it exactly (Ashworth).
+- **Keep the knee off a coat's hem.** Where the two meet the hem breaks into scallops, so put the knee some 40 pixels below it
+  (Ashworth, Coyle).
 - **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
-- **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
+- **Someone who only stands by needs little cut**: the head, and a hand that touches something. A hand on a post, a bar or a
+  door hangs on `root` and stays there while the rest breathes; a fist at a mouth hangs on `head` (Lottie, Dot in the vault).
+- **Do not cut what never moves.** A gown whose feet never show has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
 
 The tool does the rest: the backs, the cloth hidden under a limb, planted feet, the shadow. If one fault turns up on several
