@@ -23,10 +23,11 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger,
+    make_as_enters, make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_spell_cast_trigger, make_tap_trigger, make_end_step_trigger,
     make_delayed_trigger,
@@ -4994,54 +4995,36 @@ def enter_the_avatar_state_resolve(targets: list, state: GameState) -> list[Even
 # --- ACCUMULATE_WISDOM: top-3 look (or all 3 if 3+ Lessons in GY) -----------
 
 def accumulate_wisdom_resolve(targets: list, state: GameState) -> list[Event]:
-    """Look at top 3 cards. Put 1 (or all 3 if Lessons>=3 in GY) into hand; rest on bottom."""
+    """Look at the top three: all of them to the hand with three or more Lessons in the graveyard, else one of them there
+    and the rest to the bottom."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
     caster_id, spell_id = _tla_caster_and_id(state, "Accumulate Wisdom")
-    spell_id = spell_id or "accumulate_wisdom_spell"
-    if not caster_id:
-        return []
-    library = state.zones.get(f'library_{caster_id}')
-    if library is None or not library.objects:
+    library = state.zones[f"library_{caster_id}"]
+    top = list(library.objects[:3])
+    if not top:
         return []
 
-    take_all = _tla_count_lessons_in_graveyard(state, caster_id) >= 3
-    top_ids = list(library.objects[:3])
-    events: list[Event] = []
-    if take_all:
-        for tid in top_ids:
-            events.append(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': tid,
-                    'to_zone': f'hand_{caster_id}',
-                    'to_zone_type': ZoneType.HAND,
-                },
-                source=spell_id,
-            ))
-    else:
-        if not top_ids:
-            return []
-        chosen = top_ids[0]
-        events.append(Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                'object_id': chosen,
-                'to_zone': f'hand_{caster_id}',
-                'to_zone_type': ZoneType.HAND,
-            },
-            source=spell_id,
-        ))
-        for tid in top_ids[1:]:
-            events.append(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': tid,
-                    'to_zone': f'library_{caster_id}',
-                    'to_zone_type': ZoneType.LIBRARY,
-                    'position': 'bottom',
-                },
-                source=spell_id,
-            ))
-    return events
+    def to_hand(ids: list[str]) -> list[Event]:
+        return [Event(type=EventType.ZONE_CHANGE, source=spell_id,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY, 'to_zone_type': ZoneType.HAND})
+                for oid in ids]
+
+    if _tla_count_lessons_in_graveyard(state, caster_id) >= 3:
+        return to_hand(top)
+
+    def keep(choice, selected, st: GameState) -> list[Event]:
+        kept = [oid for oid in selected if oid in top][:1]
+        deck = st.zones[f"library_{caster_id}"]
+        rest = [oid for oid in top if oid not in kept and oid in deck.objects]
+        deck.objects[:] = [oid for oid in deck.objects if oid not in rest] + rest
+        return to_hand(kept)
+
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster_id,
+        prompt="Accumulate Wisdom: put one into your hand (the rest go to the bottom)",
+        options=[{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in top],
+        source_id=spell_id, handler=keep, heuristic_pick=[top[0]])
 
 
 # --- OCTOPUS_FORM: +1/+1 + hexproof + untap ----------------------------------
@@ -5255,7 +5238,7 @@ def _tla_damage_resolve(name: str, amount: Callable[[GameObject], int], *, creat
                     obj = state.objects.get(tid)
                     if obj is None or obj.zone != ZoneType.BATTLEFIELD:
                         continue
-                    if creatures_only and CardType.CREATURE not in obj.characteristics.types:
+                    if creatures_only and not is_creature(obj, state):
                         continue
                 events.append(Event(type=EventType.DAMAGE,
                                     payload={'target': tid, 'amount': amount(spell), 'is_combat': False,
@@ -8470,7 +8453,7 @@ def _enters_tapped_unless(obj: GameObject, condition: Callable[[GameState], bool
         if condition(st):
             return []
         return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
-    return make_etb_trigger(obj, enters)
+    return make_as_enters(obj, enters)
 
 
 def _you_control_a_basic_land(obj: GameObject) -> Callable[[GameState], bool]:

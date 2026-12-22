@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.core.port import Action, Decision, GamePort
+from src.ai.core.port import Action, Decision, GamePort, Result
 from src.table import telling
 
 LEVELS = ("regular", "hard")
@@ -53,6 +53,18 @@ class Dealt:
     bots: dict[str, Any]
 
 
+@dataclass(frozen=True)
+class Happening:
+    """One thing that happened inside a move, with the board as it stood then: it is a step of its own."""
+
+    kind: str
+    label: str
+    board: Optional[dict[str, Any]]
+    by: Optional[str] = None  # "you", "foe", or None
+    source: Optional[str] = None
+    targets: tuple[str, ...] = ()
+
+
 class TableGame:
     """Subclass per game. The five below are needed; the rest have a default."""
 
@@ -60,6 +72,7 @@ class TableGame:
     name: str
     port: GamePort  # the bots' port
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
+    asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):
@@ -89,9 +102,31 @@ class TableGame:
         move). Never a choice the rules give the player."""
         return None
 
+    def during(self, game: Any, seat: str) -> list[Happening]:
+        """What happened inside the move just applied, in order, as ``seat`` sees it: each is a step of its own after
+        the move's (a spell put on the stack and then resolved; blocks, then damage). The first may be of kind "move": it
+        gives the move's own step its label and its board (None: as the move leaves it). The last step always shows the
+        board as it stands."""
+        return []
+
+    def quiet(self, action: Action) -> bool:
+        """A bot's move that is no news (Magic: it lets something happen). Only what it brought about is a step, and
+        the person may still take back what they did before it."""
+        return False
+
+    def shows(self, before: Any, after: Any, seat: str, action: Action) -> bool:
+        """Whether ``action`` turned up something hidden from ``seat``: then it cannot be taken back, and its preview is
+        made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
+        return action.chance
+
+    def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
+        """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
+        answer carries on as if it did not, and is not sure."""
+        return self.hand.apply(game, action), True
+
     def heard(self, game: Any, action: Action) -> str:
         """What the other side is told of ``action``, taken in ``game``: its label, unless that names something hidden
-        ("Plays a secret")."""
+        ("Plays a secret"); "" for what does not concern it."""
         return action.label
 
     def tell(self, board: dict[str, Any]) -> str:
@@ -152,7 +187,7 @@ class TableGame:
         return []
 
 
-GAME_IDS = ("cats", "hearthstone", "mtg", "yugioh", "depths", "scp", "clankers", "pokemon", "finance", "minecraft")
+GAME_IDS = ("cats", "hearthstone", "mtg", "yugioh", "draft", "depths", "scp", "clankers", "pokemon", "finance", "minecraft", "kindling")
 
 
 def table_game(game_id: str) -> Optional[TableGame]:

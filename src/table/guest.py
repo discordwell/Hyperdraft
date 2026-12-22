@@ -92,8 +92,12 @@ class Seat:
     def _deck_name(self, deck_id: str) -> str:
         return next((d.name for d in self.match.rules.decks() if d.id == deck_id), deck_id)
 
+    def worth_thinking(self) -> bool:
+        """Whether there is something to choose here."""
+        return sum(not m.disabled_reason for m in self.match.legal(self.seat)) > 1
+
     def welcome(self, name: str) -> str:
-        """It sits down: who plays what, how the deck is played, and the position."""
+        """It sits down: who plays what and how the deck is played."""
         self.guest.name = clean(name, 40) or "An AI"
         self.guest.told.clear()
         self.guest.read = 0
@@ -106,7 +110,7 @@ class Seat:
         said += [f"## {h}\n{parts[h]}" for h in first]
         if rest:
             said.append("`handbook` has more: " + "; ".join(rest) + ".")
-        return "\n\n".join([*said, self.report()])
+        return "\n\n".join(said)
 
     # ---------------------------------------------------------------- reading
     def report(self, whole: bool = False) -> str:
@@ -130,7 +134,7 @@ class Seat:
             said.append(("The match is over. " + ("Nobody won" if won is None else "You won" if won == self.seat else "You lost"))
                         + f" ({match.ended.cause}).")
         elif self.mine:
-            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{telling.listed(match.legal(self.seat))}")
+            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{telling.listed(m for m in match.legal(self.seat) if m.kind not in match.rules.asides)}")
         else:
             said.append("It is their move. `wait` answers when it is yours.")
         return "\n\n".join(said)
@@ -233,7 +237,7 @@ class Seat:
             if refused:
                 return played, f"{move.label}: {refused}"
             played.append(move.label)
-            if move.chance and self.mine and line[n + 1:]:
+            if match.turned_up and self.mine and line[n + 1:]:
                 return played, "that turned something up: look again before the rest"
         return played, None
 

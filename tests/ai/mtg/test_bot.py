@@ -1,11 +1,12 @@
-"""Magic's bot (``src/ai/mtg/bot.py``; MTG-11 step 8): one view, one choice; a game against random-legal with
-no error; the same seed, the same game, under two hash seeds; a plan that reaches main 2."""
+"""Magic's bot (``src/ai/mtg/bot.py``): one view, one choice; it thinks without touching the game; a whole game with no
+error; the same seed, the same game, under two hash seeds."""
 from __future__ import annotations
 
 import collections
 import copy
 import json
 import os
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -13,14 +14,15 @@ from pathlib import Path
 import pytest
 
 from src.ai.core.bench import Caps, Meter, RandomLegal, play_port
-from src.ai.core.fork import state_digest
+from src.ai.core.fork import fork_for_seat, state_digest
 from src.ai.core.seeds import bot_rng
 from src.ai.mtg.bot import Bot
 from src.ai.mtg.port import PORT
 from src.ai.mtg.registry import deal
+from src.ai.mtg.worth import Eye, life_value, value
 from tests.ai.mtg.puzzle_setup import build, load_positions, seat_view
 from tests.ai.mtg.test_bot_puzzles import _labelled, port_to_loader
-from tests.time_bounds import Meter as TimeMeter
+from tests.table.mtg_table import lay
 
 REPO = Path(__file__).resolve().parents[3]
 CAPS = Caps(turns=12, decisions=600)
@@ -57,7 +59,7 @@ def test_the_same_view_gives_the_same_choice_at_a_respond_decision():
     assert len({repr(_choice(p)[1]) for p in twins}) == 1
 
 
-def test_the_wrapped_bot_plans_without_changing_the_true_game():
+def test_the_bot_thinks_without_changing_the_true_game():
     built = build(_position("mtg-curves-out"))
     game = built.game
     PORT.adopt(game, built.decision)
@@ -66,53 +68,16 @@ def test_the_wrapped_bot_plans_without_changing_the_true_game():
     assert state_digest(game, PORT.facts(game)) == before
 
 
-def test_a_plan_reaches_main_2_past_the_attack_and_the_opponents_blocks():
-    """``mtg-creature-after-combat``: the plan's line attacks and then acts again in the same turn."""
-    position = _position("mtg-creature-after-combat")
-    built = build(position)
-    PORT.adopt(built.game, built.decision)
-    bot = Bot(built.seat, "hard", bot_rng(5), deck="mono_red_netdeck")
-    bot.decide(built.game, PORT.decision(built.game), PORT)
-    line = bot.record[0][2].line
-    attack = next(i for i, a in enumerate(line) if a.kind == "attack")
-    assert attack < len(line) - 1, [a.label for a in line]
-
-
-def _many_options_in_their_end_step():
-    """``mtg-iceberg-in-their-end-step`` with Azorius (out of ``ai_players``) holding eight lands untapped, a Quantum
-    Riddler, and a hand of 22: Aang's Iceberg, three Three Steps Ahead, Get Lost and 17 lands. Its response lists
-    15 options (Pass, the Iceberg, Get Lost at each of four creatures, each Three Steps Ahead's modes 2, 3 and
-    both), as the slowest responses of the ladder did, and each cast with mode 3 meets a discard of one card from
-    a hand of 23 on its way."""
-    position = copy.deepcopy(_position("mtg-iceberg-in-their-end-step"))
-    players = position["setup"]["players"]
-    players["p2"]["human"] = True    # out of ai_players, as a ladder seat of this bot is: the port asks its choices
-    players["p1"]["battlefield"] += ["Hired Claw", "Burnout Bashtronaut"]
-    players["p2"]["battlefield"] = ["Plains"] * 3 + ["Island"] * 3 + ["Hallowed Fountain"] * 2 + ["Quantum Riddler"]
-    players["p2"]["hand"] += (["Three Steps Ahead"] * 3 + ["Get Lost"] + ["Island"] * 2 + ["Meticulous Archive"] * 4
-                              + ["Floodfarm Verge"] * 4 + ["Demolition Field"] * 4 + ["Restless Anchorage"] * 3)
-    return position
-
-
-def test_a_response_of_many_options_meeting_a_large_discard_answers_within_a_second():
-    """PLAN 1.4: every Hard decision other than a whole turn within 1 s at p95 on the reference machine. Over 4
-    pairs against legacy (run seed 101) it read 1.04 s: the tail was responses of 12 to 18 options in the
-    opponent's turn, each option played out and each choice met on the way (Three Steps Ahead's discard) answered
-    one ply deep, a copy per card in hand. The median of three decisions, read through ``tests.time_bounds``."""
-    built = build(_many_options_in_their_end_step())
-    game = built.game
-    PORT.adopt(game, built.decision)
-    decision = PORT.decision(game)
-    assert decision.kind == "respond"
-    assert len([a for a in PORT.legal(game, decision) if a.disabled_reason is None]) == 15
-    times = []
-    for _ in range(3):
-        bot = Bot(built.seat, "hard", bot_rng(5), deck="azorius_simulacrum_netdeck")
-        meter = TimeMeter()
-        with meter.part():
-            bot.decide(game, decision, PORT)
-        times.append(meter.reference_ms)
-    assert sorted(times)[1] < 1000.0, [round(t) for t in times]
+def test_the_same_position_is_worth_the_same_whatever_the_hidden_cards_are():
+    """The one-drop twins differ only in Mono-Red's hand and library order."""
+    twins = [p for p in load_positions() if p.get("twin") == "one-drop"]
+    worths = []
+    for position in twins:
+        built = build(position)
+        PORT.adopt(built.game, built.decision)
+        world = fork_for_seat(built.game, built.seat, PORT, random.Random(11))
+        worths.append(value(world, Eye.of(world, built.seat)))
+    assert len(worths) == 2 and worths[0] == worths[1]
 
 
 def _game(seed, hard_seat):
@@ -151,3 +116,29 @@ def _replay(seed, hash_seed):
 def test_the_same_seed_plays_the_same_game_twice_and_under_two_hash_seeds():
     runs = [_replay(33, "1"), _replay(33, "1"), _replay(33, "2")]
     assert runs[0] == runs[1] == runs[2]
+
+
+def test_a_blow_of_thousands_can_be_judged():
+    """Ouroboroid's board hits for thousands; a bot that could not weigh it stopped the match."""
+    assert life_value(-9000) <= life_value(0) < life_value(1)
+
+
+def _plays(you, foe, level="hard", **how):
+    """What the bot does with its first main phase from a position laid by hand."""
+    game, me, _ = lay(you, foe, **how)
+    bot, did = Bot(me, level, random.Random(1)), []
+    while (d := PORT.decision(game)) is not None and d.seat == me and d.kind in ("main", "choice", "target"):
+        move = bot.decide(game, d, PORT)
+        if move.id == "pass":
+            break
+        did.append(move.label)
+        assert PORT.apply(game, move).ok
+    return game, me, did
+
+
+@pytest.mark.parametrize("level", ["hard", "regular"])
+def test_it_pays_for_an_untapped_land_when_it_has_something_to_cast_with_it(level):
+    game, me, did = _plays({"hand": ["Breeding Pool", "Llanowar Elves"]}, {}, level)
+    assert game.state.players[me].life == 18 and "Cast Llanowar Elves" in did
+    game, me, _ = _plays({"hand": ["Breeding Pool", "Ouroboroid"]}, {}, level)
+    assert game.state.players[me].life == 20

@@ -13,20 +13,6 @@ const COLONIES: readonly DeckOption[] = [
 
 export const CATS: DraftGame = {
   id: 'cats',
-  blurb: 'Trick-taking and pile-building over nine rounds.',
-  rack: {
-    subtitle: 'trick-taking · pile-building · 9 rounds',
-    stat: `${COLONIES.length} decks`,
-    pickerStats: [
-      { k: String(COLONIES.length), v: 'decks' },
-      { k: '9', v: 'rounds' },
-      // Territory, Nap and Snack: SCORING_PILES in src/engine/cats_core.py.
-      { k: '3', v: 'piles' },
-    ],
-  },
-  rulesSheet: 'cats',
-  difficulties: ['medium', 'hard'],
-  watchBot: true,
   decks: {
     kind: 'fixed',
     choice: {

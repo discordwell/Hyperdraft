@@ -33,12 +33,15 @@ def test_each_side_reads_the_same_match_from_its_own_chair(game):
     for _ in range(50):
         if match.ended is not None:
             break
+        told = len(match.steps), len(match.seen[match.guest])
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+        if len(match.steps) == told[0] or len(match.seen[match.guest]) == told[1]:
+            continue  # its mover's own affair: the other side is told nothing
         mine, theirs = match.steps[-1], match.seen[match.guest][-1]
         assert {mine.by, theirs.by} in ({"you", "foe"}, {None})
         assert mine.board["you"] != theirs.board["you"] or mine.board["foe"] != theirs.board["foe"]
         assert mine.board["you"].get("hand_size") == theirs.board["foe"].get("hand_size")
-    assert len(match.steps) == len(match.seen[match.guest]) > 10
+    assert min(len(match.steps), len(match.seen[match.guest])) > 10
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -61,21 +64,21 @@ def test_a_guest_is_told_no_card_it_cannot_see(game):
 
 
 def test_a_secret_is_not_named_to_the_other_side():
+    from src.engine.hearthstone_core import CARDS
     from src.table.game import Setup
-    match, rng = Match("2" * 16, Setup("hearthstone", ("Mage", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
-    told = []
+    match, rng = Match("2" * 16, Setup("hearthstone", ("Hunter", "Paladin"), 0, "regular", 3, {}, 1)), random.Random(0)
+    traps, told = [d.name for d in CARDS.values() if d.is_trap], []
     for _ in range(400):
         if match.ended is not None or told:
             break
         moves = moves_of(match)
-        secret = [m for m in moves if m.kind == "play_card" and any(
-            s in m.label for s in ("Counterspell", "Mirror Entity", "Noble Sacrifice", "Redemption", "Vaporize", "Ice Barrier"))]
-        move, mover = secret[0] if secret else rng.choice(moves), match.mover
+        secret = [(m, t) for m in moves for t in traps if m.kind == "burn" and t in m.label]
+        move, mover = secret[0][0] if secret else rng.choice(moves), match.mover
         match.act(move.id, mover)
         if secret:
             reader = next(s for s in match.seats if s != mover)
-            told.append((move.label, match.seen[reader][-1].label))
-    assert told and told[0][1] == "Play a Secret", told
+            told.append((secret[0][1], match.seen[reader][-1].label))
+    assert told and told[0][1] and told[0][0] not in told[0][1], told
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -90,6 +93,9 @@ def test_a_line_looked_at_is_the_line_played(game):
         seen = match.ahead(line, me)
         assert seen["played"] >= 1, seen
         for move_id in line[:seen["played"]]:
+            if match.mover != me:  # the other side is asked for an answer first
+                assert not seen["sure"]
+                break
             assert match.act(move_id, me) is None
         if seen["sure"]:
             assert match.board(seat=me) == seen["board"]

@@ -129,7 +129,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         3 Giant Germ
         2 Lava Golem
         2 Solar Flare Dragon
-        2 Poison of the Old Man
+        2 Cannon Soldier
         2 Chain Strike
         1 Pot of Greed
         2 Wave-Motion Cannon
@@ -137,7 +137,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Level Limit - Area B
         1 Swords of Revealing Light
         2 Just Desserts
-        2 Secret Barrel
+        2 Nightmare Wheel
         2 Ojama Trio
         2 Gravity Bind
         1 Magic Cylinder

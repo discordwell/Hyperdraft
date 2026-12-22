@@ -18,6 +18,7 @@ from .routes import (
     deckbuilder_router, pokemon_gatherer_router, spectate_router,
     admin_router,
 )
+from .routes.draft import router as draft_router
 from .routes.table import router as table_router
 from .pictures import router as pictures_router
 from .routes.wiki import router as wiki_router
@@ -31,7 +32,6 @@ from .roguelike import mount_roguelikes
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 CARD_ART_DIR = PROJECT_ROOT / "assets" / "card_art"
 FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
-ROGUELIKE_DIR = PROJECT_ROOT / "roguelike"
 from .session import session_manager
 from .models import WSJoinMatch, PlayerActionRequest
 
@@ -306,6 +306,7 @@ app.include_router(spectate_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(wiki_router, prefix="/api")
 app.include_router(table_router, prefix="/api")
+app.include_router(draft_router, prefix="/api")
 app.include_router(pictures_router, prefix="/api")
 guests.add_guests(app)
 
@@ -313,12 +314,13 @@ guests.add_guests(app)
 if CARD_ART_DIR.exists():
     app.mount("/api/card-art", StaticFiles(directory=str(CARD_ART_DIR)), name="card-art")
 
-# The roguelike shelf's games (YARD builds), before the SPA's catch-all below. Their art is read from the host's
-# art-runs (mounted read-only in production), their run logs go to the run log service (compose's `runlog`), and their
-# ask is set by the HYPERDRAFT_YARD_ASK* environment (src/server/ask.py), its day's count kept on the storage volume.
+# The roguelikes, before the SPA's catch-all below: read from the folder scripts/roguelike/publish.sh writes, outside
+# the image, so publishing one restarts nothing. Their art is read from the host's art-runs (both mounted read-only in
+# production), their run logs go to the run log service (compose's `runlog`), and their ask is set by the
+# HYPERDRAFT_YARD_ASK* environment (src/server/ask.py), its day's count kept on the storage volume.
 mount_roguelikes(
     app,
-    ROGUELIKE_DIR,
+    Path(os.environ.get("HYPERDRAFT_YARD_SHELF", str(PROJECT_ROOT / "storage" / "roguelike"))),
     art_root=Path(os.environ.get("HYPERDRAFT_YARD_ART_ROOT", str(PROJECT_ROOT / "art-runs"))),
     runlog_service=os.environ.get("HYPERDRAFT_YARD_RUNLOG_URL") or None,
     ask=AskSettings.from_env(os.environ, day_file=PROJECT_ROOT / "storage" / "yard-ask-day.json"),

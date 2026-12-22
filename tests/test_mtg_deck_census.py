@@ -129,21 +129,14 @@ from pathlib import Path
 import pytest
 
 from src.cards import ALL_CARDS
-from src.cards.set_registry import SET_REGISTRIES, SETS
+from src.cards.set_registry import SET_REGISTRIES
 from src.decks import ALL_DECKS, Deck, load_deck
 from src.engine import ActionType, AttackDeclaration, Event, EventType, Game, PlayerAction
 from src.engine.queries import get_power
 from src.engine.types import CardType, ZoneType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DRAFT_PAGE = REPO_ROOT / "frontend" / "src" / "draft" / "mtg.ts"
 OTJ_TEST = REPO_ROOT / "tests" / "test_otj_interceptors.py"
-
-# The real Magic sets: every registry whose set type is a printed one.
-REAL_SETS = [
-    (code, cards) for code, cards in SET_REGISTRIES
-    if SETS[code].set_type in ("standard", "universes_beyond")
-]
 
 
 # ---------------------------------------------------------------------------
@@ -170,23 +163,6 @@ def served_cards() -> dict:
 
 def is_custom(key: str) -> bool:
     return not key.startswith("MTG::")
-
-
-def card_set(key: str, card_def):
-    """The set a served card comes from: the deck entry's domain for a custom
-    card, else the real set whose registry holds this very definition (the
-    one `ALL_CARDS` keeps). None for a card from neither, such as the test
-    set's Lightning Bolt."""
-    if is_custom(key):
-        return key.split("::", 1)[0]
-    for code, cards in REAL_SETS:
-        if cards.get(card_def.name) is card_def:
-            return code
-    return None
-
-
-def is_basic_land(card_def) -> bool:
-    return "Basic" in card_def.characteristics.supertypes
 
 
 def is_faceless(card_def) -> bool:
@@ -589,26 +565,6 @@ def test_the_served_list_is_short_whole_and_distinct():
     # no rules text and no mana cost of its own (Esper Origins: a free 0/0).
     faceless = [key for key, cd in served_cards().items() if is_faceless(cd)]
     assert faceless == []
-
-
-# ---------------------------------------------------------------------------
-# 2. The Draft page's counts
-# ---------------------------------------------------------------------------
-
-def served_counts() -> dict:
-    """The Draft page's two counts. A served card's set is `card_set`; basic
-    lands are left out, and a card from no real set counts toward none."""
-    sets = {card_set(key, cd) for key, cd in served_cards().items() if not is_basic_land(cd)}
-    sets.discard(None)
-    return {"DECKS": len(ALL_DECKS), "MAGIC_SETS": len(sets)}
-
-
-def test_the_draft_page_counts_match_the_served_list():
-    # The page names no fan-made set: a served custom card would make it false.
-    assert sorted(key for key in served_cards() if is_custom(key)) == []
-    source = DRAFT_PAGE.read_text(encoding="utf-8")
-    shown = {name: int(value) for name, value in re.findall(r"^const (DECKS|MAGIC_SETS|FAN_SETS) = (\d+);$", source, re.MULTILINE)}
-    assert shown == served_counts()
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Move, Page, Step, Who } from './types';
+import type { Beat, Move, Page, Step, Who } from './types';
 import { useTable } from './useTable';
 
 const step = (n: number, by: Who | null, more: Partial<Step> = {}): Step => ({
@@ -16,6 +16,8 @@ const page = (steps: Step[], turn: Who | null, more: Partial<Page> = {}): Page =
 /** Answers the requests in turn; one with no answer yet waits, as the server does. */
 let answers: (Page | { status: number; detail: string } | 'down')[];
 let asked: string[];
+/** Answers the request that waits. */
+let held: (page: Page) => void;
 beforeEach(() => {
   vi.useFakeTimers();
   answers = [];
@@ -24,7 +26,7 @@ beforeEach(() => {
     asked.push(url.replace('/api/table/x', '') + (init?.method === 'POST' ? ` ${init.body as string}` : ''));
     const next = answers.shift();
     if (next === undefined) {
-      return new Promise((_ok, no) => { init?.signal?.addEventListener('abort', () => no(new DOMException('gone', 'AbortError'))); });
+      return new Promise((ok, no) => { held = (p) => ok(new Response(JSON.stringify(p))); init?.signal?.addEventListener('abort', () => no(new DOMException('gone', 'AbortError'))); });
     }
     if (next === 'down') return Promise.reject(new TypeError('no network'));
     return Promise.resolve('status' in next ? new Response(JSON.stringify(next), { status: next.status }) : new Response(JSON.stringify(next)));
@@ -56,7 +58,7 @@ describe('the match as the client holds it', () => {
   });
 
   it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
-    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit' }, { kind: 'fall' }] })], 'you')];
+    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit', words: 'Hit' }, { kind: 'fall', words: 'Falls' }] })], 'you')];
     const { result } = renderHook(() => useTable('x', 1000));
     await later(0);
     await act(async () => { await result.current.act('m'); });
@@ -65,6 +67,42 @@ describe('the match as the client holds it', () => {
     expect(result.current.beat?.kind).toBe('fall');
     await later(430);
     expect([result.current.step?.n, result.current.beat, result.current.yours]).toEqual([1, null, true]);
+  });
+
+  it('changes the numbers beat by beat as the game reads them, and leaves out what it does not show', async () => {
+    const hits = [{ kind: 'hit', on: 'imp', left: 2 }, { kind: 'count' }, { kind: 'hit', on: 'imp', left: 1 }];
+    const at = (health: number) => ({ turn: 1, you: {}, foe: {}, cards: { imp: { name: 'Imp', health } } });
+    answers = [page([step(0, null, { board: at(3) })], 'foe'), page([step(1, 'foe', { beats: hits, board: at(1) })], 'you')];
+    const game = { beat: (raw: Record<string, unknown>): Beat | null => (raw.kind === 'hit' ? { kind: 'hit', set: { 'imp.health': raw.left } } : null) };
+    const { result } = renderHook(() => useTable('x', 1000, game));
+    const seen = new Set<unknown>();
+    for (let i = 0; i < 60; i++) {
+      await later(50);
+      seen.add(`${result.current.beat?.kind ?? '-'} ${String(result.current.board!.cards.imp.health)}`);
+    }
+    expect([...seen]).toEqual(['- 3', 'hit 2', 'hit 1', '- 1']);
+  });
+
+  it('shows nothing more while a panel stands over the board, and goes on after', async () => {
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe')], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    act(() => result.current.wait(true));
+    await later(3000);
+    expect([result.current.step?.n, result.current.yours]).toEqual([0, false]);
+    act(() => result.current.wait(false));
+    await later(1500);
+    expect([result.current.step?.n, result.current.yours]).toEqual([1, true]);
+  });
+
+  it('is not held up by the steps that arrive while one is being shown', async () => {
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe')], 'foe')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    for (let n = 2; n < 14; n++) {
+      await later(100);
+      await act(async () => held(page([step(n, 'foe')], 'foe')));
+    }
+    expect(result.current.steps.length).toBeGreaterThan(9);
+    expect(result.current.step!.n).toBeGreaterThan(0);
   });
 
   it('shows both sides at a pace when nobody at the page moves', async () => {

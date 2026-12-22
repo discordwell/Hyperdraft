@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 import re
 from typing import Optional, Callable
 
@@ -370,7 +371,7 @@ def day_of_judgment_resolve(targets, state: GameState) -> list[Event]:
     for obj_id, obj in list(state.objects.items()):
         if obj.zone != ZoneType.BATTLEFIELD:
             continue
-        if CardType.CREATURE in obj.characteristics.types:
+        if is_creature(obj, state):
             events.append(Event(
                 type=EventType.OBJECT_DESTROYED,
                 payload={'object_id': obj_id},
@@ -6789,24 +6790,12 @@ fishing_pole_setup = make_equipment_setup(
 # --- SOULSTONE SANCTUARY ---
 # {T}: Add {C}. / {4}: Becomes 3/3 creature with vigilance and all creature types.
 def soulstone_sanctuary_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{4}: This land becomes a 3/3 creature with vigilance and all creature
-    types until end of turn. (Skip "all creature types" — engine has no
-    enumeration helper, so the changeling-style universal subtype is unwired.)"""
-    def effect(o: GameObject, st: GameState, targets) -> list[Event]:
-        becomes_creature(
-            o, st,
-            power=3, toughness=3,
-            keywords=["vigilance"],
-            keep_land=True,
-        )
-        return []
+    """{4}: This land becomes a 3/3 creature with vigilance and all creature types, for as long as it stands."""
+    from src.cards.interceptor_helpers import every_creature_type, make_animate_ability
 
-    make_activated_ability(
-        obj,
-        cost="{4}",
-        effect_fn=effect,
-        description="This land becomes a 3/3 creature with vigilance until end of turn.",
-    )
+    make_animate_ability(obj, "{4}", 3, 3, subtypes=every_creature_type(), keywords=["vigilance"],
+                         duration='while_on_battlefield',
+                         description="{4}: This land becomes a 3/3 creature with vigilance and all creature types.")
     return []
 
 
@@ -8691,30 +8680,31 @@ def crawling_barrens_setup(obj: GameObject, state: GameState) -> list[Intercepto
 # search for basic" follow-up is left unwired — basic-land tutor for both
 # players is a separate engine concern.
 def demolition_field_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """{2}, {T}, Sacrifice this land: destroy target nonbasic land an opponent controls; its controller, then you, may
+    each put a basic land from their library onto the battlefield."""
+    from src.cards.interceptor_helpers import basic_land_filter, open_library_search, target_ids
+
+    def fetch(o: GameObject, st: GameState, player: str, then) -> list[Event]:
+        return open_library_search(
+            st, player, o.id, filter_fn=basic_land_filter(), destination="battlefield", shuffle_after=True, optional=True,
+            max_count=1, on_chosen=then, prompt="Demolition Field: you may put a basic land onto the battlefield")
+
     def _effect(o: GameObject, st: GameState, targets) -> list[Event]:
-        if not targets:
+        ids = [oid for oid in target_ids(targets) if oid in st.objects and st.objects[oid].zone == ZoneType.BATTLEFIELD]
+        if not ids:
             return []
-        t = targets[0]
-        target_id = getattr(t, "object_id", None) or t
-        target = st.objects.get(target_id) if isinstance(target_id, str) else None
-        if target is None:
-            return []
-        # Must be nonbasic land controlled by opponent.
-        if CardType.LAND not in target.characteristics.types:
-            return []
-        if 'Basic' in (target.characteristics.supertypes or set()):
-            return []
-        if target.controller == o.controller:
-            return []
-        return [Event(
-            type=EventType.DESTROY,
-            payload={'object_id': target_id},
-            source=o.id, controller=o.controller,
-        )]
+        theirs = st.objects[ids[0]].controller
+        st._game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': ids[0]}, source=o.id, controller=o.controller))
+        return fetch(o, st, theirs, lambda choice, moved, s2: fetch(o, s2, o.controller, None))
+
     make_activated_ability(
         obj, cost="{2}, {T}, Sacrifice this land", effect_fn=_effect,
-        description="Destroy target nonbasic land an opponent controls",
-        targets_required=1, target_kind="land",
+        description="{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. "
+                    "Each of you may put a basic land from your library onto the battlefield.",
+        target_requirements=[TargetRequirement(
+            filter=TargetFilter(types={CardType.LAND}, controller='opponent',
+                                custom_filter=lambda t, st: 'Basic' not in t.characteristics.supertypes),
+            label="target nonbasic land an opponent controls")],
     )
     return []
 
