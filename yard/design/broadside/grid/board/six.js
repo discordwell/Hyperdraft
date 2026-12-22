@@ -19,7 +19,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   function slots(me, loads, { lost = {}, hot = null, open = null, over = null, quiet = false } = {}) {
     const p = sc.deck, y = sc.UP + 0.6; p.clear()
     loads.forEach((s, i) => {
-      const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length, can = open?.has(s.side), aim = over === s.side
+      const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length && !me.single, can = open?.has(s.side), aim = over === s.side
       // A side that is told to fire has room again: what is laid there now lies over what will be gone.
       for (let k = 0; k < Math.max(here.length, s.on.length); k++) {
         const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - (lost[s.side] ?? 0), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at, dash = 0) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4, dash }) }
@@ -33,7 +33,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     p.done(); if (quiet) return
     me.sides.forEach((s, i) => {
       // They fire first, so what a side brings is what is left on it then.
-      const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - (lost[s.side] ?? 0))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length
+      const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - (lost[s.side] ?? 0))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length && !me.single
       if (left > 0) tag(mid(s.cells.slice(0, Math.min(3, on.indexOf(all.at(-1)) + 1))), sc.UP, `${all.reduce((n, c) => n + (c.n ?? 1), 0) * (full ? 2 : 1)}${full ? '<i>full, double</i>' : ''}`, `brings${loads[i].fires ? ' fires' : ''}`)
       // Gold counts now, dark and dashed counts from next turn, as in Full Side. What a named card will count is only known then.
       on.forEach((c, k) => { const w = cards[c.id], at = s.cells[k % s.cells.length]; if (c.fresh) tag(sc.flat(at), sc.UP, w?.short ? `<i>${esc(w.short)}</i>${c.left ?? ''}` : c.n ?? 1, `waits${w?.short ? ' name' : ''}${k % 2 ? ' odd' : ''}`); else if (w?.short) tag(sc.flat(at), sc.UP, `${esc(w.short)}${c.left ? ` ${c.left}` : ''}`, `fresh name${c.fresh ? '' : ' low'}`) })
@@ -76,10 +76,12 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     // her own small ones: what they are, and what they do
     for (const b of V.small) if (b.mine && !b.rides && !b.on) { outline(low, b.cells, YOU, 0.8, { w: 2, wash: 0.12 }); tag(sc.flat(b.at), 0, `${esc(kinds[b.kind]?.name ?? b.kind)}${b.note ? ` <b>${esc(b.note)}</b>` : ''}`, 'size mine') }
     const sits = new Map(V.small.filter((b) => b.on).map((b) => [b.on, b.note]))
+    // two names that would lie over each other: the nearer one keeps its name, the other its number
+    const named = [], close = (b) => { const [x, y] = sc.px(sc.flat(b.at)); if (named.some(([u, v]) => Math.abs(u - x) < 112 && Math.abs(v - y) < 21)) return true; named.push([x, y]); return false }
     for (const b of foes) {
       const m = marks.get(b.id), gone = t && !still && t.gone.some((e) => e.id === b.id && (e.why === 'destroyed' || e.why === 'crushed'))
       const up = sc.g.spin(sub(b.at, me.at), -me.face)[1] < 0
-      tag(sc.flat(b.at), 0, `<b>${b.hull}</b>${phone ? '' : esc(kinds[b.kind]?.name ?? b.kind)}${sits.has(b.id) ? `<em>${esc(sits.get(b.id))}</em>` : ''}`, `size${up ? ' up' : ''}${focus && focus !== b.id ? ' dim' : ''}`)
+      tag(sc.flat(b.at), 0, `<b>${b.hull}</b>${phone || close(b) ? '' : esc(kinds[b.kind]?.name ?? b.kind)}${sits.has(b.id) || b.note ? `<em>${esc(sits.get(b.id) ?? b.note)}</em>` : ''}`, `size${up ? ' up' : ''}${focus && focus !== b.id ? ' dim' : ''}`)
       if (!still && (gone || m)) tag(sc.flat(b.at), 16, gone ? '✕' : m, gone ? 'doom' : 'short')
     }
   }
@@ -101,16 +103,17 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const t = d.F?.turns[0], name = (kind) => esc(kinds[kind]?.name ?? kind), sum = (l) => l.reduce((n, h) => n + h.full, 0), told = new Set(D?.[0] && d.wheel !== null ? D[0].F?.turns[0].bumps.map((h) => h.by) : [])
     // What lies under her at the end of the turn before is told a row earlier, unless this very swing brings her over it.
     const mine = (h) => h.to === 'me' && h.full, bumps = t?.bumps.filter(mine) ?? [], run = [...(d.wheel === null ? [] : d.crash.filter((h) => !told.has(h.by))), ...bumps.filter((h) => h.who && h.who !== 'torpedo')], hits = [...(t?.shots.flatMap((s) => (s.guns ? [] : s.hits.filter(mine))) ?? []), ...bumps.filter((h) => !h.who || h.who === 'torpedo')]
-    const at = [...new Set(hits.map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
-    const who = ({ b, on }) => `<li class="${on.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${on.length ? beside(on) : 'before no side'}</span></li>`
+    const at = [...new Set(hits.filter((h) => !h.guard).map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
+    const who = ({ b, on }) => { const no = d.shut?.[b.id] ?? [], can = on.filter((n) => !no.includes(n)); return `<li class="${can.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${can.length ? beside(can) : no.length ? 'cannot be hurt there' : 'before no side'}</span></li>` }
     // a swing that costs nothing: who lies under it and has not hit her
     const all = (d.wheel === null ? d.F?.turns[0].events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
     // what goes back to those that fired it
     const sent = t?.events.filter((e) => e.t === 'hit' && e.by === 'returnFire') ?? [], falls = sent.filter((e) => e.dmg).length
-    return { run, hits, aims, falls, harm: sum(run) + sum(hits), first: [
-      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : `a ${name(run[0].who)}`}<em>${sum(run)}</em></li>`] : []),
+    const cost = (l) => { const n = l.reduce((q, h) => q + h.dmg, 0); return n ? `<em>−${n}</em>` : '<i>held</i>' }, bare = hits.filter((h) => !h.guard), n = sum(bare)
+    return { run, hits, aims, falls, harm: [...run, ...hits].reduce((q, h) => q + h.dmg, 0), first: [
+      ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : `a ${name(run[0].who)}`}${cost(run)}</li>`] : []),
       ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : `a ${name(free[0].kind)}`}, free</div></li>`] : []),
-      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>Hit on ${at.length > 1 ? `${at.length} sides` : side(at[0])}</div><em>${sum(hits)}</em>${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : ''}</li>`] : []),
+      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 1 ? `${at.length} sides` : side(at[0])}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }
   const side = (n) => `<u data-side="${n}">${n}</u>`
@@ -123,7 +126,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   }
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }
   function rows(D, { chosen, can, gaze, helm, card }) {
-    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel !== null ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && (d.wheel || card) ? `<span>${card ? esc(card) : 'ordered'}</span>` : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone && !d.over && facts(d, D).harm ? `<em>${facts(d, D).harm}</em>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
+    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel !== null ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && (d.wheel || card) ? `<span>${card ? esc(card) : 'ordered'}</span>` : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone && !d.over && facts(d, D).harm ? `<em>−${facts(d, D).harm}</em>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
     return `<section class="deals">${phone ? '' : '<h3>Who will stand before her sides</h3>'}${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>${phone ? 'The turn after' : 'The turn after: a card to the wheel turns her'}</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
   }
   return { slots, paint, rows, says, lane, NAMES }

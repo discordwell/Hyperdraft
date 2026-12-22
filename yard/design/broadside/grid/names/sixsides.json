@@ -41,24 +41,25 @@
   "cards": {
     "charge": { "was": "Honk", "name": "Charge", "text": "Counts 1.", "goes": "On a side", "piece": null },
     "shutter": { "was": "Bumper", "name": "Shutter", "text": "Takes three hits. Does not fire, and stays when its side does.", "goes": "On a side", "piece": null },
-    "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "When it is knocked out, what is left on its side fires at once.", "goes": "On a side", "piece": null },
-    "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1, and 1 more for each foe that hit her last turn.", "goes": "On a side", "piece": null },
-    "returnFire": { "was": null, "name": "Return Fire", "text": "In two turns, each hit on her also hits the foe that fired it.", "goes": "Wheel, or ahead", "piece": null },
+    "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "Counts 0. When it is knocked out, what is left on its side fires.", "goes": "On a side", "piece": null },
+    "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1 for each foe that hit her last turn.", "goes": "On a side", "piece": null },
+    "returnFire": { "was": null, "name": "Return Fire", "text": "In two turns, a hit on a side with 3 cards also hits who fired it.", "goes": "Wheel, or ahead", "piece": null },
     "duet": { "was": "Honk in the Tunnel", "name": "Duet", "text": "Counts 3 against a foe that another side hits too. Alone, nothing.", "goes": "On a side", "piece": null },
-    "winch": { "was": "Tow Rope", "name": "Winch", "text": "Now: pull a foe to where its lane and the next one cross.", "goes": "On a lit space", "piece": null },
-    "scattershot": { "was": "Rush Hour", "name": "Scattershot", "text": "Counts 1 for each foe in its lane, and 1 if there is none.", "goes": "On a side", "piece": null },
+    "winch": { "was": "Tow Rope", "name": "Winch", "text": "For both orders: pull a foe to where its lane and the next cross.", "goes": "On a lit space", "piece": null },
+    "scattershot": { "was": "Rush Hour", "name": "Scattershot", "text": "Counts 1 for each foe in its lane, if there are two or more.", "goes": "On a side", "piece": null },
     "torpedo": { "was": "Return to Sender", "name": "Torpedo", "text": "Now: runs 4 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a side", "piece": "torpedo" },
     "safeSwing": { "was": "Swing Wide", "name": "Safe Swing", "text": "What she runs over on that swing costs no lights.", "goes": "To the wheel", "piece": null },
     "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Now: sits on the biggest foe. Each side counts 2 more there.", "goes": "On the biggest foe", "piece": "bomber" },
     "beacon": { "was": "Ice Cream Van", "name": "Beacon", "small": true, "text": "Stays 3 turns where you put it. Foes of size 1 and 2 go to it.", "goes": "On an empty space", "piece": "carrier" },
-    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or send them at a Toll Boat.", "goes": "On a Toll Boat", "piece": "fighters" },
+    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or hit any foe for 1 this turn.", "goes": "On a foe", "piece": "fighters" },
     "tug": { "was": "Tug", "name": "Tug", "small": true, "text": "Takes all hits of the next foe on its side. Then it is gone.", "goes": "On a side", "piece": "tugs" }
   },
   "parts": {
     "ironBow": { "was": "Bull Bar", "name": "Iron Bow", "text": "What she runs over costs no lights. The bow holds one card.", "piece": "plating" },
     "crossfire": { "was": "Both Ears", "name": "Crossfire", "text": "A foe hit by two sides takes double. A full side no longer counts double.", "piece": "twin" },
     "slipway": { "was": "Slipway", "name": "Slipway", "text": "Every third turn it launches a Tug. The stern holds no cards.", "piece": "hangar" },
-    "stand": { "was": "Emergency Stop", "name": "Stand", "text": "Once a fight, she stands still for a turn. The bow loses its cards.", "piece": "anchor" },
+    "stand": { "was": "Emergency Stop", "name": "Stand", "text": "Once a fight, she stands still for a turn. Bow, port bow and starboard bow lose their cards.", "piece": "anchor" },
+    "over": { "was": "Parallel Park", "name": "Set Her Over", "text": "For both orders of a turn, she goes sideways and not ahead.", "piece": "thruster" },
     "bowThruster": { "was": "Bow Thruster", "name": "Bow Thruster", "text": "The wheel always answers this turn. The side she swings toward cannot fire.", "piece": "thruster" },
     "reserve": { "was": "Roof Rack", "name": "Reserve", "text": "Holds one card. Drop it on any side later, ready to fire. Your hand is three.", "piece": "turret" }
   },
@@ -82,7 +83,7 @@
   ],
   "decks": [
     { "was": "Give it back", "name": "Give It Back", "text": "Be shot at, and send it back. Return Fire, Shutter." },
-    { "was": "Between two sides", "name": "Two Sides", "text": "Turn so that a foe stands before two sides at once. Duet, Winch, Spotter." },
+    { "was": "Between two sides", "name": "Two Sides", "text": "Turn so that a foe stands before two sides at once. Duet, Winch." },
     { "was": "The crowd", "name": "The Crowd", "text": "Swing right through them. Safe Swing, Beacon, Scattershot." }
   ],
   "lessons": [

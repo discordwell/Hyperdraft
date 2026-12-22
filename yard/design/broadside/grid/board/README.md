@@ -50,7 +50,10 @@ is a page of moving pictures made of positions and keys. Both play the toy's rea
 on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
 
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
-that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers.
+that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers,
+hexes or squares (`../shadow` is on squares). A label made with `tag(place, height, html, class, true)` is never
+hidden: when its place is out of the picture or under a card, a button or the line over the hand, it stands beside that with `data-rim` (left, right, top, bottom), and `--to` is the way to its place. `.tight` and `.low`
+say that its words have no room beside it or under it. A third number in `OPEN` is the pitch, how steeply the picture looks down. Only a toy with `deals` keeps the wide column on the left.
 
 A ship with six sides (`six.js`): `me.sides: [{ side, cells: [three of hers], on: [{ id, fresh }], fires, brings }]`, counted to port from the bow. Each cell is the place of a card. A key
 with `to: { side }` and no card is a press on that side. `deals(state)` gives the next turn and the turns the wheel can still choose from, `[{ wheel: null | -1 | 0 | 1, state, events }]`,
@@ -92,3 +95,6 @@ which the guest hides, so it may paint as often as it likes. `../pieces/dawn.che
 
 A ship takes part in the first lamp with `dawn(p, m)`: `m` is `{ night, glow, guns, sing, house, lamp, age(j), day(x), since(x), lights }` for the instant, or null when it is over. `folk()` gives where people come out and where they stand,
 `stays()` what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in dawn.js). All but `dawn` can be left out.
+
+**Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
+which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.

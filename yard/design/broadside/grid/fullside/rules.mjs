@@ -4,7 +4,7 @@ import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone,
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
-// Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 174 of 192, NEXT 53, HIDE 37, TAIL 17, PARK 3.
+// Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 178 of 192, NEXT 82, HIDE 40, TAIL 29, PARK 8.
 export const LINEUPS = [
   { id: 'quay', name: 'Off the quay', about: 'Three foes, and one of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]] },
   { id: 'ice', name: 'Two Freighters', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
@@ -16,16 +16,16 @@ const more = (...cards) => [...START.slice(1), ...cards]
 /** Three fights in a row: ../board/voyage.js. */
 export const VOYAGE = {
   fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: 4,
-  cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'tow', 'torpedo'],
+  cards: ['double', 'breath', 'lamp', 'grudge', 'trap', 'fighters', 'bombers', 'tow', 'torpedo', 'barge', 'shutter'], // never a Charge
   parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
 }
 export const DECKS = {
   first: START,
-  great: more('double', 'double', 'breath', 'breath', 'tow'),
-  boats: more('lamp', 'lamp', 'fighters', 'fighters', 'bombers', 'bombers'),
-  anvil: more('grudge', 'grudge', 'trap', 'trap', 'torpedo'),
+  great: more('double', 'double', 'breath', 'breath', 'fighters', 'fighters'), // the Fighters take the shot that is aimed at the side that waits
+  boats: [...START.slice(3), 'barge', 'barge', 'lamp', 'lamp', 'fighters', 'fighters', 'bombers', 'bombers'],
+  anvil: more('grudge', 'grudge', 'trap', 'trap', 'shutter'),
 }
-export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, 'magazine', null, 'anchor'] }
+export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, null, 'passage', 'anchor'] }
 const AT = { battery: 0, magazine: 1, passage: 2, anchor: 3, fires: 3, deck: 4 } // the row where each stands on a voyage
 const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
@@ -44,13 +44,13 @@ export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul
 
 /** Where each card goes: [what stands in the key, where the table shows it]. */
 const free = (s, f, l) => !s.pieces.some((p) => cellsOf(p).some(([a, b]) => a === f && b === l))
-const lid = (s, S, g) => { const c = s.guns[S][g]; return s.parts[g] === 'deck' || c?.card === 'shutter' ? 'shut' : !c ? 'open' : c.ready && CARDS[c.card].shoots ? 'ready' : 'loaded' }
+const lid = (s, S, g) => { const c = s.guns[S][g]; return s.parts[g] === 'deck' || c?.card === 'shutter' ? 'shut' : !c ? 'open' : c.ready && CARDS[c.card].shoots && fires(s, S) ? 'ready' : 'loaded' }
 const guns = (f) => ['L', 'R'].flatMap((S) => GUNS.map((g) => f(S, g))).filter(Boolean)
 const there = (s, f) => s.pieces.filter((p) => p.side === 'foe').map(f).filter(Boolean)
 const PLACES = {
   gun: (s) => guns((S, g) => !s.guns[S][g] && !s.open[S + g] && s.parts[g] !== 'deck' && [S + g, { own: gunCell(s, S, g) }]),
   barge: (s) => guns((S, g) => free(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
-  torpedo: (s) => [...guns((S, g) => free(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]), ...[0, 1, 2].flatMap((g) => [['front', 4], ['back', -4]].filter(([, f]) => free(s, f, g - 1)).map(([S, f]) => [S + g, { cell: cell(s, f, g - 1) }]))],
+  torpedo: (s) => guns((S, g) => s.guns[S].some((c) => c?.ready) && free(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
   fighters: (s) => there(s, (p) => !p.fighters && [`#${p.id}`, { id: bodyOf(s, p).id }]),
   bombers: (s) => there(s, (p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'bombers' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', 0, p.id)) && [`#${p.id}`, { id: bodyOf(s, p).id }] }),
   tow: (s) => {
@@ -92,6 +92,9 @@ function play(s, uid, place, along) {
   return id === undefined ? lay(s, i, place.slice(0, -1), Number(place.at(-1))) : lay(s, i, 'L', Number(along ?? 0), id)
 }
 
+/** Who stands before which side of her: { f3: ['port'] }. Before her bow and her stern she has no guns; on a corner nobody stands before anything. */
+const BEFORE = { L: 'port', R: 'starboard', front: 'bow', back: 'stern' }
+export const before = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => [bodyOf(s, p).id, [BEFORE[zone(p)]].filter(Boolean)]))
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
@@ -107,7 +110,7 @@ function threat(s, p) {
 }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: (p.kind === 'breaker' && p.wait === 9) || hides(s, p) ? null : p.wait, hides: hides(s, p), get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
