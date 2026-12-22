@@ -86,6 +86,7 @@ import {
   TAKE_TIP,
   choiceParts,
   DECK_HEAD,
+  DECK_LEAST,
   deckFit,
   deckGroups,
   endingLines,
@@ -1533,7 +1534,9 @@ describe("the pages between fights", () => {
         const f = deckFit(n, h);
         const rows = Math.ceil(n / f.perRow);
         expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
-        expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
+        // Whole in the column, or as small as a face is read at, and the drawer scrolls.
+        if (f.w > DECK_LEAST) expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
+        expect(f.w, `${n} at ${h}`).toBeGreaterThanOrEqual(DECK_LEAST);
       }
   });
 

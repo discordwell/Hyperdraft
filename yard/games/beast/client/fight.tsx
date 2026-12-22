@@ -28,6 +28,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { GLYPH_WINDOW } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "./pictured.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
@@ -740,41 +741,60 @@ function chipWidth(x: FaceMark, small: boolean): number {
 }
 
 /**
- * A bare face's marks (its numbers, its Loud chip, its copies) packed into rows across `w`, in order, at one size: the
- * rows, and how tall they stand. A chip wider than the face alone still takes a row of its own.
+ * A bare face's marks (its numbers, its Loud chip, its copies) packed into rows across `w`, each in the first row with room for
+ * it, at one size: the rows, and how tall they stand. A chip wider than the face alone still takes a row of its own.
  */
 export function packMarks(marks: readonly FaceMark[], w: number, small: boolean): { readonly rows: readonly (readonly FaceMark[])[]; readonly tall: number } {
   const room = w - 4;
   const gap = small ? 2 : NARROW_CHIP_GAP;
   const rows: FaceMark[][] = [];
-  let at = room + 1;
+  const at: number[] = [];
   for (const x of marks) {
     const cw = chipWidth(x, small);
-    if (rows.length > 0 && at + gap + cw <= room) {
-      rows[rows.length - 1]!.push(x);
-      at += gap + cw;
+    const r = at.findIndex((was) => was + gap + cw <= room);
+    if (r >= 0) {
+      rows[r]!.push(x);
+      at[r]! += gap + cw;
     } else {
       rows.push([x]);
-      at = cw;
+      at.push(cw);
     }
   }
   const tall = rows.length === 0 ? 0 : rows.length * (small ? CHIP_H.small : CHIP_H.whole) + (rows.length - 1) * MARKS_GAP;
   return { rows, tall };
 }
 
+/** Where a bare face's picture stands, uncut, in px down the face. */
+export type PictureAt = { readonly top: number; readonly foot: number };
+
 /**
  * How a bare face draws its marks under its name, whose box ends `nameFoot` px down the face `h` tall: all of them whole,
  * then small; then without the Loud chip; then its copies alone; else none. What is left off is behind the face's hover,
  * as its rules are. The name is what a row of the deck is picked by, so it is never covered.
+ *
+ * Nor is the picture (`pic`): the marks go small to stand clear of it, then it gives them its foot (`window`, how tall it
+ * is left), and where that leaves too little to tell it by, it is not drawn. Regression (the player of whole runs,
+ * 2026-12-22): "4" and "5" lay over the pictures of the deck list.
  */
-export function bareMarks(marks: readonly FaceMark[], w: number, h: number, nameFoot: number): { readonly small: boolean; readonly rows: ReturnType<typeof packMarks>["rows"] } | null {
+export function bareMarks(marks: readonly FaceMark[], w: number, h: number, nameFoot: number, pic: PictureAt | null = null): { readonly small: boolean; readonly rows: ReturnType<typeof packMarks>["rows"]; readonly window: number } | null {
+  const foot = (tall: number): number => h - MARKS_FOOT - tall - MARKS_CLEAR;
+  const clear = Math.max(nameFoot, pic?.foot ?? 0);
+  for (const small of [false, true]) {
+    const p = packMarks(marks, w, small);
+    if (foot(p.tall) >= clear) return { small, rows: p.rows, window: clear - (pic?.top ?? 0) };
+  }
+  if (pic !== null) {
+    const p = packMarks(marks, w, true);
+    const window = foot(p.tall) - pic.top;
+    if (window >= GLYPH_WINDOW) return { small: true, rows: p.rows, window };
+  }
   const quiet = marks.filter((x) => !("loud" in x));
   const copies = marks.filter((x) => "copies" in x);
   for (const set of [marks, quiet, copies]) {
     if (set.length === 0) continue;
     for (const small of [false, true]) {
       const p = packMarks(set, w, small);
-      if (h - MARKS_FOOT - p.tall >= nameFoot + MARKS_CLEAR) return { small, rows: p.rows };
+      if (foot(p.tall) >= nameFoot) return { small, rows: p.rows, window: 0 };
     }
   }
   return null;
@@ -789,13 +809,9 @@ export function bareMarks(marks: readonly FaceMark[], w: number, h: number, name
  * Loud chip of their own, and on a face whose name took three lines they covered it ("Jump Scare" and "Hello,
  * Everybody!" on Nan's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
  */
-export function FaceNumbers(props: { readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly loud: CardFace | null; readonly nameFoot: number; readonly copies?: number }) {
-  const labels = useSnap().shell.settings.labels;
-  const loud = props.loud?.cost ?? null;
-  const all: FaceMark[] = [...props.numbers, ...(loud === null ? [] : [{ loud }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
-  // With NAMES on, the Loud chip's name stands under it: its row stands that much taller.
-  const marks = bareMarks(all, props.w, props.h - (labels && loud !== null ? 12 : 0), props.nameFoot);
-  if (marks === null || marks.rows.length === 0) return null;
+export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<typeof bareMarks>>; readonly loud: CardFace | null }) {
+  const { marks } = props;
+  if (marks.rows.length === 0) return null;
   return (
     <span data-face-numbers="" data-marks-small={marks.small ? "" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: MARKS_FOOT, display: "flex", flexDirection: "column", alignItems: "center", gap: MARKS_GAP, pointerEvents: "none", color: "var(--on-card)" }}>
       {marks.rows.map((row, r) => (

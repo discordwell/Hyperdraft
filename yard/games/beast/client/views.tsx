@@ -44,6 +44,7 @@ import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -51,7 +52,7 @@ import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
@@ -65,7 +66,8 @@ import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { aheadLine } from "./cage.tsx";
-import { FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
+import type { FaceMark, PictureAt } from "./fight.tsx";
+import { bareMarks, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BagLine, DeckItem, planNote } from "./bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
@@ -356,7 +358,7 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
   const tip = useSaid({ title: face.title, line: props.does === undefined ? face.text : `${face.text} ${props.does}` }, { focusable: false });
   const drawn = (
     <Bare face={face} card={raised === null ? props.card : { card: props.card.card, tier: props.card.tier + 1 }} o={props.o} w={props.w} h={props.h} copies={props.copies}>
-      <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
+      {(most) => <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} windowMost={most} selected={props.selected === true} onPointerDown={props.onPointerDown} />}
     </Bare>
   );
   return (
@@ -375,21 +377,25 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
 /**
  * A face drawn without its rules (`children`, its rules behind its hover): what it does as glyphs and numbers, and its
  * Loud chip where its title has no room for one, at its foot under its name (fight.tsx `FaceNumbers`), as a narrow hand
- * card shows them, never an empty words box. Where the name's box ends is read off the face as the shell's card fits it
+ * card shows them, never an empty words box. Where the name's box and the picture end is read off the face as the shell's card fits it
  * (its steps down to three lines), and again whenever it changes.
  */
-function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView, "card" | "tier">; readonly o: Observation | null; readonly w: number; readonly h: number; readonly copies?: number | undefined; readonly children: ReactNode }) {
+function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView, "card" | "tier">; readonly o: Observation | null; readonly w: number; readonly h: number; readonly copies?: number | undefined; readonly children: (windowMost: number | undefined) => ReactNode }) {
   const box = useRef<HTMLSpanElement | null>(null);
-  const [nameFoot, setNameFoot] = useState(0);
+  const labels = useSnap().shell.settings.labels;
+  const [at, setAt] = useState<{ readonly name: number; readonly pic: PictureAt | null }>({ name: 0, pic: null });
   useLayoutEffect(() => {
     const el = box.current;
     const name = el?.querySelector<HTMLElement>("[data-card-name]") ?? null;
-    if (el === null || name === null) return;
+    const pic = el?.querySelector<HTMLElement>(".card-window") ?? null;
+    if (el === null || name === null || pic === null) return;
     const read = () => {
       const b = el.getBoundingClientRect();
       const k = b.height > 0 ? b.height / props.h : 1;
-      const foot = Math.ceil((name.getBoundingClientRect().bottom - b.top) / k);
-      setNameFoot((was) => (was === foot ? was : foot));
+      const down = (y: number): number => Math.ceil((y - b.top) / k);
+      const top = down(pic.getBoundingClientRect().top);
+      const next = { name: down(name.getBoundingClientRect().bottom), pic: { top, foot: top + windowWhole(props.w, props.h) } };
+      setAt((was) => (was.name === next.name && was.pic?.top === top && was.pic.foot === next.pic.foot ? was : next));
     };
     read();
     if (typeof ResizeObserver === "undefined") return;
@@ -399,10 +405,13 @@ function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView
   }, [props.h, props.w, props.face.title]);
   const lf = loudFace(props.face);
   const loud = small(props.face, props.w).cost === null && lf.cost !== null ? lf : null;
+  const all: FaceMark[] = [...cardNumbers(props.o, props.card), ...(loud === null ? [] : [{ loud: loud.cost! }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
+  // With NAMES on, the Loud chip's name stands under it: its row stands that much taller.
+  const marks = bareMarks(all, props.w, props.h - (labels && loud !== null ? 12 : 0), at.name, at.pic);
   return (
     <span ref={box} data-bare-face="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
-      {props.children}
-      <FaceNumbers numbers={cardNumbers(props.o, props.card)} w={props.w} h={props.h} loud={loud} nameFoot={nameFoot} {...(props.copies === undefined ? {} : { copies: props.copies })} />
+      {props.children(at.pic === null ? undefined : marks?.window)}
+      {marks !== null && <FaceNumbers marks={marks} loud={loud} />}
     </span>
   );
 }
@@ -1580,7 +1589,7 @@ function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; r
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
         {bare ? (
           <Bare face={face} card={props.card} o={props.o} w={props.w} h={props.h}>
-            <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone="study" tips={false} kindWord={false} />
+            {(most) => <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone="study" tips={false} kindWord={false} windowMost={most} />}
           </Bare>
         ) : (
           <LoudOver face={small(face, props.w)} w={props.w} h={props.h}>
@@ -1841,9 +1850,16 @@ function Ending(props: Dressed) {
  * The deck, opened over any page: every card, sized so the whole deck stands in the drawer's column (the shell's Drawer,
  * at most 384 wide, under its title and the raised toggle) at every size of the window, as a small face. At 104 wide the
  * fifth row of the starter ran past the window's foot at 1024 by 768 and its words were cut (screen.clipping, the
- * integrator 2026-12-11).
+ * integrator 2026-12-11). A deck of more kinds than stand so at `DECK_LEAST` scrolls under the drawer's title, which says
+ * there is more (the shell's ScrollMore). Regression (the player of whole runs, 2026-12-22): sixteen kinds stood 72 wide
+ * over half an empty drawer, names broken in three and chips over the pictures.
  */
-export const deckFit = (n: number, boxH: number) => fitCards(n, DECK_W, Math.max(240, boxH - DECK_HEAD), 104, 6);
+export const deckFit = (n: number, boxH: number): ReturnType<typeof fitCards> => {
+  const whole = fitCards(n, DECK_W, Math.max(240, boxH - DECK_HEAD), 104, 6);
+  return whole.w >= DECK_LEAST ? whole : { w: DECK_LEAST, h: Math.round(DECK_LEAST * TALL), perRow: Math.floor((DECK_W + 6) / (DECK_LEAST + 6)) };
+};
+/** The narrowest a card's face stands in the deck's drawer: its name in two lines, its picture and its chips each in its own room. */
+export const DECK_LEAST = 96;
 /** The deck drawer's column, the raised toggle's row, and what the drawer's title, the toggle and its margins take of the window's height, in design px. */
 const DECK_W = 320;
 const TOGGLE_H = 36;
@@ -1905,8 +1921,8 @@ function Deck(props: Props) {
       <RunDeal />
       {any && <RaisedToggle on={on} send={props.send} />}
       {/* Every face hangs its rarity tag over its top since starters wear one too (G2 r2 p0): the first row keeps the tag's
-          room under the toggle. */}
-      <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: any ? TAG_ABOVE + 2 : 8, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
+          room, under the toggle or the drawer's title. */}
+      <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: TAG_ABOVE + 2, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
         {groups.map(({ card: c, n }) => (
           <span key={c.uid} data-copies={n} style={{ position: "relative", display: "inline-block", lineHeight: 0 }}>
             <SmallFace card={c} uid={c.uid} o={o} w={size.w} h={size.h} zone={ZONE.deck} shown={on} copies={n} />
@@ -1938,7 +1954,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     );
   const size = deckFit(groups.length, props.box.size.h);
   return (
-    <div className="row" data-zone={ZONE.deck} data-pile-drawer={props.pile} style={{ gap: 6, marginTop: 8, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
+    <div className="row" data-zone={ZONE.deck} data-pile-drawer={props.pile} style={{ gap: 6, marginTop: TAG_ABOVE + 2, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
       {groups.map(({ card: c, n }) => (
         <span key={c.uid} data-copies={n} style={{ position: "relative", display: "inline-block", lineHeight: 0 }}>
           <SmallFace card={c} uid={c.uid} o={o} w={size.w} h={size.h} zone={ZONE.deck} copies={n} />
