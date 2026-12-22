@@ -41,7 +41,7 @@ function Creature({ id, ghost = false, doom, mark, same }: { id: string; ghost?:
         <Signs card={card} />
         {card?.power !== undefined && (
           <span className="mx-pt">
-            <span data-way={more(card.power, p)}><Stat of={`${id}.power`} label="Power" /></span><i>/</i><span data-way={more(card.toughness, t)}><Stat of={`${id}.toughness`} label="Toughness" /></span>
+            <span data-way={more(card.power, p)}><Stat of={`${id}.power`} label="Power" floats={false} /></span><i>/</i><span data-way={more(card.toughness, t)}><Stat of={`${id}.toughness`} label="Toughness" floats={false} /></span>
           </span>
         )}
         {!!counters && <span className="mx-counters" title={`${counters} +1/+1 counters`}><Stat of={`${id}.counters.+1/+1`}>+</Stat></span>}
