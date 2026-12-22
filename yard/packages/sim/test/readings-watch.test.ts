@@ -10,7 +10,7 @@ import type { Facts } from "../src/reading.ts";
 import { factsOf } from "../src/reading.ts";
 import { filed } from "../src/reading-words.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
-import { READINGS, brought, checked, due, fetched, hostedBefore, judgedOtherwise, look, overtaken, ready, sameRules } from "../src/readings-watch.ts";
+import { READINGS, brought, checked, hostedBefore, judgedOtherwise, look, overtaken, readOne, sameRules, whyOf } from "../src/readings-watch.ts";
 import { lostTo } from "./reading-world.ts";
 
 /** Nobody's own git settings: the watch's own git calls read them from the environment. */
@@ -66,7 +66,7 @@ function made(reader?: (o: World, h: Hosted) => void, leaves: typeof pageOf = pa
   const o: World = {
     ...{ remote, other, log, reads, time, branches: new Set(["main", "yard-trunk"]) },
     w: checked({
-      ...{ repo, worktree: join(root, "readings"), state: join(root, "state"), remote: "origin", main: "main", trunk: "yard-trunk" },
+      ...{ repo, state: join(root, "state"), remote: "origin", main: "main", trunk: "yard-trunk" },
       read: async (h, to, last, newer) => {
         reads.push(`${h.game} ${h.commit}`);
         reader?.(o, h);
@@ -116,6 +116,24 @@ describe("the watch over hosted builds", () => {
     expect(["aaa1", "aaa2", "aaa3", "never hosted"].map(before)).toEqual([null, "aaa1", "aaa2", "aaa3"]);
   });
 
+  it("goes by the build a page's title names, where a person wrote it over the facts of an earlier reading", async () => {
+    const o = made();
+    const [first, second, third] = [1, 2, 3].map((n) => {
+      change(o, "main", { "yard/games/reef/cards.ts": `${n}\n` });
+      const commit = run(o.remote, "rev-parse", "main");
+      release(o, "reef", commit);
+      return commit;
+    }) as [string, string, string];
+    const page = (commit: string): Record<string, string> => ({ [`${READINGS}/reef.md`]: `# Reef: the build of today, 18:21 (${commit.slice(0, 9)}), read by 18:24\n\n- By hand.\n` });
+    change(o, "yard-trunk", { [`${READINGS}/reef.json`]: JSON.stringify({ commit: first }), ...page(third) });
+    expect(await look(o.w)).toBe(false);
+    // Of the build before it: this one is still to be read, and what is handed over is that page and not an older one.
+    change(o, "yard-trunk", page(second));
+    expect(await look(o.w)).toBe(true);
+    expect(o.reads).toEqual([`reef ${third}`]);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ words: page(second)[`${READINGS}/reef.md`] });
+  });
+
   it("reads only the newest of a game's builds, and first the game that moved last", async () => {
     const o = made();
     release(o, "reef", "aaa1");
@@ -135,7 +153,7 @@ describe("the watch over hosted builds", () => {
     expect(() => checked({ ...o.w, trunk: "main" })).toThrow(/never to main/);
   });
 
-  it("meets a push by someone else: merges it and pushes again, and both are on the trunk", async () => {
+  it("meets a push by someone else: pushes again on top of it, and both are on the trunk", async () => {
     const o: World = made((world) => change(world, "yard-trunk", { "yard/notes.md": `n${world.reads.length}\n` }));
     release(o, "reef", "aaa1");
     await look(o.w);
@@ -166,23 +184,11 @@ describe("the watch over hosted builds", () => {
     expect(onTrunk(o, `${READINGS}/reef.md`)).toBe("# reef aaa1");
   });
 
-  it("stopped anywhere, it goes on: a page made and not pushed, a git lock left behind, a merge half done", async () => {
+  it("stopped anywhere, it goes on: what a git of its own left half done in its folder is no hindrance", async () => {
     const o = made();
     release(o, "reef", "aaa1");
-    fetched(o.w);
-    ready(o.w);
-    const dir = o.w.worktree;
-    // Committed here and never pushed, while someone else wrote the same page.
-    put(dir, `${READINGS}/reef.md`, "# reef from here\n");
-    run(dir, "add", "--", READINGS);
-    run(dir, "commit", "-qm", "half", "--", READINGS);
-    change(o, "yard-trunk", { [`${READINGS}/reef.md`]: "# reef from there\n" });
-    run(dir, "fetch", "-q", "origin");
-    spawnSync("git", ["merge", "-q", "origin/yard-trunk"], { cwd: dir, env: ENV });
-    expect(run(dir, "rev-parse", "MERGE_HEAD")).not.toBe("");
-    writeFileSync(join(run(dir, "rev-parse", "--absolute-git-dir"), "index.lock"), "");
-    expect(due(o.w)?.game).toBe("reef");
-    await look(o.w);
+    for (const f of ["index", "index.lock"]) put(o.w.state, f, "half");
+    expect(await look(o.w)).toBe(true);
     expect(o.log.join("\n")).not.toContain("FAILED");
     expect(onTrunk(o, `${READINGS}/reef.md`)).toBe("# reef aaa1");
   });
@@ -194,6 +200,54 @@ describe("the watch over hosted builds", () => {
     release(o, "reef", commit);
     return commit;
   };
+
+  /** Three builds of the game, of other rules each; the last is hosted. */
+  const three = (o: World): [string, string, string] => [1, 2, 3].map((n) => built(o, { "yard/games/reef/content/cards.ts": `${n}\n` })) as [string, string, string];
+  const byHand = (commit: string, says = "By hand."): Record<string, string> => ({ [`${READINGS}/reef.md`]: `# Reef: the build of today (${commit.slice(0, 9)}), read by 18:24\n\n- ${says}\n` });
+
+  it("a page somebody puts on the trunk for the build while it is read stays, however late it comes, and the log says so", async () => {
+    // 2026-12-22: a person's page of the same build was gone from the trunk, without a word.
+    let commit = "";
+    const o: World = made((world) => change(world, "yard-trunk", byHand(commit)));
+    commit = three(o)[2];
+    expect(await look(o.w)).toBe(true);
+    expect(onTrunk(o, `${READINGS}/reef.md`)).toBe(byHand(commit)[`${READINGS}/reef.md`]!.trim());
+    expect(o.log.at(-1)).toMatch(/^reef: a page of \w{9}, or of a build after it, came onto yard-trunk meanwhile and stays: the one made here is in .*\/pages\/\w{12}$/);
+    expect(readFileSync(join(o.w.state, "pages", commit.slice(0, 12), "reef.md"), "utf8")).toBe(`# reef ${commit}\n`);
+    expect(await look(o.w)).toBe(false);
+
+    // One that lands between its fetch and its push.
+    const late = made();
+    const its = three(late)[2];
+    const hook = join(late.w.repo, ".git/hooks/pre-push");
+    const page = byHand(its)[`${READINGS}/reef.md`]!;
+    writeFileSync(join(late.w.repo, "page.md"), page);
+    put(late.w.repo, ".git/hooks/pre-push", `#!/bin/sh\n[ -e "${hook}.done" ] && exit 0\ntouch "${hook}.done"\ncd "${late.other}" && unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX && git fetch -q origin && git checkout -q --detach origin/yard-trunk && mkdir -p ${READINGS} && cp "${late.w.repo}/page.md" ${READINGS}/reef.md && git add -A && git commit -qm late && git push -q origin HEAD:refs/heads/yard-trunk\n`);
+    spawnSync("chmod", ["+x", hook]);
+    expect(await look(late.w)).toBe(true);
+    expect(onTrunk(late, `${READINGS}/reef.md`)).toBe(page.trim());
+    expect(late.log.join("\n")).toContain("push 1 refused");
+  });
+
+  it("so does one of a build hosted after it; one of a build before it, put right meanwhile, is what this one's page is then written beside", async () => {
+    const o: World = made((world) => change(world, "yard-trunk", byHand(third)));
+    const [first, second, third] = three(o);
+    // Half of it was played as the later one came, so it is finished.
+    const w: Watch = { ...o.w, read: (h, to, last) => o.w.read(h, to, last, () => false) };
+    expect(await readOne(w, { game: "reef", commit: second, before: first, moved: 0 })).toBe(true);
+    expect(onTrunk(o, `${READINGS}/reef.md`)).toBe(byHand(third)[`${READINGS}/reef.md`]!.trim());
+    expect(o.reads).toHaveLength(1);
+
+    const p = made((world) => {
+      if (world.reads.length === 1) change(world, "yard-trunk", byHand(old, "PUT RIGHT: it was the player's fault."));
+    });
+    const [old, , hosted] = three(p);
+    change(p, "yard-trunk", { ...byHand(old), [`${READINGS}/reef.json`]: JSON.stringify({ commit: old }) });
+    expect(await look(p.w)).toBe(true);
+    expect(p.reads).toEqual([`reef ${hosted}`, `reef ${hosted}`]);
+    expect(p.log.join("\n")).toContain("was changed while");
+    expect(JSON.parse(onTrunk(p, `${READINGS}/reef.json`))).toMatchObject({ commit: hosted, words: byHand(old, "PUT RIGHT: it was the player's fault.")[`${READINGS}/reef.md`] });
+  });
 
   it("a build with the rules of the one its page was read on is not played: the page says it stands for it, once", async () => {
     const o = made();
@@ -280,6 +334,12 @@ describe("the watch over hosted builds", () => {
     expect(judged).toEqual([["value", `${own}/value.ts`], ["player", "yard/packages/sim/src/policy.ts"]]);
   });
 
+  it("logs what a command that failed says was wrong, and not the end of its stack", () => {
+    const said = `1 min: 0 runs, 0 failed\nfile:///x/bin/reading.ts:93\n  throw new Error(why);\n        ^\n\nError: no commit deadbeef here or at origin\n    at fail (file:///x/bin/reading.ts:93:9)\n    at ModuleJob.run (node:internal/modules/esm/module_job:437:25)\n    at async node:internal/a:1:1\n    at async node:internal/b:1:1\n    at async node:internal/c:1:1\n\nNode.js v24.0.0\n`;
+    expect(whyOf(said)).toBe("Error: no commit deadbeef here or at origin");
+    expect(whyOf("no run was played in the time: nothing is written\n")).toBe("no run was played in the time: nothing is written");
+  });
+
   it("brings in a build that stands on a branch nobody fetched", () => {
     const o = made();
     change(o, "reef/main", { "yard/games/reef/a.ts": "a\n" });
@@ -296,11 +356,5 @@ describe("the watch over hosted builds", () => {
     expect(o.log.join("\n")).toContain("could not fetch");
     run(o.w.repo, "remote", "set-url", "origin", o.remote);
     expect(await look(o.w)).toBe(true);
-  });
-
-  it("will not use a folder that is not its own", () => {
-    const o = made();
-    fetched(o.w);
-    expect(() => ready({ ...o.w, worktree: o.other })).toThrow(/a worktree of its own/);
   });
 });
