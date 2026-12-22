@@ -32,6 +32,7 @@ function ahead(t, f) {
 function ice(t, me, after) {
   const { low } = t.scene
   for (const c of me.wake) floes(t, c)
+  for (const c of me.ridge) ridge(t, c)
   const dark = me.shadow.filter((c) => !has(me.cells, c)), then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
   for (const c of then) low.poly(t.scene.poly(c), DARK, 0.5, 0.3)
   if (then.length) t.outline(low, then, THEN, 0.75, { w: 2.4, dash: 11, y: 0.5 })
@@ -45,9 +46,23 @@ function cracks(t, cells, wide = false) {
   const { S, low } = t.scene, pts = cells.map((c) => t.scene.flat(c)), x = pts.reduce((a, q) => a + q[0], 0) / pts.length, z = pts.reduce((a, q) => a + q[1], 0) / pts.length, r = (n) => { const v = Math.sin(x * 1.3 + z * 2.7 + n * 74.7) * 43758.5; return v - Math.floor(v) }
   for (let i = 0; i < rays; i++) { let a = (i + r(i)) / rays * 6.283, p = [x + Math.cos(a) * S * 0.3, z + Math.sin(a) * S * 0.3]; for (let k = 0; k < far; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - (4 * k) / far, '#eaf6ff', 0.95 - (0.8 * k) / far, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
 }
+/** A number from 0 to 1 that is always the same for a space. */
+const lot = ([x, y]) => (n) => { const v = Math.sin((x * 127.1 + y * 311.7 + n * 74.7) % 6283) * 43758.5; return v - Math.floor(v) }
+const middle = (t, c) => { const q = t.scene.poly(c); return [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2] }
+/** Ice pressed up into slabs that lean on each other: a bright face, a blue one away from the light, and the shadow they throw. */
+function ridge(t, c) {
+  const { low, S } = t.scene, [mx, mz] = middle(t, c), r = lot(c)
+  low.poly(Array.from({ length: 7 }, (_, k) => { const a = k * 0.898 + r(k), d = S * (0.56 + 0.2 * r(k + 9)); return [mx + Math.cos(a) * d + S * 0.14, mz + Math.sin(a) * d + S * 0.2] }), '#06142c', 0.6, 0.2)
+  for (let i = 0; i < 4; i++) {
+    const cx = mx + ((i % 2) - 0.5) * S * 0.5 + (r(i) - 0.5) * S * 0.2, cz = mz + ((i >> 1) - 0.5) * S * 0.5 + (r(i + 4) - 0.5) * S * 0.2, a = r(i + 8) * 3.14, l = S * (0.3 + 0.16 * r(i + 12)), w = S * (0.14 + 0.1 * r(i + 16)), u = [Math.cos(a) * l, Math.sin(a) * l], n = [-Math.sin(a) * w, Math.cos(a) * w], up = n[1] < 0 ? 1 : -1, y = 0.3 + i * 0.05
+    const top = [cx + n[0] * up, cz + n[1] * up], foot = [cx - n[0] * up, cz - n[1] * up], tilt = 0.55 + 0.35 * r(i + 20)
+    low.poly([[cx - u[0], cz - u[1]], [top[0] - u[0] * tilt, top[1] - u[1] * tilt], [top[0] + u[0] * 0.7, top[1] + u[1] * 0.7], [cx + u[0], cz + u[1]]], '#eef7ff', 0.92, y)
+    low.poly([[cx - u[0], cz - u[1]], [cx + u[0], cz + u[1]], [foot[0] + u[0] * 0.6, foot[1] + u[1] * 0.6], [foot[0] - u[0] * 0.8, foot[1] - u[1] * 0.8]], '#6f9cc6', 0.95, y)
+  }
+}
 /** Open water with what is left of the ice: broken the same way each time it is drawn. */
 function floes(t, [x, y]) {
-  const { low } = t.scene, q = t.scene.poly([x, y]), mid = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2], S = t.scene.S, r = (n) => { const v = Math.sin((x * 127.1 + y * 311.7 + n * 74.7) % 6283) * 43758.5; return v - Math.floor(v) }
+  const { low } = t.scene, q = t.scene.poly([x, y]), mid = middle(t, [x, y]), S = t.scene.S, r = lot([x, y])
   low.poly(q, '#040d1f', 0.5, 0.2)
   for (let i = 0; i < 4; i++) { const cx = mid[0] + ((i % 2) - 0.5) * S * 0.48 + (r(i) - 0.5) * 8, cz = mid[1] + ((i >> 1) - 0.5) * S * 0.48 + (r(i + 5) - 0.5) * 8, R = S * (0.13 + 0.12 * r(i + 9)), turn = r(i + 13) * 6; low.poly(Array.from({ length: 5 }, (_, k) => { const a = turn + k * 1.257, d = R * (0.75 + 0.4 * r(i * 5 + k + 20)); return [cx + Math.cos(a) * d, cz + Math.sin(a) * d] }), '#b9d6f2', 0.30, 0.25) }
 }

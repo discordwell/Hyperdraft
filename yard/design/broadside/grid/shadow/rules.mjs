@@ -1,5 +1,6 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
 import { FIGHTS, NOTES, WORDS } from './words.mjs'
+import { FIGHTS as ROADS, FIRST, TRADES } from './road.mjs'
 import { B, CARDS, FOES, ROWS, RULES, W, asNow, berth, bodyOf, canFire, canHide, canLay, canPull, canRing, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, hide, inWake, isShip, lay, lineOf, listen, marksOf, newFight, pull, ring, shuffle, smallOf, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
@@ -27,8 +28,8 @@ export const VOYAGE = {
   cards: [['roll', 'hands', 'breath', 'echo'], ['deep', 'winch'], ['escort', 'tug']], copies: 2, fresh: 1, // no card lies there twice: the second offer was the same three as the first (a fresh player, 2026-12-22)
   parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }],
 }
-/** What the road she sails takes from this toy: ../../run/README.md. The lighter fights are the first three of each longer one. */
-const lighter = (id, name, about) => { FOES_OF[`${id}.few`] = FOES_OF[id].slice(0, 3); return { id: `${id}.few`, name, about } }
+/** What the road she sails takes from this toy: ../../run/README.md. */
+const PLACE_OF = {}; for (const f of ROADS) { FOES_OF[f.id] = f.foes; PLACE_OF[f.id] = f.place }
 export const ROAD = {
   trades: ['A Full Side', 'Small Ships', 'Under Her'],
   cards: { hands: [0, 'plain'], breath: [0, 'plain'], roll: [0, 'seldom'], echo: [0, 'seldom'], tug: [1, 'plain'], escort: [1, 'seldom'], winch: [2, 'plain'], deep: [2, 'seldom'] },
@@ -36,8 +37,8 @@ export const ROAD = {
   ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
   parts: { breech: 'small', telegraph: 'small', grapnels: 'great' },
   ways: ['bowTugs', 'telegraph'],
-  lineups: [lighter('ferries', 'A Chain Ferry', 'A Chain Ferry, a Freighter, a Chaser.'), lighter('depot', 'A Depot Ship', 'A Depot Ship that never moves, a Freighter, a Chaser.')],
-  fights: { first: ['morning'], trades: [['depot.few', 'morning'], ['morning'], ['ferries.few', 'morning']] },
+  lineups: ROADS.map(({ id, name, about }) => ({ id, name, about })),
+  fights: { first: FIRST.map((id) => `road.${id}`), trades: TRADES.map((l) => l.map((id) => `road.${id}`)) },
   hard: [{ id: 'ferries', part: 'breech' }, { id: 'depot', part: 'grapnels' }],
   last: ['convoy', 'last'],
   next: ['tailed'],
@@ -52,14 +53,14 @@ const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech
 /** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? LIGHTS[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
-  return newFight(seed, foes, { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken })
+  return newFight(seed, foes, { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken, place: PLACE_OF[lineup] })
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
 export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul(seed, 2654435761) >>> 0; s.deck = shuffle(s, s.deck.sort()); return s }
 
 /** Every place told out of the window (core.mjs) as a place on the board, wherever it stands in v. */
-const PLACES = new Set(['at', 'cell', 'cells', 'from', 'line', 'shadow', 'wake', 'own', 'beside'])
+const PLACES = new Set(['at', 'cell', 'cells', 'from', 'line', 'shadow', 'wake', 'ridge', 'own', 'beside'])
 const told = (s, v, place = false) => (Array.isArray(v) ? (place && typeof v[0] === 'number' ? [v[0] + s.ox, v[1] + s.oy] : v.map((q) => told(s, q, place))) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, told(s, q, PLACES.has(k))])) : v)
 const outer = (s, b) => ROWS[b % 3].map((t) => cell(s, t, b < 3 ? -1 : 1))
 const beside = (s, b) => [1, 2].flatMap((n) => ROWS[b % 3].map((t) => cell(s, t, (b < 3 ? -1 : 1) * (1 + n)))) // a small ship goes out beside a bay: the water there takes the card as well
@@ -112,11 +113,11 @@ export function see(s) {
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length, note: s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.turn === 1 && s.ridge.length ? NOTES.ridge : s.turn === 1 && s.wake.length ? NOTES.open : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length, note: s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       parts: s.parts.map((id) => ({ id, on: STANDS[id].slice(0, 2), piece: STANDS[id][2] })), speed: s.speed,
-      ready: { port: ready(0), starboard: ready(3) }, orders, fires: !!s.fire, dark: s.dark === 1, full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), wake: s.wake.map((i) => [i % W, Math.floor(i / W)]),
+      ready: { port: ready(0), starboard: ready(3) }, orders, fires: !!s.fire, dark: s.dark === 1, full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), wake: s.wake.map((i) => [i % W, Math.floor(i / W)]), ridge: s.ridge.map((i) => [i % W, Math.floor(i / W)]),
       bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), id: c?.card ?? null, n: c && CARDS[c.card].count ? count(s, b) : null, takes: c?.takes ?? 0, tug: s.tugs[b]?.holds ?? 0 })),
       guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
     },
