@@ -17,10 +17,11 @@
 //   landing. His last act is "Off the floor, please" at 16 and 4 more each time, each its own action showing its number,
 //   and a trait says it on him; no other hit of his grows. His Attendant comes in one at a time (T5 fixer).
 
-import type { NonEmpty } from "../../../packages/core/src/index.ts";
-import { LEVY, actPackOf } from "./act1.ts";
+import type { ActionId, NonEmpty } from "../../../packages/core/src/index.ts";
+import type { Later } from "./act1.ts";
+import { LEVY, actPackOf, onceClear } from "./act1.ts";
 import type { Foe } from "./act2.ts";
-import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
+import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 
@@ -52,7 +53,7 @@ export const FOES3: readonly Foe[] = [
   // The critic goes after the order of her tricks: on her next turn one of the same kind as the one before it scores
   // nothing. The answer is a hand of two kinds, played in turns, or a landing before he has his say.
   {
-    key: "critic", name: "Critic", hp: 36, data: { party: "troupe" },
+    key: "critic", name: "Critic", hp: 36, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
     cycle: [move("Seen It", "reach", [hit(6), onLine("heckle")]), move("Two Stars", "knife", [hit(5, { times: 2 })]), move("Sharpen His Pen", null, [block(10)])],
   },
   // The framer goes after her best trick: he takes it off a riding line, and it scores only if she lands on him.
@@ -63,12 +64,12 @@ export const FOES3: readonly Foe[] = [
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
   // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
   {
-    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats", getsUp: true },
+    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats", getsUp: true, habit: { does: "learns", n: 5 } },
     traits: [
       { id: "oathbreaker", name: "Oathbreaker", says: "His Great Swing hits 3 more each time he swings it." },
       { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." },
     ],
-    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })], 3), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
+    cycle: [move("Offer the Pen", null, [onDebt("sign"), calls]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })], 3), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
   // sim `lord` (round 2's boss acts, T5 fixer's 125 health and one Attendant at a time): the floor heaves up (9, Block
   // 10), sand for 6 that takes 6 off her next landing, an Attendant called with a point of his cane (8), "Off the
@@ -114,10 +115,11 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `long_way`, `stairs_of_old`, `lord`.
   "a3-lost": ["deep_trooper", "deep_trooper", "deep_trooper"],
   "a3-famous": ["deep_attendant", "seer"],
-  "a3-boss": ["lord"],
+  // The carts first, over the edge after her; the lord waits on the coping until they are off his floor.
+  "a3-boss": ["deep_attendant", "deep_attendant", "deep_attendant"],
 };
 
-/** Who steps in once a room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
+/** Who steps in once a plain fight's room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
 const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-first-brooms": ["deep_attendant"],
   "a3-first-play": ["mummer"],
@@ -133,11 +135,31 @@ const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-rewrite": ["critic"],
   "a3-lost": ["deep_trooper", "deep_trooper"],
   "a3-famous": ["deep_attendant"],
-  // The guests are out, and the gallery's own come for her.
-  "a3-private": ["deep_attendant", "deep_attendant"],
+};
+
+/** The worst each of them does, by the move's name. */
+const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };
+/** Those moves, the first time each is made: what whoever comes last opens on. */
+const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromEntries(
+  FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
+);
+
+/**
+ * Who comes later in the hard fights and to the lord. Health asks nothing of a line that multiplies, so these ask it how
+ * often it lands: a landing has only those who stand there. Whoever comes last opens on the worst he does, seen as he
+ * comes in, so the turn he is met on is the one that has to answer it.
+ */
+const LATER3: Readonly<Record<string, readonly Later[]>> = {
+  // Three knights, one behind the other: the first calls the next with his pen, and a cleared room brings him too. She
+  // takes them one landing each, or rides until two stand there and pays with their swings.
+  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
+  // The guests are out, the gallery's own come for her, and then whoever has it to write up.
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"] }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
+  // His Attendants with the carts, his guests, and then himself, with what he came down to say.
+  "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
-  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", WAVES3);
+  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...onceClear(WAVES3), ...LATER3 });
 }

@@ -293,7 +293,7 @@ describe("each fight's way in (LN548; story 7)", () => {
     expect(silentOpens({ ...PACK, cases: { ...PACK.cases, [debt.id]: { ...debt, opening: null } } })).toEqual(["a2-debt"]);
   });
 
-  it("gives a line to Scuff, to a zine note (narrated), or to a foe of the speaker's party, one in the room where one stands", () => {
+  it("gives a line to Scuff, to a zine note (narrated), or to a foe of the speaker's party, one of the fight where it has one", () => {
     for (const k of PAGE) {
       const c = PACK.cases[fight(k)]!;
       const by = sceneOf(k).opening!.by;
@@ -307,7 +307,7 @@ describe("each fight's way in (LN548; story 7)", () => {
       if (who.by !== "enemy") continue;
       expect(PACK.enemies[who.enemy], `${k}: ${who.enemy}`).toBeDefined();
       const party = FOES[who.enemy as FoeKey].party;
-      const room = c.enemies.map((e) => e.enemy);
+      const room = [c, ...c.waves].flatMap((w) => w.enemies.map((e) => e.enemy));
       if (room.some((e) => FOES[e as FoeKey].party === party)) expect(room, k).toContain(who.enemy);
     }
   });
