@@ -564,12 +564,14 @@ function when(soonest: number, latest: number): string {
 
 /**
  * When a figure waiting past the light comes in, in words: a wave's foe at the end of the foes' turn, or once every foe
- * in the room has fallen; a told arrival in the noise's turns. A course that ends the fight cancels them all (2.10: a won
- * fight cancels what the noise told; T7 r3 fixer, 2026-12-09, looker-rules 2: on a winning row the told chip still said
- * it comes in). `clears`: the course as laid fells every foe standing, and the fight goes on.
+ * in the room has fallen; a told arrival in the noise's turns. A course that ends the fight keeps them all out (T7 r3
+ * fixer, 2026-12-09, looker-rules 2: on a winning row the told chip still said it comes in). `clears`: the course as
+ * laid fells every foe standing, and the fight goes on.
  */
 // 2026-12-22 (Brace the Door): `held`, the Work as laid puts a told arrival off a turn.
-export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false): string {
+// `ahead`: the boss that what this fight leaves behind it waits with (2026-12-22, noise/waits.ts).
+export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null, held = false, ahead: string | null = null): string {
+  if (won && t.from === "noise" && ahead !== null) return `The course as laid ends the fight first, so it goes on ahead and waits with ${ahead}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
   if (won) return "The course as laid ends the fight, so it never comes in.";
   if (t.from === "wave") return `It comes in at the end of this turn, once the foes have acted, with ${t.hp} health.`;
   // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2), and what
@@ -580,6 +582,7 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
     if (came === null || came.struck === 0) return `${then}.`;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
   }
+  if (t.waited) return `${held ? "Held back a turn, it" : "It has waited here for you, and it"} steps in front of him ${when(t.soonest, t.latest)}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
   const how = `${held ? "Held back a turn, it" : "It"} gets here ${when(t.soonest, t.latest)}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
   // The act's noise, carried into a fight, is why one waits before any card is laid (T7 r3 fixer, 2026-12-09,
   // looker-rules 7, looker-first-timer: the Woken Bear and the Great Tor opened on a told wolf and nothing said why).
@@ -649,13 +652,13 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
     const mine = t.from === "noise" ? k - waiting.filter((x) => x.from !== "noise").length : -1;
     const then = mine < 0 || won ? undefined : props.after?.noise?.told[mine];
     const held = then !== undefined && then.latest > t.latest;
-    const line = waitingWords(held ? { ...t, soonest: then.soonest, latest: then.latest } : t, won, clears, came, held);
+    const line = waitingWords(held ? { ...t, soonest: then.soonest, latest: then.latest } : t, won, clears, came, held, noise?.ahead ?? null);
     return [{ t, f, came, line, held, figure: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }];
   });
   const rows: Listed[] = !phone ? [] : [...told.map((x): Listed => ({ glyph: "arrive", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.figure })), ...(wakes !== null && noise !== null ? [{ glyph: "noise", n: wakes.hp, ...wakeWords(wakes) }] : [])];
   return (
     <>
-      {rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={l.rim} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
+      {phone && rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={columnOf(l, "rim" as FigureId, l.rim)} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
       {told.map(({ t, f, came, line, held, figure }) => {
         const r = figureBox(f, figureAspect(look.figureArt(t.enemy)));
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).

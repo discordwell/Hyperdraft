@@ -358,11 +358,20 @@
     {
       "id": "noise.won",
       "by": "noise",
-      "text": "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+      "text": "When the room is cleared, what the noise told and had not brought in goes on ahead, with what the winning Work woke, and waits with the act's boss. The room being empty does not bring it in early. In the boss's own fight it never comes: that fight ends as he falls.",
       "kind": "behaviour",
       "examples": [
         "noise-won",
         "written-wave"
+      ]
+    },
+    {
+      "id": "noise.waits",
+      "by": "noise",
+      "text": "At most 3 wait with an act's boss. One more makes the lightest of them come a level heavier. His fight shows them from its first turn. They come in one at a time, the first to wait first, each in front of him: one at the start of turn 2, and one each turn after. None waits past its act.",
+      "kind": "exact",
+      "examples": [
+        "noise-waits"
       ]
     },
     {
@@ -501,7 +510,7 @@
     },
     {
       "n": 10,
-      "text": "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "text": "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
       "rules": [
         "noise.won"
       ],

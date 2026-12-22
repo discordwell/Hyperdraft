@@ -27,7 +27,7 @@ import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellSta
 import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
-import type { NoiseView } from "../mechanics/noise/index.ts";
+import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 
@@ -98,6 +98,9 @@ export const ROW_BLOCK = "row";
 
 // ---- what a player may see (engine.tsx `observe`, built by turn.tsx) ---------------------------------------------------
 
+/** Those who wait with the act's boss, the first to come in first, and his name as his fight says it. */
+export type AtBoss = { readonly boss: string; readonly who: readonly ArrivalView[] };
+
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
   readonly inner: Observation;
@@ -121,6 +124,8 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
+  /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
+  readonly atBoss?: AtBoss;
   /**
    * On a lost run's ending: the fight Wren fell in, by the pack's own record of the run's last fight (core
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
@@ -777,6 +782,10 @@ export const FRAME = {
    * It took the place of the reward whose choice went straight into the boss, a page the run no longer comes to.
    */
   bossWay: "boss-way",
+  /** 2026-12-22 (dig on; mechanics/noise/waits.ts): three wait with the act's boss, on a reward, on the act's map and as his fight opens. */
+  rewardWaits: "reward-waits",
+  bossWaits: "boss-waits",
+  fightWaits: "fight-waits",
   rewardActEnd: "reward-act-end",
   namesFaces: "names-faces",
   opening: "opening",

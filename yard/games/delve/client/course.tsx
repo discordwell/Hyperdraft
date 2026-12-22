@@ -634,7 +634,7 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
  * the dig's take and the seam's ore were drawn under the laid card, so nothing on screen said what a dig would take):
  * what the card there digs, else the seam's ore left.
  */
-function FaceMark(props: { readonly course: CourseView; readonly dig: { readonly took: number; readonly hits: number } | null; readonly wakes: { readonly name: string; readonly hp: number } | null; readonly cover: string | null; readonly says?: Says | null; readonly unfired: boolean; readonly floor: number | null; readonly diggers: string; readonly soft: Soft | null }) {
+function FaceMark(props: { readonly course: CourseView; readonly dig: { readonly took: number; readonly hits: number } | null; readonly wakes: Parameters<typeof wakeWords>[0] | null; readonly cover: string | null; readonly says?: Says | null; readonly unfired: boolean; readonly floor: number | null; readonly diggers: string; readonly soft: Soft | null }) {
   if (props.dig === null) {
     const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} unfired={props.unfired} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
     return props.says === undefined || props.says === null ? chip : <span {...saysAttrs(props.says)} style={{ display: "contents" }}>{chip}</span>;
@@ -650,7 +650,7 @@ function FaceMark(props: { readonly course: CourseView; readonly dig: { readonly
 }
 
 /** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
-export function faceMarkListed(course: CourseView, dig: { readonly took: number; readonly hits: number } | null, wakes: { readonly name: string; readonly hp: number } | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
+export function faceMarkListed(course: CourseView, dig: { readonly took: number; readonly hits: number } | null, wakes: Parameters<typeof wakeWords>[0] | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
   if (dig === null) {
     const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, unfired, floor, soft, diggers);
     return [{ glyph: "seam", n: course.seam.ore, title: seam.title, line: seam.line }];

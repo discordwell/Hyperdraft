@@ -992,6 +992,7 @@ export const NOISE_EVENTS = {
   told: "a tell showed: something stirs past the light (n: its level)",
   arrived: "a told arrival came in (n: its level)",
   neverCame: "the fight was won with this many arrivals told and not come (n: how many)",
+  waits: "a fight was won, and what the noise had told and not brought in went on to wait with the act's boss (n: how many)",
 } as const;
 export type NoiseEvent = keyof typeof NOISE_EVENTS;
 
@@ -1007,7 +1008,12 @@ export type Told = {
   readonly due: number;
   /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
   readonly held?: number;
+  /** It waited here with the act's boss (`NoiseRun.waits`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
+  readonly waited?: true;
 };
+
+/** One of an act's fights' told arrivals that waits with the act's boss: its kind, and the level it was told at or has grown to. */
+export type Wait = { readonly kind: string; readonly level: number };
 
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
 export type NoiseState = {
@@ -1027,8 +1033,11 @@ export type NoiseState = {
   arrived: number;
 };
 
-/** `run.mech.noise`: the act's count (2.10), in units, and the act it counts. It starts again at each seam between acts. */
-export type NoiseRun = { act: number; count: number };
+/**
+ * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss, the first to
+ * come in first (2026-12-22; noise/waits.ts). Both start again at each seam between acts. Absent `waits`: nobody.
+ */
+export type NoiseRun = { act: number; count: number; waits?: readonly Wait[] };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
@@ -1175,9 +1184,15 @@ export type NoiseTuning = {
   readonly cellHarder: number;
   /**
    * Fork won-fight (synthesis F3; LN36 (3)): "cancels", what the noise told never comes once the room is cleared (as
-   * decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`.
+   * first decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`;
+   * "waits" (2026-12-22, dig on), it goes on to the act's boss and comes in there.
    */
-  readonly wonFight: "cancels" | "comes";
+  readonly wonFight: "cancels" | "comes" | "waits";
+  /** The most that wait with an act's boss; one more makes the lightest of them come a level heavier. */
+  readonly waitMost: number;
+  /** The turn of the boss's fight at whose start the first that waits comes in, and the turns from each to the next. */
+  readonly waitFirst: number;
+  readonly waitEvery: number;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
 };

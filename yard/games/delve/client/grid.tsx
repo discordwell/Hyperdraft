@@ -30,8 +30,9 @@ import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { metalInk } from "./bar.tsx";
 import { RUN } from "./skin.tsx";
-import type { GlyphName, Model, Place, Shape } from "./shape.tsx";
+import type { AtBoss, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { RUN_ART } from "./shape.tsx";
+import { WaitMarks } from "./waits.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -284,16 +285,20 @@ function HereMark(props: { readonly hero: string; readonly x: number; readonly y
  * on any part of the section (screen.text-contrast: "Trader" at 2.07:1 and "Hard fight" at 2.26:1 on the section's sky
  * at 1024 by 768); where Wren stands is her picture (`HereMark`). The key itself is the shell's (ask G2-map-key).
  */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly style?: CSSProperties }) {
+export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly atBoss?: AtBoss | undefined; readonly style?: CSSProperties }) {
   const { map, w, h } = props;
   const centres = stopCentres(map, w, h);
   const here = map.at === null ? undefined : centres.at.get(map.at);
   const keyH = mapKeyHeight(w);
+  const last = map.stops.find((s) => s.kind === LAST_STOP);
+  const foot = last === undefined ? undefined : centres.at.get(last.id);
   return (
     <div data-region="act-map" style={{ position: "relative", width: w, height: h, flex: "none", color: "var(--paper)", ...props.style }}>
       <div aria-hidden="true" data-map-ledge="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, background: props.ledge ?? RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" }} />
       <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
       {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
+      {/* Who waits with the boss stands at his right hand, Wren's own mark at a stop's left. */}
+      {props.atBoss !== undefined && foot !== undefined && <WaitMarks at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
       {harderAhead(map).map((s) => {
         const c = centres.at.get(s.id);
         if (c === undefined) return null;

@@ -11,12 +11,18 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import type { AtBoss } from "../shape.tsx";
+import { WaitMarks } from "../waits.tsx";
 import { HARDER_KINDS, harderWords, mapGlyphs } from "../grid.tsx";
 import { RUN } from "../skin.tsx";
 import { phoneMapGeometry } from "./pages.tsx";
 import { lineH } from "./rect.tsx";
 
 type Stop = MapFacts["stops"][number];
+
+/** How tall one who waits with the boss stands under his stop: three fit over the key. */
+const WAIT_H = 30;
 
 /** Each stop's centre on the map across, and the stop's size (pages.tsx `phoneMapGeometry`). */
 export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number; readonly under: boolean; readonly at: ReadonlyMap<string, { readonly x: number; readonly y: number }> } {
@@ -83,10 +89,12 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
 }
 
 /** The act's map across in `box` (page coordinates), its key under it on the act's shut rock. */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string }) {
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string; readonly atBoss?: AtBoss | undefined }) {
   const { map, box } = props;
   const c = acrossCentres(map, box);
   // One entry a word: kinds the game words alike ("Fight") are one in the key.
+  const last = map.stops.find((s) => s.kind === LAST_STOP);
+  const foot = last === undefined ? undefined : c.at.get(last.id);
   const kinds = [...new Map(map.stops.map((s) => [map.kinds[s.kind] ?? s.kind, s.kind] as const)).values()];
   return (
     <div data-region="act-map" data-map-across="" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, color: "var(--paper)" }}>
@@ -104,6 +112,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
         if (at === undefined) return null;
         return <StopMark key={s.id} s={s} word={map.kinds[s.kind] ?? s.kind} k={props.open[s.id]} c={at} size={c.stop} here={map.at === s.id} />;
       })}
+      {props.atBoss !== undefined && foot !== undefined && <WaitMarks at={props.atBoss} h={WAIT_H} gap={3} column style={{ position: "absolute", left: foot.x, top: foot.y + c.stop / 2 + 6, transform: "translateX(-50%)" }} />}
       <div data-map-key="" style={{ position: "absolute", left: props.keyBox.x, top: props.keyBox.y, width: props.keyBox.w, height: props.keyBox.h, boxSizing: "border-box", padding: "4px 8px", display: "flex", flexWrap: "wrap", alignContent: "center", columnGap: 12, rowGap: 2, fontSize: 12, lineHeight: `${lineH(12)}px`, background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8 }}>
         {kinds.map((k) => (
           <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>

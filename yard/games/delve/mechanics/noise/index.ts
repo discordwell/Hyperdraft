@@ -14,12 +14,13 @@
 
 import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
-import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told } from "../types.ts";
+import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
 import { noiseCounts } from "./counts.ts";
+import { joined, toldAtBoss, waitsIn } from "./waits.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
 export const RISE = "rise";
@@ -263,12 +264,13 @@ function carriesRime(v: unknown): boolean {
 function tuningFaults(t: NoiseTuningAll): MechFault[] {
   const out: MechFault[] = [];
   const path = "tuning.mech.noise";
-  for (const k of ["unit", "mark", "actStep", "drawsInAfter"] as const)
+  for (const k of ["unit", "mark", "actStep", "drawsInAfter", "waitEvery"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
-  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder", "loudGuard", "bellCracks", "ropeOre", "tollGold", "stickLower", "sackLevels", "bargainLevels"] as const)
+  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder", "waitMost", "loudGuard", "bellCracks", "ropeOre", "tollGold", "stickLower", "sackLevels", "bargainLevels"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
-  if (t.wonFight !== "cancels" && t.wonFight !== "comes")
-    out.push({ code: "tuning", path: `${path}.wonFight`, message: `wonFight is ${String(t.wonFight)}: "cancels" (what was told never comes) or "comes" (it comes in as the room would be cleared)` });
+  if (!["cancels", "comes", "waits"].includes(t.wonFight))
+    out.push({ code: "tuning", path: `${path}.wonFight`, message: `wonFight is ${String(t.wonFight)}: "cancels" (what was told never comes), "comes" (it comes in as the room would be cleared) or "waits" (it waits with the act's boss)` });
+  if (!Number.isInteger(t.waitFirst) || t.waitFirst < 2) out.push({ code: "tuning", path: `${path}.waitFirst`, message: `waitFirst is ${t.waitFirst}: a whole number of 2 or more, so none comes in before a player has read them` });
   const [least, most] = t.delay;
   if (t.delay.length !== 2 || !Number.isInteger(least) || !Number.isInteger(most) || least! < 1 || most! < least!)
     out.push({ code: "tuning", path: `${path}.delay`, message: `delay is [${t.delay.join(", ")}]: the least and the most turns from a tell to its arrival, the least 1 or more, so the tell always shows first (2.10)` });
@@ -305,6 +307,7 @@ export const tellKey = (enc: EncounterKey, toldAt: number): RngKey => `noise/${e
  * `sim.ts` draws `1 + rng.int(2)`; and one turn more once Brace the Door held it back (`Told.held`).
  */
 export function comesAt(es: EncSim, t: NoiseTuningAll, x: Told): number {
+  if (x.waited === true) return x.due + (x.held === undefined ? 0 : 1);
   const least = t.delay[0]!;
   return x.due + rollIndex(es.run, tellKey(es.enc.key, x.due - least), t.delay[1]! - least + 1) + (x.held === undefined ? 0 : 1);
 }
@@ -314,7 +317,7 @@ export function comesAt(es: EncSim, t: NoiseTuningAll, x: Told): number {
  * in turn `held` had not come by then, so its roll says a later turn.
  */
 function whenComes(t: NoiseTuningAll, x: Told, turn: number): { readonly soonest: number; readonly latest: number } {
-  const spread = t.delay[1]! - t.delay[0]!;
+  const spread = x.waited === true ? 0 : t.delay[1]! - t.delay[0]!;
   const later = x.held === undefined ? 0 : 1;
   const first = x.held === undefined ? x.due : Math.max(x.due, x.held + 1);
   return { soonest: Math.max(1, first + later - turn), latest: Math.max(1, x.due + spread + later - turn) };
@@ -324,10 +327,10 @@ function whenComes(t: NoiseTuningAll, x: Told, turn: number): { readonly soonest
  * One arrival comes in now (core `addEnemy` at its weight's health, its Rise by `changeStacks`), is recorded with its
  * uid and level (S44: what Ambush strikes; Rope and Bell's and Toll Jar's pay), and is said.
  */
-function bringIn(es: EncSim, n: NoiseFight, kind: string, level: number): void {
+function bringIn(es: EncSim, n: NoiseFight, kind: string, level: number, at?: number): void {
   const w = weightOf(es.game, es.run, kind, level);
   const k = enemyId(kind);
-  const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp });
+  const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp, ...(at === undefined ? {} : { at }) });
   if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
   n.arrived += 1;
   n.came = [...(n.came ?? []), { uid, level }];
@@ -364,8 +367,13 @@ export type NoiseView = {
    */
   readonly carried: number;
   readonly owed: ArrivalView | null;
-  /** Each arrival told, with the fewest and the most turns from now it may come in (the roll is never shown). */
-  readonly told: readonly (ArrivalView & { readonly soonest: number; readonly latest: number })[];
+  /**
+   * Each arrival told, with the fewest and the most turns from now it may come in (the roll is never shown). `waited`: it
+   * waited here with the boss, and steps in front of him.
+   */
+  readonly told: readonly (ArrivalView & { readonly soonest: number; readonly latest: number; readonly waited?: true })[];
+  /** The boss that what is told here goes on to wait with, once the fight is won first; null where it then never comes. */
+  readonly ahead: string | null;
   readonly next: ArrivalView;
   /** Listening Stick (noise@told): what the mark after the next would wake; null without it. */
   readonly after: ArrivalView | null;
@@ -445,11 +453,15 @@ export const quietWords = (passed: number): string => `The dark heard you${passe
 /** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
 export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
 
+/** What a won fight leaves behind it goes on to the act's boss, by the name of his fight. */
+export const waitsWords = (n: number, boss: string): string => (n === 1 ? `What stirred in the dark goes on ahead. It waits with ${boss}.` : `${n} things that stirred in the dark go on ahead. They wait with ${boss}.`);
+
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
   told: () => "Something stirs out in the dark, and it is coming.",
   arrived: (n) => (n > 1 ? "Something comes in out of the dark, heavier for all the noise." : "Something comes in out of the dark."),
   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
+  waits: (n) => waitsWords(n, "the act's boss"),
 };
 
 /**
@@ -469,6 +481,41 @@ function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
   n.told = [];
   n.owed = null;
 }
+
+/** The fight of the boss of the act the run is in: where what a won fight leaves behind it waits. */
+export const bossOf = (game: Game, run: Pick<RunState, "act">): CaseDef | undefined => {
+  const act = game.content.acts.find((a) => a.act === run.act);
+  return act === undefined ? undefined : game.content.cases[act.boss.fallback];
+};
+
+/** That boss as a sentence says him: "the Great Tor". */
+export const bossName = (game: Game, run: Pick<RunState, "act">): string => (bossOf(game, run)?.name ?? "the act's boss").replace(/^The /, "the ");
+
+/** What the noise had told or owed, and not brought in. */
+const unmet = (n: NoiseState): readonly Wait[] => [...n.told.map(({ kind, level }) => ({ kind, level })), ...(n.owed === null ? [] : [{ kind: n.sends, level: n.owed }])];
+
+/**
+ * Who goes on to wait with the act's boss if this fight is won as it stands: what the noise had told or owed. None from
+ * the boss's own fight, past which the act has no room, nor under the arms where a won fight cancels it.
+ */
+const goesOn = (es: EncSim, n: NoiseState): readonly Wait[] => (leadsOn(es) ? unmet(n) : []);
+
+/** Whether what a won fight leaves behind it has a boss to wait with. */
+const leadsOn = (es: EncSim): boolean => noiseTuning(es.game).wonFight === "waits" && caseDef(es.game.content, es.enc.caseId).tier !== "boss";
+
+/** What those who wait cost at the leaf, all of them (`arrivalCost`). */
+const waitsCost = (game: Game, run: RunState, waits: readonly Wait[]): number => waits.reduce((v, w) => v + arrivalCost(game, run, w.kind, w.level), 0);
+
+/** What a fight won as it stands costs at the act's boss, past what waits there already. */
+function goneOnCost(es: EncSim, n: NoiseState): number {
+  const more = goesOn(es, n);
+  if (more.length === 0) return 0;
+  const waits = waitsIn(es.run);
+  return waitsCost(es.game, es.run, joined(noiseTuning(es.game), waits, more)) - waitsCost(es.game, es.run, waits);
+}
+
+/** Who waits with the act's boss, as every screen shows them. */
+export const waitsView = (game: Game, run: RunState): readonly ArrivalView[] => waitsIn(run).map((w) => arrivalView(game, run, w.kind, w.level));
 
 // ---- the module ------------------------------------------------------------------------------------------------------
 
@@ -507,7 +554,14 @@ const RULES: readonly MechRule[] = [
     text:
       T.wonFight === "comes"
         ? "When the room would be cleared, everything the noise told and had not brought in comes in at once, with what the winning Work woke. The room is cleared when they fall."
-        : "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+        : T.wonFight === "waits"
+          ? "When the room is cleared, what the noise told and had not brought in goes on ahead, with what the winning Work woke, and waits with the act's boss. The room being empty does not bring it in early. In the boss's own fight it never comes: that fight ends as he falls."
+          : "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+  },
+  // 2026-12-22 (dig on; noise/waits.ts).
+  {
+    id: "noise.waits",
+    text: `At most ${T.waitMost} wait with an act's boss. One more makes the lightest of them come a level heavier. His fight shows them from its first turn. They come in one at a time, the first to wait first, each in front of him: one at the start of turn ${T.waitFirst}, and one ${T.waitEvery === 1 ? "each turn" : `every ${T.waitEvery} turns`} after. None waits past its act.`,
   },
   {
     id: "noise.act-count",
@@ -570,10 +624,16 @@ export const noise: Mechanic = {
     // A3 r1, Bottomless Sack's noise side: every fight opens a level higher.
     const level0 = Math.floor(count / (t.actStep * t.unit)) + (holds(es.run, "bottomless") ? t.sackLevels : 0);
     // A fight the act's count opens a level up shows a tell on its first turn (2.10), at the level an arrival comes at.
-    const s: NoiseState = { sends: data.sends, level0, heard: 0, marks: 0, owed: level0 >= 1 ? arrivalLevel(es.game, es.run, level0) : null, told: [], arrived: 0 };
+    const waited = caseDef(es.game.content, es.enc.caseId).tier === "boss" ? toldAtBoss(t, waitsIn(es.run, run)) : [];
+    const s: NoiseState = { sends: data.sends, level0, heard: 0, marks: 0, owed: level0 >= 1 ? arrivalLevel(es.game, es.run, level0) : null, told: waited, arrived: 0 };
     return s;
   },
   run: {
+    // Who waits with the act's boss, between fights: the text game's line beside the ore.
+    carried: (game, _r, fight, run) => {
+      const who = fight === undefined && run !== undefined ? waitsView(game, run) : [];
+      return who.length === 0 ? null : `waiting with ${bossName(game, run!)}: ${who.map(weightText).join(", ")}`;
+    },
     init: (_game, run) => ({ act: run.act, count: 0 }) satisfies NoiseRun,
     // A won fight's noise goes on to the act's count, and its cell beside it (LN28: a harder fight's is louder); a new act
     // starts it again. (A lost fight ends the run: no close.) A3 r1: under Sacking Cloth (noise@actCount) the rings' noise
@@ -586,7 +646,8 @@ export const noise: Mechanic = {
         const gold = noiseTuning(es.game).tollGold * (n.came ?? []).reduce((sum, c) => sum + c.level, 0);
         if (gold > 0) gainGold(es, gold);
       }
-      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId) } satisfies NoiseRun;
+      const waits = joined(noiseTuning(es.game), waitsIn(es.run, r), n === null ? [] : goesOn(es, n));
+      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), ...(waits.length === 0 ? {} : { waits }) } satisfies NoiseRun;
     },
   },
   cleared: { most: 1, say: clearedSay },
@@ -604,7 +665,8 @@ export const noise: Mechanic = {
           continue;
         }
         // In during the player's turn, so just in: it shows its intent now and sits out this turn's foes' turn (L117).
-        bringIn(es, n, x.kind, x.level);
+        // One that waited steps in front of the boss, so a row that would fell him meets it first.
+        bringIn(es, n, x.kind, x.level, x.waited === true ? 0 : undefined);
       }
       n.told = waiting;
       if (n.owed !== null) {
@@ -625,8 +687,10 @@ export const noise: Mechanic = {
       const passed = hear(es, n, t, end.heard, "heard");
       if (passed > 0) marked(es, n, t, passed);
       if (es.enc.outcome === "victory") {
-        const left = n.told.length + (n.owed === null ? 0 : 1);
-        if (left > 0) emit(es, "neverCame", left);
+        const left = unmet(n).length;
+        const on = goesOn(es, n).length;
+        if (on > 0) emitMech(es, NOISE, "waits", on, () => waitsWords(on, bossName(es.game, es.run)));
+        else if (left > 0) emit(es, "neverCame", left);
       }
     },
   },
@@ -644,7 +708,8 @@ export const noise: Mechanic = {
       level,
       carried: fromAct >= 1 ? arrivalLevel(es.game, es.run, n.level0) : 0,
       owed: n.owed === null ? null : arrivalView(es.game, es.run, n.sends, n.owed),
-      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), ...whenComes(t, x, es.enc.turn) })),
+      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), ...whenComes(t, x, es.enc.turn), ...(x.waited === true ? { waited: true as const } : {}) })),
+      ahead: leadsOn(es) ? bossName(es.game, es.run) : null,
       next: comes(level + 1),
       after: holds(es.run, "listening") ? comes(level + 2) : null,
       draws: drawsView(es, n),
@@ -662,18 +727,20 @@ export const noise: Mechanic = {
     // boss fight's first turn before any dig, and no line said why).
     if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");
     if (v.owed !== null) lines.push(`Next turn ${weightText(v.owed)} starts toward you.`);
-    for (const a of v.told) lines.push(`${cap(weightText(a))} is coming. ${whenText(a.soonest, a.latest)}`);
+    for (const a of v.told) lines.push(a.waited === true ? `${cap(weightText(a))} has waited here for you. It steps in front of the boss ${a.latest <= 1 ? "next turn" : `in ${a.latest} turns`}.` : `${cap(weightText(a))} is coming. ${whenText(a.soonest, a.latest)}`);
+    if (v.told.length > 0 && typeof v.ahead === "string") lines.push(`Win before it is in, and it waits with ${v.ahead}.`);
     if (v.draws !== null && v.draws !== undefined) lines.push(drawsWords(v.draws));
     return lines;
   },
-  // Minus each arrival told or owed; nothing once the fight is won, since what was told never comes (2.10). The A3 r1
+  // Minus each arrival told or owed; once the fight is won, those that go on to the act's boss, who meet her there
+  // (2026-12-22; until then nothing, since what was told never came). The A3 r1
   // fixer (2026-12-12; fights.every-fight-ends): minus too the noise heard toward the next mark, at its share of what that
   // mark would wake (`towardNext`).
-  // A3 r2 fixer (LN291): a won fight holds none of the noise's worth: what was told never comes (2.10).
-  wonValue: () => 0,
+  // A3 r2 fixer (LN291): a won fight holds none of the noise's worth but what goes on to the act's boss.
+  wonValue: (es, s) => 0 - goneOnCost(es, st(s)),
   value: (es, s) => {
-    if (es.enc.outcome === "victory") return 0;
     const n = st(s);
+    if (es.enc.outcome === "victory") return 0 - goneOnCost(es, n);
     let v = 0 - towardNext(es, n);
     for (const x of n.told) v -= arrivalCost(es.game, es.run, x.kind, x.level);
     if (n.owed !== null) v -= arrivalCost(es.game, es.run, n.sends, n.owed);

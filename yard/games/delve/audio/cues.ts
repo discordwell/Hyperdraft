@@ -179,6 +179,7 @@ const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   told: "noise.tell",
   arrived: null,
   neverCame: null,
+  waits: "noise.tell",
 };
 
 /** A block fires in its card's material: wood (tier 0) knocks, stone (the starter's tier) clacks, metal rings. */

@@ -254,7 +254,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // noise.won; promise 10. Roots-metal Picks: one digs the meadow's 4 ore, and each of the next two fells a Digger.
     id: "noise-won",
-    title: "When the room is cleared, what the noise told and had not brought in never comes",
+    title: "When the room is cleared, what the noise told and had not brought in goes on ahead to wait with the act's boss",
     teaches: [],
     setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 4, 6)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
@@ -264,7 +264,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(noiseSaid("marked:1", "told:1"), heard("told.0.name", "Starving Wolf")),
       work("{PickB}@0,{PickC}@1"),
       // The empty room brought nothing in.
-      expect({ check: "ended", result: "victory" }, noiseSaid("neverCame:1")),
+      expect({ check: "ended", result: "victory" }, noiseSaid("waits:1"), { check: "carried", id: NOISE, at: "waits", is: [{ kind: "delve_wolf", level: 1 }] }),
     ],
   },
   {
@@ -272,7 +272,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each; roots-metal Braces hold the eels' Shocks. The told
     // arrival's roll is stated as the later turn.
     id: "written-wave",
-    title: "A third eel still comes in when the first two fall; what the noise told never comes once the fight is won",
+    title: "A third eel still comes in when the first two fall; what the noise told waits with the act's boss once the fight is won",
     teaches: [],
     setup: fight(8, [card("Pick", "pick", 2), ...cards("Brace", "brace", 6, 1, 4), card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), ...cards("Brace", "brace", 5, 7, 4), card("MattockC", "mattock", 4), ...cards("Brace", "brace", 6, 12, 4)], {
       act: 2,
@@ -286,7 +286,25 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // The two eels fall; the third comes in, and the fight goes on. The told one is still coming.
       expect({ check: "enemies", are: ["EelC"] }, noiseSaid(), heard("told.0.name", "Lake Eel")),
       work("{MattockC}@0"),
-      expect({ check: "ended", result: "victory" }, noiseSaid("neverCame:1")),
+      expect({ check: "ended", result: "victory" }, noiseSaid("waits:1")),
+    ],
+  },
+  {
+    // noise.waits (2026-12-22, dig on). Two wolves the act's fights left behind them wait in the Great Tor's room, the
+    // second a level heavier.
+    id: "noise-waits",
+    title: "What waits with the boss shows from his fight's first turn, and steps in front of him one at a time from turn 2",
+    teaches: [],
+    setup: fight(7, cards("Brace", "brace", 18), {
+      mech: { [NOISE]: { act: 1, count: 0, waits: [{ kind: "delve_wolf", level: 1 }, { kind: "delve_wolf", level: 2 }] } },
+      enemies: { Tor: 1, WolfA: 2, WolfB: 3 },
+    }),
+    script: [
+      expect(heard("told.0.latest", 1), heard("told.1.latest", 2), { check: "enemies", are: ["Tor"] }),
+      work(braces(1, 4)),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["WolfA", "Tor"] }, { check: "enemyHp", enemy: "WolfA", is: 16 }),
+      work(braces(7, 4)),
+      expect(noiseSaid("arrived:2"), { check: "enemies", are: ["WolfB", "WolfA", "Tor"] }, { check: "enemyHp", enemy: "WolfB", is: 21 }),
     ],
   },
   {

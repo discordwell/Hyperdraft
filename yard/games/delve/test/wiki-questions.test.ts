@@ -586,8 +586,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "stop-what-comes": {
-    says: "yes",
-    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it never came; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
+    says: "fact",
+    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it goes on to wait with the boss; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
     play: () => {
       const told = (foe: Foe): Fight => {
         const f = fight(["mattock", "hush", "pick"], { foes: [foe], seam: seam(4) }).work("mattock@3");
@@ -603,7 +603,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       };
       expect(turnsTo("door@1")).toBe(turnsTo("") + 1);
       const cleared = told(FRAIL).work("pick@1");
-      expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["neverCame"]]);
+      expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["waits"]]);
     },
   },
   "forge-metals": {

@@ -122,9 +122,9 @@ function biteHits(x: LogEntry, inBite = false): number[] {
 }
 
 /**
- * Promise 10 (`noise.won`): a won fight cancels what the noise told. A tell shows at turn 2's start; turn 2's Work
- * clears the room before the arrival is due: it never comes, the cleared room does not bring it in, and `neverCame`
- * says so. A winning Work that passes a mark owes a tell that never shows.
+ * Promise 10 (`noise.won`, 2026-12-22): what the noise told as a fight is won waits with the act's boss. A tell shows at
+ * turn 2's start; turn 2's Work clears the room before the arrival is due: the cleared room does not bring it in, `waits`
+ * says so, and the run holds it. So a dig on the winning Work, whose tell never shows, is not free.
  */
 function promise10(risk: Mechanic): void {
   const game = withRisk(risk);
@@ -133,11 +133,13 @@ function promise10(risk: Mechanic): void {
   const t2 = work(t1.state, "hit:99", game);
   expect(t2.state.run.lastEncounter?.result).toBe("victory");
   expect(stirrers(t2.events)).toEqual([]);
-  expect(mechEvents(t2.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.neverCame:1"]);
+  expect(mechEvents(t2.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.waits:1"]);
+  expect(noiseRunOf(t2.state).waits).toEqual([{ kind: STIRRER, level: 1 }]);
   const once = work(fight("first", 7, game), "dug:3,hit:99", game);
   expect(once.state.run.lastEncounter?.result).toBe("victory");
   expect(stirrers(once.events)).toEqual([]);
-  expect(mechEvents(once.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.marked:1", "noise.neverCame:1"]);
+  expect(mechEvents(once.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.marked:1", "noise.waits:1"]);
+  expect(noiseRunOf(once.state).waits).toEqual([{ kind: STIRRER, level: 1 }]);
 }
 
 /**
@@ -517,14 +519,21 @@ describe("noise.one-a-work: while only the foes the noise woke stand, a mark wak
   });
 });
 
-describe("promise 10: a won fight cancels what the noise told", () => {
-  it("promise 10: the told arrival never comes when the room is cleared, nor does the owed one", () => {
+describe("promise 10: what the noise told as a fight is won waits with the act's boss", () => {
+  it("promise 10: the told arrival goes on to the boss when the room is cleared, and so does the owed one", () => {
     promise10(noise);
   });
 
-  it("the decided arm is the noise's own: its tuning says the told never comes, and its rule says so", () => {
-    expect(NOISE_TUNING.wonFight).toBe("cancels");
-    expect(noise.rules.find((r) => r.id === "noise.won")!.text).toMatch(/^When the room is cleared, what the noise told and had not brought in never comes\./);
+  it("the first decided arm still stands as a switch: a won fight cancels what was told", () => {
+    const game = withNoiseTuning(withRisk(noise), { wonFight: "cancels" });
+    const once = work(fight("first", 7, game), "dug:3,hit:99", game);
+    expect(mechEvents(once.events).filter((e) => e.startsWith("noise."))).toEqual(["noise.marked:1", "noise.neverCame:1"]);
+    expect(noiseRunOf(once.state).waits).toBeUndefined();
+  });
+
+  it("the third arm is the noise's own: its tuning says the told waits, and its rule says so", () => {
+    expect(NOISE_TUNING.wonFight).toBe("waits");
+    expect(noise.rules.find((r) => r.id === "noise.won")!.text).toMatch(/^When the room is cleared, what the noise told and had not brought in goes on ahead, .* waits with the act's boss\./);
   });
 
   it("fork won-fight's other arm (LN36 (3)): what was told comes in as the room would be cleared, the winning Work's dig with it, once a fight", () => {
@@ -619,7 +628,7 @@ describe("promise 15: everything heard goes on to the act's count", () => {
   it("the count is the act's: carried as each fight closes, and started again at a new act", () => {
     const game = fixture;
     const won = work(fight("first", 7, game), "dug:12,hit:99", game).state;
-    expect(noiseRunOf(won)).toEqual({ act: 1, count: 12 * NOISE_TUNING.ore + NOISE_TUNING.cell });
+    expect(noiseRunOf(won)).toMatchObject({ act: 1, count: 12 * NOISE_TUNING.ore + NOISE_TUNING.cell });
     expect(nextFight(noise, "dug:12", 2).noise.level0).toBe(0);
     const es = read(fight("first"));
     Object.assign(es.run, { act: 2 });
@@ -688,6 +697,7 @@ describe("noise.check", () => {
     expect(codes(withNoiseTuning(fixture, { cellHarder: 1.5 }))).toEqual(["tuning"]);
     expect(codes(withNoiseTuning(fixture, { wonFight: "later" }))).toEqual(["tuning"]);
     expect(codes(withNoiseTuning(fixture, { wonFight: "comes" }))).toEqual([]);
+    expect(codes(withNoiseTuning(fixture, { waitFirst: 1 }))).toEqual(["tuning"]);
   });
 });
 
@@ -698,7 +708,7 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     expect([arrivalCost(fixture, run, STIRRER, 1), arrivalCost(fixture, run, STIRRER, 2)]).toEqual([0.6 * 20 + 4, 0.6 * 26 + 4 + 1.5 * 2]);
   });
 
-  it("is minus each arrival told and owed, nothing once the fight is won, and changes nothing it reads", () => {
+  it("is minus each arrival told and owed, the same once the fight is won, for they wait with the boss, and changes nothing it reads", () => {
     const s = edit(work(fight("first", 7), "dug:3").state, (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 2));
     const es = read(s);
     const before = JSON.stringify(s);
@@ -706,7 +716,7 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     expect(noise.value!(es, es.enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
     expect(JSON.stringify(s)).toBe(before);
     const won = edit(s, (x) => void (x.enc.outcome = "victory"));
-    expect(noise.value!(read(won), read(won).enc.mech!["noise"]!)).toBe(0);
+    expect(noise.value!(read(won), read(won).enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
     expect(noise.value!(read(fight("first")), read(fight("first")).enc.mech!["noise"]!)).toBe(0);
   });
 
@@ -762,11 +772,12 @@ describe("the noise's words", () => {
 
   it("tells its events in the story's words, and leaves the course's to the course", () => {
     expect(tell("told", 2)).toBe("Something stirs out in the dark, and it is coming.");
-    expect([tell("marked", 1), tell("arrived", 1), tell("arrived", 3), tell("neverCame", 1)]).toEqual([
+    expect([tell("marked", 1), tell("arrived", 1), tell("arrived", 3), tell("neverCame", 1), tell("waits", 2)]).toEqual([
       "The dark heard you.",
       "Something comes in out of the dark.",
       "Something comes in out of the dark, heavier for all the noise.",
       "What stirred in the dark never came.",
+      "2 things that stirred in the dark go on ahead. They wait with the act's boss.",
     ]);
     expect([tell("dug", 3, "course"), tell("unknown", 1)]).toEqual([null, null]);
   });
@@ -786,7 +797,7 @@ describe("the noise's words", () => {
   });
 
   it("states one rule a part, each with its text", () => {
-    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.hush", "noise.mark", "noise.bill", "noise.one-a-work", "noise.draws-in", "noise.level", "noise.held-back", "noise.won", "noise.act-count"]);
+    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.hush", "noise.mark", "noise.bill", "noise.one-a-work", "noise.draws-in", "noise.level", "noise.held-back", "noise.won", "noise.waits", "noise.act-count"]);
     expect(noise.rules.every((r) => r.text.length > 0)).toBe(true);
   });
 });
@@ -951,9 +962,9 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
 
   it("Sacking Cloth (noise@actCount): the rings' noise stays in the fight, and dug ore's goes on to the act's count", () => {
     const won = win(work(holding(["cloth"]), "dug:1,rang:2", kept).state);
-    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
+    expect(noiseRunOf(won)).toMatchObject({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
     const plain = win(work(holding([]), "dug:1,rang:2", kept).state);
-    expect(noiseRunOf(plain)).toEqual({ act: 1, count: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring + NOISE_TUNING.cell });
+    expect(noiseRunOf(plain)).toMatchObject({ act: 1, count: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring + NOISE_TUNING.cell });
   });
 
   it("Toll Jar and Rope and Bell (noise@arrivalFelled): a won fight pays for each foe the noise woke, by its level and by the head", () => {

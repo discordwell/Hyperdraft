@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop something that is already coming?",
-      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
+      a: "Not for good. Clear the room before it comes in, and it goes on ahead to wait with the act's boss. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",

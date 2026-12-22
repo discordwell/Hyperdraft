@@ -24,7 +24,8 @@ import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import type { OreByMetal } from "../mechanics/types.ts";
+import type { OreByMetal, Wait } from "../mechanics/types.ts";
+import { NOISE } from "../mechanics/types.ts";
 import { engine } from "./engine.tsx";
 import type { KeepsakeOffer } from "./fixtures.ts";
 import { KEEPSAKES, PIECE, holdKeepsakes, offerKeepsakes } from "./fixtures.ts";
@@ -343,6 +344,16 @@ function withOre(x: S, ore: OreByMetal): S {
   inner.run.mech = { ...inner.run.mech, course: { ore: { ...ore } } };
   return { ...x, inner };
 }
+
+/** The run with these waiting with its act's boss (mechanics/noise/waits.ts), and nothing on the act's count. */
+function withWaits(x: S, waits: readonly Wait[]): S {
+  const inner = structuredClone(x.inner);
+  inner.run.mech = { ...inner.run.mech, [NOISE]: { act: inner.run.act, count: 0, waits: [...waits] } };
+  return { ...x, inner };
+}
+
+/** Two that wait as they were told, and one two levels heavier. */
+const THREE_WAIT: readonly Wait[] = [1, 3, 1].map((level) => ({ kind: "delve_wolf", level }));
 
 /** G2: the forge's raises legal now, each with the deck's card it raises (the course's payload `raise:<uid>`). */
 function raisesOn(s: S): readonly { readonly key: ActionKey; readonly uid: number }[] {
@@ -733,6 +744,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           if (got.has(id)) continue;
           push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
           got.add(id);
+          if (id === FRAME.rewardPaid) push(FRAME.rewardWaits, withWaits(shown(s), THREE_WAIT));
           // The act's seam: the step from the act's last reward goes on into the next act, with nothing played over it.
           if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(skipReward(shown(s))));
           // G2 (2026-12-12): the keepsakes these rewards offer before their card, on fixture `keepsakes` (ask
@@ -753,6 +765,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       if (stops.length === 1 && stops[0]!.does === "boss" && !got.has(FRAME.bossWay)) {
         push(FRAME.bossWay, shown(s));
         got.add(FRAME.bossWay);
+        const waited = withWaits(shown(s), THREE_WAIT);
+        push(FRAME.bossWaits, waited);
+        push(FRAME.fightWaits, press(waited, stops[0]!.key));
       }
       const pick = !got.has(FRAME.rewardPaid) ? (stops.find((x) => x.does === "harder") ?? stops.find((x) => x.does === "fight")) : stops.find((x) => x.does === "fight");
       const on = pick ?? stops.find((x) => x.does !== "rest") ?? stops[0];

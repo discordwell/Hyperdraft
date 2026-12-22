@@ -18,6 +18,7 @@ import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
+import { bossName, waitsView } from "../mechanics/noise/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
@@ -30,7 +31,7 @@ import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
-import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { AtBoss, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
@@ -320,6 +321,13 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
 }
 
+/** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nothing. */
+function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
+  if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
+  const who = waitsView(g, state.run);
+  return who.length === 0 ? {} : { atBoss: { boss: bossName(g, state.run), who } };
+}
+
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
 function orePay(g: Game, c: string): OrePay | null {
   const more = harderPay(g, c);
@@ -564,7 +572,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner) };
+    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner) };
     if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
     return o;
   },

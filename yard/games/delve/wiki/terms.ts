@@ -929,10 +929,12 @@ export const terms: GameTerms = {
       page: [
         "An arrival shows its intent at once, unless the place's dark hides it, and first acts in the foes' turn after the turn it came in.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
-        "When the room is cleared, what the noise told and had not brought in never comes.",
+        "When the room is cleared, what the noise told and had not brought in goes on ahead and waits with the act's boss.",
+        "At most three wait with him. One more makes the lightest of them come a level heavier.",
+        "In his fight they step in front of him one at a time, from turn 2.",
         "Brace the Door makes what was told come a turn later, and only once.",
       ],
-      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.held-back"],
+      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.waits", "noise.held-back"],
     }),
     row({
       id: T.level,

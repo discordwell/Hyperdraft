@@ -733,7 +733,7 @@ describe("what waits past the light", () => {
 });
 
 describe("a waiting figure's words", () => {
-  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", carried: false };
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", waited: false, carried: false };
   // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
   // laid, and its chip said only when it comes; the act's count carried in is why. T7 r5 fixer, 2026-12-09
   // (looker-rules 5): only the arrival the act's noise told says so.
@@ -743,7 +743,13 @@ describe("a waiting figure's words", () => {
   });
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
-  it("says a row that ends the fight cancels what waits", () => {
+  // 2026-12-22 (noise/waits.ts): what the noise told goes on to the act's boss.
+  it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
+    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    expect(waitingWords({ ...wolf, waited: true, rise: 2, latest: 1 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+  });
+  it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
