@@ -113,7 +113,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     return { run, hits, aims, falls, harm: [...run, ...hits].reduce((q, h) => q + h.dmg, 0), first: [
       ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : `a ${name(run[0].who)}`}${cost(run)}</li>`] : []),
       ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : `a ${name(free[0].kind)}`}, free</div></li>`] : []),
-      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 1 ? `${at.length} sides` : side(at[0])}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : ''}</li>`] : []),
+      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 1 ? `${at.length} sides` : side(at[0])}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }
   const side = (n) => `<u data-side="${n}">${n}</u>`
