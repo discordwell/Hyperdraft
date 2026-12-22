@@ -595,7 +595,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     const line = end.attrs["data-tip-line"] ?? "";
     expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
     expect(line).toMatch(/whole train runs as your next turn starts/);
-    expect(line).not.toMatch(/fire in order.*then the foes act/);
+    expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });
 

@@ -158,11 +158,9 @@ describe("a card that can be laid over a loaded carriage", () => {
 // T7 r1 p1, looker-rules 2: each fight's closing line was said only in the narration, and no page drew it.
 describe("the reward after a fight", () => {
   it("says the fight's closing line under its name, by who says it", () => {
-    const close = closingOf("a1_gate");
-    expect(close).toEqual({ by: "Daisy", text: "Tell him it was open." });
+    const close = closingOf("a1_heelers")!;
     const m = unescape(drawn("reward"));
     expect(m).toContain('data-said="close"');
-    // The scripted run's first fight, which the reward follows.
-    expect(m).toContain(closingOf(fight("a1_heelers"))!.text);
+    expect(m).toContain(close.text);
   });
 });

@@ -239,7 +239,7 @@ describe("the pages between fights on a phone", () => {
         const { markup } = onPhone(id, size, "touch");
         const where = `${id} ${size.w}x${size.h}`;
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
-        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A flatcar picked up|No room for a flatcar|Costs|Remove a card:)/;
+        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
         if (id === "reward" || id === "shop" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
@@ -348,12 +348,8 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
 
   // Regression (last-train-phone verify r1, frames.mjs at every phone size): two tooltips the game draws were 40 px tall:
   // the water tower's "Healed" over a fight it ran into, and the cards on the Hangman's hook.
-  it("stands the water tower's heal and the hook's cards a finger's size", () => {
+  it("stands the hook's cards a finger's size", () => {
     for (const size of PHONES) {
-      const rest = overOnPhone("rest-fight", size);
-      const healed = [...rest.matchAll(/<span [^>]*>/g)].map((m) => m[0]).filter((t) => (attr(t, "data-tip") ?? "").startsWith("Healed"));
-      expect(healed.length, `${size.w}x${size.h}`).toBe(1);
-      expect(Number(styleOf(healed[0]!, "min-height")?.replace("px", "") ?? 0), `${size.w}x${size.h}`).toBeGreaterThanOrEqual(TAP);
       const hook = tagsWith(onPhone("fight-hook", size, "touch").markup, { "data-hook-load": null });
       expect(hook.length, `${size.w}x${size.h}`).toBe(1);
       const r = boxOf(hook[0]!);

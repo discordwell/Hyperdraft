@@ -154,8 +154,7 @@ export type Local = {
   /** A card picked up, waiting for its target or its flatcar. */
   readonly aim: number | null;
   /**
-   * A drink at Water just taken: what it healed, shown on its own page until the next step, or over the page of the stop
-   * it ran straight on to (the next row's one stop) until the player goes on (`restSeen`).
+   * A drink at Water just taken: what it healed, shown on its own page until the next step.
    */
   readonly rest: Rest | null;
   /** The pictures the last step played (its act seam, then its row's scenes) that the player has gone on from (views `over`). */
@@ -195,13 +194,8 @@ export type Ending = "end" | "highball";
  */
 export type Fallen = { readonly uid: number; readonly kind: string };
 
-/**
- * A drink at Water just taken: what it healed, and where the run went straight on to from it, or null: the next row's
- * one stop (core days.ts `startDay`: a row with one stop open and nothing else to do is travelled at once), its fight
- * by name, any other stop by its kind's word ("Shop").
- */
-export type Rest = { readonly heal: number; readonly straight: Straight | null };
-export type Straight = { readonly to: string };
+/** A drink at Water just taken: what it healed. The chart waits there for the player's press (content/map.ts `waits`). */
+export type Rest = { readonly heal: number };
 
 /** A Berth's card just set: the flatcar it rides and the card's name, as the deck names it. */
 export type BerthSet = { readonly flatcar: number; readonly name: string };
@@ -245,7 +239,6 @@ export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
   | { readonly t: "rested"; readonly rest: Rest }
-  | { readonly t: "restSeen" }
   | { readonly t: "seam" }
   | { readonly t: "won"; readonly won: Won }
   | { readonly t: "berthed"; readonly berthed: BerthSet }

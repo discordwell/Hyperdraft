@@ -8,7 +8,7 @@
 import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { BerthSet, Fallen, Local, Lost, LtEvent, Shape, Straight, Won } from "./shape.tsx";
+import type { BerthSet, Fallen, Local, Lost, LtEvent, Shape, Won } from "./shape.tsx";
 import { berthOfPayload, troubleOf } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
@@ -52,20 +52,6 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
     }
   }
   return { fight: before.inner.screen.case.name, gold, heal };
-}
-
-/**
- * Where a drink at Water went straight on to, from the step that took it: the next row's one stop (core days.ts
- * `startDay`), its fight by name, any other stop by its kind's word; null for a step that stayed on its stop.
- * Regression (early slice, verifier r4 finding 2): a water stop ran into the Brand Inspector, and why was said only in
- * the screen reader's region.
- */
-export function straightBy(before: Shape["obs"], after: Shape["obs"]): Straight | null {
-  const sc = after.inner.screen;
-  if (sc.view === "encounter") return { to: sc.case.name };
-  const map = after.inner.run.map;
-  const here = map === undefined || map === null || map.at === before.inner.run.map?.at ? undefined : map.stops.find((x) => x.id === map.at);
-  return here === undefined ? null : { to: map!.kinds[here.kind] ?? here.kind };
 }
 
 /**
@@ -140,8 +126,6 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "rested":
         return { ...local, rest: msg.rest };
-      case "restSeen":
-        return { ...local, rest: null };
       case "seam":
         return { ...local, seamAt: local.seamAt + 1 };
       case "won":
@@ -177,7 +161,7 @@ export const slice: Slice<Shape> = {
     const berthed = berthSetBy(a, step.after);
     const picked = step.after.inner.screen.view === "board" ? pickedBy(step.shown) : null;
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? []);
-    return { aim: null, rest: healed === null ? null : { heal: healed, straight: straightBy(step.before, step.after) }, seamAt: 0, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.details === true ? { details: true } : {}) };
   },
   onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
   onSettle: (obs, local) => {

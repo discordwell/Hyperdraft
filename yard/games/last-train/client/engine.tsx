@@ -572,7 +572,10 @@ export const engine: Engine<Shape> = {
         ...lifts,
         ...keys.flatMap((k): ActionKey[] => {
           const w = k.startsWith(END) ? parsePayload(k.slice(END.length)) : null;
-          return w === null ? [k as ActionKey] : [...w.lays.map(layKey), endKey(w.lays, w.highball)];
+          if (w === null) return [k as ActionKey];
+          // A lay over a loaded carriage couples as it is made here, so the whistle blows the rest.
+          const cars = trainIn(quiet(played(s.inner), s.inner))?.cars ?? {};
+          return [...w.lays.map(layKey), endKey(w.lays.filter((l) => cars[String(l.flatcar)] === undefined), w.highball)];
         }),
       ];
     },

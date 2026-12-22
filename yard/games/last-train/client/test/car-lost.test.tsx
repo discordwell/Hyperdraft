@@ -46,7 +46,7 @@ describe("the Hangman's hook", () => {
   const step = trainTuning(game).hangmanStep;
 
   it("says on its intent what the cards it holds do to the engine, by the train's tuning", () => {
-    expect(trainLine("hook", 0, "hooks your rear carriage")).toBe(`takes your rear carriage off the train. The Hangman Express hits ${step} harder for each carriage it takes, until the Hook Car falls`);
+    expect(trainLine("hook", 0, "hooks your back carriage")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for each carriage it takes, until the Hook Car falls`);
   });
 
   it("says on the engine's Strength how much of it the hook gives", () => {
@@ -146,7 +146,7 @@ describe("a hit aimed at a carriage", () => {
     const intent = { name: "Nip the Heels", text: "", parts: [part] } as never;
     const chip = intentOf(intent, false)!.chips[0]!;
     expect(chip.glyph).toBe("car-hit");
-    expect(chip.tip).toContain("Nip the Heels: 8 damage to your rear carriage.");
+    expect(chip.tip).toContain("Nip the Heels: 8 damage to your back carriage.");
     expect(chip.tip).toContain("A hit on a carriage meets your Block.");
     expect(heldChip(part as never).glyph).toBe("car-hit");
     const onDaisy = intentOf({ name: "Snap", text: "", parts: [{ ...part, flags: undefined }] } as never, false)!.chips[0]!;

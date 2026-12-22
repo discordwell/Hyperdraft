@@ -22,7 +22,7 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
-import { Ending, PILE_STEP, REST_OVER, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows, straightLine } from "../pages.tsx";
+import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
@@ -93,8 +93,6 @@ type Seen = {
   shop?: GameState;
   shed?: GameState;
   rest?: { readonly before: GameState; readonly after: GameState };
-  /** A drink at Water that runs straight into a fight: the next row's one stop (verifier r3 finding 3). */
-  restIntoFight?: { readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
   seam?: { readonly after: GameState; readonly panels: readonly EndingPanel[] };
   won?: GameState;
   encounter?: GameState;
@@ -137,13 +135,11 @@ function walk(n: number): Seen {
       seen.shed ??= s;
       a = (find("upgrade") ?? find("finishStudy")!).action;
     } else if (v === "board") {
-      // Water's drink is tried aside at half health: the first that comes back to the chart is the rest's page, the
-      // first that runs straight into a fight (the next row's one stop) its note over that fight.
+      // Water's drink is tried aside at half health: the first is the rest's page.
       const drink = find("offDuty", (x) => x.t === "offDuty" && x.what === "rest");
       if (drink !== undefined) {
         const before: GameState = { ...s, run: { ...s.run, hp: Math.floor(s.run.maxHp / 2) } };
         const r = step(game, before, drink.action);
-        if (r.ok && r.state.screen.screen === "encounter") seen.restIntoFight ??= { before, after: r.state, events: r.events };
         if (r.ok && r.state.screen.screen === "board") seen.rest ??= { before, after: r.state };
       }
       const to = (what: string) => (tried.has(what) ? undefined : find("travel", (x) => x.t === "travel" && doesAt(s, x.stop) === what));
@@ -180,7 +176,7 @@ const seen = walk(7);
 const more = (want: (x: Seen) => boolean): Seen | undefined => (want(seen) ? seen : [8, 9, 10, 11, 12, 13, 14, 15].map(walk).find(want));
 /** A run won: the first of a few seeds whose walk wins. */
 const won = more((x) => x.won !== undefined)?.won;
-/** A drink that came back to the chart (most run straight on to the next row's one stop): the first of a few seeds' walks. */
+/** A drink at Water: the first of a few seeds' walks. */
 const rested = more((x) => x.rest !== undefined)?.rest;
 
 // ---- the pages -----------------------------------------------------------------------------------------------------
@@ -229,7 +225,7 @@ describe("the pages between fights", () => {
     const { before, after } = rested!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
-    const m = modelOf(after, { rest: { heal, straight: null } });
+    const m = modelOf(after, { rest: { heal } });
     expect(route(m)).toEqual({ view: "rest" });
     const html = draw(m, Rest);
     expectPage(m, html);
@@ -243,7 +239,7 @@ describe("the pages between fights", () => {
   it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
     const shop = draw(modelOf(seen.shop!), Shop);
     const { after, before } = rested!;
-    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp, straight: null } }), Rest);
+    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp } }), Rest);
     for (const html of [shop, rest]) {
       const caps = captionsOf(html);
       expect(caps.length).toBeGreaterThan(0);
@@ -268,10 +264,16 @@ describe("the run's end", () => {
     const m = modelOf(won!);
     expect(m.obs!.inner.screen.view === "over" && m.obs!.inner.screen.result).toBe("won");
     expect(route(m)).toEqual({ view: "ending" });
-    const html = draw(m, Ending);
-    expectPage(m, html);
+    // The bible's last scene stands over it first, picture by picture; then the train at rest, and the way back.
+    const pictures = seamPictures(m.obs);
+    expect(pictures.length).toBeGreaterThan(1);
+    for (let n = 0; n < pictures.length; n++) expect(over({ ...m, seamAt: n })?.name).toBe(`${SCENE_OVER}:${n + 1}`);
+    expect(pictures.flatMap((x) => x.lines.map((l) => l.text)).join(" ")).toContain("Let it.");
+    const last = { ...m, seamAt: pictures.length };
+    expect(over(last)).toBeNull();
+    const html = draw(last, Ending);
+    expectPage(last, html);
     expect(html).toContain('data-control="to-title"');
-    expect(html).toContain("Let it.");
   });
 
   it("draws the run lost: the Devil's line and Daisy's answer, the money on screen and TITLE", () => {
@@ -320,7 +322,7 @@ describe("the act seam", () => {
       expect(o?.name).toBe(`scene:${n + 1}`);
       const html = draw(at, o!.view);
       for (const l of panels[n]!.lines) expect(html).toContain(l.says.replace(/'/g, "&#x27;"));
-      expect(html).toContain(`data-art="${panelKey(panels[n]!.panel)}"`);
+      expect(html).toContain(`data-art="${seamPictures(m.obs)[n]!.picture}"`);
       expect(html).toContain('data-control="scene-continue"');
     }
     expect(over({ ...m, seamAt: panels.length })).toBeNull();
@@ -411,37 +413,6 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
       if (!r.ok) throw new Error("no box");
       expect(shedRows(r.box, [...kinds].map((k) => ups.filter((c) => o.run.deck.find((d) => d.uid === c.uid)!.text === k).length)).face.w, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
     }
-  });
-});
-
-describe("a drink at Water that runs straight into a fight (verifier r3 finding 3)", () => {
-  it("draws its note over the fight, what it healed and Clinker's line, until the player goes on", () => {
-    const { before, after, events } = seen.restIntoFight!;
-    const heal = after.run.hp - before.run.hp;
-    expect(heal).toBeGreaterThan(0);
-    // The slice keeps what the drink healed on the step that took it, and the page the step lands on is the fight.
-    const local = slice.onStep!({ before: { inner: observe(game, before) }, after: { inner: observe(game, after) }, action: { t: "inner", action: { t: "offDuty", what: "rest" } }, shown: events } as never, slice.init());
-    expect(local.rest?.heal).toBe(heal);
-    // The row's scenes the fight's row plays stand over it first (core `MapView.scenes`), then the drink's note.
-    const pictures = seamPictures(modelOf(after).obs).length;
-    const m = modelOf(after, { rest: local.rest, seamAt: pictures });
-    expect(route(m)).toEqual({ view: "fight" });
-    if (pictures > 0) expect(over({ ...m, seamAt: 0 })?.name).toBe(`${SCENE_OVER}:1`);
-    const o = over(m);
-    expect(o?.name).toBe(REST_OVER);
-    const html = draw(m, o!.view);
-    expect(html).toContain(`+${heal}`);
-    saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
-    expect(html).toContain('data-control="rest-continue"');
-    // Verifier r4 finding 2: the note says, drawn, which fight the drink ran into: the fight the step entered.
-    if (after.screen.screen !== "encounter") throw new Error("not a fight");
-    const name = observe(game, after).screen;
-    expect(local.rest?.straight).toEqual({ to: name.view === "encounter" ? name.case.name : "" });
-    expect(html.replace(/<!-- -->/g, "")).toContain(`<span data-words="straight"`);
-    expect(html.replace(/<!-- -->/g, "")).toContain(straightLine(local.rest!.straight!).replace(/'/g, "&#x27;"));
-    // CONTINUE lets it go, and the fight is the player's.
-    const seenIt = slice.update(local, { t: "restSeen" }, null);
-    expect(over(modelOf(after, { rest: seenIt.rest, seamAt: pictures }))).toBeNull();
   });
 });
 

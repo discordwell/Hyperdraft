@@ -1,0 +1,211 @@
+// How a fight opens and how the last one ends, on the page's own store and the shell's real replay (2026-12-21, two
+// players' looks at the build): nothing of a fight is played behind a card or before its foes stand there drawn, the
+// Devil says his line before the train runs, and he says one as he falls, before the end page. Also what the client's
+// engine tells of a blow on a carriage and of a card laid over a loaded one.
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, LogEntry } from "../../../../packages/shell/src/game.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { game } from "../../content/index.ts";
+import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import { card, fight as fightId, fitting } from "../../content/keys.ts";
+import { fightStart, trainOf } from "../../players/record.ts";
+import { beatBoss, take, walkTo, winFight } from "../../test/helpers/chart-walk.ts";
+import { client } from "../index.tsx";
+import { seamPictures } from "../pages.tsx";
+import { lastWordsOf, lineHold } from "../said.ts";
+import type { LtEvent, LtState, Shape } from "../shape.tsx";
+import { FIG, layKey } from "../shape.tsx";
+
+/** A page's clock that a test moves, not a held one: the page waits for its figures on it as in the browser. */
+class RunningClock extends ManualClock {
+  override frozen(): boolean {
+    return false;
+  }
+}
+
+/** The page's store on `inner`, with a stage that has drawn nothing yet. */
+function opened(inner: GameState): { readonly store: Store<Shape>; readonly clock: ManualClock; readonly run: (ms: number) => Promise<void> } {
+  const clock = new RunningClock();
+  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
+  store.hasStage = true;
+  store.loadFixture({ inner, lays: [], seam: [] });
+  store.setPresent([]);
+  return { store, clock, run: async (ms) => { for (let t = 0; t < ms; t += 50) { clock.advance(50); await Promise.resolve(); } } };
+}
+
+/** The turn the page's fight shows: 0 before its first turn starts, null off a fight. */
+const turnShown = (store: Store<Shape>): number | null => store.getSnapshot().model.view?.inner.encounter?.turn ?? null;
+const foesShown = (store: Store<Shape>): readonly string[] => (store.getSnapshot().model.view?.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number) as string);
+
+/** The run one press from a fight that opens under pictures: the next act's first, under the act's card. */
+function beforePicture(): { readonly state: GameState; readonly key: ActionKey } {
+  let s = beatBoss(newRun(game, { seed: seed(21), difficulty: "regular" })).state;
+  for (let i = 0; i < 40; i++) {
+    const legal = observe(game, s).legal.filter((l) => l.action.t !== "mech");
+    const key = (legal.find((l) => /^(skip|leave|done|finish)/.test(l.key)) ?? legal[0]!).key as string as ActionKey;
+    const r = client.engine.step({ inner: s, lays: [], seam: [] }, key);
+    if (!r.ok) throw new Error(r.reason);
+    if (r.state.inner.screen.screen === "encounter" && r.state.seam.length > 0) return { state: s, key };
+    s = r.state.inner;
+  }
+  throw new Error("no fight opens on a picture");
+}
+
+/** The run back on the chart, each page left as it is and Water's drink taken. */
+function toChart(from: GameState): GameState {
+  let s = from.screen.screen === "encounter" ? winFight(from).state : from;
+  for (let i = 0; i < 60 && s.screen.screen !== "board"; i++) {
+    const legal = observe(game, s).legal;
+    s = take(s, (legal.find((l) => /^(skip|leave|done|finish)/.test(l.key)) ?? legal[0]!).key).state;
+  }
+  return observe(game, s).legal.some((l) => l.key === "offDuty:rest") ? take(s, "offDuty:rest").state : s;
+}
+
+/** The run on the chart, one press from the act's boss. */
+function beforeBoss(): { readonly state: GameState; readonly key: ActionKey } {
+  const s = newRun(game, { seed: seed(21), difficulty: "regular" });
+  const stops = s.run.map!.stops;
+  const boss = stops.find((x) => x.to.length === 0)!;
+  const there = toChart(walkTo(s, stops.find((x) => x.to.includes(boss.id))!.id).state);
+  const way = observe(game, there).legal.find((l) => l.action.t === "travel" && l.action.stop === boss.id)!;
+  return { state: there, key: way.key as string as ActionKey };
+}
+
+const flat = (xs: readonly LogEntry<LtEvent>[]): LtEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+
+/** The step a key takes on the client's engine, told as the page plays it. */
+function told(s: LtState, key: string): { readonly state: LtState; readonly events: LtEvent[] } {
+  const before = client.engine.observe(s);
+  const r = client.engine.step(s, key as ActionKey);
+  if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+  return { state: r.state, events: flat(client.engine.shown(r.log, before, client.engine.observe(r.state)) as readonly LogEntry<LtEvent>[]) };
+}
+
+const start = (key: FightKey, deck: readonly CardKey[], o: { readonly relics?: readonly FittingKey[]; readonly foeHp?: number } = {}): LtState => {
+  const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: (o.relics ?? []).map(fitting), hp: 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
+  if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
+  return { inner, lays: [], seam: [] };
+};
+const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
+const handOf = (s: LtState): number[] => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
+
+describe("a fight opens once it can be seen", () => {
+  it("plays nothing of the fight behind the pictures over it, however long they stand", async () => {
+    const { state, key } = beforePicture();
+    const { store, run } = opened(state);
+    expect(store.press(key)).toBeNull();
+    store.setPresent([FIG.hero]);
+    const pictures = seamPictures(store.getSnapshot().model.shown ?? store.getSnapshot().model.obs);
+    expect(pictures.length).toBeGreaterThan(0);
+    for (let n = 0; n < pictures.length; n++) {
+      await run(20_000);
+      expect(turnShown(store) ?? 0, `picture ${n + 1}`).toBe(0);
+      store.send({ kind: "local", msg: { t: "seam" } });
+    }
+  });
+
+  it("waits for every foe to stand there drawn, then for the boss's line, and only then lets the train run", async () => {
+    const { state, key } = beforeBoss();
+    const { store, run } = opened(state);
+    store.press(key);
+    store.setPresent([FIG.hero]);
+    await run(4000);
+    expect(foesShown(store).length).toBeGreaterThan(0);
+    expect(turnShown(store), "no foe is drawn yet").toBe(0);
+    // A press goes on from the line, never from a foe who is not there.
+    store.press("endTurn:" as ActionKey);
+    await run(2000);
+    expect(turnShown(store)).toBe(0);
+    store.setPresent([FIG.hero, ...foesShown(store)]);
+    const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
+    if (enc.view !== "encounter") throw new Error("no fight");
+    const line = lineHold(enc.case.id as string);
+    expect(line).toBeGreaterThan(1000);
+    await run(4000);
+    expect(turnShown(store)).toBeGreaterThan(0);
+  });
+
+  it("holds the boss's line for as long as it takes to say when nobody presses", async () => {
+    const { state, key } = beforeBoss();
+    const { store, run } = opened(state);
+    store.press(key);
+    await run(1000);
+    expect(foesShown(store)).toHaveLength(2);
+    store.setPresent([FIG.hero, ...foesShown(store)]);
+    const enc = store.getSnapshot().model.shown?.inner.screen ?? store.getSnapshot().model.obs!.inner.screen;
+    if (enc.view !== "encounter") throw new Error("no fight");
+    const line = lineHold(enc.case.id as string);
+    await run(line - 200);
+    expect(turnShown(store)).toBe(0);
+    await run(4000);
+    expect(turnShown(store)).toBeGreaterThan(0);
+  });
+});
+
+describe("the last boss's fall", () => {
+  it("is told after what he says as he falls", () => {
+    let s = start("a3_devil", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { foeHp: 3 });
+    const key = keysOf(s).find((k) => k.startsWith("play:"))!;
+    const { events, state } = told(s, key);
+    s = state;
+    const said = events.findIndex((e) => e.e === "words");
+    const fell = events.findIndex((e) => e.e === "defeated");
+    expect(fell).toBeGreaterThan(0);
+    expect(said).toBe(fell - 1);
+    expect(events[said]).toMatchObject(lastWordsOf(fightId("a3_devil") as string)!);
+  });
+
+  it("leaves every other foe to fall without a word", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { foeHp: 3 });
+    const { events } = told(s, keysOf(s).find((k) => k.startsWith("play:"))!);
+    expect(events.some((e) => e.e === "defeated")).toBe(true);
+    expect(events.some((e) => e.e === "words")).toBe(false);
+  });
+});
+
+describe("a foe's blow on a carriage", () => {
+  // Regression (two players' looks, 2026-12-21): the carriage was gone before any number stood, and one number over Daisy
+  // was all that was said of a blow her Block and the carriage had both met.
+  it("is told as it is taken: her Block spent, what the carriage takes, the carriage knocked loose, and the rest on her", () => {
+    let s = start("a1_heelers", ["brace", "brace", "brace", "headbutt", "headbutt"]);
+    const kind = (u: number) => String(s.inner.run.deck[u as never]!["card" as never]);
+    const lay = handOf(s).find((u) => kind(u) === (card("headbutt") as string))!;
+    for (const k of [layKey({ card: lay, flatcar: 1 }) as string, "end"]) s = told(s, k === "end" ? keysOf(s).find((x) => x.startsWith("endTurn:"))! : k).state;
+    s = told(s, `play:${handOf(s).find((u) => kind(u) === (card("brace") as string))!}`).state;
+    const { events } = told(s, keysOf(s).find((x) => x.startsWith("endTurn:"))!);
+    const at = (test: (e: LtEvent) => boolean) => events.findIndex(test);
+    const hit = at((e) => e.e === "hit" && ((e as { taken?: number }).taken ?? 0) > 0);
+    expect(hit).toBeGreaterThanOrEqual(0);
+    const blow = events[hit] as unknown as { amount: number; absorbed: number; taken: number };
+    const block = at((e) => e.e === "block" && (e as { unit: { unit: string }; delta: number }).unit.unit === "player" && (e as { delta: number }).delta === -blow.absorbed);
+    const soak = at((e) => e.e === "soak");
+    const loose = at((e) => e.e === "mech" && (e as { ev: string }).ev === "loose");
+    expect(blow.absorbed).toBeGreaterThan(0);
+    expect([block, soak].map((x) => x - hit)).toEqual([1, 2]);
+    expect(events[soak]).toEqual({ e: "soak", flatcar: 1, n: blow.taken });
+    expect(loose).toBeGreaterThan(soak);
+    const through = blow.amount - blow.absorbed - blow.taken;
+    expect(events.filter((e) => e.e === "through").map((e) => (e as { n: number }).n)).toEqual(through > 0 ? [through] : []);
+  });
+});
+
+describe("a card laid over a loaded carriage (Swing Coupling)", () => {
+  it("gives the old card back to the hand at once, to play or lay this turn", () => {
+    let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "brace", "brace", "rivet_gun"], { relics: ["swing_coupling"] });
+    const old = handOf(s)[0]!;
+    s = told(s, layKey({ card: old, flatcar: 1 }) as string).state;
+    s = told(s, keysOf(s).find((k) => k.startsWith("endTurn:"))!).state;
+    const next = handOf(s)[0]!;
+    const { state, events } = told(s, layKey({ card: next, flatcar: 1 }) as string);
+    expect(trainOf(state.inner)!.cars["1"]).toBe(next);
+    expect(handOf(state)).toContain(old);
+    expect(state.lays).toEqual([]);
+    expect(events.some((e) => e.e === "cardMoved" && (e as { card: number }).card === old && (e as { to: string }).to === "hand")).toBe(true);
+    expect(keysOf(state).some((k) => k.startsWith(`play:${old}`) || k === (layKey({ card: old, flatcar: 2 }) as string))).toBe(true);
+  });
+});

@@ -135,9 +135,11 @@ export class Store<G extends GameShape> {
   private undoLocals: (LocalOf<G> | undefined)[] = [];
   /**
    * What the replay playing waits for (`ReplayerDeps.held`): the player, at a panel that holds it (`Views.over`), or the
-   * scene (`Views.waits`), since when, and whether the player pressed to go on.
+   * scene (`Views.waits`), and since when.
    */
-  private wait: { readonly for: "panel" | "scene"; readonly since: number; hurried: boolean } | null = null;
+  private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
+  /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
+  private hurried = false;
   /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
   private readonly stoodAt = new Map<FigureId, number>();
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
@@ -240,7 +242,7 @@ export class Store<G extends GameShape> {
   private held(): boolean {
     const now = this.waitsFor();
     if (now === (this.wait?.for ?? null)) return now !== null;
-    this.wait = now === null ? null : { for: now, since: this.deps.clock.now(), hurried: false };
+    this.wait = now === null ? null : { for: now, since: this.deps.clock.now() };
     queueMicrotask(() => this.emit());
     return now !== null;
   }
@@ -260,7 +262,7 @@ export class Store<G extends GameShape> {
       const at = this.stoodAt.get(id);
       return at === undefined ? null : now - at;
     };
-    return waits(m, { stood, hurried: w?.hurried ?? false }) ? "scene" : null;
+    return waits(m, { stood, hurried: this.hurried }) ? "scene" : null;
   }
 
   private shellState(): ShellState {
@@ -431,6 +433,7 @@ export class Store<G extends GameShape> {
     this.lastKind = r.kind;
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
+    this.hurried = false;
     this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
     this.emit();
   }
@@ -486,7 +489,7 @@ export class Store<G extends GameShape> {
    * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
    */
   skipToEnd(): void {
-    if (this.wait?.for === "scene") this.wait.hurried = true;
+    if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy()) this.replayer.finish("waits");
     this.emit();
   }
@@ -500,7 +503,7 @@ export class Store<G extends GameShape> {
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
-    if (this.wait?.for === "scene") this.wait.hurried = true;
+    if (this.wait?.for === "scene") this.hurried = true;
     else this.replayer.skip();
     this.emit();
   }
@@ -512,7 +515,7 @@ export class Store<G extends GameShape> {
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
-    else if (this.wait?.for === "scene") this.wait.hurried = true;
+    else if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
   }

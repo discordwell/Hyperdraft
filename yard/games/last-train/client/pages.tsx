@@ -28,7 +28,7 @@ import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
-import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
+import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTHS } from "../content/keys.ts";
 import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { art } from "./art.tsx";
@@ -36,8 +36,7 @@ import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace }
 import { SLOT } from "./layout.tsx";
 import { castName, closingOf, metBefore } from "./said.ts";
 import { Front, atRest, stagingOf } from "./staged.tsx";
-import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
-import { TAP as PHONE_TAP } from "./phone/rect.tsx";
+import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 
 type Props = ViewProps<Shape>;
@@ -857,61 +856,11 @@ export function SeamOver(props: Props) {
   return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
 }
 
-/** The rest's note over a page: its name as the page says it (`data-page-over`). */
-export const REST_OVER = "rest";
-
-/** The note's box over the fight: under the bar, over the open ground between the train and the hand. */
-const REST_NOTE = { w: 560, h: 210 } as const;
-
-/** Where a drink at Water ran straight on to, as the note says it under Clinker's line: the next row's one stop. */
-export function straightLine(s: Straight): string {
-  // "Rustlers can't wait ... straight to it" read wrong for a plural name: the fight's name stands alone.
-  return `Straight on to ${s.to}: the one way on.`;
-}
-
 /**
- * A drink at Water that ran straight on to the next row's one stop (a fight, the end of the line among them, the shop, a
- * Find): what the water tower healed and Clinker's line, over that stop's page until the player goes on. Regression
- * (early slice, verifier r3 finding 3): on Hard, the water tower taken on day 3 went straight into the Brand Inspector
- * on day 4, and the rest's note was never drawn; the heal showed only on Daisy's plate. Under Clinker's line, where it
- * ran on to and why (verifier r4 finding 2: why was said only in the screen reader's region).
- */
-export function RestOver(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const straight = props.model.rest?.straight ?? null;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
-  const { w } = props.box.size;
-  // On a phone: under the bar, inside the sides, its words scrolling where the box is short (phone/pages.tsx).
-  const note = props.box.form === "phone" ? phoneRestNote(props.box.size) : null;
-  const place: CSSProperties = note === null ? { left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h } : { left: note.x, top: note.y, width: note.w, maxHeight: note.h, overflowY: "auto", boxSizing: "border-box" };
-  return (
-    <div data-region="rest-over" className="col" style={{ position: "absolute", ...place, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)", ...(note === null ? {} : { justifyContent: "flex-start", padding: "10px 14px", gap: 8 }) }}>
-      {/* On a phone a finger's size (regression, last-train-phone verify r1: 40 px tall, a tooltip a finger opens). */}
-      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)", ...(note === null ? {} : { minHeight: PHONE_TAP }) }}>
-        <Glyph name="water" size={40} />
-        <span>+{heal}</span>
-      </span>
-      <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
-      {straight !== null && (
-        <span data-words="straight" style={{ textAlign: "center", fontSize: "var(--fs-md)" }}>
-          <Words text={straightLine(straight)} />
-        </span>
-      )}
-      <TipButton words={{ title: "Continue", line: straight === null ? "Go on." : `On to ${straight.to}.` }} data-control="rest-continue" data-move-on="rest" onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })}>
-        CONTINUE
-      </TipButton>
-    </div>
-  );
-}
-
-/**
- * Over the page: the pictures the last step played while the player has not gone on from each (`scene:<n>`, from 1);
- * then a drink's note where it ran straight on past the rest's own page (to a fight, the shop, a Find), until the player
- * goes on.
+ * Over the page: the pictures the last step played while the player has not gone on from each (`scene:<n>`, from 1).
  */
 export const over: Views<Shape>["over"] = (m) => {
   // Nothing of the page under a card is played before the card is closed: no pass of the train runs behind it.
   if (m.seamAt < seamPictures(pageObs(m)).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true };
-  if (m.rest !== null && route(m).view !== "rest") return { name: REST_OVER, view: RestOver, holds: true };
   return null;
 };

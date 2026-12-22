@@ -166,7 +166,7 @@ describe("the cue table on the train's whistle", () => {
 });
 
 describe("the cue table on the foes' turn", () => {
-  it("aims a foe's hit that knocks the rear carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
+  it("aims a foe's hit that knocks the back carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
     // The heelers snap at Daisy on turn 1 and nip the rear car on turn 2: a Brace laid on flatcar 1 is the rear car.
     const s = fightStart(game, "a1_heelers" as FightKey);
     const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), `endTurn:${BR[0]}@1`]).state;

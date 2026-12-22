@@ -27,7 +27,7 @@ export const PROMISES = [
   "At the whistle the laid cards couple and each activates once, in carriage order.",
   "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
   "At each turn's start, after the draw, every coupled carriage activates once, from carriage 1 to the last, and a card a carriage draws lands in this turn's hand (LN215).",
-  "A carriage a boarder stands on does not activate. The rearmost coupled carriages, as many as the Drag, do not activate.",
+  "A carriage a boarder stands on does not activate. The coupled carriages at the back, as many as the Drag, do not activate.",
   // T5 r1 closed fork chain on `loop`: an activated fire may activate others, and every chain still ends.
   "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
@@ -58,7 +58,7 @@ export const PROMISES = [
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
   [SCALE_COUNTS.heat]: /\bspend (?:all|half) (?:of )?your Heat\b|\bdouble your Heat\b/i,
-  [SCALE_COUNTS.heatAhead]: "if the carriage ahead of it made Heat this pass",
+  [SCALE_COUNTS.heatAhead]: "if the preceding carriage made Heat this pass",
   [SCALE_COUNTS.repeats]: /\bfor each repeat\b/i,
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
   [SCALE_COUNTS.named]: "for each carriage a foe's intent names",

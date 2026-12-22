@@ -126,7 +126,7 @@ const STATES: readonly State[] = [
     holds: (t) => Object.keys(t.boarders).length === 1,
   },
   {
-    name: "every carriage knocked loose: the Heelers' hits on the rear carriage past Block",
+    name: "every carriage knocked loose: the Heelers' hits on the back carriage past Block",
     fight: "a1_heelers",
     deck: DECK,
     does: (ctx, es) => {
