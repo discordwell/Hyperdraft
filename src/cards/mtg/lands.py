@@ -15,7 +15,7 @@ from src.engine import (
 from src.engine.activated import register_activated_ability
 from src.engine.bending import earthbend
 from src.engine.pending_choice_helpers import create_choice_and_resolve
-from src.engine.targeting import TargetFilter, TargetRequirement
+from src.engine.targeting import creature_filter, TargetFilter, TargetRequirement
 
 
 def _enters_tapped_unless(obj: GameObject, condition: Callable[[GameState], bool]) -> Interceptor:
@@ -151,39 +151,30 @@ def escape_tunnel_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     # Wire {T}, Sacrifice this land: Search your library for a basic land card,
     # put it onto the battlefield tapped, then shuffle.
     def fetch_basic_land(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [Event(
-            type=EventType.SEARCH_LIBRARY,
-            payload={
-                'player': o.controller,
-                'card_type': CardType.LAND,
-                'basic_only': True,
-                'destination': 'battlefield_tapped',
-            },
-            source=o.id, controller=o.controller,
-        )]
+        return open_library_search(
+            st, o.controller, o.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1,
+            prompt="Search your library for a basic land card.",
+        )
 
     make_activated_ability(
         obj, cost="{T}, Sacrifice this land", effect_fn=fetch_basic_land,
-        description="Search your library for a basic land, put it onto the battlefield tapped",
+        description="Search your library for a basic land card, put it onto the battlefield tapped, then shuffle",
     )
 
     # Wire {T}, Sacrifice this land: Target creature with power 2 or less can't
     # be blocked this turn.
     def grant_unblockable(o: GameObject, st: GameState, targets) -> list[Event]:
-        if not targets:
-            return []
-        t = targets[0]
-        target_id = getattr(t, "object_id", None) or t
         return [Event(
-            type=EventType.GRANT_UNBLOCKABLE,
-            payload={'object_id': target_id, 'duration': 'end_of_turn'},
+            type=EventType.GRANT_KEYWORD,
+            payload={'object_id': target_id, 'keyword': 'cant_be_blocked', 'duration': 'end_of_turn'},
             source=o.id, controller=o.controller,
-        )]
+        ) for target_id in target_ids(targets)]
 
     make_activated_ability(
         obj, cost="{T}, Sacrifice this land", effect_fn=grant_unblockable,
         description="Target creature with power 2 or less can't be blocked this turn",
-        targets_required=1, target_kind="creature_power_le_2",
+        target_requirements=[TargetRequirement(filter=creature_filter(power_max=2), label="target creature with power 2 or less")],
     )
     return []
 
@@ -356,6 +347,8 @@ def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interce
             return []
         obj.characteristics.subtypes = set(obj.card_def.characteristics.subtypes) | {_BASIC_LAND_TYPES[index]}
         life = st.players[obj.controller].life
+        if life < 2:  # nobody pays life they do not have (CR 119.4)
+            return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
         return create_choice_and_resolve(
             st, choice_type="shockland", player_id=obj.controller,
             prompt="Pay 2 life to keep Multiversal Passage untapped?",
@@ -464,7 +457,7 @@ def restless_cottage_setup(obj: GameObject, state: GameState) -> list[Intercepto
         food = [Event(
             type=EventType.OBJECT_CREATED,
             payload={
-                'name': 'Food Token',
+                'name': 'Food',
                 'controller': obj.controller,
                 'types': [CardType.ARTIFACT],
                 'subtypes': ['Food'],

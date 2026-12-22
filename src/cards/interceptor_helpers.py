@@ -1219,6 +1219,8 @@ def make_shockland_setup(*, life_cost: int = 2):
             pc_player = land.controller if land is not None else controller_id
             player = st.players.get(pc_player) if pc_player else None
             life = getattr(player, 'life', 20) if player is not None else 20
+            if life < cost:  # nobody pays life they do not have (CR 119.4)
+                return [Event(type=EventType.TAP, payload={'object_id': source_id}, source=source_id)]
 
             # Heuristic: pay when comfortably above the tap-loss threshold.
             # We require life > cost + 3 so the AI doesn't drop itself into
