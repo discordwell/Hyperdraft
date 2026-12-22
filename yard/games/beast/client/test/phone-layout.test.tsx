@@ -25,7 +25,7 @@ import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
-import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -374,7 +374,7 @@ describe("the pages between fights on a phone", () => {
     }
   });
 
-  it("lays Nan's hatch, the take-out and Ruth's page", () => {
+  it("lays Nan's hatch and Ruth's page", () => {
     for (const s of SIZES) {
       const shop = phoneShopLayout(s, { bar: RUN_BAR, cards: game.content.economy.fence.cards, trophies: game.content.economy.fence.relics, removal: true, story: true });
       keep(shop, "the shop");
@@ -389,7 +389,6 @@ describe("the pages between fights on a phone", () => {
         const r = (name: string): Rect => seven.parts.find((p) => p.name === name)!.r;
         expect(r("shelf").y + r("shelf").h - (r("price 1").y + r("price 1").h), `${at(s)}: the room left under the prices`).toBeLessThanOrEqual(4);
       }
-      for (const cards of [5, 12, 24]) keep(phoneTakeOutLayout(s, { cards, ends: true }), `the take-out, ${cards} cards`);
       for (const cards of [0, 5, 12, 24]) keep(phoneStudyLayout(s, { bar: RUN_BAR, cards, reading: true, ways: 3 }), `Ruth's page, ${cards} cards`);
     }
   });

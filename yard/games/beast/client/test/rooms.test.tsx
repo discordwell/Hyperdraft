@@ -452,7 +452,7 @@ describe("a face drawn without its rules", () => {
     expect(count(plain, "data-card-number=")).toBeGreaterThanOrEqual(numbered);
     expect(count(plain, "data-face-numbers=")).toBeGreaterThanOrEqual(numbered);
     // The shop's deck row and a crowded Ruth's page draw their bare faces the same way.
-    expect(count(renderPage({ ...state, run: { ...state.run, gold: 999 } }, 1440, 900, true).split('data-zone="remove"')[1] ?? "", "data-face-numbers=")).toBeGreaterThan(0);
+    expect(count(renderPage({ ...state, run: { ...state.run, gold: 999 } }, 1440, 900, true).split('data-region="take-out-deck"')[1] ?? "", "data-face-numbers=")).toBeGreaterThan(0);
     // Made better on the toggle: a number the raised face prints differently is drawn so.
     const raised = renderView(state, deck, { ...modelOf(o), raised: true } as Model);
     const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
@@ -481,7 +481,7 @@ describe("a face drawn without its rules", () => {
     // The face's Loud chip stands among its marks, not at a place of its own over them.
     const fence = PAGES.get("fence")!;
     const page = renderPage({ ...fence, run: { ...fence.run, gold: 999 } }, 1280, 720, true);
-    const row = page.slice(page.indexOf('data-zone="remove"'));
+    const row = page.slice(page.indexOf('data-region="take-out-deck"'));
     expect(row).not.toBe(page.slice(-1));
     expect(count(row, "data-bare-face=")).toBeGreaterThan(0);
     expect(count(row, "data-loud-off=")).toBe(0);

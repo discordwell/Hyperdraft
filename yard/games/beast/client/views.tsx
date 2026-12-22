@@ -25,7 +25,7 @@
 // page pins up the run's block; the deck drawer is sorted and shows raised faces on a toggle; every card a page draws
 // opens its raised face (raised.tsx `RaisedFace`).
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, cardsForSale, onMap, wordsOf } from "../../../packages/core/src/index.ts";
@@ -37,8 +37,6 @@ import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/u
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
-import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Card } from "./pictured.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -48,6 +46,7 @@ import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -82,13 +81,6 @@ import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBl
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
 type Dressed = Props & { readonly dress: Dress | null };
-
-/**
- * The drop target a card of his deck is dragged onto in Nan's hatch to go (`data-drop`): the take-out control. The
- * shape's `DROP` lost round 1's `takeOut` (asked of the integrator in the pages unit's report); gestures.tsx drags a
- * removal here.
- */
-export const TAKE_OUT = "take-out";
 
 /** The run bar's own height, as the shell draws it, and the inset of a page's body in its window. */
 const BAR_H = 36;
@@ -349,13 +341,13 @@ export const TAKE_TIP = (f: Pick<CardFace, "title" | "text">): { readonly title:
  * as this face draws any card, its rules behind its hover: raised.tsx draws a shown face with its rules at this width,
  * which is the cut the regression above names.
  */
-function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly w: number; readonly h: number; readonly zone: string; readonly selected?: boolean; readonly shown?: boolean; readonly does?: string; readonly copies?: number; readonly onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void }) {
+function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly w: number; readonly h: number; readonly zone: string; readonly selected?: boolean; readonly shown?: boolean; readonly does?: string; readonly copies?: number }) {
   const raised = props.shown === true ? raisedOf(props.card, props.uid, props.o) : null;
   const face = raised?.face ?? faceOf(props.card, props.uid, props.o);
   const tip = useSaid({ title: face.title, line: props.does === undefined ? face.text : `${face.text} ${props.does}` }, { focusable: false });
   const drawn = (
     <Bare face={face} card={raised === null ? props.card : { card: props.card.card, tier: props.card.tier + 1 }} o={props.o} w={props.w} h={props.h} copies={props.copies}>
-      <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
+      <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} />
     </Bare>
   );
   return (
@@ -1149,7 +1141,7 @@ function Shop(props: Dressed) {
               </div>
               <Plain legal={parts.plain} />
             </div>
-            {opened && parts.removal !== null && <RemovalDeck n={parts.removal} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} cards={parts.remove} o={o} room={room} send={props.send} onTaken={setGone} />}
+            {opened && <NanTakeOut o={o} parts={parts} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} top={0} send={props.send} onTaken={setGone} />}
           </>
         );
       }}
@@ -1185,7 +1177,7 @@ export const SHUT_TAKE_OUT: Msg = { t: "removing", open: false };
 /**
  * Nan's take-out offer (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and
  * should allow you to back out)"): at a ware's size beside her own shelf, its glyph, its words and its price; a press
- * opens his deck over her page (`RemovalDeck`), and nothing is taken until a card of it is picked and taken out. Out of
+ * opens his deck over her page (`NanTakeOut`), and nothing is taken until a card of it is picked and taken out. Out of
  * reach, or with no card she would take, it says why; used on this visit, it says which card went. Where taking a card
  * out leaves nothing here to pay for, it says the visit ends (ask T5-shop-remove-ends, the template's). Regression: his
  * whole deck was laid out under her shelves at every visit, the first click of it a pick for her take-out, with no way
@@ -1210,7 +1202,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
     </span>
   );
   const button = (
-    <UiButton control={CONTROL.takeOutOpen} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
       {box}
       <span style={{ visibility: used ? "hidden" : undefined }}>
         <Price n={n} />
@@ -1221,34 +1213,51 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
 }
 
 /**
- * His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19): what to do, the deck to pick from and the take-out
- * (`TakeOut`: a card picked, then taken out, or dragged onto it), and Back, which shuts it with no card taken out and no
- * prize money spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert.
+ * His deck opened over Nan's hatch for her take-out, on the desk and on a phone (LN539, 2026-12-19): the shell's `TakeOut`,
+ * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. A card
+ * stands in the deck as it does in his drawer, its rules behind its hover (`SmallFace`), and whole once it is picked.
+ * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
+ * a drag over the deck scrolls it on a phone.
  */
-function RemovalDeck(props: { readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly o: Observation; readonly room: { readonly w: number; readonly h: number }; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
-  const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no prize money is spent." });
-  const size = fitCards(props.cards.length, props.room.w, props.room.h - REMOVAL_REST, 96);
+export function NanTakeOut(props: { readonly o: Observation; readonly parts: Pick<ReturnType<typeof shopParts>, "remove" | "removal">; readonly ends: boolean; readonly top: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+  const { o, parts } = props;
+  const g = gameAt(o);
+  const anyOut = parts.remove.some((c) => c.k !== null);
+  const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), view: c.card }));
+  const cardOf = (uid: number) => cards.find((c) => c.uid === uid)!;
   return (
-    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: GAP, padding: PAD, boxSizing: "border-box", background: "var(--back)", color: "var(--on-back)" }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
-        {`Pick the card Nan takes out of your deck, for ${props.n} prize money.`}
-      </h2>
-      <TakeOut n={props.n} ends={props.ends} cards={props.cards} o={props.o} size={size} send={props.send} onTaken={props.onTaken} />
-      <UiButton control={CONTROL.takeOutBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}>
-        Back
-      </UiButton>
-    </div>
+    <TakeOut
+      cards={cards}
+      words={{ ...TAKE_OUT_WORDS, gone: props.ends ? TAKE_OUT_WORDS.goneEnds : TAKE_OUT_WORDS.gone }}
+      price={<Price n={parts.removal ?? 0} />}
+      zone="remove"
+      top={props.top}
+      onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
+      onTaken={(uid) => props.onTaken(cardOf(uid).face.title)}
+      draw={({ uid, face, why }, at) =>
+        at.large ? (
+          <LoudOver face={small(face, at.w)} w={at.w} h={at.h}>
+            <Card face={small(face, at.w)} w={at.w} h={at.h} zone={at.zone} tips />
+          </LoudOver>
+        ) : (
+          <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
+        )
+      }
+    />
   );
 }
 
-/** What stands on the opened deck beside its cards: its heading, the take-out's row, the deck's word, Back, the gaps. */
-const REMOVAL_REST = 40 + 36 + 18 + 44 + 5 * GAP + 2 * PAD;
-
-/** The height of the word over the shop's deck row. */
-const DECK_LABEL_H = 18;
-
-/** The drop target a card of the deck is dragged onto to go (page.ts `data-drop`): the take-out control. */
-const BIN = TAKE_OUT;
+/** What Nan's take-out says over his opened deck: what to do, why some of it is grey, and what taking the card picked means. */
+export const TAKE_OUT_WORDS = {
+  ask: "Pick the card Nan takes out.",
+  gone: "It's gone for good.",
+  /** Where it leaves nothing here to pay for (`removalEnds`). */
+  goneEnds: "It's gone for good, and your visit ends.",
+  take: "Take it out",
+  // The owner, LN169 (1), LN185 (2): "say on the shop page why Duck is not on the take-out list". At rest, and each card
+  // says its own (`keptWhy`).
+  stays: "Greyed cards stay in: every deck needs them.",
+} as const;
 
 /**
  * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
@@ -1290,125 +1299,8 @@ export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, a
   return "Nan keeps it in your deck: every deck needs it.";
 }
 
-/** The line under his deck's row where Nan keeps some of it, so why is said at rest and not only behind a hover. */
-// G2 r1 (integrator, 2026-12-17): "Nan keeps the greyed cards in" lost its first words. With Nan's Act 2 line over the
-// same page, the first hatch of the Offices read 41 words at rest at 1440 by 900 against the service budget of 40.
-export const KEPT_LINE = "Greyed cards stay in: every deck needs them.";
-
-/**
- * The key the take-out control sends: the removal of the card picked, or null while none is (a card of the deck is
- * picked first, then taken out).
- */
-export function takeOutKey(cards: readonly Offered[], picked: number | null): ActionKey | null {
-  return cards.find((c) => c.uid === picked)?.k ?? null;
-}
-
-/**
- * What a press on a card of his deck at Nan's hatch does, after its words. Regression (G2 r1 p1, the looker-rules,
- * 2026-12-17): its hover was the card's text alone, and only TAKE A CARD OUT's said, once a card was picked, what the
- * press had done.
- */
-export const pickOutLine = (picked: boolean): string => (picked ? "Click it again to keep it." : "Click it to pick it for Take out, or drag it there.");
-
 /** What the take-out's offer says once it is done: the card by name where the page saw it go. */
 export const takenOutWords = (gone: string | null): string => (gone === null ? "A card is taken out" : `${gone} is taken out`);
-
-/**
- * The take-out's tooltip: before a pick, how to use it; once a card is picked, what a click does with it. Regression (the
- * looker-screen, T7 r7, 2026-12-12): with Surprise! picked the button said "Take out Surprise!" and its tip still said
- * "Pick a card of your deck, then take it out here."
- */
-export function takeOutTip(picked: string | null, n: number, ends = false): { readonly title: string; readonly line: string } {
-  const after = ends ? " Then nothing here is left that you can pay for, so your visit ends." : "";
-  if (picked === null) return { title: `Take a card out: ${n} prize money`, line: `Pick a card of your deck, then take it out here. It goes for good.${after}` };
-  return { title: `Take out ${picked} for ${n} prize money`, line: `Click to take ${picked} out of your deck for good, or pick another card first.${after}` };
-}
-
-/**
- * Taking a card of the deck out: the deck drawn small, each card picked by a click, and the take-out control, which
- * takes the card picked out for its price; or a card dragged onto that control. Regression (the first-timer, T7 r1 p1,
- * 2026-12-11): each card of the deck was the button that took it out, so one click to look at a card deleted it, with
- * no word at rest and no undo.
- */
-function TakeOut(props: { readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly o: Observation | null; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly send: Props["send"]; readonly onTaken?: (name: string) => void }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const { w, h, perRow } = props.size;
-  const key = takeOutKey(props.cards, picked);
-  const name = props.cards.find((c) => c.uid === picked);
-  const title = name === undefined ? null : faceOf(name.card, name.uid, props.o).title;
-  const tip = useSaid(takeOutTip(title, props.n, props.ends));
-  // Nan takes a card out only where the prize money covers it; while she takes none, no card is greyed for being kept.
-  const anyOut = props.cards.some((c) => c.k !== null);
-  const g = gameAt(props.o);
-  const kept = props.cards.some((c) => keptWhy(c.card, c.k, anyOut, g) !== null);
-  return (
-    <>
-      {/* Where the take-out leaves nothing to pay for, the visit ends with it: said beside it before it is pressed (the
-          template's, ask T5-shop-remove-ends), on its own row, so the deck row below keeps round 1's room. */}
-      <span className="row" style={{ gap: 12, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
-        <ActionButton actionKey={key} reason={anyOut ? "Pick a card of your deck first." : "Not enough prize money."} tip={tip} attrs={{ "data-drop": BIN }} control="take-out" onPressed={() => title !== null && props.onTaken?.(title)} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", textTransform: "none", fontSize: "var(--fs-md)" }}>
-          <Glyph name="discard" size={22} />
-          <span className="display">{title === null ? "Take a card out" : `Take out ${title}`}</span>
-          <Price n={props.n} />
-        </ActionButton>
-        {props.ends && (
-          <span className="small" data-removal-ends="true">
-            {ENDS_VISIT}
-          </span>
-        )}
-      </span>
-      {/* The row is his own deck, not more for sale (the first-timer, T7 r4, 2026-12-12: it had no word); where Nan keeps
-          some of it, why, on the same line (LN169 (1): "say on the shop page why Duck is not on the take-out list"). */}
-      <span className="row" style={{ gap: 10, height: DECK_LABEL_H, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
-        <span className="small" data-deck-row="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px` }}>
-          Your deck
-        </span>
-        {kept && (
-          <span className="small" data-kept-line="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px` }}>
-            {KEPT_LINE}
-          </span>
-        )}
-      </span>
-      <div className="row" data-zone="remove" data-glide="" style={{ justifyContent: "center", gap: 8, width: evenRow(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
-        {props.cards.map((c) => {
-          const face = faceOf(c.card, c.uid, props.o);
-          const why = keptWhy(c.card, c.k, anyOut, g);
-          const button = (
-            // Each its own name (`pick-out:<uid>`): the resize sweep tells controls of one name apart by their order,
-            // which shifts while a neighbour glides, and read the row as jumping (gfx:input, T7 r1 p1).
-            <UiButton key={c.uid} control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={picked === c.uid} disabled={c.k === null} onClick={() => setPicked((p) => (p === c.uid ? null : c.uid))} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...(why === null ? {} : { opacity: 0.5, filter: "grayscale(0.6)" }) }}>
-              <SmallFace
-                card={c.card}
-                uid={c.uid}
-                o={props.o}
-                w={w}
-                h={h}
-                zone="remove"
-                selected={picked === c.uid}
-                {...(c.k === null ? {} : { does: pickOutLine(picked === c.uid) })}
-                onPointerDown={(e) => {
-                  const k = c.k;
-                  if (k === null) return;
-                  startDrag({ uid: c.uid, from: "remove", event: e.nativeEvent, card: designRect(e.currentTarget), blocked: () => false, onDrop: (_card, target) => (target === BIN ? (props.onTaken?.(face.title), props.send({ kind: "act", key: k }), "taken") : "none") });
-                }}
-              />
-            </UiButton>
-          );
-          // A card Nan keeps says why behind a hover on it, as a thing he cannot afford does: a disabled button takes
-          // no hover in some browsers (LN169 (1), LN185 (2)).
-          return why === null ? (
-            button
-          ) : (
-            <NotNow key={c.uid} title={face.title} why={why} kept>
-              {button}
-            </NotNow>
-          );
-        })}
-      </div>
-      <DragLayer faceOf={(uid) => { const c = props.cards.find((x) => x.uid === uid); return c === undefined ? null : small(faceOf(c.card, c.uid, props.o), w); }} />
-    </>
-  );
-}
 
 // ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
 

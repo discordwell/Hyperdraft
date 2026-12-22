@@ -353,7 +353,7 @@ export type ShopNeeds = { readonly bar: BarNeeds; readonly cards: number; readon
 
 /**
  * Nan's hatch: her face, "The Shop" and her line over the shelf of cards (each a tap raising its whole face and BUY), in
- * the column her trophies, TAKE A CARD OUT (which opens the deck to pick from, `phoneTakeOutLayout`) and LEAVE.
+ * the column her trophies, TAKE A CARD OUT (which opens the deck to pick from, the shell's `TakeOut`) and LEAVE.
  */
 export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly goods: { readonly w: number; readonly h: number } } {
   const col = column(size);
@@ -392,7 +392,7 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   return { size, parts, goods };
 }
 
-/** A card of the deck as a tab (the deck's drawer, the take-out, Ruth's page): its name in two lines at 12 px, its marks. */
+/** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
 
 /** Tabs of `n` cards in columns of `body`, as many rows as stand whole; the rest scroll in it. */
@@ -403,26 +403,6 @@ function tabGrid(body: Rect, n: number, layer: number, inside: string): { readon
   const parts: Part[] = [];
   for (let k = 0; k < Math.min(n, cols * fit); k++) parts.push(part(`card ${k + 1}`, "control", { x: body.x + (k % cols) * (w + GAP), y: body.y + Math.floor(k / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: inside, layer, px: 12 }));
   return { parts, cols, scrolls: n > cols * fit };
-}
-
-/**
- * Taking a card out at Nan's hatch, over the shop: why some cards stay in (`KEPT_LINE`), his deck as tabs (a tap picks
- * one, a tap again lets it go; a tab dragged onto TAKE OUT takes it out), and TAKE OUT with its price and, where it ends
- * the visit, "Ends your visit", in the right thumb's corner. The close mark puts the deck away.
- */
-export function phoneTakeOutLayout(size: Size, need: { readonly cards: number; readonly ends: boolean }): Page & { readonly scrolls: boolean } {
-  const sheet: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const parts: Part[] = [part("sheet", "area", sheet, { layer: 1 })];
-  parts.push(part("title", "words", { x: SIDE, y: sheet.y + 4, w: size.w - 2 * SIDE - TAP - GAP, h: 22 }, { in: "sheet", layer: 1, px: 16 }));
-  parts.push(part("kept", "words", { x: SIDE, y: sheet.y + 26, w: size.w - 2 * SIDE - TAP - GAP, h: lineH(12) + 2 }, { in: "sheet", layer: 1, px: 12 }));
-  parts.push(part("close", "control", { x: size.w - SIDE - TAP, y: sheet.y + 2, w: TAP, h: TAP }, { in: "sheet", layer: 1 }));
-  const foot = { x: size.w - SIDE - COL_W, y: size.h - FOOT - TAP - (need.ends ? lineH(12) + 2 : 0), w: COL_W, h: TAP };
-  parts.push(part("take out", "control", foot, { in: "sheet", layer: 1, px: 13 }));
-  if (need.ends) parts.push(part("ends visit", "words", { x: foot.x, y: foot.y + TAP + 1, w: COL_W, h: lineH(12) }, { in: "sheet", layer: 1, px: 12 }));
-  const body: Rect = { x: SIDE, y: sheet.y + TAP + GAP, w: foot.x - GAP - SIDE, h: size.h - FOOT - (sheet.y + TAP + GAP) };
-  const g = tabGrid(body, need.cards, 1, "sheet");
-  parts.push(...g.parts);
-  return { size, parts, scrolls: g.scrolls };
 }
 
 // ---- Ruth's page ------------------------------------------------------------------------------------------------------

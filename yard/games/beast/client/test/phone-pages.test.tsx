@@ -31,7 +31,8 @@ import { engine } from "../engine.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { layoutOf, pageObs } from "../table.tsx";
-import { choiceParts, rewardParts, shopParts } from "../views.tsx";
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
+import { OPEN_TAKE_OUT, choiceParts, rewardParts, shopParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
@@ -239,8 +240,14 @@ describe("the run's pages on a phone", () => {
       const open = tagsWith(markup, { "data-control": "take-out-open" });
       expect(open.length, at(s)).toBe(1);
       expect(Math.min(boxOf(open[0]!).w, boxOf(open[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(tagsWith(markup, { "data-zone": "remove" }), at(s)).toEqual([]);
+      expect(tagsWith(markup, { "data-card-zone": "remove" }), at(s)).toEqual([]);
       expect(tagsWith(markup, { "data-way": null }).length, at(s)).toBeGreaterThan(0);
+      // Pressed, it opens the deck over the shelf, which is out of reach until Back shuts it.
+      const opened = onPhone(frame("shop"), s, "touch", (store) => store.send({ kind: "local", msg: OPEN_TAKE_OUT })).markup;
+      expect(tagsWith(opened, { "data-region": "take-out" }), at(s)).toHaveLength(1);
+      expect(tagsWith(opened, { "data-control": WAY_BACK }), at(s)).toHaveLength(1);
+      expect(tagsWith(opened, { inert: "" }), at(s)).toHaveLength(1);
+      expect(opened, `${at(s)}: no card is one press from gone`).not.toContain('data-action-key="removeCard');
     }
   });
 });
