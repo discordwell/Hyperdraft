@@ -676,7 +676,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
-    // How a thing stands for as long as its rule holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
+    /** Whether the move it shows will hit him: not one it hides, nor one it has lost. */
+    const strikes = (uid: number): boolean => {
+      const e = standing(m).find((y) => (y.uid as unknown as number) === uid);
+      return e !== undefined && e.intentHidden !== true && e.intent !== null && !e.intent.hesitate && e.intent.parts.some((p) => p.part === "hit");
+    };
+    // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
@@ -693,6 +698,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
         }
+        case "fence_walker":
+          return !x.inCage && strikes(uid) ? "stalks" : null;
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
