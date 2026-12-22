@@ -243,8 +243,23 @@ export const worthLine = (w: TradeWorth | null): string =>
 
 // ---- the desk's page ---------------------------------------------------------------------------------------------------
 
-/** One of hers to trade for: where a card of the pack is let go. Under it, the gold the card held needs on top. `layout`: the size its face is laid out at, a card's on the desk. */
-export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]>; readonly s: Stall; readonly o: Observation; readonly held: PackCard | null; readonly size: Size; readonly layout?: Size; readonly ask: (card: string | null) => void }) {
+/** What pays for one of hers: a card for a card, on the tag a price in gold stands on, as high. Traded for, it keeps its room (B5.13). */
+function CardForCard(props: { readonly sold: boolean }) {
+  return (
+    <span data-card-for-card="" role="img" aria-label="A card for a card" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...ON_TAG, visibility: props.sold ? "hidden" : undefined }}>
+      <Glyph name="card" size={18} />
+      <Glyph name="trade" size={14} />
+      <Glyph name="card" size={18} />
+      {/* As high as a line of a price's words. */}
+      <span className="display" aria-hidden="true">
+        {"\u200b"}
+      </span>
+    </span>
+  );
+}
+
+/** One of hers to trade for: where a card of the pack is let go. Under it, a card for a card; or the gold the card held needs on top. `layout`: the size its face is laid out at, a card's on the desk. `clear`: no explanation stands on it. */
+export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]>; readonly s: Stall; readonly o: Observation; readonly held: PackCard | null; readonly size: Size; readonly layout?: Size; readonly clear?: boolean; readonly ask: (card: string | null) => void }) {
   const { c, held, size, layout = CARD } = props;
   const lit = litFor(props.s, c.slot, held);
   const target = DROP.trade(c.slot.card.card);
@@ -258,7 +273,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   return (
     <span className="col" style={{ alignItems: "center", gap: 4 }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
       <Peekable card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
-        <span {...tip} {...(c.slot.sold ? {} : { "data-drop": target })} role="img" aria-label={f.said.title} style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(lit.as, over) }}>
+        <span {...tip} {...(c.slot.sold ? {} : { "data-drop": target })} {...(props.clear === true ? { "data-tip-clear": "" } : {})} role="img" aria-label={f.said.title} style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(lit.as, over) }}>
           <span style={{ display: "block", opacity: c.slot.sold ? STOCK_INK.sold : 1 }}>
             <SmallCard layout={layout} size={size}>
               <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
@@ -267,9 +282,9 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
           {c.slot.sold && <SoldMark glyph="deck" />}
         </span>
       </Peekable>
-      {/* The tag's room is kept while it says nothing, so nothing in her row moves (B5.13); it stands over the light. */}
-      <span style={{ position: "relative", zIndex: 1, visibility: lit.gold > 0 ? "visible" : "hidden" }}>
-        <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} />
+      {/* What pays for it stands where a ware for gold has its price, over the light; the gold a starting card takes, while one is held. */}
+      <span style={{ position: "relative", zIndex: 1, transition: EASE, ...(lit.as === "dark" ? DARK : {}) }}>
+        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} /> : <CardForCard sold={c.slot.sold} />}
       </span>
     </span>
   );
@@ -410,15 +425,17 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <div className="col" style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
         <div className="row" style={{ height: HEAD, alignItems: "center", gap: 16 }}>
           <HostBust who="trader" size={HEAD} />
-          {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
-          <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2, ...(s.line === null ? {} : { ...ON_TAG, padding: "0 12px" }) }}>
+          {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). No explanation
+              stands on it (`data-tip-clear`): the first hover covered how she trades (2026-12-22). One of hers says its own under
+              it, the others beside it in sight to compare. */}
+          <h2 className="display" {...(s.line === null ? {} : { "data-tip-clear": "" })} style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2, ...(s.line === null ? {} : { ...ON_TAG, padding: "0 12px" }) }}>
             {s.line}
           </h2>
         </div>
         <div className="row" style={{ alignItems: "flex-start", gap: GROUP_GAP }}>
           <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>
             {s.first.map((c) => (
-              <TradeWare key={c.slot.card.card} c={c} s={s} o={o} held={held} size={l.ware} ask={ask} />
+              <TradeWare key={c.slot.card.card} c={c} s={s} o={o} held={held} size={l.ware} clear={asked !== null} ask={ask} />
             ))}
           </div>
           <TakeOutTile s={s} held={held} gone={props.model.removed ?? null} o={o} size={l.ware} />

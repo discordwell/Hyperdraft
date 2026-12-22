@@ -94,7 +94,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     expect(fence.relics).toHaveLength(3);
   });
 
-  it("draws the four with what pays for each in its tooltip, no price at rest, and no press that takes one", () => {
+  it("draws the four with what pays for each in its tooltip, a card for a card where a price would be, and no press that takes one", () => {
     const page = pageOf(storeOf(withGold(base, 999)));
     const shop = zone(page, 'data-zone="shop"');
     expect(count(shop, "data-trade=")).toBe(4);
@@ -105,7 +105,12 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     }
     expect(count(shop, 'data-lit="rest"')).toBe(4);
     expect(shop).not.toContain("<button");
-    for (const m of shop.matchAll(/data-value-of="gold"|<span style="([^"]*)"><span class="display"/g)) expect(m[1]).toContain("visibility:hidden");
+    // A card for a card is drawn where a ware for gold has its price, on her traded row alone (the coordinator, 2026-12-22).
+    expect(count(shop, "data-card-for-card")).toBe(4);
+    expect(count(page, "data-card-for-card")).toBe(4);
+    expect(shop).not.toContain('data-value-of="gold"');
+    // No explanation a hover opens stands on the line that says how she trades (ui/Tip.tsx `placeTip`).
+    expect(page).toMatch(/<h2 [^>]*data-tip-clear/);
   });
 
   it("draws her own shelf apart, under its caption, each card at its price and none of them a fight's", () => {

@@ -543,11 +543,54 @@ export type TraderNeeds = {
 /** A card of the pack on a phone: its name on a tab in its metal, a finger high and the column wide. */
 export const PACK_TAB_H = TAP;
 export const PACK_TAB_GAP = 4;
+/**
+ * The ware at the room's edge is cut through, so her shelf says it goes on (2026-12-22: 720 wide showed three whole cards
+ * and no fourth): at least `shown` of it in sight, and at least `hidden` of it not, or it reads as whole.
+ */
+export const SHELF_CUT = { shown: 22, hidden: 12 } as const;
 /** How wide the take-out tile is on a phone. */
 export const TAKE_OUT_W = 72;
 
 /** One of her wares on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
 export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r: Rect; readonly price: Rect };
+
+type ShelfRow = { readonly w: number; readonly laid: readonly { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[]; readonly caption: { readonly x: number; readonly w: number } | null; readonly span: number };
+const keepsakeW = (w: number): number => Math.round(w * KEEPSAKE_WIDER);
+
+/** Her wares in one row from 0, each card `w` wide, `gap` between two of a group. */
+function shelfRow(need: TraderNeeds, w: number, gap: number): ShelfRow {
+  const laid: { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[] = [];
+  let x = 0;
+  let caption: ShelfRow["caption"] = null;
+  for (const [group, n] of [["first", need.first], ["own", need.own], ["keepsake", need.keepsakes]] as const) {
+    if (n === 0) continue;
+    if (laid.length > 0) x += WARE_GROUP_GAP;
+    const ww = group === "keepsake" ? keepsakeW(w) : w;
+    const from = x;
+    for (let i = 0; i < n; i++) {
+      laid.push({ group, x, w: ww });
+      x += ww + (i < n - 1 ? gap : 0);
+    }
+    if (group === "own") caption = { x: from, w: x - from };
+  }
+  return { w, laid, caption, span: x };
+}
+
+/** Whether the row says at the room's edge that it goes on, or all of it stands in the room. */
+const saysItGoesOn = (row: ShelfRow, room: number): boolean => {
+  const cut = row.laid.find((l) => l.x + l.w > room + 0.5);
+  return cut === undefined || (room - cut.x >= SHELF_CUT.shown && cut.x + cut.w - room >= SHELF_CUT.hidden);
+};
+
+/** Her row for a room this wide: the widest cards, `most` at most, that leave a ware cut at its edge; where no width does, their gaps wider. */
+function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
+  for (let gap = GAP; gap <= 4 * GAP; gap++)
+    for (let w = most; w >= READ_FACE_LEAST; w--) {
+      const row = shelfRow(need, w, gap);
+      if (saysItGoesOn(row, room)) return row;
+    }
+  return shelfRow(need, most, GAP);
+}
 
 /**
  * The trader on a phone: her shelf across the room, one row, the cards she trades under her line, her own two under
@@ -555,7 +598,7 @@ export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r:
  * tab a card, scrolling up and down, where a finger drags a card across onto one of hers (2026-12-22), and Leave under it.
  * The take-out tile stands at the far left, always in sight: under the pack a finger's way to it was the pack's scroll.
  * Cards stand at the read face (12 px rules); a keepsake a fifth wider, its words in it. A shelf
- * wider than the room scrolls across (`shelfScrolls`), what she trades first. `wares` holds every ware's place, the parts
+ * wider than the room scrolls across (`shelfScrolls`), what she trades first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
  * only those the room shows unscrolled.
  */
 export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; readonly packScrolls: boolean } {
@@ -568,26 +611,12 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   for (let i = 0; i < Math.min(fit, need.pack); i++) parts.push(part(`pack ${i + 1}`, "control", { x: pack.x, y: pack.y + i * (PACK_TAB_H + PACK_TAB_GAP), w: pack.w, h: PACK_TAB_H }, { in: "pack", px: 13 }));
   const all = content(size, true);
   const c = { ...all, x: all.x + TAKE_OUT_W + GAP, w: all.w - TAKE_OUT_W - GAP };
-  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((c.h - WARE_CAP - WARE_PRICE) / 1.4)));
+  const most = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((c.h - WARE_CAP - WARE_PRICE) / 1.4)));
+  const { w, laid, caption, span } = shelfFor(need, most, c.w);
   const face = { w, h: Math.round(w * 1.4) };
-  const keepsake = { w: Math.round(w * KEEPSAKE_WIDER), h: face.h };
+  const keepsake = { w: keepsakeW(w), h: face.h };
   const band = WARE_CAP + face.h + WARE_PRICE;
   const top = Math.round(c.y + Math.max(0, (c.h - band) / 2));
-  const laid: { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[] = [];
-  let x = 0;
-  let caption: { readonly x: number; readonly w: number } | null = null;
-  for (const [group, n] of [["first", need.first], ["own", need.own], ["keepsake", need.keepsakes]] as const) {
-    if (n === 0) continue;
-    if (laid.length > 0) x += WARE_GROUP_GAP;
-    const ww = group === "keepsake" ? keepsake.w : w;
-    const from = x;
-    for (let i = 0; i < n; i++) {
-      laid.push({ group, x, w: ww });
-      x += ww + (i < n - 1 ? GAP : 0);
-    }
-    if (group === "own") caption = { x: from, w: x - from };
-  }
-  const span = x;
   const shelfScrolls = span > c.w + 0.5;
   const x0 = shelfScrolls ? c.x : Math.round(c.x + (c.w - span) / 2);
   const wares: WareAt[] = laid.map((l) => ({ group: l.group, r: { x: x0 + l.x, y: top + WARE_CAP, w: l.w, h: face.h }, price: { x: x0 + l.x, y: top + WARE_CAP + face.h, w: l.w, h: WARE_PRICE } }));
@@ -603,7 +632,7 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const cap = caption === null ? null : { x: x0 + caption.x, y: top, w: caption.w, h: WARE_CAP };
   if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
   // Her line stands over what she trades, as her own shelf's caption does over it.
-  if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, need.first * (w + GAP) - GAP), h: WARE_CAP }, { in: "shop", px: 12 }));
+  if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit };
 }
 

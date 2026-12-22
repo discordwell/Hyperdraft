@@ -180,8 +180,9 @@ describe("the stops of the map that are no fight", () => {
     expect(page).toContain(`data-art="bust/trader"`);
     // Every legal action has its control on the page by its gesture, as the frames runner holds it (gfx/run.ts).
     const drawnHere = (at: string): boolean => {
-      const m = /^\[([^=]+)="(.*)"\]$/.exec(at);
-      return m !== null && page.includes(`${m[1]}="${html(m[2]!.replace(/\\(["\\])/g, "$1"))}"`);
+      // A card of the pack is found by its zone and its uid, two marks.
+      const marks = [...at.matchAll(/\[([^=\]]+)="((?:[^"\\]|\\.)*)"\]/g)];
+      return marks.length > 0 && marks.every((m) => page.includes(`${m[1]}="${html(m[2]!.replace(/\\(["\\])/g, "$1"))}"`));
     };
     for (const l of o.legal) {
       const g = client.gestures(l, o);

@@ -732,6 +732,8 @@ export const GLYPHS = [
   "spread", "reveal",
   // What a Work does with a card left in the hand (2026-12-22): it stays for next turn, or fires from there
   "kept", "fires",
+  // Tansy's stall (2026-12-22): one card for another, where a ware for gold has its price
+  "trade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
