@@ -446,5 +446,7 @@ function answerOf(q: string, best: AskPage, pages: readonly AskPage[], terms: Co
     return { answer: `${firstLine(best)}${made}`, pages: links.slice(0, MOST_LINKS) };
   }
   const links = [best.id, ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));
-  return { answer: firstLine(best), pages: links.slice(0, MOST_LINKS) };
+  // Who a foe is: all its page says. Regression (2026-12-22): "who is the Goon" was answered "HP 18.", its first line,
+  // and nothing of what it does.
+  return { answer: best.kind === "foe" ? best.text : firstLine(best), pages: links.slice(0, MOST_LINKS) };
 }

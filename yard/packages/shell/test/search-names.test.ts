@@ -49,3 +49,12 @@ describe("a name that holds a term's word", () => {
     expect(rankPages("what is guard", pages, c)[0]?.id).toBe("t:guard");
   });
 });
+
+// Regression (2026-12-22): "who is the Goon" was answered "HP 18.", its page's first line, and nothing of what it does.
+describe("a question of who a foe is", () => {
+  it("is answered with all its page says", () => {
+    const pages: AskPage[] = [{ id: "e:goon", kind: "foe", title: "Goon", text: "HP 18.\nPunch 7\nGrab: 3 damage", links: [] }];
+    const file = { v: 1, game: "bench", title: "Bench", build: "", pages } as const;
+    expect(answerLocal("who is the Goon", file, null)).toMatchObject({ answer: "HP 18.\nPunch 7\nGrab: 3 damage", pages: ["e:goon"] });
+  });
+});
