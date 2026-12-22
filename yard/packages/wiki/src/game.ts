@@ -9,7 +9,7 @@
 import type { Game, WikiData } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
 import type { EnemyId } from "@yard/core";
-import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS } from "../../client/src/assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS, WEARS } from "../../client/src/assets/cast.ts";
 import { DERIVED_ENEMY } from "../../client/src/shared/assets/catalog.ts";
 import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
 import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
@@ -64,7 +64,7 @@ export type Source = {
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
 const PAINTED_AT: Readonly<Record<string, readonly [number, number]>> = { trapped_sandhog: [76, 26] };
-const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY)]);
+const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS)]);
 
 /**
  * The enemy drawn as people in a fight (the client's catalog draws the Debtor so: cast.ts CAST_FIGURES). Content casts no
@@ -127,6 +127,8 @@ export const noirArt: GameArt = {
         return "arrive";
       case "flees":
         return "flee";
+      case "cuff":
+        return "cuff";
       case "junk":
         return "junk";
       case "card":
@@ -140,7 +142,7 @@ export const noirArt: GameArt = {
       // Rule 60's water, as the screen draws it (client symbols.ts partSymbol): the Scene's harm to a kind as the water's
       // hit, a drain as the advance glyph.
       case "harm":
-        return "water";
+        return p.how === null ? "water" : HOW_SYMBOL[p.how];
       case "drain":
         return "advance";
       default:

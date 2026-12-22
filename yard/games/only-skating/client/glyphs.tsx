@@ -20,7 +20,7 @@ import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
-import { godMark, icons } from "./skin/ui.ts";
+import { godMark, icons } from "./skin/flat.ts";
 import { SIGN_RED } from "./skin/palette.ts";
 
 type G = { readonly svg: string; readonly title: string };

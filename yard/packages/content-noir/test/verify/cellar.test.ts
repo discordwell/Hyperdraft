@@ -6,9 +6,17 @@
 // a lens that once filled the bottle now leaves it at 1 of 3.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { EnemyDef, EnemyId, Game, GameState } from "@yard/core";
 import { cardUid, observe, scryShown, spendAction } from "@yard/core";
-import { act, caseShape, enc, end, flatEvents, noir, play, start } from "./helpers.ts";
+import { act, caseShape, enc, end, flatEvents, noir as atOnce, play, start } from "./helpers.ts";
+
+/** The bible's own rats, which bite for 2, so its sums by hand hold whatever the game's rats do. */
+const noir: Game = (() => {
+  const rat = atOnce.content.enemies["sewer_rat" as EnemyId]!;
+  const [bite] = rat.pattern.actions;
+  const pattern = { ...rat.pattern, actions: [{ ...bite, effect: [{ op: "attack", amount: 2, times: 1 }] }] } as EnemyDef["pattern"];
+  return { ...atOnce, content: { ...atOnce.content, enemies: { ...atOnce.content.enemies, [rat.id]: { ...rat, pattern } } } };
+})();
 
 // Deck order is the stated shuffle 1, so uids are: JabA 1, DuckA 2, RoughUp 3,
 // Snoop 4, Shot 5, DuckB 6, CaseFile 7, JabB 8, Gumshoe 9, SweetTalk 10.

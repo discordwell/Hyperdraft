@@ -18,6 +18,7 @@ import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
+import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -70,7 +71,7 @@ export const RULES_TIP = { title: "Rules", line: "What the game's words mean. As
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
 /**
- * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a
@@ -131,8 +132,16 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   );
 }
 
-/** The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the tooltip's. */
+/**
+ * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
+ * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
+ */
 function VariantMark(props: { readonly name: string | null }) {
+  const deal = useStore().deal();
+  return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} />;
+}
+
+function TuningMark(props: { readonly name: string | null }) {
   const store = useStore();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
   const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });

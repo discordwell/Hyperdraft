@@ -21,7 +21,7 @@ import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
 import { FIGURE_INKS as P } from "./skin.tsx";
-import { symbols } from "./skin/signs.ts";
+import { symbols } from "./skin/flat.ts";
 
 // ---- the kit --------------------------------------------------------------------------------------------------------
 

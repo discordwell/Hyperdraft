@@ -285,6 +285,8 @@ export type ShownIntent = {
   action: ActionId;
   /** Rule 56: a card changed it to Hesitate for this one turn. */
   hesitate: boolean;
+  /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
+  unseen?: true;
 };
 
 export type EnemyState = {
@@ -426,6 +428,8 @@ export type ActiveSwap = { readonly actor: ActorRef; readonly from: ActionId; re
 export type TurnState = {
   /** Rule 24: spend limit changes for this turn. */
   spendDelta: number;
+  /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
+  answered?: number;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
   /** V19: the Both cards that were Paired as they left the hand to be played. */
@@ -438,10 +442,14 @@ export type TurnState = {
   played: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
+  /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
+  nextPlayTwice?: true;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
   pooledWilds: number | null;
   /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
   drinksPlayed: number;
+  /** Attacks among them; absent for none. */
+  attacksPlayed?: number;
   /** Rule 165: the Drunk read as this turn started, before it dropped, which gave this turn's draw its chances. */
   drunkRead: number;
   /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
@@ -576,8 +584,12 @@ export type EncounterState = {
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
-  /** The case closes and pays nothing (`getOut`); absent otherwise. */
+  /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
+  /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
+  cuffs?: number;
+  /** The fight cost you a day: you wake with so much more health. */
+  lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
@@ -591,6 +603,14 @@ export type EncounterState = {
   turnState: TurnState;
   /** Spend limit changes that last the encounter (`spendLimit` with lasts: "encounter"). */
   encounterSpendDelta: number;
+  /** The case pays no relic as it closes: whoever it says to spare went down (content CaseDef `spare`). Absent: it pays. */
+  noRelic?: true;
+  /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
+  goldPaid?: number;
+  /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
+  paidOff?: Readonly<Record<EnemyUid, number>>;
+  /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
+  spent?: number;
   /** Shuffles so far, for the shuffle roll key. */
   shuffles: number;
   /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */

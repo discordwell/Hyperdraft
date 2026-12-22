@@ -105,7 +105,10 @@ export const RUN_CSS = `
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
+/* How ready a hard case is, over its facts. */
+.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+.pay-way { font-size: 13px; margin-right: 4px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
@@ -318,6 +321,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-facts { gap: 4px 6px; }
 
 /* Title rain (SPEC §7.9). */
+.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
+@keyframes yard-coming { to { opacity: 0.55; } }
 .rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
 .rain g { animation: yard-rain 900ms linear infinite; }
 @keyframes yard-rain { from { transform: translate(0, -120px); } to { transform: translate(-18px, 0); } }
