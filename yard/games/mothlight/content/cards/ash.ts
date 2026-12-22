@@ -22,10 +22,10 @@ export const ashCards: CardDef[] = [
     ["Deal $0. When this burns, gain $b0 and deal $b1.",
     "Deal $0. When this burns, gain $b0 and deal $b1."], { whenBurns: (up) => [oil(1 + up), sweep(8 + 4 * up)] }),
   card("feed", "Feed the Wick", "common", 0, (up) => (up
-    ? [does("burnUpTo", 2), either(sparked, [grit(just(own("burnt"), 3))], [grit(just(own("burnt"), 2))])]
-    : [does("burn"), either(sparked, [grit(4)], [grit(2)])]),
+    ? [does("burnUpTo", 2), either(sparked, [grit(just(own("burnt"), 5))], [grit(just(own("burnt"), 4))])]
+    : [does("burn"), either(sparked, [grit(6)], [grit(4)])]),
     ["Burn a card. Gain $1!0, or #1.0 with 1 energy left.",
-    "Burn up to #0 cards. Gain 2 Flame for each, or 3 with 1 energy left."]),
+    "Burn up to #0 cards. Gain 4 Flame for each, or 5 with 1 energy left."]),
   card("sootfall", "Sootfall", "common", 1, (up) => [does("burnTop", 2), sweep(up ? scale(burned, 12, 3) : 16)],
     "Burn the top #0 cards of your draw pile. Deal $1."),
   habit("tinder", "Tinderbox", "uncommon", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(burnt)], () => [on("burned", [draw(1)])],
@@ -47,7 +47,7 @@ export const ashCards: CardDef[] = [
     "Deal $0. Costs 1 less for every 3 burned."], { less: (up) => (up ? { by: just(own("burnedBy3")) } : null) }),
   habit("boats", "Burn the Boats", "rare", 2, () => [], (up) => [rule("boats"), on("burned", [sweep(8 + 4 * up)])],
     "Your cards cost nothing, and every card you play burns. Whenever a card burns, deal $t0.0."),
-  card("bonfire", "Beach Fire", "rare", 0, (up) => [does("burnHand"), draw(burnt), ...(up ? [oil(1)] : [])],
-    ["Burn your hand. Draw as many cards.",
-    "Burn your hand. Draw as many cards and gain $2."], { burns: true }),
+  card("bonfire", "Beach Fire", "rare", 0, (up) => [does("burnHand"), draw(scale(own("burnt"), 1)), ...(up ? [oil(1)] : [])],
+    ["Burn your hand. Draw as many cards and one more.",
+    "Burn your hand. Draw as many cards and one more. Gain $2."], { burns: true }),
 ];

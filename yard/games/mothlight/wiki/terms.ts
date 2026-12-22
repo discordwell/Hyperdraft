@@ -91,7 +91,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   catch: makes(T.catches), spend: makes(T.spend),
   burn: makes(T.burn), burnUpTo: makes(T.burn), burnHand: makes(T.burn), burnTop: makes(T.burn),
   firefly: makes(T.firefly), brighter: reads(T.firefly), shadow: makes(T.shadow),
-  cover: makes(T.light), putOut: reads(T.light), putOutOrHurt: reads(T.light),
+  cover: makes(T.light), putOut: reads(T.light),
   drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
   // Drift Net gives what you had, so neither names a way of its own to come by one.

@@ -224,7 +224,6 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   },
   cover: (_es, s, n) => void (s.cover = Math.max(s.cover, n)),
   putOut: (es, s, n) => putOut(es, s, n),
-  putOutOrHurt: (es, s, n) => (s.lit > 0 ? putOut(es, s, 1) : loseHp(es, PLAYER, n, SELF.source)),
   drop: (es, s) => void (s.play.dropped = loseBlock(es, PLAYER, es.enc.player.block)),
   lose: (es, _s, n) => changeStacks(es, PLAYER, "grit", -n),
   raft: (_es, s, n) => void (s.raft = Math.max(s.raft, n)),
@@ -314,7 +313,6 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   twelves: (es) => Math.floor(es.enc.player.block / 12),
   came: (_es, s) => s.now?.n ?? 0,
   brighter: (_es, s) => s.brighter,
-  health: (es) => es.run.hp,
   free: (_es, s) => s.free,
   lastPlays: (_es, s) => s.lastPlays,
   cocoon: (es, s) => (s.now?.card !== undefined && es.run.deck[s.now.card]?.card === key("fold") ? 1 : 0),
@@ -356,7 +354,7 @@ const cost = (es: EncSim, s: Fight, card: CardUid, face: CardFace): number => {
 
 const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   const ctx: EffectCtx = { source: { src: "card", card, attack: false }, target: null, subject: null, paired: false };
-  return evalCondition(es, need.is, ctx) || (need.or !== undefined && evalCondition(es, need.or, ctx));
+  return evalCondition(es, need.is, ctx);
 };
 
 const BEAM = key("beam");

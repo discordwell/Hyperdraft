@@ -10,6 +10,11 @@ const AGAIN = 0.8;
 const POWER_AGAIN = 0.4;
 /** What a relic gives that the measured fights do not show: a light kept, a rest, cards that come upgraded, Soot. */
 const BESIDE: Readonly<Record<string, number>> = { fee: 1, stone: 1, reading: 2, chart: -2 };
+/**
+ * Set by hand, in place of the table: what these saved in fights with the decks that whole runs hold (2026-12-22). The bench
+ * gives four times as much to a relic of more energy. Bell and Coat are guesses, not read there yet.
+ */
+const BY_HAND: Readonly<Record<string, number>> = { dark: 6.1, star: 6.1, chart: 5.8, flint: 5.7, candle: 3.5, clock: 1.9, crown: 1, bell: 2, coat: 2 };
 
 const short = (id: string): string => id.slice("moth_".length);
 
@@ -32,6 +37,8 @@ export function deckWorth(game: Game, deck: readonly DeckCard[]): number {
 
 /** The same of a relic: in a deck of no plan, and in one of each kind the deck is made of. */
 export function relicInDeck(_game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
+  const byHand = BY_HAND[short(relic)];
+  if (byHand !== undefined) return byHand + (BESIDE[short(relic)] ?? 0);
   const [none = 0, ...each] = RELICS[short(relic)] ?? [];
   const kinds = kindsIn(deck);
   const most = Math.max(...kinds);

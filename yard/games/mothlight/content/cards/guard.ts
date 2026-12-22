@@ -1,7 +1,7 @@
 // The Wall: Block that is kept, doubled, or given up in one blow.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, next, does, each, when, sparked, atLeast, guard, heat, own, scale, just, on, turnEnd, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, next, does, each, when, sparked, atLeast, guard, own, scale, just, on, turnEnd, card, habit } from "./kit.ts";
 import { spending } from "./glow.ts";
 
 export const guardCards: CardDef[] = [
@@ -24,15 +24,13 @@ export const guardCards: CardDef[] = [
     "Spend all but 1 energy. For each, gain $1.0 and draw $1.1."], spending),
   card("keeper", "Lightkeeper", "uncommon", 1, (up) => [block(scale(own(up ? "keeper" : "lights"), 5, up ? 1 : 3))],
     "Gain $0.", { light: true }),
-  habit("anchor", "Anchor Light", "uncommon", 2, () => [], (up) => [on("flame", [block(up ? just(own("came"), 4) : 7)])],
-    "Whenever you gain Flame, gain $t0.0."),
+  habit("anchor", "Anchor Light", "uncommon", 2, (up) => [block(up ? 12 : 7), grit(3)], (up) => [on("flame", [block(up ? just(own("came"), 4) : 7)])],
+    "Whenever you gain Flame, gain $t0.0. Gain $1 now."),
   card("glass", "Sea Glass", "uncommon", 1, () => [block(4), block(just(guard))],
     "Gain $0. Then double your Block.", { burns: (up) => up === 0 }),
-  card("breakers", "Breakers", "uncommon", 0, (up) => [does("drop"), sweep(just(own("dropped"), 3)), ...(up ? [next(block(just(own("dropped"))))] : [])],
+  card("breakers", "Breakers", "uncommon", 0, (up) => [does("drop"), sweep(scale(own("dropped"), 12, 3)), ...(up ? [next(block(just(own("dropped"))))] : [])],
     ["Lose all your Block. Deal $1.",
-    "Lose all your Block. Deal $1. Next turn, gain it back."], {
-    needs: () => ({ is: atLeast(guard, 1), why: "You have no Block to lose." }),
-  }),
+    "Lose all your Block. Deal $1. Next turn, gain it back."]),
   habit("spray", "Spray", "uncommon", 1, () => [block(5)], (up) => [on(up ? "block" : "cardBlock", [sweep(4)])],
     ["Gain $0. Whenever a card gives you Block, deal $t0.0.",
     "Gain $0. Whenever you gain Block, deal $t0.0."]),

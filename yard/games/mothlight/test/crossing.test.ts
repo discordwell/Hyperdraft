@@ -70,9 +70,9 @@ it("reads energy after payment and applies the wick's Flame through Anchor Light
   const open = fight(["anchor", "pilot", "fold"], { relics: ["jar", "star"] });
   expect(flame(play(open, "play:2:e1"))).toBe(0);
   const lit = play(open, "play:1", "play:2:e1");
-  expect(page(lit)).toMatchObject({ energy: 1, block: nums("anchor")[0], statuses: { grit: nums("pilot")[2] } });
+  expect(page(lit)).toMatchObject({ energy: 1, block: 2 * nums("anchor")[0]!, statuses: { grit: nums("anchor")[1]! + nums("pilot")[2]! } });
   const banked = play(open, "play:1", "play:3", "endTurn:");
-  expect(page(banked)).toMatchObject({ energy: 5, statuses: { grit: 2 } });
+  expect(page(banked)).toMatchObject({ energy: 5, statuses: { grit: nums("anchor")[1]! + 2 } });
   // The Block of Cocoon and of the light cover the ten damage.
   expect(banked.run.hp).toBe(open.run.hp);
 });
@@ -97,8 +97,8 @@ it("uses Block already built and the Block on Breakwater itself, without consumi
 it("Sea Wall reads the Block a Wick trigger just granted, then lets it absorb the hit", () => {
   const open = fight(["anchor", "wall", "fold"], { relics: ["clock", "star"] });
   const next = play(open, "play:1", "play:2", "play:3", "endTurn:");
-  // From two cards, and from the light.
-  expect(lost(next)).toEqual([6 + nums("wall")[0]! + nums("anchor")[0]!]);
+  // From two cards, and from Flame twice.
+  expect(lost(next)).toEqual([6 + nums("wall")[0]! + 2 * nums("anchor")[0]!]);
   expect(next.run.hp).toBe(open.run.hp);
 });
 

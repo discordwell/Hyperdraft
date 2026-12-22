@@ -9,7 +9,7 @@ const lines = own("lines");
 const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(10, just(plays))] };
 
 export const tideCards: CardDef[] = [
-  card("dusk", "Dusk Oil", "common", 1, (up) => [block(4), next(oil(2), ...(up ? [draw(2)] : []))],
+  card("dusk", "Dusk Oil", "common", 1, (up) => [block(8), next(oil(2), ...(up ? [draw(2)] : []))],
     ["Gain $0. @1, gain $1.0.",
     "Gain $0. @1, gain $1.0 and draw $1.1."], { burns: true }),
   card("flare", "Signal Flare", "common", 1, (up) => [hit(16), next(draw(2), ...(up ? [oil(1)] : []))],
@@ -22,7 +22,7 @@ export const tideCards: CardDef[] = [
   card("soundings", "Soundings", "common", 1, (up) => [draw(3 + up), block(8), onTop(1 + up)],
     ["Draw $0 and gain $1. Put one from your hand on top of your draw pile.",
     "Draw $0 and gain $1. Put #2 from your hand on top of your draw pile."]),
-  card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 9) : scale(own("stayed"), 8, 8))],
+  card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 11) : scale(own("stayed"), 12, 8))],
     "Deal $0.", { stays: true }),
   card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 15, 9)), ...(up ? [next(hit(scale(lines, 15, 9)))] : [])],
     ["Deal $0.",
@@ -35,15 +35,15 @@ export const tideCards: CardDef[] = [
     "Spend all but 1 energy. For each, deal $1.0. @2, do it again."], spending),
   card("tonight", "Moonrise", "uncommon", 1, (up) => [block(6), nextTurns(1 + up, grit(7))],
     "Gain $0. @1, gain $1.0.", { burns: true }),
-  card("comet", "Comet Tail", "uncommon", 1, () => [comet],
-    "@0, deal 10 damage to every foe, once for each card you play this turn.", { burns: true, stays: (up) => up === 1 }),
-  card("groundswell", "Groundswell", "uncommon", 3, (up) => [up ? sweep(12, 3) : sweep(30)],
+  card("comet", "Comet Tail", "uncommon", 1, () => [block(9), comet],
+    "Gain $0. @1, deal 10 damage to every foe, once for each card you play this turn.", { burns: true, stays: (up) => up === 1 }),
+  card("groundswell", "Groundswell", "uncommon", 3, (up) => [up ? sweep(14, 3) : sweep(36)],
     "Costs 1 less for each turn it stayed. Deal $0.", { stays: true, less: () => ({ by: just(own("stayed")) }) }),
   card("hush", "Hush", "uncommon", 2, (up) => [pause("chosen"), ...(up ? [draw(2)] : [])],
     ["A foe loses its next move. Costs 1 less for each thing set for next turn.",
     "A foe loses its next move. Draw $1. Costs 1 less for each thing set for next turn."], { burns: true, less: () => ({ by: just(lines) }) }),
-  card("still", "Dead Calm", "rare", (up) => 3 - up, () => [pause("allEnemies"), does("calm")],
-    "No foe moves this turn. Your hand and your Block stay for your next turn.", { burns: true }),
+  card("still", "Dead Calm", "rare", (up) => 3 - up, () => [block(9), pause("allEnemies"), does("calm")],
+    "Gain $0. No foe moves this turn. Your hand and your Block stay for your next turn.", { burns: true }),
   card("spring", "Spring Tide", "rare", 0, () => [draw(2), does("spring")],
     "Draw $0. Everything set for next turn happens now, and again next turn.", {
     burns: true, stays: (up) => up === 1,

@@ -59,7 +59,7 @@ function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef
 /** What each count is called: "for each <each>", "equal to <equal>". */
 const EACH: Partial<Record<CountOf, string>> = {
   caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn", watched: "time it has paid",
-  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned",
+  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned", dropped: "Block lost",
 };
 function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
@@ -89,7 +89,6 @@ function amount(a: Amount, noun: Noun, whom = ""): string {
   const word = noun(2).replace(/^2 /, "");
   if (of.count === "mech") {
     if (of.of === "doubled") return `${number(per, noun)}${whom}, doubled for each turn it stayed`;
-    if (of.of === "dropped") return `${per} times that much ${word}${whom}`;
     if (of.of === "twelves") return `${number(per, noun)}${whom} for every 12 Block you have`;
     if (of.of === "keeper") return `${number(base, noun)}, 4 more for each light in your lantern and 1 for each Flame`;
     if (of.of === "brighter") return `${number(base, noun)}${whom}`;
