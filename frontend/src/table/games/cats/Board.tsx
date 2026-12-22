@@ -1,5 +1,5 @@
 /** The room you live in: their house across the garden, the trick on the window sill, your places, your hand on your blanket. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BoardProps } from '../../module';
 import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
@@ -11,8 +11,8 @@ import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout
 import { PlainRoom } from './Plain';
 import { BOWL_BOX } from './paint/signs';
 import { Paper, PlaceSign, Score, Token } from './Signs';
-import { Stander, Z, numberOf, useSpots } from './Stage';
-import { PLACES, type CatsBoard, type PlaceName, type Trick, type Who } from './types';
+import { Stander, Z, isLong, numberOf, useSpots } from './Stage';
+import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type PlaceName, type Trick, type Who } from './types';
 
 const areaOf = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y, width: w, height: h });
 
@@ -160,7 +160,7 @@ function Head({ who, house, board, s, mine }: { who: Who; house: HouseAt; board:
       <span className="cats-rule" data-look={`${who}_head`} data-who={who} style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span>{house.rule.w / s < 200 ? board.cards[`${who}_head`]?.short : head.text}</span>
       </span>
-      {next > 0 && <span className="cats-next" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * 0.78, zIndex: mine ? Z.signs : Z.foe + 3 }}>next cat +{next}</span>}
+      {next > 0 && <span className="cats-next" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * (mine ? -0.5 : 0.5), translate: `-50% ${mine ? '-118%' : '12%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}>next cat +{next}</span>}
     </>
   );
 }
@@ -192,6 +192,9 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
       )}
       {trick?.covered && !trick.lead && <span className="cats-under"><Drawing name="blanket" u={at.standU * at.s} style={{ left: at.stand[trick.by].x, top: at.stand[trick.by].y, zIndex: Z.stand }} /></span>}
       {trick && phase === 'answer' && (['foe', 'you'] as const).filter((who) => { const id = who === trick.by ? trick.lead : trick.answer; return id == null || stands.has(id); }).map((who) => <Words key={who} who={who} at={at} board={board} trick={trick} />)}
+      {held && mine && (phase === 'answer' ? !trick?.answer : !at.phone) && (
+        <Said card={held} at={at} who="you" parts={board.marks[hold!.source!]?.parts ?? []}>{outcome(board.marks[hold!.source!])}</Said>
+      )}
     </>
   );
 }
@@ -203,18 +206,32 @@ const bestBreed = (trick: Trick, board: CatsBoard) => {
 
 const PARTS: Record<string, string> = { power: 'power', breed: 'leads', couch: 'couch', house: 'house', next: 'gift' };
 
+/** A paper stands on the sill and grows upwards. */
+const paperAt = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y + h, width: w, minHeight: h, translate: '0 -100%', zIndex: Z.sill });
+
 /** What a cat on the sill says, and what its number is made of. */
-function Words({ who, at, board, trick }: { who: Who; at: Layout; board: CatsBoard; trick: Trick }) {
-  const lead = trick.by === who, id = lead ? trick.lead : trick.answer, card = id ? board.cards[id] : undefined;
-  const parts = (lead ? trick.parts : trick.answer_parts) ?? [];
-  if (!card) return lead && trick.covered ? <Paper className="cats-words" style={{ ...areaOf(at.words[who]), zIndex: Z.sill }}><b>Somebody</b><span>under a blanket</span></Paper> : null;
+function Said({ card, who, at, parts, children }: { card: CatCard; who: Who; at: Layout; parts: Part[]; children?: ReactNode }) {
   return (
-    <Paper className="cats-words" style={{ ...areaOf(at.words[who]), zIndex: Z.sill }}>
-      <b>{card.name}</b>
+    <Paper className="cats-words" style={paperAt(at.words[who])}>
+      <b data-long={isLong(card.name)}>{card.name}</b>
       <span>{at.phone ? card.short : card.text}</span>
-      {!at.phone && parts.length > 1 && <small>{parts.map(([what, n]) => (what === 'number' ? `${n}` : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${PARTS[what] ?? what}`)).join('  ')}</small>}
+      {(children || (!at.phone && parts.length > 1)) && (
+        <small>{!at.phone && parts.length > 1 && parts.map(([what, n]) => (what === 'number' ? `${n}` : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${PARTS[what] ?? what}`)).join('  ')} {children}</small>
+      )}
     </Paper>
   );
+}
+
+function Words({ who, at, board, trick }: { who: Who; at: Layout; board: CatsBoard; trick: Trick }) {
+  const lead = trick.by === who, id = lead ? trick.lead : trick.answer, card = id ? board.cards[id] : undefined;
+  if (card) return <Said card={card} who={who} at={at} parts={(lead ? trick.parts : trick.answer_parts) ?? []} />;
+  return lead && trick.covered ? <Paper className="cats-words" style={paperAt(at.words[who])}><b>Somebody</b><span>under a blanket</span></Paper> : null;
+}
+
+/** How the cat in the hand would do, where that is known. */
+function outcome(mark: Mark | undefined): ReactNode {
+  if (mark?.wins == null || mark.number == null || mark.against == null) return null;
+  return <em data-wins={mark.wins ? '' : undefined}>{mark.wins ? 'wins' : 'loses'} {mark.number} to {mark.against}</em>;
 }
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {

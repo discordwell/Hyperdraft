@@ -34,6 +34,9 @@ export interface Spot extends Seat {
   won?: boolean;
 }
 
+/** A name that needs smaller letters for its line. */
+export const isLong = (name = '') => (name.length > 22 ? '' : undefined);
+
 /** The number of a cat in the hand: as an answer the one it has now; as a lead the one it has at every place, or at the least. */
 export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over: PlaceName | null): number | string | null {
   if (!mark) return card?.number ?? null;
@@ -160,7 +163,7 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
       {where === 'hand' && !ghost && (
         <>
           {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag></span>}
-          <span className="cats-label"><b data-long={(card?.name.length ?? 0) > 22 ? '' : undefined}>{card?.name}</b><span>{card?.short}</span></span>
+          <span className="cats-label"><b data-long={isLong(card?.name)}>{card?.name}</b><span>{card?.short}</span></span>
           {spot.mark?.wins != null && spot.mark.against != null && spot.mark.number != null && (
             <span className="cats-by" data-wins={spot.mark.wins ? '' : undefined}>{spot.mark.wins ? 'wins' : 'loses'}{spot.mark.why === 'power' ? '' : ` by ${Math.abs(spot.mark.number - spot.mark.against)}`}</span>
           )}

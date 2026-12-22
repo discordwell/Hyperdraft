@@ -552,7 +552,7 @@ class GameStateResponse(BaseModel):
     depths_combat: dict = Field(default_factory=dict)
     # Cats engine state — trick-taking + pile-building, symmetric per round.
     # The frontend reads `cats` as a single nested object so the cats.tsx page
-    # can project it through useCatsGame.ts without flattening into top-level
+    # can project it through games/catsView.ts without flattening into top-level
     # fields used by other engines.
     cats: Optional[dict] = Field(default=None, description="Nested cats engine state (phase/trick/piles/scores)")
     # Clankers engine state — multi-part assembly battler. The frontend reads

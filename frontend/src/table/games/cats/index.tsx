@@ -4,6 +4,7 @@ import { beatOf } from './beats';
 import { Board } from './Board';
 import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
 import { BREEDS, Face } from './Face';
+import rules from './rules.json';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
 
@@ -40,8 +41,8 @@ export default defineGame<CatsBoard>({
     return { line: `${BREEDS[card.breed]}: ${card.breed_text}`, text: now ? `${card.text} ${now}.` : card.text, flavour: card.flavor };
   },
   intro: [
-    { title: 'Play a cat for a place', text: 'The one who leads takes a cat to a place. The other answers. The winner takes both cats home, to that place.', picture: <TrickPicture /> },
-    { title: 'Mind the bowl', text: 'One cat too many, and everybody there is sick. So win food for yourself, and lose it to them when their bowl is full.', picture: <HousePicture /> },
+    { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The winner takes both cats home to that place.', picture: <TrickPicture /> },
+    { title: 'Mind the bowl', text: `A bowl feeds ${rules.holds} cats. With one more, all of them are sick. So when their bowl is full, let them win at it.`, picture: <HousePicture /> },
   ],
   Picture: DoorPicture,
   DeckFace,

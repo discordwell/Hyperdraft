@@ -86,7 +86,7 @@
 /* ---- the head of each house and its rule */
 .cats-rule { position: absolute; display: grid; place-items: center; text-align: center; text-wrap: balance; color: #4a3550; font: 700 calc(17px * var(--k))/1.16 var(--t-font); border-radius: calc(8px * var(--k)); padding: calc(6px * var(--k)) calc(12px * var(--k)); background: #fbf1da; box-shadow: 0 0 0 calc(4px * var(--k)) #b98a4a, 0 0 0 calc(5.5px * var(--k)) #7a5630, 2px 6px 10px rgb(15 25 45 / .45); }
 .cats-rule[data-who=foe] { font-size: calc(14.5px * var(--k)); line-height: 1.1; box-shadow: 0 0 0 calc(3px * var(--k)) #b98a4a, 1px 4px 6px rgb(80 30 40 / .35); padding: calc(3px * var(--k)) calc(8px * var(--k)); }
-.cats-next { position: absolute; translate: -50% 0; padding: .14em .6em .2em; border-radius: 99px; background: #f0c758; color: #2a2236; font: 800 calc(17px * var(--k))/1.1 var(--t-font); white-space: nowrap; box-shadow: 0 0 0 2px #b07f2c, 1px 3px 5px rgb(25 15 50 / .4); }
+.cats-next { position: absolute; padding: .14em .6em .2em; border-radius: 99px; background: #f0c758; color: #2a2236; font: 800 calc(17px * var(--k))/1.1 var(--t-font); white-space: nowrap; box-shadow: 0 0 0 2px #b07f2c, 1px 3px 5px rgb(25 15 50 / .4); }
 
 /* ---- the sill */
 .cats-stake { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2px * var(--k)); text-align: center; pointer-events: none; color: #2f3a2a; }
@@ -97,7 +97,10 @@
 .cats-paper { position: absolute; display: flex; flex-direction: column; justify-content: center; border-radius: calc(5px * var(--k)); background: #fdf6e4; color: #3a2d45; box-shadow: 0 2px 6px rgb(25 15 50 / .35); }
 .cats-words { padding: calc(6px * var(--k)) calc(12px * var(--k)); animation: t-in .2s; font: 500 calc(15.5px * var(--k))/1.16 var(--t-font); pointer-events: none; }
 .cats-words b { font: italic 700 calc(17.5px * var(--k))/1.08 var(--t-display); }
+.cats-words b[data-long] { font-size: calc(15px * var(--k)); letter-spacing: -.02em; white-space: nowrap; }
 .cats-words small { margin-top: .2em; font-size: .86em; font-weight: 700; color: #a2632a; white-space: pre-wrap; }
+.cats-words em { font-style: normal; color: #4a4f78; }
+.cats-words em[data-wins] { color: #c93654; }
 .cats-margin { position: absolute; left: calc(40px * var(--k)); top: calc(-150px * var(--k)); font: 800 calc(34px * var(--k)) var(--t-display); color: #fff; -webkit-text-stroke: 6px #c93654; paint-order: stroke fill; animation: t-pop .2s; }
 .cats-under > .cats-at { animation: cats-under .5s cubic-bezier(.3, 1.4, .5, 1); }
 .cats-dust { pointer-events: none; animation: cats-dust 1.1s both; }
@@ -129,7 +132,7 @@
 .cats[data-phone] .cats-label { bottom: 0; min-height: 44px; left: 1px; right: 1px; padding: 2px 3px; font-size: 11.5px; line-height: 1.04; }
 .cats[data-phone] .cats-label b { display: none; }
 .cats[data-phone] .cats-words { padding: 3px 8px; font-size: 13px; line-height: 1.08; }
-.cats[data-phone] .cats-words b { font-size: 14px; }
+.cats[data-phone] .cats-words b { font-size: 14px; letter-spacing: 0; }
 .cats[data-phone] .cats-stake > span:not(.cats-token) { font-size: 13px; }
 .cats[data-phone] .cats-stake b { font-size: 17px; }
 .cats[data-phone] .cats-rule { font-size: 12px; line-height: 1.05; padding: 2px 5px; box-shadow: 0 0 0 2px #b98a4a, 1px 3px 5px rgb(15 25 45 / .45); }
@@ -172,7 +175,7 @@
 .cats-scene { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .cats-intro { --k: 1; background: #2f716c; border-radius: inherit; min-height: 160px; }
 .cats-intro-floor { position: absolute; inset: 40% -900px -400px; background: repeating-linear-gradient(90deg, #83698b 0 78px, #795f84 78px 80px, #8d7192 80px 156px, #6d547a 156px 158px); }
-.cats-intro-token { position: absolute; left: 612px; top: 214px; }
+.cats-intro-token { position: absolute; }
 .cats-intro-plate { position: absolute; translate: -50% -50%; }
 .cats-intro-each { position: absolute; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 6px 26px 8px 20px; border-radius: 99px; background: #2f58b8; color: #fff; font: 700 42px/1 var(--t-font); white-space: nowrap; box-shadow: inset 0 0 0 5px #f6f5ee, 0 5px 12px rgb(25 15 50 / .5); }
 .cats-intro-each[data-couch] { background: #f0c758; color: #2a2236; box-shadow: inset 0 0 0 5px #b07f2c, 0 5px 12px rgb(25 15 50 / .5); }
