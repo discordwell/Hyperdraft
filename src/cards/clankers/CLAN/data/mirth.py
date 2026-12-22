@@ -45,8 +45,8 @@ def _tinker(n):
     return on
 
 
-def _riders(s, i, holder, r):
-    return 2 if r.parts else 0
+def _hum(s, i, holder, r):
+    return (r is not holder) + bool(r.parts)
 
 
 def _crowd(s, i, r, p):
@@ -79,7 +79,8 @@ def _climbed(s, i, r, p):
     r.ready = True
 
 
-DRONE = "Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours or off it."
+DRONE = ("Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours, "
+         "or off one it was not put on this turn.")
 
 CARDS = (
     C.Card("MIRTHBOT-1", C.CORE, "mirth", text="When a robot of yours breaks, a Tinkerling climbs out of it. "
@@ -96,12 +97,13 @@ CARDS = (
     chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, draw a card.",
             on={"welded_here": lambda s, i, r, p, new: C.draw(s, i, 1)}),
     chassis("Skitterswarm", 3, 1, 2, 1, "When you build it, build two Tinkerlings.", on={"build": _tinker(2)}),
-    chassis("Crowd Marcher", 3, 1, 4, 1, "When it attacks, +1 power for each robot attacking beside it.",
+    chassis("Crowd Marcher", 3, 3, 4, 1, "When it attacks, +1 power for each robot attacking beside it.",
             on={"attacks": _crowd}),
-    chassis("Joyful Walker", 3, 1, 5, 1, "When another robot of yours breaks, their workshop loses 1.",
+    chassis("Joyful Walker", 3, 2, 5, 1, "When another robot of yours breaks, their workshop loses 1.",
             on={"ally_breaks": _party}),
-    chassis("Quickforge Drudge", 4, 2, 6, 1, "Robots you build may attack at once.", on={"built": _wake}),
-    chassis("Hum-Swarm Alpha", 4, 2, 6, 2, "Your robots that carry a part have +2 power.", on={"aura": _riders}),
+    chassis("Quickforge Drudge", 3, 2, 5, 1, "Robots you build may attack at once.", on={"built": _wake}),
+    chassis("Hum-Swarm Alpha", 4, 2, 6, 2, "Your other robots have +1 power. Any robot of yours that carries a part has +1 power.",
+            on={"aura": _hum}),
     # drones
     weapon("Joybuzzer", 1, 2, 1, DRONE, drone=True),
     weapon("Scout Drone", 1, 1, 2, DRONE + " When its robot gets through to the workshop, draw a card.", drone=True,
@@ -113,7 +115,7 @@ CARDS = (
     # programs and machines
     program("Joybomb", 2, "Break a robot of yours. Your other robots have +2 power this turn.", _joybomb, my_robots),
     program("Swarm Surge", 3, "Your robots are ready again, and you may attack again this turn.", _all_ready),
-    machine("Mass-Production Line", 3, "At the start of your turn, build a Tinkerling, with a part from the yard on it if "
+    machine("Mass-Production Line", 2, "At the start of your turn, build a Tinkerling, with a part from the yard on it if "
             "you like.", start=_line),
 )
 
