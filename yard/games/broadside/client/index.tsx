@@ -10,6 +10,7 @@ import { CSS } from "./css.ts";
 import type { Fought, Model, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
+import { Handbook } from "./handbook/over.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
 import { ChartPage, DockPage, EndPage, OfferPage, PickPage, ShopPage, Title } from "./screens.tsx";
@@ -27,7 +28,7 @@ const styled = (Of: View<Shape>): View<Shape> => (props) => {
     at.textContent = CSS + VOICES_CSS + STOP_CSS + SEAM_CSS;
     document.head.append(at);
   }
-  return <Of {...props} />;
+  return <><Of {...props} /><Handbook /></>;
 };
 
 function route({ obs }: Model): Route {
