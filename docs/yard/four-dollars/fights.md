@@ -1106,7 +1106,7 @@ Lieutenant Strand has a warrant, and he hates it. He wants you in a cell until m
 
 - **Says:** "Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell."
 - **Who:** Strand, 260, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. A Masked Guest comes out of the mirror behind him every turn (46, 12 each), until three stand there. He never turns round.
-- **Asks:** *Tell him*, lips or book 15. Each exhibit you carry fills 1. When it fills, he turns round.
+- **Asks:** *Tell him*, lips or book 15. Each exhibit you carry fills 1, up to 9: with fourteen of them to find, he would else turn round before you spoke. When it fills, he turns round.
 - **Pays:** Strand owes you one, and his is the best favor in the game. No gold.
 - **If you put him down:** it says so on the lead. A Flatfoot joins every ordinary case for the rest of the act.
 - **Asks you:** is a day and 20 health really losing?

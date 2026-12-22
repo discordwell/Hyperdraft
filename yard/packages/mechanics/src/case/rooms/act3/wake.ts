@@ -4,7 +4,7 @@
 
 import type { ActionId, CardUid, EncSim, EnemyId } from "@yard/core";
 import { dearestFirst, defOf, giveBack, heldBy, rouse, takeCard } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, ruledFoes } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** The case's numbers: who mourns, what each does in his chair, along the row, and what they do on their feet. */
@@ -40,7 +40,8 @@ export const wakeRule: RoomRule = {
   },
   foes: {
     // Asked as a turn ends, for the turn to come.
-    move: (es, s, foe) => {
+    move: (es, s, foe, picked) => {
+      if (!ruledFoes(es).some((e) => e.uid === foe)) return picked;
       const he = (s as Row | null)?.[foe];
       return he !== undefined && heldBy(es, foe).length > 0 && es.enc.turn + 1 < he.up ? he.weeps : numbers(es).stands;
     },

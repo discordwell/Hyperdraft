@@ -1,8 +1,8 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { CardSymbol, EncSim, Json, Mechanic, StepKey } from "@yard/core";
-import { caseDef } from "@yard/core";
+import type { CardSymbol, EncSim, EnemyState, Json, Mechanic, StepKey } from "@yard/core";
+import { caseDef, enemyDef } from "@yard/core";
 import type { Pool } from "../place.ts";
 
 /**
@@ -55,3 +55,6 @@ export function roomOf(es: EncSim): CaseRoom {
 export function saysOf(es: EncSim): Says | null {
   return roomOf(es).says ?? null;
 }
+
+/** The people whose moves this room's rule says (`PatternDef.ruled`). Whoever else came along, a policeman who joins every case say, keeps his own. */
+export const ruledFoes = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).pattern?.ruled === true);
