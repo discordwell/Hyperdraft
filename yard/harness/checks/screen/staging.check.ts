@@ -14,7 +14,7 @@ const check: Check = {
   rows: ["L78"],
   level: "reader",
   cls: "advisory",
-  holds: { stage: false, why: "a list of staging" },
+  side: { is: "advice", why: "a list of staging" },
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.staging-misread"],
   reads: ["facts"],

@@ -16,7 +16,7 @@ import { parseArgs } from "node:util";
 import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal } from "../run/journal.ts";
-import { type StopNo, Tx, haltsRun, leaveStop, readRun, readState, writeState } from "../run/state.ts";
+import { type StopNo, Tx, leaveStop, readRun, readState, writeState } from "../run/state.ts";
 import { readAsked } from "../stop/write.ts";
 
 export const about = '--game <id> [--answer Q1="..."]: leaves the stop; each unanswered question takes its default (L63)';
@@ -28,8 +28,7 @@ export type GoOut = { readonly left: StopNo | null; readonly answered: readonly 
 export function go(dir: string, answers: Readonly<Record<string, string>>, now: string): GoOut {
   const run = readRun(dir);
   const s = readState(dir);
-  // A halt that holds one stage alone at its gate leaves the rest of the run, its stops included, to go on.
-  if (s.halt !== null && haltsRun(s)) throw new Error(`the run is halted (${s.halt.message}); the owner's answer goes in with \`pnpm yard advance --game ${run.game} --resume "<said>"\``);
+  if (s.halt !== null) throw new Error(`the run is halted (${s.halt.message}); the owner's answer goes in with \`pnpm yard advance --game ${run.game} --resume "<said>"\``);
   const n = ([1, 2, 3] as const).find((k) => s.stops[`${k}`].reached !== null && s.stops[`${k}`].left === null);
   if (n === undefined) {
     const last = ([3, 2, 1] as const).find((k) => s.stops[`${k}`].left !== null);

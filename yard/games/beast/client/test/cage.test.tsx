@@ -21,17 +21,22 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
+import { foeFight, plain, viewOf } from "../../test/helpers/foe-fight.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
+import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
+import { betOf, cardNumbers } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
 import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
+import { lineChips } from "../phone/marks.tsx";
 import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { engine } from "../engine.tsx";
@@ -43,9 +48,9 @@ type Deck = readonly (readonly [KindKey, number])[];
 
 const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () => ({ card: kindId(k), upgraded: false })));
 
-/** A fight of the moths' room (three Hall Moths) with this deck, on a run seed, his trophies held. */
+/** A fight of the moths' room (three Hall Moths that ask nothing of their own) with this deck, on a run seed, his trophies held. */
 function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths", relics: readonly TrophyKey[] = []): GameState {
-  return encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed);
+  return plain(encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed));
 }
 
 /** The first run seed whose first hand holds at least these cards. */
@@ -122,7 +127,7 @@ function parts(state: GameState, opts: { readonly card?: string | null; readonly
     null,
     createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
     ...t.cage.things.map((x) => createElement(ThingLine, { key: x.uid, thing: x, enemy: es.find((e) => e.uid === x.uid) ?? null, box: BOX, preview: null, pick: thingPick(t.cage, card, x.uid) })),
-    createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+    createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
     createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null }),
     createElement(DareChips, { dare: t.dare, owed: opts.owed ?? [], box: BOX }),
   );
@@ -178,7 +183,7 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
     Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
     if (!x.inCage) out[VALUE.frightLeft(f)] = x.nerve - x.fright;
   }
-  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length });
+  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
   const press = t.ends.find((o) => o.payload === "press");
   if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
@@ -221,9 +226,9 @@ describe("the cage's parts on a fight", () => {
       const numbers = numbersIn(markup);
       expect(numbers.length, s.name).toBeGreaterThan(0);
       for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a forfeit and the held door's
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`), a forfeit and the held door's
         // hits are not fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
         if (aside) continue;
         expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
         expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
@@ -263,6 +268,9 @@ describe("the cage's parts on a fight", () => {
     const rows = walk(short.markup).elements.filter((a) => a["data-end-under"] !== undefined);
     expect(rows.map((a) => a["data-end-under"])).toEqual(["press", "hold"]);
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/border:[^;]*solid/);
+    // Regression (the first player, shot 0102, 2026-12-22): END TURN's row ran out of its column, and its "2 get out" stood
+    // under HOLD DOOR. A long row breaks in two inside its own column.
+    for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/flex-wrap:wrap.*max-width:100%/);
     // The held door's price stands in the hold's row, the burst in the press's.
     const holdRow = short.markup.split('data-end-under="hold"')[1]!.split("data-end-under")[0]!;
     expect(holdRow).toContain('data-door-does="hold"');
@@ -282,6 +290,41 @@ describe("the cage's parts on a fight", () => {
     const none = fightWithHand([["surprise", 5], ["last_one", 5]], { last_one: 1 });
     expect(turn(none).cage.picks.runNow).toBeNull();
     expect([...parts(none, { card: s.card! }).markup.matchAll(/data-pick-of=/g)]).toEqual([]);
+  });
+
+  // 2026-12-22, the cards round's Part 2b.
+  it("mark the thing There, There takes while it is held, and say a halved push and a stop under their thing", () => {
+    const s = fightWithHand([["surprise", 5], ["there_there", 5]], { surprise: 2, there_there: 2 });
+    const moth = enemies(s)[0]!.uid;
+    const caged = play(play(s, "surprise", moth), "surprise", moth);
+    const card = kindId("there_there") as string;
+    expect([...parts(caged, { card }).markup.matchAll(/data-pick-of="([^"]*)"/g)].map((m) => m[1])).toEqual([thingFigure(moth)]);
+    expect(parts(s, { card }).markup).not.toContain("data-pick-of=");
+    const calmed = play(caged, "there_there");
+    expect(parts(calmed).markup).not.toContain('data-mark="halved"');
+    const { markup, t } = parts(play(calmed, "there_there"));
+    const x = t.cage.things.find((y) => y.uid === moth)!;
+    expect(x.push).toBe(2);
+    expect(pushOfLine(x)).toMatch(/^In your cage it pushes on the bars with 2\. It pushes half as hard this turn\./);
+    expect(walk(markup).texts.find((y) => y.path.some((a) => a["data-mark"] === "halved") && y.text === "½")).toBeDefined();
+
+    const cut = fightWithHand([["surprise", 5], ["cut_to_black", 5]], { surprise: 2, cut_to_black: 1 });
+    const edge = enemies(cut)[0]!.uid;
+    const stopped = parts(play(play(play(cut, "cut_to_black"), "surprise", edge), "surprise", edge));
+    expect(stopped.t.cage.things.find((y) => y.uid === edge)).toMatchObject({ inCage: false, fright: 7, panic: 0 });
+    expect(walk(stopped.markup).elements.find((a) => a["data-mark"] === "stopped")).toMatchObject({ "data-mark-of": thingFigure(edge), "data-tip": "One short" });
+  });
+
+  // 2026-12-22: Don't Flinch bets on no number of heads, so its chip and its card show none.
+  it("draw a dare on a clean break with no head count, and never call it one that cannot be won", () => {
+    const s = play(fightWithHand([["surprise", 5], ["dont_flinch", 5]], { dont_flinch: 1 }), "dont_flinch");
+    const { markup, t } = parts(s);
+    expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
+    expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
+    const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
+    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no panic");
+    expect(chip["data-tip-line"]).toMatch(/^If it does, you get 10 prize money\. If it doesn't, you lose 7 health/);
+    for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
 
   it("draw a status and a mark of the cage as chips under their thing, each with its hover (T4-cage-marks)", () => {
@@ -348,7 +391,8 @@ describe("the cage's parts on a fight", () => {
         for (const a of els) if (a["data-control"] !== undefined || a["data-status"] !== undefined || a["data-mark"] !== undefined || a["data-pick"] !== undefined) expect(anchored(a), JSON.stringify(a)).toBe(true);
         const words = els.flatMap((a) => [a["data-tip"] ?? "", a["data-tip-line"] ?? "", a["aria-label"] ?? ""]).join(" ") + texts.map((x) => x.text).join(" ");
         // The voice page's trade words stay out of the game's own words (WORDS.md rule 9; docs/yard/beast/words/VOICE.md).
-        expect(words, s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
+        // A thing's class is a sign of its own on its chip, named there and nowhere else.
+        expect(words.replace(/\bits class, (?:Keter|Euclid)\b/g, ""), s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
         // A count's sentence is said to the player, never in the module's first person.
         expect(words, s.name).not.toMatch(/\b(my|I|me)\b/);
       }
@@ -471,7 +515,7 @@ describe("a card held over the nerve bar", () => {
     const x = t.cage.things.find((x) => x.inCage)!;
     const key = Object.keys(t.previews)[0]!;
     for (const kept of [0, 2]) {
-      const calm = { ...t.previews[key]!, things: { [x.uid]: { ...x, panic: kept } } };
+      const calm = { ...t.previews[key]!, things: { [x.uid]: { fright: x.fright, push: x.push, inCage: x.inCage, panic: kept } } };
       const { markup, fig, read, mark } = preview({ ...t, previews: { [key]: calm } }, x.uid, key);
       expect(markup).toContain('data-glyph="calm"');
       expect(markup).not.toContain('data-glyph="exact"');
@@ -560,6 +604,34 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(line(other!, keyAt(other!))).not.toContain("data-runs-in=");
   });
 
+  // Regression (a first-time player, 2026-12-22): the Creepy Doll puts Creeped Out 2 on everything as a fight begins, and
+  // nothing on the page showed it, so a card that says 5 landed 7 for no reason he could find.
+  it("draw every mark a card puts on a thing with its count, on the desk and on the phone, and what a held card adds", () => {
+    const s = structuredClone(fight([["under_bed", 5], ["duck", 5]], 1, "moths", ["creepy_doll"])) as GameState;
+    const [him, bare] = enemies(s).map((e) => e.uid as number) as [number, number];
+    const c = cageOf(s);
+    c.spooked.push(him, him);
+    famOf(c, "marks").jittery[`${him}`] = 3;
+    famOf(c, "show").cam[`${him}`] = 1;
+    famOf(c, "crowd").guests[`${him}`] = 4;
+    const t = turn(s);
+    const drawn = (uid: number, preview: Parameters<typeof lineChips>[4] = null) => {
+      const thing = t.cage.things.find((x) => x.uid === uid)!;
+      const enemy = enemies(s).find((e) => (e.uid as number) === uid) ?? null;
+      const desk = walk(render(createElement(ThingLine, { thing, enemy, box: BOX, preview, pick: null })));
+      const at = (a: Attrs) => `${a["data-mark"]} ${desk.texts.filter((x) => x.path.includes(a)).map((x) => x.text).join("")}`;
+      return { desk: desk.elements.filter((a) => a["data-mark"] !== undefined).map(at), phone: lineChips(thing, enemy, client.words.block, null, preview).filter((x) => x.key.startsWith("mark-")).map((x) => `${x.attrs["data-mark"]} ${x.n}`) };
+    };
+    const all = ["creeped 2", "guest 4", "jittery 3", "onCamera 1", "spooked 2"];
+    expect(drawn(him).desk.toSorted()).toEqual(all);
+    expect(drawn(him).phone.toSorted()).toEqual(all);
+    expect(drawn(bare).desk).toEqual(["creeped 2"]);
+    // Under the Bed held over the bare moth: the first card's gift lands with it, and four more stay for the turns to come.
+    const key = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === bare && c !== null && s.run.deck[l.action.card]!.card === kindId("under_bed"))!.key as string;
+    expect(t.previews[key]!.things[`${bare}`]!.marks).toEqual({ creeped: 6 });
+    expect(drawn(bare, t.previews[key]!.things[`${bare}`]!).desk.join()).toMatch(/^creeped 2.*6/);
+  });
+
   it("say what a burst leaves of a thing's nerve as the burst leaves it", () => {
     const short = shortCage();
     const burst = stepped(short, { t: "endTurn", payload: "press" } as Action);
@@ -567,6 +639,9 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
     expect(burstClause(1, false)).toContain(`out at ${said} its nerve`);
+    // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
+    expect(burstClause(1, false, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
+    expect(burstClause(2, false, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
@@ -590,11 +665,63 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(line).not.toContain("every bar is gone");
     expect(line).toContain("its hits break 6 bars first");
     expect(line).toContain("the bars take 6");
-    expect(render(createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
+    expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
     const hp = s.run.hp;
     const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
     expect(cageOf(after).bars).toBe(press.barsLeft);
     expect(hp - after.run.hp).toBe(press.hits.afterBlock);
+  });
+
+  // Regression (the first player, shot 0085, 2026-12-22): six bars put up with nothing in the cage stood again on his next
+  // turn, and nothing had told him. A move that cuts the bars takes its own first, and the number counts it.
+  it("say the bars that stay for the next turn while nothing is in the cage, less those a move cuts", () => {
+    const told: number[] = [];
+    let cuts = 0;
+    for (const [room, seed] of [["guards", 1], ["guards", 2], ["guards", 3], ["a2_rot", 1], ["a2_rot", 2], ["a2_rot", 3]] as const) {
+      let s = encounterState(game, { caseId: pieceCaseId({ key: room }), difficulty: "regular", soured: false, deck: deckOf([["put_up_bars", 10]]), relics: [], flags: [], hp: game.content.economy.maxHp }, seed);
+      for (let n = 0; n < 5 && s.screen.screen === "encounter"; n++) {
+        const o = observe(game, s);
+        if (o.legal.some((x) => x.action.t === "play")) s = play(s, "put_up_bars");
+        const t = turn(s);
+        const press = t.ends.find((x) => x.payload === "press");
+        if (press === undefined || press.does !== "none" || press.hits.unknown) break;
+        const stood = cageOf(s).bars;
+        const markup = render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }));
+        s = stepped(s, { t: "endTurn", payload: "press" } as Action);
+        if (s.screen.screen !== "encounter") break;
+        const stay = cageOf(s).bars;
+        expect(press.barsLeft).toBe(stay);
+        if (stay > 0) expect(markup).toMatch(new RegExp(`data-bars-stay=""[^]*?>${stay}<`));
+        if (stay < stood) cuts += 1;
+        told.push(stay);
+      }
+    }
+    expect(told.filter((n) => n > 0).length).toBeGreaterThan(5);
+    expect(cuts).toBeGreaterThan(0);
+  });
+
+  // 2026-12-22: SCP-079's hits break bars with nothing in the cage and past a door that shuts, where only a burst's did.
+  it("say before the press the bars SCP-079's hits break, whatever the door does, as the press plays it", () => {
+    for (const [bars, chips] of [[2, 'data-door-breaks="2"'], [8, 'data-door-breaks="5"']] as const) {
+      const f = foeFight([{ key: "scp_079", move: "Out." }, "crawler"], [], { bars });
+      const t = turn(f.s);
+      const press = t.ends.find((o) => o.payload === "press")!;
+      const broke = Math.min(5, bars);
+      expect([press.does, press.hits.bars, press.barsLeft, press.hits.afterBlock]).toEqual(["none", broke, bars - broke, 10 - broke]);
+      const line = endLine(press);
+      expect(line).toContain(`SCP-079's hits break ${broke} bars first, one for each point${bars > broke ? `, and ${bars - broke} bars stay up` : ", every bar the cage had"}.`);
+      expect(line).not.toContain("so its bars stay up");
+      expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain(chips);
+      const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
+      expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
+    }
+    // One bar short of what a crawler pushes.
+    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
+    const short = viewOf(foeFight(row)).push - 1;
+    const burst = foeFight(row, [], { bars: short });
+    const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
+    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
+    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
@@ -669,7 +796,7 @@ describe("a hold not offered", () => {
   it("is said in the next-video disc's tooltip, and only while it is not offered", () => {
     const price = turn(shortCage()).cage.door.hold!;
     expect(price).toBeGreaterThan(0);
-    const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);
+    const s0 = plain(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1));
     const moth = enemies(s0)[0]!.uid;
     const s = play(play(s0, "surprise", moth), "surprise", moth);
     const t = turn(s);
@@ -681,7 +808,7 @@ describe("a hold not offered", () => {
       st.setSettings({ speed: "instant" });
       st.loadFixture(state as Shape["state"]);
       st.settleNow();
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, box: ENDS_BOX, send, disabled: false })));
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: 0, box: ENDS_BOX, send, disabled: false })));
     };
     const said = heldOffLine(price).replace(/'/g, "&#x27;");
     expect(draw(s, t.ends)).toContain(said);
@@ -715,7 +842,7 @@ describe("the counts with no figure of their own", () => {
         PresenceContext.Provider,
         { value: present as never },
         createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
-        createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+        createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
         createElement(CageCounts, { cage: { ...t.cage, hype: t.cage.hype ?? 1 }, chalk: 0, box: BOX, preview: null }),
       );
     const before = render(el(new Set()));

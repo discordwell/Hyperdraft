@@ -143,7 +143,9 @@ describe("a card's marks on its tab", () => {
   it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
     expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "2"], ["scare", "1×"]]);
     expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "2"], ["scare", "1½×"]]);
-    expect(marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n)).toEqual(["½×"]);
+    // On the page too: on every Duck the hand was dealt.
+    const calms = marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n);
+    expect([...new Set(calms)]).toEqual(["½×"]);
   });
 
   it("drops a mark with no number first where they do not all stand beside its Loud", () => {
@@ -192,6 +194,20 @@ describe("the cards out this turn on a phone", () => {
   });
 });
 
+describe("a card in the Cardboard Box on a phone", () => {
+  it("stands in the box on the floor by him, and is no used-up card in the discard pile's drawer", () => {
+    const store = framed("fight-boxed");
+    const boxed = presentedHand(modelOf(store))!.box;
+    expect(boxed.map((c) => c.name)).toEqual(["Duck"]);
+    for (const size of PHONES) {
+      const markup = drawn(store, size);
+      expect(tagsWith(markup, { "data-card-uid": String(boxed[0]!.uid), "data-card-zone": ZONE.box }).length, `${size.w}x${size.h}`).toBe(1);
+      expect(tagsWith(markup, { "data-value-of": VALUE.box }).length, `${size.w}x${size.h}`).toBe(1);
+    }
+    expect(drawer(store, DRAWER.discard, PHONE)).not.toContain(`data-pile-section="${ZONE.exhausted}"`);
+  });
+});
+
 describe("a finger's size on the run bar, the videos and the ending", () => {
   // Fault 5 (the beast-phone verifier, r1): the run bar's Likes item stood 37 px wide in a fight.
   it("makes each item of the run bar's dress a tap wide", () => {
@@ -226,7 +242,12 @@ describe("a finger's size on the run bar, the videos and the ending", () => {
     expect(block.length).toBe(1);
     const b = block[0]!;
     expect(attr(b, "data-tip")).toBeTruthy();
-    expect(px(b, "left") + px(b, "width")).toBeLessThanOrEqual(Math.round(PHONE.w * 0.58));
+    // Pinned inside the picture (2026-12-22), from its right edge: it keeps to the picture at whatever share that takes.
+    const at = [markup.indexOf('data-region="scene-picture"'), markup.indexOf(b), markup.indexOf("data-scene-lines")];
+    expect(at).toEqual([...at].sort((x, y) => x - y));
+    expect(at[0]).toBeGreaterThan(0);
+    expect(px(b, "right")).toBeGreaterThanOrEqual(0);
+    expect(px(b, "right") + px(b, "width")).toBeLessThanOrEqual(Math.round(PHONE.w * 0.34));
     expect(markup.slice(markup.indexOf(b) + b.length)).toMatch(/^<div style="pointer-events:none">/);
     const gate = tagsWith(markup, { "data-gate-caught": null });
     expect(gate.length).toBeGreaterThan(0);

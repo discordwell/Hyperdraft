@@ -1,0 +1,144 @@
+"""Magic's bot (``src/ai/mtg/bot.py``): one view, one choice; it thinks without touching the game; a whole game with no
+error; the same seed, the same game, under two hash seeds."""
+from __future__ import annotations
+
+import collections
+import copy
+import json
+import os
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from src.ai.core.bench import Caps, Meter, RandomLegal, play_port
+from src.ai.core.fork import fork_for_seat, state_digest
+from src.ai.core.seeds import bot_rng
+from src.ai.mtg.bot import Bot
+from src.ai.mtg.port import PORT
+from src.ai.mtg.registry import deal
+from src.ai.mtg.worth import Eye, life_value, value
+from tests.ai.mtg.puzzle_setup import build, load_positions, seat_view
+from tests.ai.mtg.test_bot_puzzles import _labelled, port_to_loader
+from tests.table.mtg_table import lay
+
+REPO = Path(__file__).resolve().parents[3]
+CAPS = Caps(turns=12, decisions=600)
+PAIRING = ("mono_red_netdeck", "azorius_simulacrum_netdeck")
+
+
+def _position(pid):
+    return next(p for p in load_positions() if p["id"] == pid)
+
+
+def _choice(position, seed=5):
+    built = build(position)
+    PORT.adopt(built.game, built.decision)
+    deck = position["setup"]["players"][position["seat"]]["deck"]
+    action = Bot(built.seat, "hard", bot_rng(seed), deck=deck).decide(built.game, PORT.decision(built.game), PORT)
+    return built, _labelled(built, port_to_loader(built, action))
+
+
+def test_the_same_view_gives_the_same_choice_at_a_main_decision():
+    """``mtg-curves-out`` dealt from two seeds: Azorius' hand and both libraries differ, Mono-Red's view does not."""
+    first = _position("mtg-curves-out")
+    second = copy.deepcopy(first)
+    second["setup"]["seed"] = first["setup"]["seed"] + 1
+    built = [build(p) for p in (first, second)]
+    assert seat_view(built[0]) == seat_view(built[1])
+    assert (sorted(built[0].game.state.objects[o].name for o in built[0].game.state.zones[f"hand_{built[0].seats['p2']}"].objects)
+            != sorted(built[1].game.state.objects[o].name for o in built[1].game.state.zones[f"hand_{built[1].seats['p2']}"].objects))
+    assert _choice(first)[1] == _choice(second)[1]
+
+
+def test_the_same_view_gives_the_same_choice_at_a_respond_decision():
+    """The one-drop twins: Mono-Red's hand differs, Azorius' view of the Hired Claw on the stack does not."""
+    twins = [p for p in load_positions() if p.get("twin") == "one-drop"]
+    assert len({repr(_choice(p)[1]) for p in twins}) == 1
+
+
+def test_the_bot_thinks_without_changing_the_true_game():
+    built = build(_position("mtg-curves-out"))
+    game = built.game
+    PORT.adopt(game, built.decision)
+    before = state_digest(game, PORT.facts(game))
+    Bot(built.seat, "hard", bot_rng(3), deck="mono_red_netdeck").decide(game, PORT.decision(game), PORT)
+    assert state_digest(game, PORT.facts(game)) == before
+
+
+def test_the_same_position_is_worth_the_same_whatever_the_hidden_cards_are():
+    """The one-drop twins differ only in Mono-Red's hand and library order."""
+    twins = [p for p in load_positions() if p.get("twin") == "one-drop"]
+    worths = []
+    for position in twins:
+        built = build(position)
+        PORT.adopt(built.game, built.decision)
+        world = fork_for_seat(built.game, built.seat, PORT, random.Random(11))
+        worths.append(value(world, Eye.of(world, built.seat)))
+    assert len(worths) == 2 and worths[0] == worths[1]
+
+
+def _game(seed, hard_seat):
+    game = deal(seed, *PAIRING)
+    seats = list(game.state.players)
+    bots = {s: (Bot(s, "hard", bot_rng(seed), deck=PAIRING[i]) if i == hard_seat else RandomLegal(s, bot_rng(seed + 9)))
+            for i, s in enumerate(seats)}
+    PORT.start(game)
+    played = play_port(game, PORT, bots, CAPS, Meter(["a", "b"], collections.defaultdict(list)))
+    return game, played
+
+
+def test_a_seeded_hard_game_against_random_legal_plays_through_play_port():
+    game, played = _game(21, 0)
+    assert played.cause in ("life", "empty library", "turn cap", "decision cap")
+    assert played.calls[0] > 10
+
+
+REPLAY = """
+import json, sys
+from tests.ai.mtg.test_bot import _game
+from src.ai.mtg.registry import Match, digest
+game, played = _game(int(sys.argv[1]), 1)
+print(json.dumps([digest(Match(game, {})), played.cause, played.turns]))
+"""
+
+
+def _replay(seed, hash_seed):
+    env = dict(os.environ, PYTHONHASHSEED=hash_seed, PYTHONPATH=str(REPO))
+    done = subprocess.run([sys.executable, "-c", REPLAY, str(seed)], cwd=REPO, env=env, capture_output=True,
+                          text=True, timeout=900)
+    assert done.returncode == 0, done.stderr[-2000:]
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def test_the_same_seed_plays_the_same_game_twice_and_under_two_hash_seeds():
+    runs = [_replay(33, "1"), _replay(33, "1"), _replay(33, "2")]
+    assert runs[0] == runs[1] == runs[2]
+
+
+def test_a_blow_of_thousands_can_be_judged():
+    """Ouroboroid's board hits for thousands; a bot that could not weigh it stopped the match."""
+    assert life_value(-9000) <= life_value(0) < life_value(1)
+
+
+def _plays(you, foe, level="hard", **how):
+    """What the bot does with its first main phase from a position laid by hand."""
+    game, me, _ = lay(you, foe, **how)
+    bot, did = Bot(me, level, random.Random(1)), []
+    while (d := PORT.decision(game)) is not None and d.seat == me and d.kind in ("main", "choice", "target"):
+        move = bot.decide(game, d, PORT)
+        if move.id == "pass":
+            break
+        did.append(move.label)
+        assert PORT.apply(game, move).ok
+    return game, me, did
+
+
+@pytest.mark.parametrize("level", ["hard", "regular"])
+def test_it_pays_for_an_untapped_land_when_it_has_something_to_cast_with_it(level):
+    game, me, did = _plays({"hand": ["Breeding Pool", "Llanowar Elves"]}, {}, level)
+    assert game.state.players[me].life == 18 and "Cast Llanowar Elves" in did
+    game, me, _ = _plays({"hand": ["Breeding Pool", "Ouroboroid"]}, {}, level)
+    assert game.state.players[me].life == 20

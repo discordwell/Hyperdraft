@@ -47,7 +47,7 @@ from src.cards.hearthstone.warrior import (
 from src.cards.hearthstone.rogue import ASSASSINS_BLADE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -19,7 +19,6 @@ import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { amendsGameDocs, gameDocsDir, ownDocsFolder, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { heldClient } from "../run/guard.ts";
-import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
 
@@ -50,7 +49,7 @@ function signature(harness: string): string {
 
 const INDEXES = new Map<string, { readonly signature: string; readonly index: BriefIndex }>();
 
-/** The index, opened once a process for an unchanged harness: `advance` opens the registry for its gates too, and a
+/** The index, opened once a process for an unchanged harness: `advance` opens the registry too, and a
  * second full open at every launch doubled the dry run's time. */
 export async function briefIndex(harness = HARNESS): Promise<BriefIndex> {
   const sig = signature(harness);
@@ -84,7 +83,7 @@ export type BriefInput = {
   readonly id: StageId;
   readonly round: number;
   readonly part: number;
-  /** The round's role in state.json: "first", "fix", "premise", "look-fix", "redo", ... */
+  /** The round's role in state.json: "first", "fix", "premise", "following", ... */
   readonly role: string;
   readonly shape: Shape;
   readonly index: BriefIndex;
@@ -202,19 +201,21 @@ function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
   return out;
 }
 
-function gate(input: BriefInput): string[] {
+/** What holds the stage's work, and what its landing is read for (DESIGN 2.6). */
+function landing(input: BriefInput): string[] {
   const checks = input.index.checks[input.id] ?? [];
+  const one = `One thing holds this stage's work off the trunk: a game that cannot be played through (it does not build, a run does not start, something throws, an action offered is refused, a page or a state has no way on, a fight or a run cannot end). ${code(`pnpm yard playable --game ${input.game}`)} answers it, and the stage's end runs it. What everything else finds advises: it is written down worst first for the stages after this one, and never sends this one round. So mend what a player would meet, and leave the rest named in your report, with why.`;
   if (!checks.length) {
     const words = stageOf(input.id).gate;
     const said = numbersIn(words).length ? "the words of its `gate` in `yard/harness/graph.ts` (not copied here: they hold a number)" : `the words of its \`gate\` in \`yard/harness/graph.ts\`: "${words}"`;
-    return [
-      `No check is registered for this stage yet, so the session judges its gate by hand, against ${said}. The judgment is a \`by hand\` row, counted on every stop page. Your report is what the session reads: say, for each part of those words, what was done and where it is.`,
-    ];
+    return [one, "", `No check is registered for this stage, so the session reads its result, once it has landed, against ${said}. Your report is what the session reads: say, for each part of those words, what was done and where it is.`];
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
   const needs = checks.filter((c) => typeof c.needs === "string");
   return [
-    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
+    one,
+    "",
+    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The landing's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
     ...(needs.length ? ["", "What those checks read that the game's work makes:", ...needs.map((c) => `- ${code(c.id)}: ${c.needs!.replaceAll("<game>", input.game)}`)] : []),
     ...(targets.length
       ? ["", "The targets those checks read. Each number is in `yard/harness/targets.ts` and nowhere else:", ...targets.map((t) => {
@@ -252,7 +253,7 @@ function clientHeld(input: BriefInput): string | null {
 /**
  * Said from a stage's first round when the game's client follows its work (ask A1-client-follows, 2026-12-12: the second
  * game's rules stage learnt at its end that its client could not play the game it had made, and a note widened its
- * lane by hand): one unit brings the client along, its look left to the next screen stage, and the gate runs its suite.
+ * lane by hand): one unit brings the client along, its look left to the next screen stage, and the end plays it.
  */
 function clientPart(input: BriefInput): string[] {
   const folder = stageOf(input.id).clientFollows === true ? clientHeld(input) : null;
@@ -260,7 +261,7 @@ function clientPart(input: BriefInput): string[] {
   return [
     "## The game's client",
     "",
-    `This stage's work changes what the game's client reads, and its lane holds the client's folder, \`${folder}/\`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts (\`yard/packages/shell\`), so that every page works and says true things; how the pages look is the next screen stage's. The gate runs the client's typecheck and suite (\`${CLIENT_CHECK}\`), as the end does: what the stage's rules turn red fails the gate.`,
+    `This stage's work changes what the game's client reads, and its lane holds the client's folder, \`${folder}/\`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts (\`yard/packages/shell\`), so that every page works and says true things; how the pages look is the next screen stage's. The stage's end builds the client and plays it: a page your rules leave with no way on holds the stage off the trunk. Run its typecheck and suite too, and leave them as green as you found them.`,
     "",
   ];
 }
@@ -311,27 +312,27 @@ function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   const earlier = before.flatMap((r) => (cast[r] ?? []).map((s) => (s.fanned ? `${code(`run/${here}/${s.role}-*.md`)} (the ${s.role}s)` : `${code(reportOf(input, s))} (${s.name})`)));
   if (earlier.length) out.push(`- This round's reports before yours: ${earlier.join(", ")}.`);
   if (part > 0) out.push(`- This round's earlier parts: their results and reports in ${code(`run/results/${id}/r${round}/`)}.`);
-  if (round > 1) out.push(`- The last round: its results in ${code(`run/results/${id}/r${round - 1}/`)}, and the stage's last gate in ${code(`run/verdicts/${id}.json`)}.`);
-  if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined. Only those this stage must close (below) block its end.`);
+  if (round > 1) out.push(`- The last round: its results in ${code(`run/results/${id}/r${round - 1}/`)}${existsSync(join(input.dir, "results", id, `r${round - 1}`, "playable.json")) ? `, what its end found in the way of playing the game in ${code(`run/results/${id}/r${round - 1}/playable.json`)}` : ""}, and its last verdicts in ${code(`run/verdicts/${id}.json`)}.`);
+  if (g.lanes.length) out.push(`- Open asks to your lane: the lines of ${code("run/asks.jsonl")} addressed to ${g.lanes.map((l) => code(l)).join(" or ")} that are neither closed nor declined. Those this stage is named to close are below.`);
   return out;
 }
 
 /**
- * The open asks this stage must close, by id (`yard ask --assign` named it): each blocks its end until answered or
- * declined. Their own words hold numbers, so the brief names the ids and the file, never the text.
+ * The open asks this stage is named to close, by id (`yard ask --assign`): one it leaves open goes to the next stage of
+ * its lane. Their own words hold numbers, so the brief names the ids and the file, never the text.
  */
 function asksToClose(input: BriefInput): string[] {
   const mine = asksOf(readAsks(input.dir), input.id);
   if (mine.length === 0) return [];
   return [
-    "## Asks this stage must close",
+    "## Asks this stage is named to close",
     "",
-    `Each of these open asks names this stage as the one to close it, and blocks its end until it is answered or declined: ${mine.map((a) => `${code(a.id)} (to ${a.to})`).join(", ")}. Read each line in ${code("run/asks.jsonl")} by its id. When your work answers one, run, in the ${code("yard/")} folder of the checkout you started in, ${code(`pnpm yard ask --game ${input.game} --answer <id> --by <your name> --how "<what you did, and where>"`)}; when it is not this stage's to do, ${code("--decline")} it the same way and say who takes it.`,
+    `Each of these open asks names this stage as the one to close it; one left open goes on to the next stage of its lane: ${mine.map((a) => `${code(a.id)} (to ${a.to})`).join(", ")}. Read each line in ${code("run/asks.jsonl")} by its id. When your work answers one, run, in the ${code("yard/")} folder of the checkout you started in, ${code(`pnpm yard ask --game ${input.game} --answer <id> --by <your name> --how "<what you did, and where>"`)}; when it is not this stage's to do, ${code("--decline")} it the same way and say who takes it.`,
     "",
   ];
 }
 
-/** The seats that take a several round's referee findings of the gate: their duty is their whole task. */
+/** The seats that take a several round's referee findings of the stage's words: their duty is their whole task. */
 const GATE_SEATS: ReadonlySet<string> = new Set(["gate-fixer", "confirm"]);
 
 function task(input: BriefInput, seat: Seat): string[] {
@@ -370,9 +371,9 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
     "- `report`: that path, as written here (`run/...`).",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
-      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
+      ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the stage\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
       : "- `found`: an empty list; you hand nothing to a fixer.",
-    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered, or a band that fails only on a fault of the harness's own reading, every ask to the harness, with `fault` naming each of the band's faults the item covers by its code, or its code and path (the stage then waits for the harness with no round spent only when every fault of the band is named; a fault no item names is the band round's).",
+    "- `open`: what you leave open, worst first, one defect an item, each with `ask`: the id of every filed ask it waits on, or an empty list. The runner files each for the next stage that can mend it.",
     "- `left`: what is not done, a line each.",
   ];
   if (fills.has("tests")) lines.push("- `tests`: each regression test you added, by path and name; each fails without its fix.");
@@ -410,7 +411,7 @@ function scratchPart(input: BriefInput, seat: Seat): string[] {
  * probes, the pool, the tuning; LN381, 2026-12-14): a tuned or new card asks the graphics lane for its own picture and
  * animation, and a change to the core mechanic is a step back to the mechanic, which sends the slice round. Where the
  * pool holds the client's folder (graph.ts `clientDraws`: a client that draws its cards by hand), a card it adds is
- * drawn there too, since its gate reads every card's pages (ask A3-pool-draws, 2026-12-18).
+ * drawn there too, since its landing is read on every card's pages (ask A3-pool-draws, 2026-12-18).
  */
 function screenPart(input: BriefInput): string[] {
   const g = stageOf(input.id);
@@ -419,7 +420,7 @@ function screenPart(input: BriefInput): string[] {
   const client =
     drawn === null
       ? "and no change to the client"
-      : `and, since this game's client draws its cards by hand in \`${drawn}/\`, which this stage holds, the card's own drawing there: a card the client does not draw yet is drawn with the shell's own parts (\`yard/packages/shell\`), so every card renders and every page says true things, as the gate reads them (\`page.every-card-renders\`, \`page.says-true\`); the rest of the client, and how its pages look, stay the screen stages'`;
+      : `and, since this game's client draws its cards by hand in \`${drawn}/\`, which this stage holds, the card's own drawing there: a card the client does not draw yet is drawn with the shell's own parts (\`yard/packages/shell\`), so every card renders and every page says true things, as the landing is read for (\`page.every-card-renders\`, \`page.says-true\`); the rest of the client, and how its pages look, stay the screen stages'`;
   return [
     "## What the screen takes from this stage",
     "",
@@ -468,9 +469,9 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "",
     ...(lines.length ? lines : ["None."]),
     "",
-    "## The gate",
+    "## Landing",
     "",
-    ...gate(input),
+    ...landing(input),
     "",
     "## Late notes at launch",
     "",

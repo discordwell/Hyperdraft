@@ -3,11 +3,12 @@ Phase 5b Agent J — spell-copy modes + Maelstrom Pulse name-based destruction.
 
 Card-side wirings (no engine changes):
 
-THREE_STEPS_AHEAD (`src/cards/outlaws_thunder_junction.py`) — 3 Spree modes:
-  + {1}  — Until EOT, target creature you control gets +1/+1 and has
-            flash, hexproof, ward {2}.
-  + {2}  — Draw three cards.
-  + {3}  — Create a copy of this spell (emits COPY_STACK_ITEM).
+THREE_STEPS_AHEAD (`src/cards/outlaws_thunder_junction.py`) — 3 Spree modes,
+as printed (OTJ 75):
+  + {1}{U} — Counter target spell.
+  + {3}    — Create a token that's a copy of target artifact or creature you
+             control.
+  + {2}    — Draw two cards, then discard a card.
 
 RETURN_THE_FAVOR (`src/cards/outlaws_thunder_junction.py`) — Phase 5b regular
 instant. ``target_requirements`` accepts an opposing INSTANT or SORCERY spell
@@ -119,14 +120,31 @@ def make_spell(game, owner_id, card_def, zone=ZoneType.HAND):
 def submit_spree(game, player_id, indices):
     choice = game.state.pending_choice
     assert choice is not None, "expected pending Spree choice"
-    payload = [{"index": i} for i in indices]
+    payload = [str(i) for i in indices]  # what the client sends: each option's id
     return game.submit_choice(choice.id, player_id, payload)
 
 
 def submit_target(game, player_id, target_id):
+    """Answer a chosen mode's target prompt, which the cast opens after the
+    modes and before the cost is paid (CR 601.2c); the last answer puts the
+    spell on the stack."""
     choice = game.state.pending_choice
     assert choice is not None, "expected pending target choice"
+    assert choice.choice_type == "target", f"expected target; got {choice.choice_type}"
     return game.submit_choice(choice.id, player_id, [target_id])
+
+
+def option_ids(choice) -> list:
+    return [o["id"] if isinstance(o, dict) else o for o in choice.options]
+
+
+def resolve_top_and_emit(game) -> list:
+    """Resolve the top of the stack and emit what it returns, as the priority
+    loop does."""
+    emitted = []
+    for ev in game.stack.resolve_top():
+        emitted.extend(game.emit(ev))
+    return emitted
 
 
 def make_bear(game, owner_id, name="Bear", power=2, toughness=2, subtypes=None):
@@ -172,7 +190,8 @@ def make_battlefield_object(game, owner_id, *, name, types, subtypes=None,
 
 
 def test_three_steps_ahead_registers_three_modes():
-    """Sanity: setup_interceptors registers the 3 brief-described modes."""
+    """Sanity: setup_interceptors registers the three printed modes, in
+    printed order and at their printed costs."""
     print("\n=== Test: Three Steps Ahead registers 3 Spree modes ===")
     game, p1, _ = make_two_player_game()
     obj = game.create_object(
@@ -184,139 +203,135 @@ def test_three_steps_ahead_registers_three_modes():
     )
     assert is_spree_card(obj)
     modes = get_spree_modes(obj)
-    assert len(modes) == 3, f"expected 3 modes, got {len(modes)}"
-    # Verify by mode names ordered (pump, draw, copy).
-    names = [m.name for m in modes]
-    assert names[0].startswith("Pump"), names
-    assert "Draw" in names[1], names
-    assert "Copy this spell" in names[2], names
-    print(f"OK: Three Steps Ahead modes: {names}")
+    assert [(m.extra_cost, m.description) for m in modes] == [
+        ("{1}{U}", "Counter target spell."),
+        ("{3}", "Create a token that's a copy of target artifact or creature you control."),
+        ("{2}", "Draw two cards, then discard a card."),
+    ]
+    assert [m.targets_required for m in modes] == [1, 1, 0]
+    print(f"OK: Three Steps Ahead modes: {[m.name for m in modes]}")
 
 
-def test_three_steps_ahead_pump_mode():
-    """Mode 0 (+{1}): pump target creature +1/+1 and grant flash/hexproof/ward EOT."""
-    print("\n=== Test: Three Steps Ahead pump mode ===")
-    game, p1, _ = make_two_player_game()
-    my_bear = make_bear(game, p1.id, name="My Bear")
+def _their_spell_on_the_stack(game, p2):
+    """P2's creature spell on the stack (cast with its own floated mana)."""
+    theirs = make_spell(game, p2.id, make_creature(name="Their Bear", power=2, toughness=2,
+                                                    mana_cost="{1}", colors=set()))
+    add_mana(game, p2.id, "C", 1)
+    cast_spell(game, p2.id, theirs)
+    assert theirs.zone == ZoneType.STACK
+    return theirs
+
+
+def test_three_steps_ahead_counter_mode():
+    """+ {1}{U}: counter target spell. The target is chosen as the spell is
+    cast (CR 601.2c), before the cost is paid; only another spell on the
+    stack is offered."""
+    print("\n=== Test: Three Steps Ahead counter mode ===")
+    game, p1, p2 = make_two_player_game()
+    theirs = _their_spell_on_the_stack(game, p2)
     spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
-    add_mana(game, p1.id, "U", 1)
+    add_mana(game, p1.id, "U", 2)
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0])  # pump
-    pre = game.stack.resolve_top()
-    pc = game.state.pending_choice
-    assert pc is not None, "expected target prompt for pump mode"
-    assert my_bear.id in pc.options
-    ok, msg, events = submit_target(game, p1.id, my_bear.id)
+    ok, msg, _ = submit_spree(game, p1.id, [0])  # counter
     assert ok, msg
-
-    # PT_MODIFICATION +1/+1 EOT on bear.
-    pt_mods = [e for e in events
-               if e.type == EventType.PT_MODIFICATION
-               and e.payload.get('object_id') == my_bear.id
-               and e.payload.get('power_mod') == 1
-               and e.payload.get('toughness_mod') == 1]
-    assert pt_mods, f"expected +1/+1; got {[e.payload for e in events if e.type == EventType.PT_MODIFICATION]}"
-    # GRANT_KEYWORD flash, hexproof, ward.
-    keywords = {e.payload.get('keyword') for e in events
-                if e.type == EventType.GRANT_KEYWORD
-                and e.payload.get('object_id') == my_bear.id}
-    assert 'flash' in keywords, f"expected flash; got {keywords}"
-    assert 'hexproof' in keywords, f"expected hexproof; got {keywords}"
-    assert 'ward' in keywords, f"expected ward; got {keywords}"
-    print(f"OK: Three Steps Ahead pump emitted +1/+1 + {keywords}")
+    pc = game.state.pending_choice
+    assert pc is not None and option_ids(pc) == [theirs.id], pc
+    assert game.mana_system.get_pool(p1.id).total() == 3, "nothing is paid before the target"
+    ok, msg, _ = submit_target(game, p1.id, theirs.id)
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK and game.mana_system.get_pool(p1.id).total() == 0
+    resolve_top_and_emit(game)
+    assert theirs.zone == ZoneType.GRAVEYARD and game.stack.size() == 0
+    print("OK: Three Steps Ahead countered the other spell")
 
 
-def test_three_steps_ahead_draw_mode():
-    """Mode 1 (+{2}): draw three cards (no target)."""
-    print("\n=== Test: Three Steps Ahead draw mode ===")
-    game, p1, _ = make_two_player_game()
-    spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
-    add_mana(game, p1.id, "U", 1)
-    add_mana(game, p1.id, "C", 2)
-    cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [1])  # draw three
-    events = game.stack.resolve_top()
-    draws = [e for e in events
-             if e.type == EventType.DRAW
-             and e.payload.get('amount') == 3
-             and e.payload.get('player') == p1.id]
-    assert draws, f"expected DRAW 3 for p1; got {[e.payload for e in events if e.type == EventType.DRAW]}"
-    print("OK: Three Steps Ahead drew 3 cards")
-
-
-def test_three_steps_ahead_copy_mode_emits_stack_copy():
-    """Mode 2 (+{3}): create a copy of this spell.
-
-    The resolve_fn pushes a fresh ``is_copy=True`` StackItem mirroring the
-    resolving spell (card_id / controller_id / resolve_fn). This is the
-    mid-resolve workaround for ``StackManager.resolve_top`` having already
-    popped the original ``StackItem`` (see in-source comment in
-    ``_three_steps_ahead_copy_this_spell``)."""
-    print("\n=== Test: Three Steps Ahead copy-this-spell mode ===")
-    game, p1, _ = make_two_player_game()
+def test_three_steps_ahead_copy_mode_makes_a_token_copy():
+    """+ {3}: a token that's a copy of target artifact or creature you control,
+    the target chosen at cast."""
+    print("\n=== Test: Three Steps Ahead copy mode ===")
+    game, p1, p2 = make_two_player_game()
+    my_bear = make_bear(game, p1.id, name="My Bear", power=3, toughness=3)
+    make_bear(game, p2.id, name="Their Bear")
     spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
     add_mana(game, p1.id, "U", 1)
     add_mana(game, p1.id, "C", 3)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [2])  # copy this spell
-    # Pre-resolve: the spell is on the stack as a StackItem (size 1).
-    assert game.stack.size() == 1
-    events = game.stack.resolve_top()
-    # After resolve_top: the original was popped, but the copy-this-spell
-    # mode manually pushed a copy back. Stack size returns to 1.
-    assert game.stack.size() == 1, (
-        f"expected the copy on stack; stack size={game.stack.size()}"
-    )
-    top = game.stack.top()
-    assert top is not None
-    assert top.is_copy is True, "top of stack must be the spell copy"
-    assert top.card_id == spell.id, \
-        "copy must reference the resolving spell's card_id"
-    print(f"OK: Three Steps Ahead pushed a stack copy ({top.id})")
+    ok, msg, _ = submit_spree(game, p1.id, [1])  # copy
+    assert ok, msg
+    pc = game.state.pending_choice
+    assert pc is not None and option_ids(pc) == [my_bear.id], pc  # yours only
+    ok, msg, _ = submit_target(game, p1.id, my_bear.id)
+    assert ok, msg
+    resolve_top_and_emit(game)
+    copies = [o for o in game.state.objects.values()
+              if o.zone == ZoneType.BATTLEFIELD and o.name == "My Bear" and o.id != my_bear.id]
+    assert len(copies) == 1 and copies[0].controller == p1.id
+    assert (copies[0].characteristics.power, copies[0].characteristics.toughness) == (3, 3)
+    print("OK: Three Steps Ahead made a token copy of My Bear")
+
+
+def test_three_steps_ahead_draw_mode():
+    """+ {2}: draw two cards, then discard a card (chosen from the new hand)."""
+    print("\n=== Test: Three Steps Ahead draw mode ===")
+    game, p1, _ = make_two_player_game()
+    from src.cards import ALL_CARDS
+    for name in ("Island", "Swamp"):
+        card_def = ALL_CARDS[name]
+        game.create_object(name=name, owner_id=p1.id, zone=ZoneType.LIBRARY,
+                           characteristics=card_def.characteristics, card_def=card_def)
+    spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
+    add_mana(game, p1.id, "U", 1)
+    add_mana(game, p1.id, "C", 2)
+    cast_spell(game, p1.id, spell)
+    ok, msg, _ = submit_spree(game, p1.id, [2])  # draw two, discard one: no target
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK
+    resolve_top_and_emit(game)
+    hand = game.state.zones[f"hand_{p1.id}"].objects
+    assert len(hand) == 2, "drew two"
+    pc = game.state.pending_choice
+    assert pc is not None and sorted(o["id"] for o in pc.options) == sorted(hand), pc
+    discarded = hand[0]
+    ok, msg, _ = game.submit_choice(pc.id, p1.id, [discarded])
+    assert ok, msg
+    assert game.state.zones[f"hand_{p1.id}"].objects == [oid for oid in hand if oid != discarded]
+    assert game.state.objects[discarded].zone == ZoneType.GRAVEYARD
+    print("OK: Three Steps Ahead drew two and discarded one")
 
 
 def test_three_steps_ahead_all_modes():
-    """Pay all 3 costs ({U}+{1}+{2}+{3}={U}+{6}): pump + draw 3 + copy."""
+    """Pay all three costs ({U}+{1}{U}+{3}+{2}): counter, copy, then loot."""
     print("\n=== Test: Three Steps Ahead all three modes ===")
-    game, p1, _ = make_two_player_game()
+    game, p1, p2 = make_two_player_game()
+    from src.cards import ALL_CARDS
+    for name in ("Island", "Swamp"):
+        card_def = ALL_CARDS[name]
+        game.create_object(name=name, owner_id=p1.id, zone=ZoneType.LIBRARY,
+                           characteristics=card_def.characteristics, card_def=card_def)
     my_bear = make_bear(game, p1.id, name="My Bear")
+    theirs = _their_spell_on_the_stack(game, p2)
     spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
-    # {U} base + {1} pump + {2} draw + {3} copy = {U} + 6 generic
-    add_mana(game, p1.id, "U", 1)
+    add_mana(game, p1.id, "U", 2)
     add_mana(game, p1.id, "C", 6)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0, 1, 2])  # all three
-    # Pre-resolve: the spell is on top.
-    assert game.stack.size() == 1
-    pre = game.stack.resolve_top()
-    # Mode 0 (pump) takes a target.
-    pc = game.state.pending_choice
-    assert pc is not None, "expected target prompt for pump mode"
-    ok, msg, events = submit_target(game, p1.id, my_bear.id)
+    ok, msg, _ = submit_spree(game, p1.id, [0, 1, 2])
     assert ok, msg
-
-    # The events returned from submit_target include only the pump-mode
-    # events that fired BEFORE the next mode's choice opens. Spree chains
-    # remaining modes after each targeted-mode resolves; non-targeted modes
-    # fire inline. Verify pump + draw via emitted events list.
-    pt_mods = [e for e in events
-               if e.type == EventType.PT_MODIFICATION
-               and e.payload.get('object_id') == my_bear.id]
-    draws = [e for e in events
-             if e.type == EventType.DRAW
-             and e.payload.get('amount') == 3]
-    assert pt_mods, "expected PT_MODIFICATION from pump mode"
-    assert draws, "expected DRAW 3 from draw mode"
-    # The copy-this-spell mode pushes a fresh StackItem directly (see
-    # in-source rationale). Verify the stack now has a copy on top.
-    assert game.stack.size() >= 1, "expected the copy on stack"
-    top = game.stack.top()
-    assert top is not None and top.is_copy is True, \
-        f"expected copy on top of stack; got {top}"
-    assert top.card_id == spell.id, \
-        f"copy must reference the spell's card_id; got {top.card_id}"
-    print("OK: Three Steps Ahead all three modes fired (pump + draw + copy)")
+    ok, msg, _ = submit_target(game, p1.id, theirs.id)  # counter, asked at cast
+    assert ok, msg
+    ok, msg, _ = submit_target(game, p1.id, my_bear.id)  # copy, asked at cast
+    assert ok, msg
+    assert spell.zone == ZoneType.STACK and game.mana_system.get_pool(p1.id).total() == 0
+    resolve_top_and_emit(game)
+    pc = game.state.pending_choice  # the discard, after drawing two
+    assert pc is not None and len(pc.options) == 2, pc
+    ok, msg, _ = game.submit_choice(pc.id, p1.id, [pc.options[0]["id"]])
+    assert ok, msg
+    assert theirs.zone == ZoneType.GRAVEYARD
+    assert sum(1 for o in game.state.objects.values()
+               if o.zone == ZoneType.BATTLEFIELD and o.name == "My Bear") == 2
+    assert len(game.state.zones[f"hand_{p1.id}"].objects) == 1
+    print("OK: Three Steps Ahead all three modes fired (counter + copy + loot)")
 
 
 # ---------------------------------------------------------------------------
@@ -639,9 +654,9 @@ def test_maelstrom_pulse_does_not_destroy_lands():
 if __name__ == "__main__":
     tests = [
         test_three_steps_ahead_registers_three_modes,
-        test_three_steps_ahead_pump_mode,
+        test_three_steps_ahead_counter_mode,
+        test_three_steps_ahead_copy_mode_makes_a_token_copy,
         test_three_steps_ahead_draw_mode,
-        test_three_steps_ahead_copy_mode_emits_stack_copy,
         test_three_steps_ahead_all_modes,
         test_return_the_favor_declares_target_requirements,
         test_return_the_favor_copies_opponent_spell,

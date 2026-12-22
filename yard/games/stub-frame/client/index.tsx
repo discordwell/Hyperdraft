@@ -13,6 +13,8 @@
 import type { ActionCardDef, CardDef, Observation, Op } from "../../../packages/core/src/index.ts";
 import type { DressItem, Drawn, Frame, GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
+import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { clientWith } from "../../../harness/scaffold/client/index.tsx";
 import type { Dress } from "../../../harness/scaffold/client/dress.tsx";
@@ -21,7 +23,6 @@ import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
 import { game } from "../../../harness/scaffold/content/index.ts";
 import { audioOf } from "./audio.ts";
 import { FACE, skins } from "./skin.tsx";
-import { BoxTheatre, WobbleTheatre } from "./theatre.tsx";
 
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -171,13 +172,16 @@ const ownOps: GameClient<Shape> = {
 /** The planted pages by name. */
 export const planted = { "own-cost": ownCost, "own-ops": ownOps } as const;
 
+/** The fixture's 3D stages, a part of the script that comes behind the title as a game's does. */
+const IN_3D = later(() => import("./theatre.tsx"));
+
 /**
  * `?theatre=boxes`: the fight drawn on a 3D stage of the fixture's own (theatre.tsx), as a game whose stage was built
  * outside its round draws it; the stage's contract is held there (packages/shell/gfx/input/stage-contract.spec.ts).
  */
-const boxes: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: BoxTheatre } };
+const boxes: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: laterTheatre(IN_3D, (m) => m.BoxTheatre) } };
 /** `?theatre=wobble`: the contract's plant, the boxes turned by the browser's own clock (theatre.tsx). */
-const wobble: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: WobbleTheatre } };
+const wobble: GameClient<Shape> = { ...client, stage: { ...client.stage, renderer: laterTheatre(IN_3D, (m) => m.WobbleTheatre) } };
 const THEATRES: Readonly<Record<string, GameClient<Shape>>> = { boxes, wobble };
 
 const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : (THEATRES[params?.get("theatre") ?? ""] ?? null);

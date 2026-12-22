@@ -58,6 +58,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import Response
 from starlette.requests import ClientDisconnect
 
+from .shelf import VERSION_HEADER, Game, Shelf
+
 log = logging.getLogger(__name__)
 # The SDK logs each request's body at DEBUG, and a body here is a visitor's question.
 logging.getLogger("anthropic").setLevel(logging.INFO)
@@ -82,6 +84,8 @@ PICK_PAGES = 12
 NAMED_CHARS = 6_000
 # A file with more page text than this is no wiki but a build gone wrong, and is not read. Her Mark's is 60,000.
 MAX_WIKI = 2_000_000
+# The furthest act a request can name: each one named is a reading of the file kept.
+MOST_ACTS = 9
 CACHE_SIZE = 512
 API = "https://api.anthropic.com"
 # Each wait on the model (to connect, or for its next bytes) is at most TIMEOUT, and the whole ask, the answer and its
@@ -241,6 +245,8 @@ class Wiki:
     by_id: Mapping[str, Page]
     # How many pages hold each word, and every word any page holds.
     df: Mapping[str, int]
+    # The furthest act whose held-back pages are among them; 0 for the file's open pages alone.
+    act: int = 0
 
     @property
     def ids(self) -> frozenset[str]:
@@ -329,13 +335,20 @@ def _near(a: str, b: str) -> bool:
     return prev[-1] <= most
 
 
-def read_wiki(path: Path) -> Wiki | None:
-    """The ask.json at ``path``, or None when it is not one (the reason is logged)."""
+def _act(value: object) -> int:
+    """An act's number as a page or a request gives it; 0 for anything else."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MOST_ACTS else 0
+
+
+def read_wiki(path: Path, act: int = 0) -> Wiki | None:
+    """The ask.json at ``path`` for a player whose runs have come as far as ``act``: its pages, and those it holds back
+    (``later``: a later act's foes) up to that act. None when it is not one (the reason is logged)."""
     try:
         data = _loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("v") != 1 or not isinstance(data.get("pages"), list):
             raise ValueError("not version 1 with pages")
-        raw = [p for p in data["pages"] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
+        later = [p for p in data["later"] if isinstance(p, dict) and 0 < _act(p.get("act")) <= act] if isinstance(data.get("later"), list) else []
+        raw = [p for p in [*data["pages"], *later] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
         if not raw:
             raise ValueError("no page")
     except (OSError, ValueError, RecursionError) as e:
@@ -394,7 +407,7 @@ def read_wiki(path: Path) -> Wiki | None:
     for page in pages:
         for w in page.words:
             df[w] = df.get(w, 0) + 1
-    return Wiki(game=str(data.get("game", "")), title=title, build=str(data.get("build", "")), pages=tuple(pages), by_id={p.id: p for p in pages}, df=df)
+    return Wiki(game=str(data.get("game", "")), title=title, build=str(data.get("build", "")), pages=tuple(pages), by_id={p.id: p for p in pages}, df=df, act=max((_act(p["act"]) for p in later), default=0))
 
 
 def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
@@ -738,19 +751,13 @@ class _Bucket:
 
 
 class Asker:
-    """The ask for the games ``root/games.json`` lists: each answers from ``root/<id>/wiki/ask.json``."""
+    """The ask for the published games: each answers from its live version's ``wiki/ask.json``."""
 
-    def __init__(self, root: Path, games: list[dict], settings: AskSettings):
-        self.root = root
+    def __init__(self, settings: AskSettings):
         self.settings = settings
-        self.ids: dict[str, str] = {}
-        for g in games:
-            self.ids[g["id"]] = g["id"]
-        for g in games:
-            for old in g.get("formerly") or []:
-                if isinstance(old, str):
-                    self.ids.setdefault(old, g["id"])
-        self.wikis: dict[str, tuple[tuple[int, int], Wiki | None]] = {}
+        #: By game: what its wiki was read from (the file and its times), and the wiki.
+        # Each game's wiki file, read once for each act its players' runs have come to.
+        self.wikis: dict[str, tuple[tuple[Path, int, int], dict[int, Wiki | None]]] = {}
         self.answers: OrderedDict[tuple, bytes] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Future] = {}
         self.buckets: dict[str, _Bucket] = {}
@@ -814,36 +821,38 @@ class Asker:
 
     # The game's wiki.
 
-    def wiki(self, game_id: str) -> Wiki:
-        gid = self.ids.get(game_id)
-        if gid is None:
+    def wiki(self, game: Game | None, act: int = 0) -> Wiki:
+        if game is None:
             raise Refused(404, "no-game")
-        path = self.root / gid / "wiki" / "ask.json"
-        try:
-            st = path.stat()
-        except OSError:
-            raise Refused(404, "no-wiki") from None
-        stamp = (st.st_mtime_ns, st.st_size)
-        held = self.wikis.get(gid)
-        if held is None or held[0] != stamp:
-            held = (stamp, read_wiki(path))
-            self.wikis[gid] = held
-        if held[1] is None:
+        path = game.live.file("wiki/ask.json")
+        if path is None:
             raise Refused(404, "no-wiki")
-        return held[1]
+        st = path.stat()
+        stamp = (path, st.st_mtime_ns, st.st_size)
+        held = self.wikis.get(game.id)
+        if held is None or held[0] != stamp:
+            held = (stamp, {})
+            self.wikis[game.id] = held
+        if act not in held[1]:
+            held[1][act] = read_wiki(path, act)
+        wiki = held[1][act]
+        if wiki is None:
+            raise Refused(404, "no-wiki")
+        return wiki
 
     # One request.
 
-    async def take(self, game_id: str, body: bytes, forwarded_for: str | None) -> bytes:
+    async def take(self, game: Game | None, body: bytes, forwarded_for: str | None) -> bytes:
         """The answer's body (``_body``) for one request, or Refused."""
         s = self.settings
         if not s.on:
             raise Refused(503, "off")
-        wiki = self.wiki(game_id)
-        question, kind, state = self._parse(body)
+        self.wiki(game)
+        question, kind, state, act = self._parse(body)
+        wiki = self.wiki(game, act)
         if not s.key:
             raise Refused(503, "no-model")
-        key = (self.ids[game_id], wiki.build, kind, normalise(question), "" if state is None else _quote(state))
+        key = (game.id, game.live.version, wiki.build, wiki.act, kind, normalise(question), "" if state is None else _quote(state))
         if key in self.answers:
             self.answers.move_to_end(key)
             return self.answers[key]
@@ -877,7 +886,7 @@ class Asker:
             self.answers.popitem(last=False)
         return answer
 
-    def _parse(self, body: bytes) -> tuple[str, str, dict | None]:
+    def _parse(self, body: bytes) -> tuple[str, str, dict | None, int]:
         try:
             data = _loads(body)
         except (ValueError, RecursionError):
@@ -898,7 +907,8 @@ class Asker:
             raise Refused(400, "shape")
         if state is not None:
             state = {k: state[k] for k in STATE_KEYS if k in state} or None
-        return q.strip(), kind, state
+        # A page from before it sent an act names none, and is sent the file's open pages alone.
+        return q.strip(), kind, state, _act(data.get("act"))
 
     async def _ask(self, wiki: Wiki, request: dict, question: str, state: dict | None) -> bytes:
         """The answer's body: the model's answer, then a check of each of its sentences against the same pages, and
@@ -1038,27 +1048,30 @@ async def _read_body(request: Request) -> bytes | None:
     return None if size > MAX_BODY else bytes(kept)
 
 
-def mount_ask(app: FastAPI, root: Path, games: list[dict], settings: AskSettings | None = None) -> Asker:
-    """``POST /roguelike/<id>/ask``. Register it before the games' static mounts, which answer a POST 405."""
-    asker = Asker(root, games, settings or AskSettings())
+def mount_ask(app: FastAPI, shelf: Shelf, settings: AskSettings | None = None) -> Asker:
+    """``POST /roguelike/<id>/ask``. Register it before the games' own route, which answers a POST 405. Whatever the
+    answer, it names the version it is of, which is how a publish proves the questions moved with the page."""
+    asker = Asker(settings or AskSettings())
 
     async def ask(game_id: str, request: Request) -> Response:
+        game = shelf.now().find(game_id)
+        of = {VERSION_HEADER: game.live.version} if game else {}
         try:
             body = await _read_body(request)
             if body is None:
                 raise Refused(413, "long")
             # Every X-Forwarded-For line as one list, so the rightmost entry is the proxy's whatever a client sent.
-            answer = await asker.take(game_id, body, ", ".join(request.headers.getlist("x-forwarded-for")))
+            answer = await asker.take(game, body, ", ".join(request.headers.getlist("x-forwarded-for")))
         except Refused as r:
-            headers = {**NO_STORE, **({"Retry-After": str(r.retry_after)} if r.retry_after is not None else {})}
+            headers = {**NO_STORE, **of, **({"Retry-After": str(r.retry_after)} if r.retry_after is not None else {})}
             return Response(_body({"ok": False, "reason": r.reason}), status_code=r.status, headers=headers, media_type="application/json")
         except Exception as e:
             # The site's edge: whatever a visitor or the upstream sends, the client gets a body it can read and falls back
             # from, never a 500 without no-store. The log names the fault's kind and place, none of its words.
             where = traceback.extract_tb(e.__traceback__)[-1] if e.__traceback__ else None
-            log.error("ask %s: %s at %s:%s", game_id if game_id in asker.ids else "-", type(e).__name__, Path(where.filename).name if where else "?", where.lineno if where else "?")
-            return Response(_body({"ok": False, "reason": "no-answer"}), status_code=503, headers=NO_STORE, media_type="application/json")
-        return Response(answer, headers=NO_STORE, media_type="application/json")
+            log.error("ask %s: %s at %s:%s", game.id if game else "-", type(e).__name__, Path(where.filename).name if where else "?", where.lineno if where else "?")
+            return Response(_body({"ok": False, "reason": "no-answer"}), status_code=503, headers={**NO_STORE, **of}, media_type="application/json")
+        return Response(answer, headers={**NO_STORE, **of}, media_type="application/json")
 
     app.add_api_route("/roguelike/{game_id}/ask", ask, methods=["POST"], include_in_schema=False)
     return asker

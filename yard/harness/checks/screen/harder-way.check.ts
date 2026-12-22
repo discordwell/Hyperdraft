@@ -164,7 +164,7 @@ const check: Check = {
   rows: [ROW, ONE_WAY_ROW, "LN379"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "the harder way unmarked; the run goes on" },
+  side: { is: "advice", why: "the harder way unmarked; the run goes on" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.harder-way-unmarked"],
   reads: ["facts"],

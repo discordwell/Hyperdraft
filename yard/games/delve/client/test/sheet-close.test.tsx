@@ -13,10 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, Tips, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { PhoneLaid } from "../phone/course.tsx";
 import { closeShutsWords } from "../phone/sheet.tsx";
 import type { DelveState } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 /** A page's window and document, as the tooltips listen on them. */
 function page() {
@@ -122,7 +122,7 @@ describe("a laid card's sheet's close on a phone, after a hold on the card", () 
     const o = engine.observe(s).inner;
     const card = o.run.deck[0]!;
     const anchor = laidAnchor();
-    const laid = PhoneLaid({ r: { x: 0, y: 0, w: 44, h: 44 }, uid: card.uid as unknown as number, card, o: o as never, at: 0, tip: anchor, listed: [] }) as ReactElement<{ readonly tip: TipProps }>;
+    const laid = PhoneLaid({ r: { x: 0, y: 0, w: 44, h: 44 }, uid: card.uid as unknown as number, card, o: o as never, at: 0, tip: anchor, listed: [], style: {} }) as ReactElement<{ readonly tip: TipProps }>;
     const guard = laid.props.tip;
     // The hold on the card: its words open pinned, and the guard waits for the hold's release, which the window takes.
     const button = element();

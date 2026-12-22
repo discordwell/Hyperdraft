@@ -15,7 +15,8 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { type LaunchedJob, gateJobs, jobAlive, launchedJobs } from "./job-start.ts";
+import { type LaunchedJob, gateJobPlanFile, jobAlive, launchedJobs, readJobPlan, readingPlanFile } from "./job-start.ts";
+import { PARTS } from "./seen.ts";
 
 export type Seeds = readonly [number, number];
 
@@ -147,13 +148,16 @@ export function jobProgressFiles(chunks: string, cmds: readonly (readonly string
   return [own, ...new Set(tools)].filter((f) => existsSync(f));
 }
 
-/** A job the run waits on, and the folder its chunks and its own progress file are in. */
-export type Watched = { readonly name: string; readonly label: string; readonly job: LaunchedJob; readonly chunks: string };
+/**
+ * A background process the run waits on: a stage's job part, or the reading of a landed commit. `chunks`: the folder its
+ * measures' chunks and progress file are in, or null while it makes none. `ended`: whether it wrote all it was started for.
+ */
+export type Watched = { readonly name: string; readonly label: string; readonly job: LaunchedJob; readonly chunks: string | null; readonly ended: () => boolean };
 
 /**
  * Where every measure of a game stands now, as lines for STATUS.md, `yard status` and `yard wait`: each running job (a
- * stage's job part or a gate's measures) with its own count and each of its tools' files, then any other lab tool still
- * writing in the run's `lab/` folder (a gate check making its measure in line). Files are named from the run folder.
+ * stage's job part or a reading's measures) with its own count and each of its tools' files, then any other lab tool still
+ * writing in the run's `lab/` folder (a check run by hand making its measure in line). Files are named from the run folder.
  */
 export function measuresNow(dir: string, watched: readonly Watched[], now: string, isAlive: (j: LaunchedJob) => boolean = (j) => jobAlive(j.plan)): readonly string[] {
   const lines: string[] = [];
@@ -162,6 +166,7 @@ export function measuresNow(dir: string, watched: readonly Watched[], now: strin
   for (const w of watched) {
     if (!isAlive(w.job)) continue;
     lines.push(`- ${w.label} (process ${w.job.plan.pid}, since ${w.job.plan.started ?? "its start"}; its log ${shown(w.job.plan.log)})`);
+    if (w.chunks === null) continue;
     const own = jobProgressAt(w.chunks);
     const p = readProgress(own);
     seen.add(own);
@@ -189,7 +194,7 @@ export function measuresNow(dir: string, watched: readonly Watched[], now: strin
 
 /** Each stuck or stopped chunk named by the files of the watched jobs and the lab folder, as `<file>|<key>`. */
 export function stuckKeys(dir: string, watched: readonly Watched[]): ReadonlySet<string> {
-  const files = [...watched.flatMap((w) => [jobProgressAt(w.chunks), ...(readProgress(jobProgressAt(w.chunks))?.parts ?? [])]), ...(existsSync(join(dir, "lab")) ? readdirSync(join(dir, "lab")).filter((x) => x.endsWith(".progress.json")).map((x) => join(dir, "lab", x)) : [])];
+  const files = [...watched.flatMap((w) => (w.chunks === null ? [] : [jobProgressAt(w.chunks), ...(readProgress(jobProgressAt(w.chunks))?.parts ?? [])])), ...(existsSync(join(dir, "lab")) ? readdirSync(join(dir, "lab")).filter((x) => x.endsWith(".progress.json")).map((x) => join(dir, "lab", x)) : [])];
   const out = new Set<string>();
   for (const f of new Set(files.map((x) => resolve(x)))) {
     const p = readProgress(f);
@@ -202,17 +207,30 @@ export function stuckKeys(dir: string, watched: readonly Watched[]): ReadonlySet
 
 /** A job's chunks' folder for its result file: `<runs>/<game>/results/<stage>/r<n>/p<k>.json` keeps them in
  * `<runs>/<game>/jobs/<stage>/r<n>/p<k>`; any other result file, beside it with `.chunks`, or without `.json` for a
- * gate's measures (`jobs/<stage>/r<n>/gate/<key>.json`, its chunks in `<key>/`). */
+ * reading's measures (`jobs/<stage>/r<n>/gate/<key>.json`, its chunks in `<key>/`). */
 export function chunksOfOut(out: string): string {
   const m = /^(.*)[/\\]results[/\\]([^/\\]+)[/\\](r\d+)[/\\](p\d+)\.json$/.exec(resolve(out));
   if (m !== null) return join(m[1]!, "jobs", m[2]!, m[3]!, m[4]!);
   return /[/\\]jobs[/\\][^/\\]+[/\\]r\d+[/\\]gate[/\\][^/\\]+\.json$/.test(resolve(out)) ? resolve(out).replace(/\.json$/, "") : `${resolve(out)}.chunks`;
 }
 
-/** The jobs of a game the runner waits on: each stage's running job part, and each gate's measures job (`hold`). */
-export function watchedOf(dir: string, stages: Parameters<typeof launchedJobs>[1] & Parameters<typeof gateJobs>[1], hold: string): readonly Watched[] {
+/** The background processes of a game the runner waits on: each stage's running job part, and each reading. */
+export function watchedOf(dir: string, s: { readonly stages: Parameters<typeof launchedJobs>[1]; readonly readings: readonly { readonly stage: string; readonly round: number; readonly commit: string }[] }): readonly Watched[] {
   return [
-    ...launchedJobs(dir, stages).map((job) => ({ name: `${job.stage}'s job`, label: `${job.stage}'s job (round ${job.round})`, job, chunks: chunksOfOut(job.plan.out) })),
-    ...gateJobs(dir, stages, hold).map((job) => ({ name: `${job.stage}'s gate's measures`, label: `${job.stage}'s gate's measures (round ${job.round})`, job, chunks: chunksOfOut(job.plan.out) })),
+    ...launchedJobs(dir, s.stages).map((job): Watched => ({ name: `${job.stage}'s job`, label: `${job.stage}'s job (round ${job.round})`, job, chunks: chunksOfOut(job.plan.out), ended: () => existsSync(job.plan.out) })),
+    ...s.readings.flatMap((r): Watched[] => {
+      const plan = readJobPlan(readingPlanFile(dir, r.stage, r.round));
+      if (plan === null || plan.pid === undefined) return [];
+      const measures = readJobPlan(gateJobPlanFile(dir, r.stage, r.round));
+      const ended = (): boolean => {
+        try {
+          const got = JSON.parse(readFileSync(plan.out, "utf8")) as Readonly<Record<string, unknown>>;
+          return PARTS.every((p) => (got[p] ?? null) !== null);
+        } catch {
+          return false;
+        }
+      };
+      return [{ name: `${r.stage}'s reading`, label: `${r.stage}'s reading of round ${r.round} at ${r.commit.slice(0, 12)}`, job: { stage: r.stage, round: r.round, part: -1, plan: { ...plan, pid: plan.pid } }, chunks: measures === null ? null : chunksOfOut(measures.out), ended }];
+    }),
   ];
 }

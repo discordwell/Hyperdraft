@@ -4,8 +4,9 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
@@ -20,13 +21,15 @@ import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
 import { delveTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
-import { ENEMIES } from "./foes.ts";
+import { ENEMIES, WOKEN_ON_HARD } from "./foes.ts";
+import { HARD } from "./hard.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
-import { OPENING, OPENING_DRAW } from "./seeds.ts";
+import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
 import { STATUSES } from "./statuses.ts";
 import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
@@ -68,6 +71,8 @@ const economy: Economy = {
   // rolled once as the fight closes (core rewards.ts `rollGold`). Was 15, 30 and 100 flat, the middle of each. The last
   // act's boss pays nothing, as Spire's Act 3 boss gives nothing: it wins the run (rule 102).
   gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } },
+  // Passing a card pays nothing (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice in a normal
+  // deck builder because adding a card that's kind of mid is a cost."). It paid for some hours that day; 5.95 is corrected.
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
@@ -83,7 +88,13 @@ const economy: Economy = {
   // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
   // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
   // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open" },
+  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): Tansy trades. A card of Wren's pays for one of hers
+  // of the same rarity, and it comes in the metal of the card given, so a raise is never lost by a trade and never got by
+  // one. A card of the first pack is worth less than a common: it pays for one with gold on top, as much as she takes to
+  // put a first card out (`removal.base`), so at her stall a card of the pack goes out for 75 or goes in for a common for
+  // 75. Four to trade for, was five to buy: nothing but a card of Wren's holds a player back from them. Her own two cards
+  // and her keepsakes are for gold, as they were, and so is taking a card out: without it only a rest makes a deck smaller.
+  fence: { cards: 4, relics: 3, halfPrice: 0, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open", trade: { starter: 75 } },
   // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
   // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
   offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
@@ -117,9 +128,7 @@ const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 0,
-  // Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts firstEliteBy): on day 5 both were
-  // due, and the midpoint was dropped unfought (T5 r1).
-  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
+  hard: HARD,
 };
 
 /**
@@ -156,7 +165,7 @@ const tuning: DelveTuning = {
   // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
   // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
   // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.
-  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: NOISE_TUNING },
+  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: { ...NOISE_TUNING, hardHp: WOKEN_ON_HARD } },
 };
 
 const content: Content = {
@@ -190,7 +199,13 @@ const content: Content = {
   map: MAP,
   // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
   // (LN362, LN334): three of the six roads' scalers, drawn by the run's key (content/seeds.ts `OPENING`; promise 31).
-  firstChoice: { at: "start", cards: OPENING.map(kindId), draw: OPENING_DRAW },
+  // 2026-12-22 (BRIEF 5.95): each with a card that feeds it (`PARTNERS`).
+  firstChoice: {
+    at: "start",
+    cards: OPENING.map(kindId),
+    draw: OPENING_DRAW,
+    partners: Object.fromEntries((Object.keys(PARTNERS) as KindKey[]).map((k) => [kindId(k), PARTNERS[k]!.map((p) => ({ card: kindId(p.card), says: p.says }))])),
+  },
   // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
   // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
   narration: "marked",
@@ -198,6 +213,13 @@ const content: Content = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
- * and its variants (variants/: as decided, and each fork T5 kept open).
+ * its variants (variants/: as decided, and each fork T5 kept open) and its deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: delveTunings(content), statuses: STATUSES, words };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  tunings: withDeals(delveTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

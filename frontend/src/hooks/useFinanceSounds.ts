@@ -2,9 +2,10 @@
  * useFinanceSounds — plays Interactive Brokers-style audio cues in
  * response to FINA game events.
  *
- * Stack cues come from gameState.game_log entries (emitted by engine
- * via FIN_CARD_CAST / FIN_CARD_RESOLVED / FIN_CARD_COUNTERED, surfaced
- * by the server's _add_log layer):
+ * Stack cues come from the game_log lines the server writes from the
+ * engine's FIN_CARD_CAST / FIN_CARD_RESOLVED / FIN_CARD_COUNTERED events
+ * (src/server/modes/finance.py `log_line`). The log is the last 50 lines, a
+ * sliding window, so the lines new to it are found by overlap:
  *   - "fin_card_cast"      → /sounds/order-placed.mp3       (ToS Chimes)
  *   - "fin_card_resolved"  → /sounds/order-filled.mp3       (IB voice)
  *   - "fin_card_countered" → /sounds/order-cancelled.mp3    (IB voice)
@@ -20,6 +21,8 @@
  */
 
 import { useEffect, useRef } from "react";
+import { appendedCount, type LogEntry } from "../components/draft";
+import { readSounds } from "../games/finance/SettingsPopover";
 import type { GameState } from "../types/game";
 
 const STACK_SOUND_PATHS = {
@@ -40,13 +43,6 @@ function isStackSoundEvent(value: string): value is StackSoundEvent {
   return value in STACK_SOUND_PATHS;
 }
 
-function soundsEnabled(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage?.getItem("financeSoundsEnabled") !== "false"
-  );
-}
-
 export function useFinanceSounds(
   gameState: GameState | null,
   playerId: string | null = null
@@ -57,7 +53,7 @@ export function useFinanceSounds(
   const gameRefs = useRef<Record<GameSoundEvent, HTMLAudioElement> | null>(
     null
   );
-  const lastSeenIndex = useRef<number>(-1);
+  const lastLog = useRef<readonly LogEntry[] | null>(null);
   const startedRef = useRef<boolean>(false);
   const lostFiredRef = useRef<boolean>(false);
 
@@ -87,7 +83,7 @@ export function useFinanceSounds(
   }, []);
 
   function play(audio: HTMLAudioElement | undefined) {
-    if (!audio || !soundsEnabled()) return;
+    if (!audio || !readSounds()) return;
     try {
       audio.currentTime = 0;
       const p = audio.play();
@@ -101,23 +97,18 @@ export function useFinanceSounds(
     }
   }
 
-  // Stack cues from game_log.
+  // Stack cues from the lines new to game_log; the first log seen is history.
   useEffect(() => {
     if (!gameState?.game_log || !stackRefs.current) return;
     const log = gameState.game_log;
-    if (lastSeenIndex.current === -1) {
-      lastSeenIndex.current = log.length;
-      return;
-    }
-    if (log.length <= lastSeenIndex.current) return;
-
-    for (let i = lastSeenIndex.current; i < log.length; i++) {
-      const entry = log[i];
+    const before = lastLog.current;
+    lastLog.current = log;
+    if (before === null) return;
+    const added = appendedCount(before, log);
+    for (const entry of log.slice(log.length - added)) {
       const eventType = (entry.event_type || "").toLowerCase();
-      if (!isStackSoundEvent(eventType)) continue;
-      play(stackRefs.current[eventType]);
+      if (isStackSoundEvent(eventType)) play(stackRefs.current[eventType]);
     }
-    lastSeenIndex.current = log.length;
   }, [gameState?.game_log]);
 
   // Game start cue — fires once when gameState first appears.

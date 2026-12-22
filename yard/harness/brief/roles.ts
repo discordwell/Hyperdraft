@@ -20,10 +20,10 @@ export type Duty = {
 const BLOCKS = "A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) takes the top value of `worst` that the result's schema names for it, and only such a defect does.";
 const LOOK =
   `You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour. ${BLOCKS}`;
-/** A file shrunk with no reason stops the stage's end (run/guard.ts, P11); one line states it (ask T7-shrink-early). */
-const SHRINKS = "A tracked source file you shrink by more than half (tests moved to another file, a rewrite) is named in `shrinks` with why, and the round's checkpoint states it; a shrink with no reason stops the stage's end.";
+/** A file shrunk with no reason is named at the stage's end (run/guard.ts, P11); one line states it (ask T7-shrink-early). */
+const SHRINKS = "A tracked source file you shrink by more than half (tests moved to another file, a rewrite) is named in `shrinks` with why, and the round's checkpoint states it; a shrink with no reason is named as a finding.";
 const FIX =
-  SHRINKS + " Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason (the gate refuses one that does). Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open past the look rounds fails the gate, whatever ask it names. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault, a band that failed at the gate: put the check's id in the item's `band`; the band round takes it, not a look round.";
+  SHRINKS + " Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open keeps the stage off the trunk: mend it first. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask.";
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },
@@ -31,11 +31,10 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     does: "You wire the round's screens before any looker sees them, so the lookers look at what will ship. Wire, record the frames and run the reader stage as your task says. Judge nothing and fix no finding: the fixer takes those after the lookers. List in `left`, by key, each picture still unnamed and each encounter with no frame.",
   },
   premise: {
-    does: "This is a premise attack. Two rounds failed the same gate. Write down what both rounds assumed, then test that assumption directly with a cheap probe before anything else changes. Report the assumption, the probe and what it showed. If the assumption is false, say which earlier stage it sends the work back to in `step_back`.",
+    does: "This is a premise attack. Rounds in a row left the same thing as it was. Write down what they assumed, then test that assumption directly with a cheap probe before anything else changes. Report the assumption, the probe and what it showed. If the assumption is false, say which earlier stage it sends the work back to in `step_back`.",
     fills: ["step_back"],
   },
-  fix: { does: `The stage's gate failed: its verdicts name the faults. ${FIX}`, fills: ["tests", "shrinks"] },
-  "harness-fix": { does: `A gate of the harness itself failed. Fix the harness, then run \`pnpm yard selftest\` and \`pnpm yard backtest\` where they exist, and list every threshold you changed as a decision. ${FIX}`, fills: ["tests", "decisions", "shrinks"] },
+  fix: { does: `The game cannot be played through, or the stage's work cannot go to the trunk as it is: why this round runs says what stands in the way, with the command that shows it. Mend that first, and run its command again to see it gone. ${FIX}`, fills: ["tests", "shrinks"] },
 
   draft: { does: "Write one complete draft of the stage's task, blind: you do not see the other drafts, and they do not see yours. Commit to one design; do not hedge between several." },
   "draft-codex": {
@@ -43,7 +42,7 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   },
   judge: { does: "Judge every draft through your lens alone and nothing else. Rank them, and say for each what to take and what to drop, with the line of the draft you mean." },
   synthesis: { does: "Build one result from the drafts and the judges. Say what you took from each draft and what you dropped, and why. Where the judges disagree, decide and say how to overrule you." , fills: ["decisions"] },
-  revise: { does: "Revise the result against the faults the stage's verdicts name and the referee's table of the last round. Change only what a fault or a row asks for, and say what changed and why.", fills: ["decisions"] },
+  revise: { does: "Revise the result for why this round runs, the faults it names and the referee's table of the last round. Change only what a fault or a row asks for, and say what changed and why.", fills: ["decisions"] },
   follow: {
     does: "This round follows a stage the owner sent back, and draws no drafts: the standing result is your base. Revise it for what follows from the change before it (the section above says what changed) and for what a late note asks of this stage, and keep everything else. For each part, say whether you kept it or changed it, and why. The critics and the referee read your revision.",
     fills: ["decisions"],
@@ -65,7 +64,6 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     does: "Your job is the shape, not the logic. Write the types and function signatures that are the contract between the units, and split the work into units whose paths never overlap. Get the data shapes right first. Return the units in `units`, each with its paths.",
     fills: ["units"],
   },
-  "gap-briefs": { does: "The stage's gate found gaps. Plan one brief a gap as a unit, and return them in `units`, each with its paths.", fills: ["units"] },
   unit: { does: "Build your unit to the architect's contract. Your unit is named on your prompt's second line, after `as`; its paths are in the architect's report. Write only those paths." },
   integrator: {
     does: "Join the units' work into one change. You are the one agent who runs the whole-game loop. Commit a checkpoint at each unit's result, naming the paths you add; a unit's result that shrinks a tracked source file by more than half is committed with `--shrinks <path>=<why>`, and a checkpoint that says a file shrank with no stated reason is answered at once with the line it prints. A unit whose work breaks the loop is a finding, with the failing output.",
@@ -78,11 +76,11 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   },
   fixer: { does: FIX, fills: ["tests", "shrinks"] },
   "gate-fixer": {
-    does: `The referee found faults against the gate's own words: its \`found\` items marked \`of: "gate"\` (and any it gave no \`of\`), in its report. Mend each at its cause in the result and the files it names, here in the lane, with a test that fails without the mend wherever one can hold it (a story check, a test of the bible, the screens or the plan). Take nothing else: a finding of tuning is a later stage's and a reading for the owner is his. ${SHRINKS} Say in your report, for each finding, what you changed and where, and the test.`,
+    does: `The referee found faults against the stage's own words: its \`found\` items marked \`of: "gate"\` (and any it gave no \`of\`), in its report. Mend each at its cause in the result and the files it names, here in the lane, with a test that fails without the mend wherever one can hold it (a story check, a test of the bible, the screens or the plan). Take nothing else: a finding of tuning is a later stage's and a reading for the owner is his. ${SHRINKS} Say in your report, for each finding, what you changed and where, and the test.`,
     fills: ["tests", "shrinks"],
   },
   confirm: {
-    does: "You are the second reader. Read each of the referee's findings of the gate's own words (its `found` items marked `of: \"gate\"`, and any it gave no `of`) and the fixer's report, then the result as it now stands. Say of each, in a table: mended (where, and the test that holds it) or not (what remains). Return each one not mended in `open`, its words and its worst as the referee gave them, with no ask and no band: the runner opens a look round for it. Fix nothing, and add no finding of your own.",
+    does: "You are the second reader. Read each of the referee's findings of the stage's own words (its `found` items marked `of: \"gate\"`, and any it gave no `of`) and the fixer's report, then the result as it now stands. Say of each, in a table: mended (where, and the test that holds it) or not (what remains). Return each one not mended in `open`, its words and its worst as the referee gave them, with no ask: the runner files it for the next stage that can mend it. Fix nothing, and add no finding of your own.",
   },
 
   contract: {
@@ -136,19 +134,11 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   },
 
   pilot: {
-    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art` (a built style renders them from its models with `pnpm art:build`), then run `pnpm yard art check` on them. If the check fails, stop: each failing part is a finding, and no batch is made.",
-    finds: true,
-  },
-  "amend-packet": {
-    does: "The art redo rounds ran out. Amend the style packet so the pictures that kept failing come out right, then make the pilot again and run `pnpm yard art check` on it. Each part that still fails is a finding.",
+    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art` (a built style renders them from its models with `pnpm art:build`), then run `pnpm yard art check` on them. If a part fails, amend the style packet and make that picture again until it comes out right, for the batch copies the pilot; a part you could not bring right is a finding, with why, and the batch is made all the same.",
     finds: true,
   },
   batch: {
     does: "Make the batch with the existing art tools in `yard/tools/art`, never a pipeline of your own, at most the image jobs the slot file allows at once; a built style renders it with `pnpm art:build` and runs no image job. Put the number of pictures made in `redo.batch`.",
-    fills: ["redo"],
-  },
-  redo: {
-    does: "Make again only the pictures the last round's lookers rejected, each with the sentence they gave added to its prompt (a built picture: their change made to its model), so the prompt or model of record is the one that worked. Put the number of pictures made in `redo.batch`.",
     fills: ["redo"],
   },
   "art-looker": {
@@ -156,7 +146,7 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     fills: ["redo"],
   },
   finals: {
-    does: "Publish the accepted pictures as finals by version. A card or relic still without a picture after the redo rounds is drawn in code and named in `redo.drawn`; an enemy or person without one is named in `redo.missing`.",
+    does: "Publish the accepted pictures as finals by version. A card or relic still without a picture is drawn in code and named in `redo.drawn`; an enemy or person without one is named in `redo.missing`.",
     fills: ["redo"],
   },
 };

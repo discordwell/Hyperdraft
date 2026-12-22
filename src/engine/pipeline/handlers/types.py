@@ -95,5 +95,5 @@ def _handle_grant_creature_type(event: Event, state: GameState):
         duration=duration,
     )
     setattr(interceptor, "_grant_creature_type_tag", tag_id)
-    state.interceptors[interceptor.id] = interceptor
     interceptor.timestamp = state.next_timestamp()
+    state.interceptors[interceptor.id] = interceptor

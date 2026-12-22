@@ -29,7 +29,7 @@ const check: Check = {
   rows: [ROW],
   level: "reference",
   cls: "band",
-  holds: { stage: false, why: "a measure of routes; tuning takes it" },
+  side: { is: "advice", why: "a measure of routes; tuning takes it" },
   stages: ["A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "map.route-gain",

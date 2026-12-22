@@ -299,7 +299,7 @@ This is not hypothetical. The SCP verb-redesign (2026-05-29) shipped 6 signature
 So: for the deck's **signature / payoff / build-around cards** (finishers, engines, activated-ability "bombs" — not vanilla filler), verify they actually FIRE under the AI:
 
 - Run **`/card-fire-debug --card "<name>"`** for each payoff card (or batch). It walks the six-step tree — drawn → deployed/legal → value-scored above threshold → precondition met → cost payable → out-competes the turn's other plays — and names the exact blocker plus a patch location.
-- `/card-fire-debug` supports Pokemon and SCP today. If your engine isn't wired in yet, the cheap stand-in is to **instrument the card's play/activation event across a Stage-8 tournament and assert each payoff card fires ≥ 1×** in self-play. A payoff card that fires zero times across the tournament fails this gate.
+- `/card-fire-debug` supports Pokemon today. For SCP the gate is the ladder's fire census: `scripts/ladder.py run` prints, per bot and deck, the cards never played. If your engine isn't wired in yet, the cheap stand-in is to **instrument the card's play/activation event across a Stage-8 tournament and assert each payoff card fires ≥ 1×** in self-play. A payoff card that fires zero times across the tournament fails this gate.
 
 **The rule (codify it):** "scores well in review", "has a non-trivial `value_hint`", and "the deck is tournament-in-band" are **NOT** fire gates — every one of them is satisfiable while the card is inert. Only a real-loop assertion that the card actually fired counts. Any new autonomous behavior (the AI plays X / activates Y) needs this gate from its first commit, not after N archetypes ship on faith.
 
@@ -322,7 +322,7 @@ Together they close the gap between "smoke test passed" and "the cards actually 
 | `mtg-custom`  | `scripts/play/custom_set_tournament.py` | Native shape; extend to emit `ai_action_counts` + `mechanic_triggers` if not present |
 | `minecraft`   | `scripts/play/custom_set_tournament.py` with depths-style adapter | |
 | `pokemon` / `yugioh` / `hearthstone` / new engines | `scripts/new_set/_adapters/<engine>_tournament_adapter.py` (mirror `depths_tournament_adapter.py`) | Must emit the extended JSON contract below |
-| `scp`         | `scripts/new_set/_adapters/scp_tournament_adapter.py` | Must emit extended JSON contract |
+| `scp`         | `python3 scripts/ladder.py run --game scp --a hard --b hard --pairs <n> --out <file>` (the balance mode: one bot on both seats) | Writes `set_summary`, `matchup`, `card_scores` and the fire census (`fire`); not `ai_action_counts` or `mechanic_triggers` |
 
 #### Tournament JSON contract (extended)
 
@@ -445,7 +445,7 @@ options:
    confirm by eye that no `_<set>_s<N>_*` / median-lift / thin-bust helpers
    exist in the set module (`grep -rn '_s[0-9]\+_\|median.lift\|thin.bust' src/cards/<engine>/<set_module>/` should return nothing).
 
-Then run `scripts/ci_quick.sh <engine>` from repo root (e.g. `scripts/ci_quick.sh depths`). This catches the recurring CI-redness pattern: untracked source files imported by tracked code, stale TS types, and missing `requirements-server.txt` deps — none of which the per-stage tests notice.
+Then run `scripts/ci_quick.sh <engine>` from repo root (e.g. `scripts/ci_quick.sh depths`). It runs that game's test files from the domain table in `tests/conftest.py`, the whole suite when shared code changed since the merge base with `origin/main` (pass `--base <ref>` on a branch far from it), and vitest and the build when `frontend/` changed. This catches the recurring CI-redness pattern: untracked source files imported by tracked code, stale TS types, and missing `requirements-server.txt` deps — none of which the per-stage tests notice.
 
 - If it passes, include `ci_quick: <engine> passed` in the final report and proceed to 9d.
 - If the untracked-imports check fails, `git add` the flagged files and re-run.

@@ -27,8 +27,8 @@ import { DEFAULT_GAME, createLog, defaultTuning, gameArg, withNamedTuning, witho
 import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
 import type { BotSpec } from "../src/task.ts";
 import { censusT2 } from "../src/census-bot.ts";
+import { type Problem, cappedKind, problemOf } from "./census-problem.ts";
 import {
-  InvariantError,
   addCounters,
   chunk,
   defaultWorkers,
@@ -74,7 +74,6 @@ const ENCOUNTERS = Number(args[0] ?? 3000);
 const RUNS = Number(args[1] ?? 300);
 const T2_RUNS = Number(args[2] ?? 500);
 
-type Problem = { readonly what: string; readonly seed: number; readonly message: string };
 const problems: Problem[] = [];
 /** Random-deck encounters that never end: the deck can neither close the case nor lose (no rule ends such a fight). */
 const stalemates: Problem[] = [];
@@ -83,11 +82,10 @@ const runCov: Coverage = newCoverage();
 const sampledCov: Coverage = newCoverage();
 const runCounters: Counters = newCounters();
 const sampledCounters: Counters = newCounters();
-const policies: readonly [string, Policy][] = [
+const policies: readonly ["random" | "greedy", Policy][] = [
   ["random", (r, legal) => randomPolicy(r, legal)],
   ["greedy", greedyPolicy],
 ];
-const why = (err: unknown) => (err instanceof InvariantError ? `invariant: ${err.message}` : String((err as Error).stack ?? err));
 
 const t0 = performance.now();
 for (const [name, policy] of policies) {
@@ -101,9 +99,9 @@ for (const [name, policy] of policies) {
       recordStart(sampledCov, start, log.take());
       const played = playEncounter(game, start, r, { cap: 3000, deep: true, policy, cov: sampledCov });
       addCounters(sampledCounters, played.counters);
-      if (played.outcome === "capped") stalemates.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: "no end after 3000 actions" });
+      if (played.outcome === "capped") stalemates.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: "no end after 3000 actions", kind: "long" });
     } catch (err) {
-      problems.push({ what: `${name} encounter ${setup.caseId}`, seed: s, message: why(err) });
+      problems.push({ what: `${name} encounter ${setup.caseId}`, seed: s, ...problemOf(err) });
     }
   }
   for (let i = 0; i < RUNS; i++) {
@@ -111,9 +109,9 @@ for (const [name, policy] of policies) {
     try {
       const run = playRun(game, s, i % 3 === 2 ? "hard" : "regular", rand(s), { cap: 60_000, deep: true, policy, cov: runCov });
       addCounters(runCounters, run.counters);
-      if (run.result === "capped") problems.push({ what: `${name} run`, seed: s, message: `no end after 60000 actions (act ${run.act} day ${run.day})` });
+      if (run.result === "capped") problems.push({ what: `${name} run`, seed: s, message: `no end after 60000 actions (act ${run.act} day ${run.day})`, kind: cappedKind(game, name, s, i % 3 === 2 ? "hard" : "regular") });
     } catch (err) {
-      problems.push({ what: `${name} run`, seed: s, message: why(err) });
+      problems.push({ what: `${name} run`, seed: s, ...problemOf(err) });
     }
   }
   process.stderr.write(`${name}: ${ENCOUNTERS} encounters and ${RUNS} runs done\n`);
@@ -131,9 +129,9 @@ try {
   const results = await runPool(tasks, workers);
   for (const r of results) if (r !== undefined) mergeStats(t2, r.stats);
 } catch (err) {
-  problems.push({ what: "t2 run", seed: -1, message: why(err) });
+  problems.push({ what: "t2 run", seed: -1, ...problemOf(err) });
 }
-if (t2.capped > 0) problems.push({ what: "t2 runs", seed: -1, message: `${t2.capped} runs never ended` });
+if (t2.capped > 0) problems.push({ what: "t2 runs", seed: -1, message: `${t2.capped} runs never ended`, kind: "long" });
 mergeCoverage(runCov, t2.coverage);
 addCounters(runCounters, t2.counters);
 const wall = (performance.now() - t0) / 1000;

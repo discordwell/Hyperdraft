@@ -40,12 +40,11 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-/** Every seat of every round a stage's shape gives it: its first round, its fix rounds and its band rounds. */
+/** Every seat of every round a stage's shape gives it: its first round and its fix rounds. */
 function seats(id: string): { readonly where: string; readonly text: string }[] {
-  const g = stageOf(id);
   const out: { where: string; text: string }[] = [];
   // A round the owner's send-back opens (`yard back`): again, or following, where a panel's critics read its judges' text.
-  for (const role of new Set(["first", "band", ...g.fix, "again", "following"]))
+  for (const role of ["first", "fix", "again", "following"])
     workOf(id, role).forEach((w, part) => {
       if (!SHAPES.has(w)) return;
       const shape = w as Shape;
@@ -187,12 +186,12 @@ describe("the phone rule in the stage texts", () => {
 });
 
 // A play preview never holds a lane (harness unit HV, 2026-12-12): a play server started from a lane's folder worked
-// in it, so one stage could not start and another failed its end. `pnpm yard play` serves from outside every lane, and
+// in it, so one stage could not start and another failed its end. `pnpm yard stage-play` serves from outside every lane, and
 // a stage text names it and no other way to serve a copy or a build.
 describe("the command a stage text serves a build by", () => {
-  it("is `pnpm yard play`, never the play server run in the lane", () => {
+  it("is `pnpm yard stage-play`, never the play server run in the lane", () => {
     for (const f of readdirSync(TEXTS).filter((x) => x.endsWith(".md"))) expect(readFileSync(join(TEXTS, f), "utf8"), f).not.toMatch(/tools\/play-server\/serve\.ts|client:build/);
-    for (const f of ["T7.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard play --game <game>` serves it/);
-    for (const f of ["G4.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard play --game <game> --build`/);
+    for (const f of ["T7.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard stage-play --game <game>` serves it/);
+    for (const f of ["G4.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard stage-play --game <game> --build`/);
   });
 });

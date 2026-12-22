@@ -70,8 +70,8 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   // bars and Loud were free.
   it("F2: a dare lost as the run's last fight clears costs its forfeit", () => {
     const start = D.edit(D.fight("last"), (es) => void es.enc.enemies.splice(1));
-    const dared = D.turn(D.herd(D.withHand(start, [D.LAST_TO_LEAVE, D.STEEL]), 1), [D.LAST_TO_LEAVE], "press");
-    const plain = D.turn(D.herd(D.withHand(start, [D.STEEL, D.DUCK]), 1), [D.STEEL], "press");
+    const dared = D.turn(D.herd(D.withHand(start, [D.LAST_TO_LEAVE, D.BIG_BARS]), 1), [D.LAST_TO_LEAVE], "press");
+    const plain = D.turn(D.herd(D.withHand(start, [D.BIG_BARS, D.DUCK]), 1), [D.BIG_BARS], "press");
     expect(dared.state.screen.screen, "the scaffold's boss is the run's last fight").toBe("over");
     expect(plain.state.screen.screen).toBe("over");
     expect(D.owedIn(dared.state).owed, "nothing is left owed when no fight follows").toEqual([]);

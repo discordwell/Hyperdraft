@@ -380,7 +380,7 @@ room broken before the bars are up is a room of Cornered things.
 ## 9. No safe place to wait, and no fight he cannot leave (LN152 to LN154, LN179, LN180)
 
 **By structure.** There is no state that stops a thing's threat but a shut door. Round 3's held door took a held thing's
-move while the bars held, which is what the owner waited behind (LN179). Here a thing at its nerve that the bars cannot
+move while the bars held, and that is a safe place to wait (LN179). Here a thing at its nerve that the bars cannot
 hold is Cornered, and a Cornered thing hits harder, every turn, until it is caged: being nearly done is the most
 dangerous place to stand. Nothing pays for a turn passing, and no rule reads days or turns (L76).
 

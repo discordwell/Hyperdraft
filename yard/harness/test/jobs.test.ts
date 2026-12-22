@@ -119,12 +119,10 @@ describe("T5's job", () => {
     expect(() => forksJob({ forks: [{ id: "a", measure: "m", direction: "d" }] }, "forks.json")).toThrow(/'job' is the spec/);
   });
 
-  // Asks T4-forks-lift (last-train, only-skating): the game's fork chunks ran before the census chunk that writes the
-  // selective drafter's table, so on the job's first start every arm drafted by the reference player's run policy.
-  it("runs the census, which writes the drafter's table, before every chunk of the game's own, and lets each tool take its own slots", () => {
+  it("runs the game's own chunks first, then the measures, and lets each tool take its own slots", () => {
     const own = [{ id: "door-a", cmd: ["node", "games/stub/players/forks.ts"] }, { id: "door-b", cmd: ["node", "games/stub/players/forks.ts"] }];
     const chunks = parseSpec({ ...spec, chunks: t5Chunks("stub", join(YARD, "runs"), own, ["--bot", "p4"]) }, "T5").chunks;
-    expect(chunks.map((c) => c.id)).toEqual(["census", "door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "pool-seen", "fight-ends"]);
+    expect(chunks.map((c) => c.id)).toEqual(["door-a", "door-b", "strength", "strength-tiers", "player-cause", "growth", "boss", "pool-seen", "fight-ends"]);
     expect(chunks.filter((c) => c.id.startsWith("door")).map((c) => [c.slots, c.measure])).toEqual([[undefined, true], [undefined, true]]);
     expect(chunks.filter((c) => !c.id.startsWith("door")).every((c) => c.slots === "tool" && c.measure === true)).toBe(true);
   });
@@ -177,7 +175,7 @@ describe("the ladder (A5, F2)", () => {
   });
 
   // The HT check (2026-12-11): the measures read a game by the ladder's reference rung, which on the second game wins 18
-  // of 200 bare Hard runs where the lane's own player wins 91, so every census, growth and boss number of that game was
+  // of 200 bare Hard runs where the lane's own player wins 91, so every growth and boss number of that game was
   // held untrusted. HT-a's run search won 95; the measures now play by it.
   it("measures by the run search over a module's acts and the two probes, at the beam the game states", async () => {
     const { RUN_SEARCH, measuringRung } = await import("../jobs/ladder.ts");
@@ -201,6 +199,23 @@ describe("the ladder (A5, F2)", () => {
     expect(parseFlags([...measuringRung(m)!.flags]).spec.t2?.beam).toBe(60);
     writeFileSync(join(root, "yard/games/toy/players/search.json"), JSON.stringify({ beam: "wide" }));
     expect(() => measuringRung(m)).toThrow(/yard\/games\/toy\/players\/search\.json must be \{ "beam": N \}/);
+  });
+
+  it("measures by the flags its strongest player was measured to win more by, and as before elsewhere", async () => {
+    const { measuringRung } = await import("../jobs/ladder.ts");
+    const root = join(tmp, "measured");
+    const players = join(root, "yard/packages/sim/players");
+    mkdirSync(players, { recursive: true });
+    const flags = (id = "toy", measured = true) => measuringRung(manifest(root, id), undefined, measured)!.flags;
+    const own = flags();
+    const entry = { player: "strongest", build: "abc", wins: { won: 1, of: 2 } };
+    const write = (toy: object) => writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy } }));
+    write(entry);
+    expect(flags()).toEqual(own);
+    write({ ...entry, flags: "--bot t2 --boss-c3 4,6,4" });
+    expect(flags()).toEqual([...own, "--bot", "t2", "--boss-c3", "4,6,4"]);
+    expect(flags("toy", false)).toEqual(own);
+    expect(flags("another")).not.toContain("--boss-c3");
   });
 
   it("plays a game whose modules list no act between fights and grow no row as its rung plays it", async () => {

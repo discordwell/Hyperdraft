@@ -1,0 +1,50 @@
+.cats { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 250px 1fr 208px; gap: 8px; padding: 4px 24px 14px; background: linear-gradient(#e9dfcf 0 62%, #cdb99b 62%); }
+.cats-side { display: grid; grid-template-columns: 110px 1fr; align-items: stretch; gap: 14px; min-height: 0; }
+.cats-side[data-who=you] { order: 3; }
+.cats-trick { order: 2; display: flex; align-items: center; justify-content: center; gap: 22px; }
+.cats-near { order: 4; display: grid; grid-template-columns: 1fr 190px; align-items: end; gap: 16px; }
+.cats-trick p { font: 600 20px var(--t-display); }
+.cats-score { justify-self: center; align-self: center; font: 800 62px/1 var(--t-display); }
+.cats-piles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-height: 0; }
+.cats-pile { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px 12px; border-radius: 18px; background: rgb(255 255 255 / .42); }
+.cats-pile strong { display: flex; justify-content: space-between; }
+.cats-pile strong span { font: 500 14px var(--t-text, inherit); opacity: .8; }
+.cats-pile[data-sick=true] { background: rgb(150 170 90 / .4); }
+.cats-house { display: grid; align-content: center; justify-items: center; gap: 4px; text-align: center; font-size: 13px; }
+.cats-text { margin: 6px 8px 0; color: #33404a; font-size: 12px; line-height: 1.25; }
+.cats-card .cats-text { font-family: var(--t-text, system-ui); font-weight: 500; }
+.cats-played .cats-text { font-size: 13px; }
+.cats-mark { position: absolute; right: 8px; top: 8px; padding: 2px 8px; border-radius: 9px; background: #8d8478; }
+.cats-mark[data-wins=true] { background: #3d7a74; }
+.cats-lying { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+.cats-small { width: 62px; }
+.cats-small .t-face-name { display: none; }
+.cats-played { width: 168px; }
+.cats-card .t-blank { background: #f7efe0; align-items: start; }
+.cats-card { color: #fff; }
+.cats-cat { display: block; width: 74%; margin: 8% auto 0; }
+.cats-two { display: flex; gap: 20px; height: 70%; }
+.cats-two .cats-cat { width: auto; height: 100%; margin: 0; }
+.cats-door { display: flex; align-items: end; justify-content: end; gap: 3vw; height: 100%; opacity: .22; }
+.cats-door .cats-cat { width: auto; height: 46vh; margin: 0; }
+.cats-deck { display: grid; place-items: center; width: 100%; height: 100%; background: #f7efe0; }
+
+@media (max-width: 700px) {
+  .cats { grid-template-rows: 1fr 150px 1fr auto; padding: 2px 8px 10px; gap: 6px; }
+  .cats-side { grid-template-columns: 44px 1fr; gap: 6px; }
+  .cats-score { font-size: 34px; }
+  .cats-piles { gap: 6px; }
+  .cats-house small, .cats-pile strong span { display: none; }
+  .cats-text { font-size: 9px; margin: 2px 4px 0; }
+  .cats-played .cats-text { display: none; }
+  .cats-trick p { font-size: 16px; }
+  .cats-pile, .cats-side { min-width: 0; }
+  .cats-pile { padding: 4px 8px; border-radius: 12px; font-size: 12px; overflow: hidden; }
+  .cats-lying { gap: 3px; }
+  .cats-small { width: 26px; }
+  .cats-small .t-face-cost, .cats-small .t-face-right { min-width: 60cqw; height: 50cqw; font-size: 40cqw; }
+  .cats-played { width: 100px; }
+  .cats-near { grid-template-columns: 1fr; }
+  .cats-near .t-hand { order: 2; }
+  .cats-near .t-controls { flex-direction: row; justify-content: flex-end; }
+}

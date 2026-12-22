@@ -21,6 +21,12 @@ const cases: CaseDef[] = [
     steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never, onFill: [CALL] }, { key: "b", goals: [symbolsGoal(1, "lips")] as never, onFill: [CALL] }, { key: "z", goals: [symbolsGoal(9, "boot")] as never }],
     waves: [{ enemies: [slot(BITER)], turn: null }],
   }),
+  // A step that calls wave after wave until three stand (CallOp `upTo`), with more waiting than that brings.
+  caseOf("w_fill_the_car", {
+    enemies: [POST],
+    steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never, onFill: [{ op: "call", upTo: 3 }] }, { key: "b", goals: [symbolsGoal(1, "lips")] as never, onFill: [{ op: "call", upTo: 3 }] }, { key: "z", goals: [symbolsGoal(9, "boot")] as never }],
+    waves: [{ enemies: [slot(BITER)], turn: null }, { enemies: [slot(DUMMY)], turn: null }, { enemies: [slot(BITER)], turn: null }],
+  }),
   // A wave capped at 2 Dummies (rule 55), and the wave after it.
   caseOf("w_cap", {
     enemies: [DUMMY, DUMMY],
@@ -79,6 +85,20 @@ describe("rule 138: a step's on-fill effect calls the next wave", () => {
     expect(progressSteps(enc(second.state).progress)[1]!.filled).toBe(true);
     expect(waveIns(flatEvents(second.events))).toEqual([]);
     expect(enc(second.state).enemies.map((e) => e.enemy)).toEqual([POST, BITER]);
+  });
+});
+
+describe("a call that fills the room", () => {
+  it("brings those waiting until its number stand, says who, and brings no one into a full room", () => {
+    let s = start(g, { case: "w_fill_the_car", deck: ["v_lips", "v_lips", "v_none", "v_none", "v_none"] });
+    const lipsIn = () => enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === "v_lips")!.uid;
+    const first = act(g, s, spendAction([lipsIn()]));
+    s = first.state;
+    expect(waveIns(flatEvents(first.events))).toEqual(["0:called", "1:called"]);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST, BITER, DUMMY]);
+    const second = act(g, s, spendAction([lipsIn()]));
+    expect(waveIns(flatEvents(second.events))).toEqual([]);
+    expect(enc(second.state).waves.map((w) => w.came)).toEqual([1, 1, 0]);
   });
 });
 

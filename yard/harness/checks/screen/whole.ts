@@ -174,7 +174,8 @@ export function divergenceText(d: Divergence): string {
 }
 
 /** What a fault of a run is about: the run itself, its acts, the page against the copy, or its record. */
-export type RunFaultKind = "run" | "acts" | "diverged" | "replay";
+/** `stuck`: the page would not take an action the engine offers, or has no control for it. */
+export type RunFaultKind = "run" | "stuck" | "acts" | "diverged" | "replay";
 
 /**
  * What is wrong with one run, each with its kind; none for a run played to an ending in step and replayed to its hash
@@ -184,7 +185,7 @@ export function runFaults(r: WholeRun, held: number = r.acts.of): { readonly kin
   const out: { kind: RunFaultKind; text: string }[] = [];
   const at = `${r.difficulty} at ${r.size} (seed ${r.seed})`;
   if (r.error !== null) out.push({ kind: "run", text: `${at}: ${r.error}` });
-  if (r.diverged !== null) out.push({ kind: "diverged", text: `${at}: ${divergenceText(r.diverged)}` });
+  if (r.diverged !== null) out.push({ kind: r.diverged.kind === "refused" || r.diverged.kind === "control" ? "stuck" : "diverged", text: `${at}: ${divergenceText(r.diverged)}` });
   if (r.error === null && r.diverged === null && r.result === null) out.push({ kind: "run", text: `${at}: the run reached no ending in ${r.actions} actions` });
   // A run with no ending is that run's fault, said above, unless it stopped short of the last held act.
   const top = Math.min(held, r.acts.of);

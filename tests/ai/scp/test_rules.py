@@ -1,0 +1,256 @@
+"""The rules of SCP, played: what may be laid, what a lie does, what doors do, and that nothing hidden gets out."""
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.ai.core import bench
+from src.ai.scp import registry
+from src.ai.scp.bot import Bot
+from src.ai.scp.port import HAND, PORT, SEATS, Game, redeal
+from src.cards.scp.site import CREWS, DECKS, FRONT, SITES
+from src.engine import scp_core as C
+from src.engine.scp_core import GUARDS, MONSTER, THIEVES, Site
+
+PAIRS = [(g.key, t.key) for g in SITES for t in CREWS]
+
+
+def site(guards: str = "corridor", thieves: str = "graves", seed: int = 1) -> Site:
+    g, t = DECKS[guards], DECKS[thieves]
+    return C.deal((g.boss, list(g.cards)), (t.boss, list(t.cards)), seed, FRONT)
+
+
+def hold(s: Site, side: int, want) -> int:
+    """A card of ``side``'s that ``want`` accepts, in its hand."""
+    for zone in (s.hand[side], s.deck[side]):
+        for c in zone:
+            if want(s.cards[c]):
+                zone.remove(c)
+                s.hand[side].append(c)
+                return c
+    raise AssertionError("no such card in this deck")
+
+
+def plain(kind: str):
+    return lambda card: card.kind == kind and not card.on
+
+
+def pass_turn(s: Site) -> None:
+    s.do(("end",))
+    while s.to_move() is not None and s.to_move()[1] == "drop":
+        s.do(s.moves()[-1])
+
+
+def laid(s: Site, c: int, place: int, heat: int, door: int = -1) -> None:
+    """The guards lay ``c`` in a cell this turn, with heat and a door, and the turn goes to the thieves."""
+    s.acts = 20
+    if door >= 0:
+        s.do(("door", door, place))
+    s.do(("lay", c, place))
+    for _ in range(heat):
+        s.do(("heat", place))
+    pass_turn(s)
+
+
+def is_door(kind: str):
+    return lambda card: card.door == kind
+
+
+@pytest.mark.parametrize("kind", ["monster", "door", "order"])
+def test_the_guards_may_lay_any_card(kind):
+    s = site()
+    c = hold(s, GUARDS, lambda card: card.kind == kind)
+    assert ("lay", c, 1) in s.moves()
+    s.do(("lay", c, 1))
+    assert s.cells[1].card == c and s.hidden_from(THIEVES, c)
+
+
+def test_a_lie_burns_a_card_and_one_more_for_each_heat_and_is_gone():
+    s = site()
+    c = hold(s, GUARDS, lambda card: card.kind == "order")
+    laid(s, c, 2, 2)
+    s.do(("gain",))
+    before = len(s.hand[THIEVES])
+    s.do(("run", 2))
+    assert len(s.hand[THIEVES]) == before - 3 and s.score == [0, 0]
+    assert s.cells[2].card == -1 and s.cells[2].heat == 0 and c in s.gone[GUARDS]
+
+
+def test_thieves_with_nothing_left_to_burn_have_lost():
+    s = site()
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 2, 5)
+    while len(s.hand[THIEVES]) > 5:
+        s.gone[THIEVES].append(s.hand[THIEVES].pop())
+    s.do(("run", 2))
+    assert s.over == (GUARDS, "burned out") and s.moves() == []
+
+
+def test_a_monster_scores_for_the_guards_after_a_night_or_for_the_thieves_who_find_it():
+    s = site()
+    c = hold(s, GUARDS, lambda card: card.kind == MONSTER)
+    s.acts = 20
+    s.do(("lay", c, 1))
+    while s.cells[1].heat < s.need(c, 1):
+        s.do(("heat", 1))
+    assert ("lock", 1) not in s.moves()
+    pass_turn(s)
+    robbed = s.clone()
+    pass_turn(s)
+    s.do(("lock", 1))
+    assert s.score[GUARDS] == s.cards[c].worth and s.score[THIEVES] == 0 and s.cells[1].card == -1
+    robbed.do(("run", 1))
+    while robbed.asks:
+        robbed.do(robbed.moves()[0])
+    assert c in robbed.won[THIEVES] or robbed.cells[1].card == c
+
+
+def test_doors_are_met_one_by_one_and_an_open_one_is_the_guards_to_close():
+    s = site()
+    door = hold(s, GUARDS, is_door("wall"))
+    s.money[GUARDS] = 20
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 3, 0, door)
+    s.do(("run", 3))
+    assert s.to_move() == (GUARDS, "close")
+    left = s.clone()
+    price = s.price(door, 3)
+    s.do(("close",))
+    assert s.money[GUARDS] == 20 - price and s.to_move() == (THIEVES, "door")
+    assert s.moves() == [("back",)]  # nobody in the crew breaks a wall yet, and a wall lets nobody through
+    s.do(("back",))
+    assert s.run is None and s.cells[3].card >= 0 and door in s.shut
+    left.do(("leave",))
+    assert left.run is None and left.cells[3].card == -1  # they met no closed door, so nobody asked: the last one opened
+
+
+def test_breaking_costs_what_the_door_has_over_the_crew_and_then_they_may_still_turn_back():
+    s = site("corridor", "wreckers")
+    door = hold(s, GUARDS, is_door("wall"))
+    s.money = [20, 20]
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 3, 0, door)
+    crew = hold(s, THIEVES, lambda card: "wall" in card.breaks)
+    s.do(("play", crew))
+    money = s.money[THIEVES]
+    s.do(("run", 3))
+    s.do(("close",))
+    n = s.toll(door, crew, 3)
+    s.do(("break", crew))
+    assert money - s.money[THIEVES] == n
+    assert s.to_move() == (THIEVES, "last") and set(s.moves()) == {("open",), ("back",)}
+
+
+@pytest.mark.parametrize("pair", PAIRS)
+def test_a_match_of_random_moves_ends_and_loses_no_card(pair):
+    for seed in range(6):
+        s, rng = site(*pair, seed), random.Random(seed)
+        while s.over is None:
+            s.do(rng.choice(s.moves()))
+            places = [*s.hand, *s.deck, *s.gone, *s.won, *s.table, [c for x in s.cells for c in [x.card, *x.doors] if c >= 0]]
+            assert sorted(c for zone in places for c in zone) == list(range(len(s.cards)))
+
+
+def played_to(seed: int, moves: int) -> Game:
+    pair = PAIRS[seed % len(PAIRS)]
+    match = registry.build_match(seed, *pair, *(registry.BOTS["quick"](seed, d) for d in pair))
+    for _ in range(moves):
+        d = PORT.decision(match.game)
+        if d is None:
+            break
+        assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
+    return match.game
+
+
+@pytest.mark.parametrize("seat", SEATS)
+def test_dealing_the_hidden_cards_again_changes_nothing_the_seat_can_see(seat):
+    changed = 0
+    for seed in range(40):
+        game = played_to(seed, 20 + 2 * seed)
+        other = game.copy()
+        redeal(other.site, SEATS.index(seat), random.Random(seed + 1))
+        assert PORT.view(game, seat) == PORT.view(other, seat)
+        changed += game.site.hand[1 - SEATS.index(seat)] != other.site.hand[1 - SEATS.index(seat)]
+    assert changed > 20
+
+
+@pytest.mark.parametrize("seat", SEATS)
+def test_a_bot_chooses_the_same_whatever_lies_hidden_from_it(seat):
+    asked = 0
+    for seed in range(60):
+        game = played_to(seed, 15 + seed)
+        d = PORT.decision(game)
+        if d is None or d.seat != seat:
+            continue
+        other = game.copy()
+        redeal(other.site, SEATS.index(seat), random.Random(seed + 1))
+        moves = {Bot(seat, "regular", random.Random(4)).decide(g, d, PORT).id for g in (game, other)}
+        assert len(moves) == 1
+        asked += 1
+    assert asked > 10
+
+
+def test_the_thieves_are_not_told_what_was_laid():
+    from src.table.games.scp import GAME
+
+    game = Game(site())
+    c = game.site.hand[GUARDS][0]
+    move = next(a for a in HAND.legal(game, HAND.decision(game)) if a.id == f"lay:{c}:1")
+    name = game.site.cards[c].name
+    assert name in move.label and name not in GAME.heard(game, move)
+
+
+def test_the_ladder_plays_and_replays():
+    first, second = (bench.run(registry, "regular", "quick", 4) for _ in range(2))
+    assert first["outcomes"]["error"] == 0, [g["error"] for g in first["games"] if g["error"]]
+    assert [g["digest"] for g in first["games"]] == [g["digest"] for g in second["games"]]
+
+
+def test_a_break_in_dealt_again_still_stands_in_its_own_corridor():
+    """A bot in the middle of a break-in once thought the open doors before it were gone."""
+    s = site("corridor", "wreckers")
+    s.money = [20, 20]
+    inner, outer = hold(s, GUARDS, is_door("wall")), hold(s, GUARDS, is_door("alarm"))
+    s.acts = 20
+    s.do(("door", inner, 2))
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 2, 0, outer)
+    s.do(("run", 2))
+    s.do(("close",))
+    for seed in range(20):
+        dealt = s.clone()
+        redeal(dealt, THIEVES, random.Random(seed))
+        assert dealt.run.path == dealt.cells[2].doors
+
+
+def test_a_press_conference_makes_the_guards_show_the_card_or_pay():
+    s = site("corridor", "graves")
+    c = hold(s, GUARDS, lambda card: card.kind == MONSTER)
+    press = hold(s, THIEVES, lambda card: card.key == "press")
+    laid(s, c, 1, 1)
+    s.money = [5, 5]
+    s.do(("play", press, 1))
+    assert s.to_move() == (GUARDS, "press")
+    paid = s.clone()
+    s.do(("pick", (0, 1)))
+    assert not s.hidden_from(THIEVES, c) and s.money == [5, 5]
+    paid.do(("pick", (1, 1)))
+    assert paid.hidden_from(THIEVES, c) and paid.money == [1, 9]
+
+
+def test_cards_that_like_to_burn_pay_when_they_do():
+    s = site("corridor", "redrite")
+    bell, injury = (hold(s, THIEVES, lambda card, k=k: card.key == k) for k in ("bell", "injury"))
+    pass_turn(s)
+    money, hand = s.money[THIEVES], len(s.hand[THIEVES])
+    s.do(("play", injury, bell))
+    assert s.money[THIEVES] == money + 4 and bell in s.gone[THIEVES]
+    assert len(s.hand[THIEVES]) == hand  # two gone, two drawn by the bell
+
+
+def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
+    s = site("corridor", "graves")
+    anchor, alarm = hold(s, GUARDS, lambda card: card.key == "anchor"), hold(s, GUARDS, is_door("alarm"))
+    s.money = [20, 20]
+    s.do(("play", anchor))
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 0, alarm)
+    s.do(("run", 1))
+    s.do(("close",))
+    assert ("take",) not in s.moves()

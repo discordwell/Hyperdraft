@@ -175,7 +175,7 @@ const check: Check = {
   rows: [ROW, "LN473"],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "an explanation or a wiki page out of reach; the game plays" },
+  side: { is: "advice", why: "an explanation or a wiki page out of reach; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.popout-off", "screen.click-opens-nothing", "screen.chip-unmarked", "screen.page-missing", "screen.tip-dead", "screen.tip-flickers", "screen.mark-covered"],
   reads: ["facts"],

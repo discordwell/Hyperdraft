@@ -20,7 +20,7 @@ import { checkpoint, endStage, laneLines, startStage, whereStage } from "../../r
 import { writeVerdictFile } from "../../run/verdict.ts";
 import { drawnFrom, holdCones } from "../../run/game-lanes.ts";
 import { clientImports } from "../../run/play-copy.ts";
-import { type Scratch, run, scratch, write } from "./scratch.ts";
+import { type Scratch, faultsOf, landed, run, scratch, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 
@@ -159,12 +159,12 @@ describe("each game's own lanes", () => {
       expect(c.ok).toBe(true);
       mine[game] = c.commit!;
     }
-    // Both loops run for a while, so the two ends meet at the trunk.
-    s.loop("wait 1500");
+    // Both games are tried for a while, so the two ends meet at the trunk.
+    s.playable("wait 1500");
     const ends = await Promise.all(["demo", "other"].map((game) => yardAsync(["stage", "end", "A3", "--game", game, "--repo", s.repo, "--json"])));
     for (const e of ends) expect(e.code, `${e.out}\n${e.err}`).toBe(0);
     const out = ends.map((e) => JSON.parse(e.out.trim().split("\n").at(-1)!) as { state: string; merged: string; lines: string[] });
-    expect(out.map((o) => o.state)).toEqual(["merged", "merged"]);
+    expect(out.map((o) => o.state)).toEqual(["landed", "landed"]);
     const trunk = sha(s.repo, "main");
     expect(sha(s.remote, "main")).toBe(trunk);
     for (const c of Object.values(mine)) expect(spawnSync("git", ["merge-base", "--is-ancestor", c, "main"], { cwd: s.repo }).status).toBe(0);
@@ -297,7 +297,7 @@ describe("the shared four of a machine set up before HM", () => {
     write(whereStage(hollow), "yard/games/hollow/content/t2.ts", "export const t2 = 1;\n");
     expect(checkpoint({ ...hollow, unit: "the story", paths: ["yard/games/hollow/content"] }).ok).toBe(true);
     const end = await endStage({ ...hollow, runs: null });
-    expect(end.state, JSON.stringify(end.faults)).toBe("merged");
+    landed(end);
     expect(readRecord(s.repo, "hollow", "gameplay")).toMatchObject({ state: "free", worktree: shared["gameplay"] });
     const t3 = startStage({ repo: s.repo, game: "warren", stage: "T3" });
     expect(t3.ok, JSON.stringify(t3.faults)).toBe(true);
@@ -401,7 +401,7 @@ describe("the shared four of a machine set up before HM", () => {
     write(whereStage(warren), "yard/games/warren/art/hero.txt", "a hero\n");
     expect(checkpoint({ ...warren, unit: "the style", paths: ["yard/games/warren/art"] }).ok).toBe(true);
     const end = await endStage({ ...warren, runs: null });
-    expect(end.state, JSON.stringify(end.faults)).toBe("merged");
+    landed(end);
     expect(readRecord(s.repo, "warren", "graphics")).toMatchObject({ state: "free", worktree: shared["graphics"], last: { stage: "T6" } });
     // The other held lane is its holder's still, adopted in place by that end's first record write.
     expect(readRecord(s.repo, "hollow", "gameplay")).toMatchObject({ state: "held", stage: "T2", worktree: shared["gameplay"] });
@@ -448,18 +448,18 @@ describe("a seat's check in a lane (T2-lane-verdict)", () => {
     write(lane, "yard/games/demo/bible/story.md", "the story\n");
     expect(checkpoint({ ...a, unit: "the story", paths: ["yard/games/demo/bible"] }).ok).toBe(true);
     // What `yard check --stage T2 --game demo` does last, run in the lane's yard/ with no --runs (cmd/check.ts).
-    const file = { game: "demo", ran: { stage: "T2" }, at: "2026-12-10T09:00:00.000Z", machine: {}, plan: {}, classes: {}, verdicts: [], refused: [], blocking: [] } as unknown as Parameters<typeof writeVerdictFile>[1];
+    const file = { game: "demo", ran: { stage: "T2" }, at: "2026-12-10T09:00:00.000Z", machine: {}, plan: {}, classes: {}, verdicts: [], refused: [], sides: {} } as unknown as Parameters<typeof writeVerdictFile>[1];
     const home = verdictsHome(join(lane, "yard"));
     expect(home).toBe(join(realpathSync(s.root), "lanes", "demo", "scratch", "checks"));
     const written = writeVerdictFile(home, file);
     expect(written.startsWith(`${lane}/`)).toBe(false);
     const end = await endStage({ ...a, runs: null });
-    expect(end.state, JSON.stringify(end.faults)).toBe("merged");
-    // Where the check wrote before: in the lane's tree, which the end refuses.
+    landed(end);
+    // Where the check wrote before: in the lane's tree, which holds the end.
     expect(startStage({ ...a, stage: "T3" }).ok).toBe(true);
     writeVerdictFile(join(whereStage({ ...a, stage: "T3" }), "yard", "runs"), { ...file, ran: { stage: "T3" } });
-    const refused = await endStage({ ...a, stage: "T3", runs: null });
-    expect([refused.state, codes(refused.faults)]).toEqual(["refused", ["lane.dirty"]]);
+    const held = await endStage({ ...a, stage: "T3", runs: null });
+    expect([held.state, codes(faultsOf(held))]).toEqual(["outside", ["lane.dirty"]]);
     rmSync(join(whereStage({ ...a, stage: "T3" }), "yard", "runs", "demo"), { recursive: true });
   });
 

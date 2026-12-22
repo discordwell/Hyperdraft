@@ -79,7 +79,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a census" },
+  side: { is: "advice", why: "a census" },
   stages: ["A4", "F1"],
   plants: ["content.two-called-at-once"],
   async run(game, ctx): Promise<Verdict> {

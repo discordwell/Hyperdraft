@@ -14,9 +14,8 @@ import { SWEEP_VERSION } from "../checks/screen/sweep.ts";
 import { WHOLE_VERSION } from "../checks/screen/whole.ts";
 import type { RecordKind } from "../checks/types.ts";
 import { main as check } from "../cmd/check.ts";
-import { DEFAULT_PLAN } from "../run/bill.ts";
 import { type PlanRunner, recordAtGate } from "../run/records.ts";
-import { type GateInput, RECORDS_HOLD, Tx, afterGate, initState, parseResult } from "../run/state.ts";
+import { seenIn } from "../run/reading.ts";
 import { NOTHING_EXAMINED, type VerdictFile, nothingExamined, settle } from "../run/verdict.ts";
 import { buildId, walkerOf } from "../../loops/facts.ts";
 import { madeFile, makerOf, stampMade } from "../../loops/made.ts";
@@ -264,38 +263,15 @@ describe("yard check on records that are not the tree's", () => {
   });
 });
 
-describe("a gate whose checks examined nothing", () => {
-  const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
-  const ID = "T7";
-  const unread = { check: "screen.clipping", state: "fail", examined: 0, evidence: "nothing examined: the gate could not make the frame facts", faults: [{ code: NOTHING_EXAMINED, path: "screen.clipping", message: "nothing examined: the gate could not make the frame facts for the tree it gates: a browser that did not start", row: null, fix: null }] };
-  const fileOf = (verdicts: readonly unknown[]): VerdictFile =>
-    ({ game: "x", ran: { stage: ID }, at: run.created, classes: { "screen.clipping": "gate", "screen.glyphs": "gate", "screen.truth": "gate" }, verdicts, refused: [], blocking: [] }) as unknown as VerdictFile;
-
-  async function gate(file: VerdictFile) {
-    const s = initState(run, run.created);
-    s.stages[ID]!.status = "gating";
-    const t = new Tx("2026-12-09T01:00:00.000Z");
-    const input: GateInput = { run, id: ID, file, gateError: null, results: [parseResult({})], asks: [], filed: [], lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
-    await afterGate(s, t, input);
-    return { s, t };
-  }
-
-  it("holds the stage at its gate, opens no fix round, and names the command that reads the gate again", async () => {
-    const { s } = await gate(fileOf([unread, { ...unread, check: "screen.truth" }, { check: "screen.glyphs", state: "pass", examined: 245, evidence: "ok" }]));
-    const st = s.stages[ID]!;
-    expect([st.status, st.round, st.loop.fix, st.loop.look, st.hold]).toEqual(["gating", 1, 0, 0, RECORDS_HOLD]);
-    expect(s.halt).toMatchObject({ reason: "machine", stage: ID });
-    expect(s.halt!.message).toContain("A record its gates read is not this tree's, and the gate could not make it again: the gate could not make the frame facts for the tree it gates: a browser that did not start. No fix round is opened, since the work was not at fault.");
-    expect(s.halt!.message).not.toMatch(/screen\.(clipping|truth)/);
-    expect(s.halt!.message).toContain('pnpm yard advance --game x --regate T7 --why "<what mended the records>"');
-  });
-
-  it("still opens a fix round for a gate that found a defect, and names it alone", async () => {
+describe("a check that examined nothing", () => {
+  it("is read as not read, with why, and never as a finding of the game's", () => {
+    const why = "nothing examined: the gate could not make the frame facts for the tree it gates: a browser that did not start";
+    const unread = { check: "screen.clipping", state: "fail", examined: 0, evidence: why, faults: [{ code: NOTHING_EXAMINED, path: "screen.clipping", message: why, row: null, fix: null }] };
     const red = { check: "screen.glyphs", state: "fail", examined: 245, evidence: "the intent of e2 has no chip", faults: [{ code: "screen.glyph-missing", path: "fight @1024x768", message: "the intent of e2 has no chip", row: null, fix: null }] };
-    const { s } = await gate(fileOf([unread, red]));
-    const st = s.stages[ID]!;
-    expect(s.halt).toBeNull();
-    expect([st.round, st.loop.fix]).toEqual([2, 1]);
-    expect(st.why).toBe("the gate failed: screen.glyphs (fail: the intent of e2 has no chip)");
+    const file = { classes: { "screen.clipping": "gate", "screen.glyphs": "gate" }, sides: { "screen.clipping": "advice", "screen.glyphs": "advice" }, verdicts: [unread, red], refused: [] } as unknown as VerdictFile;
+    expect(seenIn(file, { lineOf: () => null, codesOf: () => ({}) }).seen.map((s) => [s.id, s.kind, s.what])).toEqual([
+      ["screen.clipping", "not read", why],
+      ["screen.glyphs", "rule", "the intent of e2 has no chip"],
+    ]);
   });
 });

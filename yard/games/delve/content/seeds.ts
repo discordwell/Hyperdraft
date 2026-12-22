@@ -27,5 +27,79 @@ export const SEEDS: readonly Seed[] = [
  */
 export const OPENING: readonly KindKey[] = [...SEEDS.flatMap((s) => s.cards), "lightroom", "burst", "featherplug"];
 
+/** A card that feeds a scaler, and what the two do together, which the page says under the pair. */
+export type Partner = { readonly card: KindKey; readonly says: string };
+
+/**
+ * What each of `OPENING` comes with: one of its three, drawn by the run on a key of the scaler's own, and taken with it.
+ * 2026-12-22: an offer should make a player think "Okay I might be able to try and draft this kind of deck" (the
+ * maintainer, docs/yard/BRIEF.md 5.95). A scaler alone read as a big number with nothing under it, and four of the six
+ * won no more than passing it did (Hard, 40 runs each).
+ */
+export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = {
+  drive: [
+    { card: "heaped", says: "Heaped Cairn counts as two, so Drive Home hits four times." },
+    { card: "waymark", says: "The Waymark lights the room, and Drive Home hits twice." },
+    { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
+  ],
+  fold: [
+    { card: "turf", says: "Lay a card that hits beside this wall, and it hits twice." },
+    { card: "hurdle", says: "Lay a card between this wall and the Fold: both walls hit." },
+    { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
+  ],
+  temper: [
+    { card: "hatchet", says: "Temper lifts the Hatchet, and it fires again when it fells." },
+    { card: "drawedge", says: "Temper lifts edges. Lay your best after Draw the Edge." },
+    { card: "adze", says: "An edge more for Temper, and the foe it hits is Undermined." },
+  ],
+  lightroom: [
+    { card: "glowworm", says: "With the jar lit too, every card you lay after them gains." },
+    { card: "ineyes", says: "Every light you lay makes both of these stronger." },
+    { card: "dazzle", says: "Light the Room, then Dazzle every foe in it." },
+  ],
+  burst: [
+    { card: "auger", says: "The more the Auger digs, the harder the vein bursts." },
+    { card: "follow", says: "Dig from any block, and all of that ore feeds the burst." },
+    { card: "shake", says: "The ore it shakes loose counts in every burst after it." },
+  ],
+  featherplug: [
+    { card: "wedge", says: "Drive the Wedge in first, then double every Crack." },
+    { card: "drill", says: "Drill at the face to crack every foe, then double it all." },
+    { card: "scoring", says: "Start the Cracks with the iron, then double them." },
+  ],
+  // Roads only a deal's first morning lays out (deals/; 2026-12-22).
+  edgeonedge: [
+    { card: "hammer", says: "Lay the Hammer beside it, and an edge in hand swings too." },
+    { card: "crowbar", says: "The widest goes first, even a Crowbar you have no room for." },
+    { card: "sledge", says: "A Sledge is two edges, so two of your hand strike after it." },
+  ],
+  doubleshift: [
+    { card: "hail", says: "Twice at every foe, and then twice more." },
+    { card: "hatchet", says: "Two swings, and another for each foe it fells." },
+    { card: "adze", says: "The first fire Undermines, and the second hits harder." },
+  ],
+  // Pass It Down's: what each says is true of the cards as that deal's run plays them.
+  swing: [
+    { card: "shim", says: "Lay both first: the whole row fires twice, two tiers higher." },
+    { card: "wedge", says: "The row fires twice, and each of its hits cracks the foe." },
+    { card: "barrow", says: "Lay the Wheelbarrow first, and the whole row comes back." },
+  ],
+  hone: [
+    { card: "hatchet", says: "It fires again when it fells, and each fire hones it." },
+    { card: "turf", says: "Honed once, the wall gains more at every Work it stands." },
+    { card: "barrow", says: "What you hone comes back to your hand, and climbs again." },
+  ],
+  cast: [
+    { card: "shim", says: "The light, the Shim, then your edges: every foe, two tiers up." },
+    { card: "wedge", says: "After the light, every hit of the row cracks every foe." },
+    { card: "adze", says: "After the light, the Adze Undermines every foe at once." },
+  ],
+  heaped: [
+    { card: "drive", says: "It counts as two, so Drive Home hits four times, a tier up." },
+    { card: "readstones", says: "Two Cairns stand, so the whole row gains two tiers more." },
+    { card: "capstone", says: "Two Cairns stand, so the card after Capstone gains two tiers." },
+  ],
+};
+
 /** How many of `OPENING` the first morning lays out (core `FirstChoice.draw`). */
 export const OPENING_DRAW = 3;

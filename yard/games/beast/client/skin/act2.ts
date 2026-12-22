@@ -78,7 +78,7 @@ function security(kit: Kit) {
     head.ball(face, side * 16, -.8, 1.5, 3.1, 5.4, 3);
     head.box(ink, side * 15.4, 5.1, 4, 3.5, 12, 8);
   }
-  kit.eyes(head, 1.3, 13.7, 6.9, 3.45, true);
+  kit.eyes(head, 1.3, 13.7, 6.9, 3.45, true, 0xd39f7e);
   head.ball(face, 0, -2.3, 14.6, 4.2, 3.2, 4);
   head.cord(ink, 1.3, [-7.4, -8.5, 13.6], [-4, -6.7, 14.3], [4, -6.7, 14.3], [7.4, -8.5, 13.6]);
   const cap = peakedCap(kit, head, 10.4, false);
@@ -113,13 +113,15 @@ function security(kit: Kit) {
     gun.cord(mesh, .61, [-37, -reach, d], [-37, reach, d]);
   }
   move((time, attack, hit) => {
-    const weight = sin(time * 2.15);
-    chest.position.set(1.65 * weight - 2 * attack + 4.6 * hit, -.8 * weight ** 2 - 2 * hit, 0);
+    // The gun goes up on his shoulder, along it, its mouth at the Beast.
+    const up = kit.stands('aims', time);
+    const weight = sin(time * 2.15) * (1 - up);
+    chest.position.set(1.65 * weight - 2 * attack + 4.6 * hit, -.8 * weight ** 2 - 2 * hit - 4 * up, 0);
     chest.rotation.z = -.044 * weight - .14 * hit;
     head.rotation.z = .03 * weight - .13 * hit;
     cap.rotation.set(-.27 * hit, 0, .04 - .49 * hit);
-    gun.position.set(-1 - 10 * attack, .7 * cos(time * 2.15) + 13 * attack, 25 + 5 * attack);
-    gun.rotation.set(0, .86 - .31 * attack, -.19 + .23 * attack - .31 * attack ** 3 + .29 * hit, 'YXZ');
+    gun.position.set(-1 - 10 * attack - 5 * up, .7 * cos(time * 2.15) * (1 - up) + 13 * attack + 25 * up, 25 + 5 * attack - 3 * up);
+    gun.rotation.set(0, .86 - .31 * attack - .66 * up, -.19 + .23 * attack - .31 * attack ** 3 + .29 * hit + .1 * up, 'YXZ');
     cutters.rotation.z = .42 + .07 * weight + .43 * hit;
   });
   const strap = span(kit, chest, [19, 18, 11], gun, [-10, 1, -5], 28);
@@ -165,7 +167,7 @@ function clerk(kit: Kit) {
   head.box(hair, 0, 13.6, 0, 30, 7.5, 24);
   head.ball(hair, -4, 13.6, 9, 12, 3.3, 5.3, .11);
   head.ball(hair, 10, 13.3, 9, 6, 3.1, 4.2, -.29);
-  kit.eyes(head, 0, 12.6, 7.1, 2.88);
+  kit.eyes(head, 0, 12.6, 7.1, 2.88, false, 0xf2c09c);
   for (const side of sides) {
     head.ball(skin, side * 15, -2, 1, 3.6, 5.3, 3);
     head.box(hair, side * 13.7, 5.4, 4.7, 3.8, 12, 6);
@@ -200,14 +202,15 @@ function clerk(kit: Kit) {
     });
   }
   move((time, attack, hit) => {
-    const twitch = sin(time * 6.1), glance = sin(time * 2.85) ** 5;
-    back.rotation.set(.18 + .15 * hit, 0, .12 + .017 * twitch + .23 * attack - .23 * hit);
+    const over = kit.stands('cocks', time);
+    const twitch = sin(time * 6.1) * (1 - over), glance = sin(time * 2.85) ** 5 * (1 - over);
+    back.rotation.set(.18 + .15 * hit, 0, .12 + .017 * twitch + .23 * attack - .23 * hit - .3 * over);
     back.position.y = -14 + .75 * twitch - 4 * hit;
     head.rotation.set(-.16 + .21 * hit, -.04 + .26 * glance, -.14 - .06 * twitch - .19 * attack + .27 * hit);
     head.position.y = 47 - 5 * hit;
-    stapler.position.set(-22 - 20 * attack + 6 * hit, 14 + twitch + 15 * attack + 5 * hit, 19 + 8 * attack);
-    stapler.rotation.z = -.47 + .047 * twitch + .1 * attack - .41 * hit;
-    lever.rotation.z = -.25 + .22 * attack ** 3;
+    stapler.position.set(-22 - 20 * attack + 6 * hit - 2 * over, 14 + twitch + 15 * attack + 5 * hit + 46 * over, 19 + 8 * attack - 6 * over);
+    stapler.rotation.z = -.47 + .047 * twitch + .1 * attack - .41 * hit - .75 * over;
+    lever.rotation.z = -.25 + .22 * attack ** 3 - .4 * over;
     stack.position.set(13 + 1.2 * twitch + 6 * attack + 4 * hit, 10 - twitch + 14 * hit, 17 + 4 * hit);
     stack.rotation.z = -.33 + .042 * twitch - .35 * attack - .52 * hit;
   });
@@ -255,7 +258,8 @@ function burner(kit: Kit, tool: Piece, tip: number, pilot: boolean) {
   flame.tuft(pool, -7, .18, 2.35, 3.1, 16, PI / 2);
   flame.tuft(ice, -4.2, 0, 4, 1.66, 10, PI / 2);
   for (const side of sides) flame.tuft(flameBlue, -5.6, side * 2.4, 0, 2, 14, PI / 2 - side * .24);
-  kit.move((time, attack) => {
+  kit.move((time, blow) => {
+    const attack = Math.max(blow, kit.stands('cocks', time));
     const flutter = .07 * sin(time * 31) + .06 * cos(time * 19);
     const length = pilot ? .65 + 1.08 * attack : 2.85 * attack;
     const width = pilot ? .76 + .48 * attack : 1.62 * Math.sqrt(attack);
@@ -311,8 +315,10 @@ function masked(kit: Kit) {
     chest.rotation.z = .15 * attack - .19 * hit;
     head.rotation.set(.04 * breath - .13 * hit, .22 * sin(time * 1.61) - .19 * attack, -.13 * attack - .13 * hit);
     arm.rotation.z = .075 * breath + .51 * attack + .27 * hit;
-    torch.position.set(-31 - 16 * attack, .9 * breath + 13 * attack - 5 * hit, 20 + 4 * attack);
-    torch.rotation.z = -.84 + .05 * breath + .65 * attack - .24 * hit;
+    // Before a blow the torch is up by his mask, turned full on (`burner`).
+    const up = kit.stands('cocks', time);
+    torch.position.set(-31 - 16 * attack - 3 * up, .9 * breath + 13 * attack - 5 * hit + 19 * up, 20 + 4 * attack);
+    torch.rotation.z = -.84 + .05 * breath + .65 * attack - .24 * hit - .08 * up;
   });
   sleeve(kit, chest, [-23, 8, 2], torch, [1, -4, 0], foil, sage, 8.8);
   const hose = span(kit, chest, [-16, -11, 10], torch, [1.6, -11, 0], 24);
@@ -463,8 +469,10 @@ function typewriter(kit: Kit) {
     const travel = 5 + 5 * sin(time * 1.62);
     const steps = travel - sin(2 * PI * travel) / (2 * PI);
     const slam = attack * attack * (3 - 2 * attack);
-    carriage.position.x = (steps - 5) * 2.45 * (1 - slam) - 29 * slam + 10 * hit;
-    lever.rotation.z = .55 * attack - .34 * hit;
+    // Its carriage is drawn all the way over, its lever up, its front feet off the floor.
+    const back = kit.stands('winds_on', time);
+    carriage.position.x = (steps - 5) * 2.45 * (1 - slam) * (1 - back) - 29 * slam + 10 * hit + 38 * back;
+    lever.rotation.z = .55 * attack - .34 * hit - .7 * back;
     paper.rotation.x = -.12 + .042 * sin(time * 9) + .32 * attack - .83 * hit;
     machine.position.set(-15 * attack + 10 * hit, 15 * attack + 8 * hit, 0);
     machine.rotation.z = .076 * attack - .048 * hit;
@@ -600,9 +608,11 @@ function wrongCopy(kit: Kit) {
     palm.ball(light, 0, 1, 4, 6, 6.5, 2);
     move((time, attack, hit) => {
       const wobble = sin(time * (low ? 2.9 : 1.8) + side);
-      arm.rotation.z = .1 * wobble - side * .32 * hit + (low ? -.12 : -.2) * attack;
-      elbow.rotation.z = low ? 1.92 + .14 * wobble - 1.1 * attack : -.45 + .24 * wobble - .95 * attack;
-      palm.rotation.z = low ? .49 + .17 * wobble - 1.44 * attack : .79 + .2 * wobble;
+      // Before a blow both its arms are straight up.
+      const up = kit.stands('cocks', time);
+      arm.rotation.z = .1 * wobble * (1 - up) - side * .32 * hit + (low ? -.12 : -.2) * attack + side * .95 * up;
+      elbow.rotation.z = (low ? 1.92 + .14 * wobble - 1.1 * attack : -.45 + .24 * wobble - .95 * attack) * (1 - up) - side * .75 * up;
+      palm.rotation.z = (low ? .49 + .17 * wobble - 1.44 * attack : .79 + .2 * wobble) * (1 - up);
       palm.rotation.x = low ? .43 * attack : .3;
     });
   }
@@ -647,7 +657,7 @@ function labRat(kit: Kit) {
   head.shape(white, lathe([0, 0], [21, 3], [18, 11], [13, 24], [6, 37], [0, 40])
     .scale(1, 1, .78).rotateX(PI / 2 + .2), 0, -2, 3);
   const eyes = joint(head, 0, 7, 20);
-  kit.eyes(eyes, 0, 0, 13.5, 4.25);
+  kit.eyes(eyes, 0, 0, 13.5, 4.25, false, pale);
   const jaw = joint(head, 0, -11, 18);
   jaw.ball(ink, 0, -3, 12, 10.4, 4.9, 10);
   jaw.ball(fur, 0, -7, 11, 11.2, 4, 10);
@@ -698,15 +708,17 @@ function labRat(kit: Kit) {
   tip.ball(mauve, -31, 16, -5, 3.2);
   move((time, attack, hit) => {
     const sniff = sin(time * 11) * (.67 + .33 * cos(time * 3.7));
-    rat.position.set(-23 * attack + 14 * hit, 17 * attack + 15 * hit, 0);
-    rat.rotation.set(-.17 * hit, 0, -.23 * attack - .36 * hit);
+    // Its chin on the floor, its rump and its tail up, its teeth out.
+    const low = kit.stands('crouches', time);
+    rat.position.set(-23 * attack + 14 * hit, 17 * attack + 15 * hit + 17 * low, 0);
+    rat.rotation.set(-.17 * hit, 0, -.23 * attack - .36 * hit + .58 * low);
     rat.scale.y = 1 + .014 * sin(time * 3.7);
-    head.position.y = 2 + 4 * attack;
+    head.position.y = 2 + 4 * attack - 6 * low;
     head.rotation.set(.19 + .051 * sniff - .34 * attack, -.61 + .057 * sin(time * 3.1), -.08 * hit);
     eyes.scale.y = 1 - .9 * hit;
-    jaw.rotation.x = .05 + .59 * attack;
+    jaw.rotation.x = .05 + .59 * attack + .5 * low;
     whiskers.rotation.set(.056 * sniff, 0, .061 * sin(time * 15));
-    tail.rotation.set(0, .16 * sin(time * 2.45), .075 * cos(time * 3.3) + .42 * attack + .57 * hit);
+    tail.rotation.set(0, .16 * sin(time * 2.45), .075 * cos(time * 3.3) + .42 * attack + .57 * hit + 1.15 * low);
     tip.rotation.z = .3 * sin(time * 3.3) - .64 * attack + .42 * hit;
   });
 }
@@ -728,7 +740,7 @@ function labFourBody(kit: Kit, parent: Piece, grown: boolean) {
   hide.ball(grown ? mint : 0xdaf9ed, 0, -16, depth * .54, width * .69, 23.5, depth * .49);
   const gaze = kit.joint(hide);
   const spread = grown ? 16 : 14, up = grown ? 15 : 11, front = grown ? 34 : 26;
-  kit.eyes(gaze, up, front, spread, 11.4);
+  kit.eyes(gaze, up, front, spread, 11.4, false, grown ? seafoam : mint);
   for (const side of sides) {
     const brow = grown ? 25.8 : 20.8;
     hide.cord(teal, 1.9, [side * (spread - 7), up + 17, brow - 1.8],
@@ -781,16 +793,17 @@ function specimen(kit: Kit) {
   mouth.ball(ink, 0, 0, 0, 5.1, 2.9, 1.8);
   mouth.cord(ink, 1.25, [-6, -2.4, 0], [-3, .4, .8], [3, .4, .8], [6, -2.4, 0]);
   kit.move((time, attack, hit) => {
-    const tremble = sin(time * 32), retreat = .5 + .5 * sin(time * 3.4);
+    const low = kit.stands('crouches', time);
+    const tremble = sin(time * 32), retreat = (.5 + .5 * sin(time * 3.4)) * (1 - low);
     const dart = Math.tanh(4 * sin(time * 4.3)) * (1 - attack);
     const snap = 6.75 * attack ** 2 * (1 - attack);
     stance.position.set(4 * retreat - 19 * attack + 13 * hit, -50 + 16 * attack + 8 * hit, 0);
     stance.scale.set(1 + .28 * hit, 1 - .53 * hit + .07 * snap, 1 + .16 * hit);
     hide.position.x = 1.2 * tremble + 2 * retreat - 5 * attack;
-    hide.rotation.z = -.12 + .023 * tremble + .36 * attack - .1 * hit;
-    gaze.rotation.y = -.06 + .095 * dart - .14 * attack;
+    hide.rotation.z = -.12 + .023 * tremble + .36 * attack - .1 * hit - .2 * low;
+    gaze.rotation.y = -.06 + .095 * dart * (1 - low) - .14 * attack;
     gaze.position.y = .74 * sin(time * 17) + 1.8 * snap;
-    mouth.scale.set(1 + .5 * attack, 1 + 2.28 * snap - .46 * attack, 1);
+    mouth.scale.set(1 + .5 * attack + 1.3 * low, 1 + 2.28 * snap - .46 * attack + 2.6 * low, 1);
   });
 }
 
@@ -831,14 +844,16 @@ function vents(kit: Kit) {
       [17, y + 4, 9], [26, y + 2, 5], [45, y, 0]);
   }
   kit.move((time, attack, hit) => {
+    // Before a bite it is down on its feet with its mouth open.
+    const low = kit.stands('crouches', time);
     const swell = sin(time * 1.43), wobble = hit * sin(time * 18);
     stance.position.set(-11 * attack + 9 * hit, -50 + 3 * attack + 5 * hit, 0);
     stance.scale.set(1 + .028 * swell + .054 * wobble, 1 + .18 * attack - .07 * hit, 1);
     hide.scale.set(1 + .025 * swell, 1 + .045 * swell - .046 * wobble, 1 + .05 * swell);
-    hide.position.set(-7 * attack + 3 * wobble, 56 + 1.9 * swell + 4 * attack, 0);
+    hide.position.set(-7 * attack + 3 * wobble, 56 + 1.9 * swell + 4 * attack - 9 * low, 0);
     hide.rotation.z = .025 * cos(time * 1.43) + .18 * attack - .15 * hit + .06 * wobble;
     gaze.position.y = 1.6 * attack;
-    mouth.scale.y = 1 + .08 * swell + .79 * attack - .34 * hit;
+    mouth.scale.y = 1 + .08 * swell + .79 * attack - .34 * hit + 1.1 * low;
     grille.rotation.set(.08, .18, -.33 + .041 * swell - .21 * attack + .23 * hit * sin(time * 35));
   });
 }
@@ -861,7 +876,7 @@ function headOfTable(kit: Kit) {
   chair.box(grey, 0, 27, 1, 84, 45, 48);
   chair.ball(grey, 0, 11, 9, 35, 10, 17);
   const stare = joint(chair, 0, 31.5, 24.7);
-  kit.eyes(stare, 0, 0, 16, 4.35);
+  kit.eyes(stare, 0, 0, 16, 4.35, false, 0xaebbc1);
   chair.box(ink, 0, 19.7, 25, 57, 1.75, 2.3);
   for (const side of sides) {
     chair.ball(crease, side * 16, 35.2, 25.7, 8.5, 1.6, 2.4, side * .09);
@@ -908,13 +923,17 @@ function headOfTable(kit: Kit) {
   clutch.rotation.z = .65;
   clutch.scale.y = .8;
   move((time, attack, hit) => {
-    const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2;
+    // Its gavel is up for as long as he can aim no card (foe-acts.ts `STANCES`).
+    const up = kit.stands('order', time) * (1 - attack);
+    // Before a blow it is back over his shoulder.
+    const back = kit.stands('cocks', time) * (1 - up);
+    const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2 * (1 - up) * (1 - back);
     chair.position.set(-6 * attack + 6 * hit, .7 * breath - 1.6 * attack, 0);
     chair.rotation.z = .135 * attack - .105 * hit;
     stare.scale.y = .73 - .11 * attack;
-    fist.position.set(-48 - 10 * attack, -6 + 1.5 * tap - 14.5 * attack + 7 * hit, 27 + 5 * attack);
-    fist.rotation.z = .08 + .83 * attack - .26 * hit;
-    gavel.rotation.z = .31 + .17 * tap * (1 - attack) + .14 * attack;
+    fist.position.set(-48 - 10 * attack - 7 * up - 4 * back, -6 + 1.5 * tap - 14.5 * attack + 7 * hit + (50 + 1.4 * sin(time * 2.4)) * up + 36 * back, 27 + 5 * attack - 9 * up - 6 * back);
+    fist.rotation.z = .08 + .83 * attack - .26 * hit - 1.05 * back;
+    gavel.rotation.z = .31 + .17 * tap * (1 - attack) + .14 * attack - .16 * up;
     gavel.position.y = 3.8 * tap * (1 - attack);
     minutes.position.set(49 + 3 * attack, -6 + breath + 2 * attack, 25);
     minutes.rotation.z = -.24 + .06 * breath - .37 * attack - .29 * hit;

@@ -41,7 +41,7 @@ from src.cards.hearthstone.mage import BLIZZARD, ARCANE_EXPLOSION
 from src.cards.hearthstone.druid import SWIPE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -635,11 +635,10 @@ class TestSwipePrimaryAndSplash:
         """Swipe deals 4 damage to one enemy target."""
         game, p1, p2 = new_hs_game()
 
-        # Single enemy minion so it must be the primary target
         enemy = make_obj(game, CHILLWIND_YETI, p2)  # 4/5
 
         random.seed(42)
-        cast_spell(game, SWIPE, p1)
+        cast_spell(game, SWIPE, p1, [enemy.id])
 
         assert enemy.state.damage == 4, (
             f"Primary target should take 4 damage from Swipe, got {enemy.state.damage}"
@@ -655,17 +654,13 @@ class TestSwipePrimaryAndSplash:
         p2_initial_life = p2.life
 
         random.seed(42)
-        cast_spell(game, SWIPE, p1)
+        cast_spell(game, SWIPE, p1, [enemy2.id])
 
-        # One minion gets 4 damage, the other gets 1 damage, hero gets 1 splash
+        # The named minion gets 4 damage, the other gets 1 damage, hero gets 1 splash
         damages = [enemy1.state.damage, enemy2.state.damage]
-        damages.sort()
 
-        assert 4 in damages, (
-            f"One enemy minion should take 4 damage as primary target, damages: {damages}"
-        )
-        assert 1 in damages, (
-            f"The other enemy minion should take 1 splash damage, damages: {damages}"
+        assert damages == [1, 4], (
+            f"The named Ogre takes 4 and the Yeti 1 splash damage, damages: {damages}"
         )
 
         # Enemy hero also takes 1 splash damage
@@ -684,7 +679,7 @@ class TestSwipePrimaryAndSplash:
         p1_initial = p1.life
 
         random.seed(42)
-        cast_spell(game, SWIPE, p1)
+        cast_spell(game, SWIPE, p1, [enemy.id])
 
         assert friendly.state.damage == 0, (
             f"Friendly Yeti should take 0 damage from Swipe, got {friendly.state.damage}"

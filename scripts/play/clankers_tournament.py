@@ -194,7 +194,7 @@ def _play_one_game(
     state = _build_state(seed, p1_cards, p2_cards)
     # Fresh turn manager + AI handlers per game (state, RNG, scratchpads
     # all reset). No Game wrapper needed — setup_game is the documented
-    # entry point and tolerates state._game = None via _inline_setup_player.
+    # entry point, and setup_clankers_player needs no Game.
     tm = ClankersTurnManager(state)
     state._pipeline = None  # type: ignore[attr-defined]
     state._game = None  # type: ignore[attr-defined]

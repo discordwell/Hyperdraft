@@ -11,7 +11,8 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
+import type { CardFaceView, CardSymbol, Observation, PartView, ThingView } from "@yard/core";
+import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -20,17 +21,24 @@ import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { catalogRow } from "../shared/assets/resolve.ts";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { SymbolName } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
+import { LeadCard } from "./LeadCard.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
 function useReceiptHead(caseName: string): string | null {
@@ -49,7 +57,7 @@ function useExhibits(flags: readonly string[]): readonly { readonly id: string; 
   });
 }
 
-function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
@@ -57,12 +65,12 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
     <div data-region="receipt" className="receipt">
       {head !== null && (
         <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
-          <Art assetKey={head} act={props.act} fit="cover" />
+          <Portrait art={head} act={props.act} />
         </span>
       )}
       {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
       <span className="stamp-big" data-way={r.way}>
-        {r.way === "passed" ? "CASE CLOSED" : "CASE CLOSED"}
+        {r.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED"}
       </span>
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
@@ -80,10 +88,17 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
           <FindPaid find={r.find} act={props.act} />
         </div>
       )}
+      {r.grudges !== undefined && (
+        <div className="receipt-find-row">
+          <Fact sym="fist" tip={{ title: "He'll remember you", line: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed by beating everybody. Somebody's brother keeps count.` }} data={{ grudges: r.grudges }}>
+            <span className="receipt-exhibit-name">He'll remember you ({r.grudges})</span>
+          </Fact>
+        </div>
+      )}
       {exhibits.length > 0 && (
         <div className="receipt-exhibits">
           {exhibits.map((f) => (
-            <Fact key={f.id} sym="casebook" tip={{ title: f.name, line: f.meaning }} data={{ "receipt-exhibit": f.id }}>
+            <Fact key={f.id} sym="casebook" tip={{ title: f.name, line: f.meaning, story: true }} data={{ "receipt-exhibit": f.id }}>
               <span className="receipt-exhibit-name">{f.name}</span>
             </Fact>
           ))}
@@ -93,6 +108,20 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         const rel = props.relics.find((x) => x.relic === id);
         return rel === undefined ? null : <RelicTile key={id} relic={id} name={rel.name} text={rel.text} act={props.act} />;
       })}
+    </div>
+  );
+}
+
+/** Whose gift it is, in the receipt's place, when somebody at the office gives it and no case paid. */
+function Giver(props: { readonly from: { readonly name: string; readonly by: string }; readonly act: number }) {
+  return (
+    <div data-region="receipt" className="receipt">
+      <span className="receipt-head" aria-hidden="true">
+        <Portrait art={props.from.by} act={props.act} />
+      </span>
+      <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+        {props.from.name}
+      </div>
     </div>
   );
 }
@@ -124,7 +153,7 @@ export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]
   return (
     <span className="receipt-find" data-receipt-find={f.refused.kind} data-find="refused">
       <PieceMark piece={findLook(f.refused)} size={34} act={props.act} crossed data={{ "find-refused": f.refused.kind }} />
-      <Fact sym="coin" n={`+${f.gold}`} tip={{ title: `${f.gold} gold`, line: "" }} data={{ "refused-gold": f.gold }} />
+      <Fact sym="coin" n={`+${f.gold}`} tip={{ page: "t:gold", title: `${f.gold} gold`, line: "" }} data={{ "refused-gold": f.gold }} />
     </span>
   );
 }
@@ -144,7 +173,7 @@ function OptionalPaid(props: { readonly name: string; readonly parts: readonly P
   return (
     <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")}>
       {marks.map((m, i) => (
-        <Fact key={i} sym={m.sym} n={m.n} tip={{ title: `${props.name} · optional`, line }} />
+        <Fact key={i} sym={m.sym} n={m.n} tip={{ page: "t:optional-step", title: `${props.name} · optional`, line }} />
       ))}
     </span>
   );
@@ -159,10 +188,11 @@ export const OFFER_WARE = 16;
  * The card offers' scale: OFFER_K's, but never wider than the row holds `n` faces. Rule 100 (the one tuning,
  * 2026-12-08, BRIEF 5.19): an elite's card choice is five, the take's power and rare beside its own three; at OFFER_K's
  * scale five offers made the row about 1390 px at 1440 and 1180 at 1024, wider than the screen. From 1280 the row is
- * the middle column (the receipt's column at least 190 beside it); below, the screen's width.
+ * the middle column (the receipt's column at least 190 beside it); below, the screen's width. Past 1440 the faces grow
+ * with the page, so three cards hold as much of a wide one.
  */
 export function rewardFaceScale(boxWidth: number, n: number): number {
-  const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide);
+  const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
   const room = boxWidth >= 1280 ? boxWidth - 2 * 16 - 2 * 24 - 190 : boxWidth - 2 * 12;
   return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
@@ -170,13 +200,12 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
-  // Every card taken goes into the deck, so the tooltip says nothing more (the words build's screen look, 2026-12-09).
-  const tip = useTip({ title: `Take ${props.face.name}`, line: "" });
+  const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}` });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
-      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
+      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take" pick>
         <Find rarity={props.face.rarity}>
-          <ScaledCard face={props.face} act={props.act} textFloor={props.textFloor} />
+          <ScaledCard face={props.face} act={props.act} tip={false} textFloor={props.textFloor} />
         </Find>
       </ActionButton>
     </div>
@@ -185,7 +214,7 @@ function Offer(props: { readonly face: CardFaceView; readonly actionKey: string 
 
 /** A relic offered: emblem, name and text, the button that takes it. */
 function RelicOffer(props: { readonly relic: string; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
-  const tip = useTip({ title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
+  const tip = useTip({ page: `r:${props.relic}`, title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
   return (
     // Each relic as wide as its share of the row allows, up to its width: three at 300 overran the row at 1280 (the
     // owner, 2026-12-06, BRIEF 5.12: "The side button to move on sometimes was clipped.").
@@ -197,7 +226,7 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
           </span>
           <span className="nm">{props.name}</span>
           <span className="tx" data-words="rules">
-            {props.text}
+            <Words text={props.text} />
           </span>
         </span>
       </ActionButton>
@@ -205,8 +234,47 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
   );
 }
 
+/** Gold, or a paper for the last act, among a case's things to choose from: a relic's tile with its symbol for the emblem. */
+function PlainOffer(props: { readonly sym: SymbolName; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly width: number }) {
+  return (
+    <div className="relic-offer" data-thing={props.sym} style={{ flex: `0 1 ${props.width}px`, minWidth: 0 }}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-relic" moveOn="take">
+        <span className="relic-face on-paper">
+          <span className="emblem" style={{ ["--cut" as string]: "var(--paper)" }}>
+            <Sym name={props.sym} size={72} style={{ width: "100%", height: "100%" }} />
+          </span>
+          <span className="nm">{props.name}</span>
+          {props.text !== "" && <span className="tx">{props.text}</span>}
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
+/** One of the things a case lets you choose from (core `ThingView`): a lead to come as its card on the board, a card as its face, and the rest as tiles. */
+function ThingOffer(props: { readonly thing: ThingView; readonly at: number; readonly obs: Observation; readonly width: number; readonly height: number; readonly textFloor: number | undefined }) {
+  const { game } = useStore();
+  const { thing: t, width } = props;
+  const act = props.obs.run.act;
+  const key = keyOf(props.obs, "takeThing", (a) => a.at === props.at);
+  switch (t.gives) {
+    case "lead":
+      return <LeadCard lead={t.lead} obs={props.obs} content={game.content} must={false} follow={false} pick={key} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "relative", flex: `0 1 ${width}px`, minWidth: 0, height: props.height }} />;
+    case "card":
+      return <Offer face={t.card} actionKey={key} act={act} onGhost={() => undefined} textFloor={props.textFloor} />;
+    case "relic":
+      return <RelicOffer relic={t.relic} name={t.name} text={t.text} act={act} width={width} actionKey={key} />;
+    case "exhibit":
+      return <PlainOffer sym="casebook" name={t.name} text={`${t.text} ${exhibitSaid(t)}`} width={width} actionKey={key} />;
+    case "gold":
+      return <PlainOffer sym="coin" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+    case "deck":
+      return <PlainOffer sym="folder" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+  }
+}
+
 function Skip(props: { readonly actionKey: string | null }) {
-  const tip = useTip({ title: "Skip", line: "Take none of these cards." });
+  const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
       SKIP
@@ -224,7 +292,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const act = obs.run.act;
   const taken = new Set<string>();
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
-  const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
+  const relicWidth = choice.choice === "card" ? 0 : (choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300) * Math.max(1, props.frame.size.w / WIDE.w);
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
   const n = choice.choice === "card" ? choice.options.length : 0;
   // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
@@ -233,10 +301,20 @@ export function Reward(props: { readonly frame: Frame }) {
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   return (
-    <RunScreen region="reward">
+    <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
-        <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
+        <div className="reward-receipt">{obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
+          {choice.choice === "card" && choice.picks !== undefined && (
+            <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
+              TAKE {choice.picks}
+            </div>
+          )}
+          {choice.choice === "thing" && (
+            <div className="display enc-line" style={{ fontSize: "var(--fs-lg)" }}>
+              {choice.options[0]?.gives === "lead" ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
+            </div>
+          )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
@@ -245,7 +323,9 @@ export function Reward(props: { readonly frame: Frame }) {
                   taken.add(o.card);
                   return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
                 })
-              : choice.options.map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
+              : choice.choice === "thing"
+                ? choice.options.map((t, i) => <ThingOffer key={i} thing={t} at={i} obs={obs} width={relicWidth} height={phone ? props.frame.size.h - RUN_PHONE.bar - 2 * RUN_PHONE.pad - RUN_PHONE.foot - RUN_PHONE.gap - 48 : 430} textFloor={floor} />)
+                : relicsOffered(choice).map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
           </div>
         </div>
         <div className="reward-foot">

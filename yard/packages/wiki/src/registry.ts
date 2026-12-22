@@ -60,8 +60,9 @@ export type Question = {
 };
 
 /**
- * A game's terms. `names`: the names of its things (cards, trophies, foes, places; `thingNames`), which are no terms: each
- * is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says no wall).
+ * A game's terms. `names`: the names of its things (cards, trophies, foes and their moves, places; `thingNames`), which are
+ * no terms: each is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says
+ * no wall).
  */
 export type GameTerms = {
   readonly game: string;
@@ -74,17 +75,38 @@ export type GameTerms = {
    * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
    */
   readonly asks?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The foes held back until their act (by page, `e:rosa_asleep`) whom no answer names before it: people the player knows
+   * as no foe, so that where they wait is what the scene does. Regression (2026-12-22): "who is Rosa Quill?" was told that
+   * she waits in Act 3.
+   */
+  readonly unsaid?: readonly string[];
+  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
+  readonly pages?: readonly OwnPage[];
 };
+
+/** A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its answer. */
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[] };
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
 export type TermHit = Hit<CompiledTerm>;
 
-/** The names of a game's things a term's word may stand inside: its cards', trophies', foes' and places' (core cases'). */
-export function thingNames(game: Pick<Game, "content">): string[] {
-  const c = game.content;
-  return [...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((d) => d.name);
+/** The names of the game's cards, trophies, foes and places (core cases). */
+const named = ({ content: c }: Pick<Game, "content">): string[] => [...Object.values(c.cards), ...Object.values(c.relics), ...Object.values(c.enemies), ...Object.values(c.cases)].map((d) => d.name);
+
+/**
+ * Every foe's moves' names of two words or more, each once, but a name one of the game's things has. Such a move is a
+ * name, never a term's word: "Dig Under" says no dig. A move of one word may be a term itself, so it is read as a term is.
+ */
+export function moveNames(game: Pick<Game, "content">): string[] {
+  const things = new Set(named(game));
+  const moves = Object.values(game.content.enemies).flatMap((e) => e.pattern.actions.map((a) => a.name));
+  return [...new Set(moves)].filter((n) => /\s/.test(n.trim()) && !things.has(n));
 }
+
+/** The names of a game a term's word may stand inside: its things' and its foes' moves' (`moveNames`). */
+export const thingNames = (game: Pick<Game, "content">): string[] => [...named(game), ...moveNames(game)];
 
 /** What makes an id: lower case letters and digits, words joined by one hyphen. */
 export const TERM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -177,7 +199,30 @@ export const questionLine = (x: Pick<Question, "q" | "a">): string => `${x.q} ${
  */
 export const OTHER_WORDS = "Other words for it: ";
 
-export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[] };
+/** A rule as a page: its id, a title and its words. */
+export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
+
+/** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
+export type LaterPage = AskPage & { readonly act: number; /** No answer names it before its act (`GameTerms.unsaid`). */ readonly unsaid?: true };
+
+/**
+ * A page the file holds back until each foe of `met` (a page id, `e:<foe>`) has stood in front of the player: the foe one
+ * comes back as when it falls, and the page of the one that does with the ways to them (pack.ts `PackWikiData.comesBack`).
+ * It takes the place of a page of its id.
+ */
+export type MetPage = AskPage & { readonly met: readonly string[] };
+
+/**
+ * `later` and `met`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none.
+ * `relic`: what the game calls a page of kind "trophy", one of them and many ("relic", "relics"), which the site's ask says.
+ */
+export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly relic?: readonly [one: string, many: string]; readonly build: string; readonly pages: readonly AskPage[]; readonly later?: readonly LaterPage[]; readonly met?: readonly MetPage[] };
+
+/** The file's pages for a run that has come as far as `act`, and those still held back. */
+export function pagesAt(file: AskFile, act: number): { readonly pages: readonly AskPage[]; readonly held: readonly LaterPage[] } {
+  const later = file.later ?? [];
+  return { pages: [...file.pages, ...later.filter((p) => p.act <= act)], held: later.filter((p) => p.act > act) };
+}
 
 /** The page a thing has in `wiki/ask.json`: `t:` a term (a status by its term), `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule. */
 export function pageOf(ref: Ref): string {

@@ -18,8 +18,8 @@ export type TermsCtx = Ctx & { readonly terms?: GameTerms | null; readonly readi
 export const KEYWORDED = "LN473";
 export const TRUE_TO_ENGINE = "LN4001";
 
-/** What every check of the terms does not hold. */
-export const NOT_HELD = { stage: false, why: "the wiki's words, not the game's play" } as const;
+/** The side of every check of the terms. */
+export const WIKI_WORDS = { is: "advice", why: "the wiki's words, not the game's play" } as const;
 
 /** The stages that read them: the wiki's (W1) and the finish's (F5), as `wiki.pages`. */
 export const TERM_STAGES = ["W1", "F5"] as const;

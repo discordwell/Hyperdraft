@@ -18,7 +18,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "a sound not heard; the game plays" },
+  side: { is: "advice", why: "a sound not heard; the game plays" },
   stages: ["G5", "J1"],
   plants: ["audio.shell-deaf"],
   needs: "a client whose `audio` is the game's sound table as the shell plays it (packages/shell/src/game.ts GameAudio): its sounds and beds, and the rules that choose them",

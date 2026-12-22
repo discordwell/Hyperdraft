@@ -1,8 +1,8 @@
 // Draws a StageLook (look.ts) on the stage: the grade as a filter on the plate, the overlays and the Landlord clipped to
-// their openings over the plate, the lamps' glows on it, a plate's props (Dunne's hat on the water), and a level (the
+// their openings over the plate, the lamps' glows on it, the light behind a case's windows, a plate's props (Dunne's hat on the water), and a level (the
 // water, the concrete) over the figures' legs.
 
-import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { BlurFilter, ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { Point } from "../shared/layout/screens.ts";
 import type { StageLook } from "./look.ts";
 import { gradeMatrix, mixGrade } from "./look.ts";
@@ -13,6 +13,7 @@ import { pixiColor, skin } from "../shared/theme/skin.ts";
 const L = skin.stage.later;
 const LEVEL = { water: { fill: pixiColor(L.water), alpha: 0.5, edge: pixiColor(L.waterEdge) }, concrete: { fill: pixiColor(L.concrete), alpha: 0.88, edge: pixiColor(L.concreteEdge) } } as const;
 const LAMP = pixiColor(L.lamp);
+const DARK_GLASS = pixiColor(L.glassOut);
 
 const bounds = (poly: readonly Point[]) => {
   const xs = poly.map((p) => p.x);
@@ -59,6 +60,10 @@ export class LookLayer {
   private readonly overlays: Clipped[] = [];
   private readonly landlord = new Clipped();
   private readonly lamps = new Graphics();
+  /** A case's windows: the light of each lit one, and the dark glass of each put out. */
+  private readonly out = new Graphics();
+  private readonly lit = new Graphics();
+  private readonly glow = new Graphics();
   private readonly level = new Graphics();
   /** Behind every figure: the water's surface about a person who stands in it upstage, cut at their waterline. */
   private readonly wading = new Graphics();
@@ -70,8 +75,11 @@ export class LookLayer {
   constructor(track: <T>(p: Promise<T>) => Promise<T>, plate: Sprite) {
     this.track = track;
     this.plate = plate;
-    this.back.addChild(this.lamps, this.landlord.root, this.props, this.wading);
+    this.back.addChild(this.out, this.glow, this.lit, this.lamps, this.landlord.root, this.props, this.wading);
     this.lamps.blendMode = "add";
+    this.lit.blendMode = "add";
+    this.glow.blendMode = "add";
+    this.glow.filters = [new BlurFilter({ strength: 22, quality: 3 })];
     this.front.addChild(this.level, this.pieces);
   }
 
@@ -110,6 +118,7 @@ export class LookLayer {
       this.lamps.circle(p.x, p.y, p.r).fill({ color: LAMP, alpha: 0.22 });
       this.lamps.circle(p.x, p.y, p.r * 0.45).fill({ color: LAMP, alpha: 0.35 });
     }
+    this.drawWindows(look);
     this.drawPieces(look, act);
     this.drawProps(look, act);
     this.level.clear();
@@ -127,6 +136,20 @@ export class LookLayer {
         this.wading.rect(w.x0 - pad, w.top, w.x1 - w.x0 + 2 * pad, deep).fill({ color: c.fill, alpha: c.alpha });
         this.wading.rect(w.x0 - pad, w.top, w.x1 - w.x0 + 2 * pad, 2).fill({ color: c.edge, alpha: 0.8 });
       }
+    }
+  }
+
+  /** The case's windows (look.ts `windows`): a lit one spills a little on the wall round it, and one put out is the night's own glass. */
+  private drawWindows(look: StageLook): void {
+    for (const g of [this.out, this.lit, this.glow]) g.clear();
+    for (const w of look.windows) {
+      const shape = w.glass.flatMap((p) => [p.x, p.y]);
+      if (!w.lit) {
+        this.out.poly(shape).fill({ color: DARK_GLASS, alpha: 0.94 });
+        continue;
+      }
+      this.glow.poly(shape).fill({ color: LAMP, alpha: 0.5 });
+      this.lit.poly(shape).fill({ color: LAMP, alpha: 0.12 });
     }
   }
 

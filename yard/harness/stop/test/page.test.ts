@@ -10,7 +10,7 @@ import { writePage } from "../../cmd/advance.ts";
 import { readState, writeState } from "../../run/state.ts";
 import { brokenLinks } from "../page.ts";
 import { writeStopPage } from "../write.ts";
-import { type FixtureRun, HARNESS, furnishStop2, hoursLater, runAtStop } from "./fixture.ts";
+import { type FixtureRun, HARNESS, furnishStop2, hoursLater, openAt, runAtStop } from "./fixture.ts";
 
 const made: FixtureRun[] = [];
 afterEach(() => made.splice(0).forEach((f) => f.remove()));
@@ -43,7 +43,7 @@ describe("the stop page at Act 1", () => {
     // Play: what to play first; a link to an address is never written into the page.
     expect(part(html, "play")).toContain('href="builds/abc123/?variant=base"');
     expect(html).not.toContain("javascript:");
-    expect(part(html, "play")).toContain("pnpm yard play --game probe --variant bold-1");
+    expect(part(html, "play")).toContain("pnpm yard stage-play --game probe --variant bold-1");
     // The grade, and the open bands furthest out first.
     expect(html).toMatch(/<p class="grade-line grade untuned">Grade so far: complete, untuned<\/p>/);
     expect(part(html, "grade")).toContain("the go line was not read in this run");
@@ -110,7 +110,7 @@ describe("the stop page at Act 1", () => {
     expect(part(html, "marks")).toMatch(/Two readings stand \(\d+\)/);
     expect(part(html, "marks")).toContain('<code>L72</code> <span class="pill loose">example, loose, Four Dollars</span>');
     // Every row of the ledger is on it once.
-    // A game's intake adds rows (`yard new`, `yard note apply`), so the count is the ledger's own.
+    // A game's intake adds rows (`yard stage-new`, `yard note apply`), so the count is the ledger's own.
     expect(part(html, "marks").match(/<div class="row">/g)).toHaveLength((JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8")) as unknown[]).length);
   });
 
@@ -178,13 +178,13 @@ describe("the stop page at the theme and at the end", () => {
     expect(part(html, "decided")).toContain("Question 6? Taken: default 6.");
     // The first screen: what is his to decide, each with what stands if he says nothing.
     expect(part(html, "first")).toContain("Question 1? If you say nothing: default 1.");
-    // Regression (the second game's slice, 2026-12-09): the page named `pnpm yard play --game <id> --variant base`, a
+    // Regression (the second game's slice, 2026-12-09): the page named `pnpm yard stage-play --game <id> --variant base`, a
     // command that did not exist, under a variant the game did not have. Every yard command the page names exists, and
     // the slice is the game's own default; with no play copy recorded, the command builds it.
     const commands = [...`${part(html, "first")}${part(html, "play")}`.matchAll(/pnpm yard ([a-z][a-z0-9-]*)[^<]*/g)];
     expect(commands.length).toBeGreaterThan(0);
     for (const c of commands) expect(existsSync(join(HARNESS, "cmd", `${c[1]}.ts`)), c[0]).toBe(true);
-    expect(part(html, "first")).toContain(`pnpm yard play --game ${f.game} --build<`);
+    expect(part(html, "first")).toContain(`pnpm yard stage-play --game ${f.game} --build<`);
   });
 
   // The third game's licence notice (T1-notice, 2026-12-10): research filed "the choice is the owner's: carry it to stop
@@ -235,8 +235,8 @@ describe("the stop page at the theme and at the end", () => {
     const manifest = { ...readManifest("probe"), root: f.root, pack: { module: "pack.mjs", export: "g" } };
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest })).file, "utf8");
     const play = part(html, "play");
-    expect(part(html, "first")).toContain(`pnpm yard play --game ${f.game} --build<`);
-    expect(play).toContain(`pnpm yard play --game ${f.game} --variant a-step-up<`);
+    expect(part(html, "first")).toContain(`pnpm yard stage-play --game ${f.game} --build<`);
+    expect(play).toContain(`pnpm yard stage-play --game ${f.game} --variant a-step-up<`);
     expect(play).toContain("A step up");
     expect(play).not.toContain("--variant as-made");
     expect(play).not.toMatch(/--variant (base|bold-1)\b/);
@@ -247,17 +247,17 @@ describe("the stop page at the theme and at the end", () => {
   it("shows an advisory list's lines, on the stop page and the runner's page, from the stage's verdict file", async () => {
     const f = at(1);
     const s = readState(f.dir);
-    s.stages["T7"]!.listed.advisories = ["t.cold-list (2)"];
+    s.found.push(openAt("T7", "list", "t.cold-list", "2 listed: title, the button: Begin the night (and 1 more)", 2));
     writeState(f.dir, s);
     mkdirSync(join(f.dir, "verdicts"), { recursive: true });
     const lines = ["title, the button: Begin the night", "fight, a hover: play Strike #2 -> Dummy 1"];
-    writeFileSync(join(f.dir, "verdicts", "T7.json"), JSON.stringify({ game: f.game, ran: { stage: "T7" }, at: hoursLater(9), classes: { "t.cold-list": "advisory" }, verdicts: [{ check: "t.cold-list", state: "pass", examined: 2, entries: lines.map((path) => ({ path })), evidence: "" }], refused: [], blocking: [] }));
+    writeFileSync(join(f.dir, "verdicts", "T7.json"), JSON.stringify({ game: f.game, ran: { stage: "T7" }, at: hoursLater(9), classes: { "t.cold-list": "advisory" }, verdicts: [{ check: "t.cold-list", state: "pass", examined: 2, entries: lines.map((path) => ({ path })), evidence: "" }], refused: [], sides: {} }));
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS })).file, "utf8");
     const listed = part(html, "listed");
     expect(listed).toContain("t.cold-list");
     for (const l of lines) expect(listed).toContain(l.replace(/>/g, "&gt;"));
     const runner = readFileSync(join(f.dir, writePage(f.dir, readState(f.dir), 1)), "utf8");
-    expect(runner).toContain("- T7 advisory: t.cold-list (2)\n  - title, the button: Begin the night\n  - fight, a hover: play Strike #2 -> Dummy 1\n");
+    expect(runner).toMatch(/- list, t\.cold-list: 2 listed: .*\n  - title, the button: Begin the night\n  - fight, a hover: play Strike #2 -> Dummy 1\n/);
   });
 
   it("draws a run folder with nothing furnished, and says what was not read", async () => {

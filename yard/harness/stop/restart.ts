@@ -12,7 +12,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { join, resolve } from "node:path";
-import { type RunConfig, type RunState, haltsRun, readRun, readState } from "../run/state.ts";
+import { type RunConfig, type RunState, readRun, readState } from "../run/state.ts";
 
 export type Lease = { readonly game: string; readonly pid: number; readonly kind: "session" | "headless" | "tell"; readonly at: string; readonly told?: readonly string[] };
 
@@ -86,9 +86,7 @@ export function decide(run: RunConfig, s: RunState, lease: Lease | null, isAlive
   }
   if (s.halt !== null) {
     const key = `halt|${s.halt.at}`;
-    if (haltsRun(s)) return told.has(key) ? { do: "nothing", why: "halted; the owner was told" } : { do: "tell", key, what: `The run of ${run.game} is halted: ${s.halt.message} The owner's answer goes in with \`pnpm yard advance --resume\`.` };
-    // A halt that holds one stage alone at its gate is told once; then the rest of the run goes on, as with no halt.
-    if (!told.has(key)) return { do: "tell", key, what: s.halt.message };
+    return told.has(key) ? { do: "nothing", why: "halted; the owner was told" } : { do: "tell", key, what: `The run of ${run.game} is halted: ${s.halt.message} The owner's answer goes in with \`pnpm yard advance --resume\`.` };
   }
   const waiting = ([1, 2, 3] as const).find((n) => s.stops[`${n}`].reached !== null && s.stops[`${n}`].left === null && run.stops.includes(n));
   if (waiting !== undefined) return { do: "nothing", why: `at stop ${waiting}: it waits for the owner's go` };

@@ -32,9 +32,9 @@ describe("a recorded run", () => {
       expect(d.kinds).toContain(d.chosen);
       for (const k of d.kinds) for (const part of k.split(":")) expect(ids.has(part), k).toBe(false);
     }
-    const taken = plain.decisions.filter((d) => d.view === "reward" && d.took !== null);
+    const taken = plain.decisions.filter((d) => d.view === "reward" && d.took.length > 0);
     expect(taken.length).toBeGreaterThan(0);
-    for (const d of taken) expect(d.offered).toContain(d.took);
+    for (const d of taken) expect(d.offered).toEqual(expect.arrayContaining([...d.took]));
   });
 
   it("is the same run for the same seed", () => {
@@ -42,7 +42,7 @@ describe("a recorded run", () => {
   });
 
   it("never taking a kind of action takes it nowhere", () => {
-    const kind = plain.decisions.find((d) => d.view === "reward" && d.took !== null)!.chosen;
+    const kind = plain.decisions.find((d) => d.view === "reward" && d.took.length > 0)!.chosen;
     const never = play([{ kind, mode: "never" }]);
     expect(never.decisions.filter((d) => d.chosen === kind && d.kinds.length > 1)).toEqual([]);
     expect(never.fights[never.fights.length - 1]!.build.deck.length).toBe(startOf(game, "regular").build.deck.length);

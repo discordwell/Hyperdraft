@@ -10,7 +10,7 @@ const check: Check = {
   rows: ["L58"],
   level: "data",
   cls: "band",
-  holds: { stage: false, why: "a measure of colour" },
+  side: { is: "advice", why: "a measure of colour" },
   stages: ["T6", "G1", "G3", "F1"],
   target: "art.hue-spread",
   plants: ["art.discarded-orange", "art.partial-read"],

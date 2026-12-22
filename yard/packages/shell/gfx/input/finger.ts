@@ -112,11 +112,22 @@ function pointerFinger(page: Page): Finger {
   };
 }
 
-/** A tap: pressed and lifted where it was pressed. */
+/** How long a tap's finger is down, in ms. */
+const TAP_MS = 40;
+
+/**
+ * A tap: pressed and lifted where it was pressed. The finger lifts whether or not the page has heard it land, as a hand's
+ * does. Until 2026-12-22 it waited for that, so on a page busy drawing the tap was a hold as long as the page was busy
+ * (one in four of tip.touch.spec.ts's second skips on a loaded machine).
+ */
 export async function tap(f: Finger, p: Point): Promise<void> {
-  await f.down(p);
-  await f.up();
+  const landed = f.down(p);
+  await new Promise((r) => setTimeout(r, TAP_MS));
+  await Promise.all([landed, f.up()]);
 }
+
+/** Waits until the page's controls take a press: a game may have one that has just come up settle for a moment first (page.ts `pressable`). */
+export const pressable = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Win).__yard.pressable?.() !== false);
 
 /** A hold: pressed, held past the tooltip's press (TIP_PRESS_MS, 400 ms) and lifted. */
 export async function hold(page: Page, f: Finger, p: Point, ms = 600): Promise<void> {
@@ -149,7 +160,7 @@ export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted. */
+/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take a press by then. */
 export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean): Promise<T> {
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
   for (const save of saves) {
@@ -157,7 +168,10 @@ export async function fightWhere<T>(page: Page, found: () => T | null, never?: (
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
     if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const r = await page.evaluate(found);
-    if (r !== null) return r;
+    if (r !== null) {
+      await pressable(page);
+      return r;
+    }
     if (never !== undefined && (await page.evaluate(never))) break;
   }
   throw new Error("no scripted frame draws the fight at rest the spec needs");

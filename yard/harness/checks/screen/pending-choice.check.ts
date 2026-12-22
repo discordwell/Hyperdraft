@@ -84,7 +84,7 @@ const check: Check = {
   rows: ["L100"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a choice's prompt or cause unseen; it is pressed" },
+  side: { is: "advice", why: "a choice's prompt or cause unseen; it is pressed" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.hand-covered", "screen.no-visible-cause", "screen.choice-panel-hidden", "screen.v2-cards-covered"],
   reads: ["facts"],

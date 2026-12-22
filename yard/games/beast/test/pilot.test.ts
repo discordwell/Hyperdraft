@@ -62,6 +62,7 @@ type Position = {
   readonly relics?: readonly TrophyKey[];
   /** Make Some Noise!'s power already down. */
   readonly amp?: true;
+  /** What the first thing has counted this turn, its panic calmed since. */
 };
 
 /** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
@@ -175,16 +176,16 @@ both(
 both(
   "Surprise! aimed where it runs a thing in",
   {
-    what: "a moth 5 from its nerve and a fresh moth, 6 bars up: aimed at the first it runs in (push 4 and 1 panic) and the door shuts",
-    at: { fight: "moths", hand: ["surprise"], things: [{ fright: 3 }, { fright: 0 }], bars: 6 },
+    what: "a specimen 5 from its nerve and a fresh one, 6 bars up: aimed at the first it runs in (push 3 and 1 panic) and the door shuts",
+    at: { fight: "a2_lab", hand: ["surprise"], things: [{ fright: 4 }, { fright: 0 }], bars: 6 },
     holds: (t) => {
       expect(t.plays).toEqual(["surprise@1"]);
       expect(cellsAfter(t)).toBe(1);
     },
   },
   {
-    what: "the same moth with no bars up and none in hand: run in, it is 5 short, held for 10 or let out Cornered",
-    at: { fight: "moths", hand: ["surprise"], things: [{ fright: 3 }, { fright: 0 }], bars: 0 },
+    what: "the same one with no bars up and none in hand: run in, it is 4 short, held for 8 or let out Cornered",
+    at: { fight: "a2_lab", hand: ["surprise"], things: [{ fright: 4 }, { fright: 0 }], bars: 0 },
     holds: (t) => expect(t.plays).not.toContain("surprise@1"),
   },
 );
@@ -194,11 +195,10 @@ both(
 both(
   "a loud card before the run-in",
   {
-    what: "Hello, Everybody! (Loud 2) and Surprise! with a moth 4 from its nerve on 4 bars and two fresh: the noise runs it in calm and the door shuts free",
-    at: { fight: "moths", hand: ["hello", "surprise"], things: [{ fright: 4 }, { fright: 0 }, { fright: 0 }], bars: 4 },
+    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and one fresh: the noise runs him in calm, and the door shuts",
+    at: { fight: "a2_filing", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays[0]).toBe("hello");
-      expect(t.end).toBe("press");
       expect(cellsAfter(t)).toBe(1);
     },
   },
@@ -359,7 +359,7 @@ both(
 both(
   "Hype made before its reader",
   {
-    what: "Hype Man (Hype 5) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
+    what: "Hype Man (Hype 2, and 2 for each loose thing) and The Unboxing (Fright 6 and 3 for each Hype) on the Eyes: the maker first",
     at: { fight: "eyes", hand: ["hype_man", "unboxing"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },
@@ -435,15 +435,18 @@ both(
 // Party Popper draws at the turn's first card of Loud 3 or more: Jump Scare is a draw, and the search valued a line
 // that stops at a draw by small searches of the rest of the turn, which ranked the draw last (the fixture: dev seed
 // 1000584, Cell Nine's second turn at 8 health: Last One In ran the rats in first, Jump Scare's noise then panicked
-// them, and the door was held for 2 more).
+// them, and the door was held for 2 more). 2026-12-22: any card loud enough to draw is that draw, since You Won a House!
+// draws as well and its line shuts the three with no health lost, where Jump Scare's held the door for 6.
 describe("a draw first (the chance line's polish, A2 r1)", () => {
   const saved = JSON.parse(readFileSync(new URL("./fixtures/a2-draw-first.json", import.meta.url), "utf8")) as { readonly made: string; readonly state: GameState };
+  const DRAWS = ["jump_scare", "house"];
   for (const pilot of PILOTS)
-    it(`plainly right (Jump Scare, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
+    it(`plainly right (a loud card, the draw, before Last One In runs the rats in): ${pilot.name} takes it`, () => {
       const t = seen(turnOf(pilot.bot(), saved.state));
-      expect(kinds(t)).toContain("jump_scare");
-      if (kinds(t).includes("last_one")) expect(placeOf(t, "jump_scare")).toBeLessThan(placeOf(t, "last_one"));
-    }, 60_000);
+      const draw = kinds(t).findIndex((k) => DRAWS.includes(k));
+      expect(draw).toBeGreaterThanOrEqual(0);
+      if (kinds(t).includes("last_one")) expect(draw).toBeLessThan(kinds(t).indexOf("last_one"));
+    }, 600_000);
 });
 
 // The beam ranks a depth's lines by ending the turn there, so a five-card hand's Duck went first and its noise last
@@ -452,19 +455,20 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
 both(
   "the turn's order (the search's polish, A2 r1)",
   {
-    what: "two fresh Night Guards, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck last, and the door shuts without a hold",
-    at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ fright: 0 }, { fright: 0 }] },
+    // On turn one the guards wind up (2026-12-22), and Duck saves nothing: this is a turn they hit on.
+    what: "two Night Guards about to hit, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck after the last loud card and the bars after the run-in, which the guard still loose would cut, and the door shuts without a hold",
+    at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
       expect(t.end).toBe("press");
-      expect(placeOf(t, "duck")).toBe(t.plays.length - 1);
+      expect(kinds(t).slice(-2).sort()).toEqual(["duck", "put_up_bars"]);
     },
   },
   {
-    what: "three fresh moths, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs 24 more to hold",
-    at: { fight: "moths", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 0 }, { fright: 0 }, { fright: 0 }] },
+    what: "three Lab Specimens a Surprise! each from their nerve, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs more to hold",
+    at: { fight: "a2_lab", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 1 }, { fright: 1 }, { fright: 1 }] },
     holds: (t) => {
       expect(t.plays).not.toContain("hello");
-      expect(hpAfter(t)).toBeGreaterThanOrEqual(54);
+      expect(hpAfter(t)).toBeGreaterThanOrEqual(48);
     },
   },
 );

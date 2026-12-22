@@ -1,7 +1,6 @@
 """Activated-ability dispatcher tests for the Clankers engine.
 
-Covers gap #1 from ``engine_gaps_clan.md``: ``clankers.activate_ability``
-must read the descriptor written by ``make_weapon_activated``, pay the
+``clankers.activate_ability`` must read the descriptor written by ``make_weapon_activated``, pay the
 declared cost (compute pool decrement and/or self-exhaust), and invoke
 the descriptor's ``effect_fn``. The AI adapter must surface affordable
 activations as legal actions under medium and hard tiers.

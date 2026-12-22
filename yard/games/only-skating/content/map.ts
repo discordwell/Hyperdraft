@@ -1,7 +1,7 @@
 // The zine's page: each act's map of branching paths (T4 unit pack, rounds 1 and 4), as the story's rows lay it out
 // (story synthesis 6.1 to 6.3; mechanic synthesis 8) and the core makes it on every seed (run/map.ts `makeMap`). The
 // worked examples are yard/games/stub-map/content/plan.ts and beast's content/map.ts. Act 4 has one road, the pump room
-// and the Last Park, and no page (LN613); core's acts are three until ask T2-fourth-act, so no page deals it here.
+// and the Last Park, and no page of paths (LN613; content/park.ts `act4`, core `ActDef.road`).
 //
 // The story counts an act's rows from 0 (its opening) to 12 (its boss). Its rows 1, 2 to 5, 7 to 9 and 11 are rows of
 // stops; rows 6 and 10 are scenes every road crosses, with no stop; row 1.5 is home, a talk. So the map has nine rows of
@@ -18,7 +18,7 @@
 // stop it then takes. The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
 //
 // The kinds, in the story's words (story 6.2): Fight and Hard fight, each named on the page with its party and its
-// spot's shape before it is chosen (the case's `marks`, LN361); Stash, a prize of two board parts, one taken; Rest,
+// spot's shape before it is chosen (the case's `marks`, LN361); Stash, one of three unlike things (`STASH`); Rest,
 // rest or fix the board, one or the other, where the gods make their offer (the debt's `hub`); Shop, Wheels's cart;
 // and the boss. No hard fight, Stash, Rest or Shop twice running on a road (mechanic synthesis 10).
 //
@@ -29,12 +29,12 @@
 // (the core asks of such a kind a piece every road can meet). Its party and spot show once it is reached (ask
 // T4-follow-marks).
 
-import type { CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, PrizeThing, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
 import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { StopKey } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight, part } from "./keys.ts";
 
 // ---- rows ------------------------------------------------------------------------------------------------------------
 
@@ -56,25 +56,38 @@ const sceneOf = (key: string): Scene => {
   return s;
 };
 
-/** Every fight of the page, the bosses aside: by key, with its scene. */
-const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "boss").map((k) => ({ key: k, spec: FIGHTS[k]!, scene: sceneOf(k) }));
+/** Every fight of the page, the bosses and the undercity's aside: by key, with its scene. */
+const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "boss" && FIGHTS[k]!.under !== true).map((k) => ({ key: k, spec: FIGHTS[k]!, scene: sceneOf(k) }));
 
 /** A follow-up and the fight it follows, by case (the bible's `follows`). */
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(PAGE.flatMap((p) => (p.scene.follows === undefined ? [] : [[fight(p.key), fight(p.scene.follows)] as const])));
 
 /** Each piece's own row (the story's row for it, the lowest it can stand on), by case; the first fights stand on row 0. */
-export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(PAGE.filter((p) => !p.spec.first).map((p) => [fight(p.key), rowOfDay(p.scene.day)] as const));
+export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.fromEntries(PAGE.filter((p) => !p.spec.first && p.spec.newcomer !== true).map((p) => [fight(p.key), rowOfDay(p.scene.day)] as const));
 
 const isFollowUp = (key: string): boolean => FOLLOWS[fight(key)] !== undefined;
 
 /** The first fights of every act; the core deals each act's own from these. */
 export const FIRSTS: readonly CaseId[] = PAGE.filter((p) => p.spec.first).map((p) => fight(p.key));
 /** The plain pieces dealt as the map is made, the follow-ups aside. */
-export const PLAIN: readonly CaseId[] = PAGE.filter((p) => !p.spec.first && p.spec.tier === "normal" && !isFollowUp(p.key)).map((p) => fight(p.key));
+export const PLAIN: readonly CaseId[] = PAGE.filter((p) => !p.spec.first && p.spec.newcomer !== true && p.spec.tier === "normal" && !isFollowUp(p.key)).map((p) => fight(p.key));
 /** The follow-ups. */
 export const AGAIN: readonly CaseId[] = PAGE.filter((p) => isFollowUp(p.key)).map((p) => fight(p.key));
 /** The hard fights. */
 export const HARD: readonly CaseId[] = PAGE.filter((p) => p.spec.tier === "elite").map((p) => fight(p.key));
+
+/**
+ * The undercity's fights (2026-12-22), on Act 1's side road alone (`MAP.detours`): Brother Many at the way in on every
+ * run, then one of the rest, then Old No.
+ */
+export const UNDER: { readonly door: readonly CaseId[]; readonly plain: readonly CaseId[]; readonly hard: readonly CaseId[] } = (() => {
+  const under = FIGHT_KEYS.filter((k) => FIGHTS[k]!.under === true);
+  return {
+    door: under.filter((k) => k === UNDER_DOOR).map(fight),
+    plain: under.filter((k) => k !== UNDER_DOOR && FIGHTS[k]!.tier === "normal").map(fight),
+    hard: under.filter((k) => FIGHTS[k]!.tier === "elite").map(fight),
+  };
+})();
 
 // ---- the kinds -----------------------------------------------------------------------------------------------------------
 
@@ -87,7 +100,22 @@ export type MapKind = StopKey | "again";
  * three of rows 1 to 7 fights, as the T3 simulation's road was (`sim7.py` `ACT_PATH`: seven fights and four services
  * before the boss).
  */
-export const WEIGHTS: Readonly<Record<Exclude<MapKind, "first">, number>> = { fight: 9, again: 3, hard: 3, stash: 1, rest: 1, shop: 1 };
+export const WEIGHTS: Readonly<Record<Exclude<MapKind, "first" | "door" | "under" | "under_hard">, number>> = { fight: 9, again: 3, hard: 3, stash: 1, rest: 1, shop: 1 };
+
+/**
+ * What a Stash holds: three of these, one taken. None of them is a board part: a part is an event (after the first fight,
+ * a hard fight, a boss, or bought), and a Stash is work on the deck the parts ask for, or what pays for it.
+ */
+export const STASH: { readonly shows: number; readonly of: readonly PrizeThing[] } = {
+  shows: 3,
+  of: [
+    { gives: "card", rarity: "rare" },
+    { gives: "deck", does: "remove", n: 2 },
+    { gives: "deck", does: "upgrade", n: 2 },
+    { gives: "deck", does: "copy", n: 1 },
+    { gives: "gold", n: 120 },
+  ],
+};
 
 const KINDS: Readonly<Record<MapKind, StopKindDef>> = {
   first: { does: { does: "fight", tier: "normal", cases: FIRSTS }, word: "Fight", weight: 0, named: true },
@@ -95,11 +123,13 @@ const KINDS: Readonly<Record<MapKind, StopKindDef>> = {
   // A follow-up once its first piece has closed this run, else a plain piece of the act: its own row's (`OWN_ROWS`).
   again: { does: { does: "fight", tier: "normal", cases: [...AGAIN, ...PLAIN] }, word: "Fight", weight: WEIGHTS.again, dealt: "entered" },
   hard: { does: { does: "fight", tier: "elite", cases: HARD }, word: "Hard fight", weight: WEIGHTS.hard, named: true },
-  // Story 6.2 and mechanic synthesis 10: two board parts shown, one taken or both left.
-  stash: { does: { does: "prize", relics: 2 }, word: "Stash", weight: WEIGHTS.stash },
+  stash: { does: { does: "prize", oneOf: STASH }, word: "Stash", weight: WEIGHTS.stash },
   // Story 6.2: rest, or fix the board, one or the other; the gods make their offer here (the debt's `hub`).
   rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: WEIGHTS.rest },
   shop: { does: { does: "fence" }, word: "Shop", weight: WEIGHTS.shop },
+  door: { does: { does: "fight", tier: "normal", cases: UNDER.door }, word: "Undercity", weight: 0, named: true },
+  under: { does: { does: "fight", tier: "normal", cases: UNDER.plain }, word: "Undercity", weight: 0, named: true },
+  under_hard: { does: { does: "fight", tier: "elite", cases: UNDER.hard }, word: "Undercity, hard fight", weight: 0, named: true },
 };
 
 // ---- the scenes by row -----------------------------------------------------------------------------------------------
@@ -127,17 +157,12 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   return out;
 }
 
-/** The scenes the map plays: each act's home (1.5), its midpoint (6) and its late scene (10). */
+/** The scenes the map plays: each act's home (1.5; the fourth's is its Rest), its midpoint (6) and its late scene (10). */
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
-/**
- * The acts the map deals. The story's fourth (T2 round 4: a Rest and the Last Park, LN613) has no page, and its home is
- * its Rest; core's `ActNo` holds three acts, so its scenes wait for ask T2-fourth-act (the Last Park is fought in tests).
- */
-const BUILT_ACTS: readonly number[] = [1, 2, 3];
-const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot) && BUILT_ACTS.includes(s.act));
+const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 
@@ -158,16 +183,17 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
   return out;
 })();
 
-/**
- * The heal between acts the story's seams ask (story 8: full on Regular, near-full on Hard), as core's share of what is
- * missing in basis points (`Economy.bossHealMissing`). Core holds one share for every seam, so every seam must ask the same.
- */
-export const SEAM_HEAL: { readonly regular: number; readonly hard: number } = (() => {
-  const heals = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [step] : [])));
-  const first = heals[0];
-  if (first === undefined || heals.some((h) => h.regular !== first.regular || h.hard !== first.hard)) throw new Error("content/map.ts: the story's seams ask no heal, or two different heals");
-  return { regular: Math.round(first.regular * 10000), hard: Math.round(first.hard * 10000) };
-})();
+/** The heal between acts the story's seams ask (story 8), into each act, as core's share of what is missing in basis points. */
+const SEAM_HEALS: ReadonlyMap<number, { readonly regular: number; readonly hard: number }> = new Map(
+  story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [[seam.to, { regular: Math.round(step.regular * 10000), hard: Math.round(step.hard * 10000) }] as const] : []))),
+);
+/** What most seams ask, the first's (`Economy.bossHealMissing`): full on Regular, near-full on Hard. */
+export const SEAM_HEAL = [...SEAM_HEALS.values()][0]!;
+/** An act's own, where its seam asks another share (`ActDef.healsIn`). */
+export function healsInto(act: number): { readonly healsIn?: typeof SEAM_HEAL } {
+  const own = SEAM_HEALS.get(act);
+  return own === undefined || (own.regular === SEAM_HEAL.regular && own.hard === SEAM_HEAL.hard) ? {} : { healsIn: own };
+}
 
 /** The scenes whose lines the pack plays: the map's and the seams'. */
 const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? [sceneOf(step.scene)] : [])));
@@ -181,7 +207,7 @@ export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SE
 
 // ---- the plan ------------------------------------------------------------------------------------------------------------
 
-/** The page of every act, as the core's `makeMap` makes it on every seed. */
+/** The page of each of the first three acts, as the core's `makeMap` makes it on every seed. */
 export const MAP: MapRules = {
   kinds: KINDS,
   last: { word: "Boss" },
@@ -206,9 +232,28 @@ export const MAP: MapRules = {
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
   once: true,
+  // No two fights side by side on a row have the same foes, nor two one after the other on a road, two pieces with the
+  // same room among them (the Stair and the Knees are both two Sisters).
+  apart: true,
   // Acts 2 and 3 open on their page, with each of the act's first fights a stop of row 0 (T2 round 5, 2026-12-20; the
   // story's seams, `story.seams`: the page is the safe place between an act's opening and its first fight). Until then
   // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss
   // started with no page before it.
   opens: "fork",
+  // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
+  waits: ["rooms"],
+  // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
+  // row before the Rests. The page beside it is dealt as if it were not there. Every stop of that third row has the hole
+  // in it, so every run stands before the door once and says yes or no. Past Old No somebody waits who has had enough of the
+  // Management and comes up with her: one a run, one she has met on the way there.
+  detours: [
+    {
+      act: 1,
+      from: 3,
+      road: ["door", "under", "stash", "under_hard"],
+      ways: [2],
+      mouths: "row",
+      holds: [{ relic: part("can_of_worms") }, { relic: part("finders_keepers"), met: fight("a1-under-hush") }, { relic: part("stamp_of_approval"), met: fight("a1-under-safety") }],
+    },
+  ],
 };

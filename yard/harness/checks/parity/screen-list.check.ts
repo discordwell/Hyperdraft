@@ -21,7 +21,7 @@ const check: Check = {
   rows: ["L5", "L80"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a parity mark" },
+  side: { is: "advice", why: "a parity mark" },
   stages: ["T2", "G2"],
   plants: ["parity.unmarked-line", "parity.empty-affordances"],
   async run(_game, ctx) {

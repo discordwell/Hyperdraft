@@ -1,9 +1,14 @@
-// The scenes at the seams between acts (B5.14-seam-shown, gate `content.act-seams`; T5 r1 finding 4): each act that
-// leads to another closes on the story's closing scene, and the next opens on its opening scene, as the story's seams
-// list them (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open). Each scene is pictures of its lines,
-// two lines a picture (core `EndingSays` holds at most two), each said by the content's speaker for the bible's: Daisy
-// is the hero, the Devil and the bosses are their foes, and the crew are people of the pack (`PEOPLE`). The pictures'
-// art is the graphics lane's: each is named `scene/<the scene's key>`.
+// The story's scenes the run plays between fights, as pictures of their lines, two lines a picture (core `EndingSays`
+// holds at most two), each said by the content's speaker for the bible's: Daisy is the hero, the Devil and the bosses
+// are their foes, and the crew are people of the pack (`PEOPLE`). The pictures' art is the graphics lane's: each is
+// named `scene/<the scene's key>`.
+//
+// - The seams between acts (B5.14-seam-shown, gate `content.act-seams`; T5 r1 finding 4): each act that leads to another
+//   closes on the story's closing scene, and the next opens on its opening scene, as the story's seams list them
+//   (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open).
+// - The chart's row scenes (content/map.ts; story 6.2 and 13, "To A1"; ask T7-scene-days): The First Switch on Act 1's
+//   row 2, and each act's midpoint (row 6) and late scene (row 10), each played as the train comes to its row, whatever
+//   stop it then takes. First One's Free (day 1.5) is not one: it is the run's opening choice after the first fight.
 
 import type { EnemyId, EndingSays, EndingSlot, Line, PersonDef, Speaker } from "../../../packages/core/src/index.ts";
 import { HERO, personId } from "../../../packages/core/src/index.ts";
@@ -30,9 +35,8 @@ function scene(key: string): Scene {
   return s;
 }
 
-/** A scene's lines as its pictures, two lines a picture. */
-function cutscene(key: string): EndingSlot[] {
-  const lines = scene(key).lines ?? [];
+/** Lines as a scene's pictures, two lines a picture. */
+function picturesOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
     const two = lines.slice(i, i + 2).map(lineOf);
@@ -41,6 +45,18 @@ function cutscene(key: string): EndingSlot[] {
   }
   return out;
 }
+
+/** A seam's scene as its pictures: its lines. */
+const cutscene = (key: string): EndingSlot[] => picturesOf(key, scene(key).lines ?? []);
+
+/** A scene's spoken lines, in order: its way in, its lines, its way out; a way its picture carries (no words) is the picture's. */
+const spoken = (s: Scene): StoryLine[] => [...(s.opening === undefined ? [] : [s.opening]), ...(s.lines ?? []), ...(s.close === undefined ? [] : [s.close])].filter((l) => l.text !== "");
+
+/** The story's scenes the chart plays as the train comes to their row (the header's list), in the story's order. */
+export const ROW_SCENES: readonly Scene[] = story.scenes.filter((s) => s.slot === "midpoint" || s.slot === "late" || (s.slot === "office" && Number.isInteger(s.day)));
+
+/** A row scene's pictures: every line of it that is spoken. */
+export const rowPictures = (s: Scene): EndingSlot[] => picturesOf(s.key, spoken(s));
 
 /** The scene the story's seams play at each step of a seam, by the act it closes or opens. */
 function seamScene(act: number, kind: "closing" | "opening"): string | null {
@@ -59,12 +75,14 @@ export function seamsOf(act: number): { readonly closing?: readonly EndingSlot[]
   return { ...(closing === null ? {} : { closing: cutscene(closing) }), ...(opening === null ? {} : { opening: cutscene(opening) }) };
 }
 
-/** The people who speak at the seams, for the pack's `people`: each the bible's cast member of that id. */
+/** The seams' scenes, as the story's seams name them. */
+const SEAM_SCENES: readonly Scene[] = story.seams.flatMap((s) => s.steps.flatMap((x) => ((x.kind === "closing" || x.kind === "opening") && "scene" in x ? [scene(x.scene)] : [])));
+
+/** The people who speak at the seams and in the row scenes, for the pack's `people`: each the bible's cast member of that id. */
 export const PEOPLE: readonly PersonDef[] = [
   ...new Set(
-    story.seams
-      .flatMap((s) => s.steps.flatMap((x) => ((x.kind === "closing" || x.kind === "opening") && "scene" in x ? [x.scene] : [])))
-      .flatMap((key) => (scene(key).lines ?? []).map((l) => l.by))
+    [...SEAM_SCENES.flatMap((s) => s.lines ?? []), ...ROW_SCENES.flatMap(spoken)]
+      .map((l) => l.by)
       .filter((by) => by !== "player" && by !== "narrator" && FOES[by] === undefined),
   ),
 ].map((by) => {

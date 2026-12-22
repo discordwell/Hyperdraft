@@ -6,8 +6,10 @@
 // localStorage belongs to the site's origin, and every game of the site shares it: nothing here writes a key that is
 // not under the game's namespace.
 
-import type { Envelope, EnvelopeExpect, GameShape, Namespace, Opened, Settings } from "../game.ts";
+import type { Difficulty, Envelope, EnvelopeExpect, GameShape, Namespace, Opened, Settings } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, openEnvelope, storageKey } from "../game.ts";
+import type { Past } from "./past.ts";
+import { DIFFICULTIES, pastFromIndex, pastOf } from "./past.ts";
 
 export type KeyValueStore = {
   getItem(key: string): string | null;
@@ -101,5 +103,65 @@ export function writeSettings(store: KeyValueStore | null, ns: Namespace, s: Set
     store.setItem(storageKey(ns, KEY.settings), JSON.stringify(s));
   } catch {
     // Settings are a convenience; a blocked store keeps them for this page only.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// What the player started last (2026-12-22): the new-run page opens on it, so a player of Hard presses START alone.
+
+/** The JSON under a game's key, or null when there is none or it cannot be read. */
+function readJson(store: KeyValueStore, key: string): unknown {
+  try {
+    const raw = store.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+/** The value down `path` of parsed JSON, or undefined where the path stops. */
+const at = (raw: unknown, ...path: readonly (string | number)[]): unknown => path.reduce<unknown>((v, k) => (typeof v === "object" && v !== null ? (v as Record<string | number, unknown>)[k] : undefined), raw);
+
+/**
+ * The difficulty of the last run this browser started: as kept beside the settings, else as the record of the run in
+ * the slot names it, so a browser from before it was kept opens on what its player last played too. Regular for someone new.
+ */
+export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty {
+  if (store === null) return "regular";
+  const kept = at(readJson(store, storageKey(ns, KEY.last)), "difficulty") ?? at(readJson(store, storageKey(ns, KEY.save)), "rec", "lines", 0, "setup", "difficulty");
+  return DIFFICULTIES.find((d) => d === kept) ?? "regular";
+}
+
+export function writeLast(store: KeyValueStore | null, ns: Namespace, difficulty: Difficulty): void {
+  try {
+    store?.setItem(storageKey(ns, KEY.last), JSON.stringify({ difficulty }));
+  } catch {
+    // As the settings: a blocked store keeps the choice for this page only.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The runs this browser remembers (session/past.ts), under their own key.
+
+/** The past stored, or null where none is yet or the store throws. */
+export function storedPast(store: KeyValueStore | null, ns: Namespace): Past | null {
+  const raw = store === null ? null : readJson(store, storageKey(ns, KEY.past));
+  return raw === null ? null : pastOf(raw);
+}
+
+/** The past a page starts with: the stored one, else the one its index of recorded runs tells (session/runlog.ts), which is kept from then on. */
+export function firstPast(store: KeyValueStore | null, ns: Namespace): Past {
+  const stored = storedPast(store, ns);
+  if (store === null || stored !== null) return stored ?? pastFromIndex(null);
+  const told = pastFromIndex(readJson(store, storageKey(ns, KEY.runs)));
+  if (told.last.length > 0) writePast(store, ns, told);
+  return told;
+}
+
+export function writePast(store: KeyValueStore | null, ns: Namespace, past: Past): void {
+  try {
+    store?.setItem(storageKey(ns, KEY.past), JSON.stringify(past));
+  } catch {
+    // As the settings: a blocked store remembers for this page only.
   }
 }

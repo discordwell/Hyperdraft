@@ -103,6 +103,6 @@ const isDig = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && (
 
 /** The hints done once a step is taken: those done before, and each this step did. */
 export function hintsAfter(step: Pick<Committed<Shape>, "action" | "shown">, done: readonly HintId[]): readonly HintId[] {
-  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
+  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" || step.action.t === "move" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
   return HINT_IDS.filter((h) => done.includes(h) || did(h));
 }

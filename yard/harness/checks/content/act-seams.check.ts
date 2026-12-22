@@ -27,7 +27,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a scene missing between acts; the run goes on" },
+  side: { is: "advice", why: "a scene missing between acts; the run goes on" },
   stages: ["T5", "A4", "F1", "F6"],
   plants: ["content.seam-bare"],
   needs:

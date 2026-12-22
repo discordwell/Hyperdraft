@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Check, Plan, Stamp, Verdict } from "../checks/types.ts";
-import { blocks, settle, stampFor } from "../run/verdict.ts";
+import { settle, stampFor } from "../run/verdict.ts";
 
 const PLAN: Plan = { source: "a toy plan", counts: { enemies: 3 } };
 const MACHINE = { mechanicsHash: "m".repeat(16), contentHash: "c".repeat(16), commit: "abc123", load: 1.5 };
@@ -12,7 +12,7 @@ const check = (over: Partial<Check> = {}): Check => ({
   rows: ["T1"],
   level: "data",
   cls: "gate",
-  holds: { stage: true, for: "loop", why: "a toy gate" },
+  side: { is: "advice", why: "a toy gate" },
   stages: ["A1"],
   plants: ["t.x"],
   run: async () => {
@@ -59,13 +59,5 @@ describe("settling a verdict", () => {
   it("stamps what a play-level check reads from its record", () => {
     const s = stampFor(check({ on: { player: "reference", difficulty: "hard", acts: [1, 3] }, bill: { arms: 2, seeds: 300, interval: 3 } }), MACHINE);
     expect(s).toMatchObject({ player: "reference", difficulty: "hard", acts: "1-3", seeds: "300" });
-  });
-
-  it("blocks on a gate that does not pass, and never on a band or a census", () => {
-    expect(blocks(check(), verdict({ state: "blind" }))).toBe(true);
-    expect(blocks(check(), verdict({ state: "untrusted" }))).toBe(true);
-    expect(blocks(check(), verdict())).toBe(false);
-    expect(blocks(check({ cls: "band" }), verdict({ state: "fail" }))).toBe(false);
-    expect(blocks(check({ cls: "advisory" }), verdict({ state: "fail" }))).toBe(false);
   });
 });

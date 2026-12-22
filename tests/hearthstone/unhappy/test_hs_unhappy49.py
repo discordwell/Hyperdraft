@@ -35,7 +35,26 @@ from src.cards.hearthstone.druid import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -66,7 +85,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -82,12 +103,13 @@ def play_minion(game, card_def, owner):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.HAND,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
-                 'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
-        source=obj.id
-    ))
+    with playing(game.state, obj.id, *_named(game.state, game.state.objects[obj.id])):
+        game.emit(Event(
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': obj.id, 'from_zone_type': ZoneType.HAND,
+                     'to_zone_type': ZoneType.BATTLEFIELD, 'controller': owner.id},
+            source=obj.id
+        ))
     return obj
 
 
@@ -199,7 +221,9 @@ class TestNourishChooseOne:
             name=NOURISH.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=NOURISH.characteristics, card_def=NOURISH
         )
-        events = NOURISH.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = NOURISH.spell_effect(obj, game.state, named)
         # Ramp mode returns empty list (modifies state directly)
         assert events == []
         assert p1.mana_crystals == 7
@@ -347,7 +371,8 @@ class TestDruidOfTheClaw:
         game, p1, p2 = new_hs_game()
 
         obj = make_obj(game, DRUID_OF_THE_CLAW, p1)
-        events = DRUID_OF_THE_CLAW.battlecry(obj, game.state)
+        with playing(game.state, obj.id, *_named(game.state, obj)):
+            events = DRUID_OF_THE_CLAW.battlecry(obj, game.state)
 
         # Should have added Taunt ability
         abilities = obj.characteristics.abilities or []
@@ -359,7 +384,8 @@ class TestDruidOfTheClaw:
         game, p1, p2 = new_hs_game()
 
         obj = make_obj(game, DRUID_OF_THE_CLAW, p1)
-        events = DRUID_OF_THE_CLAW.battlecry(obj, game.state)
+        with playing(game.state, obj.id, *_named(game.state, obj)):
+            events = DRUID_OF_THE_CLAW.battlecry(obj, game.state)
 
         assert len(events) == 1
         assert events[0].type == EventType.PT_MODIFICATION
@@ -377,10 +403,12 @@ class TestAncientOfLore:
         p1.life = 12
 
         obj = make_obj(game, ANCIENT_OF_LORE, p1)
-        events = ANCIENT_OF_LORE.battlecry(obj, game.state)
+        with playing(game.state, obj.id, *_named(game.state, obj)):
+            events = ANCIENT_OF_LORE.battlecry(obj, game.state)
+        for e in events:
+            game.emit(e)
 
-        # Heal mode modifies life directly (no event), returns []
-        assert events == []
+        # The heal is a LIFE_CHANGE at the hero the move names.
         assert p1.life == 17  # 12 + 5
 
     def test_draws_when_life_at_or_above_15(self):
@@ -389,7 +417,8 @@ class TestAncientOfLore:
         p1.life = 20
 
         obj = make_obj(game, ANCIENT_OF_LORE, p1)
-        events = ANCIENT_OF_LORE.battlecry(obj, game.state)
+        with playing(game.state, obj.id, *_named(game.state, obj)):
+            events = ANCIENT_OF_LORE.battlecry(obj, game.state)
 
         draw_events = [e for e in events if e.type == EventType.DRAW]
         assert len(draw_events) == 1
@@ -402,7 +431,8 @@ class TestAncientOfWar:
         game, p1, p2 = new_hs_game()
 
         obj = make_obj(game, ANCIENT_OF_WAR, p1)
-        events = ANCIENT_OF_WAR.battlecry(obj, game.state)
+        with playing(game.state, obj.id, *_named(game.state, obj)):
+            events = ANCIENT_OF_WAR.battlecry(obj, game.state)
 
         abilities = obj.characteristics.abilities or []
         has_taunt = any(a.get('keyword') == 'taunt' for a in abilities)

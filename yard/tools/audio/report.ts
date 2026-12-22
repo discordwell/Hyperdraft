@@ -81,8 +81,9 @@ export type AudioTable = {
   sourceFile(bed: Bed): string;
   /**
    * The game's bed build, each a command run from yard/: `offline` builds every bed from the downloads kept in
-   * `sourceDir` alone; `online` first downloads what is not kept, refusing a file without its pinned sha256. Absent: the
-   * beds are built with the game's client, as the first game's are, and a bed not built here is the report's fault.
+   * `sourceDir` alone; `online` first downloads what is not kept, refusing a file without its pinned sha256. Either with
+   * a bed's id after it builds that bed alone (the site's build, site-beds.ts). Absent: the beds are built with the game's
+   * client, as the first game's are, and a bed not built here is the report's fault.
    */
   readonly bedBuild?: { readonly offline: readonly string[]; readonly online: readonly string[] };
 };
@@ -169,7 +170,7 @@ export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; re
     const src = o.sourceDir === null ? null : join(o.sourceDir, t.sourceFile(b));
     if (src === null || !existsSync(src)) problems.push("the downloaded source is not here: its pinned hash is not checked");
     else if (sha256(src) !== b.sha256) problems.push(`the source's sha256 is not the pinned ${b.sha256.slice(0, 12)}`);
-    const built = o.bedDir === null ? [] : ["webm", "m4a"].map((x) => join(o.bedDir!, `${b.file}.${x}`));
+    const built = o.bedDir === null ? [] : FORMATS.map((x) => join(o.bedDir!, `${b.file}.${x}`));
     if (built.length === 0 || built.some((f) => !existsSync(f))) problems.push(NOT_BUILT);
     else
       for (const f of built) {
@@ -187,8 +188,12 @@ export const NOT_JUDGED = "Whether the music suits the game is not judged.";
 /** The line a bed not built here carries, which `audioVerdict` reads. */
 export const NOT_BUILT = "not built here: its loudness is not measured";
 
-const builtHere = (t: Pick<AudioTable, "bedDir">, b: Bed): boolean => t.bedDir !== null && ["webm", "m4a"].every((x) => existsSync(join(t.bedDir!, `${b.file}.${x}`)));
-const keptHere = (t: Pick<AudioTable, "sourceDir" | "sourceFile">, b: Bed): boolean => t.sourceDir !== null && existsSync(join(t.sourceDir, t.sourceFile(b))) && sha256(join(t.sourceDir, t.sourceFile(b))) === b.sha256;
+/** The two files a bed is built as, for the browsers that play one and not the other. */
+export const FORMATS = ["webm", "m4a"] as const;
+
+/** Whether both of a bed's files are built here; whether its download is kept here, with its pinned hash. */
+export const builtHere = (t: Pick<AudioTable, "bedDir">, b: Bed): boolean => t.bedDir !== null && FORMATS.every((x) => existsSync(join(t.bedDir!, `${b.file}.${x}`)));
+export const keptHere = (t: Pick<AudioTable, "sourceDir" | "sourceFile">, b: Bed): boolean => t.sourceDir !== null && existsSync(join(t.sourceDir, t.sourceFile(b))) && sha256(join(t.sourceDir, t.sourceFile(b))) === b.sha256;
 
 /** How a command runs: its exit code and the end of what it said. */
 export type RunCommand = (cmd: readonly string[], cwd: string) => { readonly code: number; readonly said: string };

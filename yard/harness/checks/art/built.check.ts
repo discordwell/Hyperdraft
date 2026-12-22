@@ -14,7 +14,7 @@ const check: Check = {
   rows: ["B5.14-skin"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a figure's stance or pose; the game plays" },
+  side: { is: "advice", why: "a figure's stance or pose; the game plays" },
   stages: ["G1", "G3", "F1"],
   plants: ["art.built-off-baseline", "art.built-idle-again", "art.built-recolour", "art.built-stale"],
   run: async (game, ctx) => {

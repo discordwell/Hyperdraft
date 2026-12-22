@@ -223,8 +223,7 @@ describe("the lines said over a fight", () => {
     ]);
     expect(captions(at(boss, way + 9))).toEqual([{ by: "The Beast", text: "I won't have to. It's all on camera." }]);
     // The way in is said whole on the first turn.
-    // A4 r1: the way in names the two moths the room deals (test/story.test.ts, "a room's lines").
-    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("The Grey Man is at the end of the block, and I keep forgetting he's there. Two moths are hiding in the light.");
+    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("The Grey Man is at the end of the block, and I keep forgetting he's there.");
     expect(captions(at(boss, 1))[0]!.by).toBe("The Beast");
     // By the guards' own room: which first fight a seed deals is the core's draw (the trunk's merge, T7 r5, dealt seed 7 the moths).
     const first = inRoom(opening(), "guards");

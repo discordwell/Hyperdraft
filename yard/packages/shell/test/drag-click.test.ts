@@ -76,3 +76,50 @@ describe("a hold that opened a card's words, then dragged it", () => {
     expect(flag.took, "the card waits for no click of that press").toBe(false);
   });
 });
+
+// The owner, 2026-12-22: a card laid on a game's board is moved by hand, and held off the board it goes back to the hand.
+describe("a card lifted off a board", () => {
+  const board = (type: string, at: { readonly x: number; readonly y: number }, buttons: number) => Object.assign(pointer(type, at, "mouse"), { buttons });
+  function lifted(away: boolean) {
+    const store = new DragStore();
+    const dropped: (string | null)[] = [];
+    startDrag({ uid: 7, from: "block:1", event: board("pointerdown", { x: 100, y: 600 }, 1) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: (_, target) => (dropped.push(target), "taken"), away, store });
+    win.dispatchEvent(board("pointermove", { x: 300, y: 200 }, 1));
+    expect(store.get()).toMatchObject({ uid: 7, over: null });
+    return { store, dropped };
+  }
+
+  it("let go on no target asks the page, where the page says so, and springs back where it does not", () => {
+    const off = lifted(true);
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(off.dropped).toEqual([null]);
+    expect(off.store.getBack()).toBeNull();
+    const stays = lifted(false);
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(stays.dropped).toEqual([]);
+    expect(stays.store.getBack()).toMatchObject({ uid: 7 });
+  });
+
+  it("springs back on Escape, which closes nothing else, and the release after it drops nothing", () => {
+    const { store, dropped } = lifted(true);
+    const page = vi.fn();
+    win.addEventListener("keydown", page);
+    win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    expect(store.get()).toBeNull();
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    expect(page).not.toHaveBeenCalled();
+    win.dispatchEvent(board("pointerup", { x: 300, y: 200 }, 0));
+    expect(click(), "the release's click presses nothing").toBe(true);
+    expect(dropped).toEqual([]);
+    win.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" }));
+    expect(page, "with nothing held, Escape is the page's").toHaveBeenCalledTimes(1);
+  });
+
+  it("springs back when the mouse comes back over the window with its button up", () => {
+    const { store, dropped } = lifted(true);
+    win.dispatchEvent(board("pointermove", { x: 320, y: 220 }, 0));
+    expect(store.get()).toBeNull();
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    expect(dropped).toEqual([]);
+  });
+});

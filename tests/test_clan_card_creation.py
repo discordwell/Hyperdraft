@@ -18,7 +18,10 @@ Run directly:
 
 from __future__ import annotations
 
+import pytest
+
 from src.cards.clankers.CLAN import CLAN_CARDS
+from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS
 from src.engine.clankers import _init_clankers_state
 from src.engine.game import Game
 from src.engine.types import CardType, Player, Zone, ZoneType
@@ -136,8 +139,21 @@ def test_clan_card_names_distinct_in_dict() -> None:
     )
 
 
+@pytest.mark.parametrize("deck_key", sorted(CLAN_STARTER_DECKS))
+def test_starter_deck_builds_60_cards_and_a_core(deck_key: str) -> None:
+    """Each deck the server deals from builds a named Core and 60 named cards."""
+    core, deck = CLAN_STARTER_DECKS[deck_key]()
+    assert core is not None and core.name, f"{deck_key}: missing or nameless Core"
+    assert CardType.CLANKERS_CORE in core.characteristics.types, f"{deck_key}: Core is not a Core"
+    assert len(deck) == 60, f"{deck_key}: deck has {len(deck)} cards (expected 60)"
+    nameless = [cd for cd in deck if cd is None or not getattr(cd, "name", None)]
+    assert not nameless, f"{deck_key}: {len(nameless)} missing or nameless cards"
+
+
 if __name__ == "__main__":
     test_clan_cards_create_without_raising()
     test_clan_cards_count()
     test_clan_card_names_distinct_in_dict()
+    for key in CLAN_STARTER_DECKS:
+        test_starter_deck_builds_60_cards_and_a_core(key)
     print(f"OK: {len(CLAN_CARDS)} CLAN cards create cleanly.")

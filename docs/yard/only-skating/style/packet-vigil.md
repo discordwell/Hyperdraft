@@ -465,8 +465,9 @@ the references file's or `yard/harness/targets.ts`'s, read there.
 
 **The drawing.** A Codex agent (`gpt-6.3-astra`, reasoning `xhigh`) drew the look. The draft took three rounds
 (174 minutes). The pick took three more on one fresh thread, round 4's look-fix three more on another, and round 5,
-which follows the story's new round, three more on a third, and round 5's fixer three more on a fourth, each briefed
-with the faults seen in the last renders:
+which follows the story's new round, three more on a third, round 5's fixer three more on a fourth, and the slice
+(T7 r5) three more on a fifth, each briefed with the faults seen in the last renders (input tokens are the thread's
+running total):
 
 | Round | Wall clock | Input tokens (cached) | Output tokens | What it did |
 |---|---|---|---|---|
@@ -482,6 +483,9 @@ with the faults seen in the last renders:
 | Fix 5a | 13 min | 9.4 M (9.2 M) | 23 k | The referee's three, on a fresh thread: the Last Park's joints off its banks, her four changes bold enough to read at a fight's size, the Receiver with a Bailiff's horns, a split coat over legs and the blade low |
 | Fix 5b | 16 min | 18.9 M (18.6 M) | 47 k | Four the seat saw: the no-pass panel following the fights, the Receiver's coat a long coat and not shorts, the crust no longer ice, the cut's black heart |
 | Fix 5c | 13 min | 29.3 M (28.6 M) | 64 k | The crust a hard grey shell, no longer fur |
+| Slice 7a | 30 min | 13.8 M (13.5 M) | 35 k | T7 r5, on a fresh thread, the Theatre on the client's real layout (section 15): the world by the plate key, Scuff's gods and a Bailiff's god off their keys, the front's ships, the shell's dust as ash, a move for every card |
+| Slice 7b | 22 min | 26.9 M (26.3 M) | 66 k | Her board on the handrail, the ramp's lip and the coping at every aspect from 1.7 to 4, proved by projection first |
+| Slice 7c | 12 min | 33.9 M (33.2 M) | 77 k | Each figure on the Theatre at the layout's height, as the 2D stage draws it (the Cook had run off the stage's top) |
 
 The image plan spent nothing: no picture was generated.
 
@@ -572,9 +576,9 @@ with the blocks below. The blocks name no game and none of its signs.
 
 ## 14. The look's symbols in the client
 
-The look's symbols are `icons` in `client/skin/ui.ts`; the played client draws its own set (`client/glyphs.tsx`),
-which is round 1's. Until one set is drawn, a player of the slice sees two symbols for a kind (LN617). The slice
-(T7) draws each glyph below as the look's symbol, in the look's ink, under the glyph's own name:
+The look's symbols are `icons` in `client/skin/ui.ts`. Since T7 r5 the played client draws each glyph below as the
+look's symbol, in the look's ink, under the glyph's own name (`client/glyphs.tsx`), so a player sees one drawing for a
+kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`):
 
 | The look's symbol | The client's glyph | What it is |
 |---|---|---|
@@ -604,6 +608,81 @@ The gods' four marks (`godMark`) stand for the client's gift glyphs by each gift
 debt, each in its god's sign, for its `debt`. The gods' names beside a blessing are the bible's (`gods`), and the
 client reads the answer to a blessing taken by its god's kind (ask `T2-gods-answer`, the slice's). The map's stop marks (`client/skin/map.ts`) stand for its `fight`, `hard`, `stash`, `rest`, `shop`
 and `boss`, a spot's kinds for its spot shapes, and the party faces for its faces.
+
+## 15. The slice: what the played game draws (T7 r5)
+
+The slice's client (`yard/games/only-skating/client/`) draws this look and no other: no picture of the retired zine
+ink is named (`client/test/look.test.tsx`), and the slice makes no picture of its own (LN372, LN527).
+
+- **The stage.** A fight is drawn by the Theatre (`client/skin/theatre.tsx`, `vigil`) through the shell's 3D stage
+  route (`client/art.tsx` `stage.renderer`; LN369). Without WebGL2, or with `?nowebgl`, the shell's 2D stage draws
+  instead, and it is the one the screen checks read: each figure's final in each pose it was rendered in, and a
+  stand-in's own drawing for a figure with none.
+- **The places.** A fight stands in its act's place (`client/shape.tsx` `placeOfFight` and `PLATE`): Act 1 on
+  `bg/city/stair`, Act 2 on `bg/front/trench`, Act 3 on `bg/dome/pool`, the Last Park on `bg/park/last`; the home is
+  `bg/city/rail` and the pump room `bg/park/pump`. The 2D stage draws the place's final; the Theatre's world is chosen
+  by the same key. On the slash keys the shell hands it, the world builds the played set and fits it to the stage's
+  aspect when it is first drawn and at each resize, from 1.7 to 4, desk and phone (`client/skin/world.ts` `fitView`,
+  `client/skin/terraces.ts` `fightTerraces`). The dotted keys and place names the composed screens use draw as before.
+  The 44 cases' own plates (`bg/case/<id>`) are never drawn: a case has no plate of its own.
+- **The sets' levels.** Scuff's board stands on what she rides at `SET[place].hero` and every foe on the floor at
+  `SET[place].floor` or on a perch (section 4's contacts, as shares of the stage's rectangle). The fight's layout
+  (`client/table.tsx`, `client/phone/table.ts`) and the Theatre's set read the same numbers, so no figure stands on air
+  (`client/test/vigil.test.tsx` holds each top edge to its level at four aspects).
+- **Each figure's height is the layout's.** The 2D stage draws a figure so its idle drawing, feet to the highest point
+  with its weapon or horns, is the height the layout gives it. The rigs carry the scale between parties themselves, so
+  on the Theatre each is measured once at rest and stood at that same height, its feet on its contact
+  (`client/skin/theatre.tsx` `fightCast`). The composed screens and the title keep the rigs' own scale.
+- **Who is drawn by which final.** Every foe is drawn by its own key (`enemy/<id>`); a key the pack names by an id of
+  its own is drawn by the finals of the figure it is (`client/art.tsx` `finalIdOf`): Velvet (`velvet`) by `villain`'s,
+  every Bailiff (`bailiff_spin`, `bailiff_grind`, `bailiff_hands`, `bailiff_flip`, `rails_bailiff`) by `bailiff`'s.
+  Scuff's key carries the gods whose blessings she holds (`player~spin~hands`, `heroArt`): the Theatre draws each
+  god's change on her (section 5), the 2D stage her unblessed finals. A Bailiff's god is read off his id, and he wears
+  that god's sign in his blade; the rails' Bailiffs, whose god is not in their id, wear none.
+- **Poses off the ground.** The look renders every pose of a figure in one window on one feet line, and the 2D stage
+  stands each pose on its own feet, so a pose in the air is lifted by how far it stands over the idle's feet, as a
+  share of the idle's height, measured off the finals (`client/spans.ts`, written by
+  `yard/games/only-skating/art/spans/measure.mjs`): her pop 0.092, attack 0.127, spin 0.197 (and the 720, her spin),
+  grab 0.211; Velvet's attack 0.104 and hit 0.083, all air in the last fight.
+- **A card's move.** Every card she can play has its move in the pose plan (`yard/games/only-skating/style/poses.json`
+  `cards`): its kind of trick's (flip, spin, grind, grab for Hands, ollie for a trick of no kind, play for no trick;
+  ask `T4-card-poses`). The look's own moves for each card are `cardMoves` in `client/skin/poses.ts`; the shell's 3D
+  stage does not hand the pose's name to the cast yet (ask `T6-cinema-pose`), so there every trick is one blend into
+  `attack`. The 2D stage draws the final of the card's move (`client/art.tsx` `poseOfCard`): pop for a flip and a
+  trick of no kind, spin, grind, grab, and roll for a card that is no trick.
+- **The shell's own parts.** The Theatre's `accent` is a low charcoal, so the shell's dust motes read as ash and its
+  lamp by Scuff stays out of the light; the shell still puts a cyan glow behind every foe (ask `T6-cinema-colours`).
+- **The page's inks.** `client/skin.tsx` holds the page's inks by role, the composed overlay's (`client/skin/ui.ts`)
+  value for value: the interface dark iron and slate with bone letters and dull brass, rose for the light alone (a hit,
+  a landing's ring), verdigris Scuff's (her plate, her health, the focus, her pen), violet the gods' alone, one pale ink
+  a kind. Every page reads them as `--game-<name>`.
+- **The symbols.** Section 14, in the client. A skate spot's shape is drawn as the symbol of the kind it helps, by the
+  pack's own table (`mechanics/types.ts` `SHAPE_KIND`): a rail and ledges grind, a ramp flip, a bowl and a floor spin,
+  stairs and a gap Hands (LN616, LN617; T6 r5's referee, finding 5).
+- **The type.** The shell's build ships none of the yard's faces (League Gothic, Courier Prime, Source Serif 4), so the
+  page draws a condensed sans, a serif and a typewriter's face in their place.
+
+**Every stand-in, by key.** What the client draws in code where the art run has no final (`client/standins.tsx`), in the stand-in inks of the
+skin (`client/skin.tsx` `FIGURE_INKS`): a dark silhouette with a thin rose rim along its back edge, as the cast is lit.
+
+| Key | Drawn as |
+|---|---|
+| `enemy/provost`, `enemy/marshal` | The Provosts: peaked caps, long coats, a whistle, a heavy pistol |
+| `enemy/sister` | The Sisters of the Stair: tall starched headdresses, door-shaped shields, long swords, a hand bell |
+| `enemy/wright`, `enemy/shrine_walker` | The Wrights in soot-grey hoods with brass hands, and their walking shrine |
+| `enemy/crawler`, `enemy/swarm_mother` | The Teeming: pale crawling heaps |
+| `enemy/bought` | A Bought skater on a floating board, the gods' crack on him |
+| `enemy/privateer` | The Licensed: a wide hat, a stamped paper |
+| `enemy/huntsman` | The Huntsman: a long gun, bare-faced |
+| `enemy/mummer` | The Mummers: painted masks, a cap of points and bells |
+| `enemy/seer` | The Forewarned: long masks with the eyeholes too high |
+| On the Theatre, the same twelve | The cast's plain figure (section 5) |
+| `card/<id>`, 55 of the 60 cards (all but `fifty_fifty`, `five_forty`, `kickflip`, `melon`, `ollie`) | Its kind's sign on the card's dark (a plain card's shield or mark), the same sign the bar, the map and the line draw (LN617); the card face draws no picture for it (`client/art.tsx` `look.cardArt`). T7 r6: the screen kept the sign, since a small drawn Scuff read less well than the one sign a kind |
+| `relic/<id>`, the 14 board parts | The part, on the dark |
+| `panel/intro_zine` | The intro's second picture: Wheels's shop by its one lamp, the zine open on the pool with 720 in chalk |
+| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, the four gods' blots in their kinds' signs, each with DON'T and its god's name |
+| Every other story picture (`panel/<id>`, `scene/<id>`) with no final | The act's place, Scuff in it |
+| `map/act1` to `map/act4` | The zine's soot-dark double page, water-stained and burnt at its edges, the act's skyline dim along its top; the stops slate discs in steel rings, the key a dark band (`client/grid.tsx`) |
 
 ## The blocks
 

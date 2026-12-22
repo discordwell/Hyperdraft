@@ -14,12 +14,16 @@ function zigzag(teeth: number, depth: string): string {
 }
 
 export const RUN_CSS = `
-.run-screen { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
+.run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
 .run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
-.run-screen > [data-region="run-bar"] { flex: none; }
+.run-screen > [data-region="run-bar"] { flex: none; position: relative; }
 .run-body { position: relative; flex: 1; min-height: 0; }
+/* The place the fight was in, its lights down, darkest at the foot where the deck's counts and SKIP stand. */
+.run-room { position: absolute; inset: 0; overflow: hidden; }
+.run-room > img { display: block; width: 100%; height: 100%; }
+.run-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 42%, transparent) 0 70%, color-mix(in srgb, var(--ink) 86%, transparent) 94%); }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }
@@ -50,7 +54,10 @@ export const RUN_CSS = `
 .count-pips { display: inline-flex; gap: 6px; align-items: center; flex: none; }
 .count-pip { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--paper); }
 .count-pip[data-on="true"] { background: var(--paper); }
-.count-pip[data-on="out"] { border-style: dashed; opacity: 0.6; }
+/* One that goes if today is spent another way. */
+.count-pip[data-on="goes"] { background: var(--paper); border-color: var(--ground); outline: 3px solid var(--spot); }
+[data-anim="on"] .count-pip[data-on="goes"] { animation: pip-goes 1.1s ease-in-out infinite alternate; }
+@keyframes pip-goes { to { background: transparent; } }
 .count-pips:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 
 /* The calendar (SPEC §7.1): a day's number, a past day's picture or symbol, the leads' pictures on their last days. */
@@ -101,7 +108,16 @@ export const RUN_CSS = `
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
+/* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.lead-job { flex: none; font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
+/* How ready a hard case is, over its facts. */
+.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+/* More than one way to be paid: a line each, the way it comes about on the left and what it pays on the right. */
+.lead-pays[data-ways="true"] { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 2px; }
+.lead-pays[data-ways="true"] .pay-way:first-child { margin-right: auto; }
+.pay-way { font-size: 13px; margin-right: 4px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
@@ -110,6 +126,9 @@ export const RUN_CSS = `
 .day-pips[data-many="true"] { gap: 2px; }
 .day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
 .day-pips[data-last="true"] .day-pip { background: var(--mark); }
+.by-day { font-family: var(--font-display); font-size: 15px; line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }
+.by-day[data-last="true"] { color: var(--mark); }
+.lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 .day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-go { flex: none; display: flex; gap: 6px; }
 .lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
@@ -170,6 +189,9 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
 
 /* The Fence (SPEC §7.4). */
+/* A relic picked up off the counter (PickedUp.tsx): half as large again. */
+.relic-in-hand { display: block; width: 340px; max-width: 100%; margin: 0 auto; font-size: var(--fs-lg); }
+.relic-in-hand .relic-ware .emblem { width: 180px; height: 180px; }
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
@@ -186,9 +208,11 @@ button.ware-remove { color: var(--paper); }
 .dialog .price, .dialog .fact { --cut: var(--ground); }
 .pick { padding: 0; min-height: 0; min-width: 0; border: var(--stroke) solid transparent; background: transparent; text-transform: none; text-align: left; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 .pick[data-selected="true"] { border-color: var(--spot); background: var(--spot); }
-.pick:disabled { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
+.pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
+.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-pip { width: 20px; height: 20px; }
 .study-head h1 { line-height: 1; }
@@ -229,7 +253,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
-.fence-relics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
+.fence-relics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; align-items: stretch; }
 /* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); grid-auto-rows: 1fr; gap: 10px; align-content: start; padding: 2px 2px 12px; }
 .remove-grid > .col { height: 100%; }
@@ -302,6 +327,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .day-hp .fact { gap: 1px; }
 [data-form="phone"] .day-hp .fact svg { width: 11px; height: 11px; }
 [data-form="phone"] .day-hp .fact-n { font-size: 12px !important; }
+/* A card of the deck explains itself to a tap, so on a phone its name stands a tap high. */
+[data-form="phone"] .deck-list li { min-height: 44px; }
 [data-form="phone"] .over-grid [data-portrait] { width: 72px !important; height: 72px !important; }
 [data-form="phone"] .over-grid [data-region="strand"] blockquote { font-size: var(--fs-md) !important; }
 /* The case file on a phone (hub/Office.tsx CaseFile): a lead's picture, name and words scroll inside its card, over its
@@ -314,9 +341,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .lead-facts { gap: 4px 6px; }
 
 /* Title rain (SPEC §7.9). */
-.rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
-.rain g { animation: yard-rain 900ms linear infinite; }
-@keyframes yard-rain { from { transform: translate(0, -120px); } to { transform: translate(-18px, 0); } }
+.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
+@keyframes yard-coming { to { opacity: 0.55; } }
 
 /* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned, a lead lifted as it is followed. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
@@ -326,7 +352,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
 [data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
-[data-anim="off"] .rain g { animation: none; }
 
 /* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
    card and, once as the screen opens, a glint across it. */

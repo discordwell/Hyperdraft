@@ -12,10 +12,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Game } from "../../../packages/core/src/index.ts";
-import type { Check, Fault, Plan, Verdict } from "../types.ts";
+import type { Check, Fault, Plan, Unplayable, Verdict } from "../types.ts";
 import { runsOf } from "../players/job-result.ts";
 
 const ROW = "P6";
+
+/** The census's problems a person cannot get past, by fault code: `content.census-<kind>` (packages/sim/bin/census-problem.ts). */
+const UNPLAYABLE_CODES: Readonly<Record<string, Unplayable>> = { "content.census-crash": "crash", "content.census-refused": "refused", "content.census-stuck": "stuck", "content.census-no-end": "no-end" };
 
 /** The fire census's file, as far as this check reads it (packages/sim/bin/coverage.ts). */
 export type Census = {
@@ -24,7 +27,8 @@ export type Census = {
   readonly contentHash?: string;
   readonly coverage?: { readonly played?: Readonly<Record<string, number>>; readonly held?: Readonly<Record<string, number>>; readonly triggered?: Readonly<Record<string, number>> };
   readonly report?: { readonly cardsNeverPlayed?: readonly string[]; readonly relicsNeverFired?: readonly string[]; readonly habitsNeverFired?: readonly string[] };
-  readonly problems?: readonly { readonly what: string; readonly message: string }[];
+  /** `kind` is absent in a census made before 2026-12-21: read as a crash unless an invariant broke. */
+  readonly problems?: readonly { readonly what: string; readonly message: string; readonly kind?: string }[];
 };
 
 export const censusPath = (runs: string, game: string): string => join(runs, game, "lab", "coverage.json");
@@ -47,7 +51,9 @@ export async function fireFaults(game: Game, plan: Pick<Plan, "unfired">, c: Cen
     const unread = [...cards, ...relics].filter((id) => !seen.has(id));
     if (unread.length > 0) fault("content.stale-census", file, `the census never read ${unread.length} of the game's cards and relics (${unread.slice(0, 8).join(", ")}${unread.length > 8 ? ", ..." : ""}): it is of other content`, `run it again: ${command(gameId)}`);
   }
-  for (const p of (c.problems ?? []).slice(0, 5)) fault("content.census-crash", file, `${p.what}: ${p.message.split("\n")[0]}`, "mend what the census met: every run ends and the engine's invariants hold");
+  const met = (c.problems ?? []).map((p) => ({ ...p, code: `content.census-${p.kind ?? (p.message.startsWith("invariant: ") ? "broken" : "crash")}` }));
+  // Those that leave the game unplayable first: the five shown decide the check's side.
+  for (const p of [...met].sort((a, b) => Number(b.code in UNPLAYABLE_CODES) - Number(a.code in UNPLAYABLE_CODES)).slice(0, 5)) fault(p.code, file, `${p.what}: ${p.message.split("\n")[0]}`, "mend what the census met: every run ends and the engine's invariants hold");
   if (faults.length > 0) return faults;
   const why = plan.unfired ?? {};
   const unfired = (ids: readonly string[] | undefined, what: string) => {
@@ -64,7 +70,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "gate",
-  holds: { stage: true, for: "run-ends", why: "a run that crashes or never ends", only: ["content.census-crash"] },
+  side: { is: "unplayable", codes: UNPLAYABLE_CODES, why: "a run of the census that threw, was refused, got stuck or could not end" },
   stages: ["A3", "A5", "F1"],
   on: { player: "lab", difficulty: "regular", acts: [1, 3] },
   plants: ["content.card-never-fired", "content.census-crash"],

@@ -12,7 +12,7 @@ import type { ActionDef, EnemyId } from "@yard/core";
 import { actionId } from "@yard/core";
 import { wikiFrom } from "../bin/which-game.ts";
 import { buildWiki, report } from "../src/build.ts";
-import { describeScene, hasSteps, onMap } from "../src/cases.ts";
+import { describeScene, flagFacts, hasSteps, onMap } from "../src/cases.ts";
 import { checkLinks } from "../src/checks.ts";
 import { slugOf } from "../src/glossary.ts";
 import * as pictures from "../src/pictures.ts";
@@ -82,7 +82,8 @@ const shown = (h: string): string =>
     .replace(/<\/?(?:a|span|b|strong|em|svg|use)\b[^>]*>/g, "")
     .replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .replaceAll("&quot;", '"');
 /** A section of a page: from its heading to the next. */
 const section = (h: string, title: string): string => {
   const at = h.indexOf(`<h2>${title}</h2>`);
@@ -139,12 +140,11 @@ describe("a map game's fights", () => {
   });
 
   it("set a flag by going past a stop, in that fight's act (looker-screen 10)", () => {
-    const flags = html("flags.html");
-    const act2 = flags.indexOf("<h2>Act 2</h2>");
-    expect(act2).toBeGreaterThan(0);
-    expect(flags.indexOf('id="flag-beast-a2-clockworks-loose"')).toBeGreaterThan(act2);
-    expect(shown(flags)).toContain("Set by going past One to One's stop on the map.");
-    expect(shown(flags)).not.toContain("closing");
+    const flag = flagFacts(game).find((f) => f.slug === "beast-a2-clockworks-loose")!;
+    expect(flag.setBy).toEqual([{ says: "going past One to One's stop on the map", act: 2 }]);
+    expect(flag.acts).toEqual([2]);
+    expect(shown(html("flags.html"))).toContain("Set by going past One to One's stop on the map.");
+    expect(shown(html("flags.html"))).not.toContain("closing");
   });
 
   it("say who comes to the last gate (A4 r3: the Doorman is fought there, in the place of the Porter's Scene)", () => {
@@ -181,6 +181,21 @@ describe("a map game's fights", () => {
 });
 
 describe("a game's flags", () => {
+  // Regression (2026-12-22, a reader who planned a run from the wiki): "You went into SCP-3125's room after the Doorman"
+  // stood under Act 1 with no press, and the page a run is planned from keeps the last boss behind one.
+  it("stand in the fold of the act that their words give away, and in the open under their own", () => {
+    const flags = html("flags.html");
+    const open = shown(flags.replace(/<details class="spoiler">[\s\S]*?<\/details>/g, ""));
+    const early = new Set(Object.values(game.content.enemies).filter((e) => Math.min(...e.acts) < 3).map((e) => e.name));
+    const late = Object.values(game.content.enemies).filter((e) => Math.min(...e.acts) === 3 && !early.has(e.name)).map((e) => e.name.replace(/^The /, ""));
+    expect(late).toContain("Doorman");
+    for (const name of late) expect(open, name).not.toContain(name);
+    // One whose words name nobody says its act itself (own.ts `flagActs`).
+    expect(open).not.toContain("A spider entity");
+    expect(open).toMatch(/Act 2 Ruth, held/);
+    for (const f of flagFacts(game)) expect(flags.split(`<dt id="flag-${f.slug}">`), f.id).toHaveLength(2);
+  });
+
   it("each stand as one entry, its name over its sentences, under the game's title for them (W1 r2, looker-screen 10)", () => {
     const flags = html("flags.html");
     expect(flags).toContain("<h1>What the run remembers</h1>");
@@ -288,7 +303,9 @@ describe("a game's own words", () => {
   });
 
   it("say what more Starstruck does, and what reads it (W1 r2, looker-rules F15)", () => {
-    expect(shown(html("glossary.html"))).toContain("However much Starstruck a thing holds, its hits are no softer than that. Short Circuit counts how much it holds.");
+    // The page lists every card that counts it, so the list grows with the pool (Selfie's better face counts it since 2026-12-22).
+    const counters = /However much Starstruck a thing holds, its hits are no softer than that\. (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
+    expect(counters).toContain("Short Circuit");
   });
 
   it("name one rule as Rule and many as Rules (W1 r2, looker-first-timer 7)", () => {
@@ -304,7 +321,7 @@ describe("a game's own words", () => {
     for (const line of [
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it.",
       "Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of",
-      "There is no energy: playing a card costs nothing, and no card is played twice in a turn.",
+      "There is no energy: playing a card costs nothing, and no card is played twice in a turn, unless something gives it back to you.",
       "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear.",
       "for each other dare open when you played this one.",
       "If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate",
@@ -325,7 +342,8 @@ describe("a map's stops", () => {
       expect(tips, id).toContain(`"s:${id}":{"n":`);
     }
     expect(shown(glossary)).toContain("Stores Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
-    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it, and holds a fight.");
+    // What it holds is the game's to say, and it has said it in three ways so far.
+    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it");
   });
 });
 
@@ -346,8 +364,8 @@ describe("a game's intents", () => {
   });
 
   it("show a boss's call as a call and a guard's cut with its bars, as the fight does (W1 r2, looker-rules F3)", () => {
-    expect(director).toMatch(/data-tip="i:call"><span class="chip-word">Calls one in<\/span><\/a><\/span><span class="in-name">Security to the Lift<\/span>/);
-    expect(director).not.toContain('data-tip="i:hesitate"');
+    // The call's one chip. Her Reach for the Switch winds up and does nothing that turn, and says so.
+    expect(director).toMatch(/<li><span class="chips"><a [^>]*data-tip="i:call"><span class="chip-word">Calls one in<\/span><\/a><\/span><span class="in-name">Security to the Lift<\/span>/);
     expect(html("enemies/index.html")).toMatch(/data-tip="i:cut"><span class="chip-word">Cuts the bars<\/span><b>\d+<\/b>/);
   });
 
@@ -573,17 +591,19 @@ describe("the site's script", () => {
     form.setAttribute("data-gallery-for", "enemies");
     form.appendChild(page.make("input")).setAttribute("data-f", "q");
     form.appendChild(page.make("select")).setAttribute("data-f", "icon");
-    form.appendChild(page.make("input")).setAttribute("data-spoilers", "");
+    for (const m of html("enemies/index.html").matchAll(/data-spoilers="(\d+)"/g)) form.appendChild(page.make("input")).setAttribute("data-spoilers", m[1]!);
     const count = form.appendChild(page.make("output"));
     count.setAttribute("data-count", "");
     const grid = main.appendChild(page.make("ul"));
     grid.id = "enemies";
-    for (const m of html("enemies/index.html").matchAll(/<li class="g-item( spoils)?" data-name="([^"]*)" data-text="([^"]*)"[^>]*data-icon="([^"]*)"/g)) {
+    for (const m of html("enemies/index.html").matchAll(/<li class="g-item( spoils)?" data-name="([^"]*)" data-text="([^"]*)"([^>]*)data-icon="([^"]*)"/g)) {
       const li = grid.appendChild(page.make("li"));
       li.className = `g-item${m[1] ?? ""}`;
       li.setAttribute("data-name", m[2]!);
       li.setAttribute("data-text", m[3]!);
-      li.setAttribute("data-icon", m[4]!);
+      const from = /data-from="(\d+)"/.exec(m[4]!)?.[1];
+      if (from !== undefined) li.setAttribute("data-from", from);
+      li.setAttribute("data-icon", m[5]!);
     }
     expect(grid.children.length).toBeGreaterThan(0);
     page.run(siteJs);

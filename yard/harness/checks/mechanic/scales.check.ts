@@ -25,7 +25,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "what the measures read of a card" },
+  side: { is: "advice", why: "what the measures read of a card" },
   stages: ["T4"],
   plants: ["mechanic.scales-unstated"],
   async run(game, ctx): Promise<Verdict> {

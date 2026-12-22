@@ -1,5 +1,10 @@
 {
- "commit": "6add46fc4ea23a6def30f72b05c9960e5308bcfd",
- "art": "art-runs/yard-noir/final/B-frozen-story3",
- "note": "Early access, still being tuned"
+ "commit": "b9465f87c52267bd413b654d75d847cc0697ee50",
+ "art": "art-runs/yard-noir/final/B-frozen-words3",
+ "note": "Early access, still being tuned",
+ "yes": {
+  "said": "I'd like you to try doubling the number of cards!",
+  "at": "2026-12-21T11:04:12Z"
+ },
+ "moved": "2026-12-22T07:09:18Z"
 }

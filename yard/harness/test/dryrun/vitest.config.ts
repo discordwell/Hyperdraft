@@ -13,5 +13,6 @@ export default defineConfig({
     setupFiles: [...tmpTest.setupFiles, fileURLToPath(new URL("../own-lock.ts", import.meta.url))],
     globalSetup: tmpTest.globalSetup,
     testTimeout: 300_000,
+    hookTimeout: 300_000,
   },
 });

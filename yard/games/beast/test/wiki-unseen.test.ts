@@ -61,7 +61,7 @@ function fight(hand: readonly Entry[], trophies: readonly TrophyKey[] = [], opts
     relics: trophies.map((k) => relicId(trophyId(k))),
     flags: [],
   });
-  // The run's block of cells before this fight (Tally Wall reads the cells A Hundred Days shut).
+  // The run's block of cells before this fight (The Tally Wall reads the things shut in them).
   if (opts.cells !== undefined) run.mech = { ...(run.mech ?? {}), [CAGE]: { ...((run.mech?.[CAGE] as object | undefined) ?? {}), cells: opts.cells } as never };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const id = caseId(`beast_${opts.caseKey ?? "moths"}`);
@@ -188,25 +188,23 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Cards that ask for a card first.
   "card:bargain_bin": cardOn("bargain_bin", 0, false, 1),
   "card:triple_dog": cardOn("triple_dog", 0, false, null),
-  "card:over_shoulder": cardOn("over_shoulder", 0, false, 1),
   "card:clear_shelves": cardOn("clear_shelves", 0, false, null),
   "card:give_away": cardOn("give_away", 0, false, null),
   "card:bury_tape": cardOn("bury_tape", 0, false, null),
   // Final Round shuts the door on the front thing first, then its Loud 1 runs the Spooked thing in past its nerve: read
-  // against the same play under Indoor Voice, where a card of Loud 1 makes no noise. Upgraded, it gains Block.
+  // against the same play under Indoor Voice, where a card of Loud 1 makes no noise.
   "card:final_round": () => {
     const played = (tr: readonly TrophyKey[]): Reading => readOf(play(edit(fight(["final_round", "surprise", "duck"], tr), opening(true)), "final_round"));
     return [played(["indoor"]), played([])];
   },
-  "card:final_round:block": cardOn("final_round", 1, true, null),
   // Loud 1 on what is in the cage.
   "card:prize": cardOn("prize", 0, true, 2),
   "card:across_hall": cardOn("across_hall", 0, true, 2),
   "card:warehouse": cardOn("warehouse", 0, false, null),
-  // The Front Row spends the Hype at the next turn's start for Block.
+  // The Front Row: the Hype the card after it gives is Block too.
   "card:front_row": () => {
-    const s = edit(fight(["front_row", "surprise", "duck"]), (_es, c) => void (c.hype = 5));
-    return [readOf(s), readOf(endTurn(play(s, "front_row"), "press").next)];
+    const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
+    return [readOf(s), readOf(play(s, "turn_it_up"))];
   },
   // Nightmare Fuel: the door shuts on the front thing, and the loose ones are Creeped Out.
   "card:nightmare_fuel": () => {
@@ -293,9 +291,9 @@ const PLAYS: Readonly<Record<string, Play>> = {
     });
     return endTurn(s, "hold").between;
   }),
-  // The Tally Wall: a fight after A Hundred Days shut a cell starts with Block.
+  // The Tally Wall: a fight after five things shut in this run starts with Block.
   "trophy:tally_wall": trophy("tally_wall", (tr) => {
-    const s = fight(["duck", "surprise"], tr, { cells: [{ heads: 1, kinds: ["beast_moth"], classes: ["safe"], row: 0, hundred: true }] });
+    const s = fight(["duck", "surprise"], tr, { cells: [{ heads: 5, kinds: Array.from({ length: 5 }, () => "beast_moth"), classes: ["safe"], row: 0, hundred: false }] });
     return readOf(s);
   }),
   // Everything Must Go: a card used up, and the next turn's first drawn card is used up too.
@@ -305,8 +303,9 @@ const PLAYS: Readonly<Record<string, Play>> = {
   }),
   "trophy:bedtime": trophy("bedtime", (tr) => readOf(play(fight(["cold_spot", "duck"], tr), "cold_spot"))),
   // Name Tags: Everybody Back In down, Peekaboo runs the second thing in, and its run-in frightens the third in after it.
+  // In the lab, since a Hall Moth would fly in behind the second whatever its Fright.
   "trophy:name_tags": trophy("name_tags", (tr) => {
-    const s = at(fight(["pile_in", "peekaboo", "duck"], tr), (es, _c, [, b, t], n) => {
+    const s = at(fight(["pile_in", "peekaboo", "duck"], tr, { caseKey: "a2_lab" }), (es, _c, [, b, t], n) => {
       setFright(es, b!, n - 1);
       setFright(es, t!, n - 2);
     });

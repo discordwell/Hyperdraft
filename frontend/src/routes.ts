@@ -1,11 +1,11 @@
 /**
- * The site's top-level places. `/` is the front door, where a visitor picks
- * Draft or Roguelike (owner, 2026-12-06: "I want you to update the UI for
- * allowing them to play draft or roguelike. At the beginning").
- *
- * Every way out of a card game goes back to DRAFT (the rack the visitor came
- * from); the HYPERDRAFT wordmark goes to DOOR.
+ * The site's top-level places. `/` is the shelf: the roguelikes, then the card games. DRAFT is the card games alone.
+ * Every way out of a card game goes back to DRAFT; the HYPERDRAFT wordmark goes to DOOR. ROGUELIKE is an old address
+ * whose links still land: it opens DOOR, and the roguelikes' own way back (`/roguelike/`) arrives there.
  */
 export const DOOR = '/';
 export const DRAFT = '/draft';
 export const ROGUELIKE = '/roguelike';
+/** A card game's own door, where its decks are picked, and a match of it (`src/table/`). */
+export const doorOf = (game: string): string => `${DRAFT}/${game}`;
+export const playOf = (match: string): string => `/play/${match}`;

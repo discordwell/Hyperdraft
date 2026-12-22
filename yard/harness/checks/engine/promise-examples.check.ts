@@ -64,7 +64,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a promise without its example" },
+  side: { is: "advice", why: "a promise without its example" },
   stages: ["T4", "A1", "A3"],
   plants: ["engine.promise-unshown", "engine.rule-unpromised"],
   needs: "the plan's promises in order, `promises` in `yard/games/<game>/bible/plan.ts`, and a test in `yard/games/<game>/test/` that shows each and names it in its title by the word promise and its place in that list",

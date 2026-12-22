@@ -25,7 +25,7 @@ const checks = new Map<string, Check>([
   ["balance.hard-beatable", { id: "balance.hard-beatable", cls: "band", target: "hard.beatable" } as unknown as Check],
   ["balance.poor-start", { id: "balance.poor-start", cls: "advisory", target: "luck.poor-start" } as unknown as Check],
 ]);
-const file = (verdicts: readonly Verdict[]): VerdictFile => ({ game: "g", ran: { stage: "F3" }, at: "2026-12-09T00:00:00.000Z", machine: { mechanicsHash: "m", contentHash: "c", commit: "abc1234", load: 0 }, plan: { source: "t", counts: {} }, classes: { "balance.hard-beatable": "band", "balance.poor-start": "advisory" }, verdicts, refused: [], blocking: [] });
+const file = (verdicts: readonly Verdict[]): VerdictFile => ({ game: "g", ran: { stage: "F3" }, at: "2026-12-09T00:00:00.000Z", machine: { mechanicsHash: "m", contentHash: "c", commit: "abc1234", load: 0 }, plan: { source: "t", counts: {} }, classes: { "balance.hard-beatable": "band", "balance.poor-start": "advisory" }, verdicts, sides: {}, refused: [] });
 
 describe("the frozen-seed scorecard", () => {
   const dir = join(root, "runs", "g");

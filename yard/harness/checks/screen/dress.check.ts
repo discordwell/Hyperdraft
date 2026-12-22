@@ -61,7 +61,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a dressed control's meaning; the game plays" },
+  side: { is: "advice", why: "a dressed control's meaning; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.dress-pressable", "screen.dress-uncounted", "screen.caption-over", "screen.unsaid-end-turn"],
   needs:

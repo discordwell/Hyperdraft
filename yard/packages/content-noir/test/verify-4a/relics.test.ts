@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, spendAction, step } from "@yard/core";
-import { A1_1B, noir } from "../../src/index.ts";
+import { noir } from "../verify/helpers.ts";
+import { A1_1B } from "../../src/index.ts";
 import { act, begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
@@ -21,7 +22,7 @@ describe("rare relics", () => {
     expect(spendLimit(s)).toBe(3);
   });
   it("Prize Belt: a bleed-out in the enemy turn adds nothing, and last turn's spends do not carry", () => {
-    let s = begin("v4_frail", ["mark", "jab"], { relics: ["prize_belt"] });
+    let s = begin("v4_frail", ["rub_salt_in", "jab"], { relics: ["prize_belt"] });
     s = play(play(s, 1, 1), 2, 2);
     expect(spendLimit(s)).toBe(3);
     s = end(s);
@@ -30,7 +31,7 @@ describe("rare relics", () => {
   });
 
   // "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile."
-  // tune-fights (2026-12-06): "At the start of your turn, if it is turn 1, draw 2 cards."
+  // tune-fights (2026-12-06): "At the start of each case, draw 2 cards."
   it("Bellboy's Tip: turn 1's hand is 7 cards, turn 2's is 5", () => {
     let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens"], { relics: ["bellboys_tip"] });
     expect(hand(s)).toHaveLength(7);
@@ -38,7 +39,7 @@ describe("rare relics", () => {
     expect(hand(s)).toHaveLength(5);
   });
 
-  // "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."
+  // "At the start of each case, make every enemy Hesitate."
   it("Forged Warrant: turn 1 every enemy hesitates; turn 2 they bite", () => {
     let s = begin("v4_biters", [], { relics: ["forged_warrant"], hp: 70 });
     expect(enc(s).enemies.every((e) => e.intent?.hesitate)).toBe(true);
@@ -274,7 +275,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(my(s, "grit")).toBe(2);
   });
   it("Lead Pipe: a bleed-out in the enemy turn gives none", () => {
-    const s = end(play(begin("v4_frail", ["mark"], { relics: ["lead_pipe"] }), 1, 1));
+    const s = end(play(begin("v4_frail", ["rub_salt_in"], { relics: ["lead_pipe"] }), 1, 1));
     expect(enc(s).enemies.length).toBe(2);
     expect(my(s, "grit")).toBe(0);
   });
@@ -284,9 +285,9 @@ describe("relics with part 4 vocabulary", () => {
     const s = scryAllBack(play(begin("v4_two", ["snoop"], { relics: ["field_glasses"] }), 1));
     expect([hp(s, 1), hp(s, 2)]).toEqual([197, 197]);
   });
-  it("Field Glasses: Dragnet's Scry 3 adds 3 to its own 5", () => {
+  it("Field Glasses: Dragnet's Scry 3 adds 3 to the 3 it deals for each of the 3 cards in the window", () => {
     const s = scryAllBack(play(begin("v4_two", ["dragnet"], { relics: ["field_glasses"] }), 1));
-    expect([hp(s, 1), hp(s, 2)]).toEqual([192, 192]);
+    expect([hp(s, 1), hp(s, 2)]).toEqual([188, 188]);
   });
 
   // "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy."
@@ -304,9 +305,9 @@ describe("relics with part 4 vocabulary", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "Whenever you apply Bleeding to an enemy, deal 3 damage to it."
-  it("Switchblade: Size Him Up deals 3", () => {
-    const s = play(begin("v4_post", ["mark"], { relics: ["switchblade"] }), 1, 1);
+  // "Each time you apply any Bleeding to an enemy, deal 3 damage to it."
+  it("Switchblade: A Little Pressure's Bleeding deals 3", () => {
+    const s = play(begin("v4_post", ["a_little_pressure"], { relics: ["switchblade"] }), 1, 1);
     expect(hp(s, 1)).toBe(197);
   });
   it("Switchblade: Cheap Shot is 6 + 3; Sweet Talk (Shaken) gives nothing", () => {
@@ -336,7 +337,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(67);
   });
 
-  // "Whenever the Floor gives you a wild, next turn, draw 1 card."
+  // "Whenever you spend 2 or more cards and none fits, next turn, draw 1 card."
   it("Fountain Pen: a Floor turn draws 6 next turn", () => {
     const s = end(begin("v4_boot3_floor", ["f_lens", "f_lips"], { relics: ["fountain_pen"] }), [1, 2]);
     expect(placed(s)).toEqual([1, 0]);
@@ -347,7 +348,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(5);
   });
 
-  // "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both."
+  // "Each turn, after you draw your hand, if it shows all 5 symbols, the first card you play has Both."
   it("Index Box: a five-symbol hand gives Both to the first card played", () => {
     let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["index_box"] });
     expect(view(s).nextPlayHasBoth).toBe(true);
@@ -408,14 +409,14 @@ describe("relics with part 4 vocabulary", () => {
     expect(placed(r.state)).toEqual(["done", 0, 0]);
   });
 
-  // "At the start of your turn, if it is turn 1, gain 1 energy." (tune-fights, 2026-12-06)
+  // "At the start of each case, gain 1 energy." (tune-fights, 2026-12-06)
   it("Pawn Ticket: 1 more energy on turn 1 and none on turn 2", () => {
     const a = begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] });
     expect(enc(a).player.energy).toBe(4);
     expect(enc(end(a)).player.energy).toBe(3);
   });
 
-  // "Whenever the Floor gives you a wild, gain 5 Block."
+  // "Whenever you spend 2 or more cards and none fits, gain 5 Block."
   it("Rabbit's Foot: a Floor turn gives 5 Block against the Biter's 3", () => {
     const s = end(begin("v4_biter", ["f_none", "f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1, 2]);
     expect(s.run.hp).toBe(70);
@@ -427,14 +428,14 @@ describe("relics with part 4 vocabulary", () => {
 
   // "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy."
   it("Ashtray: 3 Exhausted cards make next turn 4 energy", () => {
-    let s = begin("v4_post", ["knuckle_up", "double_shift", "bluff"], { relics: ["ashtray"] });
-    s = play(play(play(s, 1), 2), 3, 1);
+    let s = begin("v4_post", ["squeeze", "everybody_freeze", "bluff"], { relics: ["ashtray"] });
+    s = play(play(play(s, 1, 1), 2), 3, 1);
     s = end(s);
     expect(energy(s)).toBe(4);
   });
   it("Ashtray: 2 Exhausted cards give nothing", () => {
-    let s = begin("v4_post", ["knuckle_up", "double_shift"], { relics: ["ashtray"] });
-    s = end(play(play(s, 1), 2));
+    let s = begin("v4_post", ["everybody_freeze", "bluff"], { relics: ["ashtray"] });
+    s = end(play(play(s, 1), 2, 1));
     expect(energy(s)).toBe(3);
   });
 
@@ -466,7 +467,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(50);
   });
 
-  // "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards."
+  // "When you spend 2 or more cards and none fits, you get 2 wilds, not 1."
   it("Rubber Stamp: a two-card Floor places 2 wilds", () => {
     const s = end(begin("v4_boot3_floor", ["f_lens", "f_lips"], { relics: ["rubber_stamp"] }), [1, 2]);
     expect(placed(s)).toEqual([2, 0]);
@@ -486,7 +487,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(st(s, 1, "shaken")).toBe(0);
   });
 
-  // "At the start of your turn, if 3 or more enemies are on the board, draw 1 card."
+  // "At the start of your turn, if there are 3 or more enemies, draw 1 card."
   it("Union Card: 4 enemies on the board, 6 cards", () => {
     expect(hand(begin("v4_dummies", [], { relics: ["union_card"] })).length).toBe(6);
   });
@@ -494,7 +495,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(begin("v4_two", [], { relics: ["union_card"] })).length).toBe(5);
   });
 
-  // "The Floor needs only 1 spent card."
+  // "Spend just 1 card that doesn't fit, and you get 1 wild anyway."
   it("Loaded Dice: one wrong card places a wild", () => {
     const s = end(begin("v4_boot3_floor", ["f_lens"], { relics: ["loaded_dice"] }), [1]);
     expect(placed(s)).toEqual([1, 0]);
@@ -550,9 +551,9 @@ describe("encounter-start Fill that closes the case", () => {
   it("through step, in a real run: following a lead to a case Press Card closes at once goes straight to the rewards", () => {
     const content = structuredClone(noir.content) as typeof noir.content;
     const lead = content.leads[A1_1B]!;
-    const c = (content.cases as unknown as Record<string, { beats: { steps: unknown[] }[]; optional: unknown[] }>)[(lead.target as { case: string }).case]!;
+    const c = (content.cases as unknown as Record<string, { beats: { steps: unknown[] }[]; optional: unknown }>)[(lead.target as { case: string }).case]!;
     c.beats = [{ steps: [c.beats[0]!.steps[0]] }];
-    c.optional = [];
+    c.optional = null;
     const game = { ...noir, content };
     const s = newRun(game, { seed: seed(11), difficulty: "regular", forced: {} });
     s.screen = { screen: "board" };

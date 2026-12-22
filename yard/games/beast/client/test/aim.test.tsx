@@ -23,11 +23,13 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { TAKES_CLICKS } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
+import { plain } from "../../test/helpers/foe-fight.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
@@ -36,7 +38,7 @@ import { dropKey } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { DROP, VALUE, thingFigure } from "../shape.tsx";
+import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
 import { fightLayout } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
@@ -116,7 +118,7 @@ function press(markup: string, selector: string, how: Click): void {
       stopped = true;
     },
     nativeEvent: { detail: how.detail },
-    target: null,
+    target: { closest: (tag: string) => (path.some((t) => t.startsWith(`<${tag}`)) ? {} : null) },
     currentTarget: null,
   };
   for (const p of handlers) {
@@ -159,14 +161,14 @@ const oneThing = (): BeastState => fightOf("tenant", ["surprise", "duck", "put_u
 /** The guards' room: two Night Guards. */
 const twoThings = (): BeastState => fightOf("guards", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
 
-function boxAt(w: number, h: number): DesignBox {
-  const b = boxFor({ w, h });
+function boxAt(w: number, h: number, form: "desk" | "phone" = "desk"): DesignBox {
+  const b = boxFor({ w, h }, form);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 }
 
 /** The fight on a store, every input it is sent written down, and the page as it draws now. */
-function table(s: BeastState) {
+function table(s: BeastState, box: DesignBox = boxAt(1440, 900)) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s);
@@ -177,7 +179,6 @@ function table(s: BeastState) {
     sent.push(i);
     return send(i);
   };
-  const box = boxAt(1440, 900);
   const draw = (): string => {
     hits.props.clear();
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box })));
@@ -200,7 +201,7 @@ function boxOf(markup: string, selector: string): Rect {
 const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
 
 it("holding a calm shows each moth's own remaining panic, including the one already at zero", () => {
-  const s = fightOf("moths", ["hello", "duck"]);
+  const s = plain(fightOf("moths", ["hello", "duck"]));
   const [first, second] = encOf(s).enemies;
   first!.hp = 4;
   second!.hp = 2;
@@ -296,6 +297,24 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(pathTo(t.draw(), ring), "Duck held").toBeNull();
   });
 
+  // Regression (a first-time player, 2026-12-22): a full copy of the card dragged stayed in the hand.
+  it.each(["desk", "phone"] as const)("leaves its place in the hand empty while it is dragged, on a %s", (form) => {
+    const s = oneThing();
+    const [card, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(712, 300, "phone"));
+    const place = (uid: number) => (form === "desk" ? handCard(uid) : `[data-hand-card="${uid}"][data-tab=""]`);
+    const empty = (uid: number) => pathTo(t.draw(), place(uid))!.some((tag) => /[";]opacity:0[";]/.test(tag));
+    expect([empty(card), empty(other)]).toEqual([false, false]);
+    drags.set({ uid: card, from: "hand", x: 700, y: 100, grab: { x: 0, y: 0 }, w: 120, h: 170, over: null });
+    try {
+      expect([empty(card), empty(other)]).toEqual([true, false]);
+      expect(t.draw()).toContain(`data-drag-ghost="${card}"`);
+    } finally {
+      drags.set(null);
+    }
+    expect(empty(card)).toBe(false);
+  });
+
   it("dropped anywhere on the stage, away from the thing, is played on it", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
@@ -308,7 +327,7 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(dropKey(t.model().legal, card, null)).toBeNull();
   });
 
-  it("is played at once by Enter on the focused card, and held, by a second click on it", () => {
+  it("is played at once by Enter on the focused card, and held, a second click on it puts it back", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
     const card = cardIn(s, "surprise");
@@ -318,7 +337,8 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     const u = table(s);
     press(u.draw(), handCard(card), MOUSE);
     press(u.draw(), handCard(card), MOUSE);
-    expect(u.acts()).toEqual([playOn(card, moth!)]);
+    expect(u.model().aim).toBeNull();
+    expect(u.acts()).toEqual([]);
   });
 });
 
@@ -366,7 +386,7 @@ describe("a card that takes a thing, with two things standing", () => {
 });
 
 describe("a card that takes no thing", () => {
-  it("is picked up by a click and played by the next, or by Enter at once, and dropped anywhere on the stage", () => {
+  it("is picked up by a click and put back by the next, or played by Enter at once, and dropped anywhere on the stage", () => {
     const s = oneThing();
     const duck = cardIn(s, "duck");
     const t = table(s);
@@ -375,10 +395,134 @@ describe("a card that takes no thing", () => {
     expect(t.model().aim).toBe(duck);
     expect(t.acts()).toEqual([]);
     press(t.draw(), handCard(duck), MOUSE);
-    expect(t.acts()).toEqual([`play:${duck}`]);
+    expect(t.model().aim).toBeNull();
+    expect(t.acts()).toEqual([]);
     const u = table(s);
     press(u.draw(), handCard(duck), KEY);
     expect(u.acts()).toEqual([`play:${duck}`]);
+  });
+});
+
+// 2026-12-12, the owner, of every game (BRIEF 5.99): "If I pick a card I should be able to drop it back in my hand unless
+// I've moved it into the play area (because sometimes I will click on a card and I don't actually want to play it)."
+describe("a click or a tap never spends a card", () => {
+  /** Every place a card may be dropped on the page as drawn, as the shell's drag reads them. */
+  const dropsOn = (markup: string) => [...new Set([...markup.matchAll(/ data-drop="([^"]*)"/g)].map((m) => m[1]!))].map((name) => ({ name, rect: boxOf(markup, `[data-drop="${name}"]`) }));
+
+  it.each(["duck", "surprise", "put_up_bars"] as const)("%s: a double click ends with it in the hand, and a drag let go over the hand goes back", (k) => {
+    const s = oneThing();
+    const card = cardIn(s, k);
+    const t = table(s);
+    for (const times of [1, 2, 3, 4]) {
+      press(t.draw(), handCard(card), MOUSE);
+      expect([times, t.model().aim]).toEqual([times, times % 2 === 1 ? card : null]);
+      expect(t.acts()).toEqual([]);
+    }
+    const page = t.draw();
+    const l = fightLayout(DRESS, t.model(), t.box)!;
+    const drops = dropsOn(page);
+    expect(drops.map((d) => d.name)).toContain(DROP.stage);
+    // Nowhere from the top of the hand's cards down takes a drop; the room above does.
+    for (let x = l.window.x; x <= l.window.x + l.window.w; x += 20) for (let y = l.hand.y; y <= l.window.y + l.window.h; y += 10) expect(dropUnder(drops, x, y, 0)).toBeNull();
+    const taken = dropUnder(drops, l.stage.x + l.stage.w / 2, l.stage.y + l.stage.h / 2, 0);
+    expect(dropKey(t.model().legal, card, taken)).toEqual({ key: k === "surprise" ? playOn(card, thingsOf(s, "moth")[0]!) : `play:${card}` });
+  });
+
+  it.each(["duck", "put_up_bars", "hello"] as const)("%s aims at no thing: held, the whole room is lit and a click anywhere in it plays it, once", (k) => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, k);
+    const rest = table(s);
+    expect(pathTo(rest.draw(), '[data-room-lit="false"]'), "nothing held: the room is not lit").toBeNull();
+    press(rest.draw(), `[data-figure-tip="${thingFigure(moth!)}"]`, MOUSE);
+    expect(rest.acts(), "nothing held: a click in the room plays nothing").toEqual([]);
+    for (const spot of ['[data-room-lit="false"]', '[data-open-cage="0"]', `[data-figure-tip="${HERO}"]`, `[data-figure-tip="${thingFigure(moth!)}"]`, `[data-plate-of="${thingFigure(moth!)}"]`]) {
+      const t = table(s);
+      press(t.draw(), handCard(card), MOUSE);
+      const held = t.draw();
+      const l = fightLayout(DRESS, t.model(), t.box)!;
+      const lit = boxOf(held, '[data-room-lit="false"]');
+      expect([lit.x, lit.y, lit.w, lit.y + lit.h]).toEqual([l.stage.x, l.stage.y, l.stage.w, l.bandTop]);
+      press(held, spot, MOUSE);
+      expect([spot, t.acts()]).toEqual([spot, [`play:${card}`]]);
+    }
+  });
+
+  // Regression (the fresh player, 2026-12-22): with Hello, Everybody! picked up, a click on a thing opened the thing's
+  // page in the wiki and played nothing. The shell leaves every click in a part so marked to that part (ui/Tip.tsx).
+  it("the whole room, whatever stands in it, takes the click only while a card that goes anywhere in it is held", () => {
+    const takes = (markup: string, spot: string): boolean => pathTo(markup, spot)!.some((t) => t.includes(` ${TAKES_CLICKS}=`));
+    const s = twoThings();
+    for (const [k, whole] of [["hello", true], ["surprise", false]] as const) {
+      const t = table(s);
+      const spots = [`[data-figure-tip="${HERO}"]`, ...thingsOf(s, "moth").flatMap((uid) => [`[data-figure-tip="${thingFigure(uid)}"]`, `[data-plate-of="${thingFigure(uid)}"]`])];
+      const rest = t.draw();
+      for (const spot of spots) expect([k, spot, takes(rest, spot)]).toEqual([k, spot, false]);
+      press(rest, handCard(cardIn(s, k)), MOUSE);
+      const held = t.draw();
+      for (const spot of spots) expect([k, spot, takes(held, spot)]).toEqual([k, spot, whole]);
+    }
+  });
+
+  // Regression (the fresh player, 2026-12-22): a drag begun on the Loud mark in the corner of a card's picture lifted
+  // nothing, on every card that has one there.
+  it("a drag begun on the Loud mark over a card's picture lifts the card, as one begun on its face does", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    const page = t.draw();
+    const slot = pathTo(page, handCard(card))!;
+    const from = page.indexOf(slot[slot.length - 1]!);
+    expect(page.indexOf('data-narrow-loud=""', from), "its Loud stands over the picture").toBeGreaterThan(from);
+    const path = pathTo(page.slice(0, from).replace(/data-narrow-loud=""/g, "") + page.slice(from), '[data-narrow-loud=""]')!;
+    const win = new EventTarget();
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { querySelector: () => null, querySelectorAll: () => [] }));
+    try {
+      const at = (x: number, y: number) => ({ pointerId: 1, pointerType: "mouse", button: 0, buttons: 1, isPrimary: true, clientX: x, clientY: y });
+      const down = { ...at(300, 700), target: { closest: (sel: string) => (path.some((x) => x.includes(` ${sel.slice(1, -1)}=`)) ? {} : null) }, currentTarget: {}, nativeEvent: at(300, 700) };
+      for (const tag of [...path].reverse()) {
+        const id = / data-hit="(\d+)"/.exec(tag)?.[1];
+        (id === undefined ? undefined : (hits.props.get(id)?.["onPointerDown"] as ((e: unknown) => void) | undefined))?.(down);
+      }
+      win.dispatchEvent(Object.assign(new Event("pointermove"), at(330, 600)));
+      expect(drags.get()?.uid).toBe(card);
+      win.dispatchEvent(Object.assign(new Event("pointercancel"), at(330, 600)));
+      expect(drags.get()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(["duck", "surprise", "put_up_bars", "hello"] as const)("%s on a phone: a second tap on its tab puts it back, and a card that aims at no thing is played by a tap on any column of the room", (k) => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, k);
+    const phone = boxAt(712, 300, "phone");
+    const t = table(s, phone);
+    const tab = `[data-hand-card="${card}"][data-tab=""]`;
+    for (const times of [1, 2, 3, 4]) {
+      press(t.draw(), tab, MOUSE);
+      expect([times, t.model().aim]).toEqual([times, times % 2 === 1 ? card : null]);
+      expect(t.acts()).toEqual([]);
+    }
+    for (const spot of k === "surprise" ? [thingFigure(moth!)] : [HERO, "cage", thingFigure(moth!)]) {
+      const u = table(s, phone);
+      press(u.draw(), tab, MOUSE);
+      press(u.draw(), `[data-column-of="${spot}"]`, MOUSE);
+      expect([spot, u.acts()]).toEqual([spot, [k === "surprise" ? playOn(card, moth!) : `play:${card}`]]);
+    }
+  });
+
+  it("a card that takes a thing is played by no click in the room away from it", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), MOUSE);
+    const held = t.draw();
+    expect(pathTo(held, '[data-room-lit="false"]')).toBeNull();
+    for (const spot of ['[data-open-cage="0"]', `[data-figure-tip="${HERO}"]`]) press(held, spot, MOUSE);
+    expect(t.acts()).toEqual([]);
   });
 });
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from src.engine.types import CardType, GameState, ZoneType
+from src.engine.types import CardType, GameObject, GameState, ZoneType
 from src.engine import minecraft as mc
 
 
@@ -337,12 +337,12 @@ class MinecraftAIAdapter:
 
     def _play_affordable_cards(self, state: GameState, player_id: str, game) -> list:
         events = []
-        target = self._preferred_target(state, self._opponent_id(state, player_id))
         for _ in range(12):
             card_id = self._choose_card_to_play(state, player_id)
             if not card_id:
                 break
             cell = self._choose_cell_for_card(state, player_id, card_id)
+            target = self._choose_target(state, player_id, state.objects[card_id])
             ok, _msg, evs = mc.play_card(game, player_id, card_id, cell=cell, target_id=target)
             if not ok:
                 break
@@ -380,6 +380,34 @@ class MinecraftAIAdapter:
 
     def _opponent_id(self, state: GameState, player_id: str) -> Optional[str]:
         return next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
+
+    def _choose_target(self, state: GameState, player_id: str, card: GameObject) -> Optional[str]:
+        """The target the bot names when it plays ``card``, one of
+        ``mc.target_choices``; None for a card that takes none, and None when
+        nothing listed is one the bot would aim it at.
+
+        An "enemy target" card ("Deal N") goes where the bot's attacks go
+        (``_preferred_target``). Any other rule keeps the listed targets on
+        the opponent's side, or on the bot's own for "one of your mobs" (it
+        never aims removal, damage or a steal at its own mob): among mobs the
+        highest ATK, among graveyard cards the highest printed power, among
+        Blocks the first; the first listed on a tie.
+        """
+        choices = mc.target_choices(state, player_id, card)
+        if choices is None:
+            return None
+        rule = mc.target_rule(card)
+        if rule == mc.ENEMY_TARGET:
+            return self._preferred_target(state, self._opponent_id(state, player_id))
+        side = player_id if rule.side == "own" else self._opponent_id(state, player_id)
+        kept = [state.objects[oid] for oid in choices if oid in state.objects and state.objects[oid].controller == side]
+        if not kept:
+            return None
+        if "mob" in rule.reaches:
+            return max(kept, key=lambda obj: mc._mob_attack_power(obj, state)).id
+        if "graveyard" in rule.reaches:
+            return max(kept, key=lambda obj: int(obj.characteristics.power or 0)).id
+        return kept[0].id
 
     def _preferred_target(self, state: GameState, opponent_id: Optional[str]) -> Optional[str]:
         if not opponent_id:
@@ -649,15 +677,19 @@ class MinecraftAIAdapter:
         bias = self.bias
         mode = bias.get("selection_mode", "weighted")
 
-        # Build the affordable-card pool (used by all selection modes).
+        # Build the affordable-card pool (used by all selection modes),
+        # leaving out a card that needs a target the bot would not aim it at.
         affordable: list[tuple[str, GameObject]] = []
         for oid in hand.objects:
             obj = state.objects.get(oid)
             if not obj or not obj.card_def:
                 continue
             cost = mc._discounted_cost(state, player_id, obj)
-            if mc.can_pay(state, player_id, cost):
-                affordable.append((oid, obj))
+            if not mc.can_pay(state, player_id, cost):
+                continue
+            if mc.target_choices(state, player_id, obj) is not None and self._choose_target(state, player_id, obj) is None:
+                continue
+            affordable.append((oid, obj))
         if not affordable:
             return None
 
@@ -834,7 +866,7 @@ class MinecraftAIAdapter:
 
         if not candidates:
             return None
-        candidates.sort(reverse=True)
+        candidates.sort(key=lambda c: c[0], reverse=True)
         return candidates[0][1]
 
     def _column_protected(self, state: GameState, player_id: str, column: int) -> bool:

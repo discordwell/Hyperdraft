@@ -27,7 +27,7 @@ const check: Check = {
   gameRows: true,
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "a page's claim against the engine; the game plays" },
+  side: { is: "advice", why: "a page's claim against the engine; the game plays" },
   stages: ["T7", "A1", "A3", "G2", "G4", "J1", "F1", "F6"],
   plants: ["page.says-own-rule"],
   needs: "the client draws each claim of what an action will do with page.ts's says attributes (the template's hand cards do), and its facts give where for the things its claims name; a client whose state wraps the pack's gives engine.pack.enter",

@@ -19,7 +19,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Unseen } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Ctx, Fault } from "../types.ts";
-import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, termsFor, verdictOf } from "./terms-read.ts";
+import { WIKI_WORDS, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, termsFor, verdictOf } from "./terms-read.ts";
 
 const YARD = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -370,7 +370,7 @@ const check: Check = {
   rows: [TRUE_TO_ENGINE],
   level: "data",
   cls: "advisory",
-  holds: NOT_HELD,
+  side: WIKI_WORDS,
   stages: [...TERM_STAGES],
   plants: ["wiki.maker-unproved"],
   async run(_game, ctx) {

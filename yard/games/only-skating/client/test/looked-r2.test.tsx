@@ -199,7 +199,7 @@ describe("the words of the line and the turn", () => {
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
-    const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false };
+    const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false };
     expect(offWords({ marks })).toBe("Whistled: land the line");
     const turn = { sticker: null, noRide: "You are Whistled: you can't ride on this turn.", ends: [] };
     const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, offWords: offWords({ marks }) }));
@@ -224,6 +224,10 @@ describe("the pages between fights", () => {
     const people = tagsWith(m, "data-person");
     expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
     expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
+    // T7 r5 (unit pages; LN629: Velvet is a woman in every word): her tooltip said "He sells the dark gods' gifts".
+    expect(people.find((p) => p.value === "villain")!.tag).toMatch(/data-tip-line="She sells/);
+    // Her shadow lies on the flags bigger than she is (story 7.5; packet 5).
+    expect(m).toContain('data-shadow-of="villain"');
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
     const say = m.slice(m.indexOf("data-gods-say"));
@@ -272,8 +276,6 @@ describe("the replay of their turn", () => {
     expect(said).toEqual({ ev: "bailiff", n: 1 });
     expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
     expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
-    expect(saidAt(at(mech(DEBT, DEBT_EV.cut), [{ beat: "hold" }]), null)).toEqual({ ev: "cut", n: 1 });
-    expect(HOLD.cut).toBeGreaterThanOrEqual(2000);
   });
 
   // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.

@@ -24,8 +24,12 @@ export type Item =
    * drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    */
   | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number }
-  /** A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes. */
-  | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "guard" | "heal"; readonly n: number; readonly at: Point; readonly from: number; readonly until: number; readonly still: boolean }
+  /**
+   * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
+   * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
+   * plate) draws it bigger.
+   */
+  | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "blocked" | "guard" | "heal"; readonly n: number; readonly at: Point; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number }
   | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
 
 /** Finds an element on the page by selector, in design pixels; null without a page or element. */
@@ -254,13 +258,17 @@ export class Effects {
       case "hit":
       case "guard":
       case "heal": {
-        const plate = this.locate(attrIs(ATTR.plateOf, b.who));
+        // A figure with no plate (a train's carriage) has its number over the card drawn for it, in the zone of
+        // its own name. Regression (last-train, 2026-12-21): a blow on one said nothing.
+        const plate = this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
-        const n = b.beat === "hit" ? (b.blocked ? 0 : b.amount) : b.amount;
+        const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
+        const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
         const still = this.level() === "off";
-        this.items.push({ kind: "pop", id: this.id("pop"), of: b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from: t0, until: t0 + (still ? dur : Math.max(dur, POP_MS)), still });
+        const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * (this.replay.progress()?.factor ?? 1));
+        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }
       case "status": {

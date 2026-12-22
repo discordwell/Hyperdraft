@@ -1,13 +1,12 @@
-// The bar (T4 unit line-bar; synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the signature
-// line, the riding god trick and decay, on planted fights of the fixture (test/helpers/fixture.ts `plantFight`), so each
-// runs whatever state the turn's hooks are in. Promises 9, 12, 17 and 29 (spin's step, a grind spot's Block, the
+// The bar (T4 unit line-bar; synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the riding god trick and decay, on planted fights of the fixture (test/helpers/fixture.ts `plantFight`), so each
+// runs whatever state the turn's hooks are in. Promises 9, 12 and 29 (spin's step, a grind spot's Block, the
 // Ultimate bonus); the landing's own examples are test/landing.test.ts's.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
-import { applyDecay, decayOf, printOf, putOnBar, rideTrickOf, signatureFifths, spinTimes } from "../mechanics/line/bar.ts";
+import { applyDecay, decayOf, printOf, putOnBar, rideTrickOf, spinTimes } from "../mechanics/line/bar.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineState, LineTuning } from "../mechanics/types.ts";
 import { barOf, emptyBar } from "../mechanics/types.ts";
@@ -33,68 +32,35 @@ function planted(key: string, change: (s: LineState) => void, opts: FightOpts = 
   return { es: read(game, st), s };
 }
 
-/** The debt's run state with these blessings held, awake or asleep (session arm). */
+/** The debt's run state with these blessings held. */
 const holding =
-  (ids: readonly BlessingId[], awake = true): NonNullable<FightOpts["debt"]> =>
-  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "flip" as Kind, act: 1, debt: i + 1, awake })) });
+  (ids: readonly BlessingId[]): NonNullable<FightOpts["debt"]> =>
+  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "flip" as Kind, act: 1, debt: i + 1 })) });
 
 const bar = (b: Partial<Bar>): Bar => barOf(b);
 const T: LineTuning = LINE_TUNING;
 
 describe("spin's multiplier", () => {
-  it("promise 12: four spins is a 720, the session arm's jump to four times; the codex arm's to two; a quarter more a spin below it and a half more past it", () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map((n) => spinTimes(T, "session", n, false))).toEqual([1, 1.25, 1.5, 1.75, 4, 4.5, 5]);
-    expect([0, 1, 3, 4, 5].map((n) => spinTimes(T, "codex", n, false))).toEqual([1, 1.125, 1.375, 2, 2.25]);
+  it("promise 12: four spins is a 720, a jump to four times; a quarter more a spin below it and a half more past it", () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map((n) => spinTimes(T, n, false))).toEqual([1, 1.25, 1.5, 1.75, 4, 4.5, 5]);
     // 2026-12-13, LN263 and LN264: the owner's 720 is at four spins (LINE_TUNING.seven20, with its dated comment).
     expect(T.seven20).toBe(4);
   });
 
-  it("promise 29: at a spin spot spin's step is a third, and two thirds past the 720 (the codex arm a sixth, then a third)", () => {
-    const at = (arm: "session" | "codex", n: number) => Math.round(spinTimes(T, arm, n, true) * 1000) / 1000;
-    expect([1, 2, 3, 4, 5, 7].map((n) => at("session", n))).toEqual([1.333, 1.667, 2, 4.667, 5.333, 6.667]);
-    expect([1, 3, 4, 5].map((n) => at("codex", n))).toEqual([1.167, 1.5, 2.333, 2.667]);
-  });
-});
-
-describe("the signature line", () => {
-  /** Promise 17's example: a fifth for each other kind beside four or more of one, none above two; none alone or for an even mix. */
-  function promise17(t: LineTuning): void {
-    expect(signatureFifths(t, bar({ spin: 4, grind: 1 }))).toBe(1);
-    expect(signatureFifths(t, bar({ spin: 5, grind: 2, hands: 2 }))).toBe(2);
-    expect(signatureFifths(t, bar({ hands: 4, spin: 1, grind: 1, flip: 1 }))).toBe(3);
-    expect(signatureFifths(t, bar({ spin: 6 })), "one kind alone").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 4, grind: 3 })), "another kind above two").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 4, grind: 4, hands: 4, flip: 4 })), "an even mix has no lead").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 3, grind: 1, flip: 1 })), "three of a kind").toBe(0);
-  }
-
-  it("promise 17: a landing with four or more of one kind and no other above two is a fifth harder for each other kind", () => {
-    promise17(T);
-  });
-
-  it("fork signature's arms: `two` pays two other kinds at most, `off` none", () => {
-    expect(signatureFifths({ ...T, signature: { ...T.signature, arm: "two" } }, bar({ hands: 4, spin: 1, grind: 1, flip: 1 }))).toBe(2);
-    expect(signatureFifths({ ...T, signature: { ...T.signature, arm: "off" } }, bar({ spin: 4, grind: 1 }))).toBe(0);
-  });
-
-  it("break: a signature line that pays an even mix, caught by promise 17", () => {
-    failsAsExample(() => promise17({ ...T, signature: { ...T.signature, bound: 9 } }));
+  it("promise 29: at a spin spot spin's step is a third, and two thirds past the 720", () => {
+    const at = (n: number) => Math.round(spinTimes(T, n, true) * 1000) / 1000;
+    expect([1, 2, 3, 4, 5, 7].map(at)).toEqual([1.333, 1.667, 2, 4.667, 5.333, 6.667]);
   });
 });
 
 describe("the riding god trick", () => {
   it("is the lead kind's at four or more and more than any other (promise 16): Last Rail, Dead Hang, Four Under; never the 720's", () => {
-    expect(rideTrickOf(T, bar({ grind: 4, spin: 3 }))).toBe("lastRail");
-    expect(rideTrickOf(T, bar({ hands: 5, flip: 4 }))).toBe("deadHang");
-    expect(rideTrickOf(T, bar({ flip: 4 }))).toBe("fourUnder");
-    expect(rideTrickOf(T, bar({ spin: 6, grind: 1 })), "spin's Ultimate lands; it covers no ride").toBeNull();
-    expect(rideTrickOf(T, bar({ grind: 4, hands: 4 })), "a tie has no lead").toBeNull();
-    expect(rideTrickOf(T, bar({ grind: 3 }))).toBeNull();
-  });
-
-  it("fork god-tricks: `off` and `oneshot` give a ride none by lead", () => {
-    expect(rideTrickOf({ ...T, godTricks: "off" }, bar({ grind: 4 }))).toBeNull();
-    expect(rideTrickOf({ ...T, godTricks: "oneshot" }, bar({ grind: 4 }))).toBeNull();
+    expect(rideTrickOf(bar({ grind: 4, spin: 3 }))).toBe("lastRail");
+    expect(rideTrickOf(bar({ hands: 5, flip: 4 }))).toBe("deadHang");
+    expect(rideTrickOf(bar({ flip: 4 }))).toBe("fourUnder");
+    expect(rideTrickOf(bar({ spin: 6, grind: 1 })), "spin's Ultimate lands; it covers no ride").toBeNull();
+    expect(rideTrickOf(bar({ grind: 4, hands: 4 })), "a tie has no lead").toBeNull();
+    expect(rideTrickOf(bar({ grind: 3 }))).toBeNull();
   });
 });
 
@@ -138,22 +104,22 @@ describe("what a play puts on the bar", () => {
     expect(line.windUps).toBe(0);
   });
 
-  it("Bell-Metal Bearings: the first spin trick each turn has one more spin; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
+  it("Bell-Metal Bearings (LN663): the second trick of a kind each turn puts one more of it; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
     const s = handed(FX.ramp, ["three_sixty", "smith"], { parts: ["bell_metal_bearings", "organ_trucks", "brass_kicktail"] });
     playAll(fixture, s, ["three_sixty", "smith"]);
     const line = lineState(fixture, s);
-    expect(line.bar, "the 360 puts three; Smith's spin is the turn's second spin trick").toEqual(bar({ spin: 4, grind: 1 }));
-    expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks 2 a grind; Brass Kicktail 2 a spin").toBe(3 + 2 * 1 + 2 * 4);
+    expect(line.bar, "the 360 puts two; Smith is the turn's second spin trick, so its spin brings a third").toEqual(bar({ spin: 4, grind: 1 }));
+    expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks' a grind; Brass Kicktail's a spin").toBe(3 + LINE_TUNING.parts.organTrucks + LINE_TUNING.parts.brassKicktail * 4);
   });
 
-  it("Again, awake: the first trick each turn puts its symbols twice; asleep it does nothing", () => {
-    const once = (awake: boolean): Bar => {
-      const s = handed(FX.ramp, ["three_sixty", "kickflip"], { debt: holding(["again"], awake) });
+  it("Again: the first trick each turn puts its symbols twice", () => {
+    const once = (...held: BlessingId[]): Bar => {
+      const s = handed(FX.ramp, ["three_sixty", "kickflip"], { debt: holding(held) });
       playAll(fixture, s, ["three_sixty", "kickflip"]);
       return lineState(fixture, s).bar;
     };
-    expect(once(true)).toEqual(bar({ spin: 4, flip: 1 }));
-    expect(once(false)).toEqual(bar({ spin: 2, flip: 1 }));
+    expect(once("again")).toEqual(bar({ spin: 4, flip: 1 }));
+    expect(once()).toEqual(bar({ spin: 2, flip: 1 }));
   });
 
   it("a plain card puts nothing on the bar and is no trick of the turn", () => {
@@ -186,16 +152,16 @@ describe("decay", () => {
     return decayOf(es, s);
   };
 
-  it("session: one spin, grind and Hands go after a ride; a flip is spent in place of the first, spin saved first, then grind, then Hands", () => {
+  it("one spin, grind and Hands go after a ride; a flip is spent in place of the first, spin saved first, then grind, then Hands", () => {
     expect(decayed({ spin: 2, grind: 1, hands: 1 })).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0 });
     expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 })).toEqual({ takes: bar({ grind: 1, hands: 1 }), flipsSpent: 1 });
     expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 2 })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 2 });
     expect(decayed({ grind: 1, flip: 3 }), "flips go no other way").toEqual({ takes: emptyBar(), flipsSpent: 1 });
   });
 
-  it("each flip saves one more at a flip spot, with Folded Deck and with Afterglow awake", () => {
+  it("each flip saves one more at a flip spot and with Afterglow, and with the Folded Deck nothing goes and no flip is spent", () => {
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp)).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
-    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 1 });
+    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 0 });
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.rail, { debt: holding(["afterglow"]) })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
   });
 
@@ -203,13 +169,6 @@ describe("decay", () => {
     expect(decayed({ spin: 1, flip: 2 }, FX.rail, {}, fixture, (s) => void (s.noSaves = true))).toEqual({ takes: bar({ spin: 1 }), flipsSpent: 0 });
     expect(decayed({ spin: 1, flip: 4 }, FX.rail, {}, fixture, (s) => void (s.riding = "fourUnder"))).toEqual({ takes: emptyBar(), flipsSpent: 0 });
     expect(decayed({ spin: 3, grind: 1 }, FX.rail, { debt: holding(["edge"]) })).toEqual({ takes: bar({ grind: 1 }), flipsSpent: 0 });
-  });
-
-  it("codex: every kind decays, flips too; each flip held saves one kind and stays, two at a flip spot", () => {
-    const codex = withTuning({ bargain: "codex" });
-    expect(decayed({ spin: 2, grind: 1, hands: 1 }, FX.rail, {}, codex)).toEqual({ takes: bar({ spin: 1, grind: 1, hands: 1 }), flipsSpent: 0 });
-    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 }, FX.rail, {}, codex)).toEqual({ takes: bar({ grind: 1, hands: 1, flip: 1 }), flipsSpent: 0 });
-    expect(decayed({ spin: 2, grind: 1, hands: 1, flip: 1 }, FX.ramp, {}, codex)).toEqual({ takes: bar({ hands: 1, flip: 1 }), flipsSpent: 0 });
   });
 
   it("decayOf writes nothing, and applyDecay takes what it priced: symbols only, never a point", () => {

@@ -64,7 +64,7 @@ const check: Check = {
   rows: ["L102"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "workshop words in play text; the game plays" },
+  side: { is: "advice", why: "workshop words in play text; the game plays" },
   stages: ["A1", "A3", "A4", "F5"],
   plants: ["engine.card-marked-draft"],
   async run(game, ctx): Promise<Verdict> {

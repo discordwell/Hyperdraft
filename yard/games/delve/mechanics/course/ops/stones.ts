@@ -6,15 +6,15 @@
 // Landslide is the cairn road's cash-in (synthesis 10.2; LN136, LN137): the Cairns a run builds up are spent at once
 // for a hit on every foe that grows with them, and the blocks come free to build again. Where the words leave a case
 // open (P-cairn, 2026-12-12):
-//   - its count is the Cairns as Drive Home counts them as it fires (`countOf`, the one reader), read before the throw:
-//     a thing that counts as two Cairns counts two (Heaped Cairn), and a footing laid to its left this Work counts
-//     though no block of it is thrown (Set the Foot);
+//   - its count is the Cairns it throws, each by its weight (Heaped Cairn two), so what only counts as a Cairn for a
+//     while, by Set the Foot or by Dovetail Gauge, is neither counted nor thrown (2026-12-22);
 //   - it throws down every Cairn standing on the course, to its left and to its right: one to its right does not fire
 //     in this Work, so a Drive Home laid after it counts none, and the order of the two is the player's to choose.
 
-import { FED_WORDS, onCourse, rise } from "./counts.ts";
+import { FED_WORDS, doubling, feedWeight, onCourse, rise } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, Slot } from "./family.ts";
+import { falls } from "./walls.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Who } from "../../types.ts";
 
@@ -43,15 +43,15 @@ export const STONE_OPS: Family<"cairnfall"> = {
     part: "P-cairn",
     fields: { who: is.who, size: is.size },
     fire: (op, x) => {
-      const counted = x.count("cairn", { built: x.self, end: x.end });
       const thrown = x.c.built.filter((b) => onCourse(b) && x.r.data(b.card).feeds === "cairn");
+      const counted = thrown.reduce((n, b) => n + feedWeight(x.c, x.r.data(b.card), "cairn", b.tier), 0) * doubling(x.c, x.r.data, "cairn");
       // The Work reads `slots` block by block; a Cairn thrown down to the right of this card leaves its block before
       // the Work reaches it, so it does not fire (the contract types the list read-only for the families that only read it).
       const slots = x.slots as (Slot | null)[];
       for (const b of thrown) {
         x.c.built.splice(x.c.built.indexOf(b), 1);
         if (b.at > x.end && slots[b.at]?.built === b) slots[b.at] = null;
-        x.port.toppled(b.uid);
+        falls(x.c, x.r.data, x.port, b);
       }
       if (thrown.length > 0) x.port.emit("thrown", thrown.length, { card: x.s.uid, block: x.b });
       const each = x.sized(x.tier, op.size);

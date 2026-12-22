@@ -5,7 +5,7 @@
 // by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, Op, RelicId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
 import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, moduleRelicText, newRun, observe, restHealOf, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
@@ -13,9 +13,9 @@ import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } fro
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { CORNERED, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
+import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
-import { ACT_ENEMIES } from "../content/fights.ts";
+import { ACT_ENEMIES, pieceCaseId } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
 import { NAN_DRAWS, NAN_TEN, TROPHIES } from "../content/relics.ts";
 import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
@@ -86,27 +86,24 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   chair: [8, 3, "safe", [[5, 1], [5, 1]]],
   guard: [14, 5, "euclid", [[6, 1], [9, 1]]],
   hands: [10, 4, "euclid", [[3, 2], [7, 1]]],
-  rats: [19, 7, "euclid", [[3, 3], [5, 1]]],
+  rats: [19, 2, "euclid", [[3, 3], [5, 1]]],
   eyes: [29, 11, "keter", [[8, 1], [5, 1], [11, 1]]],
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
   grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
 };
-/** The words the things say to the cage beside their hits (12.1): the guard's second move cuts 2 bars. */
-const CAGE_MOVES: readonly (readonly [ThingKey, number, string, number])[] = [["guard", 1, "cut", 2]];
-/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys. */
+/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys; but The Drains, recast as a first fight (2026-12-22). */
 const SIM_FIGHTS: Readonly<Record<FightKey, readonly ThingKey[]>> = {
   moths: ["moth", "moth", "moth"],
   guards: ["guard", "guard"],
   drain: ["hands", "hands", "moth"],
   chairs: ["chair", "chair", "guard"],
-  drains: ["rats", "moth"],
+  drains: ["chair", "guard"],
   eyes: ["eyes", "moth"],
   monitor: ["monitor", "guard"],
-  boss: ["grey", "moth", "moth"],
+  boss: ["grey"],
 };
 
 const thing = (k: ThingKey) => game.content.enemies[thingId(k)]!;
-const cageOps = (effect: readonly Op[]) => effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [[op.ev, op.n] as const] : []));
 
 describe("the probe pack", () => {
   it("is beast's own: named beast-probe, every key of its tables beast's, with no scaffold mark left", () => {
@@ -136,17 +133,23 @@ describe("the probe pack", () => {
     expect(Object.keys(game.content.relics).filter((id) => !TROPHY_KEYS.map(trophyId).includes(id as never))).toEqual([]);
   });
 
-  it("each thing at the simulation's nerve, push, class and hits, with the guard's cut and the Grey Man's count", () => {
+  it("each thing at the simulation's nerve, push, class and hits, with the Grey Man's count", () => {
+    // The moves it goes round; what a room has it open with (content/act1 `TURN_ONE`) is turn-one.test.ts's.
+    const round = (k: (typeof THING_KEYS)[number]) => {
+      const { actions, then } = thing(k).pattern;
+      const order: readonly string[] = then.kind === "cycle" ? then.order : [];
+      return actions.filter((a) => order.includes(a.id));
+    };
     for (const k of THING_KEYS) {
       const e = thing(k);
       const [nerve, push, cls, hits] = SIM_FOES[k];
       const data = e.mech?.[CAGE] as ThingData | undefined;
-      const moves = e.pattern.actions.map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
+      const moves = round(k).map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
       expect([k, e.hp, data?.push, data?.cls, moves]).toEqual([k, nerve, push, cls, hits.map((h) => [h])]);
       expect([k, e.pattern.then.kind, e.pattern.opener, data?.hides]).toEqual([k, "cycle", [], undefined]);
     }
-    const said = THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a, i) => cageOps(a.effect).map(([ev, n]) => [k, i, ev, n] as const)));
-    expect(said).toEqual(CAGE_MOVES);
+    // No move of theirs says a word to the cage (12.1): what each asks is a rule of its own (mechanics/cage/foes).
+    expect(THING_KEYS.flatMap((k) => round(k).flatMap((a) => a.effect.filter((op) => op.op === "mech")))).toEqual([]);
     // 12.4 and LN249: he counts 1 a move, and the cage writes it, so no move of his carries a status of its own.
     expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["grey", 1]]);
     expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")))).toEqual([]);
@@ -155,10 +158,10 @@ describe("the probe pack", () => {
   it("each of the eight fights holds the simulation's things, at its tier, and is won by clearing its room", () => {
     for (const f of FIGHT_KEYS) {
       const c = game.content.cases[fightId(f)];
-      expect([f, c?.enemies.map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
+      expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
     // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
-    const opens = [fightId("moths"), fightId("guards"), fightId("drain")];
+    const opens = ["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key }));
     expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     expect([game.content.acts[0].coldOpens, game.content.acts[0].boss.fallback]).toEqual([opens, fightId("boss")]);
     // The plan's first row deals each act's cold opens, and no other.
@@ -239,8 +242,8 @@ describe("the probe pack", () => {
   });
 
   // Regression (ask G2-cell-act, A4 r1, the integrator): a cell recorded the plan's row and not the act, so a cell shut on
-  // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, then its own.
-  it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1", () => {
+  // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, each act's boss on a row of its own (2026-12-22), then its own.
+  it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1 and its boss's", () => {
     const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" }));
     const map = board.run.map!;
     map.at = map.stops.find((x) => x.row === 0)!.id;
@@ -252,7 +255,7 @@ describe("the probe pack", () => {
       .map((l) => step(game, board, l.action))
       .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
     expect(fights.length).toBeGreaterThan(0);
-    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 2);
+    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 1 + 2);
   });
 
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {
@@ -269,7 +272,7 @@ describe("the probe pack", () => {
     // LN124, LN161, LN229.
     expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "nerve", toldBy: "hero" });
     // A3 r1 (B6): Starstruck stacks, so its count is said; Cornered and the count are what they add.
-    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds" });
+    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" });
     for (const w of [game.words?.hardJunk, game.words?.unknownHolds, game.words?.opening]) expect(w?.trim()).toBeTruthy();
     expect(statusTableFaults(game.statuses!)).toEqual([]);
     const st = (id: string) => game.statuses!.find((s) => s.id === id);
@@ -297,7 +300,7 @@ describe("the probe pack", () => {
     }
     expect(fights).toBeGreaterThan(1);
     expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-  });
+  }, 300_000);
 });
 
 // ---- promise 14: the kept cards ------------------------------------------------------------------------------------

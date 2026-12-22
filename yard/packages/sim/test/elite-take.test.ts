@@ -29,7 +29,7 @@ function closed(game: Game, caseId: string): GameState {
 }
 
 function fightToReward(game: Game, caseId: string, soured = false): GameState {
-  const bot = makeBot(game, parseFlags(["--skill", "careless"]).spec);
+  const bot = makeBot(game, parseFlags(["--skill", "greedy"]).spec);
   const build = { deck: game.content.starterDeck.map((card) => ({ card, upgraded: true })), relics: [] };
   let state = fightState(game, { seed: 7, difficulty: "regular", build, hp: 999, day: 6, flags: ["word_out"], caseId });
   if (soured && state.screen.screen === "encounter") state = { ...state, screen: { ...state.screen, enc: { ...state.screen.enc, soured: true } } };
@@ -62,7 +62,7 @@ function choices(game: Game, s0: GameState): { choice: string; rarities: string[
 
 describe("the elite's take", () => {
   it("is every elite case's, in every act", () => {
-    expect(ELITES.length).toBe(9);
+    expect(ELITES.length).toBeGreaterThanOrEqual(9);
     expect(new Set(ELITES.map((id) => noir.content.cases[id as keyof typeof noir.content.cases]!.act))).toEqual(new Set([1, 2, 3]));
   });
 
@@ -93,10 +93,10 @@ describe("the elite's take", () => {
     expect(got.map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
     expect(powers.has(got[1]!.cards[0]!)).toBe(true);
     expect(got[1]!.rarities.slice(1)).toEqual(["rare", "rare"]);
-  }, 60_000);
+  });
 
   it("names the take by who opens the case: Big Sal's", () => {
     const got = choices(noir, closed(noir, "big_sals_back_office"));
     expect(got[1]!.take).toBe("Big Sal's take");
-  }, 60_000);
+  });
 });

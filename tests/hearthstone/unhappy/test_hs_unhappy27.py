@@ -37,7 +37,7 @@ from src.cards.hearthstone.mage import FROSTBOLT
 from src.cards.hearthstone.warlock import HELLFIRE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

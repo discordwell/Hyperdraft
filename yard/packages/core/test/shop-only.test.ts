@@ -7,7 +7,7 @@ import type { CardDef, CardId, Economy, Game } from "../src/index.ts";
 import { cardId, seed } from "../src/ids.ts";
 import { encounterKey, rngKeys } from "../src/rng-keys.ts";
 import { openFirstChoice, rewardCards, rollCardOffer, shopOnlyCards } from "../src/run/rewards.ts";
-import { removalPrice, rollFenceStock } from "../src/run/fence.ts";
+import { removalPrice, rollFenceStock, shelfParts } from "../src/run/fence.ts";
 import { resetFakes } from "./run/fakes.ts";
 import { C, cards, economy, sim, world } from "./run/world.ts";
 
@@ -32,6 +32,29 @@ function shopWorld(fence: Partial<Economy["fence"]> = { cards: 7, shopOnly: 2 },
 function stockOn(game: Game, n: number): CardId[] {
   return rollFenceStock(game, sim(game, { seed: seed(n) }).state.run).cards.map((c) => c.offer.card);
 }
+
+describe("cards the shop sells a tier up (`fence.fixed`)", () => {
+  it("the slots just before the shop's own come a tier up at the markup, the rest as a fight offers them", () => {
+    const game = shopWorld({ cards: 8, shopOnly: 2, fixed: 2, fixedMarkup: 5000, halfPrice: 0 });
+    const part = shelfParts(game.content.economy.fence);
+    expect(Array.from({ length: 8 }, (_, i) => part(i))).toEqual(["offered", "offered", "offered", "offered", "fixed", "fixed", "shopOnly", "shopOnly"]);
+    for (const n of SEEDS.slice(0, 40)) {
+      const stock = rollFenceStock(game, sim(game, { seed: seed(n) }).state.run);
+      expect(stock.cards.map((c) => c.offer.tier), `seed ${n}`).toEqual([0, 0, 0, 0, 1, 1, 0, 0]);
+      stock.cards.forEach((c, i) => {
+        const base = game.content.economy.cardPrice[game.content.cards[c.offer.card]!.rarity as "common"];
+        expect(c.price, `seed ${n}, slot ${i}`).toBe(part(i) === "fixed" ? base + Math.floor(base / 2) : base);
+      });
+    }
+  });
+
+  it("a card at half price keeps what it would have cost", () => {
+    const game = shopWorld({ cards: 7, shopOnly: 2, halfPrice: 1 });
+    const halved = rollFenceStock(game, sim(game, { seed: seed(3) }).state.run).cards.filter((c) => c.full !== undefined);
+    expect(halved).toHaveLength(1);
+    expect(halved[0]!.price).toBe(Math.floor(halved[0]!.full! / 2));
+  });
+});
 
 describe("cards sold only at the shop (ask only-skating T3-coin-shop)", () => {
   it("a fight's card offer never draws a shop-only card, at any tier", () => {
@@ -70,7 +93,7 @@ describe("cards sold only at the shop (ask only-skating T3-coin-shop)", () => {
     const plain = world();
     expect(shopOnlyCards(plain)).toEqual([]);
     expect(rewardCards(plain)).toHaveLength(cards.filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare").length);
-    expect(() => stockOn(shopWorld({ cards: 3, shopOnly: 4 }), 1)).toThrow(/fence\.shopOnly/);
+    expect(() => stockOn(shopWorld({ cards: 3, shopOnly: 4 }), 1)).toThrow(/no room for 4 shopOnly/);
   });
 
   it("the opening choice lists what the content lists, a shop-only card too: the mark keeps a card out of the drawn offers alone", () => {

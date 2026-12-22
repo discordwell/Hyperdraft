@@ -18,12 +18,12 @@ import { phoneScene } from "./phone/table.ts";
 export function asTemplate(m: Model): TModel {
   const legal = m.legal.flatMap((l): Legal<TShape>[] => (l.action.t === "inner" ? [{ key: l.key, action: l.action.action }] : []));
   // No scene: the bench's run is no map's, and it draws no panel over its pages.
-  return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, scene: 0, shell: m.shell };
+  return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, scene: 0, fired: null, shell: m.shell };
 }
 
 /**
  * A page on the box's form (game.ts `DesignBox.form`): the bench's phone page where it has one (phone/pages.tsx), else
- * the template's, which fits a phone's box as it is (the ending, the deck's drawer).
+ * the template's, which fits a phone's box as it is (the deck's drawer). It gives no ending: the shell draws its own there.
  */
 const formed =
   (T: ComponentType<ViewProps<TShape>>, P: ComponentType<ViewProps<TShape>> = T) =>
@@ -53,7 +53,6 @@ export const views: Views<Shape> = {
   reward: formed(template.reward, PhoneReward),
   rest: template.rest === null ? null : formed(template.rest, PhoneRest),
   services: Object.fromEntries(Object.entries(template.services).map(([k, v]) => [k, k === "fence" ? FormFence : formed(v, PHONE_SERVICES[k])])),
-  ending: formed(template.ending),
   drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, formed(v, PHONE_DRAWERS[k])])),
   route: (m, shell) => template.route(asTemplate(m), shell),
   over: () => null,

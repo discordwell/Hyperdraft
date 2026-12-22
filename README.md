@@ -33,12 +33,12 @@ The main test suite runs under pytest:
 pytest tests/
 ```
 
-Several test scripts are designed to be run directly instead (e.g. the Pokemon and Yu-Gi-Oh! suites):
+Every test runs under pytest. `scripts/ci_quick.sh <game>` runs one game's tests, the files the table in `tests/conftest.py` gives that game, or the whole suite when shared code changed since `origin/main`. `pytest -m <game>` selects the same tests:
 
 ```bash
-python tests/test_pokemon.py
-python tests/test_yugioh.py
-python tests/test_lorwyn.py
+scripts/ci_quick.sh pokemon
+pytest -m yugioh
+pytest tests/test_fae_but_mid.py
 ```
 
 There is also a wet-test harness that exercises all four game modes through the live API:
@@ -47,7 +47,7 @@ There is also a wet-test harness that exercises all four game modes through the 
 python scripts/wet/wet_test.py
 ```
 
-Stress tests (AI-vs-AI anomaly detection) live under `scripts/stress/` — e.g. `stress_test_hearthstone.py`, `stress_test_pokemon.py`.
+MTG random-deck stress runs live under `scripts/stress/`: `stress_standard_random.py` and `stress_netdecks_random.py`.
 
 ## Architecture
 
@@ -203,7 +203,7 @@ ollama pull qwen2.5:3b
 
 Contributor and agent-specific guidance — coding style, card-implementation patterns, testing conventions, and the session-memory convention (`claudepad.md`) — lives in `CLAUDE.md` at the repo root.
 
-Deployment is handled by `deploy.sh` (rsync + systemd on an OVH VPS behind Caddy). The production service is `hyperdraft.discordwell.com`.
+`deploy.sh` deploys the server and the card games (rsync and docker compose, behind Caddy). `scripts/roguelike/publish.sh <id>` publishes a roguelike in seconds, with no deploy and no restart. The production service is `hyperdraft.discordwell.com`.
 
 ## License
 

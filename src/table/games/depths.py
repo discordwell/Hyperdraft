@@ -1,0 +1,230 @@
+"""Depths on the table: four fleets, and the sea as one side sees it."""
+from __future__ import annotations
+
+import time
+from typing import Any, Optional
+
+from src.ai.core.port import Action
+from src.ai.depths import registry
+from src.ai.depths.port import PORT, SIDE, DepthsGame, heard
+from src.ai.depths.think import play_out
+from src.cards.depths.fleets import FLEETS, KEYWORDS
+from src.engine import depths_core as C
+from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Sea
+from src.table.game import Dealt, Deck, Setup, TableGame
+from src.table.games._ladder import deal_from
+from src.table.telling import short, value
+
+
+def _printed(card: Card) -> dict[str, Any]:
+    keys = [k for k in KEYWORDS if k in card.keys]
+    return {"name": card.name, "kind": card.kind, "torpedoes": card.torpedoes, "sonar": card.sonar, "power": card.power,
+            "hull": card.hull, "top": card.top, "floor": card.floor, "keys": [KEYWORDS[k][0] for k in keys],
+            "text": card.text, "art": card.art}
+
+
+def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
+    """What this boat of mine would do to each enemy I can see, and which of theirs lie in the torpedo's way."""
+    power, aims = sea.power(boat), {}
+    quiet = sea.sides[me].unanswerable
+    for other in sea.boats.values():
+        if other.side == me or not sea.seen(other):
+            continue
+        low, high = sorted((boat.depth, other.depth))
+        n = sea.reach(boat, other.depth, power)
+        aims[other.id] = {"damage": n, "sinks": n >= other.left, "loss": power - n,
+                          "guards": [] if quiet else [b.id for b in sea.boats.values() if b.side != me and b.loaded and low <= b.depth <= high]}
+    return aims
+
+
+def _shot(sea: Sea, me: int) -> Optional[dict[str, Any]]:
+    """The torpedo under way, and what each boat that lies in its way would take and give back."""
+    if sea.shot is None:
+        return None
+    shooter, target = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target]
+    n = sea.shot_reach(target.depth)
+    guards = {}
+    if shooter.side != me:
+        for b in sea.guards():
+            takes, back = sea.shot_reach(b.depth), sea.reach(b, shooter.depth)
+            guards[b.id] = {"takes": takes, "sinks": takes >= b.left, "back": back, "sinks_it": back >= shooter.left}
+    return {"from": shooter.id, "to": target.id, "power": sea.shot.power, "damage": n, "sinks": n >= target.left,
+            "seen": sea.seen(shooter), "look": sea.price(shooter), "guards": guards}
+
+
+def board(game: DepthsGame, seat: str) -> dict[str, Any]:
+    sea, me = game.sea, SIDE[seat]
+    cards: dict[str, Any] = {}
+
+    def held(h: C.Held) -> str:
+        cards[h.id] = {**_printed(h.card), "price": [h.card.torpedoes, h.card.sonar]}
+        return h.id
+
+    def floating(b: Boat) -> str:
+        known, seen = b.side == me or b.known, sea.seen(b)
+        shown: dict[str, Any] = {"depth": b.depth, "seen": seen, "known": known, "contact": b.contact, "damage": b.damage,
+                                 "loaded": b.loaded, "paid": [b.card.torpedoes, b.card.sonar], "look": 0 if seen else sea.price(b),
+                                 "flagship": b.is_flag}
+        if known:
+            printed = _printed(b.card)
+            if not b.fresh:  # used up
+                printed["keys"] = [k for k in printed["keys"] if k != KEYWORDS["quick"][0]]
+            shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved}
+        else:
+            shown.update(name=f"Contact {b.contact}", kind="dark")
+        if b.side == me and b.card.kind == C.BOAT:
+            shown["aims"] = _aims(sea, b, me)
+        cards[b.id] = shown
+        return b.id
+
+    def side(i: int) -> dict[str, Any]:
+        s, flag = sea.sides[i], sea.flagship(i)
+        return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
+                "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
+                "hand": [held(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
+                "boats": [floating(b) for b in sea.of(i)], "standing": [held(h) for h in s.standing],
+                "wreck": [held(h) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
+
+    flares = {depth for depth, _ in sea.flares}
+    cold = [["you" if side == me else "foe" for depth, side in sea.cold if depth == d] for d in C.DEPTHS]
+    depths = [{"name": DEPTH_NAMES[d], "lit": sea.lit[d], "look": 0 if sea.lit[d] else max(1, d - sea.light) + 2 * cold[d].count("foe"),
+               "cold": cold[d], "flare": d in flares} for d in C.DEPTHS]
+    return {"turn": sea.turn, "round": sea.round, "active": "you" if sea.active == me else "foe", "depths": depths,
+            "light": sea.light, "light_sinks_in": C.LIGHT_EVERY - (sea.round - 1) % C.LIGHT_EVERY if sea.light < C.CRUSH else None,
+            "room": C.ROOM, "cap": C.CAP, "you": side(me), "foe": side(1 - me), "shot": _shot(sea, me), "cards": cards}
+
+
+def _boat_in_words(b: dict[str, Any], mine: bool) -> str:
+    said = value(b.get("name", "?"))
+    if b.get("kind") == "dark":
+        return f"{said}, a dark shape: {_paid(b.get('paid'))} paid, looking costs {value(b.get('look'))} Sonar"
+    said += f" {value(b.get('power'))}/{value(b.get('left'))}"
+    marks = [*(b.get("keys") if isinstance(b.get("keys"), list) else []), "seen" if b.get("seen") is True else "dark"]
+    if b.get("kind") == "boat":
+        marks.append("loaded" if b.get("loaded") is True else "torpedo spent")
+        marks.append(f"reaches {_reaches(b)}")
+    if mine and b.get("fresh") is True:
+        marks.append("launched this turn")
+    if mine and b.get("moved") is True:
+        marks.append("has moved")
+    if not mine and b.get("seen") is not True:
+        marks.append(f"looking costs {value(b.get('look'))} Sonar")
+    return f"{said} ({', '.join(value(m) for m in marks)})"
+
+
+def _paid(price: Any) -> str:
+    if not isinstance(price, list) or len(price) != 2:
+        return "?"
+    return " and ".join(_count(n, what) for n, what in zip(price, ("Torpedo", "Sonar")) if n != 0) or "nothing"
+
+
+def _count(n: Any, what: str) -> str:
+    return f"{value(n)} {'Torpedoes' if what == 'Torpedo' and n != 1 else what}"
+
+
+def _reaches(b: dict[str, Any]) -> str:
+    top, floor = b.get("top"), b.get("floor")
+    if not isinstance(top, int) or not isinstance(floor, int):
+        return "?"
+    return f"{DEPTH_NAMES[top]} to {DEPTH_NAMES[floor]}" if top < floor else f"{DEPTH_NAMES[top]} only"
+
+
+def tell(board: dict[str, Any]) -> str:
+    """The sea in words, from the light down: both sides' boats depth by depth, as power/hull left."""
+    cards, you, foe = board["cards"], board["you"], board["foe"]
+
+    def purse(who: str, side: dict[str, Any]) -> str:
+        orders = ", ".join(value(cards.get(i, {}).get("name", "?")) for i in side["standing"] if isinstance(i, str)) if isinstance(side.get("standing"), list) else ""
+        return (f"{who}: Flagship {value(side['hull'])}/{value(side['hull_max'])}, {_count(side['torpedoes'], 'Torpedo')} "
+                f"(+{value(side['torpedoes_a_turn'])} a turn), {value(side['sonar'])} Sonar (+{value(side['sonar_a_turn'])}), "
+                f"{value(side['hand_size'])} cards in hand, {value(side['library'])} to draw"
+                + (f"; standing orders: {orders}" if orders else ""))
+
+    def there(side: dict[str, Any], depth: Any, mine: bool) -> list[str]:
+        ids = side["boats"] if isinstance(side.get("boats"), list) else []
+        found = [(i, cards[i]) for i in ids if isinstance(i, str) and isinstance(cards.get(i), dict)]
+        return [f"[{short(i)}] {_boat_in_words(b, mine)}" for i, b in found
+                if (b.get("depth") == depth if depth is not None else not isinstance(b.get("depth"), int))]
+
+    sinks = board.get("light_sinks_in")
+    lines = [f"Round {value(board['round'])}, {'your' if board['active'] == 'you' else 'their'} turn. "
+             + (f"The light sinks one depth in {value(sinks)} round(s)." if sinks is not None else "Everything is lit."),
+             purse("You", you), purse("They", foe)]
+    for depth, name in [*enumerate(DEPTH_NAMES), (None, "Depth unsure")]:
+        mine, theirs = there(you, depth, True), there(foe, depth, False)
+        water = board["depths"][depth] if depth is not None else {}
+        lit = ", lit" if isinstance(water, dict) and water.get("lit") is True else ""
+        if mine or theirs:
+            lines.append(f"{name}{lit}")
+            lines += [f"  yours {b}" for b in mine] + [f"  theirs {b}" for b in theirs]
+    shot = board.get("shot")
+    if isinstance(shot, dict) and "from" in shot:
+        ends = [value(cards.get(shot[k], {}).get("name", "?")) if isinstance(shot[k], str) else "?" for k in ("from", "to")]
+        lines.append(f"A torpedo is under way: {ends[0]} at {ends[1]}, {value(shot['damage'])} damage")
+    if isinstance(you.get("hand"), list):
+        lines.append("Your hand")
+        for i in you["hand"]:
+            c = cards.get(i, {}) if isinstance(i, str) else {}
+            body = f", {value(c.get('power'))}/{value(c.get('hull'))}, {_reaches(c)}" if c.get("kind") == "boat" else ""
+            keys = f", {', '.join(value(k) for k in c['keys'])}" if c.get("keys") and isinstance(c["keys"], list) else ""
+            lines.append(f"  [{short(i) if isinstance(i, str) else '?'}] {value(c.get('name', '?'))}: {_paid(c.get('price'))}{body}{keys}")
+    return "\n".join(lines)
+
+
+class Depths(TableGame):
+    id, name, port = "depths", "Depths", PORT
+
+    def decks(self) -> list[Deck]:
+        return [Deck(f.id, f.name, f.line, f.art) for f in FLEETS.values()]
+
+    def first_match(self) -> tuple[str, str]:
+        return "wolfpack", "silent"
+
+    def deal(self, setup: Setup) -> Dealt:
+        return deal_from(registry, setup)
+
+    def board(self, game: DepthsGame, seat: str) -> dict[str, Any]:
+        return board(game, seat)
+
+    def tell(self, board: dict[str, Any]) -> str:
+        return tell(board)
+
+    def heard(self, game: DepthsGame, action: Action) -> str:
+        return heard(game.sea, action)
+
+    def library(self, game: DepthsGame, seat: str) -> list[str]:
+        return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
+
+    def play_out(self, game: DepthsGame, seat: str, seed: int) -> float:
+        return play_out(game.sea, SIDE[seat])
+
+    def lines(self, game: DepthsGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        bot, end = self.bot(seat, deck, "hard", seed), time.monotonic() + seconds
+        found = []
+        for line in bot.thinker.lines(game.sea, 3, lambda: time.monotonic() > end):
+            world, said = game.copied(), []
+            bot.thinker.deal(world.sea)
+            for move in line:
+                if move not in C.moves(world.sea):
+                    break
+                said.append(PORT.action(world.sea, move))
+                if said[-1].chance or not PORT.apply(world, said[-1]).ok or world.sea.shot is not None:
+                    break
+            if said and tuple(said) not in found:
+                found.append(tuple(said))
+        return found
+
+    def beats(self, before: DepthsGame, after: DepthsGame, action: Action, seat: str) -> list[dict[str, Any]]:
+        """What happened inside the move, in order. A card's name is told only where the seat can know it."""
+        me, hidden = SIDE[seat], []
+        for event in after.last:
+            e = dict(event)
+            if e["kind"] == "draw":
+                e = {"kind": "draw", "who": "you" if e["side"] == me else "foe"}
+            elif "side" in e:
+                e["who"] = "you" if e.pop("side") == me else "foe"
+            hidden.append(e)
+        return hidden
+
+
+GAME = Depths()

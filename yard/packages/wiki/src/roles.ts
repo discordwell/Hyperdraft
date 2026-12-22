@@ -199,6 +199,9 @@ const HEADS: readonly { readonly on: Side; readonly way: Way; readonly head: (na
   { on: "you", way: "adds", head: (name) => `To add to your ${name}` },
 ];
 
+/** Whether a maker of these ways is named on the line of `way`: one that puts the status on adds to what is held too, so its "puts" line says it alone. */
+export const saidAs = (way: Way, ways: readonly Way[]): boolean => ways.includes(way) && !(way === "adds" && ways.includes("puts"));
+
 /**
  * How a player comes by a status, a line for each way its makers give it, from their sides and ways (`Roles.made`): the
  * line that answers "how do I give a foe Cracks?". `say` names a card or trophy as the thing to do ("lay Wedge", "hold
@@ -211,7 +214,7 @@ export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref
   const sayAll = (ms: readonly MadeBy[]): string[] => [...new Set(ms.map((m) => say(m.ref)))];
   const things = made.filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy");
   for (const h of HEADS) {
-    const xs = sayAll(things.filter((m) => m.on.includes(h.on) && m.ways.includes(h.way)));
+    const xs = sayAll(things.filter((m) => m.on.includes(h.on) && saidAs(h.way, m.ways)));
     if (xs.length > 0) out.push(`${h.head(name, foe.one, foe.many)}, ${listed(xs, "or")}.`);
   }
   const foes = made.filter((m) => m.ref.kind === "foe");

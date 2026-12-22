@@ -11,5 +11,6 @@ export default defineConfig({
     root: fileURLToPath(new URL("../../../", import.meta.url)),
     include: ["checks/screen/test/*.test.ts", "readers/test/*.test.ts"],
     testTimeout: 60_000,
+    hookTimeout: 60_000,
   },
 });

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { COUNT_OPS, SCALE_OF, countAtLeaf, countNouns, countWords, fedCount, fieldWords } from "../../mechanics/course/ops/counts.ts";
+import { COUNT_OPS, SCALE_OF, countAtLeaf, countNouns, countWords, fedCount } from "../../mechanics/course/ops/counts.ts";
 import { isStub } from "../../mechanics/course/ops/family.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
@@ -99,10 +99,11 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
   const capstone = stands("capstone", { op: "tierPer", at: "right", count: "cairn", per: 1 });
   const foot = inline("foot", { kind: "move", footing: "cairn", ops: [] });
 
-  it("S14: a footing counts for a card to its right that reads Cairns, and not for one to its left", () => {
+  // 2026-12-22: and so does every other thing standing, the capstone itself among them (Set the Foot).
+  it("S14: a footing and each other thing standing count for a card to its right that reads Cairns, and not for one to its left", () => {
     const after = workOnce([laid(1, foot, 0), laid(2, capstone, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
     const before = workOnce([laid(2, capstone, 0), laid(1, foot, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
-    expect([tierOf(after.f.calls, 3), tierOf(before.f.calls, 3)]).toEqual([STONE + 1, STONE]);
+    expect([tierOf(after.f.calls, 3), tierOf(before.f.calls, 3)]).toEqual([STONE + 2, STONE]);
   });
 
   it("S14: a footing is the Work's: the next Work it counts for nothing", () => {
@@ -134,7 +135,8 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
   it("S12: a doubler doubles a footing as it doubles what stands", () => {
     const doubler = stands("double-cairns", { op: "countDouble", count: "cairn" });
     const { f } = workOnce([laid(1, foot, 0), laid(2, capstone, 2), laid(3, edge, 3)], { foes: [{ hp: 999 }], cards: [doubler], course: { built: [built(9, doubler, 1)] } });
-    expect(tierOf(f.calls, 3)).toBe(STONE + 2);
+    // The footing, the doubler and the capstone itself are three, doubled to six.
+    expect(tierOf(f.calls, 3)).toBe(STONE + 6);
   });
 
   it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Tinker's Kit counts five kinds and no copy twice", () => {
@@ -224,14 +226,7 @@ describe("P-counts: the words, the measure's words and the lines", () => {
     const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && wa.includes(wb)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
     // The integrator (2026-12-12; LN159): "an edge", the keyword, in place of every edge by name (Tinker's Kit was 48 words).
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card that gives Cracks)");
-  });
-
-  it("what a card counts as is said (S10, S14): a feeder as a Cairn, Heaped Cairn as two, Set the Foot for the cards to its right; a wall by its own words", () => {
-    expect(fieldWords({ kind: "stands", feeds: "cairn", ops: [{ op: "light" }] })).toEqual(["it counts as a Cairn"]);
-    expect(fieldWords({ kind: "stands", feeds: "cairn", feedsAs: 2, ops: [] })).toEqual(["it counts as two Cairns"]);
-    expect(fieldWords({ kind: "move", footing: "cairn", ops: [] })).toEqual(["in the Work you lay it in, it counts as a Cairn for the cards to its right"]);
-    expect(fieldWords({ kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(1) } })).toEqual([]);
+    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card giving Cracks)");
   });
 
   it("the measure's word for each count is scales.ts's, and each op names the count it reads (Mirror Stone none)", () => {

@@ -5,8 +5,8 @@
 import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
-import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
@@ -80,7 +80,7 @@ export const downNumberNine: CaseDef = {
   // -6.7] (mean 10.5); Act 2 survival +9.4 points [+4.2, +14.7] and +2.1 [-4.2, +8.4] (notes/her-mark-5.act2.notes.md).
   enemies: [slot(DEEP_SHIFT), slot(SANDHOG)],
   waves: [
-    wave([slot(PALE_CRAWLER_ACT2)], 3, undefined, { via: OLD_WORKINGS }),
+    wave([slot(PALE_CRAWLER_ACT2), later(RANG_MIDPOINT, TORPEDO)], 3, undefined, { via: OLD_WORKINGS }),
     // The last wave: every wave comes in when the room is cleared (rule 176), and an ordinary case's last wave is due on
     // turn 4 or 5 (lint 14).
     wave([slot(DEEP_SHIFT), slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
@@ -226,7 +226,7 @@ export const sluiceGateNine: CaseDef = {
   // The Divers stand right of Hale, each keeping Block on him (Stand Between).
   enemies: [slot(MAYOR_HALE), slot(DIVER), slot(DIVER)],
   waves: [
-    wave([slot(DEEP_SHIFT)], 3),
+    wave([slot(DEEP_SHIFT), later(RANG_BOSS, TORPEDO)], 3),
     wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss, undefined, { via: CATWALK }),
   ],
   scene: { name: "Black Water", pattern: cycle([], [flood], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: flood, to: draining }]), at: { x: 0.5, lift: 0.02 } },
@@ -244,7 +244,7 @@ export const sluiceGateNine: CaseDef = {
     together(step(CLOSE_IT, "Close the gate", [symbols(4, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
     together(
       // Story v2 C5's first pass: 3 of lips (built as 3 of lips or book; the split's ruling 18).
-      step(GET_THE_MEN_OUT, "Get the men out", [symbols(3, "lips")], { at: 0.3, pose: "lips", faces: "left", subject: { person: STRIKERS } }),
+      step(GET_THE_MEN_OUT, "Get the men out", [symbols(3, "lips")], { at: 0.3, pose: "lips", faces: "left", subject: { person: STRIKERS }, onFill: [heHesitates(MAYOR_HALE), fleeAll(DIVER)] }),
       step("defeat_mayor_hale", "Defeat Mayor Hale", [defeat(MAYOR_HALE)], { at: 0.36, pose: "boot" }),
     ),
   ],

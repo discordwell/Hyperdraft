@@ -62,7 +62,7 @@ const check: Check = {
   rows: ["L74"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "an intent or status drawn as words; the fight reads" },
+  side: { is: "advice", why: "an intent or status drawn as words; the fight reads" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.intent-as-words", "screen.status-without-count", "screen.v2-intent-as-words"],
   needs:

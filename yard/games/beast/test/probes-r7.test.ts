@@ -100,12 +100,12 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // S2, F3: Hype made with no reader in the deck was told with its total and shown on no screen; the Tin's start Hype
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
-    const alone = playKind(handOf(packFight([...STARTER, "hype_man"]), ["hype_man"]), "hype_man");
-    expect(alone.lines).toContain("You gain 5 Hype. No card in your deck reads Hype yet.");
+    const alone = playKind(handOf(packFight([...STARTER, "wait_for_it"]), ["wait_for_it"]), "wait_for_it");
+    expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
-    const read_ = playKind(handOf(packFight([...STARTER, "hype_man", "unboxing"]), ["hype_man"]), "hype_man");
-    expect(read_.lines).toContain("You gain 5 Hype, to 5.");
-    expect(cageLines(read_.state)).toContain("  Hype: 5.");
+    const read_ = playKind(handOf(packFight([...STARTER, "wait_for_it", "unboxing"]), ["wait_for_it"]), "wait_for_it");
+    expect(read_.lines).toContain("You gain 2 Hype, to 2.");
+    expect(cageLines(read_.state)).toContain("  Hype: 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);
@@ -178,10 +178,10 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     expect(loose.marks.map((m) => m.tip)).toEqual(["Its intent shows once you aim a card at it."]);
   });
 
-  // S9: Check the Locks, Head Count, Reaction Shot and Mixed Company played where they do nothing said nothing.
+  // S9: Cage Match, Head Count, Reaction Shot and Mixed Company played where they do nothing said nothing.
   it("S9: a card played where it does nothing says why", () => {
     const at = (k: KindKey, bars = 0) => playKind(ed(handOf(packFight([...STARTER, k]), [k]), (_es, c) => void (c.bars = bars)), k).lines;
-    expect(at("check_locks", 3)).toContain("Too few bars are up to draw a card.");
+    expect(at("cage_match")).toContain("The cage is empty, so nobody fights.");
     expect(at("head_count")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("reaction_shot")).toContain("The cage is empty: there is nothing in it to read.");
     expect(at("mixed_company")).toContain("The cage is empty: there is nothing in it to read.");

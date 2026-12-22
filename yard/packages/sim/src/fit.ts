@@ -24,8 +24,8 @@
 //    weights, so a feature no label moves keeps its prior. Study's and the
 //    Fence's features depend on the card weights, so it alternates.
 
-import type { Action, ActionKey, CardSymbol, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
+import { actionKey, caseDef, defOf, evalCount, faceOf, faceSymbols, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -247,17 +247,16 @@ export function labelOptions(game: Game, obs: Observation, o: BotOptions, p: Fit
 }
 
 /**
- * The bot a label's rollouts play by: T2 at the spec's numbers with `params.rollout` over them, never fallible; in the
+ * The bot a label's rollouts play by: T2 at the spec's numbers with `params.rollout` over them; in the
  * fights of the tiers `params.fullTiers` names, the spec's own T2. One chance sample plays an elite a little worse than
  * the expert (tune-fit, 2026-12-05: on 83 decisions with an elite lead its labels priced the elite 3.1 [0.7, 5.4] HP
  * lower than the expert's T2 did), and an elite is the risk the labels must price right; it is a few turns of a rollout.
  */
 export function labelRoller(game: Game, o: BotOptions, params: FitParams): Bot {
-  const plain = { ...o, fallible: null, spread: null };
-  const cheap = new SearchBot(game, { ...plain, t2: { ...o.t2, ...params.rollout } });
+  const cheap = new SearchBot(game, { ...o, t2: { ...o.t2, ...params.rollout } });
   const tiers = params.fullTiers ?? [];
   if (tiers.length === 0 || Object.keys(params.rollout).length === 0) return cheap;
-  const full = new SearchBot(game, plain);
+  const full = new SearchBot(game, o);
   return {
     name: "fit-rollout",
     reset: () => {
@@ -363,7 +362,7 @@ export function labelAt(game: Game, job: FitLabelJob): FitLabel | null {
   const player = new SearchBot(game, o);
   const roller = labelRoller(game, o, job.params);
   const bench = job.params.bench ? benchGame(game) : null;
-  const bencher = bench === null ? null : new SearchBot(bench, { ...o, fallible: null, spread: null }, true);
+  const bencher = bench === null ? null : new SearchBot(bench, o, true);
   const benched = (end: BenchBuild | null, k: number): number => benchMean(end === null ? null : benchBuild(bench!, end, bencher!, k));
   let label: FitLabel | null = null;
   walkRun(game, job, player, o, job.seed, (i, state, obs, options) => {
@@ -464,8 +463,7 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
   const kinds = (uids: readonly CardUid[]) => {
     const seen = new Set<string>();
     for (const u of uids) {
-      const d = defOf(game, state.run, u);
-      if (d.type !== "junk") for (const s of d.symbols) if (s !== "wild") seen.add(s);
+      for (const s of faceSymbols(defOf(game, state.run, u), state.run.deck[u]!.tier)) if (s !== "wild") seen.add(s);
     }
     return SYMBOLS.filter((s) => seen.has(s)).length;
   };
@@ -489,7 +487,7 @@ function spentShares(game: Game, state: GameState, cards: readonly CardUid[], su
   for (const uid of cards) {
     const def = defOf(game, state.run, uid);
     if (def.type === "junk") continue;
-    const shows: readonly CardSymbol[] = def.symbols;
+    const shows = faceSymbols(def, state.run.deck[uid]!.tier);
     for (const s of SYMBOLS) mean(sums.cond, `spent.${s}`, shows.includes(s) || shows.includes("wild") ? 1 : 0);
     const face = faceOf(game, state.run, uid);
     mean(sums.cond, "spent.drink", face !== null && hasOp(face.effect, "drink") ? 1 : 0);

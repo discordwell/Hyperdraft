@@ -9,8 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecordKind } from "../checks/types.ts";
 import { main as check } from "../cmd/check.ts";
 import { type PlanRunner, SCREENS_TOOL, readRecords, recordAtGate } from "../run/records.ts";
-import { DEFAULT_PLAN } from "../run/bill.ts";
-import { type GateInput, RECORDS_HOLD, Tx, afterGate, initState, parseResult, readVerdicts } from "../run/state.ts";
+import { seenIn } from "../run/reading.ts";
 import { type VerdictFile, nothingExamined } from "../run/verdict.ts";
 import { buildId } from "../../loops/facts.ts";
 import { checkFiles, row, toyHarness } from "./toy.ts";
@@ -123,7 +122,7 @@ describe("the composed screens, made at a gate by the game's own tool", () => {
     expect(r2.lines.join("\n")).toContain("the folder changed since the gate filed them");
   });
 
-  it("leaves them unread when the tool fails twice; the band then holds the stage and opens no round", async () => {
+  it("leaves them unread when the tool fails twice; the band is then not read, and accuses nobody", async () => {
     page("the slice");
     const s = steps("the slice", { screens: 2 });
     const r = await gate(s);
@@ -132,15 +131,8 @@ describe("the composed screens, made at a gate by the game's own tool", () => {
     expect(why).toMatch(/^the gate could not make the composed screens for the tree it gates: no gate has filed/);
     // What `yard check` writes for art.screens then, read after the gate.
     const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
-    const file = { game: GAME, ran: { stage: "T7" }, at: "t", classes: { "art.screens": "band", "screen.glyphs": "gate" }, verdicts: [nothingExamined({ id: "art.screens" }, STAMP as never, why), { check: "screen.glyphs", state: "pass", examined: 5, evidence: "ok" }], refused: [] } as unknown as VerdictFile;
-    const reading = readVerdicts(file, null, [], () => null);
-    expect([reading.bands, reading.unexamined.map((u) => u.check)]).toEqual([[], ["art.screens"]]);
-    const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
-    const st = initState(run, run.created);
-    st.stages["T7"]!.status = "running";
-    const input: GateInput = { run, id: "T7", file, gateError: null, results: [parseResult({})], asks: [], filed: [], lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
-    await afterGate(st, new Tx("2026-12-09T01:00:00.000Z"), input);
-    expect([st.stages["T7"]!.round, st.stages["T7"]!.hold, st.halt?.reason]).toEqual([1, RECORDS_HOLD, "machine"]);
+    const file = { game: GAME, ran: { stage: "T7" }, at: "t", classes: { "art.screens": "band", "screen.glyphs": "gate" }, verdicts: [nothingExamined({ id: "art.screens" }, STAMP as never, why), { check: "screen.glyphs", state: "pass", examined: 5, evidence: "ok" }], sides: { "art.screens": "advice" }, refused: [] } as unknown as VerdictFile;
+    expect(seenIn(file, { lineOf: () => null, codesOf: () => ({}) }).seen).toEqual([expect.objectContaining({ id: "art.screens", kind: "not read" })]);
   });
 
   it("reads them as they stand for a game that states no screens tool, and builds nothing for them", async () => {
@@ -155,7 +147,7 @@ describe("the composed screens, made at a gate by the game's own tool", () => {
 // 2026-12-21, only-skating T7 r5: the game's tool composed every screen of the build the gate gated, printed its
 // measures and exited 1 on fifteen screens it found wrong ("stage: the game's 3D stage did not draw ..."). No stamp was
 // filed for a step that failed, so the screens read as another build's, `art.screens` examined nothing, and the stage
-// was held as the machine's with no fix round. A tool that composed them made them: the look's finding, not the machine's.
+// was held as the machine's. A tool that composed them made them: the look's finding, not the machine's.
 describe("a screens tool that composed the screens and then failed a rule of its own", () => {
   const UNDRAWN = "stage: the game's 3D stage did not draw (no WebGL2 in the browser), so the screen shows the 2D fallback";
   const LN314 = "LN314: fell-1024x768.png: figure band 7.5% at 1024 wide, the accepted screens' busy line 12.1%: under";
@@ -224,7 +216,7 @@ describe("a screens tool that composed the screens and then failed a rule of its
     expect(part.failed.size).toBe(0);
   });
 
-  it("fails the check that reads them in the tool's words, so the stage's band round opens with them and no machine halt", async () => {
+  it("fails the check that reads them in the tool's words, and is read as the band's own finding, not as unread", async () => {
     page("the slice");
     await gate(steps("the slice", {}, composedFailing));
     // `yard check` reads them for this tree; its band, which passes on its own, fails with what the tool found.
@@ -244,13 +236,6 @@ describe("a screens tool that composed the screens and then failed a rule of its
     const v = file.verdicts[0]!;
     expect([v.state, v.examined, v.faults?.map((f) => f.message)]).toEqual(["fail", 5, [`the screens tool on screens/fell-1024x768.png: ${UNDRAWN}`]]);
     expect(v.evidence).toContain(LN314);
-    const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-21T00:00:00.000Z" };
-    const st = initState(run, run.created);
-    st.stages["T7"]!.status = "running";
-    const input: GateInput = { run, id: "T7", file, gateError: null, results: [parseResult({})], asks: [], filed: [], lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
-    await afterGate(st, new Tx("2026-12-21T01:00:00.000Z"), input);
-    const t7 = st.stages["T7"]!;
-    expect([t7.round, t7.role, t7.hold, st.halt]).toEqual([2, "band", null, null]);
-    expect(t7.why).toContain("art.toy");
+    expect(seenIn(file, { lineOf: () => null, codesOf: () => ({}) }).seen).toEqual([expect.objectContaining({ id: "art.toy", kind: "band", what: `the screens tool on screens/fell-1024x768.png: ${UNDRAWN}` })]);
   });
 });

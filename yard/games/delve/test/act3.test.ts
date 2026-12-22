@@ -5,17 +5,17 @@
 //   Wren who laid nothing lost no health to him on his first two turns;
 // - his fight ran on after he fell (ask A3-arrivals-long): the miners he called stayed and had to be cleared;
 // - every run reached him holding the kit (LN54): the act's middle fight, which every road runs through, gave the horn;
-// - a cold open cost more than the act's harder fights (L7): Lamp-eaters brought its two Lamp-eaters together.
+// - a cold open cost more than the act's harder fights (L7): Lamp-eaters brought its two Lamp-eaters together
+//   (act3.soak.test.ts, since it plays 24 whole fights with the searching player).
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, EnemyId, GameState } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, legalAction, makeMap, newRun, observe, payloadsOf, relicId, step } from "../../../packages/core/src/index.ts";
-import { encounterState, makeBot, playFight } from "../../../packages/sim/src/index.ts";
+import { createLog, encSim, legalAction, makeMap, newRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { ACT3_CASES, ACT3_ENEMIES, ACT3_FIGHTS, ACT3_PARTS, HALL_SENDS, KING, PIECE_MARKS, act3FightId, act3FoeId } from "../content/act3/index.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, PIECES } from "../content/kit.ts";
-import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 
 const game = pack;
@@ -49,8 +49,8 @@ const pass = (s: GameState): GameState => act(s, `endTurn:${payloadsOf(game).non
 const count = (s: GameState, id: EnemyId): number => enc(s).enemies.filter((e) => e.enemy === id).length;
 
 /** The King alone: his rank taken off the board, so what Wren loses is his. */
-function kingAlone(pieces: readonly Piece[]): GameState {
-  const s = fight(KING_FIGHT, pieces, 2000);
+function kingAlone(pieces: readonly Piece[], deck = STONE): GameState {
+  const s = fight(KING_FIGHT, pieces, 2000, deck);
   const e = enc(s);
   e.enemies = e.enemies.filter((x) => x.enemy === THE_KING);
   return s;
@@ -73,38 +73,41 @@ function kingTurns(pieces: readonly Piece[], turns: number): { readonly lost: nu
 }
 
 describe("act three: the King threatens on his own turns (ask T5-king-idles; LN45, LN54, LN74)", () => {
-  it("holding the whole kit, from his second turn every turn of his takes health from a Wren who lays nothing", () => {
-    // His first turn, the shield on his first blow and the horn on his call, raises him for his second (boss.setup).
+  // 2026-12-22, as asked: he acts from his first turn and his blows climb; none of his lands on turn one.
+  it("without the kit he calls a Hall Miner on turn one and strikes on every turn after it; the whole kit takes one turn's blow more", () => {
+    const bare = kingTurns([], 8);
+    expect(bare[0]).toEqual({ lost: 0, called: true });
+    for (const [i, t] of bare.slice(1).entries()) expect(t.lost, `turn ${i + 2}`).toBeGreaterThan(0);
+    // The shield on his first blow and the horn on his call: two turns that raise him (boss.setup), then a blow each turn.
     const turns = kingTurns(PIECES, 8);
-    for (const [i, t] of turns.slice(1).entries()) expect(t.lost, `turn ${i + 2}`).toBeGreaterThan(0);
-    // Without the kit his first turn strikes and calls as well.
-    expect(kingTurns([], 1)[0]!.lost).toBeGreaterThan(0);
-    expect(kingTurns([], 1)[0]!.called).toBe(true);
+    expect(turns.slice(0, 2).map((t) => t.lost)).toEqual([0, 0]);
+    for (const [i, t] of turns.slice(2).entries()) expect(t.lost, `turn ${i + 3}`).toBeGreaterThan(0);
   });
 
-  it("his hits grow as the fight goes on: Rise each cycle, so his Great Blow lands harder the second time", () => {
-    const turns = kingTurns(PIECES, 6);
-    // Turn 2 and turn 6 are his Great Blow, the cycle of four between them.
-    expect(turns[5]!.lost).toBeGreaterThan(turns[1]!.lost);
+  it("his blows climb over his first four turns, and Rise each cycle makes his Great Blow land harder the second time", () => {
+    const lost = kingTurns([], 8).map((t) => t.lost);
+    expect(lost.slice(0, 4)).toEqual([...lost.slice(0, 4)].sort((a, z) => a - z));
+    expect(new Set(lost.slice(0, 4)).size).toBe(4);
+    // Turn 4 and turn 8 are his Great Blow, the cycle of four between them.
+    expect(lost[7]).toBeGreaterThan(lost[3]!);
   });
 
   it("each keeper's thing takes one part off a turn, never a whole turn (story 7.4)", () => {
-    // The shield: his first blow lands on it; his opener still calls.
+    // The shield: his first blow, on his second turn, lands on it; one still comes to carry for him.
     const opener = (pieces: readonly Piece[]) => kingTurns(pieces, 1)[0]!;
-    expect(opener([]).lost).toBeGreaterThan(0);
-    expect(opener(["warmth"])).toEqual({ lost: 0, called: true });
-    // The horn: nobody answers his call. His opener calls one more onto the rank he stands behind, unless the kit holds
-    // the horn, and his Call a Miner still strikes past the walls.
-    const rank = (pieces: readonly Piece[]) => count(pass(fight(KING_FIGHT, pieces, 2000)), RANK);
-    expect(rank([])).toBe(KING.rankAtStart + 1);
-    expect(rank(["song"])).toBe(KING.rankAtStart);
+    expect(kingTurns([], 2)[1]!.lost).toBeGreaterThan(0);
+    expect(kingTurns(["warmth"], 2)[1]).toEqual({ lost: 0, called: true });
+    // The horn: nobody comes, though he stands with none to carry for him, and he still strikes.
+    expect([opener([]).called, opener(["song"]).called]).toEqual([true, false]);
     expect(kingTurns(["song"], 5)[4]).toEqual({ lost: expect.any(Number), called: false });
     expect(kingTurns(["song"], 5)[4]!.lost).toBeGreaterThan(0);
     // The bucket: nobody patches him.
     const mended = (pieces: readonly Piece[]) => {
       const s = kingAlone(pieces);
       enc(s).enemies[0]!.hp -= 100;
-      return enc(pass(s)).enemies[0]!.hp - enc(s).enemies[0]!.hp;
+      // The Hall Miner who comes stands in front of him.
+      const hp = (at: GameState) => enc(at).enemies.find((e) => e.enemy === THE_KING)!.hp;
+      return hp(pass(s)) - hp(s);
     };
     expect([mended([]), mended(["dew"])]).toEqual([KING.mends, 0]);
     // The sack: every foe of his fight is lit, where the Old Country's dark hides what each is about to do.
@@ -118,12 +121,12 @@ describe("act three: the King threatens on his own turns (ask T5-king-idles; LN4
 });
 
 describe("act three: the King's fight ends with him (ask A3-arrivals-long)", () => {
-  it("his rank leaves the moment he falls, so the fight is won with miners he called still standing", () => {
-    // Two of his turns, so his call has brought one more; then a Sledge that strikes every foe fells him alone.
+  it("his rank leaves the moment he falls, so the fight is won with a miner he called still standing", () => {
+    // One of his turns alone, so one has come to him; then a Sledge that strikes every foe fells him alone.
     const sledges = Array.from({ length: 10 }, () => ({ card: kindId("sledge"), upgraded: true }));
-    let s = fight(KING_FIGHT, [], 2000, sledges);
-    s = pass(pass(s));
-    expect(count(s, RANK)).toBeGreaterThan(KING.rankAtStart);
+    let s = kingAlone([], sledges);
+    s = pass(s);
+    expect(count(s, RANK)).toBeGreaterThan(0);
     for (const e of enc(s).enemies) e.hp = e.enemy === THE_KING ? 1 : 1000;
     const sledge = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("sledge"))!;
     const after = act(s, `endTurn:${sledge.uid}@0`);
@@ -195,7 +198,8 @@ describe("act three's foes and fights", () => {
 
   it("every boss and elite move asks something of the player: a hit, or someone called in (B5.24-boss-acts)", () => {
     for (const e of ACT3_ENEMIES.filter((x) => x.role === "boss" || x.role === "elite"))
-      for (const a of e.pattern.actions) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
+      // The King's opening Call the Rows has no blow (2026-12-22, as asked): his own rule asks on it, a card and its block, and a Hall Miner come.
+      for (const a of e.pattern.actions.filter((x) => !(e.id === THE_KING && x.id === e.pattern.opener[0]))) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
   });
 
   it("a fight of more than one wave brings its second when the room is cleared, never on a turn of its own", () => {
@@ -208,48 +212,5 @@ describe("act three's foes and fights", () => {
     expect(ACT3_PARTS.pool).toHaveLength(4);
     expect(ACT3_PARTS.elites).toHaveLength(2);
     expect(game.content.map?.caseRows?.[ACT3_PARTS.late]).toBe(4);
-  });
-});
-
-/**
- * Four decks the reference player (T2 on the fitted run policy) brought into act three, at its first fight, on Hard dev
- * seeds 1000003, 1000005, 1000011 and 1000017: each card as `kind:tier`, `xN` for N copies, and the relics it held.
- */
-const ACT3_DECKS: readonly (readonly [string, string])[] = [
-  ["brace:1x3 chisel:2 drive:1 edgeonedge:1 fold:1 gatepost:1 getbehind:1 glowworm:1 hatchet:1 kit:1 mattock:3 pick:2x3 rubble:0 tailings:1 turf:1 wall:1x2 wall:2", "vest echostone bellows heavyhammer"],
-  ["adze:1 auger:1 brace:1x3 chisel:2 featherplug:1x2 findgrain:1 fold:2 hail:1 landslide:1 mattock:3 pick:2 pick:3 prop:1 rubble:0x5 swing:1 tailings:1 turf:1 wall:2", "coldchisel felt heavypack heavyhammer"],
-  ["aside:1 brace:1x3 breakguard:1 cavein:1 chisel:3 doubleshift:1x2 fold:2 hail:2 hatchet:1 hone:1 mattock:3 pick:3x3 prop:1 rubble:0 wall:3x2 weakspot:1 wedge:2", "masongloves pocketmirror masonplumb cloth feltboots heavypack"],
-  ["brace:1x3 cairn:2 capstone:1 chisel:3 fold:1x2 gap:1 hone:1 hurdle:1 lamp:1 mattock:3 pick:3x3 prop:1x2 rubble:0x6 spit:1 wall:1x2 wall:3", "crackedbell heavypack saddle toll masonplumb"],
-];
-
-/** A deck written as ACT3_DECKS writes one. */
-const deckOf = (cards: string) =>
-  cards.split(" ").flatMap((c) => {
-    const [kind, rest] = c.split(":") as [KindKey, string];
-    const [tier, copies] = rest.split("x").map(Number) as [number, number | undefined];
-    return Array.from({ length: copies ?? 1 }, () => ({ card: kindId(kind), upgraded: tier >= 1, tier }));
-  });
-
-/** The health T2 loses at a fight of the act from each of the four decks at 70, on run seeds 1 and 2, all told; a loss is all 70. */
-function lostAt(n: number): number {
-  const bot = makeBot(game, { bot: "t2" });
-  let lost = 0;
-  for (const [cards, relics] of ACT3_DECKS)
-    for (const runSeed of [1, 2]) {
-      const start = encounterState(game, { caseId: act3FightId(n), difficulty: "hard", soured: false, deck: deckOf(cards), relics: relics.split(" ").map((r) => relicId(`delve_${r}`)), flags: [], hp: 70 }, runSeed);
-      const r = playFight(game, start, bot);
-      lost += r.hpStart - r.hpEnd;
-    }
-  return lost;
-}
-
-describe("act three: a cold open costs less than the act's harder fights (L7)", () => {
-  // Lamp-eaters is an ordinary fight a run may meet first, straight after the act's heal. Its two Lamp-eaters came
-  // together, and each reaches past every wall: from these decks they took 302 health in all, against 190 at the
-  // Lamp-thief and 196 at the Shield-bearer. The second now comes in as the room is cleared (content/act3/fights.ts),
-  // and the fight takes 90.
-  it("from the same decks, T2 loses less health at Lamp-eaters than at the Lamp-thief or at the Shield-bearer", () => {
-    const [eaters, thief, bearer] = [17, 306, 19].map(lostAt) as [number, number, number];
-    expect(eaters, `Lamp-eaters ${eaters}, the Lamp-thief ${thief}, the Shield-bearer ${bearer}`).toBeLessThan(Math.min(thief, bearer));
   });
 });

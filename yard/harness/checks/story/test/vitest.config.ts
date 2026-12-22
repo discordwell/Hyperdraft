@@ -12,5 +12,6 @@ export default defineConfig({
     root: fileURLToPath(new URL("../../../../", import.meta.url)),
     include: ["harness/checks/story/test/*.test.ts", "packages/lint/src/story/*.test.ts"],
     testTimeout: 120_000,
+    hookTimeout: 120_000,
   },
 });

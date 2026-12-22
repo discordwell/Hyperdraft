@@ -19,7 +19,7 @@
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { GameTerms, Question, Ref } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
+import { WIKI_WORDS, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 // "once" is left out: "Once played, it is out" says no figure (the third game's Used up, 2026-12-19).
@@ -165,7 +165,7 @@ const check: Check = {
   rows: [TRUE_TO_ENGINE],
   level: "data",
   cls: "gate",
-  holds: NOT_HELD,
+  side: WIKI_WORDS,
   stages: [...TERM_STAGES],
   plants: ["wiki.figure-typed"],
   needs: "each figure a term of `yard/games/<game>/wiki/terms.ts` gives is read from the game's tuning or tables, and the term names the rules that state it; every id it names is the game's.",

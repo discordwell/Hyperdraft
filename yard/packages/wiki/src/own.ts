@@ -3,6 +3,8 @@
 // are its own data (noir/own.ts), and any other game's are written from its words table (pack.ts `ownOf`) until its
 // wiki module states its own.
 
+import type { ActNo, CardId, EncounterState, EnemyUid, Game } from "@yard/core";
+import type { Called } from "./behaviour.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import type { Question } from "./registry.ts";
@@ -32,6 +34,12 @@ export type OwnLines = {
   readonly examples: string;
   /** The flags page's title, in the game's words; absent, "Flags" (W1 r2, looker-screen 10: the workshop's word). */
   readonly flags?: string;
+  /**
+   * When the moves come that only the fight itself sets, as what opens the sentence that names them: "While the fall is
+   * empty: ", for every foe of the game or for each move of each foe (behaviour.ts `Called`). Absent, the page can say no
+   * more than "When the fight calls for it, instead: ", which nine of Delve!'s foes said of a move (2026-12-22).
+   */
+  readonly called?: Called;
 };
 
 /**
@@ -44,9 +52,33 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
 /**
  * A part a game writes on a page beside what the builder computes: a heading and its sentences, in its own words. `act`:
  * the act it tells of, where it tells of one (a later act's events): the manual, which tells nothing past Act 1, leaves a
- * later act's part out, and the run's page folds the spoiler act's.
+ * later act's part out, and the run's page folds the acts it holds back.
+ *
+ * `place`, for a part of an enemy's page: `first`, before the moves the kit lists; `moves`, in place of them and of the
+ * order the kit gives, for a game whose module does more on a turn than a move's words say (Pelagic, 2026-12-22: "Strike
+ * 4" lands for 5, since the hunter Grew on turn 1, and the page said both). Absent, after them. The enemy's health, its
+ * traits and its own rules stand whatever the place.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves" };
+
+/** An enemy's own parts by where they stand on its page. `moves` with none: the kit lists its moves and their order. */
+export function placed(parts: readonly OwnPart[]): { readonly first: readonly OwnPart[]; readonly moves: readonly OwnPart[]; readonly after: readonly OwnPart[] } {
+  return { first: parts.filter((p) => p.place === "first"), moves: parts.filter((p) => p.place === "moves"), after: parts.filter((p) => p.place === undefined) };
+}
+
+/** `WikiOwn.foe`: "Kin", and "One of Carmine's pack." */
+export type OwnFoe = { readonly role: string; readonly line: string };
+
+/** The fight as a foe comes to make its move, as a reader of its sentence sees it: who it is, and the moves it has made so far in it, by name. */
+export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; readonly made: readonly string[] };
+
+/**
+ * A game's own reading of each sentence that says when a foe's rule puts a move in (core `Mechanic.foePuts`), by the
+ * sentence itself: whether it says that move comes now. It is written from the words, and calls nothing of the rule's, so
+ * the check (simulate.ts "put") holds the one against the other. A sentence that is changed has no reading until somebody
+ * reads it again, and the check says so.
+ */
+export type Readings = Readonly<Record<string, (at: ReadAt) => boolean>>;
 
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
@@ -61,6 +93,11 @@ export type WikiOwn = {
   /** The rule whose text leads the flags page, or null. */
   readonly flagsRule: number | null;
   /**
+   * The act a flag is of, by the flag's id, for one the flags page cannot place: nothing in the content sets it (the
+   * game's module does) and its words name nobody met in that act. One of an act the wiki folds away stands in its fold.
+   */
+  readonly flagActs?: Readonly<Record<string, ActNo>>;
+  /**
    * True: the masthead and the front page's heading draw the title as the manifest writes it (W1 r1 p1, looker-screen 3;
    * delve's LN672: "Delve!"). Absent: in capitals, as the display face sets every other game's.
    */
@@ -69,9 +106,26 @@ export type WikiOwn = {
    * What a fight's page shows that its game keeps in its own module's data, by the case's id: an optional step the
    * module judges, what its cells pay (W1 r1, looker-rules F3: the third game's steps were on no page). None: nothing.
    */
-  readonly caseParts?: (caseId: string) => readonly OwnPart[];
+  readonly caseParts?: (caseId: string, game: Game) => readonly OwnPart[];
+  /** Its readings of the sentences that say when a foe's own rule puts a move in. A game with no such foe has none. */
+  readonly readings?: Readings;
+  /**
+   * The deck every fourth fight of the behaviour check is played with, each card upgraded, for a game with a foe whose
+   * sentence no starter deck can bring about (2026-12-22, the Beast's SCP-682 grows back at 40 Fright in one turn, and in
+   * 4,800 moves against the starter deck it never took as much). Absent: every fight has the starter deck.
+   */
+  readonly strongDeck?: readonly CardId[];
   /** What an enemy's page shows from its game's module data, by its id: how hard it pushes, whether it hides (looker-rules F4). */
   readonly enemyParts?: (enemyId: string) => readonly OwnPart[];
+  /**
+   * A foe in the game's own words: what kind of foe it is, and who it is in a sentence. A game that gives it tells every
+   * foe's moves itself (`OwnPart` placed `moves`), so no page of its site shows the kit's intent chips, their key or their
+   * filter, nor the kit's words for a move (Pelagic, 2026-12-22: "HIT 3" stood on the tile of a hunter whose page says a
+   * strike for 4). Null: one that none of its fights sends has no page. Absent: the kit's, from the foe's role and its moves.
+   */
+  readonly foe?: (enemyId: string) => OwnFoe | null;
+  /** What winning a fight gives, by the case's id, in the game's own words; absent or null, the kit's (cases.ts `paysText`). */
+  readonly pays?: (caseId: string) => string | null;
   /**
    * The run between fights, each part a section of the manual after its start (looker-rules F9) and of the run's own page,
    * `run.html` (W1 r1 p1, looker-rules F10: delve's events, rests, Trader and rewards had no page). None: neither.
@@ -86,4 +140,6 @@ export type WikiOwn = {
   readonly termPages?: Readonly<Record<string, readonly string[]>>;
   /** The questions each term's page answers, by its id (registry.ts `GameTerms.questions`), after its lines in the glossary. */
   readonly termQuestions?: Readonly<Record<string, readonly Question[]>>;
+  /** The questions any other page answers, by its id (registry.ts `pageOf`): a card's `c:<id>`, a relic's `r:<id>`, a foe's `e:<id>`, a rule's `u:<id>`. */
+  readonly pageQuestions?: Readonly<Record<string, readonly Question[]>>;
 };

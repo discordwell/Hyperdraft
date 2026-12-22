@@ -72,6 +72,11 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   mech: "picked",
   arrived: "picked",
   defeated: "picked",
+  // Nobody of this game gets up again.
+  stoodUp: "silent",
+  moved: "silent",
+  favor: "silent",
+  answered: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -120,6 +125,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pieceRefused: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
 /**
@@ -135,6 +141,8 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
+  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
+  sign: "thing.runs",
   shut: "door.shut",
   held: "door.held",
   burst: "door.burst",
@@ -157,8 +165,12 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   breaks: "bars.broken",
   // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
   field: "card.discard",
+  // The deals' (cage/deals.ts): the cards that come back are heard as they are dealt, and one gone for good as it is played.
+  back: null,
+  gone: null,
   paid: "cash.register",
   paidMixed: "cash.double",
+  paidRungs: "cash.register",
   // A card word that did nothing: a dud.
   idle: "ui.dud",
   // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.
@@ -179,19 +191,26 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
   // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
   unlocked: "keys.jingle",
-  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does; SCP-096
-  // looked at is its count rising, heard as the status it puts on.
-  watched: "thing.prized",
-  faced: null,
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
+  // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
+  watched: "thing.prized", fell: "thing.prized",
+  faced: "thing.lunge",
   entered: null,
   script: null,
   derealized: null,
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
+  // Fright landing.
+  swung: "door.held",
+  allOne: null,
+  part: null,
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
+  // The bars a won dare keeps for the next fight.
+  ahead: "bars.up",
   lost: "dare.lost",
   owed: "dare.lost",
   last: "dare.lost",

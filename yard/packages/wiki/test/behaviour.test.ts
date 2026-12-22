@@ -2,10 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
-import { actionId, enemiesOfCase, enemyId, stepKey } from "@yard/core";
+import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -21,17 +21,38 @@ const results = (b: Behaviour, tracks: readonly Track[]) => {
 describe("enemy sentences", () => {
   it("state fixed behaviour exactly", () => {
     // tune-attrition (2026-12-05): he swings from his first turn and grows (ruling 17).
-    expect(text(MUGGER)).toBe("Every turn: Swing: 3 damage and gains 2 Grit.");
+    expect(text(MUGGER)).toBe("Every turn: Swing: 4 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       // An action is written out the first time a page names it and by name after (tune-fights, 2026-12-06).
-      "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Shakedown.",
+      "Always opens with Shakedown 13, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Count the Money again. Once the step “The ledger” fills, Hesitate replaces Call the Boys.",
     );
   });
 
   it("say what a case's own swap does and which step makes it (the owner's late notes, 2026-12-06, item 10: Mayor Hale's \"Harrow Endures, Alone\" was named and never said)", () => {
     // Act 3's Hale went with the Spur (Her Mark 4c, C10); the Choir's Stop the singing swaps the Choristers' move. Hymnal
-    // 11 since Her Mark 5's whole run (Act 3's hits a quarter more).
-    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 11 replaces Hold the Note for the rest of the fight.");
+    // 14 on this tuning.
+    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 14 replaces Hold the Note for the rest of the fight.");
+  });
+
+  // Regression (2026-12-22): a page said "HP 22" of an enemy whose plate in the fight said 33: Act 2's people have more
+  // each day, and an elite of Act 1 has less on an early one.
+  it("say what health a foe has, from the least to the most where the day changes it, and never a number no fight gives", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      for (const e of Object.values(noir.content.enemies)) {
+        const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(e.id));
+        // One who only gets up inside a fight is in no case's own rows.
+        const met = new Set(cases.length === 0 ? [enemyMaxHp(noir, { difficulty }, e)] : cases.flatMap((c) => Array.from({ length: 12 }, (_, i) => enemyMaxHp(noir, { difficulty, day: i + 1 }, e, c))));
+        expect(healthMet(noir, e, difficulty), e.id).toEqual([Math.min(...met), Math.max(...met)]);
+      }
+    }
+    const torpedo = noir.content.enemies[enemyId("torpedo")]!;
+    expect(foeHealth(noir, torpedo)).toEqual({ regular: healthMet(noir, torpedo, "regular").join(" to "), hard: null, byDay: true });
+    expect(foeHealth(noir, noir.content.enemies[BIG_SAL]!)).toEqual({ regular: expect.stringMatching(/^\d+ to \d+$/), hard: expect.stringMatching(/^\d+ to \d+$/), byDay: true });
+    expect(foeHealth(noir, noir.content.enemies[RAGMAN]!)).toEqual({ regular: "220", hard: "242", byDay: false });
+    expect(healthBy(noir, torpedo)).toBe("How much depends on the case and the day you go in.");
+    // Mothlight, 2026-12-22: a foe that stands alone has more, whatever the day.
+    const cases = Object.fromEntries(Object.entries(noir.content.cases).map(([id, { grows: _g, ...c }]) => [id, c])) as typeof noir.content.cases;
+    expect(healthBy({ ...noir, words: { ...wordsOf(noir), encounter: "fight" }, content: { ...noir.content, cases } }, torpedo)).toBe("How much depends on the fight.");
   });
 
   // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
@@ -39,7 +60,7 @@ describe("enemy sentences", () => {
     const mugger = noir.content.enemies[MUGGER]!;
     const actions = mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: 5 } : op)) }));
     const pattern = { ...mugger.pattern, actions: actions as unknown as PatternDef["actions"] };
-    expect(describePattern(noir, pattern).sentences.map(plainSentence)).toEqual(["Every turn: Swing: 3 damage and gains 2 Grit.", "On Hard: Swing: 5 damage and gains 2 Grit."]);
+    expect(describePattern(noir, pattern).sentences.map(plainSentence)).toEqual(["Every turn: Swing: 4 damage and gains 2 Grit.", "On Hard: Swing: 5 damage and gains 2 Grit."]);
     const same = { ...mugger.pattern, actions: mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect })) as unknown as PatternDef["actions"] };
     expect(describePattern(noir, same).sentences).toHaveLength(1);
   });
@@ -48,7 +69,7 @@ describe("enemy sentences", () => {
   // the one every Goon shows and the only one 29% of them live to show, is an even chance.
   it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
     expect(text(GOON)).toBe(
-      "On its first turn it picks at random: Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.",
+      "On its first turn it picks at random: Punch 9 (about 50%) or Grab: 4 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.",
     );
   });
 
@@ -72,6 +93,44 @@ describe("enemy sentences", () => {
     const opened = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: b, name: "B", effect: [] }], opener: [b], then: { kind: "pick", options: [{ action: a, weight: 1, notTwice: true }, { action: b, weight: 1, notTwice: false }] }, swaps: [] });
     expect(opened.sentences.map(plainSentence)).toEqual(["Always opens with B. On its next turn it picks at random: A (about 50%) or B (about 50%).", "After that, each turn it picks at random: A (about 35%) or B (about 65%).", "It never uses A twice in a row."]);
     expect(opened.claims.filter((c) => c.kind === "odds").map((c) => [c.action, c.percent, c.from, c.through])).toEqual([[a, 50, 1, 1], [b, 50, 1, 1], [a, 35, 2, null], [b, 65, 2, null]]);
+  });
+});
+
+// Regression (2026-12-22, the owner in BRIEF 5.95: "explain how the mechanic where the enemy decides when it's going to
+// try to eat works"): a foe's page in every game gave its moves, and none said in what order they come.
+describe("how a foe picks its next move, its moves named only", () => {
+  const order = (id: EnemyId) => foeOrder(noir, noir.content.enemies[id]!);
+  /** A pattern of moves by letter: `A7` is the move A hitting for 7, so A7 and A9 are one move that grows. */
+  const said = (opener: string, round: string): string => {
+    const ids = `${opener} ${round}`.split(" ").filter((x, i, all) => x !== "" && all.indexOf(x) === i);
+    const hit = noir.content.enemies[GOON]!.pattern.actions.find((a) => a.effect.some((op) => op.op === "attack"))!.effect;
+    const actions = ids.map((x) => ({ id: actionId(x.toLowerCase()), name: x[0]!, effect: x.length === 1 ? [] : hit.map((op) => (op.op === "attack" ? { ...op, amount: Number(x.slice(1)) } : op)) }));
+    const list = (xs: string) => xs.split(" ").filter((x) => x !== "").map((x) => actionId(x.toLowerCase()));
+    return foeOrder(noir, { pattern: { actions, opener: list(opener), then: { kind: "cycle", order: list(round) }, swaps: [] } as unknown as PatternDef });
+  };
+
+  it("says a round, an opening, a single move and a random pick with its odds", () => {
+    expect(order(MUGGER)).toBe("It does the same every turn: Swing.");
+    expect(order(GOON)).toBe("It picks its first move at random: Punch (about 50%) or Grab (about 50%). From then on: Punch (about 65%) or Grab (about 35%). It never uses Grab twice in a row.");
+    expect(said("", "A B")).toBe("Its moves go in order: A, then B, then round again.");
+    expect(said("A B", "C D")).toBe("It opens with A, then B. After that its moves go in order: C, then D, then round again.");
+    expect(said("A", "B")).toBe("It opens with A. After that it uses B every turn.");
+  });
+
+  it("reads an opening that ends as the round does as a part of the round, and a move that grows as one move", () => {
+    expect(said("S", "B C S")).toBe("Its moves go in order: S, then B, then C, then round again.");
+    // Only Skating writes a hit that grows as an action a round: The Provost's opening is 27 moves long.
+    expect(said("W P7 C W P9 C W P11 C", "W P13 C")).toBe("Its moves go in order: W, then P, then C, then round again.");
+    expect(said("S P7 C P9 C", "P11 C")).toBe("It opens with S. After that its moves go in order: P, then C, then round again.");
+  });
+
+  it("tells two moves of one name apart by what they do", () => {
+    // SCP-914's 1:1 calls one more in, and in its round mends.
+    expect(said("A", "B A7")).toBe("It opens with A. After that its moves go in order: B, then A 7, then round again.");
+  });
+
+  it("says what changes it", () => {
+    expect(order(RAGMAN)).toContain("Once the step “Read out their debts” fills, Two Hooks replaces Call Another Debtor, and Hooked Pole replaces Collect.");
   });
 });
 
@@ -124,12 +183,33 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(opens!, [track(a, b, a)]).ok).toBe(true);
     expect(checkClaim(cycle!, [track(a, b, a, b)]).ok).toBe(true);
     expect(checkClaim(cycle!, [track(a, b, a), track(a, b, b)]).ok).toBe(false);
+    // A move a game's own rule shows, which no order holds, stands in the order's place, and the order runs on under it.
+    const own = actionId("own");
+    expect(checkClaim(cycle!, [track(a, b, own, b)]).ok).toBe(true);
+    expect(checkClaim(cycle!, [track(a, b, own, a)]).ok).toBe(false);
+    // So does one its rule chose of the order's own moves, where the track says so.
+    expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([2]) }]).ok).toBe(true);
+    expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([1]) }]).ok).toBe(false);
     expect(checkClaim(opens!, [track(b, b)]).ok).toBe(false);
   });
 
   it("a claim that was never seen does not pass", () => {
     const [opens] = describePattern(noir, pattern).claims;
     expect(checkClaim(opens!, []).ok).toBe(false);
+  });
+
+  // Regression (2026-12-22): Pelagic's hunters show the same turn without its bite when there is nothing to eat, a move
+  // the fight sets and the pattern never gives. Counted as the pattern's own, it failed true sentences of three foes.
+  it("a turn whose move the fight itself set is passed over, and the others still count", () => {
+    const dry = actionId("dry");
+    const b2 = describePattern(noir, { ...pattern, actions: [...pattern.actions, { id: dry, name: "Dry", effect: [] }] });
+    expect(b2.setByFight).toEqual([dry]);
+    const [opens, cycle] = b2.claims;
+    const check = (claim: Claim, t: Track) => checkClaim(claim, [t], new Map(), new Map(), b2.setByFight).ok;
+    expect(check(opens!, track(a, b))).toBe(true);
+    expect(check(cycle!, track(dry, dry, a, b))).toBe(true);
+    expect(check(cycle!, track(a, dry, b))).toBe(false);
+    expect(check(opens!, track(dry, b, a))).toBe(false);
   });
 
   // Regression: the Jungle's Scene swaps its opening arrival for Quiet, an action it also does on its own.

@@ -61,7 +61,7 @@ const check: Check = {
   rows: ["L140"],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a list of layers over cards" },
+  side: { is: "advice", why: "a list of layers over cards" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.v2-control-covered"],
   reads: ["facts"],

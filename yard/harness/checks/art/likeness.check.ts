@@ -10,7 +10,7 @@ const check: Check = {
   rows: [],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a list for a reader" },
+  side: { is: "advice", why: "a list for a reader" },
   stages: ["G1", "G3", "F1"],
   plants: ["art.one-face"],
   run: (game, ctx) => runParts("art.likeness", ["likeness"], {}, game, ctx),

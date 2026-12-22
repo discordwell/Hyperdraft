@@ -45,8 +45,9 @@ services:
       HYPERDRAFT_SPECTATOR_COOLDOWN: "${HYPERDRAFT_SPECTATOR_COOLDOWN:-30}"
       HYPERDRAFT_SPECTATOR_MAX_WALL_SECONDS: "${HYPERDRAFT_SPECTATOR_MAX_WALL_SECONDS:-5400}"
 
-      # The roguelike shelf (src/server/roguelike.py): each game's art is read from the art-runs mount below, in the
-      # folder its release pin names, and run logs posted beside a game go to the runlog service.
+      # The roguelikes (src/server/roguelike.py): read from the published folder mounted below, their art from the
+      # art-runs mount, in the folder a game's row names. Run logs posted beside a game go to the runlog service.
+      HYPERDRAFT_YARD_SHELF: /app/shelf
       HYPERDRAFT_YARD_ART_ROOT: /app/art-runs
       HYPERDRAFT_YARD_RUNLOG_URL: http://runlog:8031
       # The games' ask (src/server/ask.py): a question about a game answered from its wiki by the model. With no key
@@ -80,16 +81,22 @@ services:
       - ${HYPERDRAFT_CARD_ART_PATH:-/opt/hyperdraft/assets/card_art}:/app/assets/card_art:ro
       - ${HYPERDRAFT_SCP_ART_PATH:-/opt/hyperdraft/frontend/public/scp-art}:/app/frontend/dist/scp-art:ro
 
-      # YARD's art: the host's art-runs, read-only. Each game on the shelf is
-      # served the finals folder its release pin names (yard/games/<id>/release.json),
-      # pulled from Git LFS onto the host by ``make seed-yard-art``; a folder not
-      # seeded leaves every picture drawn in code. No game is named here.
+      # The published roguelikes, read-only: live.json and a folder a version,
+      # written by scripts/roguelike/publish.sh. The folder is mounted, never the
+      # file: a publish replaces live.json, and a mounted file stays the old one.
+      - ./storage/roguelike:/app/shelf:ro
+
+      # YARD's art: the host's art-runs, read-only. A game whose client reads its
+      # pictures as it starts is served the finals folder its release pin names
+      # (yard/games/<id>/release.json), pulled from Git LFS onto the host by
+      # ``make seed-yard-art``; a folder not seeded leaves every picture drawn in
+      # code. No game is named here.
       - ${HYPERDRAFT_YARD_ART_RUNS_PATH:-/opt/hyperdraft/art-runs}:/app/art-runs:ro
 
     restart: unless-stopped
 
   # The roguelikes' run log service (yard/tools/play-server/hosted.ts, bundled
-  # into the image by scripts/roguelike/build-yard.sh): every run played on the
+  # into the image by scripts/roguelike/build-runlog.sh): every run played on the
   # site, recorded without a name, on its own volume, which outlives deploys.
   # Reached only from inside the compose network; the site's server forwards
   # POST /roguelike/<id>/runlog to it. Copy the records with
@@ -105,7 +112,7 @@ services:
     environment:
       RUNLOG_DIR: /app/runs
       RUNLOG_PORT: "8031"
-      RUNLOG_GAMES: /app/roguelike/games.json
+      RUNLOG_GAMES: /app/shelf/live.json
       RUNLOG_MAX_RUN: "${RUNLOG_MAX_RUN:-}"
       RUNLOG_RUNS_PER_DAY: "${RUNLOG_RUNS_PER_DAY:-}"
       RUNLOG_PER_MINUTE: "${RUNLOG_PER_MINUTE:-}"
@@ -115,6 +122,7 @@ services:
       RUNLOG_FREE_FLOOR: "${RUNLOG_FREE_FLOOR:-}"
     volumes:
       - hyperdraft-yard-runs:/app/runs
+      - ./storage/roguelike:/app/shelf:ro
     restart: unless-stopped
 
 volumes:

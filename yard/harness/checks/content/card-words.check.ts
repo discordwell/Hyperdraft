@@ -32,7 +32,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "band",
-  holds: { stage: false, why: "card words past the count; they read" },
+  side: { is: "advice", why: "card words past the count; they read" },
   target: "cards.words",
   stages: ["T4", "T5", "T7", "A3", "F1"],
   plants: ["content.card-words-long"],

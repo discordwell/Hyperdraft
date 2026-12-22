@@ -13,8 +13,8 @@ import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, S
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { debtRunOf } from "../state.ts";
-import type { BailiffOn, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
+import { bailiffsYours, debtRunOf, landedNow } from "../state.ts";
+import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
 import { debtTuning } from "./tuning.ts";
 
@@ -52,11 +52,6 @@ export function faceHit(game: Game, id: EnemyId): number {
   return most;
 }
 
-/** The act a fight is fought in for the debt: the Last Park's is 4 (fought as the third act's run until ask T2-fourth-act), else the run's. */
-export function fightAct(es: EncSim): number {
-  return caseLineOf(es.game, es.enc.caseId)?.park === true ? 4 : es.run.act;
-}
-
 /** The tuning's index for an act: Acts 1 to 4. */
 const actAt = (act: number): number => Math.min(4, Math.max(1, Math.floor(act))) - 1;
 
@@ -72,9 +67,24 @@ function firstHit(game: Game, act: number, held: number, god: Kind): number {
   return Math.max(0, Math.round(t.bailiff.hit[actAt(act)]! * (1 + t.bailiff.perBlessing * held) * cut));
 }
 
-/** His health and first hit for a debt (session): by act, 35% harder for each blessing she held when she took it, the Carver's half again. `act`: the fight's (`fightAct`), else the run's. */
-export function bailiffSize(game: Game, run: RunState, debt: Debt, act: number = run.act): { readonly hp: number; readonly hit: number } {
-  return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, heldWhenTaken(run, debt), debt.god) };
+/** His health and first hit for a debt: by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
+export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
+  return bailiffFor(game, debt.god, run.act, heldWhenTaken(run, debt));
+}
+
+/** The Bailiff a debt to this god would send in an act, taken with `held` blessings held: his health and his first hit (the offer's price). */
+export function bailiffFor(game: Game, god: Kind, act: number, held: number): { readonly hp: number; readonly hit: number } {
+  return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, held, god) };
+}
+
+/** What a Bailiff on her side hits for in an act, for each trick of his god's kind she has landed this fight. */
+export const perTrick = (game: Game, act: number): number => debtTuning(game).yours.per[actAt(act)]!;
+
+/** What each Bailiff on her side hits for as this bar lands, counting those of the debts it pays (`paying`). */
+export function yoursHits(es: EncSim, bar: BarRead, paying: readonly number[] = []): readonly { readonly debt: number; readonly god: Kind; readonly per: number; readonly hits: number }[] {
+  const per = perTrick(es.game, es.run.act);
+  const landed = landedNow(es);
+  return bailiffsYours(es, paying).map((b) => ({ ...b, per, hits: per * (landed[b.god] + bar[b.god]) }));
 }
 
 /** The god whose Bailiff Sign Here calls in: the Catch, who deals. */
@@ -82,7 +92,7 @@ export const SIGNED_GOD: Kind = "hands";
 
 /** The size of a Bailiff who walks in for no debt (Sign Here): the act's, sized by every blessing she holds now. */
 export function walkInSize(es: EncSim, s: DebtState): { readonly hp: number; readonly hit: number } {
-  const act = fightAct(es);
+  const act = es.run.act;
   return { hp: debtTuning(es.game).bailiff.hp[actAt(act)]!, hit: firstHit(es.game, act, s.blessings.length, SIGNED_GOD) };
 }
 
@@ -103,17 +113,24 @@ const placed = (e: EnemyState): boolean => /^s\d+$/.test(e.origin);
 
 /**
  * A foe's first hit, if the debt sizes it: a debt's Bailiff by his debt, the rails' Bailiffs by the park, a Bailiff who
- * walked in by what she holds. A god's Bailiff the case placed in its room hits at his face (content/gods.ts).
+ * walked in by what she holds. A god's Bailiff the case placed in its room comes for nobody's blessing, so he is the act's plain one.
  */
 function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
   const on = s.standing.find((b) => b.uid === (e.uid as number));
   if (on !== undefined) {
     const debt = s.owed.find((d) => d.id === on.debt);
-    if (debt !== undefined) return bailiffSize(es.game, es.run, debt, fightAct(es)).hit;
+    if (debt !== undefined) return bailiffSize(es.game, es.run, debt).hit;
   }
   if (foeLineOf(es.game, e.enemy)?.role === "rails") return debtTuning(es.game).park.hit;
-  if (godOf(es.game.content.enemies[e.enemy]) !== null && !placed(e)) return walkInSize(es, s).hit;
-  return null;
+  const god = godOf(es.game.content.enemies[e.enemy]);
+  if (god === null) return null;
+  return placed(e) ? firstHit(es.game, es.run.act, 0, god) : walkInSize(es, s).hit;
+}
+
+/** The gods' Bailiffs a fight has in its room stand at the act's health, as one who comes for a debt does. */
+export function sizePlaced(es: EncSim): void {
+  const hp = debtTuning(es.game).bailiff.hp[actAt(es.run.act)]!;
+  es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
 }
 
 /**
@@ -140,7 +157,7 @@ export function sizeHits(es: EncSim, s: DebtState): void {
 export function bringBailiff(es: EncSim, s: DebtState, debt: Debt): BailiffOn {
   const id = bailiffOf(es.game, debt.god);
   if (id === null) throw new Error(`debt: the content has no Bailiff of ${gods[debt.god].name}, a foe whose mech.debt.god is "${debt.god}" (debt.check)`);
-  const size = bailiffSize(es.game, es.run, debt, fightAct(es));
+  const size = bailiffSize(es.game, es.run, debt);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp: size.hp });
   const on: BailiffOn = { uid: uid as number, debt: debt.id, god: debt.god };
   s.standing.push(on);

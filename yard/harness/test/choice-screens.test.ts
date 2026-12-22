@@ -25,7 +25,8 @@ async function read(id: string): Promise<ChoicesOut> {
 }
 
 describe("every choice a game's engine can wait on has an answer", () => {
-  for (const id of shellGameIds()) {
+  // A game whose rules are its own raises none of core's choices.
+  for (const id of shellGameIds().filter((id) => readManifest(id).rules !== "own")) {
     it(`${id}: each choice its cards and relics raise is answered on the page, in the text game and by the sim`, { timeout: 300_000 }, async (ctx) => {
       // Another game's sparse lane leaves this game's art run out (run/left-out.ts): a client that reads a file of it is
       // read in its own lanes and on the trunk, not here. Any other error of the load is a fault.

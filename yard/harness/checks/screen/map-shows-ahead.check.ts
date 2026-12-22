@@ -191,7 +191,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a map that hides what is ahead; the run goes on" },
+  side: { is: "advice", why: "a map that hides what is ahead; the run goes on" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.map-next-row-only", "screen.map-kind-unsaid", "screen.map-left-unmarked", "screen.ahead-unshown"],
   needs:

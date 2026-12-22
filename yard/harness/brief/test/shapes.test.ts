@@ -50,13 +50,12 @@ describe("the nine shapes", () => {
     expect(parts.common).toBe(commonText());
   });
 
-  // The runner reads an open item's `ask` and `band` and never its words (harness/run/state.ts placeOpen; the HH check's
-  // finding 2, 2026-12-09). A schema that lets a fixer leave them out leaves the item to be read as the lane's own.
-  it("require every open item to say what it waits on, `ask` and `band`", () => {
+  // The runner reads what an open item waits on from its `ask` and never from its words (the HH check's finding 2,
+  // 2026-12-09), so the schema lets no fixer leave it out.
+  it("require every open item to say what it waits on, in `ask`", () => {
     // `worst` names its top value, a defect that blocks play (harness unit HT, 2026-12-11; run/state.ts BLOCKS_PLAY).
-    // `fault`, which an item that waits on the harness fills: the band's faults it covers (harness unit HX, HW-NH3).
-    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: WORST, ask: STRS, band: STR, fault: STRS, of: \{ type: 'string', enum: \['gate', 'tuning', 'owner'\] \}, stage: STR \}$/m);
-    expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask', 'band'\], properties: ITEM \} \}$/m);
+    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: WORST, ask: STRS, of: \{ type: 'string', enum: \['gate', 'tuning', 'owner'\] \}, stage: STR \}$/m);
+    expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask'\], properties: ITEM \} \}$/m);
     expect(commonText()).toMatch(/^ {4}open: OPEN,$/m);
   });
 
@@ -129,7 +128,7 @@ describe("each shape with stub agents", () => {
   // nowhere once the registered checks passed. They are mended in the round: a fixer, then a second reader whose open
   // items are the round's; findings of tuning and readings for the owner are the runner's, and run no seat.
   it("several: a referee's findings of the gate's words go to a fixer, then a second reader whose open items are the round's", async () => {
-    const left = { what: "Buck still speaks in one piece", worst: 2, ask: [], band: "" };
+    const left = { what: "Buck still speaks in one piece", worst: 2, ask: [] };
     const answer = stub((c) =>
       roleOf(c) === "referee"
         ? { found: [{ what: "Buck speaks after he is taken", worst: 2, of: "gate" }, { what: "Act 3's marks", worst: 1, of: "tuning", stage: "T3" }, { what: "puns read as names", worst: 1, of: "owner" }] }
@@ -141,20 +140,20 @@ describe("each shape with stub agents", () => {
     expect(ran.labels.map(nameOf).slice(-3)).toEqual(["referee", "fixer", "confirm"]);
     expect(ran.result!["open"]).toEqual([left]);
     expect(ran.result!["gateTaken"]).toBe(true);
-    expect(parseResult(ran.result).open).toEqual([{ what: left.what, worst: 2, asks: [], band: null }]);
+    expect(parseResult(ran.result).open).toEqual([{ what: left.what, worst: 2, asks: [] }]);
     // Only tuning and the owner's readings: no fixer runs, and the round leaves nothing open.
     const quiet = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Act 3's marks", worst: 1, of: "tuning", stage: "T3" }, { what: "puns", worst: 1, of: "owner" }] } : {})));
     expect(quiet.ran.labels.map(nameOf).at(-1)).toBe("referee");
     expect([quiet.ran.result!["open"], quiet.ran.result!["gateTaken"]]).toEqual([[], true]);
-    // A revise round's referee is answered the same way.
-    const revise = await runShape("several", "T2", answer, "revise");
+    // A fix round's referee is answered the same way.
+    const revise = await runShape("several", "T2", answer, "fix");
     expect(revise.ran.labels.map(nameOf)).toEqual(["revise", "referee", "fixer", "confirm"]);
   });
 
   // The HW check (2026-12-13): a referee that left a finding in its own `open`, not in `found`, lost it; the round's open
   // was empty and the stage closed with the finding nowhere. What a referee leaves open is the round's open as it gave it.
   it("several: a finding the referee left in its own open is the round's open, with or without findings of the gate", async () => {
-    const kept = { what: "the hero's board breaks in scene 3 and is never replaced", worst: 2, ask: [], band: "" };
+    const kept = { what: "the hero's board breaks in scene 3 and is never replaced", worst: 2, ask: [] };
     const alone = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { open: [kept] } : {})));
     expect(alone.ran.result!["open"]).toEqual([kept]);
     const mended = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Buck speaks after he is taken", worst: 3, of: "gate" }], open: [kept] } : {})));
@@ -162,8 +161,8 @@ describe("each shape with stub agents", () => {
     expect(mended.ran.result!["open"]).toEqual([kept]);
   });
 
-  it("several, a revise round: the synthesis revises and the referee reads it; no new drafts", async () => {
-    const { ran } = await runShape("several", "T2", stub(), "revise");
+  it("several, a fix round: the synthesis revises and the referee reads it; no new drafts", async () => {
+    const { ran } = await runShape("several", "T2", stub(), "fix");
     expect(ran.labels.map(nameOf)).toEqual(["revise", "referee"]);
   });
 
@@ -177,16 +176,13 @@ describe("each shape with stub agents", () => {
       const agents = ran.result!["agents"] as { name: string; model: string }[];
       expect(agents.find((a) => a.name === "referee")?.model).toBe(STRONGEST);
       expect(agents.find((a) => a.name === "draft-1")?.model).toBe("session");
-      // A fix round's revise (T6's fix role is amend-packet), in a run of its own.
-      const revise = await runShape("several", stage, stub(), stageOf(stage).fix[0]!, 1);
+      // A fix round's revise, in a run of its own.
+      const revise = await runShape("several", stage, stub(), "fix", 1);
       expect(revise.ran.calls.filter((c) => ["revise", "referee"].includes(nameOf(c))).map((c) => [nameOf(c), c.opts["model"]])).toEqual([["revise", STRONGEST], ["referee", STRONGEST]]);
     }
     // A stage that is not a judgment stage keeps the session's model at its judges.
     const { ran } = await runShape("several", "A3", stub());
     expect(ran.calls.filter((c) => roleOf(c) === "judge").every((c) => c.opts["model"] === undefined)).toBe(true);
-    // The pool's fix round: its critics, a revision and the referee; no draft (the referee of the stage texts, ask 10).
-    const fix = await runShape("several", "A3", stub(), "critics-revision");
-    expect(fix.ran.labels.map(nameOf)).toEqual(["judge-sameness", "judge-bold", "judge-buildable", "judge-true-text", "revise", "referee"]);
   });
 
   it("build: the architect's split fans out one unit an agent; a clean verifier sends nothing to the fixer", async () => {
@@ -249,7 +245,7 @@ describe("each shape with stub agents", () => {
     expect(r.stepBack).toEqual({ to: "A3", why: "solved" });
   });
 
-  it("art-batch: pilot, batch, lookers, finals; the rejected keys come back as a redo of the batch", async () => {
+  it("art-batch: pilot, batch, lookers, finals; the rejected keys come back with the batch", async () => {
     const answer = stub((c) =>
       roleOf(c) === "batch" ? { redo: { batch: 40 } } : nameOf(c) === "looker-faces" ? { redo: { keys: ["enemy.d", "person.f"] } } : nameOf(c) === "looker-size" ? { redo: { keys: ["person.f"] } } : {},
     );
@@ -257,9 +253,11 @@ describe("each shape with stub agents", () => {
     expect(ran.labels.map(nameOf)).toEqual(["pilot", "batch", "looker-faces", "looker-packet", "looker-staging", "looker-size", "looker-own", "finals"]);
     expect(parseResult(ran.result).redo).toEqual({ keys: ["enemy.d", "person.f"], batch: 40, drawn: [], missing: [] });
     const failed = await runShape("art-batch", "G3", stub((c) => (roleOf(c) === "pilot" ? { found: [{ what: "chroma under the floor", worst: 3 }] } : {})));
-    expect(failed.ran.labels.map(nameOf)).toEqual(["pilot"]);
-    const redo = await runShape("art-batch", "G3", stub(), "redo");
-    expect(redo.ran.labels.map(nameOf)[0]).toBe("redo");
+    // What the pilot could not bring right is left open, and the batch is made.
+    expect(failed.ran.labels.map(nameOf)).toEqual(ran.labels.map(nameOf));
+    expect(parseResult(failed.ran.result).open).toMatchObject([{ what: "chroma under the floor", worst: 3 }]);
+    const fix = await runShape("art-batch", "G3", stub(), "fix");
+    expect(fix.ran.labels.map(nameOf)).toHaveLength(1);
   });
 
   it("labels are the same on every run with the same args, and no two agents of a run share one", async () => {

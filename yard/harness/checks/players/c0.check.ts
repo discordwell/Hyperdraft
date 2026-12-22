@@ -17,7 +17,7 @@ const check: Check = {
   rows: ["B5.13-beat"],
   level: "reference",
   cls: "advisory",
-  holds: { stage: false, why: "a list" },
+  side: { is: "advice", why: "a list" },
   stages: ["T8", "A5", "J2", "F2", "F8"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["players.weak-reference"],

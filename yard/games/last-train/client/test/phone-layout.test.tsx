@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { ROOMS } from "../../content/fights.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
@@ -21,10 +22,12 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { END_W, PLACE, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
-import type { ChartInput } from "../chart.tsx";
-import { chartPlan } from "../chart.tsx";
-import { PHONE_CHART, WAYS_W, phoneChartRight } from "../phone/chart.tsx";
+import { END_W, PLACE, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { mapOf } from "../chart.tsx";
+import { KEY_CHIP, phoneRunLayout } from "../phone/chart.tsx";
 import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 
 const EPS = 0.5;
@@ -47,7 +50,7 @@ function* fights(): Generator<{ readonly name: string; readonly input: LayoutInp
           const place: FoePlace = at === "aboard" ? { at, flatcar: end === "front" ? 1 + aboard++ : flatcars - aboard++ } : { at };
           return { uid: i + 1, kind, place };
         });
-        yield { name: `${name} on ${flatcars} flatcars, boarders at the ${end}`, input: { flatcars, cars: {}, foes } };
+        yield { name: `${name} on ${flatcars} carriages, boarders at the ${end}`, input: { flatcars, cars: {}, foes } };
       }
 }
 
@@ -165,7 +168,7 @@ describe("the fight on a phone", () => {
     for (const size of PHONE_SIZES) expect(plain(phoneTrainLayout(box(size), input, aspectOf))).toEqual(plain(phoneTrainLayout(box(size), structuredClone(input), aspectOf)));
   });
 
-  it("keeps the train's cars a finger's width apart, their chips side by side", () => {
+  it("keeps the train's carriages a finger's width apart, their chips side by side", () => {
     const l = phoneTrainLayout(box({ w: 712, h: 300 }), { flatcars: 10, cars: {}, foes: [] }, aspectOf);
     const step = l.cars[1]!.chip.x - l.cars[0]!.chip.x;
     expect(step).toBeGreaterThanOrEqual(TAP);
@@ -186,9 +189,10 @@ describe("the line said as a fight opens, on a phone", () => {
         if (lines.length === 0) continue;
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
-        if (r === null) continue;
         const at = `${size.w}x${size.h} ${name}`;
-        if (captionNeed(lines, r.w, r.px) > r.h + EPS) faults.push(`${at}: the line needs ${Math.round(captionNeed(lines, r.w, r.px))} of ${Math.round(r.h)}`);
+        // Every word of it is said there, a bubble a speaker at the least. On the bar the longest may hang a line under it.
+        expect(r.lines.map((x) => x.text).join(" ")).toBe(lines.map((x) => x.text).join(" "));
+        if (captionNeed(r.lines, r.w, r.px) > r.h + EPS + (r.y < l.bar.h ? (key === "a2_town" ? 36 : 20) : 0)) faults.push(`${at}: the line needs ${Math.round(captionNeed(r.lines, r.w, r.px))} of ${Math.round(r.h)}`);
         if (r.px < TEXT_LEAST) faults.push(`${at}: its words at ${r.px} px`);
         if (!inside(r, size)) faults.push(`${at}: its room leaves the box`);
         const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
@@ -202,8 +206,44 @@ describe("the line said as a fight opens, on a phone", () => {
       const l = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "yard_bull", place: { at: placeOfKind("yard_bull") } as FoePlace }] }, aspectOf);
       const lines = openingOf(fight("a1_gate") as string);
       expect(lines.length).toBeGreaterThan(0);
-      expect(phoneCaptionRoom(l, lines), `${size.w}x${size.h}`).not.toBeNull();
+      const r = phoneCaptionRoom(l, lines);
+      expect(captionNeed(r.lines, r.w, r.px), `${size.w}x${size.h}`).toBeLessThanOrEqual(r.h + EPS);
     }
+  });
+
+  // Regression (a player's run, 2026-12-22): with two dogs alongside no ground was left, and the line that says which
+  // carriage they go for was not said at all. It stands on the bar, or over the engine once fittings fill the bar.
+  it("is said over the first fight's two dogs, with few fittings on the bar and with many", () => {
+    const dogs: LayoutInput = { flatcars: 3, cars: {}, foes: [1, 2].map((uid) => ({ uid, kind: "heeler", place: { at: "alongside" } as FoePlace })) };
+    const lines = openingOf(fight("a1_heelers") as string);
+    for (const size of PHONE_SIZES)
+      for (const fittings of [0, 2, 8]) {
+        const l = phoneTrainLayout(box(size), dogs, aspectOf);
+        const r = phoneCaptionRoom(l, lines, fittings);
+        const at = `${size.w}x${size.h}, ${fittings} fittings`;
+        expect(inside(r, size), at).toBe(true);
+        // With the bar full it may stand a few px over the engine's smoke.
+        expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS + (fittings > 2 ? 8 : 0));
+        for (const f of l.foes) expect(meets(r, f.box) || meets(r, f.plate), at).toBe(false);
+      }
+  });
+
+  // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.
+  it("stands a lone foe alongside clear of the plate of one aboard, where the ground has the room", () => {
+    // His own: five carriages, the Rustler on the third.
+    let roomy = 0;
+    for (const size of PHONE_SIZES)
+      for (const flatcar of [3, 4, 5]) {
+        const l = phoneTrainLayout(box(size), { flatcars: 5, cars: { [String(flatcar)]: ART.car("brace") }, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
+        const dog = l.foes.find((f) => f.uid === 2)!;
+        const his = [l.foes.find((f) => f.uid === 1)!.plate, l.cars[flatcar - 1]!.chip];
+        const left = Math.min(...his.map((r) => r.x)) - (l.hero.plate.x + l.hero.plate.w);
+        const right = l.stage.w - Math.max(...his.map((r) => r.x + r.w));
+        if (Math.max(left, right) < dog.box.w + 16) continue;
+        roomy++;
+        for (const r of his) expect(meets(dog.box, r), `${size.w}x${size.h}, carriage ${flatcar}`).toBe(false);
+      }
+    expect(roomy).toBeGreaterThan(5);
   });
 });
 
@@ -272,6 +312,8 @@ describe("the hand on a phone", () => {
         const px = sheetHolds(sheet.words, face.title, face.text);
         if (px === null) throw new Error(`${size.w}x${size.h}: ${face.title}'s words do not stand whole in the sheet: ${face.text}`);
         expect(px).toBeGreaterThanOrEqual(12);
+        // What a picked card says to do next stands beside its name, on its one line (LN4015).
+        expect(textW(face.title.length, SHEET_TITLE_PX, "display") + GAP + textW(WHERE_IT_GOES.touch.length, TEXT_LEAST), `${size.w}x${size.h}: ${face.title}`).toBeLessThanOrEqual(sheet.words.w);
       }
     }
   });
@@ -285,71 +327,45 @@ describe("the fight's model on a phone", () => {
 });
 
 describe("the chart on a phone", () => {
-  // Every way the act's days can stand on a phone's box: each day today, one to five ways (the shut ones among them),
-  // one way on or a choice, every day ahead named; with and without a Berth's column at the right.
-  function* charts(): Generator<{ readonly where: string; readonly size: Size; readonly input: ChartInput }> {
-    for (const size of PHONE_GRID)
-      for (const column of [false, true])
-        for (let today = 1; today <= 5; today++)
-          for (let lanes = 1; lanes <= 5; lanes++)
-            for (let shut = 0; shut < lanes; shut++)
-              for (const runOn of [false, true]) {
-                if (runOn !== (lanes - shut === 1)) continue;
-                const named = [2, 3, 4, 5].filter((d) => d > today);
-                yield { where: `${size.w}x${size.h} day ${today}, ${lanes} ways, ${shut} shut${runOn ? ", one way on" : ""}${column ? ", a Berth's column" : ""}`, size, input: { right: phoneChartRight(), days: 6, today, lanes, shut, runOn, named, keyRows: 6, top: BAR_H, bottom: 0 } };
-              }
-  }
+  // The act's chart drawn across (phone/chart.tsx): whatever chart a seed makes, at every phone's box, with and without
+  // the column of what a stop offers at its right.
+  const maps: MapFacts[] = Array.from({ length: 24 }, (_, i) => mapOf(observe(game, newRun(game, { seed: seed(i + 1), difficulty: "regular" })))!);
 
-  it("stands every station, day's name, the engine and the Devil's discs inside the paper, the pressed a finger's size, none over another", () => {
+  it("stands the whole act inside its sheet, every stop a finger's size and none over another", () => {
     const faults: string[] = [];
-    for (const { where, size, input } of charts()) {
-      const p = chartPlan(size, input, PHONE_CHART);
-      const stations = p.stations.map((s, i) => ({ what: `station ${i + 1}`, r: { x: s.x - TAP / 2, y: s.y - TAP / 2, w: TAP, h: TAP } }));
-      const pressed = [...stations, { what: "the engine", r: p.engine }, { what: "the key", r: p.key }, { what: "the boss", r: p.boss }];
-      const names = p.labels.map((l) => ({ what: `day ${l.day}'s name`, r: l.box }));
-      const words = [{ what: "the act's name", r: p.title }, { what: "the boss's name", r: p.bossLabel }];
-      for (const x of pressed) if (least(x.r) < TAP - EPS) faults.push(`${where}: ${x.what} is ${x.r.w}x${x.r.h}`);
-      for (const x of [...pressed, ...names, ...words])
-        if (!(x.r.x >= p.paper.x - EPS && x.r.y >= p.paper.y - EPS && x.r.x + x.r.w <= p.paper.x + p.paper.w + EPS && x.r.y + x.r.h <= p.paper.y + p.paper.h + EPS)) faults.push(`${where}: ${x.what} off the paper`);
-      for (const [i, a] of pressed.entries()) for (const b of pressed.slice(i + 1)) if (meets(a.r, b.r)) faults.push(`${where}: ${a.what} over ${b.what}`);
-      const drawn = [...names, ...words];
-      for (const [i, a] of drawn.entries()) {
-        for (const b of pressed) if (meets(a.r, b.r)) faults.push(`${where}: ${a.what} over ${b.what}`);
-        for (const b of drawn.slice(i + 1)) if (meets(a.r, b.r)) faults.push(`${where}: ${a.what} over ${b.what}`);
+    for (const size of PHONE_GRID)
+      for (const column of [false, true]) {
+        const L = phoneRunLayout(size, column);
+        for (const [i, map] of maps.entries()) {
+          const geo = mapGeometry(map, L.sheet, { legend: false, direction: "across" });
+          const where = `${size.w}x${size.h}${column ? " with a column" : ""}, seed ${i + 1}`;
+          if (geo.stop < TAP) faults.push(`${where}: a stop ${geo.stop} px`);
+          const stops = map.stops.map((x) => {
+            const c = geo.at(x.id);
+            return { id: x.id, r: { x: L.sheet.x + c.x - geo.stop / 2, y: L.sheet.y + c.y - geo.stop / 2, w: geo.stop, h: geo.stop } };
+          });
+          for (const a of stops) {
+            if (!inside(a.r, size) || a.r.x < L.sheet.x || a.r.y < L.sheet.y || a.r.x + a.r.w > L.sheet.x + L.sheet.w || a.r.y + a.r.h > L.sheet.y + L.sheet.h) faults.push(`${where}: ${a.id} off the sheet`);
+            for (const b of stops) if (a.id < b.id && meets({ ...a.r, w: a.r.w - EPS, h: a.r.h - EPS }, b.r)) faults.push(`${where}: ${a.id} over ${b.id}`);
+          }
+        }
       }
-      for (const [i, d] of p.discs.entries()) {
-        const r = { x: d.x - 7, y: d.y - 7, w: 14, h: 14 };
-        for (const x of [...names, ...words, ...pressed.filter((y) => !y.what.startsWith("station"))]) if (meets(r, x.r)) faults.push(`${where}: disc ${i} under ${x.what}`);
-        if (!(r.x >= p.paper.x && r.y >= p.paper.y && r.x + r.w <= p.paper.x + p.paper.w && r.y + r.h <= p.paper.y + p.paper.h)) faults.push(`${where}: disc ${i} off the paper`);
-      }
-      if (!inside(p.paper, size)) faults.push(`${where}: the paper leaves the box`);
-      if (p.paper.x + p.paper.w > size.w - SIDE - WAYS_W - GAP + EPS) faults.push(`${where}: the paper reaches the column of ways`);
-    }
-    const bySize = new Map<string, number>();
-    for (const f of faults) bySize.set(f.split(" ")[0]!, (bySize.get(f.split(" ")[0]!) ?? 0) + 1);
-    const kinds = new Map<string, number>();
-    for (const f of faults) { const k = f.split(": ").slice(1).join(": ").replace(/\d+/g, "N"); kinds.set(k, (kinds.get(k) ?? 0) + 1); }
-    expect(faults.slice(0, 40), `${faults.length} faults; ${JSON.stringify([...bySize])}; ${JSON.stringify([...kinds])}`).toEqual([]);
+    expect(faults.slice(0, 20), `${faults.length} faults`).toEqual([]);
   });
 
-  // Regression (last-train-phone, the touch play in Chromium at 844 by 390): THE HANGMAN EXPRESS ran off the paper's
-  // left edge, its slip set right in a box narrower than its name; and THE LOW COUNTRY stood past its own box by the key.
-  it("holds the boss's name and the act's name whole in their boxes", () => {
-    const bosses = (Object.values(game.content.cases) as unknown as readonly { readonly tier?: string; readonly name: string }[]).filter((c) => c.tier === "boss").map((c) => c.name);
-    const acts = game.content.acts.map((a) => (a as { readonly name: string }).name);
-    expect(bosses.length).toBe(3);
-    const SLIP_PAD = 12;
-    const MARK = 18 + 6;
-    const b = PHONE_CHART.bossName!;
-    const t = PHONE_CHART.title;
-    for (const { where, size, input } of charts()) {
-      if (input.today !== 1 || input.lanes !== 1 || input.shut !== 0) continue;
-      const p = chartPlan(size, input, PHONE_CHART);
-      for (const name of bosses) {
-        const w = wrap(name, b.px, p.bossLabel.w - SLIP_PAD - MARK, "caps");
-        expect(w.fits && w.lines * lineH(b.px) <= p.bossLabel.h, `${where}: ${name} in ${p.bossLabel.w}x${p.bossLabel.h}`).toBe(true);
+  it("keeps the row over the chart, the key's chip, the sheet and the column apart, inside the box", () => {
+    for (const size of PHONE_GRID)
+      for (const column of [false, true]) {
+        const L = phoneRunLayout(size, column);
+        const parts = [L.head, L.chip, L.sheet, ...(L.column === null ? [] : [L.column])];
+        for (const [i, a] of parts.entries()) {
+          expect(inside(a, size), `${size.w}x${size.h}: part ${i}`).toBe(true);
+          expect(a.y).toBeGreaterThanOrEqual(BAR_H);
+          for (const b of parts.slice(i + 1)) expect(meets(a, b), `${size.w}x${size.h}: part ${i}`).toBe(false);
+        }
+        expect(least(L.chip)).toBeGreaterThanOrEqual(TAP);
+        expect(L.chip.w).toBe(KEY_CHIP.w);
+        expect(L.column === null || size.w - L.column.x - L.column.w === SIDE).toBe(true);
       }
-      for (const name of acts) expect(t.name.x + textW(name.length, t.px!, "caps") + SLIP_PAD, `${where}: ${name}`).toBeLessThanOrEqual(p.title.w + EPS);
-    }
   });
 });

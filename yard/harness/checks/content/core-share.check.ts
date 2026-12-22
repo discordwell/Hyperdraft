@@ -68,7 +68,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "band",
-  holds: { stage: false, why: "a pool's share of its mechanic" },
+  side: { is: "advice", why: "a pool's share of its mechanic" },
   target: "share.strict",
   stages: ["A3", "A4", "A6", "F1"],
   plants: ["content.share-thin"],

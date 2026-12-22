@@ -58,7 +58,7 @@ from src.cards.hearthstone.shaman import DOOMHAMMER
 from src.cards.hearthstone.druid import CLAW, BITE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

@@ -33,6 +33,7 @@ import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
 /** What the enemy turn did to Augie: every hit on him (before Block) in order, and the HP he lost. */
@@ -304,12 +305,12 @@ async function holdsAtEverySpend(label: string, game: Game, state: GameState): P
 }
 
 /**
- * The Ledger Cage with the page found and the Ragman standing alone: the open beat is his Defeat alone, so a spend holds
+ * The Ledger Cage with a way out after him, the page found and the Ragman standing alone: the open beat is his Defeat alone, so a spend holds
  * its boots and keys for the rag chute (rule 28, ruling 16, 2026-12-04: held only behind a Defeat). No reference state
  * has such a beat open, so held symbols are drawn here.
  */
 function cageBehindTheDefeat(): GameState {
-  return edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "snoop", "jab", "duck", "case_file", "gumshoe", "jab", "duck", "snoop"] }), (c) => {
+  return edit(start(wayOut, { case: "the_ledger_cage", deck: ["jab", "duck", "snoop", "jab", "duck", "case_file", "gumshoe", "jab", "duck", "snoop"] }), (c) => {
     const e = c.screen.screen === "encounter" ? c.screen.enc : null;
     if (e === null) throw new Error("not an encounter");
     for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
@@ -326,7 +327,7 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
   }
 
   it("the Ledger Cage behind the Ragman's Defeat: the same, where a spend holds symbols for the chute", async () => {
-    await holdsAtEverySpend("the cage behind the Defeat", noir, cageBehindTheDefeat());
+    await holdsAtEverySpend("the cage behind the Defeat", wayOut, cageBehindTheDefeat());
   });
 
   it("draws held and lost symbols somewhere among those states' spends", () => {
@@ -353,21 +354,29 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     expect(closing).toBeGreaterThan(5);
     // A spend that brings someone in who acts: the case the old screen missed.
     expect(arrivals).toBeGreaterThan(0);
-  }, 300_000);
+  });
 });
+
+/** The cellar with a card of the hand just played that asks something, on the first turn somebody there swings. */
+function askedMidTurn(): Session {
+  for (const emptyTurns of [0, 1, 2, 3]) {
+    const cellar = () => cellarSession(noir, { shuffles: 1, emptyTurns });
+    for (const l of cellar().obs().legal.filter((x) => x.action.t === "play")) {
+      const s = cellar();
+      if (!s.act(l.key).ok) throw new Error("refused");
+      const { screen } = s.obs();
+      if (screen.view === "encounter" && screen.pending !== null && screen.incoming.afterBlock > 0) return s;
+    }
+  }
+  throw new Error("no card of the cellar's hands asks anything while somebody swings");
+}
 
 describe("the heart tag with a choice pending", () => {
   // Regression (act1.spec's won run, step 61, 2026-12-04): with a scry's placement pending no end of turn is legal, so
   // the plan was null and the tag went, while the observation's Incoming still said what the enemy turn takes.
   it("still says what the observation's Incoming says, from the plan with no spend", async () => {
     await assets();
-    const session = cellarSession(noir, { shuffles: 1, emptyTurns: 0 });
-    const o = session.obs();
-    if (o.screen.view !== "encounter") throw new Error("not in the cellar");
-    const hand = o.screen.hand;
-    const snoop = o.legal.find((l) => l.action.t === "play" && hand.find((h) => h.uid === (l.action as { card: number }).card)?.name === "Snoop");
-    expect(snoop, "Snoop in the cellar's first hand").toBeDefined();
-    if (!session.act(snoop!.key).ok) throw new Error("refused");
+    const session = askedMidTurn();
     const after = session.obs();
     if (after.screen.view !== "encounter" || after.screen.pending === null) throw new Error("no choice pending");
     expect(after.legal.some((l) => l.action.t === "endTurn")).toBe(false);

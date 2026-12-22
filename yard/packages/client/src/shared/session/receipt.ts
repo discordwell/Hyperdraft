@@ -32,6 +32,8 @@ export type CaseReceipt = {
    * Ball's tile, never on that fight's receipt.
    */
   readonly flags?: readonly FlagId[];
+  /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
+  readonly grudges?: number;
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
@@ -44,10 +46,12 @@ function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlo
   return null;
 }
 
-function* walk(entries: readonly LogEntry[]): Generator<LogEntry> {
+/** Every entry, depth first; `but`, a block to leave out whole. */
+function* walk(entries: readonly LogEntry[], but: EventBlock | null = null): Generator<LogEntry> {
   for (const x of entries) {
+    if (x === but) continue;
     yield x;
-    if ("block" in x) yield* walk(x.children);
+    if ("block" in x) yield* walk(x.children, but);
   }
 }
 
@@ -82,6 +86,14 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
     }
   }
   if (!victory) return null;
+  // What the closing step paid as it filled, before the close: the Tin Derby's odds are all it pays, and its slip said
+  // nothing of them. An optional step's pay has a place of its own on the slip.
+  let ofOptional = false;
+  for (const x of walk(events, end)) {
+    if ("block" in x) continue;
+    if (x.e === "stepFilled") ofOptional = x.optional;
+    else if (x.e === "gold" && x.delta > 0 && !ofOptional) gold += x.delta;
+  }
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
@@ -91,5 +103,5 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }) };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

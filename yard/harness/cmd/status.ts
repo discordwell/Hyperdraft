@@ -1,7 +1,7 @@
 // `pnpm yard status [--game <id>] [--harness <dir>] [--runs <dir>]`: each check's last verdict, and whether it is
 // stale: taken at another commit than HEAD. A registered check with no verdict is "never run"; a verdict whose check
 // is no longer registered is listed as such. Then, for each game, where each running measure stands: a stage's job, a
-// gate's measures, a lab tool writing in the run's lab folder (run/progress.ts), a stuck chunk with the command that
+// landed commit's reading, a lab tool writing in the run's lab folder (run/progress.ts), a stuck chunk with the command that
 // plays it alone.
 //
 // `pnpm yard status --for final --game <id> [--runs <dir>] [--json <file>]`: the grade, then the frozen-seed scorecard
@@ -19,7 +19,7 @@ import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { commitOf, readVerdictFiles, verdictDir } from "../run/verdict.ts";
 import { FROZEN_STAGE, scorecard, scorecardLines } from "../run/scorecard.ts";
-import { MEASURES_HOLD, readState } from "../run/state.ts";
+import { readState } from "../run/state.ts";
 import { measuresNow, watchedOf } from "../run/progress.ts";
 
 export const about = "each check's last verdict, stale by commit";
@@ -91,7 +91,7 @@ export async function main(argv: readonly string[]): Promise<number> {
 /** Where each running measure of a game stands (run/progress.ts), under a heading; nothing when none runs. */
 export function measuresOf(dir: string, now = new Date().toISOString()): readonly string[] {
   if (!existsSync(join(dir, "state.json"))) return [];
-  const lines = measuresNow(dir, watchedOf(dir, readState(dir).stages, MEASURES_HOLD), now);
+  const lines = measuresNow(dir, watchedOf(dir, readState(dir)), now);
   return lines.length === 0 ? [] : ["  measures running:", ...lines.map((l) => `  ${l}`)];
 }
 

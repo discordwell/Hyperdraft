@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { forgetJob, jobAlive, jobHaltOf, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
-import { processesUnder } from "../run/stage.ts";
+import { processesUnder } from "../run/procs.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
 const root = testDir("yard-ho-job-");

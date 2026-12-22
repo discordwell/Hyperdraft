@@ -1,6 +1,6 @@
-// `pnpm yard wait --game <id>`: waits for the game's running job and exits once its process has, printing the job's
-// last lines and what to run next. The session runs it in the background, as the job's launch line says, and is told
-// when it exits. A job is started by the runner (run/job-start.ts) and read by `advance` only once its process is gone;
+// `pnpm yard wait --game <id>`: waits for the game's running job, or the reading of a landed commit (run/reading.ts), and
+// exits once its process has, printing its last lines and what to run next. The session runs it in the background, as
+// the line that started it says, and is told when it exits. A job is started by the runner (run/job-start.ts) and read by `advance` only once its process is gone;
 // before this command the session heard nothing when a job ended and watched its process id by hand.
 //
 //   pnpm yard wait --game <id> [--lines N] [--to-end] [--runs <dir>]
@@ -8,8 +8,7 @@
 // With several jobs running (a job in each of two lanes), it exits when the first ends and names the others. With none
 // running it exits at once and says so. It reads the run's files and starts or stops nothing.
 //
-// A gate's measures, made by a job in the stage's lane before its checks (harness/jobs/gate.ts), are waited for the same
-// way. While it waits it reads each job's progress files (run/progress.ts): a chunk a tool names stuck since the wait
+// While it waits it reads each job's progress files (run/progress.ts): a chunk a tool names stuck since the wait
 // began ends the wait at once, with where every measure stands and the command that plays that chunk alone, so a
 // measure that hangs is told, never waited on in silence (harness unit HW, gap 2: the second game's A3 gate stood nine
 // hours on one chunk). At its end it prints where each measure stands too.
@@ -30,9 +29,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { type JobPlan, type LaunchedJob, jobAlive, logTail } from "../run/job-start.ts";
 import { measuresNow, stuckKeys, watchedOf } from "../run/progress.ts";
-import { MEASURES_HOLD, readState, runPaths } from "../run/state.ts";
+import { readState, runPaths } from "../run/state.ts";
 
-export const about = "--game <id> [--to-end]: waits for the game's running job to exit, then prints its last lines and what to run next; a chunk named stuck ends the wait early unless --to-end";
+export const about = "--game <id> [--to-end]: waits for the game's running job or reading to exit, then prints its last lines and what to run next; a chunk named stuck ends the wait early unless --to-end";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
@@ -59,9 +58,9 @@ const next = (game: string) => `then: pnpm yard advance --game ${game}`;
 /** Waits until a launched job's process is gone; with none launched, returns at once. */
 export async function waitForJob(o: WaitOptions): Promise<WaitOut> {
   const alive = o.alive ?? jobAlive;
-  const watched = watchedOf(o.dir, readState(o.dir).stages, MEASURES_HOLD);
+  const watched = watchedOf(o.dir, readState(o.dir));
   const jobs = watched.map((w) => w.job);
-  if (jobs.length === 0) return { code: 0, lines: [`no job of ${o.game} is running`, next(o.game)] };
+  if (jobs.length === 0) return { code: 0, lines: [`no job or reading of ${o.game} is running`, next(o.game)] };
   const name = (j: LaunchedJob) => watched.find((w) => w.job === j)!.name;
   const now = () => o.now?.() ?? new Date().toISOString();
   const where = () => {
@@ -90,13 +89,14 @@ export async function waitForJob(o: WaitOptions): Promise<WaitOut> {
       };
     await new Promise((r) => setTimeout(r, o.poll ?? 5000));
   }
-  const result = existsSync(ended.plan.out);
+  const what = watched.find((w) => w.job === ended)!;
+  const result = what.ended();
   const tail = logTail(ended.plan.log, o.lines ?? 20);
   const others = jobs.filter((j) => j !== ended && alive(j.plan));
   return {
     code: result ? 0 : 1,
     lines: [
-      `${name(ended)} (round ${ended.round}, process ${ended.plan.pid}) has exited ${result ? "with its result written" : "with no result: advance launches it again, and it continues from its chunks"}`,
+      `${name(ended)} (round ${ended.round}, process ${ended.plan.pid}) has exited ${result ? "with its result written" : ended.part < 0 ? "before it was whole: advance starts it again, and it goes on from what it wrote" : "with no result: advance launches it again, and it continues from its chunks"}`,
       tail.length === 0 ? `its log is empty (${relative(o.dir, ended.plan.log)})` : `its last lines (${relative(o.dir, ended.plan.log)}):`,
       ...tail.map((l) => `  ${l}`),
       ...where(),
@@ -116,7 +116,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), values.game);
   if (!existsSync(runPaths(dir).state)) {
-    console.error(`yard wait: no run at ${dir}; \`pnpm yard new\` starts one`);
+    console.error(`yard wait: no run at ${dir}; \`pnpm yard stage-new\` starts one`);
     return 2;
   }
   const out = await waitForJob({ dir, game: values.game, lines, toEnd: values["to-end"], say: (l) => console.log(l) });

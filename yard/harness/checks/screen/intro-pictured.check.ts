@@ -39,7 +39,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "an intro of words; the run starts" },
+  side: { is: "advice", why: "an intro of words; the run starts" },
   stages: ["T7", "G4", "J1", "F1", "F6"],
   plants: ["screen.intro-text-only"],
   needs:

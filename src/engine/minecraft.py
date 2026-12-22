@@ -2,19 +2,19 @@
 Minecraft TCG alpha rules helpers.
 
 The mode keeps normal Hyperdraft objects/zones for cards and layers a small
-Minecraft board model beside them: material stockpiles, biome rows, 4x4 build
+Minecraft board model beside them: material stockpiles, biome rows, 3x3 build
 grids, avatar gear, and a compact attackers/blockers combat resolver.
 """
 
 from __future__ import annotations
 
-from collections import deque
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any, Literal, Optional
 
+from . import faults
 from .types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -112,6 +112,8 @@ def reset_for_turn(state: GameState, player_id: str) -> None:
 
     state.turn_data[f"mc_first_mine_used_{player_id}"] = False
     state.turn_data[f"mc_day_craft_discount_used_{player_id}"] = False
+    # The mobs that blocked this turn (resolve_combat adds each); a mob blocks once a turn.
+    state.turn_data["mc_blocked_this_turn"] = []
 
 
 def apply_start_turn_bonuses(game, player_id: str) -> list[Event]:
@@ -286,8 +288,12 @@ def play_card(
     card_id: str,
     cell: Any = None,
     target_id: Optional[str] = None,
-    target_column: Optional[int] = None,
 ) -> tuple[bool, str, list[Event]]:
+    """Play ``card_id`` from ``player_id``'s hand: a Structure or Block onto
+    ``cell`` of its grid, a Tool onto the avatar, a mob into the battle row,
+    an action from hand to graveyard. ``target_id`` is the card's target, one
+    of ``target_choices``; a play whose target the card's rule does not allow
+    is refused (``target_refusal``) before the cost is paid."""
     state = game.state
     ensure_player_state(state, player_id)
     obj = state.objects.get(card_id)
@@ -296,12 +302,9 @@ def play_card(
         return False, "Card is not in hand", []
     if obj.controller != player_id:
         return False, "You do not control that card", []
-
-    # If frontend passed a column for an action card's target, resolve it.
-    if isinstance(target_column, int) and not target_id:
-        opponent = next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
-        if opponent:
-            target_id = column_target(state, opponent, target_column) or opponent
+    refusal = target_refusal(state, player_id, obj, target_id)
+    if refusal:
+        return False, refusal, []
 
     types = obj.characteristics.types
     if CardType.MC_STRUCTURE in types or CardType.MC_BLOCK in types:
@@ -326,7 +329,7 @@ def play_card(
         events.append(Event(type=EventType.MC_PLAY_CARD, payload={"player": player_id, "card_id": card_id}, source=card_id))
         on_play = getattr(obj.card_def, "mc_on_play", None)
         if callable(on_play):
-            for ev in on_play(obj, state, target_id):
+            for ev in faults.effect(state, card_id, "effect", on_play, obj, state, target_id):
                 game.emit(ev)
                 events.append(ev)
         events.extend(_move_object(game, obj, ZoneType.GRAVEYARD, source=card_id))
@@ -361,7 +364,7 @@ def play_card(
     events.append(Event(type=EventType.MC_PLAY_CARD, payload={"player": player_id, "card_id": card_id}, source=card_id))
     on_play = getattr(obj.card_def, "mc_on_play", None)
     if callable(on_play):
-        for ev in on_play(obj, state, target_id):
+        for ev in faults.effect(state, card_id, "effect", on_play, obj, state, target_id):
             game.emit(ev)
             events.append(ev)
     cleanup_references(state)
@@ -404,7 +407,7 @@ def mine_biome(game, player_id: str, biome_index: int, actor_id: Optional[str] =
             return False, "Only Worker mobs can mine", []
         if actor.state.tapped or actor.state.mc_exhausted:
             return False, "Worker is exhausted", []
-        if actor.state.summoning_sickness:
+        if actor.state.summoning_sickness and not has_ability(actor, "haste", state):
             return False, "Worker is not ready", []
         actor.state.tapped = True
         actor.state.mc_exhausted = True
@@ -461,44 +464,85 @@ def explore_biome(game, player_id: str, biome_index: int) -> tuple[bool, str, li
     return True, "Biome explored", [event]
 
 
+def avatar_hit(state: GameState, player_id: str) -> int:
+    """What ``player_id``'s avatar attack deals now: 1 unarmed, else the
+    equipped weapon's printed attack plus its own power changes (Enchanting
+    Table puts a permanent +1 on the equipped weapon)."""
+    weapon_id = state.players[player_id].mc_avatar_gear.get("weapon")
+    weapon = state.objects.get(weapon_id) if weapon_id else None
+    if not weapon or not weapon.card_def:
+        return 1
+    return int(getattr(weapon.card_def, "mc_attack", 1) or 1) + get_power(weapon, state)
+
+
+def avatar_armor(state: GameState, player_id: str) -> int:
+    """How much less damage ``player_id``'s avatar takes: the equipped armor's
+    printed value, 0 without armor."""
+    armor_id = state.players[player_id].mc_avatar_gear.get("armor")
+    armor = state.objects.get(armor_id) if armor_id else None
+    if not armor or not armor.card_def:
+        return 0
+    return int(getattr(armor.card_def, "mc_armor", 0) or 0)
+
+
 def avatar_attack(
     game,
     player_id: str,
-    target_id: Optional[str] = None,
     *,
-    target_column: Optional[int] = None,
+    target_column: Optional[int],
 ) -> tuple[bool, str, list[Event]]:
+    """The avatar action's attack: hit the front card of ``target_column`` on
+    the opponent's grid, or the opponent's avatar when that column is empty.
+    Refused, with the action unspent, when no column 0 to 2 is named.
+
+    The attack has the keywords of the equipped weapon and armor together:
+    Aerial skips Blocks and Climb skips Walls when the column's front card is
+    found, and Siege then destroys the Block it hit (``_siege``). A weapon
+    with Infect puts oil counters on the defender for a hit on the avatar,
+    counted before armor. Ranged changes nothing: the avatar takes no damage
+    back.
+    """
+    if not isinstance(target_column, int) or not 0 <= target_column < GRID_SIZE:
+        return False, "Pick a column to attack", []
     state = game.state
     player = state.players.get(player_id)
     if not player:
         return False, "Player not found", []
     if player.mc_avatar_action_used:
         return False, "Avatar action already used", []
-    opponent = next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
-    if not opponent:
+    defender = opponent(state, player_id)
+    if not defender:
         return False, "No opponent", []
     weapon_id = player.mc_avatar_gear.get("weapon")
     weapon = state.objects.get(weapon_id) if weapon_id else None
-    amount = int(getattr(weapon.card_def, "mc_attack", 1) or 1) if weapon and weapon.card_def else 1
-    weapon_keywords: set[str] = set()
-    if weapon and weapon.card_def:
-        weapon_keywords = {str(k).lower() for k in (getattr(weapon.card_def, "mc_keywords", None) or ())}
-    # Resolve final target
-    resolved = target_id
-    if isinstance(target_column, int) and 0 <= target_column < GRID_SIZE:
-        resolved = column_target(state, opponent, target_column, weapon_keywords) or opponent
-    elif resolved == opponent or resolved is None:
-        resolved = opponent
-    elif resolved not in state.objects:
-        resolved = opponent
+    armor_id = player.mc_avatar_gear.get("armor")
+    keywords = mc_keywords_of(weapon) | mc_keywords_of(state.objects.get(armor_id) if armor_id else None)
+    amount = avatar_hit(state, player_id)
+    resolved = column_target(state, defender, target_column, keywords) or defender
     player.mc_avatar_action_used = True
     player.mc_avatar_exhausted = True
     damage = Event(type=EventType.DAMAGE, payload={"target": resolved, "amount": amount, "source": weapon_id or player_id}, source=weapon_id)
     game.emit(damage)
+    _apply_infect(state, weapon, resolved, amount, defender)
     marker = Event(type=EventType.MC_AVATAR_ACTION, payload={"player": player_id, "kind": "attack", "target": resolved, "amount": amount}, source=weapon_id)
+    events = [marker, damage]
+    if "siege" in keywords:
+        events.extend(_siege(game, weapon_id, resolved))
     game.check_state_based_actions()
     handle_avatar_deaths(game)
-    return True, "Avatar attacked", [marker, damage]
+    return True, "Avatar attacked", events
+
+
+def _siege(game, source_id: Optional[str], hit_id: str) -> list[Event]:
+    """Siege, after an attack's damage: destroy the Block the attack hit if
+    it is still on the battlefield. A Block the damage killed is not followed
+    by a second destroy of the card behind it: Siege digs one layer a hit."""
+    hit = game.state.objects.get(hit_id)
+    if not hit or hit.zone != ZoneType.BATTLEFIELD or CardType.MC_BLOCK not in hit.characteristics.types:
+        return []
+    destroy = Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": hit.id, "reason": "siege"}, source=source_id)
+    game.emit(destroy)
+    return [destroy]
 
 
 OIL_COUNTERS_TO_LOSE = 5
@@ -533,8 +577,7 @@ def glistening_oil_convert(state: GameState, controller: str, target_id: str) ->
         return False
     if CardType.MC_MOB not in target.characteristics.types:
         return False
-    remaining = max(0, int(target.characteristics.toughness or 0) - int(target.state.damage or 0))
-    if remaining > 2:
+    if hp_left(target, state) > 2:
         return False
     target.controller = controller
     target.characteristics.subtypes.add("Compleated")
@@ -608,10 +651,16 @@ def object_cell(state: GameState, object_id: str) -> Optional[tuple[str, int, in
 
 
 def mc_keywords_of(obj: Optional[GameObject]) -> set[str]:
-    if not obj or not obj.card_def:
+    """The card's printed keywords plus the object's own: a token's printed
+    keywords (``make_minecraft_token``) and the ones it was granted.
+
+    Grants (Fog Roll, Bloodmoon Ritual, Inkmoth Surge, Skinwalker) live on
+    the object's own abilities, never on the shared card definition.
+    """
+    if not obj:
         return set()
-    raw = getattr(obj.card_def, "mc_keywords", None) or ()
-    return {str(k).lower() for k in raw}
+    printed = (getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else ()
+    return {str(k).lower() for k in printed} | obj.characteristics.keywords
 
 
 def column_target(
@@ -649,6 +698,157 @@ def column_target(
     return None
 
 
+# ---------------------------------------------------------------------------
+# Card targets
+# ---------------------------------------------------------------------------
+
+def opponent(state: GameState, player_id: str) -> Optional[str]:
+    """The first player other than ``player_id`` who has not lost."""
+    return next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
+
+
+def battle_row(state: GameState, player_id: str) -> list[GameObject]:
+    """``player_id``'s mobs in the battle row: on the battlefield and on no
+    grid cell, in battlefield order."""
+    battlefield = state.zones.get("battlefield")
+    mobs = (state.objects.get(oid) for oid in (battlefield.objects if battlefield else []))
+    return [
+        obj for obj in mobs
+        if obj and obj.controller == player_id
+        and CardType.MC_MOB in obj.characteristics.types
+        and obj.state.mc_grid_x is None
+    ]
+
+
+def hp_left(obj: GameObject, state: GameState) -> int:
+    """A mob's HP left: its toughness now (pumps included) less the damage
+    marked on it."""
+    return max(0, int(get_toughness(obj, state) or 0) - int(obj.state.damage or 0))
+
+
+Reach = Literal["mob", "front", "avatar", "graveyard"]
+Side = Literal["enemy", "own", "either"]
+
+
+@dataclass(frozen=True)
+class TargetRule:
+    """What a card names as its target when it is played. It is data: the
+    engine checks a play against it, the board lights what it lists, and
+    rules text can be read from it.
+
+    ``reaches`` says where the target may be, in the order ``target_choices``
+    lists them: ``"mob"`` a mob in the battle row (``battle_row``),
+    ``"front"`` the front card of a column (``column_target`` with no
+    keywords), ``"avatar"`` the player, ``"graveyard"`` a card in the
+    graveyard. ``side`` says whose: the opponent's, your own, or either
+    (the opponent's first). The other fields narrow the list: at most
+    ``max_hp`` HP left (``hp_left``), with ``wounded`` only a mob with damage
+    marked on it (damage never heals, so a mob hit once stays wounded), a
+    card of ``card_type``, a card with ``subtype``, and with ``untargeted`` a
+    card that has no rule itself.
+    """
+
+    reaches: tuple[Reach, ...]
+    side: Side = "enemy"
+    max_hp: Optional[int] = None
+    card_type: Optional[CardType] = None
+    subtype: Optional[str] = None
+    untargeted: bool = False
+    wounded: bool = False
+
+
+ENEMY_TARGET = TargetRule(("mob", "front", "avatar"))  # "a target", "Deal N"
+ANY_MOB = TargetRule(("mob",), side="either")          # "a target mob", "any 1 mob"
+ENEMY_MOB = TargetRule(("mob",))                        # "a target enemy mob"
+OWN_MOB = TargetRule(("mob",), side="own")              # "one of your mobs"
+
+
+def targets(rule: TargetRule):
+    """Mark a card hook as one that reads its target under ``rule``. The card
+    factories copy a play hook's rule onto the card as ``mc_target``."""
+    def mark(hook):
+        hook.mc_target = rule
+        return hook
+    return mark
+
+
+def target_rule(card: GameObject) -> Optional[TargetRule]:
+    """The card's ``TargetRule``, or None for a card that names no target."""
+    return getattr(card.card_def, "mc_target", None) if card.card_def else None
+
+
+def target_choices(state: GameState, player_id: str, card: GameObject) -> Optional[list[str]]:
+    """What ``player_id`` may name as ``card``'s target if it plays the card
+    now, in the order of the card's ``TargetRule``; None when the play names
+    no target.
+
+    None for a card with no rule. An action's list may be empty: the action
+    cannot be played now. A mob with nothing to target is played with no
+    target (None), and its "when played" effect does nothing. A mob or card
+    is named by its object id, an avatar by its player's id.
+    """
+    rule = target_rule(card)
+    if rule is None:
+        return None
+    sides = {"enemy": [opponent(state, player_id)], "own": [player_id],
+             "either": [opponent(state, player_id), player_id]}[rule.side]
+    choices = [
+        oid
+        for reach in rule.reaches
+        for side in sides if side is not None
+        for oid in _reached(state, rule, reach, side)
+    ]
+    if not choices and CardType.MC_ACTION not in card.characteristics.types:
+        return None
+    return choices
+
+
+def target_refusal(state: GameState, player_id: str, card: GameObject, target_id: Optional[str]) -> Optional[str]:
+    """Why ``player_id`` cannot play ``card`` at ``target_id`` (None for no
+    target) now, or None when it can."""
+    choices = target_choices(state, player_id, card)
+    if choices is None:
+        return f"{card.name} takes no target" if target_id else None
+    if not choices:
+        return f"No legal target for {card.name}"
+    if not target_id:
+        return f"Pick a target for {card.name}"
+    if target_id not in choices:
+        named = state.objects.get(target_id) or state.players.get(target_id)
+        return f"{card.name} cannot target {named.name if named else 'that'}"
+    return None
+
+
+def _reached(state: GameState, rule: TargetRule, reach: Reach, side: str) -> list[str]:
+    """What ``rule`` lists in one place on ``side``'s part of the board."""
+    if reach == "avatar":
+        return [side]
+    if reach == "front":
+        fronts = (column_target(state, side, column) for column in range(GRID_SIZE))
+        return [oid for oid in fronts if oid and _fits(state.objects[oid], rule)]
+    if reach == "mob":
+        # HP left is read only for a rule that caps it: each read is a query.
+        # A wound is read from the object's state, with no query.
+        return [
+            obj.id for obj in battle_row(state, side)
+            if _fits(obj, rule)
+            and (not rule.wounded or obj.state.damage > 0)
+            and (rule.max_hp is None or hp_left(obj, state) <= rule.max_hp)
+        ]
+    graveyard = state.zones.get(f"graveyard_{side}")
+    cards = (state.objects.get(oid) for oid in (graveyard.objects if graveyard else []))
+    return [obj.id for obj in cards if obj and _fits(obj, rule)]
+
+
+def _fits(obj: GameObject, rule: TargetRule) -> bool:
+    types, subtypes = obj.characteristics.types, obj.characteristics.subtypes
+    if rule.card_type is not None and rule.card_type not in types:
+        return False
+    if rule.subtype is not None and rule.subtype not in subtypes:
+        return False
+    return not (rule.untargeted and target_rule(obj) is not None)
+
+
 def exposed_grid_targets(state: GameState, player_id: str) -> list[str]:
     """Frontmost-per-column targets a vanilla attacker can hit (no keywords)."""
     cleanup_references(state)
@@ -660,21 +860,11 @@ def exposed_grid_targets(state: GameState, player_id: str) -> list[str]:
     return out
 
 
-def column_for_object(state: GameState, object_id: str) -> Optional[int]:
-    cell = object_cell(state, object_id)
-    return cell[1] if cell else None
-
-
-def is_exposed_grid_object(state: GameState, object_id: str) -> bool:
-    """Backward-compat shim: True if this object is the frontmost in its column."""
-    cell = object_cell(state, object_id)
-    if cell is None:
-        return False
-    player_id, x, _y = cell
-    return column_target(state, player_id, x) == object_id
-
-
 def _mob_attack_power(obj: GameObject, state: GameState) -> int:
+    """The mob's ATK now, which is what it deals in combat, attacking or
+    blocking: its power (pumps included), +1 for a Hostile mob at night,
+    its own dynamic bonus (Pack, Raid, Trial, Voyage) and the lord bonuses of
+    its controller's other cards on the battlefield."""
     power = int(get_power(obj, state) or 0)
     subtypes = obj.characteristics.subtypes
     if state.minecraft_day_phase == "night" and "Hostile" in subtypes:
@@ -718,7 +908,6 @@ def _resolve_attack_target(
         return target_column, column_target(state, defender_id, target_column, keywords) or defender_id
     # No column specified: pick the column with the bed first, else the
     # weakest-defended column.
-    grid = state.minecraft_grid.get(defender_id) or []
     bed_col: Optional[int] = None
     for column in range(GRID_SIZE):
         oid = column_target(state, defender_id, column, keywords)
@@ -736,18 +925,51 @@ def _resolve_attack_target(
     return 0, column_target(state, defender_id, 0, keywords) or defender_id
 
 
+def attacker_refusal(state: GameState, player_id: str, obj: Optional[GameObject]) -> Optional[str]:
+    """Why ``obj`` may not attack for ``player_id`` now, or None when it may:
+    it must be your mob on the battlefield, untapped, and ready (not summoning
+    sick, unless it has Haste)."""
+    if (
+        not obj
+        or obj.controller != player_id
+        or obj.zone != ZoneType.BATTLEFIELD
+        or CardType.MC_MOB not in obj.characteristics.types
+    ):
+        return "Not your mob"
+    if obj.state.tapped or obj.state.mc_exhausted:
+        return f"{obj.name} is exhausted"
+    if obj.state.summoning_sickness and not has_ability(obj, "haste", state):
+        return f"{obj.name} is not ready"
+    return None
+
+
+def blocker_refusal(state: GameState, defender_id: str, obj: Optional[GameObject]) -> Optional[str]:
+    """Why ``obj`` may not block for ``defender_id`` now, or None when it may:
+    it must be the defender's mob on the battlefield, untapped, and not have
+    blocked this turn. A summoning-sick mob may block. Makes no query."""
+    if (
+        not obj
+        or obj.controller != defender_id
+        or obj.zone != ZoneType.BATTLEFIELD
+        or CardType.MC_MOB not in obj.characteristics.types
+    ):
+        return "Not your mob"
+    if obj.state.tapped or obj.state.mc_exhausted:
+        return f"{obj.name} is exhausted"
+    if obj.id in (state.turn_data.get("mc_blocked_this_turn") or ()):
+        return f"{obj.name} already blocked this turn"
+    return None
+
+
 def legal_blockers(state: GameState, defender_id: str) -> list[GameObject]:
+    """The defender's mobs that may block now, in battlefield order."""
     battlefield = state.zones.get("battlefield")
     if not battlefield:
         return []
     return [
         state.objects[oid]
         for oid in battlefield.objects
-        if oid in state.objects
-        and state.objects[oid].controller == defender_id
-        and CardType.MC_MOB in state.objects[oid].characteristics.types
-        and not state.objects[oid].state.tapped
-        and not state.objects[oid].state.mc_exhausted
+        if blocker_refusal(state, defender_id, state.objects.get(oid)) is None
     ]
 
 
@@ -760,12 +982,6 @@ def can_block(blocker: Optional[GameObject], attacker: Optional[GameObject]) -> 
         return True
     blocker_kw = mc_keywords_of(blocker)
     return "aerial" in blocker_kw or "reach" in blocker_kw
-
-
-def legal_blockers_for(state: GameState, defender_id: str, attacker_id: str) -> list[GameObject]:
-    """Subset of legal_blockers that can legally block this specific attacker."""
-    attacker = state.objects.get(attacker_id)
-    return [b for b in legal_blockers(state, defender_id) if can_block(b, attacker)]
 
 
 def auto_blockers(state: GameState, defender_id: str, attackers: list[dict[str, Any]]) -> dict[str, str]:
@@ -843,7 +1059,7 @@ def auto_blockers(state: GameState, defender_id: str, attackers: list[dict[str, 
         for blocker in blockers:
             if blocker.id in used or not can_block(blocker, attacker):
                 continue
-            b_pow = int(get_power(blocker, state) or 0)
+            b_pow = _mob_attack_power(blocker, state)
             b_hp = max(0, int(get_toughness(blocker, state) or 0) - int(blocker.state.damage or 0))
             b_value = b_pow + b_hp
             blocker_dies = b_hp <= a_pow
@@ -916,24 +1132,46 @@ def declare_attackers(
     *,
     auto_block: bool = True,
 ) -> tuple[bool, str, list[Event]]:
+    """Declare ``player_id``'s attacks: any number of their mobs, in one declaration.
+
+    - Each entry names a mob (``attacker_id``) and the column it attacks
+      (``target_column``, 0 to 2). With no column the engine picks one: the
+      column whose front card is a Bed, else an empty column, else column 0.
+    - The declaration is taken whole or refused whole. Every attacker must be
+      your mob on the battlefield, untapped and ready (``attacker_refusal``),
+      and named once. The first entry that is not refuses the declaration with
+      its reason: nothing taps, no attack trigger fires, and the combat is as
+      it was.
+    - Taken: in the order named, each attacker taps and its attack trigger
+      fires (an attacker an earlier trigger took off the battlefield is
+      skipped). The attacks then deal damage in that order (``resolve_combat``).
+    - The defender blocks. With ``auto_block`` the defending seat's bot (or
+      ``auto_blockers``) chooses the blocks and combat resolves now. Without
+      it the combat waits at ``declare_blockers`` for ``declare_blockers``.
+    """
     state = game.state
     if state.active_player != player_id:
         return False, "Not your turn", []
     defender_id = next((pid for pid in state.players if pid != player_id and not state.players[pid].has_lost), None)
     if not defender_id:
         return False, "No defender", []
+    # First pass, with no side effect: one illegal entry refuses the declaration.
+    named: set[str] = set()
+    for raw in attacks:
+        attacker_id = raw.get("attacker_id") or raw.get("id")
+        attacker = state.objects.get(attacker_id) if attacker_id else None
+        reason = attacker_refusal(state, player_id, attacker)
+        if reason:
+            return False, reason, []
+        if attacker_id in named:
+            return False, f"{attacker.name} is declared twice", []
+        named.add(attacker_id)
     valid_attacks: list[dict[str, Any]] = []
     on_attack_events: list[Event] = []
     for raw in attacks:
         attacker_id = raw.get("attacker_id") or raw.get("id")
-        attacker = state.objects.get(attacker_id)
-        if not attacker or attacker.controller != player_id or attacker.zone != ZoneType.BATTLEFIELD:
-            continue
-        if CardType.MC_MOB not in attacker.characteristics.types:
-            continue
-        if attacker.state.tapped or attacker.state.mc_exhausted:
-            continue
-        if attacker.state.summoning_sickness and not has_ability(attacker, "haste", state):
+        attacker = state.objects[attacker_id]
+        if attacker.zone != ZoneType.BATTLEFIELD:
             continue
         target_column = _column_from_raw(raw, state, defender_id)
         column, target_id = _resolve_attack_target(state, defender_id, attacker, target_column)
@@ -987,6 +1225,18 @@ def declare_attackers(
 
 
 def declare_blockers(game, defender_id: str, blockers: list[dict[str, Any]]) -> tuple[bool, str, list[Event]]:
+    """The defender's answer to the combat waiting at ``declare_blockers``:
+    pairs of ``attacker_id`` and ``blocker_id``; an empty list blocks nothing.
+
+    - One blocker per attacker, and a blocker blocks one attacker.
+    - A blocker is the defender's untapped mob that has not blocked this turn
+      (``blocker_refusal``); a summoning-sick mob may block. Only an Aerial or
+      Reach mob blocks an Aerial attacker (``can_block``).
+    - The answer is taken whole or refused whole. The first illegal pair
+      refuses it with its reason, nothing changes, and the combat still waits
+      at ``declare_blockers`` for another answer.
+    - Taken: the combat resolves (``resolve_combat``).
+    """
     state = game.state
     combat = state.minecraft_combat or {}
     if combat.get("phase") != "declare_blockers":
@@ -996,20 +1246,23 @@ def declare_blockers(game, defender_id: str, blockers: list[dict[str, Any]]) -> 
 
     attacks = list(combat.get("attackers") or [])
     attacker_ids = {a.get("attacker_id") for a in attacks}
-    legal_ids = {obj.id for obj in legal_blockers(state, defender_id)}
-    used_blockers: set[str] = set()
     block_map: dict[str, str] = {}
     for raw in blockers or []:
         attacker_id = raw.get("attacker_id")
         blocker_id = raw.get("blocker_id")
-        if attacker_id not in attacker_ids or blocker_id not in legal_ids:
-            continue
-        if blocker_id in used_blockers:
-            continue
-        # Aerial gating: only aerial / reach defenders can block aerial attackers.
-        if not can_block(state.objects.get(blocker_id), state.objects.get(attacker_id)):
-            continue
-        used_blockers.add(blocker_id)
+        attacker = state.objects.get(attacker_id) if attacker_id in attacker_ids else None
+        if not attacker:
+            return False, "That mob is not attacking", []
+        if attacker_id in block_map:
+            return False, f"{attacker.name} can have only one blocker", []
+        blocker = state.objects.get(blocker_id) if blocker_id else None
+        reason = blocker_refusal(state, defender_id, blocker)
+        if reason:
+            return False, reason, []
+        if blocker_id in block_map.values():
+            return False, f"{blocker.name} can block only one attacker", []
+        if not can_block(blocker, attacker):
+            return False, f"Only Aerial or Reach can block {attacker.name}", []
         block_map[attacker_id] = blocker_id
 
     return resolve_combat(game, combat.get("attacking_player"), defender_id, attacks, block_map)
@@ -1022,6 +1275,27 @@ def resolve_combat(
     attacks: list[dict[str, Any]],
     block_map: dict[str, str],
 ) -> tuple[bool, str, list[Event]]:
+    """Deal a declaration's combat damage. ``block_map`` is
+    ``{attacker_id: blocker_id}``, already legal.
+
+    - The attacks deal damage one at a time, in the order declared. An
+      attacker no longer on the battlefield deals nothing. A card dealt
+      lethal damage leaves at once.
+    - Blocked: the blocker's block trigger fires, then the attacker deals its
+      ATK to the blocker, at most the blocker's remaining HP; the rest carries
+      on to the attacker's column target. Unless the attacker has Ranged, the
+      blocker deals its ATK back (``_mob_attack_power``: night, pack and lord
+      bonuses count, as they do when it attacks). Each blocker is recorded in
+      ``turn_data["mc_blocked_this_turn"]``, so it cannot block again until
+      the next turn starts. Blocking does not tap.
+    - Unblocked: the attacker deals its ATK to its column's front card as of
+      now, or to the defender's avatar when the column is empty, so a front
+      card killed by an earlier attacker lets a later one reach the card
+      behind. With Siege the attacker then destroys the Block it hit, if the
+      damage left it standing (``_siege``), never the card behind it.
+    - Avatar deaths are checked once, after every attack, so a Bed and the
+      avatar killed in one declaration give no respawn.
+    """
     state = game.state
     events: list[Event] = []
     state.minecraft_combat = {
@@ -1047,6 +1321,7 @@ def resolve_combat(
         if blocker and blocker.zone == ZoneType.BATTLEFIELD:
             blocker.state.blocking = True
             blocker.state.mc_last_blocked_attacker = attacker.id
+            state.turn_data.setdefault("mc_blocked_this_turn", []).append(blocker.id)
             on_block = getattr(blocker.card_def, "mc_on_block", None) if blocker.card_def else None
             if callable(on_block):
                 for ev in on_block(blocker, state, attacker.id) or []:
@@ -1069,7 +1344,7 @@ def resolve_combat(
                 events.append(overflow_event)
                 _apply_infect(state, attacker, overflow_target, overflow, defender_id)
             if "ranged" not in keywords:
-                damage_to_attacker = Event(type=EventType.DAMAGE, payload={"target": attacker.id, "amount": int(get_power(blocker, state) or 0), "source": blocker.id, "is_combat": True}, source=blocker.id)
+                damage_to_attacker = Event(type=EventType.DAMAGE, payload={"target": attacker.id, "amount": _mob_attack_power(blocker, state), "source": blocker.id, "is_combat": True}, source=blocker.id)
                 game.emit(damage_to_attacker)
                 events.append(damage_to_attacker)
         else:
@@ -1082,18 +1357,8 @@ def resolve_combat(
             game.emit(damage)
             events.append(damage)
             _apply_infect(state, attacker, target_id, attacker_power, defender_id)
-            # Siege: after dealing damage to a Block frontmost, also destroy it.
-            if "siege" in keywords and isinstance(column, int):
-                front_oid = column_target(state, defender_id, column, keywords)
-                front_obj = state.objects.get(front_oid) if front_oid else None
-                if front_obj and CardType.MC_BLOCK in front_obj.characteristics.types:
-                    destroy = Event(
-                        type=EventType.OBJECT_DESTROYED,
-                        payload={"object_id": front_obj.id, "reason": "siege"},
-                        source=attacker.id,
-                    )
-                    game.emit(destroy)
-                    events.append(destroy)
+            if "siege" in keywords:
+                events.extend(_siege(game, attacker.id, target_id))
 
     marker = Event(type=EventType.MC_COMBAT_DAMAGE, payload={"attacks": attacks, "blockers": state.minecraft_combat["blockers"]})
     game.emit(marker)
@@ -1141,11 +1406,7 @@ def register_minecraft_system_interceptors(game) -> None:
             hook = getattr(obj.card_def, "mc_on_event", None)
             if not callable(hook):
                 continue
-            try:
-                emitted = hook(obj, state, event) or []
-            except Exception:
-                emitted = []
-            for ev in emitted:
+            for ev in faults.effect(state, obj.id, "ability", hook, obj, state, event):
                 g.emit(ev)
 
     def cleanup_handler(event: Event, state: GameState) -> InterceptorResult:
@@ -1205,17 +1466,33 @@ def register_minecraft_system_interceptors(game) -> None:
     ))
 
 
-def make_minecraft_token(name: str, controller: str, power: int, toughness: int, subtypes: set[str] | None = None) -> Event:
-    return Event(
-        type=EventType.CREATE_TOKEN,
-        payload={
-            "controller": controller,
-            "token": {
-                "name": name,
-                "types": {CardType.MC_MOB},
-                "subtypes": subtypes or {"Mob"},
-                "power": power,
-                "toughness": toughness,
-            },
-        },
-    )
+def make_minecraft_token(
+    name: str,
+    controller: str,
+    power: int,
+    toughness: int,
+    subtypes: set[str] | None = None,
+    *,
+    keywords: set[str] | None = None,
+    card_def: CardDefinition | None = None,
+) -> Event:
+    """The event that creates one mob token for ``controller``.
+
+    ``keywords`` are the token's own Minecraft keywords (aerial, climb, siege,
+    ranged, reach, infect, haste), which ``mc_keywords_of`` reads from its
+    abilities. ``card_def`` makes the token a copy of a printed card, whose
+    hooks it then has (a deathrattle, printed keywords): pass a definition
+    built once at import, never one built or changed per token.
+    """
+    spec: dict[str, Any] = {
+        "name": name,
+        "types": {CardType.MC_MOB},
+        "subtypes": subtypes or {"Mob"},
+        "power": power,
+        "toughness": toughness,
+    }
+    if keywords:
+        spec["keywords"] = sorted(keywords)
+    if card_def is not None:
+        spec["card_def"] = card_def
+    return Event(type=EventType.CREATE_TOKEN, payload={"controller": controller, "token": spec})

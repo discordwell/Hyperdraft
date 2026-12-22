@@ -1,0 +1,433 @@
+"""Kindling for the bots and the table: the core's moves as the shared ``Action``, and what a seat may see.
+
+How a move is touched (``docs/cards/FRAME.md``): a card is picked up from the hand, a creature from its place.
+
+==========  ==========================  ===================================  ==============
+kind        source                      placement                            targets
+==========  ==========================  ===================================  ==============
+open        a small creature in hand    ``front``
+lay         a small creature in hand    ``bench`` (``front`` if it is bare)  what it asks for
+feed        a card in hand, or a ghost  ``mouth_<creature>``
+grow        a creature                  ``form_<card>``
+play        a charm or place in hand    ``place`` for a place                what it asks for
+power       a creature                                                       what it asks for
+step        the one who comes forward   ``front``
+attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
+promote     a creature on the bench     ``front``
+take        one of the cards looked at
+end_turn
+==========  ==========================  ===================================  ==============
+
+``modes`` holds which attack or power it is, which form Sudden Spring gives, or which light Prism makes.
+"""
+from __future__ import annotations
+
+import hashlib
+import random
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from src.ai.core.port import Action, Decision, Outcome, Result, View
+from src.cards.kindling import BOOK, DECKS
+from src.engine import kindling_core as C
+from src.engine.kindling_core import Being, Card, Move, State
+
+SEATS = ("p1", "p2")  # p1 begins
+SIDE = {seat: i for i, seat in enumerate(SEATS)}
+KINDS = {"open": "choice", "promote": "choice", "take": "choice", "main": "main"}
+
+
+@dataclass
+class KindlingGame:
+    """A match for the port: the position, what the last move did (for the screen), and each seat's cards used."""
+
+    st: State
+    last: list[dict[str, Any]] = field(default_factory=list)
+    plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    digest: str = ""
+    _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "KindlingGame":
+        return KindlingGame(self.st.copy(), self.last, self.plays, self.digest, self._core_world_seat)
+
+
+def new_game(decks: tuple[str, str], seed: int) -> KindlingGame:
+    return KindlingGame(C.new_state(BOOK, tuple(DECKS[d].cards for d in decks), seed))
+
+
+# ---------------------------------------------------------------- words
+def called(st: State, b: Being, side: int) -> str:
+    """A creature's name, with where it stands while its side has two of them."""
+    s = st.sides[side]
+    alike = [x for x in s.beings() if x.form is b.form]
+    if len(alike) < 2:
+        return b.form.name
+    return f"{b.form.name} {'in front' if b is s.front else f'on the bench ({s.bench.index(b) + 1})'}"
+
+
+def _which(st: State, id: str, me: int) -> str:
+    """What an id is called in a move of ``me``'s."""
+    for i, s in enumerate(st.sides):
+        for b in s.beings():
+            if b.id == id:
+                return called(st, b, i) if i == me else f"their {called(st, b, i)}"
+        ghosts = [g for g in s.ghosts if g[0] == id]
+        if ghosts:
+            alike = [g[0] for g in s.ghosts if g[1] is ghosts[0][1]]
+            return f"{'the' if i == me else 'their'} ghost of {ghosts[0][1].name}" + _copy(alike, id)
+    side = st.sides[me]
+    for zone in (side.hand, side.pile, st.looking):
+        for held in zone:
+            if held[0] == id:
+                return held[1].name + _copy([h[0] for h in zone if h[1] is held[1]], id)
+    return "?"
+
+
+def _copy(alike: list[str], id: str) -> str:
+    n = alike.index(id) + 1
+    return f" (copy {n})" if n > 1 else ""
+
+
+def _lights(xs: tuple[str, ...]) -> str:
+    return " and ".join(xs)
+
+
+def _toll(st: State, b: Being, n: int) -> str:
+    now = C.left(st, b)
+    return f"{n} damage ({now} → {max(0, now - n)}{', falls' if n >= now else ''})"
+
+
+def words(st: State, m: Move) -> str:
+    """The move in a line that stands alone."""
+    turn = C.to_move(st)
+    me = turn[0]
+    kind, said = m.kind, [_which(st, t, me) for t in m.targets]
+    src = _which(st, m.source, me) if m.source else ""
+    side, foe = st.sides[me], st.sides[1 - me]
+    if kind == "end":
+        return "End the turn"
+    if kind == "open":
+        return f"Begin with {src} in front"
+    if kind == "promote":
+        return f"{src} comes to the front"
+    if kind == "take":
+        return f"Take {src}"
+    if kind == "lay":
+        return f"Lay {src}" + (f", for {said[0]}" if said else "")
+    if kind == "feed":
+        ghost = next((g for s in st.sides for g in s.ghosts if g[0] == m.source), None)
+        what = ghost[1].ghost_lights + ghost[1].ghost_lights[:1] * C.aura(st, me, "ghost light") if ghost else next(c for i, c in side.hand if i == m.source).lights
+        return f"Feed {src} to {said[0]} ({_lights(what)})"
+    if kind == "grow":
+        return f"{src} grows into {BOOK.cards[m.form].name}"
+    if kind == "step":
+        n = C.step_cost(st, me)
+        return f"{said[0]} comes forward, {called(st, side.front, me)} steps back" + (f" and leaves {n} light{'s' * (n > 1)}" if n else "")
+    if kind == "attack":
+        a = side.front.form.attacks[m.n]
+        if foe.front is None:
+            return f"{called(st, side.front, me)}: {a.name}. Nobody stands in front: a candle goes out"
+        n = C.force(st, me, side.front, a)
+        blow = _toll(st, foe.front, n * a.times) + (f", {a.times} times {n}" if a.times > 1 else "")
+        return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
+    if kind == "power":
+        _, b = st.find(m.source)
+        return f"{src}: {_verb(C.traits(st, b).once[m.n].does[0].op)} {' to '.join(said)}"
+    line = f"Play {src}" + (f" on {' for '.join(said)}" if said else "")
+    if m.form:
+        line += f": it becomes {BOOK.cards[m.form].name}"
+    if m.light:
+        line += f": its newest light turns to {m.light}"
+    return line
+
+
+def heard(st: State, a: Action) -> str:
+    """What the other side hears of a move: not which card was taken from the deck or put under it."""
+    if a.kind == "take":
+        return "Takes a card from the top of the deck"
+    if a.kind == "power" and a.targets and any(a.targets[0] == i for i, _ in st.sides[C.to_move(st)[0]].hand):
+        return f"{_which(st, a.source, C.to_move(st)[0])}: puts a card from the hand under the deck"
+    return a.label
+
+
+def _verb(op: str) -> str:
+    return {"tuck": "put under the deck", "give": "pass the newest light from", "swallow": "swallow", "swap": "bring forward",
+            "eat ghost": "eat", "heal": "heal"}.get(op, op)
+
+
+# ---------------------------------------------------------------- moves as actions
+def move_id(m: Move) -> str:
+    said = [m.kind] + ([m.source] if m.source else []) + list(m.targets)
+    if m.kind in ("attack", "power"):
+        said.append(str(m.n))
+    return ":".join(said + [x for x in (m.form, m.light) if x])
+
+
+def _draws(does: tuple[C.Do, ...]) -> bool:
+    return any(d.op in ("draw", "seek", "fall", "reap", "gulp") for d in does)
+
+
+def turns_up(st: State, m: Move) -> bool:
+    """Whether the move shows its side a card it does not know. Found by making it on a copy."""
+    if m.kind in ("lay", "feed", "grow", "play", "power", "step", "attack", "end", "promote", "open"):
+        me = C.to_move(st)[0]
+        after = st.copy()
+        after.events = []
+        C.do(after, m)
+        if after.looking and not st.looking:
+            return True
+        return any(e["kind"] == "draw" and e["side"] == me for e in after.events) or m.kind == "play" and any(e["kind"] == "feed" for e in after.events)
+    return False
+
+
+def action(st: State, m: Move, chance: bool) -> Action:
+    me = C.to_move(st)[0]
+    placement, targets, modes, source = None, m.targets, (), m.source or None
+    if m.kind in ("open", "promote"):
+        placement = "front"
+    elif m.kind == "lay":
+        placement = "front" if st.sides[me].front is None else "bench"
+    elif m.kind == "feed":
+        placement, targets = f"mouth_{m.targets[0]}", ()
+    elif m.kind == "grow":
+        placement = f"form_{m.form}"
+    elif m.kind == "step":
+        source, placement, targets = m.targets[0], "front", ()
+    elif m.kind == "attack":
+        foe = st.sides[1 - me].front
+        modes = (m.n,)
+        placement, targets = (None, (foe.id, *m.targets)) if foe is not None else ("front_foe", m.targets)
+    elif m.kind == "power":
+        modes = (m.n,)
+    elif m.kind == "play":
+        if next(c for i, c in st.sides[me].hand if i == m.source).kind == C.PLACE:
+            placement = "place"
+        if m.form:
+            modes = (list(BOOK.cards).index(m.form),)
+        elif m.light:
+            modes = (C.LIGHTS.index(m.light),)
+    return Action(move_id(m), words(st, m), "end_turn" if m.kind == "end" else m.kind, source=source, targets=targets,
+                  placement=placement, modes=modes, chance=chance)
+
+
+def why_not(st: State, listed: list[Move]) -> list[Action]:
+    """For each card, attack and form the side can do nothing with now, one disabled action that says why."""
+    turn = C.to_move(st)
+    if turn[1] != "main":
+        return []
+    me, side, out = turn[0], st.sides[turn[0]], []
+    does = {(m.kind, m.source) for m in listed}
+    for id, card in side.hand:
+        name = _which(st, id, me)
+        if card.kind == C.KIN and ("lay", id) not in does:
+            out.append(Action(f"lay:{id}", f"Lay {name}", "lay", source=id, placement="bench", disabled_reason="The bench is full"))
+        elif card.kind != C.KIN and ("play", id) not in does:
+            if card.kind == C.PLACE:
+                why = "It lies there already"
+            elif not card.does:
+                why = "It can only be fed"
+            else:
+                why = _why_not_play(st, me, card)
+            out.append(Action(f"play:{id}", f"Play {name}", "play", source=id, disabled_reason=why))
+        if ("feed", id) not in does:
+            out.append(Action(f"feed:{id}", f"Feed {name}", "feed", source=id, placement="mouth",
+                              disabled_reason="You have fed this turn" if side.beings() else "You have no creature"))
+    for b in side.beings():
+        for form in C.forms(st, b):
+            why = C.why_not_grow(st, b, form)
+            if why:
+                out.append(Action(f"grow:{b.id}:{form.id}", f"{called(st, b, me)} grows into {form.name}", "grow", source=b.id,
+                                  placement=f"form_{form.id}", disabled_reason=why))
+    front, foe = side.front, st.sides[1 - me].front
+    if front is not None:
+        for n, a in enumerate(front.form.attacks):
+            if not any(m.kind == "attack" and m.n == n for m in listed):
+                why = ("The side that begins cannot attack in its first turn" if st.turn == 1 else "It is asleep" if front.asleep
+                       else f"It asks for {a.cost} light{'s' * (a.cost > 1)}. It holds {len(front.lights)}")
+                out.append(Action(f"attack:{front.id}:{n}", f"{called(st, front, me)}: {a.name}", "attack", source=front.id,
+                                  targets=(foe.id,) if foe else (), modes=(n,), disabled_reason=why))
+        why = C.why_not_step(st, me)
+        if why:
+            out += [Action(f"step:{front.id}:{b.id}", f"{called(st, b, me)} comes forward", "step", source=b.id,
+                           placement="front", disabled_reason=why) for b in side.bench]
+    return out
+
+
+def _why_not_play(st: State, me: int, card: Card) -> str:
+    side, foe = st.sides[me], st.sides[1 - me]
+    for d in card.does:
+        if d.op == "relight" and side.candles >= C.CANDLES:
+            return "All your candles burn"
+        if d.op in ("draw", "seek", "gulp") and not side.deck:
+            return "Your deck is empty"
+        if d.op == "fast" and (side.fed or C.feeds(st, me) <= 0):
+            return "You have fed this turn"
+        if d.op == "back" and len(side.bench) >= C.BENCH:
+            return "The bench is full"
+        if d.op == "swap" and side.front is not None and side.front.stuck:
+            return "Your creature in front is held fast"
+        if d.who == "foe" and foe.front is None:
+            return "Nobody stands in front of you"
+    return {"mine hurt": "None of your creatures is hurt", "bench": "Your bench is empty", "foe bench": "Their bench is empty",
+            "foe lit": "No enemy holds a light", "ghost": "You have no ghost", "any ghost": "There is no ghost", "large": "Every creature is small",
+            "mine lit": "None of your creatures holds a light", "foe": "They have no creature"}.get(
+                card.aim[0] if card.aim else "", "There is nothing it could be used on")
+
+
+def _move(st: State, id: str) -> Optional[Move]:
+    return next((m for m in C.moves(st) if move_id(m) == id), None)
+
+
+class KindlingPort:
+    """The rules as the table and the tests use them."""
+
+    def decision(self, game: KindlingGame) -> Optional[Decision]:
+        turn = C.to_move(game.st)
+        return None if turn is None else Decision(SEATS[turn[0]], KINDS[turn[1]])
+
+    def legal(self, game: KindlingGame, d: Decision) -> list[Action]:
+        if self.decision(game) != d:
+            return []
+        st = game.st
+        listed = C.moves(st)
+        return [action(st, m, turns_up(st, m)) for m in listed] + why_not(st, listed)
+
+    def apply(self, game: KindlingGame, a: Action) -> Result:
+        st = game.st
+        m = _move(st, a.id)
+        if m is None:
+            return Result(False, a.disabled_reason or "That cannot be done now")
+        who = C.to_move(st)[0]
+        if m.kind in ("lay", "play", "open", "grow", "feed"):
+            name = BOOK.cards[m.form].name if m.kind == "grow" else _printed_name(st, who, m)
+            game.plays = [dict(p) for p in game.plays]
+            game.plays[who][name] = game.plays[who].get(name, 0) + 1
+        st.events = game.last = []
+        try:
+            C.do(st, m)
+        finally:
+            st.events = None
+        game.digest = hashlib.sha256(f"{game.digest}{a.id}{game.last}".encode()).hexdigest()
+        return Result(True, events=tuple(e["kind"] for e in game.last))
+
+    def view(self, game: KindlingGame, seat: str) -> View:
+        from src.table.games.kindling import board
+
+        return View.of(seat, board(game, seat))
+
+    def outcome(self, game: KindlingGame) -> Optional[Outcome]:
+        st = game.st
+        if st.winner is None:
+            return None
+        return Outcome(SEATS[st.winner], f"The last candle went out: {st.cause}", st.turn)
+
+    def known_lists(self, game: KindlingGame) -> dict[str, list[str]]:
+        lists = {}
+        for seat, side in zip(SEATS, game.st.sides):
+            cards = [c for zone in (side.hand, side.deck, side.pile) for _, c in zone]
+            cards += [b.seed for b in side.beings()] + [g[2] for g in side.ghosts]
+            lists[seat] = sorted(c.name for c in cards)
+        return lists
+
+    def redeal(self, game: KindlingGame, seat: str, rng: random.Random) -> None:
+        redeal(game.st, SIDE[seat], rng)
+
+    def key(self, game: KindlingGame) -> tuple:
+        return C.key(game.st)
+
+    def facts(self, game: KindlingGame) -> dict[str, Any]:
+        return {"p1": self.view(game, "p1").data, "p2": self.view(game, "p2").data,
+                "decks": [[c.id for _, c in s.deck] for s in game.st.sides]}
+
+
+def _printed_name(st: State, who: int, m: Move) -> str:
+    side = st.sides[who]
+    held = next((c for i, c in side.hand if i == m.source), None)
+    if held is not None:
+        return held.name
+    return next(g[1].name for s in st.sides for g in s.ghosts if g[0] == m.source)
+
+
+def redeal(st: State, me: int, rng: random.Random) -> None:
+    """Everything hidden from ``me`` dealt again: its own deck, and the other side's hand and deck."""
+    mine, foe = st.sides[me], st.sides[1 - me]
+    looked = st.looking if C.to_move(st) == (1 - me, "take") else ()
+    mine.deck.sort(key=_order)
+    rng.shuffle(mine.deck)
+    pool = sorted([*foe.hand, *foe.deck, *looked], key=_order)
+    n = len(foe.hand)
+    while True:
+        rng.shuffle(pool)
+        if foe.front is not None or st.phase != "open" or sum(c.kind == C.KIN for _, c in pool[:n]) >= 2:
+            break  # a first hand always holds two creatures
+    foe.hand, rest = pool[:n], pool[n:]
+    if looked:
+        st.looking, rest = tuple(rest[:len(looked)]), rest[len(looked):]
+    foe.deck = rest
+    st.seed = rng.getrandbits(32)
+
+
+def _order(held: C.Held) -> tuple[str, str]:
+    return held[1].id, held[0]
+
+
+class ThinkingPort(KindlingPort):
+    """The same rules, as a search needs them: one move of several that come to the same, no words, no reasons."""
+
+    def legal(self, game: KindlingGame, d: Decision) -> list[Action]:
+        st = game.st
+        out, seen = [], set()
+        side = st.sides[C.to_move(st)[0]]
+        names = {i: c.id for i, c in side.hand}
+        names.update((g[0], "ghost " + g[1].id) for s in st.sides for g in s.ghosts)
+        alike = {b.id: (b.form.id, b.lights, b.hurt, b.gifts, b.came, b.burn, b is side.front) for b in side.beings()}
+        for m in C.moves(st):
+            same = (m.kind, names.get(m.source) or alike.get(m.source), tuple(alike.get(t, names.get(t, t)) for t in m.targets),
+                    m.n, m.form, m.light)
+            if same in seen:
+                continue
+            seen.add(same)
+            out.append(Action(move_id(m), "", "end_turn" if m.kind == "end" else m.kind, source=m.source, targets=m.targets,
+                              chance=_quick(st, m, side)))
+        return out
+
+    def apply(self, game: KindlingGame, a: Action) -> Result:
+        st = game.st
+        parts = a.id.split(":")
+        kind = parts[0]
+        if kind == "end":
+            m = Move("end")
+        elif kind in ("attack", "power"):
+            m = Move(kind, parts[1], tuple(a.targets), n=int(parts[-1]))
+        elif kind == "grow":
+            m = Move(kind, parts[1], form=parts[2])
+        else:
+            tail = parts[2 + len(a.targets):]
+            word = tail[0] if tail else ""
+            m = Move(kind, parts[1], tuple(a.targets), form=word if word in BOOK.cards else "", light=word if word in C.LIGHTS else "")
+        C.do(st, m)
+        return Result(True)
+
+
+def _quick(st: State, m: Move, side: C.Side) -> bool:
+    """``turns_up`` from what the cards say, good enough to plan with."""
+    kind = m.kind
+    if kind == "play":
+        card = next(c for i, c in side.hand if i == m.source)
+        return _draws(card.does)
+    if kind == "feed" or kind == "grow":
+        b = next(b for b in side.beings() if b.id == (m.targets[0] if kind == "feed" else m.source))
+        on = C.traits(st, b).on
+        if kind == "feed":
+            return any(_draws(p.does) for p in on.get("fed", ()))
+        return any(_draws(p.does) for p in on.get("grown up", ())) or any(_draws(p.does) for p in BOOK.cards[m.form].powers if p.when == "grown")
+    if kind == "power":
+        b = next(b for b in side.beings() if b.id == m.source)
+        return _draws(C.traits(st, b).once[m.n].does)
+    if kind == "lay":
+        return any(_draws(p.does) for p in next(c for i, c in side.hand if i == m.source).powers if p.when == "laid")
+    return False
+
+
+PORT = KindlingPort()
+THINKING = ThinkingPort()

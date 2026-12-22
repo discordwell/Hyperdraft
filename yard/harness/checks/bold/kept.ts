@@ -1,6 +1,6 @@
 // A card the owner's kept row holds as built is read apart by the band checks that read cards (ask delve
 // A3-kept-verdict): the second game's Struck Lode reads self-starting and does the starter's work, and its row LN80 says
-// "Struck Lode stays as it is", so no stage may change what the checks read, and a band round met the same fault again.
+// "Struck Lode stays as it is", so no stage may change what the checks read, and each round met the same fault again.
 // The plan names each such card with its row (`plan.kept`); a fault on it is listed apart with the row's words, and the
 // check fails only on the others. A named row that is no kept row of this game (or of every game) holds nothing: the
 // plan's entry is a fault, and the card's faults stand.

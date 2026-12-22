@@ -105,6 +105,8 @@ describe("a room's bonus on the reward page", () => {
     expect(markup).toContain('data-region="bonus"');
     expect(markup).toContain(html(`For ${parts.bonus[0]!.price}: ${parts.bonus[0]!.gives}`));
     expect(markup).not.toContain(">MECH<");
+    // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
+    for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');
   });
 
   // Regression (beast-wiki, 2026-12-20): the phone's reward page drew no bonus, and left it out of its ways too, so the

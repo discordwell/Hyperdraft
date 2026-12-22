@@ -40,7 +40,7 @@ const check: Check = {
   rows: ["L100"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a layer over the hand; the cards are pressed" },
+  side: { is: "advice", why: "a layer over the hand; the cards are pressed" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.v2-cards-veiled", "screen.hand-veiled-play"],
   reads: ["facts"],

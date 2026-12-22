@@ -13,10 +13,12 @@ export type JournalEvent =
   | "started" // the session recorded the launch
   | "result"
   | "failed" // a stopped list or a failed row in the workflow's journal: revive, never retry fresh
-  | "gate"
-  | "cell" // one verdict and what DESIGN 2.6 says follows it
+  | "gate" // a stage's end answered: what it said, and what holds it
   | "merge"
-  | "trunk" // the trunk merged into a stage's lane before a launch or at a gate (stage.ts trunkIntoHeld)
+  | "reading" // the reading of a landed commit started, or a part of it filed (reading.ts)
+  | "found" // a finding filed or seen again (found.ts)
+  | "closed" // a finding a later reading passed, or whose note a stage took
+  | "trunk" // the trunk merged into a stage's lane before a launch (stage.ts trunkIntoHeld)
   | "carried" // a send-back's round found an older round's work in its lane and carried it as a patch (carry.ts); or a step back carried, not taken (LN384)
   | "withdrawn" // a runner's step back taken back (`yard withdraw`, run/withdraw.ts)
   | "note"
@@ -33,7 +35,7 @@ export type JournalEvent =
   | "bound" // a step back refused at its bound
   | "stale" // stages reopened by a step back
   | "degraded" // 2.7
-  | "listed" // open bands, defects or pictures put on the page
+  | "listed" // what is said once and holds nothing
   | "page"
   | "stop"
   | "bill"

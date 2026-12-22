@@ -28,7 +28,10 @@ export type Base<F extends FrameFacts = FrameFactsV1> = { readonly taken: { read
 export const BASE_FILE = new URL("base.json.gz", import.meta.url);
 export const BASE_V2_FILE = new URL("base-v2.json.gz", import.meta.url);
 
-/** The frames of the first game's base, by a short name. */
+/**
+ * The frames of the first game's base, by a short name. The base is a record of 2026-12-07: the players two of its ids
+ * name are gone since (2026-12-22), so a rerun of make-base.ts needs a frame of today's players in place of each.
+ */
 export const BASE_IDS = {
   turnStart: "run/careless/hard/1056024/148",
   exhaust: "run/newcomer/regular/1056129/477",
@@ -80,7 +83,8 @@ export function baseFrameV2(name: BaseV2Name): BaseFrame<FrameFactsV2> {
 /** A copy of a page you may change. */
 export type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] };
 
-const plantDir = (ctx: Ctx, plant: string): string => join(ctx.root, "loops", ".cache", "plants", plant);
+/** Where a plant's records stand under the context's root. */
+export const plantDir = (ctx: Ctx, plant: string): string => join(ctx.root, "loops", ".cache", "plants", plant);
 
 /**
  * Writes frames as `ctx.gameId`'s facts folder under a planted root and returns the context with that root. Every

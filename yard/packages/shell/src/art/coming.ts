@@ -1,0 +1,132 @@
+// Which of the game's pictures have come to this page, and which the page waits for now. The owner's line brings 60 to
+// 90 KB a second, and in one game the first scene and hand stood empty for 14 seconds (2026-12-22). So a frame draws its
+// picture's stand-in until the picture is here (`useComing`, the stage's figures and its backdrop), a figure's other
+// poses are asked for once nothing on the page is waited for (`quiet`), and what the player meets next is fetched only
+// while the page waits for nothing (ahead.ts).
+
+/** The addresses that have landed on this page. */
+const landed = new Set<string>();
+
+/** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each. */
+const asked = new Map<string, number>();
+
+/** Whether markup is being made of a page none of whose pictures has come (`asIfNoneCame`). */
+let noneCame = false;
+
+/** Whether a picture draws without a wait: it landed here before, or it is held in its address, as a drawing is. Always, where nothing loads (markup made outside a browser). */
+export const hasCome = (url: string): boolean => url.startsWith("data:") || url.startsWith("blob:") || (typeof Image === "undefined" ? !noneCame : landed.has(url));
+
+/** Draws markup as a page does before any of its pictures has come: the title that stands before the script (app/early.ts). */
+export function asIfNoneCame<T>(draw: () => T): T {
+  noneCame = true;
+  try {
+    return draw();
+  } finally {
+    noneCame = false;
+  }
+}
+
+/** A scene painted in code, as pixels: rows from the top, each pixel its red, green and blue. */
+export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array };
+
+/**
+ * The title's own pictures, each written once more very small, by the address of the picture it is a copy of: the build
+ * writes them into the page (node/early.ts), and one still on its way stands in its copy, not in a drawing of it.
+ * Regression (2026-12-22, measured on a line of 80 KB a second): until the script had come and asked for them, for nine
+ * seconds, one title showed a rough drawing of its hero and another half a page of plain blue.
+ */
+let stills: Readonly<Record<string, string>> = {};
+export function keepStills(by: Readonly<Record<string, string>>): void {
+  stills = by;
+}
+
+/** What a page's pictures and painted scenes tell of themselves while the build asks what its title shows (`asking`). */
+export type Asks = { picture(url: string, across: number): void; painting(name: string, paint: () => Painted): void };
+let asks: Asks | null = null;
+export function asking<T>(who: Asks, draw: () => T): T {
+  asks = who;
+  try {
+    return draw();
+  } finally {
+    asks = null;
+  }
+}
+
+/** The small copy of a picture drawn `across` design px wide, or null for one with none. */
+export function stillOf(url: string, across: number): string | null {
+  asks?.picture(url, across);
+  return stills[url] ?? null;
+}
+
+/** The small copy of a scene painted in code, or null in a page that paints it itself, as every page with its script does. */
+export function paintedStill(name: string, paint: () => Painted): string | null {
+  asks?.painting(name, paint);
+  return stills[name] ?? null;
+}
+
+/** Says a picture has landed. */
+export function hasLanded(url: string): void {
+  landed.add(url);
+}
+
+/** The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. */
+export function askFor(url: string): () => void {
+  if (hasCome(url)) return () => {};
+  asked.set(url, (asked.get(url) ?? 0) + 1);
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    const left = (asked.get(url) ?? 1) - 1;
+    if (left > 0) asked.set(url, left);
+    else asked.delete(url);
+  };
+}
+
+/** The images a page drew whose pictures were still on their way when it did. */
+const drawn = new Set<HTMLImageElement>();
+
+/** Says an image was drawn before its picture came (art/use-coming.ts). */
+export function drawnEarly(img: HTMLImageElement): void {
+  for (const i of drawn) if (i.complete) drawn.delete(i);
+  drawn.add(img);
+}
+
+/** Stops the pictures of pages that are gone, which the browser goes on fetching: what the player waits for has the line. */
+export function letGo(): void {
+  for (const i of drawn) {
+    if (i.isConnected) continue;
+    if (!i.complete) i.removeAttribute("src");
+    drawn.delete(i);
+  }
+}
+
+/** The pictures the page waits for now: those asked for above, and every image of its markup still on its way. */
+export function awaited(): readonly string[] {
+  const images = typeof document === "undefined" ? [] : Array.from(document.images).filter((i) => !i.complete && i.src !== "");
+  return [...asked.keys(), ...images.map((i) => i.src)];
+}
+
+/** How often a wait for a quiet page looks, and how often in a row it must find nothing on its way. */
+export const LOOK_MS = 100;
+export const QUIET_LOOKS = 2;
+
+/** Resolves once the page has waited for no picture for `QUIET_LOOKS` looks in a row. */
+export function quiet(waits: () => readonly string[] = awaited): Promise<void> {
+  return new Promise((resolve) => {
+    let calm = 0;
+    const look = () => {
+      calm = waits().length === 0 ? calm + 1 : 0;
+      if (calm >= QUIET_LOOKS) resolve();
+      else setTimeout(look, LOOK_MS);
+    };
+    look();
+  });
+}
+
+/** Forgets what has landed, what is asked for and the small copies, for tests. */
+export function forgetComing(): void {
+  stills = {};
+  landed.clear();
+  asked.clear();
+}

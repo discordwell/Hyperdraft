@@ -59,7 +59,8 @@ const DARE_NOW: Readonly<Record<string, string>> = { open: "open", won: "won", l
 
 function dareSentence(d: Json | null): string {
   if (!isObj(d)) return "";
-  return `a dare on ${n(Number(d["bet"]), "thing", "things")}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money`;
+  const on = isObj(d["clean"]) ? "a door that shuts with no panic" : d["tight"] === true ? `a door whose bars hold with ${d["bet"]} or fewer to spare` : n(Number(d["bet"]), "thing", "things");
+  return `a dare on ${on}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money${d["ahead"] === undefined ? "" : ` and ${d["ahead"]} bars as the next fight starts`}`;
 }
 
 /** Where a forfeit booked now lands. */
@@ -117,6 +118,8 @@ function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
       return `Ending the turn: ${PRESS[String(is)] ?? String(is)}.`;
     case "picks.runNow":
       return is === null ? "Last One In would take no thing." : `Last One In would take ${byUid(m, is)}.`;
+    case "picks.runNext":
+      return `Last One In would take ${byUid(m, is)} with it.`;
     case "picks.lockOne":
       return is === null ? "A Hundred Days would take no thing." : `A Hundred Days would take ${byUid(m, is)}.`;
     case "turn":

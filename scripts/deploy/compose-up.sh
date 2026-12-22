@@ -10,13 +10,18 @@
 # after both images were built (docs/yard/site/CHECK.md), leaving the maintainer to guess what ran; whatever stops
 # here, the last lines say which site container runs: the old one, a new one, or none.
 #
+# Before anything is built it checks that the roguelikes stay up: the new container serves the folder storage/roguelike
+# and has no games of its own, so that folder must hold every game the site shows now (scripts/roguelike/published.py
+# `ready`). deploy.sh asks the same earlier. It is asked here too because this file comes with the tree that is
+# deployed: a deploy started from an older checkout, whose deploy.sh knows nothing of it, stops here.
+#
 # Asking which container runs (`compose ps`, `inspect`) is limited too: a daemon that does not answer stops the step
 # before anything is built, with a message that says so (the site2 check, 2026-12-08: unlimited, it hung for good and
 # printed nothing).
 #
 # Settings (environment): COMPOSE_BUILD_TIMEOUT (seconds, default 1800), COMPOSE_UP_TIMEOUT (default 300),
 # COMPOSE_PS_TIMEOUT (default 30), DOCKER_BUILD_FRESH=1 (build with --pull), COMPOSE_SERVICE (the site's service,
-# default hyperdraft).
+# default hyperdraft), COMPOSE_SITE (where the site answers on this machine, default http://127.0.0.1:8030).
 set -euo pipefail
 [ $# -gt 0 ] || { echo "usage: compose-up.sh <compose args...>" >&2; exit 2; }
 BUILD_TIMEOUT="${COMPOSE_BUILD_TIMEOUT:-1800}"
@@ -71,6 +76,12 @@ report() {
   fi
   limit "${PS_TIMEOUT}" "${DOCKER}" compose "${ARGS[@]}" ps --format '  {{.Service}}: {{.State}} ({{.Status}}), created {{.CreatedAt}}' 2>/dev/null || true
 }
+
+if ! python3 scripts/roguelike/published.py ready storage/roguelike "${COMPOSE_SITE:-http://127.0.0.1:8030}" > /dev/null; then
+  echo "ERROR: the new site would lose a roguelike or set it back (above). Nothing was built or replaced: the site runs as it did before this step."
+  echo "  Run scripts/roguelike/first-switch.sh from an up-to-date checkout, then deploy again."
+  exit 1
+fi
 
 ARGS=("$@")
 BEFORE="$(site "${ARGS[@]}")"

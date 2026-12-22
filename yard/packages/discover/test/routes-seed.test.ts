@@ -10,6 +10,9 @@
 // - A game whose hand grows with its deck (the third game draws half its deck) read every deck larger than the base as
 //   growth: a plain deck of seventeen read about 1.8 with no route in it. Where the draw grows with the deck, each
 //   deck's growth is read against a base of its own size.
+// - A game whose creatures stay on the board (ask T3-routes-board-growth: one cannot strike the turn it joins, one card is
+//   drawn a turn) read its starter at about 5.5 against its own early turns: the board filling up cleared the line, so
+//   any card did. Such a game states `measures.baseWindow: "late"`, and its base is read over the late window too.
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
@@ -52,13 +55,14 @@ const fights = (n: number, seedBase: number): Gauntlet => ({ fights: Array.from(
 const scaler = (id: string): Scaler => ({ id, kind: "card", reads: [`a count of ${id}`], adds: [], by: "module", how: "a model" });
 const game = scaffold as unknown as Game;
 
-async function measure(seed: number, ids: readonly string[], pool: readonly string[], perTurn: ModelLab["perTurn"], o: { readonly line?: number; readonly drawGrows?: boolean } = {}): Promise<RoutesMeasured> {
+async function measure(seed: number, ids: readonly string[], pool: readonly string[], perTurn: ModelLab["perTurn"], o: { readonly line?: number; readonly drawGrows?: boolean; readonly baseWindow?: "late" } = {}): Promise<RoutesMeasured> {
   const stressed = new ModelLab(fights(8, 6_100_000 + 1000 * seed), perTurn);
   const census = { scalers: ids.map(scaler), unread: [] };
   const line = o.line ?? TARGETS["routes.line"].value;
   const m = await measureScalers({
     game, gameId: "model", contentHash: contentHash(game.content), difficulty: "hard", stressed, plain: stressed, quick: fights(2, 6_300_000 + 1000 * seed),
     starter: STARTER, tier: false, census, pool, candidates: () => pool.filter((c) => !ids.includes(c)), shape: ROUTE_SHAPE, line, startsShare: SHARE, seed, log: () => {}, drawGrows: o.drawGrows ?? false,
+    ...(o.baseWindow === undefined ? {} : { baseWindow: o.baseWindow }),
   });
   return { tool: "discover:routes", game: "model", line, contentHash: "", difficulty: "hard", shape: ROUTE_SHAPE, pilot: "t2", fights: [], census, starter: [], base: m.base, reads: m.reads, runs: null };
 }
@@ -142,5 +146,28 @@ describe("a game whose hand grows with its deck", () => {
       rules: { ...herdGame.rules, mechanics: { ...herdGame.rules.mechanics, defining: { ...herdGame.rules.mechanics.defining, draw: (es) => Math.max(5, Math.ceil(es.enc.piles.unseen.length / 2)) } } },
     };
     expect(drawGrowsWithDeck(half, "hard")).toBe(true);
+  });
+});
+
+describe("a game whose creatures stay on the board", () => {
+  // Each deck's creatures fill the board: 3 a turn for each turn up to the sixth, whatever the deck holds. `plain` adds
+  // nothing; `grows` adds 6 a turn for each turn past the first, a route of its own.
+  const board = (cards: readonly string[], _g: Gauntlet, t: number) => 3 * Math.min(t, 6) + (cards.includes("grows") ? 6 * (t - 1) : 0);
+  const POOL = ["plain", "grows", "c1", "c2", "c3"];
+
+  it("reads the base over the late window where the game states it: the board filling up is no growth, a route still is", async () => {
+    const m = await measure(1, ["plain", "grows"], POOL, board, { baseWindow: "late" });
+    const [plain, grows] = m.reads;
+    expect(m.base.growth).toBeCloseTo(1, 1);
+    expect(plain!.alone.growth).toBeCloseTo(1, 1);
+    expect(judge(m, TARGETS["routes.line"].value, 1, SHARE).scalers[0]!.verdict).toBe("dead");
+    expect(grows!.alone.growth).toBeGreaterThan(TARGETS["routes.line"].value);
+  });
+
+  it("reads a game that states nothing against the base's early turns, as before: there the board alone clears the line", async () => {
+    const m = await measure(1, ["plain", "grows"], POOL, board);
+    const plain = m.reads[0]!;
+    expect(plain.alone.growth).toBe(plain.alone.late / m.base.early);
+    expect(plain.alone.growth).toBeGreaterThan(TARGETS["routes.line"].value);
   });
 });

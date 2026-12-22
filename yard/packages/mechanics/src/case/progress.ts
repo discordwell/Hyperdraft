@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { enemyByUid, progressSteps, rewrittenTo, stepSize, stepStart } from "@yard/core";
+import { enemyByUid, lifeLeft, progressSteps, rewrittenTo, stepSize, stepStart } from "@yard/core";
 import { settle } from "./steps.ts";
 
 /**
@@ -11,13 +11,13 @@ import { settle } from "./steps.ts";
  */
 export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress {
   const stepState = (s: CaseStepDef): StepState => {
-    const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress };
+    const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress, ...(s.payroll === undefined ? {} : { payroll: s.payroll }), ...(s.life === undefined ? {} : { life: s.life }) };
     // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
     const { placed, startedBy } = stepStart(s, run, stepSize(stepDef) ?? 0);
     return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };
   };
   return {
-    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState) })),
+    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState), ...(b.any === true ? { any: true as const } : {}) })),
     optional: def.optional === null ? null : { def: def.optional, placed: 0, filled: false },
     meter: def.rival === null ? null : { size: def.rival.meter, filled: 0, done: false },
     held: { symbols: [], wilds: 0 },
@@ -35,10 +35,12 @@ export function defeatDone(es: EncSim, goal: Goal): boolean {
   return es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
 }
 
-/** Rule 37: a step is complete when either of its ways is (symbols placed, or Defeat true). */
-export function stepComplete(es: EncSim, s: StepState): boolean {
-  return s.def.goals.some((goal) => (goal.goal === "symbols" ? s.placed >= goal.count : defeatDone(es, goal)));
-}
+/** Rule 37: a step is filled when either of its ways is (symbols placed, or Defeat true, or its deed done). */
+export const stepDone = (es: EncSim, s: StepState): boolean =>
+  s.def.goals.some((goal) => (goal.goal === "symbols" ? s.placed >= goal.count : goal.goal === "deed" ? (s.deeds?.times ?? 0) >= goal.count : defeatDone(es, goal)));
+
+/** Whether a step asks nothing more: it is filled, or it was somebody's life and it is lost (core engine/lives.ts). */
+export const stepComplete = (es: EncSim, s: StepState): boolean => stepDone(es, s) || lifeLeft(es, s) === 0;
 
 /** Unfilled steps with a Defeat way that is already true: they fill at once when their beat is open (rule 35). */
 export function defeatDoneKeys(es: EncSim): StepKey[] {

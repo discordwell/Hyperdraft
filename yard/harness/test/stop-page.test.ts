@@ -2,7 +2,6 @@
 // within a screen's words, and its play copy serves. Each plant is caught by its own fault alone; a stop as a stage's
 // end and the page stage leave it passes.
 
-import { holdsStage } from "../checks/registry.ts";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -46,8 +45,6 @@ describe("stop.page", () => {
       const v = await registry.checks.get("stop.page")!.run(made.game, made.ctx);
       expect(v.state, plant).toBe("fail");
       expect(v.faults!.map((f) => f.code), plant).toEqual([code]);
-      // A play copy that does not serve holds the stop (LN385); a wordy page or a link out gets one round and is carried.
-      expect(holdsStage(registry.checks.get("stop.page")!, v), plant).toBe(plant === "stop.copy-gone");
     }
     const gone = await registry.plants.get("stop.copy-gone")!.make(scaffold, ctx());
     const v = await registry.checks.get("stop.page")!.run(gone.game, gone.ctx);

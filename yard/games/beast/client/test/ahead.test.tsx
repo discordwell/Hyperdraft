@@ -19,7 +19,7 @@ import type { DesignBox, GameShape, ShellState } from "../../../../packages/shel
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { Still } from "../../../../packages/shell/src/cinema/still.ts";
+import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
@@ -89,6 +89,16 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
     type Plan = { readonly at: unknown; readonly paths: readonly unknown[]; readonly kinds: unknown; readonly stops: readonly { readonly id: unknown; readonly kind: unknown; readonly row?: unknown; readonly col?: unknown; readonly been?: unknown }[] };
     const shape = (m: Plan) => ({ at: m.at, paths: m.paths, kinds: m.kinds, stops: m.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, been: s.been })) });
     expect(shape(layer.map!)).toEqual(shape(map));
+  });
+
+  it("has the map's button pressed on the map itself, where it opens nothing, and free on the page he goes to", () => {
+    // Regression (the player of whole runs, 2026-12-22): pressed on the map it laid a second, smaller map beside it.
+    const g = gameOf(state);
+    const on = step(g, state, legalActions(g, state).find((l) => l.action.t === "travel")!.action, { events: false });
+    if (!on.ok) throw new Error("no way on");
+    const pressed = (s: GameState) => tagsWith(renderPage(s, 1440, 900), "data-control", "map").map((t) => attrOf(t, "aria-pressed"));
+    expect(pressed(state)).toEqual(["true"]);
+    expect(pressed(on.state)).toEqual([null]);
   });
 
   it("draws every stop and path ahead at every size, each stop as its own kind with its kind's word in its tooltip", () => {

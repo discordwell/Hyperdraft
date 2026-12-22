@@ -1,0 +1,189 @@
+// A room one hand long on the page (2026-12-22; mechanics/cage/one-hand.ts). What it pays hangs where it is won: how many
+// he dares, on the open cage's tag, one sign for each head; which he dares, under the thing asleep on it. A sign is lit
+// once it is his as the cage stands, and ringed while the card he holds would make it so. No line of text: each sign's
+// words are its hover's.
+//
+// One more is always on offer (the coordinator, 2026-12-22, from the players' count: 7 of 19 ended the turn at once, and
+// nobody got to three). At the feet of each thing left out stands what it would add and what its door would then cost
+// him (`Mores`), and over END TURN what he leaves behind by ending now (`Leaving`), shorter with each one he shuts in.
+
+import type { CSSProperties } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { Intent, Rect } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
+import type { CageView, PlayPreview, ThingAfter } from "./shape.tsx";
+import { VALUE } from "./shape.tsx";
+import { PALETTE } from "./skin.tsx";
+
+type Room = NonNullable<CageView["oneHand"]>;
+type Rung = Room["rungs"][number];
+
+const ASLEEP_LINE = "It's asleep. It hits nobody unless a card of yours frightens it. Noise doesn't.";
+const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
+const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
+const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
+const NOTHING: Intent = { chips: [], unread: false };
+/** The room as the page draws it now; `going`: who has woken this moment and is on the way into the cage (table.tsx `roomNow`). */
+export type RoomNow = Room & { readonly going?: readonly number[] };
+export const sleeps = (room: RoomNow | undefined, uid: number): boolean => room?.asleep.includes(uid) === true;
+/**
+ * Over a thing here in place of its next move, for as long as it will not make it; null for one whose own sign says it, as
+ * in any fight. With a card held, `then` is the room once it is played and `move` its move then, where that changes it: so
+ * a card says whom it wakes before he lets it go.
+ */
+export function idleSign(room: RoomNow | undefined, uid: number, then: Room | undefined, move: ThingAfter["move"]): Intent | null {
+  if (move?.intent?.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0) === true) return null;
+  const signIn = (r: Room | undefined): Intent | null => (r?.asleep.includes(uid) === true ? ASLEEP : r?.behind.includes(uid) === true ? BEHIND : null);
+  return signIn(then) ?? signIn(room) ?? (room?.going?.includes(uid) === true ? NOTHING : null);
+}
+
+/** A sign's words: what to do for it and what it pays, and each trophy's own. */
+export function rungTip(r: Rung, name: string | null): TipWords {
+  const pays = rungPays(r);
+  const told = (r.trophies ?? []).map((t) => `${t.name}: ${t.text}`).join(" ");
+  const line = r.pays === "trophy" ? told : `${pays.charAt(0).toUpperCase()}${pays.slice(1)}.`;
+  return { title: `Shut in ${r.heads !== undefined ? (r.heads === 1 ? "one" : numberWord(r.heads)) : (name ?? "it")}`, line };
+}
+
+/** What shutting in one thing adds, and what its door would then cost him; `more` null once it is in. */
+const addsTip = (rungs: readonly Rung[], name: string, more: Room["more"][number] | null | undefined): TipWords => ({ title: `Shut in ${name}`, line: [...rungs.map((r) => rungTip(r, name).line), ...(more === null || more === undefined ? [] : [oneMoreCosts(more.costs)])].join(" ") });
+
+/** The plays of the card he holds: the one it is held over, or every one it has while it is over nothing. */
+type Plays = readonly (PlayPreview | null)[];
+/** Whether the nth sign is his as the cage stands, or would be by the card he holds, wherever he lets it go. */
+const stateOf = (r: Rung, i: number, plays: Plays): "lit" | "held" | "off" => (r.now !== undefined ? "lit" : plays.length > 0 && plays.every((p) => p?.oneHand?.rungs[i]?.now !== undefined) ? "held" : "off");
+
+/** The signs as rows of what a tap on a phone's cage lists, and on a thing: whether it sleeps, and on what. */
+export const rungRows = (cage: CageView | null): readonly TipWords[] => (cage?.oneHand?.rungs ?? []).filter((r) => r.heads !== undefined).map((r) => rungTip(r, null));
+export function sleepRows(room: RoomNow | undefined, uid: number, name: string): readonly TipWords[] {
+  const own = room?.rungs.find((x) => x.on === uid), more = room?.more.find((x) => x.uid === uid);
+  const adds = own !== undefined ? [own] : (more?.wins ?? []).map((i) => room!.rungs[i]!);
+  return [...(sleeps(room, uid) ? [{ title: "Asleep", line: ASLEEP_LINE }] : room?.behind.includes(uid) === true ? [{ title: "Awake", line: BEHIND_LINE }] : []), ...(adds.length === 0 ? [] : [addsTip(adds, name, own?.now !== undefined ? null : more)])];
+}
+
+/** What a sign pays, drawn: its prize money, a card made better, a card taken out, or the trophies themselves. */
+function Pays(props: { readonly r: Rung; readonly size: number; /** The number is a sign's own already, and this one repeats it. */ readonly plain?: boolean }) {
+  const { r, size } = props;
+  if (r.pays === "trophy") return <>{(r.trophies ?? []).map((t) => <span key={t.relic} style={{ display: "inline-flex", width: size, height: size, flex: "none" }}><Art artKey={`relic/${t.relic}`} w={size} h={size} fit="contain" /></span>)}</>;
+  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : "exhausted"} size={size} />;
+  return (
+    <>
+      <Glyph name="prize" size={Math.round(size * 0.8)} />
+      <span data-value-of={props.plain === true ? undefined : VALUE.rungPays}>{r.n}</span>
+    </>
+  );
+}
+
+const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: `2.5px solid ${PALETTE.pink}`, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
+const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
+
+/** One sign of the cage's tag: what it pays over a dot for each head it asks. */
+function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"; readonly phone: boolean }) {
+  const { r, now, phone } = props;
+  const tip = useTip(rungTip(r, null), { focusable: false });
+  const dot = phone ? 3 : 5;
+  return (
+    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 16 : 30} /></span>
+      <span aria-hidden="true" style={{ display: "inline-flex", gap: phone ? 1 : 3 }}>
+        {Array.from({ length: r.heads ?? 0 }, (_, i) => <span key={i} style={{ width: dot, height: dot, borderRadius: "50%", background: PALETTE.ink }} />)}
+      </span>
+    </span>
+  );
+}
+
+/** The open cage's tag in a room that asks how many, in the place a fight's tag hangs (pay.tsx `CagePay`). */
+export function RungTag(props: { readonly room: Room; readonly plays: Plays; readonly rect: Rect }) {
+  const phone = useForm() === "phone";
+  const rungs = props.room.rungs.filter((r) => r.heads !== undefined);
+  if (rungs.length === 0) return null;
+  const { rect: r } = props;
+  return (
+    <div data-one-hand="heads" className="display" style={{ ...PAPER, position: "absolute", left: r.x + r.w * 0.5, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)", padding: phone ? "1px 2px" : "3px 5px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20, zIndex: 2 }}>
+      {rungs.map((x) => <TagRung key={x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
+    </div>
+  );
+}
+
+interface Feet { readonly x: number; readonly y: number }
+
+/**
+ * What one thing would add, at its feet: its own bed in a room that asks which, the cage's next sign in one that asks how
+ * many. After it what the door would then cost him, once the bars would not hold: its health, or a burst he could not
+ * hold. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
+ */
+function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; readonly costs: number | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean }) {
+  const { rungs, now, phone, costs, name } = props;
+  const words = addsTip(rungs, name, now === "lit" ? null : { uid: props.uid, wins: [], costs });
+  const tip = useTip(words, { focusable: false });
+  const size = phone ? 15 : props.bed ? 54 : 30;
+  // In a row of its own (`at` null) it stands where the row puts it.
+  const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (phone ? 8 : 0), top: props.at.y, transform: phone ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
+  return (
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
+        {rungs.map((r, i) => <Pays key={i} r={r} size={size} />)}
+        {now !== "lit" && costs !== 0 && (
+          <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
+            <Glyph name={costs === null ? "burst" : "health"} size={phone ? 10 : 18} />
+            {costs !== null && <>−{costs}</>}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * What each thing left out would add, and what the ones in a room that asks which sleep on. With one card held over one
+ * thing, as they stand once it is played. On a phone those already his stand in one row before the cage, whose things are
+ * nearer together than their signs are wide. `feetOf`: where a thing stands, null once it is shut away.
+ */
+export function Mores(props: { readonly cage: CageView; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null }) {
+  const phone = useForm() === "phone";
+  const room = props.cage.oneHand;
+  if (room === undefined) return null;
+  const after = props.plays.length === 1 ? props.plays[0]?.oneHand : undefined;
+  const signs = props.cage.things.flatMap(({ uid, name }) => {
+    const at = props.feetOf(uid);
+    const own = room.rungs.findIndex((r) => r.on === uid);
+    const more = after?.more.find((x) => x.uid === uid) ?? room.more.find((x) => x.uid === uid);
+    const rungs = own >= 0 ? [own] : (more?.wins ?? []);
+    if (at === null || rungs.length === 0) return [];
+    const goesIn = after !== undefined && !after.more.some((x) => x.uid === uid);
+    const now = own >= 0 ? stateOf(room.rungs[own]!, own, props.plays) : goesIn ? "held" : "off";
+    return [{ uid, rungs: rungs.map((i) => room.rungs[i]!), bed: own >= 0, now, costs: now === "off" ? (more?.costs ?? 0) : 0, name, at } as const];
+  });
+  const row = phone ? signs.filter((x) => x.now === "lit") : [];
+  const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
+  return (
+    <>
+      {signs.filter((x) => !row.includes(x)).map((x) => <Adds key={x.uid} {...x} phone={phone} />)}
+      {row.length > 0 && (
+        <div style={{ position: "absolute", left: mid, top: Math.max(...row.map((x) => x.at.y)), transform: "translate(-50%, -100%)", display: "flex", zIndex: 2 }}>
+          {row.map((x) => <Adds key={x.uid} {...x} at={null} phone={phone} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** What he leaves behind by ending the turn now, by END TURN: every sign that is not his as the cage stands. Nothing once all are. `inControl`: small, inside a phone's END TURN, whose own hold is read there. */
+export function Leaving(props: { readonly room: Room | undefined; readonly inControl?: true }) {
+  const left = (props.room?.rungs ?? []).filter((r) => r.now === undefined);
+  const small = props.inControl === true;
+  const tip = useTip({ title: "You leave behind", line: left.map((r) => rungTip(r, null).line).join(" ") }, { focusable: false });
+  if (left.length === 0) return null;
+  return (
+    <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+      {!small && "YOU LEAVE"}
+      <span style={{ ...PAPER, borderWidth: 0, gap: small ? 3 : 6, padding: small ? "1px 3px" : "2px 6px" }}>
+        {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
+      </span>
+    </span>
+  );
+}

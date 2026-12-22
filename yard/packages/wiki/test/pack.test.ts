@@ -111,8 +111,12 @@ describe("the starter deck page of a game whose run opens on a choice of cards",
     // The page's words as read: a linked name's words before the comma or stop after it.
     const page = visibleText(buildWiki(packWiki({ title: "The Cairn", game: choosing }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.])/g, "$1");
     expect(page).toContain(`Before the first bout, you are offered 2 of these cards and may add one to your deck: ${a!.name}, ${b!.name} and ${c!.name}.`);
+    expect(page).not.toContain("partner");
     const plain = visibleText(buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!);
     expect(plain).not.toContain("you are offered");
+    const paired: Game = { ...keep, content: { ...keep.content, firstChoice: { at: "start", cards: [a!.id, b!.id], partners: { [a!.id]: [{ card: b!.id }, { card: c!.id }] } } } };
+    const said = visibleText(buildWiki(packWiki({ title: "The Cairn", game: paired }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.;])/g, "$1");
+    expect(said).toContain(`Each comes with a partner, and you add both: ${a!.name} with ${b!.name} or ${c!.name}.`);
   });
 });
 
@@ -134,6 +138,12 @@ describe("a game's wiki module", () => {
     expect(md.split("\n")[0]).toBe(`# ${readManifest("stub").title}: the manual`);
     expect(md).toContain("You play the hero.");
     for (const name of FIRST_GAME_NAMES.filter((n) => n !== "Drunk")) expect(md, name).not.toContain(name);
+  });
+
+  it("may cite a rule by its own id where it says how the game differs, as its terms do", () => {
+    const [first, second] = packBook(keep).rules;
+    const differ = { ...DIFFER!, different: [{ title: "The cairn", text: "Cards are stacked, not played.", rules: [first!.id!, second!.n, "no.such-rule"] }] };
+    expect(packSource({ title: "The Cairn", game: keep }, { differ }).wiki.differ.different[0]!.rules).toEqual([first!.n, second!.n]);
   });
 });
 

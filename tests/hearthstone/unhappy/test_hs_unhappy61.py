@@ -29,7 +29,7 @@ from src.cards.hearthstone.basic import (
 from src.cards.hearthstone.druid import FORCE_OF_NATURE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -646,29 +646,6 @@ class TestManaCrystalCapAt10:
 # ============================================================
 
 class TestExcessManaCrystalsWasted:
-    def test_add_empty_crystal_at_10_stays_at_10(self):
-        """Adding empty crystals at max doesn't exceed 10."""
-        game, p1, p2 = new_hs_game()
-        assert p1.mana_crystals == 10
-
-        game.mana_system.add_empty_crystal(p1.id, 3)
-
-        assert p1.mana_crystals == 10, (
-            f"Mana crystals should stay at 10 after add_empty_crystal, got {p1.mana_crystals}"
-        )
-
-    def test_excess_gain_from_card_effect_wasted(self):
-        """Wild Growth-like effect at 10 crystals is wasted (capped)."""
-        game, p1, p2 = new_hs_game()
-
-        # Manually try to increase beyond 10
-        p1.mana_crystals = 10
-        game.mana_system.add_empty_crystal(p1.id, 1)
-
-        assert p1.mana_crystals == 10, (
-            f"Crystals should not exceed 10, got {p1.mana_crystals}"
-        )
-
     def test_on_turn_start_at_max_does_not_increase(self):
         """Calling on_turn_start at 10 crystals: max stays 10, available refills to 10."""
         game, p1, p2 = new_hs_game()

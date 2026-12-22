@@ -45,4 +45,44 @@ describe("the guide's place", () => {
     const far = [{ x: 1300, y: 820, w: 120, h: 60 }];
     expect(guidePlace(t, size, skip, desk, far)).toEqual(placeTip(t, size, desk, [t]));
   });
+
+  // Regression (the owner, 2026-12-22): the Beast's first words, "Click a card, then click a thing to frighten it.", stood
+  // on the numbers of two of the three things. The page of that fight at 1728 by 934 (1665 by 900): a hand of five under
+  // three things, each with its line, its intent over it.
+  describe("with what its words speak about on the page", () => {
+    const desk = { w: 1665, h: 900 };
+    const words = { w: 260, h: 58 };
+    const skipOf = { x: 196, y: 15, w: 54, h: 28 };
+    const cards = [0, 1, 2, 3, 4].map((i) => ({ x: 102 + i * 178, y: 664, w: 168, h: 200 }));
+    const things = [860, 1160, 1460].flatMap((x) => [{ x: x - 140, y: 380, w: 280, h: 196 }, { x: x - 110, y: 580, w: 220, h: 56 }, { x: x - 30, y: 320, w: 60, h: 34 }]);
+
+    it("stands on none of it, from any card of the hand, nor on a card", () => {
+      for (const [i, t] of cards.entries()) {
+        const p = { ...guidePlace(t, words, skipOf, desk, cards, things), ...words };
+        for (const x of [...things, ...cards]) expect(meets(p, x), `from card ${i + 1}, over ${JSON.stringify(x)}`).toBe(false);
+      }
+      // Without being told what its words speak about it stood on a thing's line from the last two cards.
+      expect(things.some((x) => meets({ ...guidePlace(cards[4]!, words, skipOf, desk, cards), ...words }, x))).toBe(true);
+    });
+
+    it("covers a control before what its words speak about, where no place is clear of both", () => {
+      const room = { w: 600, h: 200 };
+      const t = { x: 0, y: 150, w: 60, h: 40 };
+      const about = [{ x: 0, y: 0, w: 600, h: 100 }];
+      const control = { x: 80, y: 110, w: 520, h: 90 };
+      const p = { ...guidePlace(t, { w: 200, h: 60 }, { x: 0, y: 0, w: 0, h: 0 }, room, [t, control], about), w: 200, h: 60 };
+      expect(meets(p, about[0]!)).toBe(false);
+      expect(meets(p, control)).toBe(true);
+    });
+  });
+
+  it("beside a whole hand, stands at its middle and not over the button past its end", () => {
+    const table = { w: 1494, h: 934 };
+    const whole = { x: 155, y: 741, w: 1094, h: 185 };
+    const line = { x: 16, y: 656, w: 910, h: 42 };
+    const end = { x: 1318, y: 843, w: 156, h: 66 };
+    const p = guidePlace(whole, { w: 356, h: 64 }, { x: 288, y: 18, w: 68, h: 28 }, table, [whole, line, end]);
+    expect(p.y + 64).toBeLessThanOrEqual(line.y);
+    expect(Math.abs(p.x + 178 - (whole.x + whole.w / 2))).toBeLessThan(40);
+  });
 });

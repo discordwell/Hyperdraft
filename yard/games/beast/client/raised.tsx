@@ -21,9 +21,10 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { LoudOver } from "./fight.tsx";
 import type { BeastFace } from "./table.tsx";
@@ -189,7 +190,8 @@ export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [d
 /** The boxes a raised face of the card in `el` stands clear of, in `host`'s design px (`k` its scale): its layer's controls and cards, never the card itself, what holds it, or the face. */
 function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[] {
   const b = host.getBoundingClientRect();
-  const layer = el.closest<HTMLElement>('[data-region^="drawer-"]') ?? host;
+  // In a drawer or a deck opened over the page, that layer's own: what lies under it is in no one's way.
+  const layer = el.closest<HTMLElement>('[data-region^="drawer-"], [data-region="take-out"]') ?? host;
   const out: Box[] = [];
   for (const e of layer.querySelectorAll<HTMLElement>(IN_THE_WAY)) {
     if (el.contains(e) || e.contains(el) || e.closest('[data-region="raised"]') !== null) continue;
@@ -323,11 +325,11 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
   }, [isOpen, at]);
 
   // A long press with a finger or a pen opens it (a mouse's right press opens it by its menu); its release clicks nothing.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unheld = useRef<(() => void) | null>(null);
   const from = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const stop = (): void => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
+    unheld.current?.();
+    unheld.current = null;
   };
   useEffect(() => stop, []);
 
@@ -378,8 +380,8 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
     pressOpened = false;
     if (e.pointerType === "mouse" || e.button !== 0) return;
     from.current = { x: e.clientX, y: e.clientY };
-    timer.current = setTimeout(() => {
-      timer.current = null;
+    unheld.current = whenHeld(e.timeStamp, TIP_PRESS_MS, () => {
+      unheld.current = null;
       // A finger that lifted the card into a drag and rests opens nothing over it (drag.ts lifts it at 6 design px, under
       // this press's slop).
       if (drags.get() !== null) return;
@@ -389,11 +391,11 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
       // shell-touch verifier, 2026-12-19; gfx/input/tip.touch.spec.ts "the innermost anchor"): the face closed them.
       keepWords.current = true;
       openRaised(props.uid);
-    }, TIP_PRESS_MS);
+    });
   };
   const onPointerMove = (e: PointerEvent<HTMLElement>): void => {
     const f = from.current;
-    if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
+    if (unheld.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
   };
   const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
     if (!tookPress()) return;

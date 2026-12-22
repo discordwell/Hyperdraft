@@ -8,7 +8,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { DesignBox, Intro, MotionLevel } from "../game.ts";
+import type { DesignBox, Intro, IntroScreen, MotionLevel } from "../game.ts";
 import { introLine, introScreens } from "../game.ts";
 import { Art } from "../ui/Art.tsx";
 import { TipButton } from "../ui/Button.tsx";
@@ -18,10 +18,11 @@ import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
 import { useStore } from "./context.tsx";
 
-/** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
+/** A screen's picture's shape where its screen gives none: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
 const PICTURE_ASPECT = 1672 / 941;
-/** Design px around a screen's parts: its margins, the gap under the picture, and the row of controls. */
+/** Design px around a screen's parts: its margins (less under a bar, which is a margin itself), the gap under the picture, and the row of controls. */
 const MARGIN = 28;
+const UNDER_BAR = 16;
 const GAP = 14;
 const CONTROLS = 64;
 /** The widest the lines stand, in design px: a line is read across, never across the whole wide screen. */
@@ -32,12 +33,33 @@ const BY = 22;
 const LINE_GAP = 8;
 const ROW_CHARS = 64;
 
+/** The height a screen's lines take, estimated from their length: what its picture leaves them until they are measured. */
+export const linesRoom = (screen: Pick<IntroScreen, "lines">): number =>
+  screen.lines.map(introLine).reduce((h, l, i) => h + (i > 0 ? LINE_GAP : 0) + (l.by === null ? 0 : BY) + ROW * Math.max(1, Math.ceil(l.text.length / ROW_CHARS)), 0);
+
+/** Where a screen of the introduction stands on the desk: where its parts begin, its picture's size, and how wide the row of controls at its foot is. */
+export type IntroLayout = { readonly top: number; readonly picture: { readonly w: number; readonly h: number }; readonly across: number };
+
 /**
- * The height the tallest screen's lines take, estimated from their length: every screen keeps that room, so its picture
- * and its controls stand still from one screen to the next. A screen whose lines take more is measured, and gets it.
+ * Screen `at` on the desk: its picture whole, as large as the room between the game's bar (`Intro.bar`) and its own
+ * lines gives (`linesH` tall: this screen's alone). The controls' row is as wide as the widest screen's picture, so CONTINUE
+ * stands still from one screen to the next.
+ * Regression (2026-12-22, his window of 1728 by 934): every screen kept the room of the longest one's lines, so a third of
+ * the first stood empty under one line; its picture's top stood under the run's bar; and a painting wider than the
+ * frame lost its sides, the first cow her tail.
  */
-export function linesRoom(intro: Intro): number {
-  return Math.max(0, ...introScreens(intro).map((s) => s.lines.map(introLine).reduce((h, l, i) => h + (i > 0 ? LINE_GAP : 0) + (l.by === null ? 0 : BY) + ROW * Math.max(1, Math.ceil(l.text.length / ROW_CHARS)), 0)));
+export function introLayout(intro: Intro, at: number, size: DesignBox["size"], linesH?: number): IntroLayout {
+  const screens = introScreens(intro);
+  const bar = Math.max(0, intro.bar ?? 0);
+  const top = bar > 0 ? bar + UNDER_BAR : MARGIN;
+  const across = size.w - 2 * MARGIN;
+  const picture = (s: Pick<IntroScreen, "aspect">, lines: number): IntroLayout["picture"] => {
+    const aspect = s.aspect ?? PICTURE_ASPECT;
+    const w = Math.floor(Math.min(across, (size.h - top - MARGIN - GAP - CONTROLS - lines) * aspect));
+    return { w, h: Math.floor(w / aspect) };
+  };
+  const screen = screens[at]!;
+  return { top, picture: picture(screen, linesH ?? linesRoom(screen)), across: Math.max(Math.min(across, LINES_W), ...screens.map((s) => picture(s, linesRoom(s)).w)) };
 }
 
 /** What the intro's controls say when pointed at: CONTINUE to the next picture or into the game, SKIP the rest. */
@@ -57,11 +79,11 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   const terms = useStore().game.words.terms !== undefined;
   // The lines are laid out first and measured; the picture takes the height they leave (a screen of four lines keeps
   // its controls in the window at 1024 by 768).
-  const room = linesRoom(props.intro);
-  const [linesH, setLinesH] = useState(room);
+  const [measured, setMeasured] = useState<{ readonly at: number; readonly h: number } | null>(null);
+  const linesH = measured?.at === props.at ? measured.h : undefined;
   useLayoutEffect(() => {
     const now = lines.current?.offsetHeight;
-    if (now !== undefined && Math.abs(now - linesH) > 0.5) setLinesH(now);
+    if (now !== undefined && now > 0 && Math.abs(now - (linesH ?? 0)) > 0.5) setMeasured({ at: props.at, h: now });
   });
   // Each screen drawn hands the go-on control the focus: Enter and Space press it, as any focused button.
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.at]);
@@ -110,7 +132,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
           <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
         ))}
       </div>
-      <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+      <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
         CONTINUE
       </TipButton>
     </>
@@ -126,11 +148,9 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
         </SceneWindow>
       </div>
     );
-  const { w, h } = props.box.size;
   if (props.box.form === "phone") return <PhoneScreen {...props} at={at} controls={controls} />;
-  const pw = Math.round(Math.min(w - 2 * MARGIN, (h - 2 * MARGIN - GAP - CONTROLS - linesH) * PICTURE_ASPECT));
-  const ph = Math.round(pw / PICTURE_ASPECT);
-  const lw = Math.min(w - 2 * MARGIN, LINES_W);
+  const { top, picture, across } = introLayout(props.intro, at, props.box.size, linesH);
+  const lw = Math.min(props.box.size.w - 2 * MARGIN, LINES_W);
   const ms = IN_MS[props.level];
   return (
     <div
@@ -138,14 +158,14 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       data-intro-screen={at + 1}
       data-intro-screens={screens.length}
       onClick={props.onGo}
-      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--paper)", padding: MARGIN }}
+      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--paper)", padding: MARGIN, paddingTop: top }}
     >
       {ms > 0 && <style>{KEYFRAMES}</style>}
-      <div key={at} className="col" style={{ alignItems: "center", gap: GAP, flex: "none", ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
-        <div data-region="intro-picture" style={{ width: pw, height: ph, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
-          <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
+      <div key={at} className="col" style={{ alignItems: "center", gap: GAP, flex: "none", margin: "auto 0", ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
+        <div data-region="intro-picture" style={{ width: picture.w, height: picture.h, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <Art artKey={screen.picture} w={picture.w} h={picture.h} fit="cover" />
         </div>
-        <div ref={lines} className="col" style={{ alignItems: "center", gap: LINE_GAP, width: lw, minHeight: room }}>
+        <div ref={lines} className="col" style={{ alignItems: "center", gap: LINE_GAP, width: lw }}>
           {screen.lines.map(introLine).map((l, i) => (
             <div key={i} className="col" style={{ alignItems: "center", gap: 2 }}>
               {l.by !== null && (
@@ -160,7 +180,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
           ))}
         </div>
       </div>
-      <div className="row" style={{ width: Math.max(pw, lw), marginTop: "auto", flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+      <div className="row" style={{ width: across, flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
         {controls}
       </div>
     </div>
@@ -192,8 +212,9 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
   const [step, setStep] = useState<{ readonly at: number; readonly n: number }>({ at: props.at, n: 0 });
   const n = step.at === props.at ? step.n : 0;
   const share = PHONE_PICTURE_SHARES[n]!;
-  const pw = Math.round(Math.min((w - 2 * m) * share, (h - top - m - PHONE_CONTROLS) * PICTURE_ASPECT));
-  const ph = Math.round(pw / PICTURE_ASPECT);
+  const aspect = screen.aspect ?? PICTURE_ASPECT;
+  const pw = Math.round(Math.min((w - 2 * m) * share, (h - top - m - PHONE_CONTROLS) * aspect));
+  const ph = Math.round(pw / aspect);
   const ms = IN_MS[props.level];
   const lines = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -205,7 +226,7 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
     <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--paper)", padding: m, paddingTop: top, gap: PHONE.gap }}>
       {ms > 0 && <style>{KEYFRAMES}</style>}
       <div key={props.at} className="row" style={{ flex: 1, minHeight: 0, flexWrap: "nowrap", alignItems: "center", gap: 16, ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
-        <div data-region="intro-picture" data-intro-share={share} style={{ width: pw, height: ph, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
+        <div data-region="intro-picture" data-intro-share={share} style={{ width: pw, height: ph, aspectRatio: aspect, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
         </div>
         {/* The lines' column scrolls; its lines stand in the middle by their auto margins, from their first once they do not fit. */}

@@ -1,12 +1,13 @@
 """Hearthstone Priest Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
-    get_enemy_targets, get_enemy_minions, get_friendly_minions, get_all_minions,
+    get_enemy_minions, get_friendly_minions, get_all_minions,
     get_enemy_hero_id, make_spell_damage_boost
 )
 from src.cards.hearthstone.classic import MIND_CONTROL
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, attack_at_least, attack_at_most, chosen, declare, target_in_play
 
 
 # ============================================================================
@@ -14,49 +15,48 @@ from src.cards.hearthstone.classic import MIND_CONTROL
 # ============================================================================
 
 def holy_smite_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Deal 2 damage."""
-    enemies = get_enemy_targets(obj, state)
-    if enemies:
-        target = random.choice(enemies)
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 2, 'source': obj.id, 'from_spell': True},
-            source=obj.id
-        )]
-    return []
+    """Deal 2 damage to the character the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.DAMAGE,
+        payload={'target': target.id, 'amount': 2, 'source': obj.id, 'from_spell': True},
+        source=obj.id
+    )]
 
-HOLY_SMITE = make_spell(
+HOLY_SMITE = declare(make_spell(
     name="Holy Smite",
     mana_cost="{1}",
     text="Deal 2 damage.",
     spell_effect=holy_smite_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 def power_word_shield_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Give a minion +2 Health. Draw a card."""
-    events = []
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if friendly:
-        target_id = random.choice(friendly)
-        events.append(Event(
+    """Give the minion the move names +2 Health. Draw a card."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [
+        Event(
             type=EventType.PT_MODIFICATION,
-            payload={'object_id': target_id, 'power_mod': 0, 'toughness_mod': 2, 'duration': 'permanent'},
+            payload={'object_id': target.id, 'power_mod': 0, 'toughness_mod': 2, 'duration': 'permanent'},
             source=obj.id
-        ))
-    events.append(Event(
-        type=EventType.DRAW,
-        payload={'player': obj.controller, 'count': 1},
-        source=obj.id
-    ))
-    return events
+        ),
+        Event(
+            type=EventType.DRAW,
+            payload={'player': obj.controller, 'count': 1},
+            source=obj.id
+        ),
+    ]
 
-POWER_WORD_SHIELD = make_spell(
+POWER_WORD_SHIELD = declare(make_spell(
     name="Power Word: Shield",
     mana_cost="{1}",
     text="Give a minion +2 Health. Draw a card.",
     spell_effect=power_word_shield_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def northshire_cleric_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -101,98 +101,43 @@ NORTHSHIRE_CLERIC = make_minion(
 
 
 def divine_spirit_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Double a minion's Health."""
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if friendly:
-        target_id = random.choice(friendly)
-        m = state.objects.get(target_id)
-        if m:
-            from src.engine.queries import get_toughness
-            current_health = get_toughness(m, state) - m.state.damage
-            return [Event(
-                type=EventType.PT_MODIFICATION,
-                payload={'object_id': target_id, 'power_mod': 0, 'toughness_mod': current_health, 'duration': 'permanent'},
-                source=obj.id
-            )]
-    return []
+    """Double the Health of the minion the move names."""
+    from src.engine.queries import get_toughness
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    current_health = get_toughness(target, state) - target.state.damage
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={'object_id': target.id, 'power_mod': 0, 'toughness_mod': current_health, 'duration': 'permanent'},
+        source=obj.id
+    )]
 
-DIVINE_SPIRIT = make_spell(
+DIVINE_SPIRIT = declare(make_spell(
     name="Divine Spirit",
     mana_cost="{2}",
     text="Double a minion's Health.",
     spell_effect=divine_spirit_effect
-)
-
-
-def _shadow_word_pain_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Destroy the chosen low-attack enemy minion."""
-    if not target_id or target_id not in state.objects:
-        return []
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id, 'reason': 'shadow_word_pain'},
-        source=obj.id
-    )]
+), PlaySpec(target=TargetSpec()))
 
 
 def shadow_word_pain_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Destroy a minion with 3 or less Attack.
-
-    PendingChoice: caster picks within the legal ATK<=3 enemy minions.
-    AI preserves random.choice via ``heuristic_pick`` (highest attack
-    among the bucket, which matches what AI removal would pick).
-    """
-    enemies = get_enemy_minions(obj, state)
-    valid = [state.objects[mid] for mid in enemies
-             if state.objects.get(mid) and state.objects[mid].characteristics.power <= 3]
-    if not valid:
+    """Destroy the minion with 3 or less Attack the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
+    return [Event(
+        type=EventType.OBJECT_DESTROYED,
+        payload={'object_id': target.id, 'reason': 'shadow_word_pain'},
+        source=obj.id
+    )]
 
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in valid}:
-            return _shadow_word_pain_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(valid, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in valid
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _shadow_word_pain_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion with 3 or less Attack to destroy.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-SHADOW_WORD_PAIN = make_spell(
+SHADOW_WORD_PAIN = declare(make_spell(
     name="Shadow Word: Pain",
     mana_cost="{2}",
     text="Destroy a minion with 3 or less Attack.",
     spell_effect=shadow_word_pain_effect
-)
+), PlaySpec(target=TargetSpec(where=attack_at_most(3))))
 
 
 def mind_blast_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -214,75 +159,23 @@ MIND_BLAST = make_spell(
 )
 
 
-def _shadow_word_death_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Destroy the chosen high-attack enemy minion."""
-    if not target_id or target_id not in state.objects:
+def shadow_word_death_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
+    """Destroy the minion with 5 or more Attack the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id, 'reason': 'shadow_word_death'},
+        payload={'object_id': target.id, 'reason': 'shadow_word_death'},
         source=obj.id
     )]
 
-
-def shadow_word_death_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Destroy a minion with 5 or more Attack.
-
-    PendingChoice: caster picks within ATK>=5 enemy minions. AI keeps
-    the highest-attack pick (matches old random.choice expectation when
-    only one valid target exists; gives optimal answer otherwise).
-    """
-    enemies = get_enemy_minions(obj, state)
-    valid = [state.objects[mid] for mid in enemies
-             if state.objects.get(mid) and state.objects[mid].characteristics.power >= 5]
-    if not valid:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in valid}:
-            return _shadow_word_death_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(valid, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in valid
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _shadow_word_death_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion with 5 or more Attack to destroy.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-SHADOW_WORD_DEATH = make_spell(
+SHADOW_WORD_DEATH = declare(make_spell(
     name="Shadow Word: Death",
     mana_cost="{3}",
     text="Destroy a minion with 5 or more Attack.",
     spell_effect=shadow_word_death_effect
-)
+), PlaySpec(target=TargetSpec(where=attack_at_least(5))))
 
 
 def holy_nova_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -334,7 +227,7 @@ def mind_vision_effect(obj: GameObject, state: GameState, targets: list) -> list
             hand = state.zones.get(hand_key)
             if hand and hand.objects:
                 # Pick a random card from opponent's hand
-                card_id = random.choice(list(hand.objects))
+                card_id = _get_rng(state).choice(list(hand.objects))
                 card = state.objects.get(card_id)
                 if card and card.card_def:
                     # Create a copy in our hand using ADD_TO_HAND with the card's definition
@@ -382,7 +275,7 @@ def inner_fire_effect(obj: GameObject, state: GameState, targets: list) -> list[
     """Change a minion's Attack to be equal to its Health."""
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         m = state.objects.get(target_id)
         if m:
             from src.engine.queries import get_toughness
@@ -406,23 +299,22 @@ INNER_FIRE = make_spell(
 
 
 def silence_spell_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Silence a minion."""
-    all_minions = get_all_minions(state)
-    if all_minions:
-        target = random.choice(all_minions)
-        return [Event(
-            type=EventType.SILENCE_TARGET,
-            payload={'target': target},
-            source=obj.id
-        )]
-    return []
+    """Silence the minion the move names."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.SILENCE_TARGET,
+        payload={'target': target.id},
+        source=obj.id
+    )]
 
-SILENCE_SPELL = make_spell(
+SILENCE_SPELL = declare(make_spell(
     name="Silence",
     mana_cost="{0}",
     text="Silence a minion.",
     spell_effect=silence_spell_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def lightwell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -446,7 +338,7 @@ def lightwell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         if not candidates:
             return InterceptorResult(action=InterceptorAction.PASS)
 
-        choice_type, choice_id = random.choice(candidates)
+        choice_type, choice_id = _get_rng(s).choice(candidates)
         if choice_type == 'hero':
             return InterceptorResult(
                 action=InterceptorAction.REACT,
@@ -488,197 +380,101 @@ LIGHTWELL = make_minion(
 )
 
 
-def _shadow_madness_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Steal the chosen low-attack enemy minion until end of turn."""
-    if not target_id or target_id not in state.objects:
+def shadow_madness_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
+    """Gain control of the enemy minion with 3 or less Attack the move names until end of turn."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
-    target_obj = state.objects[target_id]
     return [Event(
         type=EventType.GAIN_CONTROL,
         payload={
-            'object_id': target_id,
+            'object_id': target.id,
             'new_controller': obj.controller,
             'duration': 'end_of_turn',
-            'original_controller': target_obj.controller
+            'original_controller': target.controller
         },
         source=obj.id
     )]
 
 
-def shadow_madness_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Gain control of an enemy minion with 3 or less Attack until end of turn.
-
-    PendingChoice: caster picks within ATK<=3 enemy minions. Humans can
-    grab the minion that swings the largest tempo. AI preserves the
-    highest-attack pick within the bucket.
-    """
-    enemy_minions = get_enemy_minions(obj, state)
-    valid = [state.objects[m] for m in enemy_minions
-             if state.objects.get(m) and state.objects[m].characteristics.power <= 3]
-    if not valid:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in {m.id for m in valid}:
-            return _shadow_madness_resolve(obj, state, explicit)
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(valid, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in valid
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _shadow_madness_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion with 3 or less Attack to steal until end of turn.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-SHADOW_MADNESS = make_spell(
+SHADOW_MADNESS = declare(make_spell(
     name="Shadow Madness",
     mana_cost="{4}",
     text="Gain control of an enemy minion with 3 or less Attack until end of turn.",
     spell_effect=shadow_madness_effect
-)
+), PlaySpec(target=TargetSpec(side="enemy", where=attack_at_most(3))))
 
 
 def holy_fire_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Deal 5 damage. Restore 5 Health to your hero."""
-    events = []
-    enemies = get_enemy_targets(obj, state)
-    if enemies:
-        target = random.choice(enemies)
-        events.append(Event(
+    """Deal 5 damage to the character the move names. Restore 5 Health to your hero."""
+    target = target_in_play(targets, state)
+    if target is None:
+        return []
+    return [
+        Event(
             type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 5, 'source': obj.id, 'from_spell': True},
+            payload={'target': target.id, 'amount': 5, 'source': obj.id, 'from_spell': True},
             source=obj.id
-        ))
-    events.append(Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'player': obj.controller, 'amount': 5},
-        source=obj.id
-    ))
-    return events
+        ),
+        Event(
+            type=EventType.LIFE_CHANGE,
+            payload={'player': obj.controller, 'amount': 5},
+            source=obj.id
+        ),
+    ]
 
-HOLY_FIRE = make_spell(
+HOLY_FIRE = declare(make_spell(
     name="Holy Fire",
     mana_cost="{6}",
     text="Deal 5 damage. Restore 5 Health to your hero.",
     spell_effect=holy_fire_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 def temple_enforcer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Give a friendly minion +3 Health."""
-    friendly = get_friendly_minions(obj, state, exclude_self=True)
-    if friendly:
-        target_id = random.choice(friendly)
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={'object_id': target_id, 'power_mod': 0, 'toughness_mod': 3, 'duration': 'permanent'},
-            source=obj.id
-        )]
-    return []
+    """Battlecry: Give the friendly minion the move names +3 Health."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.PT_MODIFICATION,
+        payload={'object_id': target.id, 'power_mod': 0, 'toughness_mod': 3, 'duration': 'permanent'},
+        source=obj.id
+    )]
 
-TEMPLE_ENFORCER = make_minion(
+TEMPLE_ENFORCER = declare(make_minion(
     name="Temple Enforcer",
     attack=6,
     health=6,
     mana_cost="{6}",
     text="Battlecry: Give a friendly minion +3 Health.",
     battlecry=temple_enforcer_battlecry
-)
+), PlaySpec(target=TargetSpec(side="friendly")))
 
 
-def _cabal_shadow_priest_resolve(obj: GameObject, state: GameState, target_id: str) -> list[Event]:
-    """Permanently steal the chosen <=2 attack enemy minion."""
-    if not target_id or target_id not in state.objects:
+def cabal_shadow_priest_battlecry(obj: GameObject, state: GameState) -> list[Event]:
+    """Battlecry: Take control of the enemy minion with 2 or less Attack the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.GAIN_CONTROL,
         payload={
-            'object_id': target_id,
+            'object_id': target.id,
             'new_controller': obj.controller
         },
         source=obj.id
     )]
 
 
-def cabal_shadow_priest_battlecry(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Take control of an enemy minion that has 2 or less Attack.
-
-    PendingChoice: caster picks among ATK<=2 enemies. AI preserves the
-    highest-attack pick within the bucket.
-    """
-    enemy_minions = get_enemy_minions(obj, state)
-    valid = [state.objects[m] for m in enemy_minions
-             if state.objects.get(m) and state.objects[m].characteristics.power <= 2]
-    if not valid:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(valid, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in valid
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _cabal_shadow_priest_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion with 2 or less Attack to steal permanently.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-CABAL_SHADOW_PRIEST = make_minion(
+CABAL_SHADOW_PRIEST = declare(make_minion(
     name="Cabal Shadow Priest",
     attack=4,
     health=5,
     mana_cost="{6}",
     text="Battlecry: Take control of an enemy minion with 2 or less Attack.",
     battlecry=cabal_shadow_priest_battlecry
-)
+), PlaySpec(target=TargetSpec(side="enemy", where=attack_at_most(2))))
 
 
 def prophet_velen_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -750,7 +546,7 @@ def thoughtsteal_effect(obj: GameObject, state: GameState, targets: list) -> lis
             if library and library.objects:
                 # Pick up to 2 random cards from opponent's deck (without removing them)
                 sample_size = min(2, len(library.objects))
-                chosen_ids = random.sample(list(library.objects), sample_size)
+                chosen_ids = _get_rng(state).sample(list(library.objects), sample_size)
                 for card_id in chosen_ids:
                     card = state.objects.get(card_id)
                     if card and card.card_def:
@@ -933,7 +729,7 @@ def mindgames_effect(obj: GameObject, state: GameState, targets: list) -> list[E
                 if card and CardType.MINION in card.characteristics.types:
                     minions.append(card)
             if minions:
-                chosen = random.choice(minions)
+                chosen = _get_rng(state).choice(minions)
                 return [Event(
                     type=EventType.CREATE_TOKEN,
                     payload={

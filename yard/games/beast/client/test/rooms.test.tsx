@@ -23,6 +23,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
 import { RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
@@ -31,7 +32,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, STUDY_WORDS_LEAST, heldTip, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, STUDY_WORDS_LEAST, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -86,7 +87,9 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
       const o = obsOf(s);
       const v = o.screen.view;
       const choosing = v === "board" && o.legal.some((l) => l.action.t === "offDuty");
-      const seen: Seen | null = v === "reward" && o.screen.choice.choice === "card" && o.screen.opening !== true ? "card" : choosing ? "choice" : v === "fence" || v === "study" ? v : null;
+      // Ruth's page goes back to the Rest room's choice; a "?" room's prize opens a page of the same view that does not.
+      const ruths = o.screen.view === "study" && o.screen.back === true;
+      const seen: Seen | null = v === "reward" && o.screen.choice.choice === "card" && o.screen.opening !== true ? "card" : choosing ? "choice" : v === "fence" ? v : ruths ? "study" : null;
       if (seen !== null && !found.has(seen)) found.set(seen, s);
       const kindOf = (l: Legal<Shape>) => o.run.map?.stops.find((x) => x.id === (l.action as { stop?: string }).stop)?.kind;
       const go = legalOf(o).find((l) => l.action.t === "travel" && ["shop", "rest"].includes(kindOf(l) ?? ""));
@@ -257,7 +260,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
     const first = draw(o, 0);
     expect(first).toContain("Everybody, this is SCP-3125.");
     expect(first).toContain('data-control="ending-continue"');
-    expect(first).not.toContain('data-control="next-video"');
+    // The story's pictures come first: the next video waits on the end card.
+    expect(first).not.toContain('data-control="again"');
   });
 
   // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;
@@ -300,7 +304,9 @@ describe("the ending (screens.json 'Death and victory')", () => {
     // lines; it stands in that band, once.
     expect(card.slice(card.indexOf("data-scene-lines="))).toMatch(new RegExp(`^[^]*?data-caption[^>]*>[^]*?>${WON_WORDS}<`));
     expect(card.split(WON_WORDS).length - 1).toBe(1);
-    expect(card).toMatch(new RegExp(`data-tip="${ENDING_TIPS.video.title}" data-tip-line="${ENDING_TIPS.video.line}"[^>]*data-control="next-video"[^>]*>NEXT VIDEO<`));
+    expect(card).toMatch(new RegExp(`data-tip="${AGAIN_WORDS.won}"[^>]*data-control="again"[^>]*>${AGAIN_WORDS.won}, on Regular<`));
+    expect(card).toContain('data-control="choose-run"');
+    expect(card).toContain(`data-tip="${ENDING_TIPS.title.title}" data-tip-line="${ENDING_TIPS.title.line}"`);
     expect(card).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(card).not.toContain('data-control="ending-continue"');
     // His block, each cell behind its door with its days, as the facts give them; no score.
@@ -315,18 +321,24 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(endingPagesOf(lost).some((p) => p.card === true)).toBe(false);
     const last = draw(lost, 1);
     expect(count(last, "data-block-cell=")).toBe(BLOCK.length);
-    expect(last).not.toContain('data-control="next-video"');
+    // The next run is one press from either page, on the difficulty just lost on (2026-12-22).
+    for (const n of [0, 1]) {
+      const hard = draw({ ...lost, run: { ...lost.run, difficulty: "hard" } } as BeastObs, n);
+      expect(hard).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS.lost}, on Hard<`));
+    }
     expect(last).not.toContain(WON_WORDS);
     expect(draw(over("lost", [], []), 0)).not.toContain("ending-block");
   });
 
   it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {
-    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the order he walked past them.
+    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the line's order.
     const passed = game.content.map!.passed ?? {};
     const rooms = Object.keys(passed).slice(0, 2);
     const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
     const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
-    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names);
+    const flags = rooms.map((c) => passed[c as never]!);
+    expect(caughtAtGate(game, run(flags))).toEqual(queueOf(game, flags).map((e) => game.content.enemies[e as never]!.name));
+    expect([...caughtAtGate(game, run(flags))].sort()).toEqual([...names].sort());
     expect(caughtAtGate(game, run([]))).toEqual([]);
     // A game whose last fight reads no walked-past room: none caught.
     const last = game.content.acts.at(-1)!.boss.fallback;
@@ -444,7 +456,7 @@ describe("a face drawn without its rules", () => {
     expect(count(plain, "data-card-number=")).toBeGreaterThanOrEqual(numbered);
     expect(count(plain, "data-face-numbers=")).toBeGreaterThanOrEqual(numbered);
     // The shop's deck row and a crowded Ruth's page draw their bare faces the same way.
-    expect(count(renderPage({ ...state, run: { ...state.run, gold: 999 } }, 1440, 900, true).split('data-zone="remove"')[1] ?? "", "data-face-numbers=")).toBeGreaterThan(0);
+    expect(count(renderPage({ ...state, run: { ...state.run, gold: 999 } }, 1440, 900, true).split('data-region="take-out-deck"')[1] ?? "", "data-face-numbers=")).toBeGreaterThan(0);
     // Made better on the toggle: a number the raised face prints differently is drawn so.
     const raised = renderView(state, deck, { ...modelOf(o), raised: true } as Model);
     const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
@@ -473,7 +485,7 @@ describe("a face drawn without its rules", () => {
     // The face's Loud chip stands among its marks, not at a place of its own over them.
     const fence = PAGES.get("fence")!;
     const page = renderPage({ ...fence, run: { ...fence.run, gold: 999 } }, 1280, 720, true);
-    const row = page.slice(page.indexOf('data-zone="remove"'));
+    const row = page.slice(page.indexOf('data-region="take-out-deck"'));
     expect(row).not.toBe(page.slice(-1));
     expect(count(row, "data-bare-face=")).toBeGreaterThan(0);
     expect(count(row, "data-loud-off=")).toBe(0);

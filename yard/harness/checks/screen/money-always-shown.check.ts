@@ -53,7 +53,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "money not drawn; the game plays" },
+  side: { is: "advice", why: "money not drawn; the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.money-hidden"],
   needs: 'a client states the run\'s money in its facts (`FactsTable.truth` gives `gold`, the observation\'s `run.gold`, as the client template\'s `facts.tsx` does) and draws it on every page of a run with the shell\'s `BarItem` marked `valueOf="gold"`, as the template\'s run bar and fight bar do (`yard/harness/scaffold/client/views.tsx`, `fight.tsx`).',

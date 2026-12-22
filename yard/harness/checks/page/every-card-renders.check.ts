@@ -4,8 +4,7 @@
 // end of the window's sizes (harness/checks/page/sweep.tsx). A page that throws, draws nothing, or leaves the card in
 // hand or on offer out, fails, with the line of the game's own code that threw.
 //
-// The stage's end holds the other half of the ask: a stage whose merge changes a game's rules runs that game's client
-// typecheck and suite (run/client-suite.ts).
+// The other half of the ask: the reading of each landed commit runs the game's client typecheck and suite (`pnpm game`, loops/steps.ts `clientSteps`).
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import { pagesOf, reachLine } from "./pages.ts";
@@ -19,7 +18,7 @@ const check: Check = {
   gameRows: true,
   level: "engine",
   cls: "gate",
-  holds: { stage: true, for: "screen-loads", why: "a page that throws or draws nothing" },
+  side: { is: "unplayable", codes: { "page.threw": "crash", "page.blank": "crash" }, why: "a page that throws or draws nothing with a card on it" },
   stages: ["T7", "A1", "A3", "G2", "G4", "J1", "F1", "F6"],
   plants: ["page.card-throws"],
   needs: "a client whose state wraps the pack's gives engine.pack.enter, so every card kind's pages are reached from the pack",

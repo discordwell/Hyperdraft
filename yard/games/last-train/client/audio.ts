@@ -1,15 +1,9 @@
-// What a game's sound table (packages/shell/src/game.ts `GameAudio`) reads of the chassis's run, for every game on it:
-// where the run stands, as a bed is chosen by it. A game's audio stage writes its own table (its sounds, its beds and
-// the rules that choose them, by the event's own values and by the beat) and hands `at: bedAt(game)` with it.
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// Last Train's sound: the shell's nine sounds, by its beats, over one track (packages/shell/src/audio/shared.ts;
+// audio/track.ts). The track's files are built, not committed: a checkout that has not built them plays no music.
 
-import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import type { BedAt } from "../../../packages/shell/src/game.ts";
+import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
+import type { GameAudio } from "../../../packages/shell/src/game.ts";
+import type { Shape } from "./shape.tsx";
 
-/** Its act, and whether the fight under way holds a boss (an enemy whose role is "boss"). */
-export const bedAt =
-  (game: Game) =>
-  (o: Observation): BedAt => {
-    const enc = o.screen.view === "encounter" ? o.screen : null;
-    const boss = enc !== null && enc.enemies.some((e) => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[e.enemy]?.role === "boss");
-    return { act: o.run.act, boss };
-  };
+export const audio: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));

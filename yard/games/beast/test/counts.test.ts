@@ -11,8 +11,9 @@ import type { CountRef } from "../../../packages/sim/src/index.ts";
 import { countRefs, makeBot, movesOf, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { CORNERED } from "../content/keys.ts";
+import { answersTo } from "../content/statuses.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS, CORE_MECHANICS, cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { trophiesOf } from "../mechanics/cage/data.ts";
@@ -238,7 +239,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -283,9 +284,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const out = endTurn(corner, "press").state;
     step1("cornered", "turn", corner, out, 0);
     step1("cornered", "turn", out, endTurn(out, "press").state, 0);
-    // A3 r1: There, There takes it off a thing that got out (P-marks).
-    const calmed = handOf(edit(fightOf("moths", [...STARTER_DECK, "there_there"]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), ["there_there"]);
-    step1("cornered", "card", calmed, playOf(calmed, "there_there", 0), 0);
+    // A card takes it off a thing that got out, where the pack has one that answers Cornered.
+    for (const k of (Object.keys(KINDS) as KindKey[]).filter((x) => answersTo(CORNERED, [KINDS[x]]).length > 0)) {
+      const out = handOf(edit(fightOf("moths", [...STARTER_DECK, k]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), [k]);
+      step1("cornered", "card", out, playOf(out, k, 0), 0);
+    }
 
     for (const id of CAGE_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;
@@ -336,5 +339,5 @@ describe("the counts reading reads a choice a card's play pauses for as that car
     const used = r.counts.find((c) => c.key === "cage.used")!;
     expect(used.raised.turn).toBe(0);
     expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(0);
-  });
+  }, 180_000);
 });

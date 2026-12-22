@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -22,10 +23,11 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger,
+    make_as_enters, make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_spell_cast_trigger, make_tap_trigger, make_end_step_trigger,
     make_delayed_trigger,
@@ -59,11 +61,13 @@ from src.cards.interceptor_helpers import (
     # Cycling.
     make_cycling_setup,
     # Modal resolve.
-    make_modal_resolve,
+    make_modal_resolve, ModeSpec,
     # Vehicle animation (Round 9).
     make_animate_via_exhaust,
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
     normalize_target,
+    # Card helpers shared by the real sets
+    counter_unless_paid, discard_a_card, exile_until_this_leaves, make_ward, may_discard_then,
 )
 
 # Phase 5b cast-time target requirements
@@ -120,7 +124,7 @@ from src.engine.bending import (
     make_airbend_etb_trigger,
     make_airbend_attack_trigger,
     emit_waterbend_marker,
-    earthbend_events,
+    earthbend,
 )
 
 
@@ -685,8 +689,7 @@ def air_nomad_legacy_setup(obj: GameObject, state: GameState) -> list[Intercepto
             return False
         if CardType.CREATURE not in target.characteristics.types:
             return False
-        # Check for flying keyword
-        return 'flying' in getattr(target.characteristics, 'keywords', [])
+        return has_ability(target, 'flying', state)
 
     interceptors = make_static_pt_boost(obj, 1, 1, flying_creatures)
 
@@ -1095,12 +1098,11 @@ def cruel_administrator_setup(obj: GameObject, state: GameState) -> list[Interce
 def sokka_lateral_strategist_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever Sokka and at least one other creature attack, draw a card."""
     def attack_with_others_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ATTACK_DECLARED:
+        # COMBAT_DECLARED lists every attacker at once.
+        if event.type != EventType.COMBAT_DECLARED:
             return False
-        if event.payload.get('attacker_id') != source.id:
-            return False
-        # Would check if other creatures also attacking
-        return True
+        attackers = event.payload.get('attackers') or []
+        return source.id in attackers and len(attackers) >= 2
 
     def draw_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
@@ -1109,7 +1111,7 @@ def sokka_lateral_strategist_setup(obj: GameObject, state: GameState) -> list[In
             source=obj.id
         )]
 
-    return [make_attack_trigger(obj, draw_effect, sokka_lateral_strategist_setup)]
+    return [make_attack_trigger(obj, draw_effect, attack_with_others_filter)]
 
 
 def suki_kyoshi_warrior_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1459,10 +1461,28 @@ def badgermole_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 
 def badgermole_cub_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When this creature enters, earthbend 1. (Second ability — tap-for-mana
-    rider that adds {G} — is an engine gap requiring a MANA_ABILITY_ACTIVATED
-    event hook the engine doesn't surface yet.)"""
-    return [make_earthbend_etb_trigger(obj, x_amount=1)]
+    """When this creature enters, earthbend 1. Whenever you tap a creature for
+    mana, add an additional {G}: it hears a TAP whose payload holds
+    ``for_mana: True`` (the engine's tap to pay a mana ability's {T}, by hand
+    or by auto-pay) on a creature its controller controls, and adds {G}
+    through the game's mana system (a mana ability: no stack)."""
+    from src.engine.mana import ManaType
+    from src.engine.queries import is_creature
+
+    def tapped_for_mana(event: Event, st: GameState) -> bool:
+        if event.type != EventType.TAP or not event.payload.get('for_mana'):
+            return False
+        tapped = st.objects.get(event.payload.get('object_id'))
+        return tapped is not None and tapped.controller == obj.controller and is_creature(tapped, st)
+
+    def add_green(event: Event, st: GameState) -> InterceptorResult:
+        st._game.mana_system.produce_mana(obj.controller, ManaType.GREEN, 1, source_id=obj.id)
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    return [make_earthbend_etb_trigger(obj, x_amount=1),
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.REACT, filter=tapped_for_mana, handler=add_green,
+                        duration='while_on_battlefield')]
 
 
 def diligent_zookeeper_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1807,29 +1827,33 @@ def aang_the_last_airbender_setup(obj: GameObject, state: GameState) -> list[Int
 
 
 def aangs_iceberg_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB exile up to one other nonland permanent (engine gap: 'until this leaves' is permanent)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        legal = [
-            o.id for o in state.objects.values()
-            if o.zone == ZoneType.BATTLEFIELD
-            and o.id != obj.id
-            and CardType.LAND not in o.characteristics.types
-        ]
-        if not legal:
+    """Enters: exile up to one other nonland permanent until this leaves.
+    Waterbend {3}: sacrifice this; if you do, scry 2."""
+    from src.engine.bending import make_waterbend_activated_ability
+
+    def sacrifice_and_scry(o: GameObject, st: GameState, targets) -> list[Event]:
+        if o.zone != ZoneType.BATTLEFIELD:
             return []
-        create_target_choice(
-            state=state,
-            player_id=obj.controller,
-            source_id=obj.id,
-            legal_targets=legal,
-            prompt="Exile up to one other target nonland permanent",
-            min_targets=0,
-            max_targets=1,
-            callback_data={'effect': 'exile', 'source_id': obj.id},
-        )
-        # engine gap: "until this enchantment leaves" temporary-exile reversal
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
+        return [Event(type=EventType.SACRIFICE, payload={'object_id': o.id, 'player': o.controller}, source=o.id),
+                Event(type=EventType.SCRY, payload={'player': o.controller, 'amount': 2}, source=o.id)]
+
+    make_waterbend_activated_ability(
+        obj, waterbend_cost="{3}", effect_fn=sacrifice_and_scry,
+        description="Waterbend {3}: Sacrifice this enchantment. If you do, scry 2.",
+    )
+    return exile_until_this_leaves(
+        obj, "Aang's Iceberg: exile up to one other target nonland permanent",
+        TargetRequirement(
+            filter=TargetFilter(
+                types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+                exclude_self=True,
+                custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+            ),
+            count=1, count_type='up_to', optional=True,
+            label="up to one other target nonland permanent",
+        ),
+        optional=True,
+    )
 
 
 def airbender_ascension_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1968,7 +1992,7 @@ def compassionate_healer_setup(obj: GameObject, state: GameState) -> list[Interc
 def earth_kingdom_jailer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """ETB exile up to one target opponent permanent (artifact/creature/enchantment) with MV>=3.
     (engine gap: 'until this leaves' temporary-exile reversal)."""
-    def _mana_value(o: GameObject) -> int:
+    def mana_value(o: GameObject) -> int:
         cost = o.characteristics.mana_cost or ''
         # Treat each mana symbol or generic digit as 1 mana value (rough heuristic)
         mv = 0
@@ -2000,7 +2024,7 @@ def earth_kingdom_jailer_setup(obj: GameObject, state: GameState) -> list[Interc
             if not (CardType.ARTIFACT in types or CardType.CREATURE in types or
                     CardType.ENCHANTMENT in types):
                 continue
-            if _mana_value(o) < 3:
+            if mana_value(o) < 3:
                 continue
             legal.append(o.id)
         if not legal:
@@ -2126,7 +2150,7 @@ def momo_friendly_flier_setup(obj: GameObject, state: GameState) -> list[Interce
             return False
         if CardType.CREATURE not in entering_obj.characteristics.types:
             return False
-        return 'flying' in entering_obj.characteristics.keywords
+        return has_ability(entering_obj, 'flying', state)
 
     def pump_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
@@ -2466,18 +2490,16 @@ def giant_koi_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 def grangran_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever Gran-Gran becomes tapped, draw then discard.
-    Noncreature spells cost {1} less if 3+ Lessons in GY (engine gap)."""
+    Noncreature spells cost {1} less while 3+ Lessons are in your graveyard."""
     def tap_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.DRAW,
-                  payload={'player': obj.controller, 'amount': 1},
-                  source=obj.id),
-            Event(type=EventType.DISCARD,
-                  payload={'player': obj.controller, 'amount': 1},
-                  source=obj.id),
-        ]
-    # engine gap: conditional cost reduction
-    return [make_tap_trigger(obj, tap_effect)]
+        # A DISCARD with an amount and no card discards nothing: the card is chosen.
+        state._game.emit(Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id))
+        return discard_a_card(obj.controller, state, obj.id, "Gran-Gran: discard a card")
+    def three_lessons(card: GameObject, player_id: str, st: GameState) -> bool:
+        return (player_id == obj.controller and CardType.CREATURE not in card.characteristics.types
+                and _tla_count_lessons_in_graveyard(st, obj.controller) >= 3)
+
+    return [make_tap_trigger(obj, tap_effect), make_cost_reduction(obj, applies_to=three_lessons, amount=1)]
 
 
 def honest_work_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -2740,35 +2762,34 @@ def ty_lee_chi_blocker_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def the_unagi_of_kyoshi_island_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ward—Waterbend {4}: ward cost is {4} for now (the waterbend
-    tap-artifacts/creatures discount is engine gap).
+    """Ward—Waterbend {4}: the targeting opponent pays {4}, and may tap their
+    artifacts and creatures to help, each paying {1}, or the spell or ability
+    is countered (make_ward's waterbend cost).
 
     Plus: whenever an opponent draws their second card each turn, draw two.
     """
-    from src.cards.interceptor_helpers import make_ward
-
-    ward_ic = make_ward(obj, mana_cost="{4}")
+    ward_ic = make_ward(obj, custom_cost="Waterbend {4}")
 
     def opp_second_draw_filter(event: Event, st: GameState) -> bool:
+        # The card counts the opponent's draws itself: it read a turn_data key
+        # nothing writes, so it never fired.
         if event.type != EventType.DRAW:
             return False
         drawer = event.payload.get('player')
-        if not drawer or drawer == obj.controller:
+        if not drawer or drawer == obj.controller or drawer not in st.players:
             return False
-        drawn = st.turn_data.get(f"{drawer}_cards_drawn_this_turn", 0)
-        if drawn < 2:
-            return False
+        seen_key = f"{obj.id}_unagi_draws_{drawer}"
+        before = st.turn_data.get(seen_key, 0)
+        st.turn_data[seen_key] = before + int(event.payload.get('amount', event.payload.get('count', 1)) or 1)
         fired_key = f"{obj.id}_unagi_fired_{drawer}"
-        if st.turn_data.get(fired_key):
-            return False
-        return True
+        return before < 2 <= st.turn_data[seen_key] and not st.turn_data.get(fired_key)
 
     def unagi_react(event: Event, st: GameState) -> list[Event]:
         drawer = event.payload.get('player')
         st.turn_data[f"{obj.id}_unagi_fired_{drawer}"] = True
         return [Event(
             type=EventType.DRAW,
-            payload={'player': obj.controller, 'count': 2},
+            payload={'player': obj.controller, 'amount': 2},
             source=obj.id, controller=obj.controller,
         )]
 
@@ -3729,7 +3750,7 @@ def jeong_jeong_the_deserter_setup(obj: GameObject, state: GameState) -> list[In
         if stack is not None:
             spell_card_id = event.payload.get('card_id') or event.payload.get('spell_id')
             for sitem in stack.get_items():
-                if sitem.card_id == spell_card_id and getattr(sitem, "can_be_copied", True):
+                if getattr(sitem, 'card_id', None) == spell_card_id and getattr(sitem, "can_be_copied", True):
                     # Store a non-pushed copy so we can hand it to push() later.
                     snapshots.append(sitem.copy())
                     break
@@ -3969,42 +3990,56 @@ def bumi_king_of_three_trials_setup(obj: GameObject, state: GameState) -> list[I
 
 
 def earthbender_ascension_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB earthbend 2 + tutor basic (engine gap).
-    Landfall -> quest counter. At 4+, +1/+1 + trample EOT on creature."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: earthbend + library search
-        return []
+    """Enters: earthbend 2, then a basic land onto the battlefield tapped.
+    Landfall: a quest counter; with four or more, a +1/+1 counter and trample
+    until end of turn for a creature you control."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        return earthbend(obj, st, 2, then=lambda s2: open_library_search(
+            s2, obj.controller, obj.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1,
+            prompt="Search your library for a basic land card."))
 
     def land_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
         if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
             return False
-        entering_id = event.payload.get('object_id')
-        entering_obj = state.objects.get(entering_id)
-        if not entering_obj:
-            return False
-        if entering_obj.controller != source.controller:
+        entering_obj = state.objects.get(event.payload.get('object_id'))
+        if not entering_obj or entering_obj.controller != source.controller:
             return False
         return CardType.LAND in entering_obj.characteristics.types
 
-    def landfall_effect(event: Event, state: GameState) -> list[Event]:
-        events = [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': 'quest', 'amount': 1},
-            source=obj.id
-        )]
-        # If at threshold, also pump a target creature
-        current = obj.state.counters.get('quest', 0)
-        if current + 1 >= 4:
-            # engine gap: targeted +1/+1 with trample EOT
-            pass
-        return events
+    def strengthen(choice, selected, st: GameState) -> list[Event]:
+        creature = st.objects.get(selected[0]) if selected else None
+        if creature is None or creature.zone != ZoneType.BATTLEFIELD:
+            return []
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': creature.id, 'counter_type': '+1/+1', 'amount': 1}, source=obj.id),
+                Event(type=EventType.GRANT_KEYWORD,
+                      payload={'object_id': creature.id, 'keyword': 'trample', 'duration': 'end_of_turn'},
+                      source=obj.id)]
 
-    return [
-        make_etb_trigger(obj, etb_effect),
-        make_etb_trigger(obj, landfall_effect, land_etb_filter),
-    ]
+    def landfall_effect(event: Event, st: GameState) -> list[Event]:
+        events = [Event(type=EventType.COUNTER_ADDED,
+                        payload={'object_id': obj.id, 'counter_type': 'quest', 'amount': 1}, source=obj.id)]
+        if obj.state.counters.get('quest', 0) + 1 < 4:
+            return events
+        from src.engine.queries import is_creature
+        mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
+                and is_creature(o, st)]
+        if not mine:
+            return events
+        biggest = max(mine, key=lambda o: get_power(o, st))
+        return events + create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Earthbender Ascension: a +1/+1 counter and trample for a creature you control",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in mine],
+            source_id=obj.id, handler=strengthen, heuristic_pick=[biggest.id],
+        )
+
+    return [make_etb_trigger(obj, enters), make_etb_trigger(obj, landfall_effect, land_etb_filter)]
 
 
 def earthen_ally_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -4190,8 +4225,7 @@ def rebellious_captives_setup(obj: GameObject, state: GameState) -> list[Interce
                 payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 2},
                 source=o.id, controller=o.controller,
             ),
-            *earthbend_events(o, st, 2),
-        ]
+        ] + earthbend(o, st, 2)
     make_exhaust_ability(
         obj, cost="{6}", effect_fn=_e_effect,
         description="{6}: Put two +1/+1 counters on this creature, then earthbend 2.",
@@ -4272,7 +4306,7 @@ def bitter_work_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         )]
 
     def _bw_effect(o: GameObject, st: GameState, targets) -> list[Event]:
-        return list(earthbend_events(o, st, 4))
+        return earthbend(o, st, 4)
     make_exhaust_ability(
         obj, cost="{4}", effect_fn=_bw_effect,
         description="{4}: Earthbend 4.",
@@ -4428,7 +4462,7 @@ def fire_lord_azula_setup(obj: GameObject, state: GameState) -> list[Interceptor
         if not spell_card_id:
             return []
         for sitem in stack.get_items():
-            if sitem.card_id == spell_card_id and getattr(sitem, "can_be_copied", True):
+            if getattr(sitem, 'card_id', None) == spell_card_id and getattr(sitem, "can_be_copied", True):
                 return [make_copy_ability_event(
                     stack_item_id=sitem.id,
                     controller=obj.controller,
@@ -4895,54 +4929,36 @@ def enter_the_avatar_state_resolve(targets: list, state: GameState) -> list[Even
 # --- ACCUMULATE_WISDOM: top-3 look (or all 3 if 3+ Lessons in GY) -----------
 
 def accumulate_wisdom_resolve(targets: list, state: GameState) -> list[Event]:
-    """Look at top 3 cards. Put 1 (or all 3 if Lessons>=3 in GY) into hand; rest on bottom."""
+    """Look at the top three: all of them to the hand with three or more Lessons in the graveyard, else one of them there
+    and the rest to the bottom."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
     caster_id, spell_id = _tla_caster_and_id(state, "Accumulate Wisdom")
-    spell_id = spell_id or "accumulate_wisdom_spell"
-    if not caster_id:
-        return []
-    library = state.zones.get(f'library_{caster_id}')
-    if library is None or not library.objects:
+    library = state.zones[f"library_{caster_id}"]
+    top = list(library.objects[:3])
+    if not top:
         return []
 
-    take_all = _tla_count_lessons_in_graveyard(state, caster_id) >= 3
-    top_ids = list(library.objects[:3])
-    events: list[Event] = []
-    if take_all:
-        for tid in top_ids:
-            events.append(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': tid,
-                    'to_zone': f'hand_{caster_id}',
-                    'to_zone_type': ZoneType.HAND,
-                },
-                source=spell_id,
-            ))
-    else:
-        if not top_ids:
-            return []
-        chosen = top_ids[0]
-        events.append(Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                'object_id': chosen,
-                'to_zone': f'hand_{caster_id}',
-                'to_zone_type': ZoneType.HAND,
-            },
-            source=spell_id,
-        ))
-        for tid in top_ids[1:]:
-            events.append(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': tid,
-                    'to_zone': f'library_{caster_id}',
-                    'to_zone_type': ZoneType.LIBRARY,
-                    'position': 'bottom',
-                },
-                source=spell_id,
-            ))
-    return events
+    def to_hand(ids: list[str]) -> list[Event]:
+        return [Event(type=EventType.ZONE_CHANGE, source=spell_id,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY, 'to_zone_type': ZoneType.HAND})
+                for oid in ids]
+
+    if _tla_count_lessons_in_graveyard(state, caster_id) >= 3:
+        return to_hand(top)
+
+    def keep(choice, selected, st: GameState) -> list[Event]:
+        kept = [oid for oid in selected if oid in top][:1]
+        deck = st.zones[f"library_{caster_id}"]
+        rest = [oid for oid in top if oid not in kept and oid in deck.objects]
+        deck.objects[:] = [oid for oid in deck.objects if oid not in rest] + rest
+        return to_hand(kept)
+
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster_id,
+        prompt="Accumulate Wisdom: put one into your hand (the rest go to the bottom)",
+        options=[{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in top],
+        source_id=spell_id, handler=keep, heuristic_pick=[top[0]])
 
 
 # --- OCTOPUS_FORM: +1/+1 + hexproof + untap ----------------------------------
@@ -5025,11 +5041,42 @@ def day_of_black_sun_resolve(targets: list, state: GameState) -> list[Event]:
 
 # --- COMBUSTION_TECHNIQUE: 2 + Lessons damage; if dies, exile instead --------
 
-def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]:
-    """Deal (2 + Lessons in GY) damage to target creature. (Exile-on-death is engine gap.)
+def _exile_if_it_would_die_this_turn(creature_id: str, source_id: str, state: GameState) -> None:
+    """"If that creature would die this turn, exile it instead": a
+    replacement until end of turn. A destroy or sacrifice moves the card with
+    no zone change, so those mark it to be exiled as it leaves; a zone change
+    from the battlefield to a graveyard is sent to exile."""
+    def would_die(event: Event, st: GameState) -> bool:
+        if event.payload.get('object_id') != creature_id:
+            return False
+        if event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE):
+            return True
+        return (event.type == EventType.ZONE_CHANGE
+                and event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+                and event.payload.get('to_zone_type') == ZoneType.GRAVEYARD)
 
-    Phase 5b: consume the cast-time target picked via PendingChoice.
-    """
+    def exile_instead(event: Event, st: GameState) -> InterceptorResult:
+        creature = st.objects.get(creature_id)
+        if creature is None or creature.zone != ZoneType.BATTLEFIELD:
+            return InterceptorResult(action=InterceptorAction.PASS)
+        if event.type == EventType.ZONE_CHANGE:
+            moved = event.copy()
+            moved.payload['to_zone_type'] = ZoneType.EXILE
+            moved.payload['to_zone'] = 'exile'
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=moved)
+        creature.state._exile_on_leave_battlefield = True
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    interceptor = Interceptor(id=new_id(), source=source_id, controller=state.objects[creature_id].controller,
+                              priority=InterceptorPriority.TRANSFORM, filter=would_die, handler=exile_instead,
+                              duration='end_of_turn')
+    interceptor.timestamp = state.next_timestamp()
+    state.interceptors[interceptor.id] = interceptor
+
+
+def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]:
+    """Deal (2 + Lessons in your graveyard) damage to target creature; if it
+    would die this turn, it is exiled instead."""
     caster_id, spell_id = _tla_caster_and_id(state, "Combustion Technique")
     spell_id = spell_id or "combustion_technique_spell"
     if not caster_id:
@@ -5037,14 +5084,102 @@ def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]
     if not targets or not targets[0]:
         return []
     tid, is_player = normalize_target(targets[0][0], state)
-    if is_player:
+    target = state.objects.get(tid)
+    if is_player or target is None or target.zone != ZoneType.BATTLEFIELD:
         return []
+    _exile_if_it_would_die_this_turn(tid, spell_id, state)
     damage = 2 + _tla_count_lessons_in_graveyard(state, caster_id)
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': tid, 'amount': damage, 'is_combat': False},
+        payload={'target': tid, 'amount': damage, 'is_combat': False, 'source': spell_id},
         source=spell_id,
     )]
+
+
+def _nonland_permanent(**kwargs) -> TargetFilter:
+    """A target filter for a nonland permanent."""
+    return TargetFilter(
+        types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+        custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+        **kwargs,
+    )
+
+
+def _bounce(obj_id: str, state: GameState, source_id: str) -> Event:
+    owner = state.objects[obj_id].owner
+    return Event(type=EventType.ZONE_CHANGE,
+                 payload={'object_id': obj_id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                          'to_zone_type': ZoneType.HAND, 'to_zone': f'hand_{owner}'},
+                 source=source_id)
+
+
+def boomerang_basics_resolve(targets: list, state: GameState) -> list[Event]:
+    """Return the nonland permanent to its owner's hand; draw if you controlled it."""
+    caster_id, spell_id = _tla_caster_and_id(state, "Boomerang Basics")
+    events = []
+    for group in targets or []:
+        for target in group or []:
+            tid, is_player = normalize_target(target, state)
+            obj = state.objects.get(tid)
+            if is_player or obj is None or obj.zone != ZoneType.BATTLEFIELD or CardType.LAND in obj.characteristics.types:
+                continue
+            controlled = obj.controller == caster_id
+            events.append(_bounce(tid, state, spell_id))
+            if controlled:
+                events.append(Event(type=EventType.DRAW, payload={'player': caster_id, 'amount': 1}, source=spell_id))
+    return events
+
+
+def _counter_unless_pays(name: str, cost_text: str):
+    """"Counter target spell unless its controller pays <cost>"
+    (counter_unless_paid): the target's controller is asked when the mana is
+    there; paid, the mana is spent."""
+    def resolve(targets: list, state: GameState) -> list[Event]:
+        caster_id, spell_id = _tla_caster_and_id(state, name)
+        for group in targets or []:
+            for target in group or []:
+                tid, _ = normalize_target(target, state)
+                victim = state.objects.get(tid)
+                if victim is None or victim.zone != ZoneType.STACK:
+                    continue
+                return counter_unless_paid(state, spell_id=tid, payer=victim.controller, source_id=spell_id,
+                                           mana_cost=cost_text)
+        return []
+    return resolve
+
+
+def abandon_attachments_resolve(targets: list, state: GameState) -> list[Event]:
+    caster_id, spell_id = _tla_caster_and_id(state, "Abandon Attachments")
+    return may_discard_then(
+        caster_id, state, spell_id, "Abandon Attachments: discard a card to draw two?",
+        lambda st: [Event(type=EventType.DRAW, payload={'player': caster_id, 'amount': 2}, source=spell_id)],
+    )
+
+
+def _tla_damage_resolve(name: str, amount: Callable[[GameObject], int], *, creatures_only: bool = False):
+    """A burn spell's resolve: ``amount(spell)`` damage to each chosen target
+    still on the battlefield (or a player), from the spell."""
+    def resolve(targets: list, state: GameState) -> list[Event]:
+        caster_id, spell_id = _tla_caster_and_id(state, name)
+        spell = state.objects.get(spell_id) if spell_id else None
+        if spell is None:
+            return []
+        events = []
+        for group in targets or []:
+            for target in group or []:
+                tid, is_player = normalize_target(target, state)
+                if not is_player:
+                    obj = state.objects.get(tid)
+                    if obj is None or obj.zone != ZoneType.BATTLEFIELD:
+                        continue
+                    if creatures_only and not is_creature(obj, state):
+                        continue
+                events.append(Event(type=EventType.DAMAGE,
+                                    payload={'target': tid, 'amount': amount(spell), 'is_combat': False,
+                                             'is_player': is_player, 'source': spell.id},
+                                    source=spell.id, controller=caster_id))
+        return events
+    return resolve
 
 
 # --- FIRE_NATION_ATTACKS: Create two 2/2 red Soldier tokens (no firebending kw)
@@ -5305,6 +5440,7 @@ AANG_THE_LAST_AIRBENDER = make_creature(
     text="Flying\nWhen Aang enters, airbend up to one other target nonland permanent. (Exile it. While it's exiled, its owner may cast it for {2} rather than its mana cost.)\nWhenever you cast a Lesson spell, Aang gains lifelink until end of turn.",
     setup_interceptors=aang_the_last_airbender_setup,
 )
+
 
 AANGS_ICEBERG = make_enchantment(
     name="Aang's Iceberg",
@@ -5801,6 +5937,8 @@ BOOMERANG_BASICS = make_sorcery(
     colors={Color.BLUE},
     text="Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.",
     subtypes={"Lesson"},
+    resolve=boomerang_basics_resolve,
+    target_requirements=[TargetRequirement(filter=_nonland_permanent(), label="target nonland permanent")],
 )
 
 CRASHING_WAVE = make_sorcery(
@@ -5911,6 +6049,8 @@ ITLL_QUENCH_YA = make_instant(
     colors={Color.BLUE},
     text="Counter target spell unless its controller pays {2}.",
     subtypes={"Lesson"},
+    resolve=_counter_unless_pays("It'll Quench Ya!", "{2}"),
+    target_requirements=[target_spell()],
 )
 
 KATARA_BENDING_PRODIGY = make_creature(
@@ -6913,6 +7053,9 @@ FIREBENDING_LESSON = make_instant(
     colors={Color.RED},
     text="Kicker {4} (You may pay an additional {4} as you cast this spell.)\nFirebending Lesson deals 2 damage to target creature. If this spell was kicked, it deals 5 damage to that creature instead.",
     subtypes={"Lesson"},
+    resolve=_tla_damage_resolve("Firebending Lesson", lambda spell: 5 if getattr(spell.state, 'kicked', False) else 2,
+                                creatures_only=True),
+    target_requirements=[target_creature()],
 )
 
 FIREBENDING_STUDENT = make_creature(
@@ -6948,31 +7091,13 @@ def _irohs_demo_mode_sweep(state: GameState, caster_id: str, spell_id: str) -> l
     ]
 
 
-def _irohs_demo_mode_burn(state: GameState, caster_id: str, spell_id: str) -> list[Event]:
-    """4 damage to target creature."""
-    legal = [
-        oid for oid, o in state.objects.items()
-        if (o.zone == ZoneType.BATTLEFIELD
-            and CardType.CREATURE in o.characteristics.types)
-    ]
-    if not legal:
-        return []
-    def _on_target(ch, selected, st):
-        if not selected:
-            return []
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': selected[0], 'amount': 4, 'source': spell_id},
-            source=spell_id, controller=caster_id,
-        )]
-    tc = create_target_choice(
-        state=state, player_id=caster_id, source_id=spell_id,
-        legal_targets=legal,
-        prompt="Iroh's Demonstration: deal 4 damage to target creature",
-    )
-    tc.choice_type = "target_with_callback"
-    tc.callback_data['handler'] = _on_target
-    return []
+def _irohs_demo_mode_burn(state: GameState, caster_id: str, spell_id: str, targets=()) -> list[Event]:
+    """4 damage to target creature (the mode's target, chosen by make_modal_resolve)."""
+    return [Event(type=EventType.DAMAGE,
+                  payload={'target': t.id, 'amount': 4, 'source': spell_id, 'is_combat': False},
+                  source=spell_id, controller=caster_id)
+            for t in targets if t is not None and t.id in state.objects
+            and state.objects[t.id].zone == ZoneType.BATTLEFIELD]
 
 
 IROHS_DEMONSTRATION = make_sorcery(
@@ -6985,7 +7110,8 @@ IROHS_DEMONSTRATION = make_sorcery(
         "Iroh's Demonstration",
         modes=[
             ("Deal 1 damage to each creature your opponents control", _irohs_demo_mode_sweep),
-            ("Deal 4 damage to target creature", _irohs_demo_mode_burn),
+            ModeSpec("Deal 4 damage to target creature", _irohs_demo_mode_burn,
+                     target_requirement=target_creature()),
         ],
         min_modes=1, max_modes=1,
     ),
@@ -7035,6 +7161,8 @@ LIGHTNING_STRIKE = make_instant(
     mana_cost="{1}{R}",
     colors={Color.RED},
     text="Lightning Strike deals 3 damage to any target.",
+    resolve=_tla_damage_resolve("Lightning Strike", lambda spell: 3),
+    target_requirements=[target_any()],
 )
 
 MAI_JADED_EDGE = make_creature(
@@ -7676,6 +7804,7 @@ ABANDON_ATTACHMENTS = make_instant(
     colors={Color.RED, Color.BLUE},
     text="You may discard a card. If you do, draw two cards.",
     subtypes={"Lesson"},
+    resolve=abandon_attachments_resolve,
 )
 
 AIR_NOMAD_LEGACY = make_enchantment(
@@ -8251,9 +8380,39 @@ ABANDONED_AIR_TEMPLE = make_land(
     text="This land enters tapped unless you control a basic land.\n{T}: Add {W}.\n{3}{W}, {T}: Put a +1/+1 counter on each creature you control.",
 )
 
+def _enters_tapped_unless(obj: GameObject, condition: Callable[[GameState], bool]) -> Interceptor:
+    """"This land enters tapped unless <condition>": the play-land handler taps
+    only an unconditional "enters tapped", so the land decides as it enters."""
+    def enters(event: Event, st: GameState) -> list[Event]:
+        if condition(st):
+            return []
+        return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
+    return make_as_enters(obj, enters)
+
+
+def _you_control_a_basic_land(obj: GameObject) -> Callable[[GameState], bool]:
+    return lambda st: any(o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller and o.id != obj.id
+                          and CardType.LAND in o.characteristics.types and 'Basic' in o.characteristics.supertypes
+                          for o in st.objects.values())
+
+
+def agna_qela_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped unless you control a basic land; {2}{U}, {T}: loot."""
+    from src.engine.activated import register_activated_ability
+
+    def loot(o: GameObject, st: GameState, targets) -> list[Event]:
+        st._game.emit(Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 1}, source=o.id))
+        return discard_a_card(o.controller, st, o.id, "Agna Qel'a: discard a card")
+
+    register_activated_ability(obj, cost="{2}{U}, {T}", effect_fn=loot,
+                               description="{2}{U}, {T}: Draw a card, then discard a card.")
+    return [_enters_tapped_unless(obj, _you_control_a_basic_land(obj))]
+
+
 AGNA_QELA = make_land(
     name="Agna Qel'a",
     text="This land enters tapped unless you control a basic land.\n{T}: Add {U}.\n{2}{U}, {T}: Draw a card, then discard a card.",
+    setup_interceptors=agna_qela_setup,
 )
 
 AIRSHIP_ENGINE_ROOM = make_land(
@@ -8262,9 +8421,19 @@ AIRSHIP_ENGINE_ROOM = make_land(
     setup_interceptors=airship_engine_room_setup,
 )
 
+def ba_sing_se_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped unless you control a basic land; {2}{G}, {T}: earthbend 2, as a sorcery."""
+    from src.engine.activated import register_activated_ability
+
+    register_activated_ability(obj, cost="{2}{G}, {T}", effect_fn=lambda o, st, targets: earthbend(o, st, 2),
+                               sorcery_speed=True, description="{2}{G}, {T}: Earthbend 2.")
+    return [_enters_tapped_unless(obj, _you_control_a_basic_land(obj))]
+
+
 BA_SING_SE = make_land(
     name="Ba Sing Se",
     text="This land enters tapped unless you control a basic land.\n{T}: Add {G}.\n{2}{G}, {T}: Earthbend 2. Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
+    setup_interceptors=ba_sing_se_setup,
 )
 
 BOILING_ROCK_PRISON = make_land(
@@ -8683,5 +8852,3 @@ AVATAR_TLA_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(AVATAR_TLA_CARDS)} Avatar_The_Last_Airbender cards")

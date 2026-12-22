@@ -28,7 +28,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "advisory",
-  holds: { stage: false, why: "a census of first turns" },
+  side: { is: "advice", why: "a census of first turns" },
   stages: ["A4", "A6", "F1", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["fights.first-turn-bare"],

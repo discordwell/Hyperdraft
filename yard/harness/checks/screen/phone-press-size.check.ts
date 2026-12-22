@@ -57,7 +57,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a small press area on a phone; the desk plays as before" },
+  side: { is: "advice", why: "a small press area on a phone; the desk plays as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.phone-press-40", "screen.phone-press-below-fold"],
   reads: ["facts"],

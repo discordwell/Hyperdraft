@@ -17,7 +17,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import { at, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { marksOf } from "../../mechanics/cage/ops/marks.ts";
-import { STATUS_LIST, applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cageLine } from "../../mechanics/cage/words.ts";
 import { cageRelicWorth } from "../../mechanics/cage/value.ts";
@@ -111,7 +111,7 @@ const room = (held: readonly TrophyKey[], specs: readonly ThingSpec[] = [MOTH, M
 const cell = (heads: number, hundred = false): Cell => ({ heads, kinds: Array.from({ length: heads }, () => "moth"), classes: [], row: 0, hundred });
 /** A fight's start as the cage runs it: the families' `init` with the block, then the first turn's start. */
 function start(r: ReturnType<typeof room>, block: readonly Cell[] = []): void {
-  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block });
+  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block, ahead: 0 });
   turnStartRules(r.s, r.port, r.ctx, 1);
 }
 const told = (r: ReturnType<typeof room>, k: TrophyKey): number[] => r.said(`trophies:${k}`).map((e) => e.n);
@@ -133,12 +133,15 @@ describe("P-trophies: the rules, played on a fake room", () => {
   });
 
   // A3 r2 (judge-sameness 5, LN171): Block, not bars, so the tally has a job no bar card already does.
-  it("The Tally Wall: its Block for each cell of the block A Hundred Days shut, and none for another cell", () => {
+  it("The Tally Wall: its Block for every five things shut in this run, whatever cells they stand in", () => {
     const r = room(["tally_wall"]);
-    start(r, [cell(1, true), cell(3), cell(1, true)]);
+    start(r, [...Array.from({ length: 11 }, () => cell(1)), cell(1, true)]);
     expect([r.hero.block, r.s.bars]).toEqual([2 * TROPHY_NUMBERS.tally_wall.block, 0]);
+    const few = room(["tally_wall"]);
+    start(few, [cell(1, true), cell(1), cell(1), cell(1)]);
+    expect(few.hero.block).toBe(0);
     const none = room([]);
-    start(none, [cell(1, true)]);
+    start(none, Array.from({ length: 12 }, () => cell(1)));
     expect(none.hero.block).toBe(0);
   });
 
@@ -218,8 +221,8 @@ describe("P-trophies: the rules, played on a fake room", () => {
     applyCardEv(r.s, r.port, "aimed", 0, 2, r.ctx);
     expect(r.fright(2)).toBe(2 * TROPHY_NUMBERS.seekers_lamp.times);
     const [one, , three] = r.port.things();
-    expect(pushOf(r.s, one!, r.ctx)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
-    expect(pushOf(r.s, three!, r.ctx)).toBe(MOTH.push);
+    expect(pushOf(r.s, r.port, r.ctx, one!)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
+    expect(pushOf(r.s, r.port, r.ctx, three!)).toBe(MOTH.push);
   });
 
   // A3 r2 (judge-sameness 1.4): Foam Finger pays for the run-in after another this turn, not for every run-in (The
@@ -354,14 +357,13 @@ describe("P-trophies: words from data, and worth", () => {
     }
   });
 
-  it("says a share as the cage says it, and the big card's Loud and the card A Hundred Days from the game's own data", () => {
+  it("says a share as the cage says it, and the big card's Loud and The Tally Wall's numbers from the game's own data", () => {
     const word = (k: TrophyKey): string => trophyRule(k)!.text(game);
     expect(word("gaffer")).toContain("half the bars");
     expect(word("echo_chamber")).toMatch(/^Half the big noise/);
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
-    expect(word("tally_wall")).toContain(game.content.cards[kindId("hundred_days" as KindKey)]?.name ?? "A Hundred Days");
-    // Prop Box says the list the cage counts (rules.ts STATUS_LIST, TT-0.4), so a mark the list gains is in its words.
-    expect(word("prop_box")).toContain(`for each of these on it: ${STATUS_LIST.map((m) => m.name).slice(0, -1).join(", ")}`);
+    expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} Block for every ${TROPHY_NUMBERS.tally_wall.every} things you have shut in this run`);
+    expect(word("prop_box")).toContain("for each kind of mark on it");
     // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.
     expect(word("reading_glasses")).toBe(`Choosing Read at a Rest stop makes ${game.content.economy.studyUpgrades + 1} cards better, not ${game.content.economy.studyUpgrades}.`);
     expect(word("snack_bag")).toBe("After each fight you win, heal 4 health.");

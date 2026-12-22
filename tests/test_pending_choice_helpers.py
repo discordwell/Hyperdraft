@@ -146,9 +146,10 @@ def test_no_pending_choice_is_a_noop():
     print("PASS: no choice => no-op")
 
 
-def test_ai_handler_error_clears_choice_no_deadlock():
+def test_ai_handler_error_clears_choice_no_deadlock(monkeypatch):
     """If the callback_data handler raises, the resolver still clears
     pending_choice so the engine doesn't deadlock waiting forever."""
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")  # as in a match: skipped and recorded, not raised
     game = _make_game_with_ai(ai_player_ids={"bot_player"})
 
     def bad_handler(choice, selected, state):
@@ -224,7 +225,6 @@ if __name__ == "__main__":
     test_ai_player_resolves_inline_via_handler()
     test_ai_handler_heuristic_pick_overrides_default()
     test_no_pending_choice_is_a_noop()
-    test_ai_handler_error_clears_choice_no_deadlock()
     test_create_choice_and_resolve_for_ai()
     test_create_choice_and_resolve_for_human_leaves_pending()
     print("ALL PASSED")

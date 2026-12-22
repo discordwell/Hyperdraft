@@ -16,8 +16,9 @@ import { caseDef, cardUid, cloneState, createCard, createLog, encSim, gainPlace,
 import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { countsOne } from "../mechanics/course/forge.ts";
-import { countedCard } from "../mechanics/course/ops/edges.ts";
+import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { onCourse } from "../mechanics/course/ops/counts.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
@@ -82,7 +83,7 @@ export type WorkRecord = {
   readonly row: readonly string[];
   /** Cards laid. */
   readonly laid: number;
-  /** Edges in the row Temper counts (ops/edges.ts `countedCard`, as `temperBar` reads them; A4 r2: no card marks one). */
+  /** Edges in the row Temper counts (ops/edges.ts `countEdges`, as `temperBar` reads them; A4 r2: no card marks one). */
   readonly counted: number;
   /** Blocks a card could be laid in as the Work began, and the blocks the row took. */
   readonly free: number;
@@ -204,7 +205,7 @@ export function dealtIn(entries: readonly LogEntry[], fired: (x: MechLine) => st
         const inner = x.block === "endTurn" ? true : NOT_THE_WORK.has(x.block) ? false : work;
         walk(x.children, inner);
         if (inner !== work) firing = null;
-      } else if (x.e === "mech" && x.by === COURSE && x.ev === "fired") firing = work ? fired(x) : null;
+      } else if (x.e === "mech" && x.by === COURSE && startsFire(x.ev)) firing = work ? fired(x) : null;
       else if (x.e === "hp" && x.unit.unit === "enemy" && x.cause === "damage") bump(into, work && firing !== null ? firing : OTHER, -x.delta);
     }
   };
@@ -243,7 +244,7 @@ export function workOf(game: Game, state: GameState, payload: string): WorkRecor
     beside,
     walls,
     row: laid.map((l) => kindOf(l.card)),
-    counted: laid.filter((l) => countedCard(l.data, l.tier, rules.t, rules.starterTier, c.seam.metal)).length,
+    counted: countEdges(onBlocks(c.len, laid), -1, rules.t, rules.starterTier, c.seam.metal),
     ...counts,
     held: blocksBind(counts),
   };
@@ -286,7 +287,7 @@ export function fightOf(seat: RunSeat, start: GameState): { readonly fight: RunF
 // ---- between fights ---------------------------------------------------------------------------------------------------
 
 /** Actions that gain or lose a card or a relic: the plan's, never the player's. */
-const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "removeCard", "upgrade"]);
+const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "tradeCard", "removeCard", "upgrade"]);
 
 /** The forge's raise of a card: the uid it raises, or null for any other action. */
 function raiseOf(a: LegalAction): number | null {
@@ -294,6 +295,9 @@ function raiseOf(a: LegalAction): number | null {
   const m = /^raise:([1-9][0-9]*)$/.exec(a.action.payload);
   return m === null ? null : Number(m[1]);
 }
+
+/** A night at the bunk spent on the deck in the rest's place, a card raised or burned: the deck is the plan's, so no choice of the player's. */
+const bunkOnDeck = (a: LegalAction): boolean => a.action.t === "mech" && a.action.id === COURSE && /^(?:sit|burn):/.test(a.action.payload);
 
 /** Of the run's copies of a counting spike, the one the Work counts: the highest tier, then the lowest uid. */
 function countedCopy(run: RunState, card: string): number | null {
@@ -369,7 +373,7 @@ function between(seat: RunSeat, plan: RunPlan, state: GameState, raised: string[
     raised.push(`${kindOf(inst.card)}@${inst.tier + 1}`);
     key = raise.key;
   } else {
-    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null));
+    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null && !bunkOnDeck(a)));
     const skip = kept.find((a) => a.action.t === "skipCard");
     if (skip !== undefined) key = skip.key;
     else if (kept.length > 0) key = seat.bot.decide({ ...obs, legal: kept }, publicModel(seat.botGame, state)).key;

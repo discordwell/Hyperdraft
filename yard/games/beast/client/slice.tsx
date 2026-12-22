@@ -15,30 +15,55 @@ import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
-import type { BeastEvent, CageTold, Healed, Local, Shape } from "./shape.tsx";
+import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { HERO } from "./shape.tsx";
+import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
+/** What the device's text says where it holds a past video, and a page of the book (history.tsx `writeHistory`). */
+const HELD = { videos: '"videos":[{', book: '"book":["' } as const;
+const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost", plans: [], caged: [], left: 0 };
+
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
- * lets out everything in the cage; a dare judged is told in order. A door shut is the view's (`cagedOf`), and the newest
+ * lets out everything in the cage; a dare judged is told in order; a thing whose blow lands on him has struck. A door shut is the view's (`cagedOf`), and the newest
  * observation takes over on settle.
  */
-export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue">): CageTold | null {
+export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats">>): CageTold | null {
+  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
+  if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
+    const { strikes, ...was } = told;
+    return { ...was, struck: [...(was.struck ?? []), strikes] };
+  }
   if (e.e === "mech" && e.by === DARE && (e.ev === "won" || e.ev === "lost")) {
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), e.ev] };
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
-  if (e.ev === "ran" && e.about?.foe !== undefined) return { ...was, ran: [...was.ran, e.about.foe as unknown as number] };
+  // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
+  const out = outIn(e);
+  if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };
+  if (e.ev === "ran" && e.about?.foe !== undefined) {
+    const uid = e.about.foe as unknown as number;
+    return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
+  }
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };
   if (e.ev === "taken" && was.shut !== undefined) return { ...was, shut: was.shut + e.n };
   return told;
+}
+
+/** The cards he was cut for, as a cue tells of a Clerk's stamp on them: two Clerks' cuts for one card are one number. */
+export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>, "cue">): readonly WasCut[] {
+  const sign = d.cue.t === "event" ? signIn(d.cue.event) : null;
+  if (sign === null || sign.kind !== "cuts" || !("cards" in sign.on)) return cuts;
+  const { cards } = sign.on;
+  return [...cuts.filter((c) => !cards.includes(c.card)), ...cards.map((card) => ({ card, n: (sign.n ?? 0) + (cuts.find((c) => c.card === card)?.n ?? 0) }))];
 }
 
 /**
@@ -99,6 +124,7 @@ export const slice: Slice<Shape> = {
     rest: i.local.rest,
     scene: i.local.scene,
     told: i.local.told,
+    cuts: i.local.cuts ?? [],
     shell: i.shell,
     seam: i.local.seam ?? null,
     raised: i.local.raised ?? false,
@@ -117,7 +143,7 @@ export const slice: Slice<Shape> = {
       case "restSeen":
         return { ...local, rest: null };
       case "scene":
-        return { ...local, scene: local.scene + 1 };
+        return { ...local, scene: msg.to ?? local.scene + 1 };
       case "raised":
         return { ...local, raised: !(local.raised ?? false) };
       case "video":
@@ -143,7 +169,7 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, ...kept } = local;
     return {
       ...kept,
       aim: null,
@@ -157,7 +183,9 @@ export const slice: Slice<Shape> = {
   },
   onCue: (d, local) => {
     const told = toldAfter(local.told, d);
-    return told === local.told ? local : { ...local, told };
+    const was = local.cuts ?? [];
+    const cuts = cutsAfter(was, d);
+    return told === local.told && cuts === was ? local : { ...local, told, ...(cuts === was ? {} : { cuts }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
   onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
@@ -172,5 +200,11 @@ export const slice: Slice<Shape> = {
   device: {
     write: (local) => writeHistory(local.history ?? NO_HISTORY),
     read: (raw, local) => ({ ...local, history: readHistory(raw) }),
+    // The cover has PAST VIDEOS where there are any and THE BOOK where it holds a page (cover.tsx).
+    titles: [
+      { has: [HELD.videos, HELD.book], as: { videos: [A_VIDEO], book: ["warden"] } },
+      { has: [HELD.videos], as: { videos: [A_VIDEO], book: [] } },
+      { has: [HELD.book], as: { videos: [], book: ["warden"] } },
+    ],
   },
 };

@@ -62,6 +62,10 @@ Print the inferred game in the discovery block so it's visible.
 
 Before spawning anything, discover engine specifics:
 
+0. If `src/ai/<game>/registry.py` exists, stop with one line: "`<game>`'s
+   bot is tuned in `src/ai/<game>/` and measured with `scripts/ladder.py`;
+   this loop tunes bias presets, which it does not have." Every other game
+   goes on to step 1.
 1. Confirm `src/cards/<game>/`, `src/ai/<game>_adapter.py` exist.
 2. Find the wet-test harness. Order of preference:
    - `scripts/play/<game>_wet_test.py`
@@ -485,7 +489,12 @@ After all iterations:
   (one commit, message summarizing the progression). **Before the
   commit**, run `scripts/ci_quick.sh <game>` from repo root. If it
   fails, do NOT commit — surface the failure in the final report and
-  stop. The check is ~5–10s and catches untracked-imports / type
-  drift that the per-iter pilot/coach loop doesn't notice.
+  stop. The check runs the game's test files from the domain table in
+  `tests/conftest.py` (4 to 15 s for the games measured), the whole
+  suite when shared code changed since the merge base with
+  `origin/main` (pass `--base <ref>` on a branch far from it), and
+  vitest and the build when `frontend/` changed. It catches
+  untracked-imports / type drift that the per-iter pilot/coach loop
+  doesn't notice.
 - This skill is invoked by `/new-game-plus` P2 in both modes
   back-to-back.

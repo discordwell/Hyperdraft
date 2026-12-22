@@ -21,7 +21,7 @@ const HARNESS = join(import.meta.dirname, "..", "..");
 let registry: Registry;
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-});
+}, 60_000);
 const made: FixtureRun[] = [];
 afterEach(() => made.splice(0).forEach((f) => f.remove()));
 

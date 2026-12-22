@@ -26,7 +26,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a harder fight's pay; the run goes on" },
+  side: { is: "advice", why: "a harder fight's pay; the run goes on" },
   stages: ["T5", "A4", "F1"],
   plants: ["fights.elite-pays-plain"],
   needs:

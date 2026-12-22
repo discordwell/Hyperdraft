@@ -42,3 +42,14 @@ export function removeFromHand(es: EncSim, uid: CardUid): void {
   piles.resolving = uid;
   es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
 }
+
+/** A card the play itself used up (engine/zones.ts `useUp`): read as the real one reads it. */
+export const usedUpAsPlayed = (es: EncSim, uid: CardUid): boolean => es.enc.turnState.usedUp?.includes(uid) === true;
+
+/** Cards face up are the zones' own business (no case here has any). */
+export const turnUp = (): void => {};
+
+/** One more card Exhausted this turn: counted as the real one counts it. */
+export function noteExhausted(es: EncSim): void {
+  es.enc.turnState.exhausted = (es.enc.turnState.exhausted ?? 0) + 1;
+}

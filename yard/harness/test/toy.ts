@@ -32,12 +32,16 @@ export const TARGETS = {
   "t.dagger": { ...base, line: "3 times†", cls: "advisory", source: "ledger†", row: "T9", dagger: "3 times†", rows: ["T9"] },
   "t.invented": { ...base, cls: "advisory", source: "invented", because: "a toy run made it up" },
   "t.inferred": { ...base, cls: "advisory", source: "reference-inferred", population },
-  "t.unmatched": { ...base, cls: "advisory", source: "reference-unmatched", population, bandOn: { player: "newcomer", difficulty: "regular" } },
+  "t.unmatched": { ...base, cls: "advisory", source: "reference-unmatched", population, bandOn: { player: "first-timer", difficulty: "regular" } },
   "t.matched": { ...base, cls: "band", source: "reference-matched", population: { ...population, difficulty: "top" }, on: { player: "reference", difficulty: "hard" } },
   "t.control": { ...base, cls: "band", source: "control", fail: ["a toy failing state"], pass: ["a toy passing state"] },
 };
 export const LIMITS = {};
 `;
+
+type Falling = "unplayable" | "private" | "advice";
+
+const SIDES: Readonly<Record<Falling, object>> = { unplayable: { is: "unplayable", codes: { "t.red": "crash" }, why: "a toy check of what cannot be played" }, private: { is: "private", why: "a toy check of what is private" }, advice: { is: "advice", why: "a toy check that leaves the game playable" } };
 
 export type CheckSpec = {
   readonly id: string;
@@ -49,8 +53,9 @@ export type CheckSpec = {
   readonly stages?: readonly string[];
   readonly least?: number;
   readonly reads?: readonly string[];
-  /** Whether its failure holds its stage (LN385, the registry's `holds`): by default a gate's does; null states none. */
-  readonly holds?: boolean | null;
+  /** Its side (types.ts `Side`): advice by default; null states none. An unplayable one means its fault `t.red`. */
+  readonly side?: Falling | null;
+  readonly measures?: readonly string[];
   /** The body of `run(game, ctx)`. The default passes, having examined 5 things. */
   readonly run?: string;
 };
@@ -67,7 +72,8 @@ export function checkSource(s: CheckSpec): string {
     ...(s.target === undefined ? {} : { target: s.target }),
     ...(s.on === undefined ? {} : { on: s.on }),
     ...(s.reads === undefined ? {} : { reads: s.reads }),
-    ...(s.holds === null ? {} : (s.holds ?? (s.cls ?? "gate") === "gate") ? { holds: { stage: true, for: "loop", why: "a toy check that holds" } } : { holds: { stage: false, why: "a toy check that leaves the game playable" } }),
+    ...(s.side === null ? {} : { side: SIDES[s.side ?? "advice"] }),
+    ...(s.measures === undefined ? {} : { measures: s.measures }),
   };
   const least = s.least === undefined ? "" : `least: () => ${s.least},`;
   const run = s.run ?? `return { check: "${s.id}", state: "pass", examined: 5, stamp: ctx.stamp, evidence: "a toy check looked at five things" };`;

@@ -7,19 +7,18 @@
 // `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
 //
 // Counts are what the plan promises and the probe pack's sizes (11.7; content/keys.ts), which test/plan.test.ts holds
-// equal to the pack. The plan's fourth act is counted; the content holds three until ask T2-fourth-act gives core a
-// fourth, and the Last Park is built and fought in tests meanwhile. No number of a target in `yard/harness/targets.ts`
+// equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
-import { CARD_KEYS, FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
-import { SCALE_COUNTS, type ReaderCount } from "../mechanics/types.ts";
+import { FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
+import { POOL } from "../mechanics/line/cards.ts";
+import { SCALES_SAID } from "../mechanics/line/scales.ts";
 import { story } from "./story.ts";
 
 /**
- * Section 11.2's promises in order: the shared core (1 to 42), the session arm (43 to 48), the codex arm (49 to 53).
- * Changed from the page, each on a late note: 7 counts an empty turn (LN652); 19 and 24 name the owner's rules they keep
- * (LN263, LN262); 32 is worded by arm (LN649).
+ * Section 11.2's promises in order: the shared core (1 to 42), then the gods' deal. Changed from the page, each on a late
+ * note: 7 counts an empty turn (LN652); 19 and 24 name the owner's rules they keep (LN263, LN262).
  */
 export const PROMISES = [
   // The shared core.
@@ -29,18 +28,18 @@ export const PROMISES = [
   "What the Ride on button shows their turn would take (the closing-in hit, their hits, the Grip spent or the wipe-out, the symbols decay takes, a god trick held or ended) is what happens.",
   "A landing that fells its foe carries on to the next foe on its right, then round from the left, through its Block.",
   "Riding never loses the line: every card's points stay, and only decay takes symbols.",
-  "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back.",
+  "Every turn she ends without landing, an empty turn included, they close in: one more hit of 2, then 4, 8, 16, doubling for each turn since her last landing. Only a landing sets it back, and from the tenth turn of a fight not even that.",
   "While a line rides, a turn of theirs that takes her health spends 1 Grip, and one Grip covers the whole turn. With no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept.",
   "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
   "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
-  "Spin multiplies the points of tricks only; a plain card's points add after.",
+  "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
   "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
   "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
   "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
   "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
-  "A landing with four or more of one kind and no other kind above two is a fifth harder for each other kind on the bar: the signature line.",
-  "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter prints no symbol.",
+  "A card added to the line never makes the landing smaller.",
+  "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter holds one weak trick of each kind and nothing else that prints a symbol (LN661).",
   "The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4. One feat lets one debt go, a double in one line two, a triple three, each feat's symbols counted apart: a big enough trick lets her skip what the gods' power would cost (LN263).",
   "A debt asks the feat of the act she is in when she pays.",
   "In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.",
@@ -54,69 +53,45 @@ export const PROMISES = [
   "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
   "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
   "Hit at 1, the Receiver comes out at full health in the same fight.",
-  "Skate with her is listed only while the line holds the 8x4 and Scuff would hold eight blessings free and clear after this landing's feats: in the session arm in place of the landing that would put Velvet to 1, in the codex arm while Velvet stands at 1. Choosing it wins the fight with the secret ending.",
+  "Skate with her is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.",
   "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
   "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
   "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
   "A fix changes a card's cost, its symbols or its clause, never a number alone.",
   "Lingering earns nothing: a fight pays the same however long it ran, and no reward reads a line's size.",
-  "Nothing counts down: no status lasts an announced number of turns, and no rule fires on a turn's number.",
+  "Nothing counts down: no status lasts an announced number of turns, and one rule alone waits for a turn's number: from the tenth turn of a fight they close in even when she lands, so no fight goes round for ever.",
   "No fight is left that she can neither win nor lose: on every turn the line holds a card she may land it.",
   "`progress` never falls.",
   "No rule forbids a first-turn kill, a boss's included.",
   "Nothing is hidden but the Forewarned's intent while her line rides, and landing shows it.",
-  // `bargain: "session"`.
-  "A blessing is asleep until its debt is let go, and awake for good after.",
-  "A debt's Bailiff is in her next fight and every fight after until the debt goes. Landing the feat led by his god's kind while he stands lets it go: he leaves and the blessing wakes.",
+  // The gods' deal.
+  "A blessing works from the moment she takes it, for good.",
+  "A debt's Bailiff comes to her next fight and every fight after until the debt goes, one a turn, the oldest debt's first. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time she lands he hits too, harder for each trick of his god's kind she has landed in that fight.",
   "His first hit is larger for each blessing she held when she took his, and doubles each turn he stands. Knocked out, he is gone for that fight and the debt stands.",
-  "Each fight she wins that he leaves unpaid takes 4 of her most health, never under 30.",
-  "At a Rest she may hand back a blessing still asleep, with its debt.",
+  "A debt a feat has paid is paid for the run; a fight takes nothing for one she still owes.",
+  "A blessing once taken cannot be handed back.",
   "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",
-  // `bargain: "codex"`.
-  "A blessing works from the moment it is taken. Taking it costs 6 health and 6 of her most health, and at a Rest in Acts 1 to 3 that Rest's heal or fix.",
-  "Each new debt brings a Bailiff's line before her next foe: her cards that print symbols, face up, hands of three, five hands at most, one landing, nothing to hit. Any kind pays any god, new debts first.",
-  "A new debt missed costs its toll once and stays on the board. It costs nothing more and counts only against the secret ending.",
-  "The longest kind adds damage for its length and for each turn ridden, and spin's figure is half the owner's.",
-  "Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts until she lands; played tricks stay out of the deck until she lands.",
 ] as const;
-
-/**
- * What each count the line's `scales` names is called on a card (11.6; `mechanic.scales-said`): the words a reader's text
- * says it grows with, at every tier, and that no other card's text says. The keys are `scales`'s own words
- * (types.ts `SCALE_COUNTS`); unit `line-words` words every reader to these.
- */
-const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[ReaderCount], string | RegExp>> = {
-  [SCALE_COUNTS.otherSpins]: "for each other spin on the bar",
-  [SCALE_COUNTS.otherGrinds]: "for each other grind on the bar",
-  [SCALE_COUNTS.otherFlips]: "for each other flip on the bar",
-  [SCALE_COUNTS.handsWithGrip]: "for each other Hands on the bar you hold a Grip for",
-  [SCALE_COUNTS.kinds]: "for each kind on the bar",
-  [SCALE_COUNTS.paidRides]: "for each ride you paid for on this line",
-  [SCALE_COUNTS.grindBlock]: /\bthe Block of your grind tricks\b/i,
-  // The session arm counts blessings awake (11.6).
-  [SCALE_COUNTS.blessings]: /\bfor each blessing (?:you hold|awake)\b/i,
-  [SCALE_COUNTS.debtsLetGo]: "for each debt let go this run",
-};
 
 export const plan: Plan = {
   source: "yard/games/only-skating/bible/plan.ts",
   counts: {
-    // LN613: four acts; the content builds three until ask T2-fourth-act (11.7).
+    // LN613: four acts.
     acts: 4,
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 6,
     routes: 6,
-    // 11.7: Carve, Dig In, Darkslide, Hold Tight, Late Grab, Showboat, Long Way Round, Lean On It, Owe It, Pay Them Back.
-    scalers: 10,
+    // Every card that counts something, read off the pool.
+    scalers: Object.values(POOL).filter((c) => c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined))).length,
     growth: 5,
     promises: PROMISES.length,
-    // 11.3: bargain, god-tricks, signature, spin-on (bible/forks.json).
-    forks: 4,
-    // The probe pack (content/keys.ts): 6.3's 58 cards and 14 parts; the foes of four acts and the Bailiffs; the story's
-    // page of fights, its three bosses and the Last Park.
-    cards: CARD_KEYS.length,
+    // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.
+    forks: 1,
+    // The cards a run can be dealt (the near copies no offer deals, line/cards.ts `OUT`, are not among them); the parts;
+    // the foes of four acts and the Bailiffs; the story's page of fights, its three bosses and the Last Park.
+    cards: Object.values(POOL).filter((c) => c.rarity !== "special").length,
     relics: PART_KEYS.length,
     enemies: FOE_KEYS.length,
     encounters: FIGHT_KEYS.length,

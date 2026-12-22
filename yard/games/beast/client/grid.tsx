@@ -34,12 +34,12 @@
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
 import type { CSSProperties } from "react";
-import { useSyncExternalStore } from "react";
-import type { Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
+import { useState, useSyncExternalStore } from "react";
+import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
-import { type Still, useStill } from "../../../packages/shell/src/cinema/still.ts";
+import { type Still, useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -47,12 +47,13 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
-import { behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
+import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { stills } from "./skin/theatre.tsx";
+import { stills } from "./skin/site.tsx";
+import { traitsLine } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { foePage } from "./wiki.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -77,9 +78,10 @@ function markOf(d: StopKindDef): GlyphName {
       return "page";
     case "fence":
       return "shop";
-    // No stop of the Beast's map is an event (core `StopDoes` holds one since block world's benches, 2026-12-19): one
-    // would be drawn as a stop not yet known.
+    // No stop of the Beast's map is an event or a module's act (core `StopDoes` holds one since block world's benches,
+    // 2026-12-19, the other since last-train's Pick-up): one would be drawn as a stop not yet known.
     case "event":
+    case "mech":
       return "unknown";
     // A stop of one thing or another (LN125, core `StopDoes` either): drawn by the first thing it offers.
     case "either":
@@ -125,28 +127,29 @@ function payWords(p: Pays | undefined): string[] {
   return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${goldText(p.goldRange ?? p.gold)} prize money`] : [])];
 }
 
-/** How many things stand in a fight of a kind's rooms, fewest and most, by its cases' slots (a slot read only by a flag left out). */
-function headsOf(g: Game, d: StopKindDef): { readonly least: number; readonly most: number } | null {
+/** How many things stand in a fight of a kind's rooms, those of `but` left out, fewest and most, by its cases' slots (a slot read only by a flag left out). */
+function headsOf(g: Game, d: StopKindDef, but: readonly CaseId[] = []): { readonly least: number; readonly most: number } | null {
   if (d.does.does !== "fight" || d.does.cases === undefined) return null;
-  const heads = d.does.cases.flatMap((id) => {
+  const heads = d.does.cases.filter((id) => !but.includes(id)).flatMap((id) => {
     const c = g.content.cases[id];
     return c === undefined ? [] : [caseSlots(c).filter((s) => s.ifFlag === undefined).length];
   });
   return heads.length === 0 ? null : { least: Math.min(...heads), most: Math.max(...heads) };
 }
 
-/** What an Unknown room may hold, said before it is reached (M9): a fight, how many things are in it, and when he finds out. */
+/** What an Unknown room may hold, said before it is reached (M9): one hand for a prize, where the plan has such rooms, or a fight and how many things are in it; and when he finds out. */
 export function unknownSays(g: Game = game): string {
   const hidden = Object.values(g.content.map?.kinds ?? {}).filter((d) => d.hidden === true);
+  const oneHand = Object.values(g.content.map?.some ?? {}).flatMap((x) => x.rooms.flat());
   const sizes = hidden.flatMap((d) => {
-    const h = headsOf(g, d);
+    const h = headsOf(g, d, oneHand);
     return h === null ? [] : [h];
   });
   if (sizes.length === 0 || sizes.length < hidden.length) return "you find out what's in it when you get there";
   const least = Math.min(...sizes.map((s) => s.least));
   const most = Math.max(...sizes.map((s) => s.most));
   const many = least === most ? word(least) : `${word(least)} or ${word(most)}`;
-  return `a fight with ${many} ${most === 1 ? "thing" : "things"} in it; you find out which when you get there`;
+  return `${oneHand.length === 0 ? "" : "one hand to win something with, or "}a fight with ${many} ${most === 1 ? "thing" : "things"} in it; you find out which when you get there`;
 }
 
 /**
@@ -177,6 +180,8 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
       return eitherSays(o, d.does.of, g);
     case "event":
       return d.does.says;
+    case "mech":
+      return "";
   }
 }
 
@@ -186,7 +191,7 @@ function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = ga
   if (does === "rest") return `sleep, and heal up to ${mulBps(o.run.maxHp, e.restHeal)}`;
   // While Ruth is held (story 6.4) he reads her book himself, as the Rest room's own choice says (views.tsx `offerWords`).
   if (does === "study") return ruthHeld(o) ? `you read Ruth's book, and make ${word(studyCount(o))} of your cards better` : `Ruth makes ${word(studyCount(o))} of your cards better`;
-  return "buy cards and trophies, or pay to take a card out";
+  return "buy a tray of two things, or pay to take a card out";
 }
 
 /**
@@ -599,6 +604,33 @@ export function reachOf(map: MapFacts): ReadonlySet<string> {
   return out;
 }
 
+/**
+ * The corridors a room pointed at lights: every way to it from where he stands (from the act's first rooms before he has
+ * gone into one), and each way on out of it. 2026-12-22: the first player "could not see which room leads where", and
+ * asked that a room pointed at light its road.
+ */
+export function roadsOf(map: Pick<MapFacts, "stops" | "paths" | "at">, id: string): ReadonlySet<string> {
+  const from = (start: readonly string[], step: (p: readonly [string, string]) => readonly [string, string]): ReadonlySet<string> => {
+    const seen = new Set(start);
+    const todo = [...start];
+    while (todo.length > 0) {
+      const x = todo.pop()!;
+      for (const p of map.paths) {
+        const [a, b] = step(p);
+        if (a === x && !seen.has(b)) {
+          seen.add(b);
+          todo.push(b);
+        }
+      }
+    }
+    return seen;
+  };
+  const least = Math.min(...map.stops.map((s) => s.row ?? 0));
+  const ahead = from(map.at === null ? map.stops.filter((s) => (s.row ?? 0) === least).map((s) => s.id) : [map.at], ([a, b]) => [a, b]);
+  const under = from([id], ([a, b]) => [b, a]);
+  return new Set(map.paths.filter(([a, b]) => a === id || (ahead.has(a) && under.has(a) && under.has(b))).map(([a, b]) => `${a}>${b}`));
+}
+
 /** How a room is drawn: open now, ahead, stood on, or shut (walked past, or out of reach). */
 export type RoomState = "open" | "ahead" | "taken" | "shut";
 
@@ -645,17 +677,20 @@ export function corridorsOf(map: MapFacts, sheet: Sheet): ReadonlyMap<string, Co
     ins.set(b, [...(ins.get(b) ?? []), a]);
   }
   const cx = (id: string): number => rooms.get(id)!.cx;
-  // A door of its own for each corridor on an edge, spread in the order of the rooms they go to: the doors out along the
-  // right half of a room's top, the doors in along the left half of its foot, so a room's door out never stands under the
-  // door in of the room over it in its column (the two stubs would read as one corridor between them). A corridor that is
-  // the one way out of a room and the one way into the room straight over it runs straight up the middle.
+  // A door of its own for each corridor on an edge, in the order of the rooms they go to, along the whole edge: the doors
+  // in on the even slots of its foot, the doors out on the odd slots of its top, so a room's door out never stands under
+  // the door in of the room over it in its column (the two stubs would read as one corridor between them). A corridor that
+  // is the one way out of a room and the one way into the room straight over it runs straight up the middle. Regression
+  // (the first player, shot 0056, 2026-12-22): the doors kept to half an edge each, so four of them stood 8 px apart, and
+  // the corridors into one room read as one band.
   const straight = (a: string, b: string): boolean => outs.get(a)!.length === 1 && ins.get(b)!.length === 1 && Math.abs(cx(a) - cx(b)) < 1;
   const door = (room: Room, ends: readonly string[], to: string, out: boolean): number => {
     const sorted = [...ends].sort((p, q) => cx(p) - cx(q) || (p < q ? -1 : 1));
     const inset = Math.min(DOOR_INSET, room.box.w / 8);
-    const half = room.box.w / 2 - inset - DOOR_MID;
-    const from = out ? room.box.x + room.box.w / 2 + DOOR_MID : room.box.x + inset;
-    return from + ((sorted.indexOf(to) + 1) * half) / (sorted.length + 1);
+    const at = sorted.indexOf(to);
+    const slot = DOORS[sorted.length]?.[at];
+    const side = room.box.w - 2 * inset;
+    return room.box.x + inset + (slot === undefined ? ((at + 0.5) * side) / sorted.length : ((slot + (out ? 1 : 0)) * side) / DOOR_SLOTS);
   };
   type Run = { readonly key: string; readonly x1: number; readonly x2: number; readonly low: number; readonly high: number };
   const gaps = new Map<string, Run[]>();
@@ -736,10 +771,11 @@ const ON_TOP_COST = 10;
 /** The most heights the runs across one gap stand at before they cross rather than go deeper. */
 const LANES = 4;
 
+/** The slots along a room's edge, and which of them so many doors take (a door out, the slot after); more than four are spread evenly. */
+const DOOR_SLOTS = 7;
+const DOORS: Readonly<Record<number, readonly number[]>> = { 1: [2], 2: [2, 4], 3: [0, 2, 4], 4: [0, 2, 4, 6] };
 /** How far a door stands in from its room's corners, and the room kept between two runs at one height, in design px. */
 const DOOR_INSET = 6;
-/** How far the doors out and the doors in stand from a room's middle, each on its own side. */
-const DOOR_MID = 2;
 const LANE_ROOM = 6;
 
 /**
@@ -1011,7 +1047,7 @@ export function roomLine(s: MapStopFacts, plot: string, choosing = false): strin
 export const CHOOSING_LINE = "You're here: pick what to do here first.";
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly hit?: Rect }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly hit?: Rect }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
@@ -1020,18 +1056,19 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
   // An open room says a click goes there (the looker-screen, T7 r6, 2026-12-12: "FIGHT Win a card." said not what a
   // click does, where the rooms ahead said "Click to plot your course through it.").
-  // An open room that walks past a Hard room says so before it is taken (B5.24-harder-shown: what a way costs is drawn
-  // on the choice).
-  const leaves = (props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight")} ` : "";
+  // An open Hard room says what walking past it does (behind.ts `WALK_PAST`), and an open room that walks past a Hard
+  // room says so before it is taken (B5.24-harder-shown: what a way costs is drawn on the choice).
+  const leaves = `${props.leaves === true ? `${WALK_PAST} ` : ""}${(props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight")} ` : ""}`;
   const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? `${leaves}Click to go there.` : "";
   const line = roomLine(s, plot, props.choosing === true);
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
   // Its wiki page where its kind is one of the game's terms (LN496: a Rest room, the Shop); `data-thing`, shell-things'.
+  // Any other room's is the map's, which says what each sign is and answers what the red ring means.
   // The act's last stop: the page of who waits there (`page`, its boss's), where the wiki holds one. A finger's hold on
   // the stop opens its words, whose WIKI opens that page (the stop's tap goes there; beast-wiki verify r2, 2026-12-20).
-  const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? null);
+  const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? "t:map");
   const tip = useSaid({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line });
   const b = props.room.box;
   const look: CSSProperties = {
@@ -1052,7 +1089,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     border: `${props.state === "open" ? 3 : 2}px solid ${props.state === "shut" ? INK.faded : INK.print}`,
     boxShadow: props.planned ? `0 0 0 3px ${INK.chalk}` : undefined,
   };
-  const attrs: Record<string, string> = { ...(thing === null ? {} : { "data-thing": thing }), "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
+  const attrs: Record<string, string> = { "data-thing": thing, "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   // What a harder room pays beyond a plain one, drawn on it before it is chosen (B5.24-harder-shown): a trophy on its
   // corner. Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed the guards' ringed cross and nothing
   // else; "win a trophy and a card" was in its tooltip alone.
@@ -1097,13 +1134,24 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   );
 }
 
+/** What waits with the Doorman (behind.ts `doorsNote`), written on a card under the plan's key, or across a phone's row over the plan. */
+export function DoorsNote(props: { readonly note: string; readonly style?: CSSProperties }) {
+  return (
+    <div data-region="doors-note" role="note" style={{ boxSizing: "border-box", padding: "12px 14px", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}`, ...props.style }}>
+      {/* Plain, as his doors are not the cage's door the rule words mean; a name never breaks at its hyphen. */}
+      <span>{props.note.replace(/-/g, "-\u2060")}</span>
+    </div>
+  );
+}
+
 /**
  * The plan of the floor (packet section 4), at `w` by `h`: the sheet, its corridors and rooms, his face pinned where he
  * is, what the route left behind, and the key beside it where there is room. `open`: the rooms he may enter now, each by
  * the legal action that takes it; empty, the plan is looked at (the drawer) and nothing on it is taken. `game`: the game
  * the plan's act is read from (its place, the run's acts, the boss's page); absent, the one `planOf` read the plan with.
+ * `note`: what waits with the Doorman (behind.ts `doorsNote`), under the key.
  */
-export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly note?: string | null; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
   const keyW = props.legend === false ? 0 : 196;
@@ -1114,6 +1162,9 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
   const sheet = sheetOf(map, sheetW, props.h, g);
   const glyphs = mapGlyphs(g, props.act);
   const [course, toggle] = useCourse(map);
+  const [over, setOver] = useState<string | null>(null);
+  const lit = over === null ? null : roadsOf(map, over);
+  const pointed = (e: { readonly target: EventTarget }) => setOver(e.target instanceof Element ? (e.target.closest("[data-stop]")?.getAttribute("data-stop") ?? null) : null);
   const open = new Set(Object.keys(props.open));
   const reach = reachOf(map);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
@@ -1124,6 +1175,9 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
   const here = map.at === null ? null : (sheet.rooms.get(map.at) ?? null);
   const lines = corridorsOf(map, sheet);
   const cw = corridorWidths(lines);
+  // The hover's words keep off the rooms next to the one pointed at, whose signs its lit corridors lead to.
+  const near = over === null ? [] : map.paths.filter(([a, b]) => (a === over || b === over) && lit?.has(`${a}>${b}`) === true).flatMap((ends) => ends.flatMap((id) => sheet.rooms.get(id)?.box ?? []));
+  const keep = near.length === 0 ? null : { x: Math.min(...near.map((r) => r.x)), y: Math.min(...near.map((r) => r.y)), r: Math.max(...near.map((r) => r.x + r.w)), b: Math.max(...near.map((r) => r.y + r.h)) };
   const face = 26;
   const p = sheet.paper;
   // The boss's page, pinned beside the act's last stop: the stair, and in the gate's act the gate (story 6.1).
@@ -1134,8 +1188,13 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
   const edge = { lo: sheet.grid.x, hi: sheet.grid.x + sheet.grid.w };
   return (
     <div className="row" style={{ width: props.w, height: props.h, gap, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
-      {withKey && <Key map={map} glyphs={glyphs} w={keyW} game={g} />}
-      <div data-region="map" style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
+      {withKey && (
+        <div className="col" style={{ width: keyW, flex: "none", gap, alignItems: "stretch" }}>
+          <Key map={map} glyphs={glyphs} w={keyW} game={g} />
+          {props.note != null && <DoorsNote note={props.note} />}
+        </div>
+      )}
+      <div data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
         {/* The act's sheet, by the art key of its plan (shape.tsx `ART.plan`), which the 3D redo may paint (LN193). */}
         <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={ART.plan(props.act)} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
         <svg width={sheetW} height={props.h} viewBox={`0 0 ${sheetW} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -1144,16 +1203,17 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
               earlier with a break either side, and a crossing never reads as a join. Regression (the first-timer, T7 r7,
               2026-12-12): every print was drawn under every tint, so crossing corridors ran together, and the fight at 3D
               read as leading to the Rest above it. */}
-          {corridorOrder(map.paths, (a, b) => state(a) === "shut" || state(b) === "shut").map(([a, b]) => {
+          {[...corridorOrder(map.paths, (a, b) => state(a) === "shut" || state(b) === "shut")].sort(([a, b], [c, d]) => Number(lit?.has(`${a}>${b}`) ?? false) - Number(lit?.has(`${c}>${d}`) ?? false)).map(([a, b]) => {
             const pts = lines.get(`${a}>${b}`);
             if (pts === undefined) return null;
             const shut = state(a) === "shut" || state(b) === "shut";
             const at = pointsOf(pts);
+            const bright = lit?.has(`${a}>${b}`) === true;
             return (
-              <g key={`${a}>${b}`} data-corridor={`${a}>${b}`}>
+              <g key={`${a}>${b}`} data-corridor={`${a}>${b}`} {...(bright ? { "data-lit": "" } : {})} opacity={lit !== null && !bright ? 0.3 : 1}>
                 <polyline data-corridor-casing="" points={at} fill="none" stroke={INK.sheet} strokeWidth={cw.casing} strokeLinejoin="round" strokeLinecap="butt" />
                 <polyline points={at} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={cw.print} strokeLinejoin="round" strokeLinecap="round" opacity={shut ? 0.35 : 1} />
-                <polyline data-path={`${a}>${b}`} points={at} fill="none" stroke={shut ? INK.shut : INK.corridor} strokeWidth={cw.tint} strokeLinejoin="round" strokeLinecap="round" />
+                <polyline data-path={`${a}>${b}`} points={at} fill="none" stroke={bright ? INK.highlighter : shut ? INK.shut : INK.corridor} strokeWidth={cw.tint} strokeLinejoin="round" strokeLinecap="round" />
               </g>
             );
           })}
@@ -1172,7 +1232,7 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
           if (room === undefined) return null;
           const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
           const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
         })}
         {/* What the route left behind, beside the rooms, never washed with a room walked past (BRIEF 5.27). */}
         {map.stops.flatMap((s) => {
@@ -1183,6 +1243,8 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
             ...(s.waits === undefined ? [] : [<RoomMark key={`${s.id}:waits`} stop={s.id} mark="waits" n={s.waits.n} says={s.waits.says} room={room} middle={middle} edge={edge} />]),
           ];
         })}
+        {keep !== null && <div data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: keep.x, top: keep.y, width: keep.r - keep.x, height: keep.b - keep.y, pointerEvents: "none" }} />}
+        {page !== null && <BossSpot page={page} box={bossPageOf(sheet, page)} thing={bossThing(g, props.act)} g={g} act={props.act} />}
         {/* His face, pinned on the room he stands in. */}
         {here !== null && (
           <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: faceAt(here.box, sheet.grid, face).x, top: faceAt(here.box, sheet.grid, face).y, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none" }}>
@@ -1193,6 +1255,15 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
       {side.block && <BlockCard block={props.block ?? []} w={BLOCK_W} h={props.h} game={g} />}
     </div>
   );
+}
+
+/** The boss's page's own words: who it is, where he waits, and what his kind does (table.tsx `traitsLine`). */
+function BossSpot(props: { readonly page: BossPage; readonly box: Rect; readonly thing: string | null; readonly g: Game; readonly act: number }) {
+  const enemy = bossOf(props.g, props.act)?.figure.replace(/^enemy\//, "");
+  const traits = enemy === undefined ? null : traitsLine(enemy, props.g);
+  const tip = useTip({ title: `Boss: ${props.page.title ?? ""}`, line: `The act's last fight, at the top of this plan.${traits === null ? "" : ` ${traits}`}` }, { focusable: false });
+  const b = props.box;
+  return <div {...tip} {...(props.thing === null ? {} : { "data-thing": props.thing })} data-boss-spot="" role="img" aria-label={`Boss: ${props.page.title ?? ""}`} style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h }} />;
 }
 
 /** Where a room of the plan across stands (phone/pages.tsx `PlanGeometry`): what a finger takes and the room drawn in it, by row and column. */
@@ -1276,7 +1347,7 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
         const r = rooms.get(s.id);
         if (r === undefined) return null;
         const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {here !== null && (
         <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: here.box.x - face / 3, top: here.box.y - face / 3, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none", zIndex: 1 }}>

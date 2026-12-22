@@ -11,6 +11,7 @@ import { lineAfterDraw, lineCanPlay, lineCardOp, lineDraw, readerNow } from "../
 import { cardLineOf, isPlain, lineCheck, symbolsAt } from "../mechanics/line/data.ts";
 import { line } from "../mechanics/line/index.ts";
 import { freshLine } from "../mechanics/line/state.ts";
+import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { KINDS, barOf } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
@@ -37,8 +38,8 @@ function after(cards: readonly string[], opts: FightOpts = {}, key: string = FX.
 const lastAdded = (s: LineState): number => s.cards[s.cards.length - 1]!.points;
 
 const holding =
-  (ids: readonly BlessingId[], awake = true): NonNullable<FightOpts["debt"]> =>
-  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands" as Kind, act: 1, debt: i + 1, awake })) });
+  (ids: readonly BlessingId[]): NonNullable<FightOpts["debt"]> =>
+  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands" as Kind, act: 1, debt: i + 1 })) });
 
 /** A copy of the line whose card operation runs `before` around the real one, for a planted break. */
 function lineAround(wrap: (es: EncSim, s: LineState, card: CardUid, run: () => void) => void): Game {
@@ -49,7 +50,7 @@ function lineAround(wrap: (es: EncSim, s: LineState, card: CardUid, run: () => v
 
 /**
  * Promise 18: a reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card;
- * the starter prints no symbol.
+ * the starter holds one weak trick of each kind (LN661).
  */
 function promise18(game: Game): void {
   // Carve after a 360: three for each of the 360's two spins, not its own.
@@ -69,7 +70,7 @@ function promise18(game: Game): void {
   playAll(game, st, ["smith", "hang_on", "kickflip"]);
   for (const k of readers(game)) {
     const uid = handUid(game, st, k);
-    const now = readerNow(read(game, st), lineState(game, st), uid as CardUid);
+    const now = readerNow(read(game, st), lineState(game, st), uid as CardUid)?.n ?? null;
     const d = cardLineOf(game, defOf(game, read(game, st).run, uid as CardUid))!;
     const blockBefore = read(game, st).enc.player.block;
     playIn(game, st, uid);
@@ -77,12 +78,13 @@ function promise18(game: Game): void {
     if (d.reader!.pays === "points") expect(lastAdded(s) - d.points[0], `${k} adds what it said`).toBe(now);
     else expect(read(game, st).enc.player.block - blockBefore - (block(game, k) ?? 0), `${k} gives the Block it said`).toBe(now);
   }
-  // The starter prints nothing.
+  // The starter holds one weak trick of each kind and nothing else that prints (LN661).
   expect(lineCheck(game).filter((f) => f.code === "line.starter-prints")).toEqual([]);
-  for (const id of new Set(game.content.starterDeck)) {
+  const printing = game.content.starterDeck.filter((id) => {
     const d = cardLineOf(game, game.content.cards[id]!);
-    if (d !== null) expect(isPlain(d, 0), `${id} prints a symbol`).toBe(true);
-  }
+    return d !== null && !isPlain(d, 0);
+  });
+  expect(printing, "one trick of each kind").toHaveLength(KINDS.length);
 }
 
 /** Every reader card of the game the deck can hold one of each of. */
@@ -97,7 +99,7 @@ function block(game: Game, k: string): number | undefined {
 }
 
 describe("a card played into the line", () => {
-  it("promise 18: a reader counts the symbols other cards put on the bar, never its own, and no plain card; the starter prints none", () => {
+  it("promise 18: a reader counts the symbols other cards put on the bar, never its own, and no plain card; the starter holds one trick of each kind", () => {
     promise18(fixture);
   });
 
@@ -145,9 +147,10 @@ describe("a card played into the line", () => {
     expect(lastAdded(lineState(fixture, spent)), "two Hands, but one Grip left").toBe(2 + 4 * 1);
     expect(after(["hang_on", "late_grab"]).es.enc.player.block).toBe(2 * 2);
     expect(lastAdded(after(["smith", FX_MIX]).s), "kinds on the bar").toBe(2 + 3 * 2);
-    expect(lastAdded(after(["long_way_round"], {}, FX.ramp, fixture, (s) => void (s.paidRides = 2)).s)).toBe(3 + 8 * 2);
+    expect(lastAdded(after(["long_way_round"], {}, FX.ramp, fixture, (s) => void (s.ridden = 2)).s)).toBe(3 + 8 * 2);
     expect(lastAdded(after(["fifty_fifty", "boardslide", "lean_on_it"]).s), "half the 5 and 6 Block of two grind tricks").toBe(5);
-    expect(lastAdded(after(["owe_it"], { debt: holding(["callus", "more"], false) }).s), "a blessing asleep is not counted").toBe(3);
+    const perHeld = lastAdded(after(["owe_it"], { debt: holding(["callus", "more"]) }).s) - lastAdded(after(["owe_it"]).s);
+    expect([lastAdded(after(["owe_it"]).s), perHeld > 0, perHeld % 2], "each blessing held adds the same").toEqual([3, true, 0]);
     expect(lastAdded(after(["pay_them_back"], { debt: (r) => ({ ...r, letGo: [1, 2] }) }).s)).toBe(3 + 6 * 2);
   });
 
@@ -162,9 +165,9 @@ describe("a card played into the line", () => {
     expect(() => lineCardOp.apply(es, lineState(fixture, st), "bail", 1, { card: handUid(fixture, st, "kickflip") as CardUid, target: null })).toThrow(/does not know/);
   });
 
-  it("Shrine Nose: the turn's first trick adds 4, a plain card first takes none of it; Cracked Deck: each trick 1 more a blessing awake", () => {
-    expect(after(["ollie", "kickflip", "pop_shove_it"], { parts: ["shrine_nose"] }).s.cards.map((c) => c.points)).toEqual([6, 9 + 4, 5]);
-    expect(after(["ollie", "kickflip"], { parts: ["cracked_deck"], debt: holding(["callus", "more"]) }).s.cards.map((c) => c.points)).toEqual([6, 9 + 2]);
+  it("Shrine Nose: the turn's first trick adds 6 for the energy it costs, a plain card first takes none of it; Cracked Deck: each trick its points more a blessing held", () => {
+    expect(after(["ollie", "kickflip", "pop_shove_it"], { parts: ["shrine_nose"] }).s.cards.map((c) => c.points)).toEqual([6, 9 + LINE_TUNING.parts.shrineNose, 5]);
+    expect(after(["ollie", "kickflip"], { parts: ["cracked_deck"], debt: holding(["callus", "more"]) }).s.cards.map((c) => c.points)).toEqual([6, 9 + 2 * LINE_TUNING.parts.crackedDeck]);
   });
 
   it("a card that prints a grind cannot be played while she is Roped, and says so; another kind can", () => {
@@ -172,39 +175,27 @@ describe("a card played into the line", () => {
     const s = lineState(fixture, st);
     s.roped = true;
     const es = read(fixture, st);
-    const can = (k: string) => lineCanPlay(es, s, handUid(fixture, st, k) as CardUid, null as never);
+    const can = (k: string) => lineCanPlay(es, s, handUid(fixture, st, k) as CardUid, { effect: [] } as never);
     expect([can("fifty_fifty"), can("smith"), can("kickflip")]).toEqual(["Roped: no grinds this turn.", "Roped: no grinds this turn.", null]);
   });
 
-  it("after a ride (the closing-in count above 0): Night Wheels draws one more and Afterglow gives an energy; a wipe-out takes one, once", () => {
+  it("after a ride (`rode`, never the closing-in count: T5 r7): Night Wheels draws three more and Afterglow gives an energy; a wipe-out takes one, once", () => {
     const st = plantFight(FX.ramp, STARTER, { parts: ["night_wheels"], debt: holding(["afterglow"]) });
     const s = lineState(fixture, st);
     const es = read(fixture, st);
     expect(lineDraw(es, s, 5)).toBe(5);
     s.closing = 1;
-    expect(lineDraw(es, s, 5)).toBe(6);
+    expect(lineDraw(es, s, 5), "the count alone draws nothing").toBe(5);
+    s.rode = true;
+    expect(lineDraw(es, s, 5)).toBe(5 + LINE_TUNING.parts.nightWheels);
     es.enc.player.energy = 3;
     s.wipedOut = true;
     lineAfterDraw(es, s);
     expect([es.enc.player.energy, s.wipedOut], "one off for the wipe-out, one back for Afterglow").toEqual([3, false]);
-    s.closing = 0;
+    s.rode = false;
     s.wipedOut = true;
     lineAfterDraw(es, s);
     expect(es.enc.player.energy).toBe(2);
-  });
-
-  it("the codex arm locks a played trick out of the deck until she lands: held out at the draw, back in the discard pile at the landing", () => {
-    const codex = withTuning({ bargain: "codex" });
-    const st = handed(FX.ramp, ["kickflip", "ollie"], {}, codex);
-    playAll(codex, st, ["kickflip", "ollie"]);
-    const s = lineState(codex, st);
-    const es = read(codex, st);
-    const kick = s.cards[0]!.uid;
-    expect(s.locked, "the trick, not the plain card").toEqual([kick]);
-    lineDraw(es, s, 5);
-    expect([es.enc.piles.discard.includes(kick as CardUid), es.enc.piles.exhausted.includes(kick as CardUid)]).toEqual([false, true]);
-    freshLine(es, s);
-    expect([es.enc.piles.discard.includes(kick as CardUid), es.enc.piles.exhausted.includes(kick as CardUid), s.locked]).toEqual([true, false, []]);
   });
 
   it("what a reader in hand would add now, and nothing for a card that reads nothing", () => {
@@ -212,7 +203,7 @@ describe("a card played into the line", () => {
     playIn(fixture, st, handUid(fixture, st, "three_sixty"));
     const es = read(fixture, st);
     const s = lineState(fixture, st);
-    expect(readerNow(es, s, handUid(fixture, st, "carve") as CardUid)).toBe(6);
+    expect(readerNow(es, s, handUid(fixture, st, "carve") as CardUid)?.n).toBe(6);
     expect(readerNow(es, s, handUid(fixture, st, "kickflip") as CardUid)).toBeNull();
     expect(barOf(symbolsAt(cardLineOf(fixture, fixture.content.cards["carve" as never]!)!, 0))).toEqual(barOf({ spin: 1 }));
   });
