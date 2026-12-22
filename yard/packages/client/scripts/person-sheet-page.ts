@@ -66,7 +66,9 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
   // In a change of pose both poses stand on the same spot, so its cells are as wide as the two of them reach about it.
   const reach = (a: PoseArt): readonly [number, number] => { const x = a.placed?.anchor ?? a.feetX; return [(x - a.left) * k, (a.right - x) * k]; };
   const changes = rows.flat().some((s) => s.was !== undefined || s.does !== undefined);
-  const before = Math.max(...[...arts.values()].map((a) => reach(a)[0]));
+  // Who strikes by his joints reaches out of his painting by an arm and what it holds.
+  const strikes = rows.flat().some((s) => s.winds !== undefined) ? 0.62 * (idle.bottom - idle.top) * k : 0;
+  const before = Math.max(strikes, ...[...arts.values()].map((a) => reach(a)[0]));
   // One who goes over by his joints lies as long as he is tall.
   const falls = rows.flat().some((s) => s.does !== undefined) ? 0.72 * (idle.bottom - idle.top) * k : 0;
   const after = Math.max(falls, ...[...arts.values()].map((a) => reach(a)[1]));
