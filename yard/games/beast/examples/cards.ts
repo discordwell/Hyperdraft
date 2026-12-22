@@ -355,7 +355,7 @@ const unboxingFloor: ModuleExample = {
   script: [
     // Its floor, then its Loud on both; it says it read no Hype.
     play("Unboxing1", "Builder"),
-    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:5/Unboxing1")),
+    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:4/Unboxing1")),
     play("Wait1"),
     // Its floor, and its read for each Hype, then its Loud.
     play("Unboxing2", "Builder"),
@@ -471,8 +471,9 @@ const lastOneIn: ModuleExample = {
     // 5 and its Loud 1: the guard 11 of 14, and it has the most nerve of the three.
     play("Surprise1", "G"),
     expect(shown("picks.runNow", 3)),
+    // Quiet: it runs in at exactly its nerve, and the chairs hear nothing.
     play("Last"),
-    expect(shown("things.2.inCage", true), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 1), left("C2", 1)),
+    expect(shown("things.2.inCage", true), shown("things.2.panic", 0), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 2), left("C2", 2)),
   ],
 };
 
@@ -550,6 +551,22 @@ const shyFaced: ModuleExample = {
   ],
 };
 
+// 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
+const hitsAimed: ModuleExample = {
+  id: "hits-aimed",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: its hits are 6 harder, Jittery answers the second and the third, and Got You Again counts all three",
+  teaches: [],
+  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2 }),
+  script: [
+    // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
+    play("Peek", "Y"),
+    expect(shown("things.0.fright", 6), { check: "status", unit: "Y", status: COUNTED, is: 6 }, { check: "intent", actor: "Y", is: "Sob 10" }),
+    // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
+    play("Again", "Y"),
+    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1), { check: "status", unit: "Y", status: COUNTED, is: 8 }),
+  ],
+};
+
 // ---- cage.field: the antimemetic field (A4 r3, the integrator, 2026-12-21; LN701, LN741) ---------------------------
 
 const fieldGrey: ModuleExample = {
@@ -617,7 +634,7 @@ const workedExample: ModuleExample = {
     expect(shown("things.1.inCage", true), left("K", 56)),
     // The Unboxing at Hype 0 frightens 6: the other moth runs in too, and the field takes the last Put Up Bars.
     play("Unboxing", "M2"),
-    expect(shown("things.2.inCage", true), said("panicked:1/Unboxing", "idle:5/Unboxing", "panicked:1/Unboxing", "panicked:1/Unboxing", "ran:1/Unboxing", "field:1/Bars1"), hand("TurnItUp", "Duck2")),
+    expect(shown("things.2.inCage", true), said("panicked:1/Unboxing", "idle:4/Unboxing", "panicked:1/Unboxing", "panicked:1/Unboxing", "ran:1/Unboxing", "field:1/Bars1"), hand("TurnItUp", "Duck2")),
     play("Duck2"),
     // Hype 3 draws nothing (a card for every 4), and its Loud 1 puts a point of panic back on each moth.
     play("TurnItUp"),
@@ -690,5 +707,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   countPrize,
   stillWatched,
   shyFaced,
+  hitsAimed,
   workedExample,
 ];
