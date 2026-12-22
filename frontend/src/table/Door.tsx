@@ -124,13 +124,18 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
 }) {
   const deck = decks.find((d) => d.id === chosen);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { // on a phone the decks lie in one row that slides: the chosen one is in sight
+    const at = row.current?.querySelector<HTMLElement>('[aria-checked=true]');
+    if (at) row.current!.scrollLeft = at.offsetLeft - (row.current!.clientWidth - at.offsetWidth) / 2;
+  }, [chosen]);
   return (
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
         <div className="t-seat-face">{deck && <DeckPicture deck={deck} game={game} width={420} />}</div>
         <div className="t-seat-words"><small>{title}</small><strong>{deck?.name}</strong>{deck?.line && <p>{deck.line}</p>}</div>
       </div>
-      <div className="t-seat-decks">
+      <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
           <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => onPick(d.id)}>
             <DeckPicture deck={d} game={game} width={160} />

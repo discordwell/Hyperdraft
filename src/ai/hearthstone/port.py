@@ -111,8 +111,8 @@ class HearthPort:
         look = Hearth(game.core.clone())
         look.core.do(take)
         plays = [self.action(look, m) for m in look.core.legal() if m.kind == "play" and m.src == take.src]
-        name = self._name(game.core, take.src)
-        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {name}")) for a in plays]
+        name, back = self._name(game.core, take.src), self._name(look.core, take.src)  # "no. 2" of its twins only while it lies there
+        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {back}")) for a in plays]
 
     def action(self, game: Hearth, m: Move) -> Action:
         g = game.core
@@ -145,8 +145,8 @@ class HearthPort:
 
     @staticmethod
     def _place(g: Game, m: Move) -> Optional[str]:
-        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell or a power with
-        a target goes straight to it."""
+        """Where the card is put: into the ``hearth``, back into the ``hand``, onto the ``table``. A spell with a target
+        goes straight to it."""
         if m.kind == "burn":
             return "hearth"
         if m.kind == "take":
@@ -154,8 +154,6 @@ class HearthPort:
         if m.kind == "play":
             d = CARDS[next(c.key for c in g.sides[g.active].hand if c.id == m.src)]
             return None if d.kind == SPELL and (m.target or d.target) else "table"
-        if m.kind == "power" and not m.target:
-            return "table"
         return None
 
     def _name(self, g: Game, id: int) -> str:

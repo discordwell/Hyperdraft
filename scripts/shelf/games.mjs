@@ -2,9 +2,10 @@
  * rule: a roguelike in the fullest of its own fights, a card game on your turn with the most on the board.
  *   pick: which candidate (its name, as --look prints it); window: the size of the browser window;
  *   trim: how much of a frame of the page's own to leave out on each side;
+ *   blows, at: for a card game, the kinds of move that are its blows, and one before which it is photographed too;
  *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
  *   tries another deal); unready: what stands in its board only until it is all drawn; hide: what stays off the picture,
- *   such as paintings that are not ours to publish. */
+ *   such as paintings that are not ours to publish; full: how full a board is, where counting what lies under `you` does not tell. */
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
@@ -22,6 +23,10 @@ export const RECIPES = {
   finance: { pick: 'turn8', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
   clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, pick: 'turn5' },
-  scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
-  minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
+  scp: { seed: 3, pick: 'break1', decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], blows: /^(run|break|open|take)$/, at: 'break', unready: '.scp-light:not([data-lit])' },
+  depths: { seed: 21, decks: { deck: 'carrier', foe_deck: 'deep' }, pick: 'turn4', unready: '.dp-sea:first-child:not([data-dry])' },
+  minecraft: {
+    seed: 5, decks: { deck: 'builder', foe_deck: 'raider' }, pick: 'turn3-played', window: { width: 1440, height: 900 }, unready: '.mc:not([data-ready])',
+    full: (board) => board.lanes.reduce((n, lane) => n + 3 * lane.you.mobs.length, 0) + board.you.base.filter((s) => s.piece).length + Object.values(board.you.materials).reduce((a, b) => a + b, 0) / 10,
+  },
 };

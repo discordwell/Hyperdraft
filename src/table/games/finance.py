@@ -6,6 +6,7 @@ from typing import Any
 
 from src.ai.core.port import Action, Result
 from src.ai.finance import registry, search
+from src.ai.finance.judge import JUDGE
 from src.ai.finance.port import PORT, SEATS, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
@@ -13,6 +14,9 @@ from src.engine.finance_core import Card, Floor, Piece
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import value
+
+
+AHEAD = 4           # turns a line is played on for before the judge says who stands better
 
 
 def drawing(card: Card) -> str:
@@ -56,7 +60,7 @@ class Finance(TableGame):
         return PORT.apply(game, action), not unsure
 
     def play_out(self, game: Floor, seat: str, seed: int) -> float:
-        return search.play_out(game, SEATS.index(seat))
+        return search.carry_on(game, SEATS.index(seat), AHEAD, JUDGE)
 
     def heard(self, game: Floor, action: Action) -> str:
         move = move_of(action.id)

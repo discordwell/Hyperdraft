@@ -12,9 +12,10 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from src.ai.core.fork import fork_for_seat
+from src.ai.pokemon.facts import LORE, Stores, damage_now, known, lack, might
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
-from src.ai.pokemon.value import FACTS, LORE, Value, known, lack
+from src.ai.pokemon.value import Value
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Game, Mon
 
@@ -71,16 +72,31 @@ def throwing(g: Game, listed: list[Move]) -> list[Move]:
     return [least]
 
 
-def options(g: Game, value: Optional[Value] = None) -> list[Move]:
+def idle(g: Game, me: int, move: Move) -> bool:
+    """A move the rules allow and that does nothing as things stand."""
+    s, foe = g.seats[me], g.seats[1 - me].active
+    if move[0] == "attack":
+        name = g.attacks(s.active)[int(move[1])].name
+        if name == "Blazing Destruction":
+            return not g.stadium
+        return name == "Come and Get You" and (len(s.bench) >= C.BENCH or not any(g.cards[c].name == "Duskull" for c in s.discard))
+    if move[0] == "ability" and len(move) == 2 and g.face(g.mon(move[1])).name == "Iron Bundle":  # spent on nobody's attack
+        stores, spare = Stores(g, me), 0 if s.attached else 1
+        return not any(might(g, me, m, foe, known(g, m).have, spare, stores) for m in s.mons()) and not damage_now(
+            g, 1 - me, foe, s.active, known(g, foe).have, 1)
+    harder = move[0] == "play" and g.cards[move[1]].name == "Black Belt's Training" or move == ("pick", "harder")
+    return harder and foe is not None and "ex" not in g.face(foe).tags
+
+
+def options(g: Game) -> list[Move]:
     """The moves that may matter: of targets that are alike only the first, and no Energy where it does nothing."""
     a = g.asked
     if a is not None and a.source == "Hail Blade":
         return throwing(g, C.moves(g))
     listed = PORT.moves(g)
+    me = g.mover if a is None else a.seat
+    listed = [m for m in listed if not idle(g, me, m)] or listed
     if a is not None:
-        if a.kind == "discard" and value is not None and len(listed) > 4:  # what is held least dear
-            w, cards = value.w, g.cards
-            return sorted(listed, key=lambda m: w[FACTS.held[cards[m[1]].n]] if m[0] == "pick" else 9.0)[:4]
         if a.where != "play" or len(listed) < 3:
             return listed
         seen: set = set()
@@ -94,7 +110,6 @@ def options(g: Game, value: Optional[Value] = None) -> list[Move]:
                 seen.add(alike)
             out.append(move)
         return out
-    me = g.mover
     s = g.seats[me]
     seen = set()
     out = []
@@ -139,7 +154,7 @@ def options(g: Game, value: Optional[Value] = None) -> list[Move]:
 def run_on(g: Game, policy: Policy, until: int) -> Game:
     """``g`` itself played on until turn ``until`` begins, or to its end."""
     while not g.over and (g.turn < until or g.asked is not None):
-        moves = PORT.moves(g)
+        moves = options(g)
         C.make(g, moves[0] if len(moves) == 1 else policy.best(g, C.mover(g), moves))
     return g
 
@@ -149,7 +164,7 @@ def line(world: Game, me: int, move: Move, policy: Policy) -> list[Move]:
     g, made = world.copied(), [move]
     C.make(g, move)
     while not g.shown >> me & 1 and not g.over and C.mover(g) == me and g.turn == world.turn:
-        moves = PORT.moves(g)
+        moves = options(g)
         made.append(moves[0] if len(moves) == 1 else policy.best(g, me, moves))
         C.make(g, made[-1])
     return made
@@ -159,7 +174,7 @@ def chance(g: Game, me: int, value: Value) -> float:
     """How likely ``me`` wins from here."""
     if g.over:
         return 0.5 if g.winner is None else float(g.winner == me)
-    return 1 / (1 + math.exp(-max(-20.0, min(20.0, value(g, me)))))
+    return value(g, me)
 
 
 @dataclass

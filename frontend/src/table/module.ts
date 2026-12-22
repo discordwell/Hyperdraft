@@ -31,6 +31,8 @@ export interface Screen {
 /** What `Inspect` shows about a card beside its face. */
 export interface About {
   text?: string;
+  /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
+  announced?: string | null;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
@@ -110,6 +112,10 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
+  pickWord?: (move: Move, board: B) => string;
+  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
+  asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
 

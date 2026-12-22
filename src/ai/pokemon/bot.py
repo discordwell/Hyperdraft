@@ -20,7 +20,7 @@ from src.engine.pokemon_core import Game
 
 EFFORTS = {
     "regular": Effort(wide=4, deals=6, ahead=0),
-    "hard": Effort(wide=8, deals=60, ahead=1),
+    "hard": Effort(wide=8, deals=40, ahead=2),
 }
 TAUGHT = {"regular": ROWS.with_name("policy_regular.bin"), "hard": ROWS}
 CEILING_S = {"regular": 1.0, "hard": 3.0}  # with a clock only: a person is waiting

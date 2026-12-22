@@ -29,7 +29,7 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
     queue: list[str] = []
 
     def move(game: Any, n: int) -> Any:
-        port = rules.port
+        port = rules.hand  # it sits where a person sits: that is what the lines are spelled for
         able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason]
         if len(able) == 1:
             queue.clear()  # or a planned "end" left over would end the next turn before it began
@@ -51,7 +51,9 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
         tally["seconds"] += time.monotonic() - began
         tally["changed"] += best != lines[0]
         queue[:] = [a.id for a in best[1:]]
-        return next(a for a in able if a.id == best[0].id)
+        if first := next((a for a in able if a.id == best[0].id), None):
+            return first
+        raise ValueError(f"a line begins with {best[0].id} ({best[0].label}), which is not one of {[a.id for a in able]}")
     return move
 
 
@@ -68,6 +70,7 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
     tally: dict[str, float] = defaultdict(float)
     while time.monotonic() < until:
         mine, theirs = rng.choice(pairs)
+        theirs = mine if ask.same else theirs
         seed = rng.getrandbits(30)
         for me in (0, 1) if rules.seat_for(mine) is None else (rules.seat_for(mine),):
             dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed))
@@ -78,7 +81,10 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
                 d = port.decision(dealt.game)
                 if d is None or port.outcome(dealt.game) is not None:
                     break
-                port.apply(dealt.game, mover(dealt.game, n) if d.seat == seat else bot.decide(dealt.game, d, port))
+                if d.seat == seat:
+                    rules.hand.apply(dealt.game, mover(dealt.game, n))
+                else:
+                    port.apply(dealt.game, bot.decide(dealt.game, d, port))
             over = port.outcome(dealt.game)
             won[mine].append(0.5 if over is None or over.winner is None else float(over.winner == seat))
     return dict(won), dict(tally)
@@ -99,6 +105,7 @@ def main() -> None:
     ask.add_argument("--seconds", type=float, default=60.0)
     ask.add_argument("--procs", type=int, default=3)
     ask.add_argument("--decks", default="", help="only these for the thinker")
+    ask.add_argument("--same", action="store_true", help="the same deck on both sides, which leaves out who has the better one")
     ask.add_argument("--record", help="a file to add the result to, one JSON a line")
     ask = ask.parse_args()
     if ask.time:

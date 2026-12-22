@@ -936,7 +936,7 @@ class Game:
     def burn_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
         if not self.burns_left(seat):
-            return "Once a turn"
+            return "The hearth has had its card this turn"
         if len(s.hearth) >= HEARTH_MAX:
             return f"The hearth holds {HEARTH_MAX}"
         return None
@@ -952,7 +952,7 @@ class Game:
     def take_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
         if s.tended:
-            return "Once a turn"
+            return "The hearth has had its card this turn"
         if len(s.hand) >= HAND_MAX:
             return "Your hand is full"
         return None

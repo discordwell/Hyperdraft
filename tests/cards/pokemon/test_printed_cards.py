@@ -78,9 +78,10 @@ def test_every_deck_is_legal():
 
 
 def test_every_printed_effect_has_code():
-    constant = {"Skyliner", "Midnight Fluttering", "Seasoned Skill", "Festival Lead"}  # the core reads these
-    worn = {"Defiance Band", "Technical Machine: Evolution", "Bravery Charm", "Rescue Board", "Maximum Belt",
-            "Sparkling Crystal", "Beach Court", "Festival Grounds", "Artazon"}
+    constant = {"Skyliner", "Midnight Fluttering", "Seasoned Skill", "Festival Lead", "Fairy Zone", "Safeguard",
+                "Wave Veil", "Initialization"}  # the core reads these
+    worn = {"Defiance Band", "Technical Machine: Evolution", "Bravery Charm", "Rescue Board", "Maximum Belt", "Vitality Band",
+            "Sparkling Crystal", "Beach Court", "Festival Grounds", "Artazon", "Battle Cage"}
     for card in CARDS.values():
         for a in card.attacks:
             assert not a.text or a.run or a.amount, (card.name, a.name)
@@ -123,6 +124,34 @@ def test_weakness_doubles_the_active_and_never_the_bench():
     attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == front.id)
     attack(again, "Cruel Arrow"), pick(again, lambda g, o: o == back.id)
     assert (g.mon(front.id).damage, again.mon(back.id).damage) == (200, 100)
+
+
+def test_a_fairy_zone_makes_their_dragons_weak_to_psychic():
+    g = position([("Lillie's Clefairy ex", "PP"), "Ralts", "Ralts"], ["Dragapult ex", "Dreepy"])
+    attack(g, "Full Moon Rondo")
+    assert g.seats[1].active.damage == 160  # 20, 20 for each of three on the Benches, twice
+    g = position([("Gardevoir ex", "PPP")], ["Dragapult ex", "Dreepy"])
+    attack(g, "Miracle Force")
+    assert g.seats[1].active.damage == 190
+
+
+def test_scorching_earth_ends_their_festival_and_keeps_the_next_one_out_for_a_turn():
+    g = position([("Chi-Yu", "R"), "Pidgey"], ["Dipplin", "Applin"], foe_hand=("Festival Grounds",), deck=("Pidgey",) * 4)
+    g.stadium = ("ground", 1)
+    g.cards["ground"] = CARDS["Festival Grounds"]
+    attack(g, "Scorching Earth")
+    assert g.stadium is None and name(g, g.seats[1].active.id) == "Applin"  # 40, and Grass is weak to Fire: 80
+    ground = g.seats[1].hand[0]
+    assert g.mover == 1 and ("play", ground) not in C.moves(g)
+    C.make(g, ("end",)), C.make(g, ("end",))
+    assert ("play", ground) in C.moves(g)
+
+
+def test_what_adds_damage_counts_before_weakness():
+    g = position([("Dipplin", "G", 0, "Vitality Band"), "Applin", "Applin"], ["Charizard ex"], hand=("Black Belt's Training",))
+    C.make(g, ("play", hand_card(g, "Black Belt's Training")))
+    attack(g, "Do the Wave")
+    assert g.seats[1].active.damage == 180  # (40 + 10 + 40) twice
 
 
 def test_what_a_turn_allows_once():
@@ -218,6 +247,18 @@ def test_festival_grounds_keeps_conditions_off_what_has_energy():
     assert g.seats[1].active.status == ()
 
 
+def test_a_battle_cage_keeps_counters_off_the_bench_and_lets_damage_through():
+    g = position([("Dragapult ex", "RP"), ("Dusknoir",)], ["Iron Hands ex", "Pidgey"], stadium="Battle Cage")
+    front, back = [m.id for m in g.seats[1].mons()]
+    assert {m[2] for m in C.moves(g) if m[0] == "ability"} == {front}
+    attack(g, "Phantom Dive")
+    assert g.asked is None and g.mon(front).damage == 200 and not g.mon(back).damage
+    g = position([("Fezandipiti ex", "DDD")], ["Raikou", "Iron Hands ex"], stadium="Battle Cage")
+    back = g.seats[1].bench[0].id
+    attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == back)
+    assert g.mon(back).damage == 100
+
+
 def test_amp_takes_one_prize_more_and_only_for_a_knock_out_by_its_damage():
     g = position([("Iron Hands ex", "LLLL")], ["Pidgey", "Raikou"])
     attack(g, "Amp You Very Much")
@@ -275,6 +316,39 @@ def test_midnight_fluttering_silences_the_other_active():
     assert ("ability", g.seats[0].active.id) not in C.moves(g)
     g.swap(1, g.seats[1].bench[0].id)
     assert ("ability", g.seats[0].active.id) in C.moves(g)
+
+
+def test_an_ex_does_no_damage_to_mimikyu_and_counters_still_reach_it():
+    g = position([("Dragapult ex", "RP")], ["Mimikyu", "Mimikyu"])
+    attack(g, "Phantom Dive")
+    while g.asked:
+        pick(g)
+    front, back = g.seats[1].active, g.seats[1].bench
+    assert front.damage == 0 and (not back or back[0].damage == 60)
+    g = position([("Dipplin", "G"), "Applin", "Applin"], ["Mimikyu"])
+    attack(g, "Do the Wave")
+    assert g.seats[1].active.damage == 40
+
+
+def test_a_wave_veil_keeps_damage_off_the_bench_and_counters_reach_it():
+    g = position([("Fezandipiti ex", "DDD")], ["Dipplin", "Manaphy", "Applin"])
+    applin = g.seats[1].bench[1].id
+    attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == applin)
+    assert g.mon(applin).damage == 0
+    g = position(["Drakloak", "Dusclops"], ["Dipplin", "Manaphy", "Applin"])
+    C.make(g, ("ability", g.seats[0].bench[0].id, g.seats[1].bench[1].id))
+    assert [name(g, m.cards[-1]) for m in g.seats[1].bench] == ["Manaphy"]
+
+
+def test_iron_thorns_switches_off_the_abilities_of_ex_while_it_is_active():
+    g = position(["Miraidon ex", "Charizard ex", "Pidgeot ex"], ["Iron Thorns ex", "Gardevoir ex", "Kirlia"])
+    lit = {name(g, m.cards[-1]) for s in g.seats for m in s.mons() if g.ability(m)}
+    assert lit == {"Iron Thorns ex", "Kirlia"}
+    front = g.seats[1]
+    front.active, front.bench[0] = front.bench[0], front.active
+    assert g.ability(g.seats[0].bench[1]) is not None
+    g = position(["Flutter Mane", "Charizard ex"], ["Iron Thorns ex"])
+    assert g.ability(g.seats[0].bench[0]) is not None
 
 
 def test_conditions_between_turns():

@@ -19,7 +19,9 @@ from src.ai.core.seeds import bot_rng
 from src.ai.mtg.bot import Bot
 from src.ai.mtg.port import PORT
 from src.ai.mtg.registry import deal
-from src.ai.mtg.worth import Eye, life_value, value
+from src.ai.mtg.worth import Eye, fight, life_value, value
+from src.engine.combat import AttackDeclaration
+from src.engine.turn import Phase, Step
 from tests.ai.mtg.puzzle_setup import build, load_positions, seat_view
 from tests.ai.mtg.test_bot_puzzles import _labelled, port_to_loader
 from tests.table.mtg_table import lay
@@ -142,3 +144,13 @@ def test_it_pays_for_an_untapped_land_when_it_has_something_to_cast_with_it(leve
     assert game.state.players[me].life == 18 and "Cast Llanowar Elves" in did
     game, me, _ = _plays({"hand": ["Breeding Pool", "Ouroboroid"]}, {}, level)
     assert game.state.players[me].life == 20
+
+
+def test_a_fight_can_be_judged_with_a_returned_land_among_the_attackers():
+    """An earthbent land that attacked and was destroyed comes back as a plain land; the bot stopped the match on it."""
+    game, me, foe = lay({"board": ["Badgermole Cub", "Forest"]}, {}, at="main1")
+    tm, board = game.turn_manager, game.state.zones["battlefield"].objects
+    tm.turn_state.phase, tm.turn_state.step = Phase.COMBAT, Step.DECLARE_BLOCKERS
+    combat = game.combat_manager.combat_state
+    combat.attackers, combat.blocked_attackers = [AttackDeclaration(oid, foe) for oid in board], set(board)
+    fight(game)

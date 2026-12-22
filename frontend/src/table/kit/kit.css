@@ -78,6 +78,7 @@
 .t-choice-one .t-face { width: var(--t-card-w); }
 .t-choice-one:has([data-look]) { padding: 7px; border-radius: 12px; }
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
+.t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
 .t-choice[data-at] { padding: 8px; border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
@@ -118,6 +119,7 @@
 .t-inspect-words > p, .t-announce-words { white-space: pre-line; }
 .t-inspect-name { font: 700 21px/1.1 var(--t-display); }
 .t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
+.t-inspect-why { color: var(--t-bad); font-weight: 700; }
 .t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
 .t-inspect dt { font-weight: 700; }
 .t-inspect-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
@@ -131,6 +133,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-inspect-face { width: 230px; padding-bottom: 0; }
   .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
+  .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
   .t-undo small { display: none; }
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; padding: 12px 8px; }
