@@ -37,12 +37,16 @@ def full_text(spec: C.Card) -> str:
 
 class Minecraft(TableGame):
     id, name, port = "minecraft", "Minecraft", PORT
+    passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "miner"
+
+    def printed(self) -> dict[str, Any]:
+        return C.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

@@ -29,6 +29,7 @@ def art(card: C.Card) -> str:
 
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
+    passing = {"Site.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
@@ -38,6 +39,9 @@ class SCP(TableGame):
 
     def seat_for(self, deck: str) -> Optional[int]:
         return DECKS[deck].side
+
+    def printed(self) -> dict[str, Any]:
+        return C.BOOK
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

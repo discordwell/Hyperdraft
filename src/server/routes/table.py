@@ -242,7 +242,7 @@ async def deal(setup: Setup) -> Seated:
     """Open the match of a whole setup (a draft's match brings its own lists)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
-    await asyncio.to_thread(store.tidy)
+    await asyncio.to_thread(store.tidy_now_and_then)
     seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
     await seated.save()
     seated.drive()
