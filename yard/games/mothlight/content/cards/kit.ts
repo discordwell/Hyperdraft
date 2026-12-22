@@ -82,7 +82,7 @@ export function card(key: string, name: string, rarity: ActionCardDef["rarity"],
   };
   const base = face(0);
   return { id: cardKey(key), name, rarity, archetype: rarity === "starter" ? "starter" : "neutral", symbols: [],
-    type: opsIn(base.effect).some((op) => op.op === "damage" || (op.op === "applyStatus" && op.target.sel === "chosen")) ? "attack" : "skill",
+    type: opsIn(base.effect).some((op) => op.op === "damage") ? "attack" : "skill",
     base, upgraded: face(1),
     mech: data({ sides: [side(0), side(1)], says: both(says), ...(more.light ? { light: true } : {}) }) };
 }

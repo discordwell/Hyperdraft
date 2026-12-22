@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActNo, EnemyView, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
 import { game as built } from "../content/index.ts";
@@ -379,6 +380,10 @@ describe("what comes of felling it", () => {
 
   it("a Moon Drop leaves two Droplets", () => {
     expect(names(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1")).sort()).toEqual(["Droplet", "Droplet", "Moon Drop"]);
+    // They come out of its fall, so there is no winning before them: the text page counts them with those to beat.
+    const says = (state: GameState) => renderObservation(observe(game, state));
+    expect(says(fight("3_pool", ["flash", ...FILL]))).toContain("Beat the 2 standing, and the 4 that come as they fall, to win the fight.");
+    expect(says(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1"))).toContain("Beat the 3 standing, and the 2 that come as they fall, to win the fight.");
   });
 
   it("the fewer the Sprats, the softer each one hits", () => {
@@ -441,6 +446,23 @@ describe("a boss in its shapes", () => {
     const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5] });
     expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
     expect(names(play(s, "play:3", "play:4", "play:5", "play:1:e1"))).toEqual(["Totality"]);
+  });
+  it("the Last Dark puts out half your Flame as each of your turns starts, and its plate says how much", () => {
+    /** One blow fells the shape that stands. */
+    const fell = (state: GameState): GameState => {
+      foesOf(state)[0]!.hp = 1;
+      const flash = page(state).hand.find((c) => c.name === "Flash")!.uid;
+      return play(state, observe(game, state).legal.map((l) => l.key).find((k) => k.startsWith(`play:${flash}:`))!);
+    };
+    const flashes = Array.from({ length: 10 }, () => "flash");
+    const ring = play(fell(fight("3_beacon", [...flashes, ...FILL, ...FILL], { hp: 900, lit: 7 })), "endTurn:");
+    const dark = fell(ring);
+    expect(names(dark)).toEqual(["The Last Dark"]);
+    const had = page(dark).statuses["grit"]!;
+    expect(had).toBeGreaterThan(4);
+    expect(marks(dark)).toMatchObject({ dims: Math.floor(had / 2) });
+    // The Jar keeps every energy, so the wick does not light on the way.
+    expect(page(play(dark, "endTurn:")).statuses["grit"]).toBe(had - Math.floor(had / 2));
   });
 });
 

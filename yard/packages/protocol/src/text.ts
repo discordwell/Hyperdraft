@@ -204,6 +204,19 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
 }
 
 /**
+ * Who must be beaten to win: those standing; those who come in only as they fall (core mechanic.ts `onFall`); and who
+ * comes in later unless the room is cleared first (`coming`). Regression (three test players of Mothlight's, 2026-12-22):
+ * "Beat the 2 standing to win the fight before the 2 told come in." had them ask who told, and when, and the two came
+ * out of the fall itself, so there was no before.
+ */
+function toBeat(ft: NonNullable<EncounterView["fightThrough"]>, w: Words): string {
+  const { standing, coming, onFall } = ft;
+  const too = onFall === undefined ? "" : `, and the ${onFall === 1 ? "one that comes" : `${onFall} that come`} as ${standing === 1 ? "it falls" : "they fall"},`;
+  const before = coming === undefined ? "" : ` before ${coming === 1 ? "one more comes" : `${coming} more come`} in`;
+  return `${beatWord(w)} the ${standing} standing${too} to ${w.pass} the ${w.fight}${before}`;
+}
+
+/**
  * Rules 175, 181, 184 in a few words: the line said, who stands in the picture
  * and is not in the fight, who waits to come in, what clearing the room would
  * bring, and the way through by fighting once it is open.
@@ -227,15 +240,12 @@ function stageLines(v: EncounterView, w: Words): string[] {
   // One goal line where clearing the room is the only way to win (Words.goal "one"; ask beast T5-clear-line), alike at
   // every tier: those standing, by the game's verb, and who a module told is still to come.
   if (w.goal === "one" && c !== null && c.then === "passed") {
-    const n = ft?.standing ?? v.enemies.length;
-    const before = ft?.coming === undefined ? "" : ` before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in`;
-    out.push(`${capital(beatWord(w))} the ${n} standing to ${w.pass} the ${w.fight}${before}.`);
+    out.push(`${capital(toBeat(ft ?? { standing: v.enemies.length }, w))}.`);
     return out;
   }
   if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
-  if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: ${beatWord(w)} the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
-  if (ft !== null && ft.coming !== undefined) out.push(`${beatWord(w).replace(/^./, (c) => c.toUpperCase())} the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
+  if (ft !== null) out.push(ft.coming === undefined && ft.onFall === undefined ? `The last of them are in: ${toBeat(ft, w)}${rule(w, 181)}.` : `${capital(toBeat(ft, w))}.`);
   return out;
 }
 

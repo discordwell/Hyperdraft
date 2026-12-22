@@ -320,7 +320,7 @@ export const terms: GameTerms = {
       page: [
         "It can happen many times in a turn: each time your energy comes to 1 again, by paying for a card, by gaining energy or by spending it.",
         "The energy a turn starts with doesn't count.",
-        `With ${card("smoulder")}, 0 energy counts too, and each time you come to it a ${card("shadow")} goes on your draw pile.`,
+        `With ${card("smoulder")}, 0 energy counts too, and until it is upgraded, each time you come to it a ${card("shadow")} goes on your draw pile.`,
         ...each(RELICS.asOne, (it, n) => `With the ${it}, ${n} does.`),
         `By itself it does nothing. These answer it or count it: ${readers(T.catches)}.`,
         "What answers it waits until the card you are playing has done all it says. Relics come first, then Powers.",
@@ -540,7 +540,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Aa]ttack cards?"],
       short: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
-      page: ["A card is an attack if it deals damage, or if it puts a mark on the one foe you aim it at.", "After you play it, it goes to the discard pile unless it burns."],
+      page: ["A card is an attack if it says “deal” damage. One that only puts marks on a foe is a skill.", "After you play it, it goes to the discard pile unless it burns."],
       rules: [],
       glyph: "hit",
     }),
