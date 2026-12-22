@@ -18,6 +18,7 @@ import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { startState } from "../content/starts.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainState } from "../mechanics/types.ts";
@@ -567,9 +568,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const opening = firstFight(g, first);
   if (!has("fight-hand-10")) push("fight-hand-10", lt(withHand(opening, 10)));
   push("fight-hand-15", lt(withHand(opening, 15)));
-  // A Mail Car laid: the card it draws as the turn ends is kept for the next one, said beside the draw pile.
-  const mail = holding(opening, "mail_car");
-  if (mail !== null) push("fight-kept", lt(mail.at, [{ card: mail.uid, flatcar: 1 }]));
   const choice = choiceAt(g, opening);
   if (choice !== null) push("fight-choice", lt(choice));
   const rare: readonly (readonly [string, string, (x: GameState) => boolean])[] = [
@@ -595,6 +593,11 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   // screen; G1 r2, LN221, LN222).
   const ties = fightUntil(variant, "a3_ties", (x) => coupled(x) >= (trainOf(x)?.flatcars ?? Number.POSITIVE_INFINITY));
   if (ties !== null) push("fight-a3-coupled", lt(own(ties)));
+  // The Slag Run (content starts.ts): its first turn, four carriages coupled and two foes to choose between.
+  push("fight-slag", lt(startState(g, "slag", seed(2))));
+  // A Mail Car laid: the card it draws as the turn ends is kept for the next one, said beside the draw pile (ahead.tsx `NextTurn`).
+  const mail = holding(opening, "mail_car");
+  if (mail !== null) push("fight-next-turn", lt(mail.at, [{ card: mail.uid, flatcar: 1 }]));
 
   // Every case of the pack, by act: its first turn, entered in its own act. Its staging (page.ts STAGING_TAG): the
   // turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a frame at rest shows nobody acting.
