@@ -28,7 +28,8 @@ in it). Work from `packages/client`.
    - `film-goon.png`: a stride of his walk, then every change of pose frame by frame. This is where faults show.
    - `turn-goon.png`: him turned as far as the fight ever turns him.
 6. **Look at him in a fight**, once, then land. `node packages/client/scripts/person-fight.ts <out folder> goon`, from `yard/`
-   after a build, finds the first case he fights in and photographs him there at rest and as his blow lands. One look and one mend for each person; then the next.
+   after a build, finds the first case he fights in (or stands by in, for `person.<id>`) and photographs him there at rest;
+   with `BLOW=yes` also as his blow lands, which takes minutes. One look and one mend for each person; then the next.
 
 Someone who only stands by has one painting, `person.<id>`. Name him so in every command (`person.sh draft person.tuesday`);
 his file is `tuesday.json` with the one pose `stands`, and he has one sheet. He needs no legs cut.
@@ -141,6 +142,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Keep the knee off a coat's hem.** Where the two meet the hem breaks into scallops, so put the knee some 40 pixels below it
   (Ashworth, Coyle).
 - **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
+- **Someone who only stands by needs little cut**: the head, and a hand that touches something. A hand on a post, a bar or a
+  door hangs on `root` and stays there while the rest breathes; a fist at a mouth hangs on `head` (Lottie, Dot in the vault).
 - **Do not cut what never moves.** A gown whose feet never show has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
 
