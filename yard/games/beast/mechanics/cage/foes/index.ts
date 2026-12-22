@@ -10,6 +10,7 @@ import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf }
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { gateGuard } from "./gate_guard.ts";
 import { head } from "./head.ts";
 import { quiet } from "./quiet.ts";
 import { security } from "./security.ts";
@@ -25,6 +26,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   specimen,
   crawler,
   fence_walker: fenceWalker,
+  gate_guard: gateGuard,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

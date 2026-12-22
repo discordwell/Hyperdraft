@@ -19,7 +19,8 @@
 // - Fence Walker: long thin stilt-legged things that step over the fence like a garden wall.
 // - Floodlight Moth: moths as big as cars, battering the floodlights.
 // - Storm Drain Arm: long grey arms up out of a storm drain as wide as a car.
-// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; Cut the Bars as the Night Guard's.
+// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; one steps in front of whatever a card is aimed at
+//   (mechanics/cage/foes/gate_guard.ts).
 // - The Extra Dog: the one too many when the kennels are counted back in; it sits in the yard and waits.
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
@@ -178,8 +179,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 20, push: 9, cls: "safe", moves: [move("Batter", "fist", 5), move("Dive at the Light", "fist", 9)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
   storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 20, push: 7, cls: "euclid", moves: [move("Grab", "reach", 5), move("Feel About", "reach", 4, 3)] },
-  // Night Guard's (14/5; 6, 9 and 2 bars cut): 8, then 12 and 3 bars off the cage (within the starter's 18, section 9).
-  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Baton", "club", 8), move("Cut the Bars", "club", 12, 1, { ev: "cut", n: 3 })] },
+  // Night Guard's (14/5; 6, 9), with no cut: what he does to the cage is to stand in front of it.
+  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
   // Rat Swarm's (19/7; 3x3, 5): it sits and stares, then fetches three times.
   extra_dog: { name: "The Extra Dog", role: "regular", nerve: 32, push: 12, cls: "euclid", moves: [move("Sit and Stare", "bite", 7), move("Fetch", "bite", 4, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.

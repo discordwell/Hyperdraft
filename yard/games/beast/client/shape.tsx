@@ -548,6 +548,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   eatsInside: "quiet",
   eatsOutside: "quiet",
   givesBack: "draw",
+  stepsIn: "block",
   takes: "net",
   tomorrow: "waits",
 };

@@ -913,6 +913,7 @@ export const ACT_KINDS = [
   "eatsInside",
   "eatsOutside",
   "givesBack",
+  "stepsIn",
   "takes",
   "tomorrow",
 ] as const;
