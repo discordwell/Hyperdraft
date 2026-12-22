@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { legalActions, observe } from "../../../packages/core/src/index.ts";
 import { actionNames, parseCommand } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { shownStrikes } from "../mechanics/fall/block.ts";
@@ -62,5 +62,36 @@ describe("her hand", () => {
     const full = new Water({ hand: ["silt", ...(Array(8).fill("nip") as string[])] }).end();
     // Nine at the turn's end: the newest is given up, and she draws two.
     expect([full.spent, full.hand.includes("silt"), full.hand.length]).toEqual([["nip"], true, 10]);
+  });
+});
+
+describe("a turn ends for want of cards", () => {
+  it("a trick played this turn is not dealt again in it, whatever draws", () => {
+    // Undertow, a Comb Jelly that costs nothing by it and a Nautilus that draws as she joins again: for ever, were it dealt.
+    const w = new Water({ floor: ["nautilus+"], hand: ["undertow", "comb-jelly"], deck: [] });
+    w.cast("comb-jelly").cast("undertow", { name: ["comb-jelly"] }).cast("comb-jelly");
+    expect([w.hand, w.spent]).toEqual([[], ["undertow"]]);
+    w.end();
+    expect(w.hand).toEqual(["undertow"]);
+  });
+
+  it("by its own Rise each card goes up once a turn, so all of the build at once comes to an end", () => {
+    const floor = ["nautilus+", "pyrosome+", "lanternfish", "cleaner-shrimp+", "moray"];
+    const hand = ["night-rise+", "false-bottom", "dim-water", "krill", "glass-shrimp", "snipe-eel"];
+    const w = new Water({ floor, hand, deck: ["feather-star", "lanternfish", "moray", "krill", "nautilus", "dim-water"], keepsakes: ["brass-pulley"] });
+    const rose: number[] = [];
+    let acts = 0;
+    for (;;) {
+      const all = legalActions(w.game, w.state).map((l) => l.action);
+      const up = all.find((a) => a.t === "mech" && a.payload.startsWith("rise:"));
+      const next = up ?? all.find((a) => a.t === "play");
+      if (next === undefined) break;
+      if (up?.t === "mech") rose.push(w.s.followers.find((f) => up.payload === `rise:f${f.id}`)!.card!);
+      w.take(next);
+      acts += 1;
+      expect(acts).toBeLessThan(60);
+    }
+    expect(rose.length).toBeGreaterThan(floor.length);
+    expect(new Set(rose).size).toBe(rose.length);
   });
 });

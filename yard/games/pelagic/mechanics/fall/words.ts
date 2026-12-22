@@ -195,7 +195,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("leave", "A follower leaves your floor when it sinks, when it goes back to your hand, or when it leaves and joins again. One that leaves and joins again as your turn ends still does what you told it to."),
     rule("grow", "A follower that grows N has +N/+N until it leaves your floor."),
     rule("size", "Biggest and smallest go by power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last."),
-    rule("spent", "Your spent pile holds the tricks you have played, the followers that sank and the cards you gave up. When your deck is empty it is shuffled and becomes your deck."),
+    rule("spent", "Your spent pile holds the tricks you have played, the followers that sank and the cards you gave up. When your deck is empty it is shuffled and becomes your deck, but what you played this turn stays in it until your next turn."),
     rule("fry", "A fry is a 1/1 with no words. A pup is a plain creature of the size its card says. Neither has a card, so off the floor it is gone."),
     // Food.
     rule("drop", "To drop N food is to put N food into the fall now."),

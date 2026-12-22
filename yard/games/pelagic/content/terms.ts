@@ -266,7 +266,7 @@ export function termsOf(g: Game): GameTerms {
     ], "guard guard-back"),
     row(TERM.rise, "Rise", "keyword", ["Rise", "rises?"], "Once a turn it can go back to your hand, 1 cheaper.", [
       "Each time it rises its card costs 1 less, for the rest of the fight.",
-      "Cast again, it does what it does as it joins, and it can still guard this turn.",
+      "One that rises and is cast again does all it does as it joins, and can still guard this turn.",
       "One that is new or tapped cannot rise. One that is Quick can rise the turn it joins.",
       "A follower that rises loses what it has grown, unless its card says it keeps it.",
     ], "rise new grow"),
@@ -334,7 +334,7 @@ export function termsOf(g: Game): GameTerms {
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
     ], "ink ink-colours"),
-    row(TERM.spent, "Spent pile", "term", ["spent pile"], "Where played tricks, followers that sank and cards you gave up lie. An empty deck takes it back, shuffled.", ["The spent pile is open: you can look through it at any time."], "spent"),
+    row(TERM.spent, "Spent pile", "term", ["spent pile"], "Where played tricks, followers that sank and cards you gave up lie. An empty deck takes it back, shuffled.", ["What you played this turn stays in the spent pile until your next turn.", "The spent pile is open: you can look through it at any time."], "spent"),
     row(TERM.draw, "The draw", "term", ["the draw", "draws?", "drawn", "drew"], `You draw ${numberWord(t.draw.perTurn)} cards each turn. You never start one without a source, or without a card to play, while your deck has one.`, [
       `You draw ${numberWord(t.hand.opening)} cards as a fight opens, two or three of them sources.`,
       "If the draw would leave you without a source, or without a card to play, the next one in your deck comes in place of its last card.",

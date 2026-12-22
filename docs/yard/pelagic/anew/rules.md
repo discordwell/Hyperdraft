@@ -17,7 +17,7 @@ Every rule once, in the words a player reads. Sections 1 to 9 are the fight, 10 
 | **Drop N food** | N food goes into the fall now. |
 | **Vent N** | Burn up to N food out of the fall. The hunter takes 3 for each. With no food it is no Vent. |
 | **Biggest, smallest** | By power and toughness together. Of two the same, the biggest is the one that joined first, the smallest the one that joined last. |
-| **Spent pile** | Tricks you have played, followers that sank, cards you gave up. When your deck is empty it is shuffled and becomes your deck. |
+| **Spent pile** | Tricks you have played, followers that sank, cards you gave up. When your deck is empty it is shuffled and becomes your deck, but what you played this turn stays in it until your next turn, so a turn always ends. |
 
 A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the card says. Neither has a card, so off the floor it is gone.
 

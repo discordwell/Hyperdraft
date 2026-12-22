@@ -89,7 +89,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "rise-new", q: "Can a follower rise on the turn I cast it?", a: "No, unless it is Quick. It can guard, and rise from your next turn on." },
     { id: "rise-strike", q: "Can a follower rise and strike in the same turn?", a: "Only if it is Quick. Cast again it is new, so it can guard this turn and nothing else.", also: ["What do I give up when it rises?"] },
     { id: "rise-pay", q: "Do I pay for a follower again after it has risen?", a: "Yes, 1 less for each time it has risen this fight, down to nothing.", also: ["Is a risen follower free to replay?", "How long does it stay cheaper?"] },
-    { id: "rise-twice", q: "Can a follower rise twice in one turn?", a: "Not by its own Rise. Laying Dim Water lets any follower rise, even one that has.", also: ["Can I cast a free follower again and again?"] },
+    { id: "rise-twice", q: "Can a follower rise again in the same turn?", a: "Not by its own Rise. Laying Dim Water lets any follower rise, even one that has.", also: ["Can I cast a free follower again and again?"] },
   ],
   "t:act": [
     { id: "act-and-strike", q: "Can a follower Act and strike in the same turn?", a: "No. Its Act taps it, and a tapped follower does not strike." },
@@ -147,7 +147,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:mana-stones": [{ id: "stones-count", q: "Do mana stones count as sources?", a: "Yes. A card that counts your sources counts them. They are never laid, so a card that waits for you to lay one does not hear them." }],
   "t:mana": [{ id: "mana-kept", q: "Can I save mana for the next turn?", a: "No. What you did not spend is gone as your turn ends." }],
-  "t:spent-pile": [{ id: "deck-empty", q: "What if my deck runs out?", a: "Your spent pile is shuffled and becomes your deck. An empty deck never loses you a fight." }],
+  "t:spent-pile": [{ id: "deck-empty", q: "What if my deck runs out?", a: "Your spent pile is shuffled and becomes your deck. What you played this turn stays spent until your next turn. An empty deck never loses you a fight.", also: ["Can I play the same trick twice in a turn?"] }],
   "t:hand-limit": [{ id: "hand-over", q: "What if I hold too many cards as my turn ends?", a: "The ones above the limit go to your spent pile, and you choose which." }],
   "t:held": [{ id: "held-two", q: "Do two of the same trick add up when both last for the rest of the fight?", a: "Yes. Each stays in an arm of its own and each works." }],
 };
