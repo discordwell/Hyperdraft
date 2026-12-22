@@ -110,6 +110,12 @@
 .shelf-small .shelf-picture { position: relative; }
 .shelf-picture .t-record { position: absolute; bottom: 0; left: 0; padding: 7px 11px; background: var(--paper-2); color: var(--ink); font: 500 13px/1 var(--font-sans); }
 
+/* What is new since you last opened it: over the picture's upper edge, so that no box grows. */
+.shelf-box { position: relative; }
+.shelf-new { position: absolute; top: 0; left: 0; max-width: 100%; margin: 0; padding: 8px 14px 9px 10px; background: var(--paper); color: var(--ink); font: 500 15px/1.35 var(--font-sans); pointer-events: none; }
+.shelf-new b { margin-right: 6px; padding: 2px 7px 3px; background: var(--sodium); font-weight: 700; }
+.shelf-small .shelf-new { font-size: 14px; }
+
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
 
 /* The room of a picture that is not near yet: it has to stand somewhere to be seen coming. */
