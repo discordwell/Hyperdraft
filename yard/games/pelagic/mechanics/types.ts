@@ -114,7 +114,7 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
   | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
-  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike";
+  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
 
 /**
  * An event of the queue. `who`: whom it happened to; `foe`: the other side of a blow or a mark, which is `it` in "when it

@@ -85,7 +85,7 @@ const VERB: Readonly<Record<string, readonly RoleOf[]>> = {
 /** What a line reads by waiting for it. A follower's own joining is every follower's, so it says nothing of the card. */
 const WHEN: Readonly<Record<string, string>> = {
   joins: TERM.join, leaves: TERM.leave, lifted: TERM.leave, sinks: TERM.sink, eats: TERM.eat, strikes: TERM.strike, hurts: TERM.strike, kills: TERM.sink,
-  grows: TERM.grows, stung: TERM.stung, dazzled: TERM.dazzled, trick: TERM.trick, lays: TERM.source, vents: TERM.vent, drops: TERM.drop, ink: TERM.ink, massstrike: TERM.strike, sourcesinks: TERM.source, survives: TERM.guard,
+  grows: TERM.grows, stung: TERM.stung, dazzled: TERM.dazzled, trick: TERM.trick, lays: TERM.source, vents: TERM.vent, drops: TERM.drop, ink: TERM.ink, massstrike: TERM.strike, sourcesinks: TERM.source, survives: TERM.guard, guards: TERM.guard,
 };
 /** What a line reads by counting it, and the statics that change one word's rule. */
 const NAME: Readonly<Record<string, string>> = {

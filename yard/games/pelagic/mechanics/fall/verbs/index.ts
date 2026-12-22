@@ -31,7 +31,7 @@ import { double, hit, hurt, pump, strikeNow } from "./strike.ts";
 
 // ---- what a line hands a verb -------------------------------------------------------------------------------------------
 
-type Any = Body | CardRef | "kins" | "foes" | "everything" | null | undefined;
+type Any = Body | CardRef | "kins" | "foes" | "followers" | null | undefined;
 const mine = (x: Any): Follower | null => (isFollower(x) ? x : null);
 const foe = (x: Any): EnemyState | null => (isFoe(x) ? x : null);
 /** The card a thing is: its own number, or that of the card a follower came from. */
@@ -115,7 +115,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
   lastblow: now((c) => me(c) !== null && c.s.flags[LAST_BLOW] === me(c)!.id),
-  all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), everything: word("everything"), now: word("now"), fight: word("fight"),
+  all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), followers: word("followers"), now: word("now"), fight: word("fight"),
   // Of the event, and of what she named.
   me: now((c) => c.me), it: now((c) => c.it), sub: now((c) => c.sub ?? c.it), foe: now((c) => c.foe),
   host: now((c) => (me(c) === null ? null : hostOf(c.s, me(c)!))),
@@ -427,10 +427,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   hurt: v("b n", 2, (c, b, n) => void (isFollower(b) && hurt(c.es, c.s, b, whole(n), c.cause))),
   sting: v("x n", 2, (c, x, n) => {
     const by = c.foe === null ? undefined : { e: c.foe.uid as number };
-    if (x === "foes" || x === "everything" || x === "kins") {
+    if (x === "followers") for (const f of [...c.s.followers]) sting(c.es, c.s, f, whole(n), c.cause);
+    else if (x === "foes" || x === "kins") {
       if (x !== "kins" && hunterOf(c.es) !== null) sting(c.es, c.s, hunterOf(c.es)!.uid, whole(n), c.cause);
       for (const e of kinOf(c.es)) sting(c.es, c.s, e.uid, whole(n), c.cause);
-      if (x === "everything") for (const f of [...c.s.followers]) sting(c.es, c.s, f, whole(n), c.cause);
     } else if (isFoe(x)) sting(c.es, c.s, x.uid, whole(n), c.cause);
     else if (isFollower(x)) sting(c.es, c.s, x, whole(n), c.cause, by);
   }),
