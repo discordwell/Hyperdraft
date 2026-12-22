@@ -86,31 +86,33 @@ The Starlight Ballroom, upstairs on Lantern Row · plate `case/last_call_at_the_
 
 Dot hid here nine days as Number Thirty-One. Her partner is still dancing, with her coat over his arm.
 
-- **Says:** "The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you 3 for each one."
-- **Who:** Major Dix Farrell, floor judge, 60. T1 he reads the rules. From T2 the ruler: 3 damage for each card you are still holding. A Goon comes down from the balcony on T3, another on T5. The tune goes through all five symbols in a dealt order before any comes round again, and the next two are always shown.
+- **Says:** "The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you 3 harder for each one."
+- **Who:** Major Farrell, floor judge, 60. T1 he reads the rules. From T2 the ruler: 8, and 3 more for each card you are still holding (Junk is no use to anybody, and does not count). A Mugger comes down from the balcony on T3, a Pickpocket on T5, and two if the fire on Tar Street was left to burn. The tune goes through all five symbols in a dealt order before any comes round again, and the next two are always shown.
 - **Asks:** together *Number Thirty-One's locker*, key or lens 4, and *Wake Eddie without stopping him*, lips or boot 4. Then *Off the floor*, boot or key 3. Optional *Let him sit down*, lips 1: heals 6.
-- **Pays:** 18 to 26 gold and a card. The same beat as the Jungle: Dot's tin, the clipping of Augie at his captain's trial, and Eddie: "She told me. Lucky ones learn pockets. The rest go up the Hill."
+- **Pays:** gold and a card. The same beat as the Jungle: Eddie has her coat, and what the Ragman told her: lucky ones learn pockets, the rest go up the Hill.
 - **Breaks:** pitching whatever is left over.
 - **Best:** holding is free on T1, so keep the two cards the next tune wants and play the rest. **Wrong:** sit on the big hit for later, at 3 a turn.
-- **Cost** 10 · **Needs** own rule (cards stay in hand; a symbol counts twice; a swing that counts your hand)
+- **Cost** 10 · Built
+- **Built** 2026-12-22. DANCE_ROWS A ruler that only counted cards cost nothing to anybody who could pitch two, so it starts at 8. The balcony sends nobody who leaves you Exposed: the ruler hit for half as much again, and the line on the screen says 3.
 
 ### Boss
 
 #### 3. Captain Royce
-The Fourth Precinct, two in the morning · plate `case/the_school_on_cable_street`, cells down one side, his desk across the middle
+The Fourth Precinct's night court, two in the morning · plate `case/night_court`
 
 *Every other turn he offers you a pen or a beating.*
 
-Royce is the captain Augie testified against three years ago, and he walked. Tonight he has shot Fenn, put the Ragman's book in his own drawer, and he has Dot in a cell until the Hill sends a car.
+Royce is the captain Augie testified against three years ago, and he walked, out of this same room. Tonight he has shot Fenn, put the Ragman's book in his own drawer, and he has Dot at the rail until the Hill sends a car.
 
-- **Says:** "Sign It, and he puts the stick down. What you sign stays in your deck and is read out at the end."
-- **Who:** Captain Royce, 210. T1 he slides a paper across: "Sit down, Augie." T2 the blackjack, 9 and 1 Exposed. T3 *Sign or Bleed*, 18. Then the two in turn, and 2 Grit a turn from T6. On his 18 turns you hold **Sign It** (0: he does not swing this turn, and a Signed Statement goes into your deck). T3 a Flatfoot.
-- **Signed Statement:** Junk. It stays until the run ends or the Fence takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
-- **Asks:** together *The keys to the cells*, key or boot 3, and *The captain's drawer*, lens or book 3: the Flatfoot sees the Ragman's book, and goes home. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed), and beat Royce.
-- **Pays:** the boss's prize, then the closing scene the act has: the book, the lighter, the gray gloves. The close must carry the same facts as Fenn's: "Royce quit talking around three. He'd shot Fenn at supper and put the book in with the lost property. 'The Hill staked him,' he said. 'Her paper went back up.' Dot walked out on her own feet. I gave her back her tin. I took the book."
+- **Says:** "Play Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end."
+- **Who:** Captain Royce, 209. T1 "Sit down, Augie. You signed for me every Friday." T2 the blackjack, 13. T3 *Sign or Bleed*, 24. Then the two in turn, and 2 Grit a turn from T6. On the turns he shows 24 you hold **Sign It** (0: he does not swing this turn, and a Signed Statement goes into your deck; or pitch it unsigned, a book). A Patrolman, 24, stands by from the start: 8 a turn.
+- **Signed Statement:** Junk. It stays until the run ends or the shop takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
+- **Asks:** together *The captain's drawer*, lens or book 3: the Patrolman sees the Ragman's book, and goes home; and *The keys to the cells*, key or boot 3. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed), and beat Royce.
+- **Pays:** the boss's prize, then the closing scene the act has: the book, the lighter, the gray gloves. The close carries the same facts as Fenn's: "He'd shot Fenn at supper and put the book in with the lost property. 'The Hill staked him,' he said. 'Her paper went back up.' Dot walked out on her own feet. I took the book."
 - **Breaks:** calling a junk card free.
-- **Best:** sign once, on the turn 18 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
+- **Best:** the drawer first, and sign once, on the turn 24 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
 - **Cost** 20 health, or a paper that follows you · **Needs** a card that puts junk in your deck for the run (small); statements read at the last boss
+- **Built** 2026-12-22. On Hard, day 12's decks (30 a row): 14 health and 1.2 papers played blind, 13 and 2.2 with the owner's habits, 6 and 0.7 played carefully, in six to eight turns; one blind player in ten was lost, and nobody else. (The Ledger Cage with the same decks: 25 blind, 8 careful.) The blackjack's Exposed went: 24 that reads 36 on the turn you are asked to weigh it said the wrong price.
 
 ### Elites
 
@@ -1592,7 +1594,7 @@ A run that takes none of these should reach the last boss a little too weak. One
 |---|---|---|
 | Reaching past Duchess (8) | A bite of 9 in the first week | 8 damage as every fight opens, and she growls at mirrors |
 | Letting Kid Donnelly win (15) | The whole purse, 32 to 42 gold | A witness, whole: 10 less mending every turn |
-| Not signing for Royce (3) | 18, twice, in a boss fight | The last boss asks what he should, and no more |
+| Not signing for Royce (3) | 24, twice, in a boss fight | The last boss asks what he should, and no more |
 | The Sealed Letter | A dead card for two acts | An upgraded rare, 1 of 3 |
 | A relic on Sorkin's ticket | Two acts without it | A pick of three boss relics |
 | Rosa's partnership | 60 gold, when 60 is a card | 140 gold and a relic |
@@ -1681,7 +1683,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 1. The seam (done).
 2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else (done).
 3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness** (done: `mechanics/src/case/rooms/rule.ts`).
-4. **Captain Royce**, and **The Eleventh Day of the Dance**. Royce's pen comes into your hand the way Benny Lusk's Bourbon does today (`addCard`); the paper that stays in your deck is one small new thing. With these two, two runs of Act 1 in a row can share no landmark.
+4. **Captain Royce**, and **The Eleventh Day of the Dance** (done). With these two, two runs of Act 1 in a row can share no landmark.
 5. The second move, with **The Dolan Brothers**, **Ma Mulcahy's Table**, **Box Forty-One** and **Nobody Touches Him**. Acts 2 and 3 are waiting for this one.
 6. Takes a card, with **Fingers Farrow**. Act 3 is waiting for it.
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's**.

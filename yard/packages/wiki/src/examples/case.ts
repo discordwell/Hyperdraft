@@ -15,7 +15,7 @@ export const defeatStep: RunExample = {
   title: "A Defeat step, and what a defeat pays",
   teaches: [35, 58, 59],
   // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
-  // Which cart asks 5, so Double Shift lets three cards be spent.
+  // Which cart asks 5, so Chaser lets three cards be pitched.
   setup: inCase("the_ragmans_cart_act1", {
     // An upgraded Haymaker (20) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05) down in one hit.
     deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file")],
@@ -41,9 +41,9 @@ export const lastHit: RunExample = {
   setup: inCase("the_ragmans_cart_act1", {
     deck: [
       card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file"),
-      card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
+      card("JabB", "jab"), card("Roundhouse", "roundhouse"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
-    shuffles: [["JabA", "CaseFile", "Snoop", "Chaser", "CaseFileB", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
+    shuffles: [["JabA", "CaseFile", "Snoop", "Chaser", "CaseFileB", "JabB", "Roundhouse", "RoughUp", "Gumshoe", "Shot"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
@@ -51,12 +51,12 @@ export const lastHit: RunExample = {
     play("Chaser"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
     after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 12 }),
-    // Shot of Rye's energy pays for Rough Up and Dragnet (tune-attrition, 2026-12-05: the Ragpicker holds 18 HP).
+    // Shot of Rye's energy pays for Rough Up and Roundhouse (tune-attrition, 2026-12-05: the Ragpicker holds 18 HP).
     play("Shot"),
     play("RoughUp", "Ragpicker"),
     expect({ check: "enemyHp", enemy: "Ragpicker", is: 3 }),
-    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nothing is scried.
-    play("Dragnet"),
+    // Roundhouse's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit.
+    play("Roundhouse"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
   ],
 };

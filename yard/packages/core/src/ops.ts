@@ -44,6 +44,8 @@ export type Count =
   | { readonly count: "aboutToAttack" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
+  /** The cards in your hand you could have used: Junk is no use to anybody, so it does not count (Major Farrell's ruler). */
+  | { readonly count: "held" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
   | { readonly count: "exhausted" }
   /**

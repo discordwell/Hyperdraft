@@ -14,6 +14,7 @@ import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushTrigger } from "./interpreter.ts";
 import { opsIn } from "../query.ts";
+import { mechSymbols } from "../mechanic.ts";
 
 export type HookEvent =
   | { readonly on: "encounterStart" }
@@ -303,7 +304,7 @@ export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
  */
 export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
-  return baseSymbols(es, uid);
+  return mechSymbols(es, uid, baseSymbols(es, uid));
 }
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */

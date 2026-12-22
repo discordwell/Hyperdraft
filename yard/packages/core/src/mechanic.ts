@@ -13,6 +13,7 @@ import type { Amount } from "./ops.ts";
 import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
+import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -607,6 +608,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * statics (delve's Set Aside, 2026-12-22: a card stays for tomorrow). A card not in the hand is passed over.
    */
   readonly keepsHand?: (es: EncSim, s: S) => readonly CardUid[];
+  /** The symbols a card shows where it is in play for the turn (engine/triggers.ts `effectiveSymbols`): `shows` are its own, dead ones and Junk's left out. A room's tune makes one of them two. */
+  readonly symbolsOf?: (es: EncSim, s: S, card: CardUid, shows: readonly CardSymbol[]) => readonly CardSymbol[];
   /**
    * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
    * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
@@ -1189,6 +1192,18 @@ export function mechKeptHand(es: EncSim): ReadonlySet<CardUid> {
     if (keeps !== undefined) for (const uid of guarded(es, m, "keepsHand", () => keeps(es, mechState(es, m)))) out.add(uid);
   }
   return out;
+}
+
+/** A card's symbols after the modules (`symbolsOf`). */
+export function mechSymbols(es: EncSim, card: CardUid, shows: CardSymbol[]): CardSymbol[] {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if (shows.length === 0 || (es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return shows;
+  let out: readonly CardSymbol[] = shows;
+  for (const m of modulesOf(es.game)) {
+    const of = m.symbolsOf;
+    if (of !== undefined) out = guarded(es, m, "symbolsOf", () => of(es, mechState(es, m), card, out));
+  }
+  return out as CardSymbol[];
 }
 
 /** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */

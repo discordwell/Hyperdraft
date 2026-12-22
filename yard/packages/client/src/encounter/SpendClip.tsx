@@ -310,9 +310,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
-      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads. */}
+      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads,
+          from its right end so the widest case leaves them clear. */}
       {layout.phone === true && (
-        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.runBar.x - 24, top: layout.runBar.y + layout.runBar.h - 6 }}>
+        <div data-region="clip-rule" className="enc-rule" style={{ right: layout.backdrop.w - right(layout.runBar) + 4, top: layout.runBar.y + layout.runBar.h - 2 }}>
           {rule}
         </div>
       )}

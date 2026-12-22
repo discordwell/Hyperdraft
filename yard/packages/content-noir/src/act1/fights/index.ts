@@ -5,12 +5,13 @@ import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { BossFight, Fight } from "./fight.ts";
 import { cuffed } from "./cuffed.ts";
+import { dance } from "./dance.ts";
 import { iceHouse } from "./ice-house.ts";
 import { royce } from "./royce.ts";
 import { undertakers } from "./undertakers.ts";
 import { victor } from "./victor.ts";
 
-export const fights: readonly Fight[] = [undertakers, victor, iceHouse, cuffed];
+export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed];
 const bosses: readonly BossFight[] = [royce];
 const all: readonly BossFight[] = [...fights, ...bosses];
 
@@ -29,8 +30,8 @@ export const fightPack: Omit<ActPack, "act" | "relics"> = {
   city: { where: Object.fromEntries(all.map((f) => [f.case.id, f.where])), contact: byLead((f) => f.card.pin) },
 };
 
-/** Their leads of one kind, for the act's pool and its elites (../act.ts). */
-export const fightLeads = (kind: "pool" | "elite"): readonly LeadId[] => fights.filter((f) => f.lead.kind === kind).map((f) => f.lead.id);
+/** Their leads of one kind, for the act's midpoints, its pool and its elites (../act.ts). */
+export const fightLeads = (kind: "midpoint" | "pool" | "elite"): readonly LeadId[] => fights.filter((f) => f.lead.kind === kind).map((f) => f.lead.id);
 
 /** The bosses among them, dealt beside the act's first (ActDef `others`). */
 export const fightBosses: readonly BossDef[] = bosses.map((f) => ({ variants: [], fallback: f.case.id }));

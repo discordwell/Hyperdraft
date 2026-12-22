@@ -214,3 +214,41 @@ describe("Captain Royce", () => {
     expect(asks(signed.run.deck) - asks(alone.run.deck)).toBe(1);
   });
 });
+
+describe("The Eleventh Day of the Dance", () => {
+  const tune = (s: GameState) => (see(s).mech as unknown as { case: { now: { tune: string; next: [string, string] } } }).case.now;
+  const danced = (deck: string[]) => at("the_eleventh_day_of_the_dance", deck);
+
+  it("calls the two it showed, and all five symbols before one comes again", () => {
+    let s = danced(DUCKS);
+    const heard = [tune(s).tune];
+    for (let t = 2; t <= 5; t++) {
+      const { next } = tune(s);
+      s = end(noir, { ...s, run: { ...s.run, hp: 70 } }, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
+      expect(tune(s).tune).toBe(next[0]);
+      expect(tune(s).next[0]).toBe(next[1]);
+      heard.push(tune(s).tune);
+    }
+    expect(new Set(heard).size).toBe(5);
+  });
+
+  it("shows the called symbol twice on a card that has it", () => {
+    for (const card of ["duck", "jab", "snoop", "case_file", "sweet_talk"]) {
+      const s = danced(Array<string>(12).fill(card));
+      const shown = (x: GameState) => see(x).hand[0]!.symbols.length;
+      const own = noir.content.cards[card as never] as { symbols?: readonly string[] };
+      const n = own.symbols!.length;
+      expect(shown(s)).toBe(own.symbols!.includes(tune(s).tune) ? n + 1 : n);
+    }
+  });
+
+  it("keeps the cards you do not use, all but Junk, and the ruler falls with each one you play or pitch", () => {
+    const s = danced([...Array<string>(4).fill("duck"), "hangover"]);
+    const two = end(noir, s, []);
+    const ruler = (x: GameState) => Number(/^The Ruler (\d+)$/.exec(see(x).enemies[0]!.intent!.text)![1]);
+    const good = (x: GameState) => enc(x).piles.hand.filter((h) => x.run.deck[h.uid]!.card === "duck").length;
+    expect(good(two)).toBe(4);
+    const less = play(noir, two, enc(two).piles.hand.find((h) => two.run.deck[h.uid]!.card === "duck")!.uid);
+    expect(ruler(two) - ruler(less)).toBe(3);
+  });
+});

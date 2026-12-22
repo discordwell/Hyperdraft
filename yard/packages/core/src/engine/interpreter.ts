@@ -31,7 +31,7 @@ import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps } from "../query.ts";
-import { faceOf, touchable } from "./lookup.ts";
+import { faceOf, touchable, defOf } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -182,6 +182,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return c.only === "drink" ? enc.turnState.drinksPlayed : enc.turnState.played;
     case "pairedInHand":
       return enc.piles.hand.filter((h) => h.paired).length;
+    case "held":
+      return enc.piles.hand.filter((h) => defOf(es.game, es.run, h.uid).type !== "junk").length;
     case "exhausted":
       return enc.piles.exhausted.length;
     case "scriedThisEncounter":

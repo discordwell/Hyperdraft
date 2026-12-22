@@ -120,7 +120,7 @@ export const greasePalm: RunExample = {
     deck: [card("Chaser", "chaser"), card("JabA", "jab"), card("SweetTalk", "sweet_talk"), card("JabB", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
     shuffles: [
       ["Chaser", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
-      ["Chaser", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
+      ["Chaser", "JabA", "SweetTalk", "JabB", "Duck"],
     ],
     enemies: ninthFoes,
   }),
@@ -148,7 +148,7 @@ export const fillAndWildBooks: RunExample = {
   }),
   script: [
     play("Deduce"),
-    expect({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "pile", pile: "exhausted", is: ["Deduce"] }),
+    expect({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "pile", pile: "discard", is: ["Deduce"] }),
     // Case File's lens finishes What they took; its book, made wild, goes on Run them off, which takes no book.
     endTurn("CaseFile", "Snoop"),
     after({ check: "case", steps: ["done", [1, 5]] }),

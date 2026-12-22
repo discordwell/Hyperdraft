@@ -31,7 +31,7 @@ export const act1Def: ActDef = {
   coldOpens: act1ColdOpens,
   boss: act1BossDef,
   midpoint: A1_MIDPOINT,
-  others: { bosses: fightBosses },
+  others: { bosses: fightBosses, midpoints: fightLeads("midpoint") },
   elites: [...act1EliteLeads, ...fightLeads("elite")],
   pool: [...act1PoolLeads, ...fightLeads("pool")],
   street: [firstStreet.id, ...otherStreet.map((l) => l.id)],
