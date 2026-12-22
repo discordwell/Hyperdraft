@@ -2,10 +2,10 @@
 // in a row, and whole turns as the page plays them, over the music (listen-turns.tsx). Run from yard/, with ffmpeg on the
 // machine and the track built (tools/audio/build.ts):
 //
-//   node games/last-train/audio/listen.ts --out <dir> [--stems]
+//   node games/last-train/audio/listen.ts --out <dir> [--stems] [--fast]
 //
 // It prints each file's loudness and true peak, and every sound of each turn with its time. `--stems`: each turn's effects
-// alone and its music alone as two more files, to see what covers what.
+// alone and its music alone as two more files, to see what covers what. `--fast`: the turns at the speed Fast.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -19,7 +19,7 @@ import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
 type Turn = { readonly name: string; readonly channels: readonly Float32Array[]; readonly started: readonly { readonly at: number; readonly sound: string; readonly rate: number; readonly gain: number }[] };
-type Turns = { turns(client: unknown, ctx: unknown, track: readonly Float32Array[] | null, volumes: { readonly music: number; readonly effects: number }): Promise<readonly Turn[]> };
+type Turns = { turns(client: unknown, ctx: unknown, track: readonly Float32Array[] | null, set: { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" }): Promise<readonly Turn[]> };
 
 /** Between one take and the next, s. */
 const GAP = 0.45;
@@ -67,8 +67,9 @@ for (const [id, p] of Object.entries(PATCHES)) {
 const { client, other } = await loadClientWith<Turns>(readManifest("last-train"), join(import.meta.dirname, "listen-turns.tsx"));
 const track = trackOf();
 const mixes = [{ as: "", music: 1, effects: 1 }, ...(process.argv.includes("--stems") ? [{ as: ".effects", music: 0, effects: 1 }, { as: ".music", music: 1, effects: 0 }] : [])];
+const speed = process.argv.includes("--fast") ? "fast" : "normal";
 for (const { as, ...volumes } of mixes)
-  for (const t of await other.turns(client, OfflineAudioContext, track, volumes)) {
+  for (const t of await other.turns(client, OfflineAudioContext, track, { ...volumes, speed })) {
     console.log(write(join(out, `${t.name}${as}.m4a`), t.channels));
     if (as === "") for (const s of t.started) console.log(`    ${s.at.toFixed(3).padStart(7)} s  ${s.sound}${s.rate === 1 ? "" : ` at ${s.rate.toFixed(2)}`}${Math.abs(s.gain) < 0.05 ? "" : ` ${s.gain > 0 ? "+" : ""}${s.gain.toFixed(0)} dB`}`);
   }

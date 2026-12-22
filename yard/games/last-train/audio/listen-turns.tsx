@@ -25,7 +25,8 @@ const AFTER = 1.5;
 const INTO = 30;
 
 type Offline = new (channels: number, length: number, rate: number) => OfflineAudioContext;
-export type Volumes = { readonly music: number; readonly effects: number };
+/** What the player has set: how loud each is, and how fast a turn goes by. */
+export type Played = { readonly music: number; readonly effects: number; readonly speed: "normal" | "fast" };
 /** A sound as the page started it: when, in seconds from the file's start, at what pitch, and how much louder than drawn, dB. */
 export type Started = { readonly at: number; readonly sound: string; readonly rate: number; readonly gain: number };
 export type Turn = { readonly name: string; readonly channels: readonly Float32Array[]; readonly started: readonly Started[] };
@@ -85,10 +86,10 @@ function pageContext(ctx: OfflineAudioContext, now: () => number, track: AudioBu
 }
 
 /** Plays one act from a fight's state and gives what the page sounded like, `seconds` of it at most. */
-async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, at: LtState, key: string, name: string, volumes: Volumes, seconds = 24): Promise<Turn> {
+async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, at: LtState, key: string, name: string, set: Played, seconds = 24): Promise<Turn> {
   const clock = new ManualClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
-  store.setSettings({ speed: "normal", sound: true, ...volumes });
+  store.setSettings({ sound: true, ...set });
   store.loadFixture(at);
   store.settleNow();
   const ctx = new Ctx(2, seconds * RATE, RATE);
@@ -148,7 +149,7 @@ function rich(s: LtState, fire: boolean): LtState {
 }
 
 /** The turns to hear: a turn ended with two cards laid, a highball, Wide open on the train of six that makes, and the turn it burns up. */
-export async function turns(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, volumes: Volumes): Promise<readonly Turn[]> {
+export async function turns(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, set: Played): Promise<readonly Turn[]> {
   const engine = client.engine;
   const legal = (s: LtState): string[] => engine.legal(engine.observe(s)).map((l) => String(l.key));
   const after = (s: LtState, key: string): LtState => {
@@ -159,7 +160,7 @@ export async function turns(client: GameClient<Shape>, Ctx: Offline, track: read
   let s = rich({ inner: startState(game, "slag", seed(2)), lays: [], seam: [] }, false);
   const out: Turn[] = [];
   const act = async (name: string, key: string, fire = false): Promise<void> => {
-    out.push(await played(client, Ctx, track, s, key, name, volumes));
+    out.push(await played(client, Ctx, track, s, key, name, set));
     s = rich(after(s, key), fire);
   };
   for (const flatcar of [5, 6]) {
