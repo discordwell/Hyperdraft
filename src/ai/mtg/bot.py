@@ -50,7 +50,7 @@ class Tier:
 
 TIERS = {
     "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0, seconds=4.0),
-    "regular": Tier(nodes=24, width=1, depth=5, aims=2, picks=8, attack=1500, blur=1.0, seconds=2.0),
+    "regular": Tier(nodes=16, width=1, depth=4, aims=1, picks=6, attack=800, blur=1.6, seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth

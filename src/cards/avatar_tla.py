@@ -3750,7 +3750,7 @@ def jeong_jeong_the_deserter_setup(obj: GameObject, state: GameState) -> list[In
         if stack is not None:
             spell_card_id = event.payload.get('card_id') or event.payload.get('spell_id')
             for sitem in stack.get_items():
-                if sitem.card_id == spell_card_id and getattr(sitem, "can_be_copied", True):
+                if getattr(sitem, 'card_id', None) == spell_card_id and getattr(sitem, "can_be_copied", True):
                     # Store a non-pushed copy so we can hand it to push() later.
                     snapshots.append(sitem.copy())
                     break
@@ -4528,7 +4528,7 @@ def fire_lord_azula_setup(obj: GameObject, state: GameState) -> list[Interceptor
         if not spell_card_id:
             return []
         for sitem in stack.get_items():
-            if sitem.card_id == spell_card_id and getattr(sitem, "can_be_copied", True):
+            if getattr(sitem, 'card_id', None) == spell_card_id and getattr(sitem, "can_be_copied", True):
                 return [make_copy_ability_event(
                     stack_item_id=sitem.id,
                     controller=obj.controller,

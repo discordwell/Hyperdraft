@@ -119,6 +119,15 @@ def test_the_tokens_every_set_makes_do_what_such_a_token_does():
     assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
 
 
+def test_mistrise_village_shields_a_spell_while_an_ability_waits():
+    """The spell its ability shields stopped the match when a triggered ability was waiting too."""
+    match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
+                   "hand": ["Consult the Star Charts"] * 2}, {})
+    for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
+        do(match, start)
+    assert not match.faults and any(step.label == "Consult the Star Charts happens" for step in match.steps)
+
+
 def test_soulstone_sanctuary_stays_a_creature_of_every_type():
     match = table({"board": ["Mountain"] * 4 + ["Soulstone Sanctuary", "Hired Claw"]}, {})
     for start in ("Soulstone Sanctuary", "Attack them with Soulstone Sanctuary", "Declare the attack"):
