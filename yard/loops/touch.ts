@@ -9,7 +9,7 @@
 // --tree DIR another checkout, whose pack says what cards there are: for a page built from it
 // --card     only these, by name; `Name+` is the upgraded one
 // --asks     only whether what each card asks can be answered: the one thing `pnpm yard playable` holds a build for
-// --minutes  how long it goes on once every card was used: with the pages, then the upgraded cards
+// --minutes  how long it may have gone for when it stops trying the upgraded cards, which come last
 //
 // It says one thing that means nobody can play on: a state that waits, and nothing drawn that answers it. That exits 1.
 // Every other line is advice, worst first, and exits 0. Each line has the command that shows it.
@@ -25,14 +25,14 @@ import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { cardSel } from "../packages/shell/gfx/hand-walk.ts";
-import { type CardRead, Toucher } from "../packages/shell/gfx/touch.ts";
+import { type CardRead, FAULTS, Toucher } from "../packages/shell/gfx/touch.ts";
 import type { TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
 import { anyPick, fightOf, type S } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { MACHINE_EXIT, needClient } from "./steps.ts";
 import { type Met, type Touched, holds, linesOf, say } from "./touch-lines.ts";
-import { CACHE, type Fight, type Frame, type PoolCard, askingOf, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, loadSave, openPage, pagesOf, plainFight, poolOf, withCards } from "./touch-state.ts";
+import { CACHE, type Fight, type Frame, type PoolCard, askingOf, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, loadSave, openPage, pagesOf, plainFight, poolOf, still, withCards } from "./touch-state.ts";
 import type { Browser } from "./whole.ts";
 
 const PAGES = 3;
@@ -190,7 +190,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
       const got = await t.controls((c) => (c.card && kind === "fight") || c.on || seen.has(c.name) || (seen.add(c.name), false));
       pressed += got.pressed.length;
       met.push(...got.faults.map((x) => ({ ...x, on: `${x.control} (the ${kind} page)`, state: `state ${f.id}` })));
-    }), o.minutes * 60);
+    }));
     lap("pages");
     grown = await run(toWalk.map(({ card }): Job => async (t) => void (await walk(t, card, true, base, { asksOnly: true }))), o.minutes * 60);
   }
@@ -201,7 +201,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
   const said = [
     `${used} of ${toWalk.length} cards used once${o.asks ? " for what they ask" : ""}, ${asked} of them asked something`,
     ...(left.length === 0 ? [] : [`not reached, no fight tried let them be played: ${left.map((c) => label(c.card, c.up)).join(", ")}`]),
-    ...(unknown.length === 0 ? [] : [`this page has no ${unknown.join(", ")}`]),
+    ...(unknown.length === 0 ? [] : [`not drawn in a hand by this page: ${unknown.join(", ")}`]),
     ...(pagesUsed === 0 ? [] : [`${pressed} controls on ${pagesUsed} pages`]),
     ...(grown === 0 ? [] : [`${grown} upgraded cards for what they ask`]),
   ].join("; ");
@@ -229,11 +229,12 @@ async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
   }
   const own = "its rules are its own, so no card can be given to it";
   if (found === null) return { game: o.m.id, said: `${own}, and no fight was come to: nothing used`, lines: [], seconds: Math.round((performance.now() - t0) / 1000), laps: {} };
-  const page = await openPage(browser, o.url, { held: true, flat: await drawsSlowly(browser) });
+  // Its clock runs: a page of its own takes a press at its own moment, and a held clock never comes to that.
+  const page = await openPage(browser, o.url, { held: false, flat: await drawsSlowly(browser) });
   const save = join(CACHE, o.m.id, "touch", "first-fight.json");
   mkdirSync(dirname(save), { recursive: true });
   writeFileSync(save, JSON.stringify({ save: found.state }));
-  const t = new Toucher(page, () => loadSave(page, found.state));
+  const t = new Toucher(page, async () => (await loadSave(page, found.state), await still(page)));
   await t.load();
   const on = await t.page.evaluate(() => (window as unknown as { __touch: TouchPage }).__touch.answers());
   const kind = (k: string): string => k.split(/[:@]/).slice(0, 2).join(":").replace(/\d+/g, "#");
@@ -248,8 +249,16 @@ async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
   }
   const got = await t.controls((c) => c.on);
   met.push(...got.faults.map((x) => ({ ...x, on: x.control, state })));
+  await t.load();
+  const hand = (await page.evaluate(() => (window as unknown as { __touch: TouchPage }).__touch.controls())).filter((c) => c.card);
+  let played = 0;
+  for (const c of hand) {
+    const r = await t.picked(c);
+    if (r.plays) played++;
+    else if (r.brought > 0) met.push({ kind: "pick-dead", gesture: "a press on it and one on what that brought up", what: FAULTS["pick-dead"], orders: [`press ${Math.round(c.at.x)},${Math.round(c.at.y)}`], on: c.name, state });
+  }
   await page.context().close();
-  const said = `${own}: only its first fight was seen (seed ${found.seed}), ${got.pressed.length} controls pressed there; ${named.size} of ${kinds.size} kinds of action on offer have a control that names them, and of the others it says nothing`;
+  const said = `${own}: only its first fight was seen (seed ${found.seed}), ${got.pressed.length} controls pressed there; ${played} of the ${hand.length} cards in hand played by a press and one on what it brought up; ${named.size} of ${kinds.size} kinds of action on offer have a control that names them, and of the others it says nothing`;
   return { game: o.m.id, said, lines: linesOf(met, o.look), seconds: Math.round((performance.now() - t0) / 1000), laps: {} };
 }
 

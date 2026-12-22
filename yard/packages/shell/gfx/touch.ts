@@ -61,7 +61,8 @@ export class Toucher {
   now = (): Promise<Now> => this.page.evaluate(() => (window as unknown as Win).__touch.now());
   private point = (sel: string): Promise<Point | null> => this.page.evaluate((s) => (window as unknown as Win).__touch.point(s), sel);
   private drawn = (): Promise<string> => this.page.evaluate(() => (window as unknown as Win).__touch.drawn());
-  private layers = (): Promise<string> => this.page.evaluate(() => (window as unknown as Win).__touch.layers());
+  private words = (): Promise<string> => this.page.evaluate(() => (window as unknown as Win).__touch.words());
+  private stands = (): Promise<string> => this.page.evaluate(() => (window as unknown as Win).__touch.stands());
   private revision = (): Promise<number> => this.page.evaluate(() => (window as unknown as Win).__yard.revision());
 
   /** Lets the page draw what a press set off. */
@@ -82,17 +83,30 @@ export class Toucher {
     await this.page.mouse.up();
   }
 
-  /** Takes hold at `from`, lifts it, carries it through `through` and lets it go at the last of them. */
-  private async carry(from: Point, ...through: readonly Point[]): Promise<void> {
+  /**
+   * Takes hold at `from`, lifts it, carries it through `through` and lets it go at the last of them. Each move waits for a
+   * frame, so a carry is no more of them than a page needs to see one, but for a `slow` one.
+   */
+  private async carry(from: Point, through: readonly Point[], slow = false): Promise<void> {
     const { mouse } = this.page;
     await mouse.move(from.x, from.y);
     await mouse.down();
-    // Each move waits for a frame, so a carry is no more of them than a page needs to see one: off the hand, near, there.
     await mouse.move(from.x, from.y - 30);
-    for (const p of through) await mouse.move(p.x, p.y);
+    for (const p of through) await mouse.move(p.x, p.y, { steps: slow ? 8 : 1 });
     await mouse.move(through.at(-1)!.x, through.at(-1)!.y + 1);
-    await this.rest(0);
+    await this.rest(slow ? 200 : 0);
     await mouse.up();
+  }
+
+  /** Whether a card taken up where `hold` finds it and let go at `to` moves the game: what a quick hand missed is tried slowly. */
+  private async lands(hold: () => Promise<Point | null>, to: Point, from: number): Promise<boolean> {
+    for (const slow of [false, true]) {
+      const at = await hold();
+      if (at === null) return false;
+      await this.carry(at, [to], slow);
+      if (await this.moved(from, slow ? 2 * PLAY_MS : PLAY_MS)) return true;
+    }
+    return false;
   }
 
   /** Takes a legal action by the page's own gesture for it, or by a control that carries its key. Whether the game moved. */
@@ -107,7 +121,7 @@ export class Toucher {
         const at = await this.point(one.from);
         const to = await this.page.evaluate((s) => (window as unknown as Win).__touch.drop(s), one.to);
         if (at === null || to === null) return false;
-        await this.carry(at, to);
+        await this.carry(at, [to]);
       } else {
         for (const sel of (await this.point(one.at)) !== null ? [one.at] : [...(one.via ?? []), one.at]) {
           const at = (await this.point(sel)) ?? (await this.rest(300), await this.point(sel));
@@ -301,21 +315,19 @@ export class Toucher {
       }
       const p = await fresh();
       if (p !== null) {
-        await this.carry(p, { x: p.x, y: p.y * 0.6 }, p);
+        await this.carry(p, [{ x: p.x, y: p.y * 0.6 }, p]);
         await this.rest(120);
         if ((await spent()) || !(await inHand())) faults.push({ kind: "let-go-spends", gesture: "lifted and let go over the hand", what: FAULTS["let-go-spends"], orders: [`drag ${name} to hand`] });
       }
     }
 
+    // Over the open table: a card that goes anywhere on it, or one with a single place to go. One with a foe and a place of
+    // its own to choose between may well go back.
     const table = ways.filter((w) => w.to !== "spot");
-    const ground = o.placesOnly === true || table.length !== 1 ? null : (await fresh(), await this.page.evaluate(() => (window as unknown as Win).__touch.ground()));
+    const ground = o.placesOnly === true || !(ways.length === 1 || (table.length === 1 && table[0]!.to === "table")) ? null : (await fresh(), await this.page.evaluate(() => (window as unknown as Win).__touch.ground()));
     if (ground !== null) {
-      const p = await fresh();
-      if (p !== null) {
-        await this.carry(p, ground);
-        if (await this.moved(from.revision)) played.push("let go over the open table");
-        else faults.push({ kind: "ground-dead", gesture: "let go over the open table", what: FAULTS["ground-dead"], orders: [`drag ${name} to table`] });
-      }
+      if (await this.lands(fresh, ground, from.revision)) played.push("let go over the open table");
+      else faults.push({ kind: "ground-dead", gesture: "let go over the open table", what: FAULTS["ground-dead"], orders: [`drag ${name} to table`] });
     }
 
     // Each foe it can be played at, and the first and the last of its other places.
@@ -324,13 +336,12 @@ export class Toucher {
     const after = new Map<string, string>();
     for (const w of goes) {
       if (w.drop === null) continue;
-      const p = await fresh();
+      await fresh();
       const to = await this.page.evaluate((s) => (window as unknown as Win).__touch.drop(s), w.drop);
-      if (p === null || to === null) continue;
-      await this.carry(p, to);
+      if (to === null) continue;
       const place = w.to === "foe" ? "on the foe" : "on its place";
       const order = [`drag ${name} to ${Math.round(to.x)},${Math.round(to.y)}`];
-      if (!(await this.moved(from.revision))) {
+      if (!(await this.lands(fresh, to, from.revision))) {
         faults.push({ kind: "place-dead", gesture: `let go ${place}`, what: `${w.name}: it goes back`, orders: order });
         continue;
       }
@@ -379,11 +390,11 @@ export class Toucher {
   }
 
   /**
-   * The state opened again with nothing over it but the `layers` it opened with: the rules, opened by a press, stay open
-   * over any state that is loaded under them.
+   * The state opened again and what stood on it at `first`, no more: the rules, or a game's own map, once a press opened
+   * them stay open over any state that is loaded under them.
    */
-  private async afresh(layers: string): Promise<void> {
-    const same = async (): Promise<boolean> => (await this.load(), (await this.layers()) === layers);
+  private async afresh(first: string): Promise<void> {
+    const same = async (): Promise<boolean> => (await this.load(), (await this.stands()) === first);
     if (await same()) return;
     await this.page.keyboard.press("Escape");
     if (await same()) return;
@@ -397,15 +408,18 @@ export class Toucher {
   async controls(skip: (c: Control) => boolean): Promise<{ readonly pressed: readonly string[]; readonly faults: readonly (Fault & { readonly control: string })[] }> {
     await this.load();
     const list = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).filter((c) => !skip(c));
-    const layers = await this.layers();
+    const stood = await this.stands();
     const faults: (Fault & { readonly control: string })[] = [];
     for (const [i, c] of list.entries()) {
-      if (i > 0) await this.afresh(layers);
+      if (i > 0) await this.afresh(stood);
       await this.page.mouse.move(c.at.x, c.at.y);
       await this.rest(80);
-      const before = await this.drawn();
+      const first = await this.drawn();
+      await this.rest(20);
+      const look = (await this.drawn()) === first ? this.drawn : this.words;
+      const before = await look();
       const from = await this.revision();
-      const changed = async (): Promise<boolean> => (await this.revision()) !== from || (await this.drawn()) !== before;
+      const changed = async (): Promise<boolean> => (await this.revision()) !== from || (await look()) !== before;
       let left = false;
       const gone = (): void => void (left = true);
       this.page.once("popup", gone);
@@ -418,7 +432,30 @@ export class Toucher {
       this.page.off("popup", gone);
       this.page.off("filechooser", gone);
     }
-    await this.afresh(layers);
+    await this.afresh(stood);
     return { pressed: list.map((c) => c.name), faults };
+  }
+
+  /**
+   * A card of a page whose rules are its own: pressed, then each of the first few controls that press brought up. How many
+   * it brought, and whether one of them, or the press itself, moved the game.
+   */
+  async picked(c: Control): Promise<{ readonly brought: number; readonly plays: boolean }> {
+    const key = (x: Control): string => `${x.name}#${x.nth}`;
+    const list = (): Promise<readonly Control[]> => this.page.evaluate(() => (window as unknown as Win).__touch.controls());
+    let brought = 0;
+    for (let i = 0; i < 4; i++) {
+      await this.load();
+      const from = await this.revision();
+      const before = new Set((await list()).map(key));
+      await this.press(c.at);
+      if (await this.moved(from, 300)) return { brought, plays: true };
+      const now = (await list()).filter((x) => !before.has(key(x)));
+      brought = Math.max(brought, now.length);
+      if (now[i] === undefined) break;
+      await this.press(now[i]!.at);
+      if (await this.moved(from)) return { brought, plays: true };
+    }
+    return { brought, plays: false };
   }
 }

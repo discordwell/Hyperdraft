@@ -164,6 +164,26 @@ export async function openPage(browser: Browser, url: string, o: { readonly held
 }
 export { drawsSlowly };
 
+/**
+ * Waits for the page's words, its pictures and a frame. Not the page's own `settled()`: that waits up to five seconds for
+ * a fight's stage, and where no 3D is drawn (no-3d.ts) some games' stage never says it stands.
+ */
+export async function landed(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let i = 0; i < 100 && ![...document.images].every((im) => im.complete); i++) await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+}
+
+/** Waits, on a page whose clock runs, until what moves to its place has come there: a hand being dealt is not where it will be. */
+export async function still(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const moving = (): boolean => document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+    for (let i = 0; i < 100 && moving(); i++) await new Promise((r) => setTimeout(r, 20));
+  });
+}
+
 /** Opens a save on the page, everything landed. */
 export async function loadSave(page: Page, save: unknown, tags: readonly string[] = []): Promise<void> {
   await page.evaluate(
@@ -171,10 +191,10 @@ export async function loadSave(page: Page, save: unknown, tags: readonly string[
       const y = (window as unknown as Win).__yard;
       await y.loadSave(save);
       if (tags.length > 0) await y.place(tags);
-      await y.settled();
     },
     [save, tags] as const,
   );
+  await landed(page);
 }
 
 /** The fight a card is tried in: of the first few that hold one foe (or `foes`), the one where most of its own hand can be played. */

@@ -28,7 +28,7 @@ import { serve } from "../packages/shell/gfx/serve.ts";
 import type { Point, TouchPage } from "../packages/shell/gfx/touch-page.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
-import { CACHE, type Frame, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, loadSave, openPage, plainFight, poolOf, withCards } from "./touch-state.ts";
+import { CACHE, type Frame, baseTier, cardNamed, drawsSlowly, fightsOf, framesOf, hasEnergy, landed, loadSave, openPage, plainFight, poolOf, withCards } from "./touch-state.ts";
 import type { Win } from "./whole.ts";
 
 const IDLE_MS = 30 * 60_000;
@@ -93,7 +93,7 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
   const rest = async (): Promise<void> => {
     await page.waitForTimeout(150);
     await page.waitForFunction(() => (window as unknown as Win).__yard.idle(), null, { timeout: 15_000 }).catch(() => undefined);
-    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    await landed(page);
     await page.waitForTimeout(150);
   };
   const picture = async (file?: string): Promise<string> => {
