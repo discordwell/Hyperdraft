@@ -249,7 +249,7 @@
     {
       "id": "noise.heard",
       "by": "noise",
-      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is. A card that says it makes noise rings as a spike does.",
+      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice. A Temper with no edge to lift rings nothing after the Work it was laid in. Struck Lode's ring is the ore it shakes loose, heard as ore is. A card that says it makes noise rings as a spike does.",
       "kind": "behaviour",
       "examples": [
         "noise-heard",

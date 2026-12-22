@@ -19,6 +19,7 @@ import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "delve";
 
@@ -399,26 +400,37 @@ const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.lengt
  */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
-  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard"],
+  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
   [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
   [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
-  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding"],
+  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
   [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
   [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
   [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.gold}`]: ["money", "coins", "cash"],
   [`t:${T.keepsake}`]: ["relic", "relics"],
-  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies"],
-  [`t:${T.snap}`]: ["hit me back", "hits me back", "thorns"],
+  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies", "reinforcements"],
+  [`t:${T.snap}`]: ["hit me back", "hits me back", "strikes back", "thorns"],
   [`t:${T.rime}`]: ["frozen", "freeze", "ice"],
+  [`t:${T.dig}`]: ["mine", "mines", "mined", "mining"],
+  [`t:${T.noise}`]: ["loud", "sound", "sounds"],
+  [`t:${T.light}`]: ["lantern", "torch", "lamp", "lamps"],
+  [`t:${T.wall}`]: ["barrier", "barricade"],
+  [`t:${T.reach}`]: ["past my walls", "through my walls", "ignored my walls"],
+  [`t:${T.edge}`]: ["weapon", "weapons", "attack card", "attack cards", "pickaxe"],
+  [`t:${T.stays}`]: ["permanent", "permanents", "stay in play", "stays in play"],
+  [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
+  [`t:${T.block}`]: ["slot", "slots"],
+  [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
 };
 
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.work,
@@ -563,11 +575,11 @@ export const terms: GameTerms = {
       name: "spike",
       kind: "term",
       forms: ["spikes?"],
-      short: "A card that stands and fires at every Work with no further act, with no top. It rings each time it fires.",
+      short: "A card that stands and fires at every Work with no further act, with no top. It makes noise as it works.",
       page: [
         `The spikes are ${listed(SPIKES)}.`,
         "A spike either adds to its own number each time it fires, or reads a count; never both, and neither has a top.",
-        "It rings, and its noise goes on to the act's count.",
+        "It rings each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
     }),
@@ -698,8 +710,8 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes Wren's walls. Her Guard still takes it.",
-      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
+      short: "A hit that reaches passes Wren's walls. Her Guard still takes it, unless the meadow's dark hides the foe.",
+      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -835,7 +847,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["rings?"],
       short: "A spike or a card's noise. Each ring is one noise.",
-      page: ["A spike rings one noise each time it fires.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
+      page: ["A spike rings one noise each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
       rules: ["noise.heard", "noise.act-count"],
     }),
     row({
