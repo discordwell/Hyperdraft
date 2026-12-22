@@ -59,6 +59,7 @@
    "anchor": 539,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -211,6 +212,7 @@
    "anchor": 539,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -245,7 +247,8 @@
    "anchor": 435,
    "facing": "left",
    "poses": [
-    "idle"
+    "idle",
+    "towel"
    ],
    "head": [
     0.5185,
@@ -416,7 +419,8 @@
    "anchor": 452,
    "facing": "left",
    "poses": [
-    "idle"
+    "idle",
+    "towel"
    ],
    "head": [
     0.4807,
@@ -793,6 +797,7 @@
    "anchor": 356,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -964,7 +969,8 @@
    "anchor": 435,
    "facing": "left",
    "poses": [
-    "idle"
+    "idle",
+    "seated"
    ],
    "head": [
     0.4977,
@@ -982,7 +988,8 @@
    "anchor": 452,
    "facing": "left",
    "poses": [
-    "idle"
+    "idle",
+    "seated"
    ],
    "head": [
     0.3485,
@@ -1051,7 +1058,8 @@
    "anchor": 470,
    "facing": "left",
    "poses": [
-    "idle"
+    "idle",
+    "towel"
    ],
    "head": [
     0.4557,
@@ -1099,6 +1107,7 @@
    "anchor": 413,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1117,6 +1126,7 @@
    "anchor": 443,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1153,6 +1163,7 @@
    "anchor": 330,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1274,7 +1285,8 @@
    "anchor": 409,
    "facing": "left",
    "poses": [
-    "idle"
+    "idle",
+    "towel"
    ],
    "head": [
     0.4877,
@@ -1328,6 +1340,7 @@
    "anchor": 478,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1681,6 +1694,7 @@
    "anchor": 487,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1746,6 +1760,7 @@
    "anchor": 556,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1782,6 +1797,7 @@
    "anchor": 426,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -1811,19 +1827,20 @@
   "sweets_malloy": {
    "height": 0.2858,
    "canvas": [
-    567,
+    639,
     596
    ],
    "baseline": 592,
-   "anchor": 296,
+   "anchor": 368,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
-    0.4877,
-    0.2481,
-    0.1374
+    0.5448,
+    0.248,
+    0.1376
    ]
   },
   "tax_clerk": {
@@ -1954,6 +1971,7 @@
    "anchor": 652,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
