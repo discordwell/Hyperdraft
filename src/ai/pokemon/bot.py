@@ -35,7 +35,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
 from src.ai.core.planner import PlannerBot
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.pokemon import plans
@@ -45,10 +45,7 @@ from src.engine.pokemon_combat import PokemonCombatManager
 from src.engine.pokemon_energy import PokemonEnergySystem
 
 TIERS = ("regular", "hard")
-BUDGETS = {
-    "regular": Budget(search_nodes=64, beam=8, worlds=3, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=144, beam=12, worlds=6, replay_lines=4, wall_ceiling_s=HARD.wall_ceiling_s),
-}
+BUDGETS = tiers(Budget(search_nodes=144, beam=12, worlds=6, replay_lines=4, wall_ceiling_s=HARD_CEILING_S))
 EVALUATION = Evaluation.load()
 DRAWS = frozenset({"Professor's Research", "Iono", "Judge"})
 

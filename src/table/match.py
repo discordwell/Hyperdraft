@@ -20,6 +20,7 @@ from typing import Any, Optional
 from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action, Outcome
 from src.ai.core.seeds import seed_for
+from src.ai.core.uncollected import uncollected
 from src.table.game import Setup, TableGame, table_game
 from src.table.ids import Counter, counted
 
@@ -243,7 +244,7 @@ class Match:
         d = self.rules.port.decision(self.game)
         choices = [a for a in self._legal() if not a.disabled_reason]
         try:
-            with counted(Counter(1 << 24)):  # a bot's own copies must not use up the match's ids
+            with counted(Counter(1 << 24)), uncollected():  # a bot's own copies must not use up the match's ids
                 move = self.bots[d.seat].decide(self.game, d, self.rules.port)
             if self._barred and (tuple(self.moves), move.id) in self._barred:
                 raise RuntimeError(f"the bot chose {move.id}, which broke here")

@@ -39,7 +39,7 @@ def test_every_pairing_deals_through_build_match():
 
 
 def _without_timing(result: dict) -> dict:
-    return {k: v for k, v in result.items() if k != "timing"}
+    return {k: v for k, v in result.items() if k != "ms"}
 
 
 def test_five_pairs_of_combat_against_random_have_no_error_and_replay_exactly():
