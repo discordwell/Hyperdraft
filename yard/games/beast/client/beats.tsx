@@ -558,7 +558,7 @@ const corneredOf = (e: BeastEvent): e is Of<"status"> & { readonly unit: OnThing
 
 /**
  * A burst's own events just before it in its block (rules.ts `burst`), nearest last: for each thing let out, its nerve
- * given back and then its Cornered (under The Padded Cage too, since A3 r1). A Cornered with no nerve given back just before
+ * given back and then its Cornered. A Cornered with no nerve given back just before
  * it is the end of the turn's rule for a thing left loose, not the burst's.
  */
 function burstParts(list: readonly BeastEvent[], burstAt: number): readonly BeastEvent[] {

@@ -9,7 +9,8 @@
 // - Every turn's start, after the cage's own: Echo Chamber lands the share of the turn before's big noise it carried;
 //   Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
 //   so his hand is those cards and the five.
-// - A card's noise: Whistle's bars on a card of the big noise's size; Second Camera's price, an aimed card's Loud more.
+// - A card's noise: The Padded Cage's Block and Whistle's bars on a card of the big noise's size; Second Camera's price,
+//   an aimed card's Loud more.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
 // - A run-in: Clicker's Block, Foam Finger's Hype, Night-Vision Camera's bars. A door: Hard Hat's Block, Folding Chairs'
@@ -201,6 +202,10 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     text: () => `What runs in puts up ${barsWord(N.night_vision.bars)} for each Creeped Out on it.`,
     worth: () => N.night_vision.bars * FIGHT.creeped * FIGHT.runIns * BAR * FIGHT.reader,
   },
+  padded: {
+    text: (game) => `Each Loud of ${cageTuning(game).bigLoud} or more gives ${N.padded.times === 1 ? "as much" : `${timesSaid(N.padded.times)} as much`} Block.`,
+    worth: () => N.padded.times * FIGHT.noise * FIGHT.big * BLOCK,
+  },
   whistle: {
     text: (game) => `Every card of Loud ${cageTuning(game).bigLoud} or more also puts up ${barsWord(N.whistle.bars)}.`,
     worth: () => N.whistle.bars * FIGHT.big * BAR,
@@ -372,6 +377,10 @@ const at: Points = {
   loud: ({ ctx, card, n }) => (ctx.r.second_camera && card?.aimed === true ? n + N.second_camera.loud : n),
   afterNoise: ({ s, port, ctx, kit, big, landed }) => {
     if (!big) return;
+    if (ctx.r.padded) {
+      port.emit("trophies:padded", N.padded.times * landed);
+      port.block(N.padded.times * landed);
+    }
     if (ctx.r.whistle) {
       s.bars += N.whistle.bars;
       port.emit("trophies:whistle", N.whistle.bars);
@@ -482,6 +491,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "laugh_track":
       return `${name}: you gain ${n} Hype.`;
     case "clicker":
+    case "padded":
     case "hard_hat":
     case "late_checkout":
     case "tally_wall":

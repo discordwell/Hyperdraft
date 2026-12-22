@@ -20,8 +20,8 @@
 // a switch or once a turn or a fight. Make Some Noise!, Louder!, Megaphone and Scaffolding count their copies (B2 to B5);
 // Spooked stacks (B7); Party Popper draws on every big card (B8); Everybody Back In's echo of 33 is exactly a third
 // (B12); The Bullhorn lifts every big card and an aimed card after one (B14); The Old Padlock keeps half of every door's
-// surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
-// past the first, and Mixed Bag pays once more for each class past the first (index.ts).
+// surplus, The Stick of Chalk grows with the heads past the first, and Mixed Bag pays once more for each class past the
+// first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
@@ -596,9 +596,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
 export { burstFright };
 
 /**
- * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more. The Padded Cage (A3 r1, the
- * fixer's F10: no first) lets every burst out at three quarters of the nerve and keeps the Cornered, so a burst again
- * still costs more each time (B5.29-fights-end, LN152, LN154).
+ * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more, so a burst again costs more
+ * each time (B5.29-fights-end, LN152, LN154).
  *
  * A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): the bars are not gone with the burst. Those it lets out are
  * breaking out (`breaking`): on the things' turn after it, each of their hits breaks bars first, a bar for each point,
@@ -612,7 +611,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.breaking = out.map((th) => th.uid);
   s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
-    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
+    const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
     const times = (s.cornered[key(th.uid)] ?? 0) + 1;

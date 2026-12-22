@@ -287,6 +287,10 @@ const PLAYS: Readonly<Record<string, Play>> = {
     const s = fight(["house", "duck"], tr);
     return readOf(play(s, "house", thingsOf(s)[2]!));
   }),
+  "trophy:padded": trophy("padded", (tr) => {
+    const s = fight(["house", "duck"], tr);
+    return readOf(play(s, "house", thingsOf(s)[2]!));
+  }),
   "trophy:gift_bag": trophy("gift_bag", (tr) => {
     const s = fight(["prize", "duck"], tr);
     return readOf(play(s, "prize", thingsOf(s)[2]!));

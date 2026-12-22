@@ -33,7 +33,7 @@ import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../.
 import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
-import type { BuiltTrophyKey } from "../types.ts";
+import type { CageTrophyKey } from "./words.ts";
 import { doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
@@ -269,11 +269,11 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
   const built = trophyRule(found);
   if (built !== undefined) return Math.round(built.worth(game) * 10) / 10;
   if (DARE_TROPHIES.includes(found) || !(BUILT_TROPHY_KEYS as readonly string[]).includes(found)) return 0;
-  const key = found as Exclude<BuiltTrophyKey, "stunt_mat" | "double">;
+  const key = found as CageTrophyKey;
   const t = cageTuning(game);
   const f = A_FIGHT;
   const hype = (n: number): number => n * f.perHype * FOE_HP * f.drawn * f.reader;
-  const worth: Readonly<Record<Exclude<BuiltTrophyKey, "stunt_mat" | "double">, number>> = {
+  const worth: Readonly<Record<CageTrophyKey, number>> = {
     // Louder by `bullhorn` on everything not shut in, on each big card a hand holds (A3 r1, B14: every big card, and an
     // aimed card after one by `bullhornAimed`; the starter holds no big card): a loose thing's Fright.
     bullhorn: bigCards(game, t.bigLoud) * (t.bullhorn + CAGE_POOL.bullhornAimed * 0.5) * FOE_HP * f.turns * Math.max(0.5, f.loose - 0.5),
@@ -287,8 +287,6 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
     padlock: f.doors * 0.5 * (f.card * BAR * LATER + LATER * (f.holds * Math.min(f.short, f.card) * t.doorPrice + f.hit * (t.cornerBps / BPS_FULL) * f.bursts)),
     // A held door at the key's price a bar short in place of the door's.
     spare_key: (t.doorPrice - t.spareKey) * f.short * f.holds,
-    // Every burst lets things out nearer their nerve (the fixer's F10): the Fright it keeps on them, at the leaf's price.
-    padded: f.bursts * FOE_HP * ((CAGE_POOL.paddedBps - t.burstBps) / BPS_FULL) * f.hit * 2,
     // A door of two or more readies its Fright for each head past the first on every loose thing (the fixer's F1).
     chalk: t.chalk * FOE_HP * f.loose * f.doors * f.doorsOfTwo,
     // A card drawn for each big card a hand holds (A3 r1, B8: every one), at the starter's Surprise! (T5 r8).

@@ -363,8 +363,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   earplugs: NONE,
   padlock: BARS,
   spare_key: NONE,
-  // A burst lets things out at three quarters of their nerve, not half: more Fright.
-  padded: { makes: [T.fright] },
+  padded: { makes: [T.block] },
   chalk: { makes: [T.fright] },
   popper: NONE,
   biscuit: HYPE,
@@ -470,6 +469,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
     [
       ["bullhorn", [T.fright, T.panic, T.noise], "a card of Loud 3 or more is played"],
       ["whistle", [T.bars], "a card of Loud 3 or more is played"],
+      ["padded", [T.block], "a card of Loud 3 or more is played"],
       ["echo_chamber", [T.noise], "a turn ends with a big noise to carry"],
       ["feedback_loop", [T.noise], "a turn ends with a big noise to carry"],
       ["prop_box", [T.fright, T.panic], "a card is aimed at a thing with a mark on it"],

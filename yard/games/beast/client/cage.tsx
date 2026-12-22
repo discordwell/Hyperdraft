@@ -42,8 +42,8 @@ import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
-import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cageLine, cageTrophyText, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { cageLine, cageTrophyText, numberWord, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -94,15 +94,14 @@ const burstShare = (bps: number, one: boolean): string => `${bps === 5000 ? "hal
 
 /**
  * What a burst does to the `n` things in the cage, as a clause: "the cage bursts, and both get out at half their nerve,
- * Cornered: each hits half again as hard until you cage it". `padded`: The Padded Cage is held, so they get out at its
- * share of their nerve, still Cornered (A3 r1, the fixer's F10: every burst, no first). A4 r3 (LN704, LN717): a burst
- * no longer takes every bar; what the bars take of the hits after it is `breaksLine`'s. `waned`: what is said of one that
- * gets out with less each time (words.ts `wanedSaid`).
+ * Cornered: each hits half again as hard until you cage it". A4 r3 (LN704, LN717): a burst no longer takes every bar;
+ * what the bars take of the hits after it is `breaksLine`'s. `waned`: what is said of one that gets out with less each
+ * time (words.ts `wanedSaid`).
  */
-export function burstClause(n: number, padded: boolean, waned: string | null = null): string {
+export function burstClause(n: number, waned: string | null = null): string {
   const one = n === 1;
   const who = one ? "it gets" : n === 2 ? "both get" : `all ${numberWord(n)} get`;
-  const at = padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (${TROPHIES.padded.name})` : burstShare(CAGE_TUNING.burstBps, one);
+  const at = burstShare(CAGE_TUNING.burstBps, one);
   return `the cage bursts, and ${who} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, Cornered: ${one ? "it hits" : "each hits"} ${harder(CAGE_TUNING.cornerBps)} until you cage it`;
 }
 
@@ -241,7 +240,7 @@ const ghostOf = (now: number, then: number | null | undefined): number | null =>
  */
 export function shortLine(cage: CagePlateProps["cage"]): string {
   const d = cage.door;
-  const burst = burstClause(d.heads, cage.padded, wanedSaid(cage));
+  const burst = burstClause(d.heads, wanedSaid(cage));
   if (d.hold === null) return `End the turn and ${burst}. Holding the door would cost the last of your health.`;
   return `End the turn and either hold the door for ${d.hold} health, which Block does not stop, or ${burst}.`;
 }
@@ -778,14 +777,14 @@ export function dareSaid(d: EndOffer["dare"]): string[] {
   return out;
 }
 
-/** The trophies held that change what a door or a burst does, as the cage's view says them (`CageView`). */
-export type DoorTrophies = Pick<CageView, "padded" | "padlock"> & { /** What a burst leaves one that gets out with less each time (words.ts `wanedSaid`). */ readonly waned?: string | null };
-const NO_DOOR_TROPHIES: DoorTrophies = { padded: false, padlock: false };
+/** The trophy held that changes what a door does, as the cage's view says them (`CageView`). */
+export type DoorTrophies = Pick<CageView, "padlock"> & { /** What a burst leaves one that gets out with less each time (words.ts `wanedSaid`). */ readonly waned?: string | null };
+const NO_DOOR_TROPHIES: DoorTrophies = { padlock: false };
 
 /**
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
- * after it and the dares it judges. `held`: The Padded Cage (a burst lets things out nearer their nerve) and The Old
- * Padlock (a door leaves half the bars it did not need), as the view has them.
+ * after it and the dares it judges. `held`: The Old Padlock (a door leaves half the bars it did not need), as
+ * the view has it.
  */
 export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, holdOff: number | null = null): string {
   const out: string[] = [];
@@ -795,7 +794,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
     const n = numberWord(o.caught.length);
     out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o, held.padlock)}`);
   } else {
-    out.push(`The bars are short, so ${burstClause(o.out.length, held.padded, held.waned)}.`);
+    out.push(`The bars are short, so ${burstClause(o.out.length, held.waned)}.`);
   }
   const breaks = o.clears ? "" : breaksLine(o);
   if (breaks !== "") out.push(breaks);
@@ -875,7 +874,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.padded, props.held.waned)}. ${breaksLine(o)}`.trim() }} />
+        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: `The bars are short, so ${burstClause(o.out.length, props.held.waned)}. ${breaksLine(o)}`.trim() }} />
         {breaks}
       </Claimed>
     );
@@ -994,7 +993,7 @@ export function Ends(props: EndsProps) {
   const enter = hold === null ? (props.ends.find((o) => o.payload === "enter") ?? null) : null;
   const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
   const gate = useEndGate();
-  const held: DoorTrophies = { padded: cage?.padded === true, padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
+  const held: DoorTrophies = { padlock: cage?.padlock === true, waned: cage === null ? null : wanedSaid(cage) };
   // A short cage's hold not offered because it would end the run: the next-video disc says why (`heldOffLine`).
   const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
   const b = props.box;

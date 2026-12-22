@@ -55,7 +55,7 @@ describe("P-trophies", () => {
 
 const SKELETON_KEYS = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const relicOf = (k: TrophyKey) => game.content.relics[trophyId(k)];
-/** The twenty-one trophies on the cage's shared counts (A3 r2 adds Feedback Loop): the skeleton gives them to P-trophies, and core's passives act none of them. */
+/** The twenty-two trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage): the skeleton gives them to P-trophies, and core's passives act none of them. */
 const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === undefined);
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
@@ -63,7 +63,7 @@ describe("P-trophies: the relics", () => {
   it("holds every trophy key once, and only those (types.ts TROPHY_KEYS, the skeleton's)", () => {
     expect(RELICS.map((r) => r.id)).toEqual(TROPHY_KEYS.map(trophyId));
     expect([...TROPHY_KEYS].sort()).toEqual([...SKELETON_KEYS].sort());
-    expect(SHARED).toHaveLength(21);
+    expect(SHARED).toHaveLength(22);
     expect([...CORE].sort()).toEqual(["clipboard", "reading_glasses", "snack_bag", "sticky_note"]);
   });
 
@@ -190,6 +190,18 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars);
     applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
     expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars);
+  });
+
+  // 2026-12-22: the Loud as it lands, so what lifts a card's Loud lifts its Block.
+  it("The Padded Cage: a card of the big noise's size gives its Loud in Block, The Bullhorn's 2 more with it; a smaller one gives none", () => {
+    for (const [held, loud] of [[["padded"], 4], [["padded", "bullhorn"], 6]] as const) {
+      const r = room(held);
+      applyCardEv(r.s, r.port, "loud", 4, null, r.ctx);
+      expect([held, r.hero.block, told(r, "padded")]).toEqual([held, loud, [loud]]);
+    }
+    const r = room(["padded"]);
+    applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
+    expect([r.hero.block, told(r, "padded")]).toEqual([0, []]);
   });
 
   it("Second Camera: a card reads twice his Hype, spending reads what he has, and every aimed card is Loud 1 more", () => {
@@ -363,6 +375,7 @@ describe("P-trophies: words from data, and worth", () => {
     expect(word("gaffer")).toContain("half the bars");
     expect(word("echo_chamber")).toMatch(/^Half the big noise/);
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
+    expect(word("padded")).toBe(`Each Loud of ${cageTuning(game).bigLoud} or more gives as much Block.`);
     expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} Block for every ${TROPHY_NUMBERS.tally_wall.every} things you have shut in this run`);
     expect(word("prop_box")).toContain("for each kind of mark on it");
     // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.

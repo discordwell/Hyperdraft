@@ -240,7 +240,7 @@ export const TROPHIES = {
   popper: { name: "Party Popper", rarity: "uncommon", builder: "P-rules", lean: "Volume", readAt: "cage noise", opening: false, probe: true, does: "Every card of Loud 3 or more draws a card as it lands." },
   padlock: { name: "The Old Padlock", rarity: "uncommon", builder: "P-rules", lean: "Build", readAt: "cage door", opening: false, probe: true, does: "Each door leaves standing half the bars it did not need." },
   spare_key: { name: "Spare Key", rarity: "uncommon", builder: "P-rules", lean: "Build", readAt: "cage hold", opening: false, probe: true, does: "Holding the door costs 1 health for each bar short." },
-  padded: { name: "The Padded Cage", rarity: "uncommon", builder: "P-rules", lean: "burst", readAt: "cage burst", opening: false, probe: true, does: "A burst lets things out at three quarters of their nerve, not half." },
+  padded: { name: "The Padded Cage", rarity: "uncommon", builder: "P-trophies", lean: "Volume", readAt: "cage noise", opening: false, probe: false, does: "Each Loud of 3 or more gives as much Block (2026-12-22; it let a burst's things out nearer their nerve)." },
   confetti: { name: "Confetti Cannon", rarity: "uncommon", builder: "P-rules", lean: "Show", readAt: "cage spend", opening: false, probe: true, does: "A card that spends all your Hype spends half." },
   pleaser: { name: "Crowd Pleaser", rarity: "uncommon", builder: "P-rules", lean: "risk", readAt: "cage dared", opening: false, probe: true, does: "Each dare you take gives Hype +5 (A3 r2, the fire census)." },
   double: { name: "Double or Nothing", rarity: "uncommon", builder: "P-dares", lean: "risk", readAt: "dare", opening: false, probe: true, does: "A dare you win pays twice." },

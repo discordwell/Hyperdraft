@@ -113,6 +113,11 @@ export const TROPHY_NUMBERS = {
    * bars 4 a fight (120).
    */
   night_vision: { bars: 1 },
+  /**
+   * The Padded Cage: a card of the big noise's size gives its Loud, as it lands, this many times in Block. 2026-12-22
+   * (the trophies round): it let a burst's things out at three quarters of their nerve, and was the least wanted trophy of all.
+   */
+  padded: { times: 1 },
   /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
   whistle: { bars: 3 },
   /**
