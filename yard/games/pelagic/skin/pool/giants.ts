@@ -54,7 +54,7 @@ function blackSwallower({ body, moves }: Rig) {
   meal.tube(p.foam, [[hx - 5, hy - 7.4, hz + 2, .2], [hx - 1.4, hy - 8.6, hz + 2.2, .9], [hx + 2, hy - 10, hz + 2, .2]], 1, undefined, 2)
   // What lies over the meal is the skin itself: its shine and its stretched veins.
   for (const s of [-1, 1]) {
-    sac.tube(p.hunt, [8, 0, -14, -30, -44, -56].map((y, i): Knot => {
+    sac.tube(p.hunt, [-1, -6, -15, -30, -43, -51].map((y, i): Knot => {
       const x = s * [9, 17, 25, 27, 22, 12][i]! * .97
       return [x, y - 4, on(x, y - 4, 1), i % 5 ? 1 : .1]
     }), 1)
@@ -147,9 +147,8 @@ function giantOarfish({ body, moves }: Rig) {
   const ribbon = Array.from({ length: count }, (_, i) => {
     const part = body.joint(), u = i / (count - 1), h = 8.6 + 1.6 * sin(PI * min(1, u * 2)) - 5.4 * u ** 1.8, back = step + 1.4
     part.fin(p.red, [[2, h * .5], [4, h + 5.4 - 2 * u], [-step * .5, h + 6.6 - 2.4 * u], [-back - 3.4, h + 5.2 - 2 * u], [-back, h * .5]], -1, 1)
-    part.tube(coat, [[2, 0, 0, h, h * .42], [-back, 0, 0, h * .97, h * .4]], 0, under, 2)
-    // A round joint closes the wedge that opens between two lengths on the outside of a bend.
-    part.oval(coat, 0, 0, 0, 4.4, h, h * .42, 0, 0, under)
+    // Its rounded front end closes the wedge that opens on the outside of a bend.
+    part.tube(coat, [[5, 0, 0, h * .74, h * .3], [0, 0, 0, h, h * .42], [-back, 0, 0, h * .97, h * .4]], 0, under, 2)
     part.oval(p.dusk, -step * .5, h * (i % 2 ? .34 : -.2), h * .38, 1.5, 3 - 1.6 * u, 1, i % 2 ? .5 : -.5)
     if (i === count - 1) part.oval(p.rose, -back, 0, 0, 1.6, h, h * .4)
     return part
@@ -213,25 +212,25 @@ function giantOarfish({ body, moves }: Rig) {
 function greenlandShark({ body, moves }: Rig) {
   const coat = p.shark, pale = blend(p.shark, p.belly, .5), web = p.whale
   const rear = body.joint(-24, 0), tail = rear.joint(-36, 1)
-  body.tube(coat, [[-34, 0, 0, 12, 9], [-25, 0, 0, 19.4, 15], [-12, -1, 0, 23.6, 20], [6, -2, 0, 25, 22], [22, -1, 0, 23.6, 21.4], [30, 0, 0, 21, 19]], 4, pale, 5)
+  body.tube(coat, [[-34, 0, 0, 12, 9], [-25, 0, 0, 19.4, 15], [-12, -1, 0, 23.6, 20], [6, -2, 0, 25, 22], [20, -1, 0, 23.4, 21.4], [27, 0, 0, 17, 15], [30, 0, 0, .1]], 4, pale, 5)
   rear.tube(coat, [[8, 0, 0, 18, 14], [-2, 0, 0, 19, 14.6], [-13, .6, 0, 14, 10], [-26, 1, 0, 8.4, 6], [-38, 1, 0, 5.4, 4]], 4, pale, 4)
-  tail.tube(coat, [[6, 0, 0, 5.4, 4], [-8, 5, 0, 4, 3], [-20, 14, 0, 1.6]], 0, coat, 3)
-  tail.fin(web, soft([[5, 4], [-6, 13], [-18, 25], [-26, 26], [-25, 14], [-19, 1], [-20, -11], [-22, -19], [-15, -20], [-5, -11], [5, -4]]), 0, 2.4)
+  tail.tube(coat, [[6, 0, 0, 5.4, 4], [-9, 5, 0, 4, 3], [-26, 20, 0, 1.4]], 0, coat, 3)
+  tail.fin(web, soft([[5, 4], [-8, 14], [-22, 30], [-32, 33], [-32, 22], [-24, 6], [-17, -2], [-17, -9], [-15, -14], [-9, -13], [-2, -9], [5, -4]]), 0, 2.4)
   body.fin(web, soft([[4, 20], [-2, 28], [-8, 30], [-12, 27], [-13, 18]]), 0, 2)
   rear.fin(web, soft([[-14, 10], [-19, 17], [-24, 17.6], [-27, 13], [-29, 5]]), 0, 2)
   rear.fin(web, soft([[-10, -11], [-16, -18], [-22, -18], [-24, -12], [-22, -5]]), 2, 2)
   const paddle = body.joint(8, -14, 17)
   paddle.fin(web, soft([[7, 2], [-5, 1], [-15, -6], [-18, -14], [-11, -16], [-1, -11], [7, -4]]), 0, 2.4)
   for (let i = 0; i < 5; i++) body.tube(p.scale, [[17 - i * 3.4, 6, 20.6, .1], [15.4 - i * 3.4, -1, 22, 1.4], [17 - i * 3.4, -9, 20.8, .1]], 0, undefined, 2)
-  const skull = body.joint(28, 0), jaw = body.joint(27, -11)
-  skull.oval(p.wine, 6, -6, 0, 14, 10, 14)
-  jaw.oval(p.wine, 2, .6, 0, 13, 4, 13.4, 0, 0, p.rose)
-  skull.tube(coat, [[-8, 1, 0, 21.6, 19.6], [4, 2, 0, 21, 20], [16, 2.4, 0, 18.6, 18.6], [26, 2.4, 0, 14.6, 15], [32, 2, 0, 9.6, 10], [35, 1.6, 0, 4.6, 5], [36, 1.4, 0, .1]], 4, coat, 6)
-  jaw.tube(coat, [[-9, -3, 0, 9, 16], [3, -4.4, 0, 7.6, 16], [14, -3.4, 0, 5.6, 12.6], [22, -1.4, 0, 3, 7], [25, -.6, 0, .1]], 4, pale, 5)
-  for (let i = 0; i < 6; i++) jaw.fin(p.foam, [[i * 3.2 + 1, 1], [i * 3.2 + 2.2, 7], [i * 3.2 + 4, .6]], 5 - i * .3, .8)
-  eye(skull, 16, 5, 14.6, 5, p.cream)
+  const skull = body.joint(28, 0), jaw = body.joint(19, -11)
+  skull.oval(p.wine, 2, -5, 0, 17, 9, 11)
+  jaw.oval(p.wine, 6, .4, 0, 15, 4, 12, 0, 0, p.rose)
+  skull.tube(coat, [[-14, 2, 0, 20, 19], [-6, 4, 0, 19.4, 21], [6, 5.4, 0, 18, 20.4], [17, 5.4, 0, 15.6, 18.4], [26, 4.6, 0, 12, 14.6], [32, 3.6, 0, 7.6, 9.6], [35, 3, 0, 3.6, 5], [36, 2.8, 0, .1]], 4, coat, 6)
+  jaw.tube(coat, [[-14, -2, 0, 9, 16], [-3, -4, 0, 9.4, 18], [10, -4.4, 0, 7.4, 16], [20, -3, 0, 5, 11.4], [27, -.8, 0, 2.6, 6], [29, 0, 0, .1]], 4, pale, 5)
+  for (let i = 0; i < 6; i++) jaw.fin(p.foam, [[i * 3.4 + 5, 1], [i * 3.4 + 6.2, 7], [i * 3.4 + 8.2, .6]], 9 - i * .7, .8)
+  eye(skull, 15, 7, 17, 5, p.cream)
   // The guest that hangs from the eye of nearly every one of them.
-  const guest = skull.joint(13, 3, 18.8)
+  const guest = skull.joint(12, 5, 20.2)
   guest.tube(p.pink, [[1, 1, 0, 2, 1], [-3, -1, .6, 1.3], [-7, -3, .8, 1.5], [-10, -4.4, .8, 1.1]], 0, p.rose, 3)
   for (const s of [-1, 1]) guest.tube(p.pink, [[-9, -4, .8, 1], [-14, -5.2 + s * 1.8, 1.4, 1], [-19, -5.6 + s * 2.4, 1, .2]], 0, undefined, 3)
   // The scars of a long life.
@@ -245,8 +244,8 @@ function greenlandShark({ body, moves }: Rig) {
     rear.rotation.y = .16 * sin(t * .9) * live + .4 * strike - .3 * coil
     tail.rotation.y = .4 * sin(t * .9 - .9) * live + .6 * strike
     rear.rotation.z = -.05 + .03 * breath - .18 * coil + .12 * strike + .3 * recoil + .3 * sink
-    skull.rotation.z = .02 * breath + .4 * strike - .05 * coil
-    jaw.rotation.z = -.1 - .03 * breath - .62 * strike - .2 * sink
+    skull.rotation.z = .02 * breath + .52 * strike - .05 * coil
+    jaw.rotation.z = -.2 - .04 * breath - .74 * strike - .2 * sink
     paddle.rotation.z = .08 * sin(t * .9) * live - .4 * strike + .4 * recoil
     guest.rotation.z = .2 * sin(t * 1.3) * live + .3 * coil + .5 * strike - .6 * recoil
     body.rotation.x += -.5 * strike + .25 * coil + .5 * recoil + 1.9 * sink
@@ -270,7 +269,7 @@ function megamouth({ body, moves }: Rig) {
   paddle.fin(web, soft([[6, 3], [-7, 1], [-24, -9], [-37, -23], [-35, -28], [-21, -24], [-4, -11]]), 0, 2)
   const gills = body.joint()
   for (let i = 0; i < 5; i++) gills.tube(p.plum, [[4 - i * 3.4, 8, 20 - i * 1, .1], [2 - i * 3.4, 0, 22.6 - i * 1.1, 1.2], [4 - i * 3.4, -8, 20.4 - i * 1, .1]], 0, undefined, 2)
-  eye(body, 3, 11, 21.6, 6, p.iris)
+  eye(body, 0, 11, 21.4, 6, p.iris)
   // The mouth is one round thing that opens, purses and is thrown forward. Its own face looks past us, to the right.
   const mouth = body.joint(33, -1, 13)
   mouth.rotation.y = 1.02
@@ -301,6 +300,7 @@ function megamouth({ body, moves }: Rig) {
       const on = ease(strike, .1, .4), d = far * (1 - .6 * strike)
       mote.position.set(cos(a) * d * .6, sin(a) * d * .6, 6 + d * on)
       mote.scale.setScalar(max(.001, on * (1.3 - .5 * strike)))
+      mote.visible = on > .05
     }
     gills.scale.x = 1 + .5 * strike
     rear.rotation.y = .16 * sin(t * 1.3) * live
