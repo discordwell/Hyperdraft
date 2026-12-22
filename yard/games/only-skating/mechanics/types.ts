@@ -476,6 +476,10 @@ export const LINE_EV = {
   ultimate: "ultimate",
   /** A ride; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
+  /** They have had enough: from this turn on they close in even when she lands. */
+  enough: "enough",
+  /** They closed in after a landing; n: the hit. */
+  closedIn: "closedIn",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */
@@ -651,7 +655,8 @@ export type LineView = {
   readonly bar: BarRead;
   readonly lead: Kind | null;
   readonly grip: number;
-  readonly closing: { readonly turns: number; readonly next: number };
+  /** The next closing-in hit; `anyway`: a landing no longer keeps them off. */
+  readonly closing: { readonly turns: number; readonly next: number; readonly anyway: boolean };
   readonly held: number;
   readonly spot: { readonly shape: SpotShape; readonly kinds: readonly Kind[]; readonly ultimate: boolean; readonly bonus: boolean };
   readonly marks: { readonly grabbedBy: number | null; readonly roped: boolean; readonly whistled: boolean; readonly sand: number; readonly marked: boolean; readonly heckled: boolean };
@@ -718,8 +723,8 @@ export type LineTuning = {
    * `kinds[n]` for a bar that holds n kinds, both on top of spin's own figure.
    */
   readonly adds: { readonly perTrick: number; readonly kinds: readonly [number, number, number, number, number] };
-  /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given). */
-  readonly closing: { readonly first: number; readonly times: number };
+  /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given); from turn `enough` of a fight a landing no longer keeps them off. */
+  readonly closing: { readonly first: number; readonly times: number; readonly enough: number };
   /** A wipe-out: health more, and energy less next turn (2.4). */
   readonly wipeOut: { readonly hp: number; readonly energy: number };
   /** Riding on out of a foe's grab: the Grip it takes; short of it she wipes out. */

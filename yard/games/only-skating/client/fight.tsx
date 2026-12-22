@@ -44,6 +44,7 @@ import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
+import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import { HandFace } from "./hand-face.tsx";
@@ -398,6 +399,8 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
     case "receiver":
       return [...lastWords("holder"), { by: null, text: PARK_RULE.receiver }];
+    case "enough":
+      return ENOUGH_SAYS.map((text) => ({ by: null, text }));
   }
 }
 
