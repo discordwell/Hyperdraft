@@ -16,7 +16,7 @@ const table = loadTable(`${YARD}games/delve/players/run-policy.json`);
 const starter = STARTER.map((k) => [kindId(k), false] as const);
 
 /** The reward's options scored as the reference scores them, each take in order and the skip last. */
-const scores = (options: readonly string[]): number[] => rewardFeatures(game, starter, 1, options.map((id) => [id, false] as const), table.rates).map((x) => dot(table.weights, x));
+const scores = (options: readonly string[]): number[] => rewardFeatures(game, starter, 1, options.map((id) => [id, false] as const), table).map((x) => dot(table.weights, x));
 
 describe("LN575: the reference takes the first morning's strong scalers", () => {
   for (const card of ["delve_lightroom", "delve_temper"])

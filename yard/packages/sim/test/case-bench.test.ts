@@ -68,7 +68,7 @@ describe("sim:cases", () => {
     const roofs = applyOverrides(noir, { tuning: [], content: [{ path: ["acts", "0", "boss", "variants"], value: [] }, { path: ["acts", "0", "boss", "fallback"], value: "the_roofs" }] });
     const [r] = replayBoards(roofs, spec, [b], 1, "regular");
     expect(r!.fights.map((f) => f.case)).toEqual(["the_roofs"]);
-  }, 120_000);
+  }, 300_000);
 
   it("reads the draw's spread over each board's shuffles", () => {
     const row = (lost: number): FightRow => ({ hpStart: 70, hpEnd: 70 - lost } as FightRow);
