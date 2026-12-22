@@ -167,8 +167,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "differentStatusesOn":
       return `different status on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
-      const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
+      const name = `${c.every === undefined ? "" : `${c.every} `}${gameStatusName(tc.game, c.status)}`;
+      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "self" ? `${name} it has` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
     }
     case "filledSteps":
       return "filled step";
@@ -226,7 +226,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of different statuses on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" ? `its ${name}` : `the target's ${name}`;
+      const whose = c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" || c.target.sel === "self" ? `its ${name}` : `the target's ${name}`;
+      return c.every === undefined ? whose : `1 for each ${c.every} of ${whose}`;
     }
     case "filledSteps":
       return "the number of filled steps";
@@ -300,7 +301,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
       if (c.target.sel === "player") return `if you have ${n} ${more} ${name}`;
-      return `if ${c.target.sel === "subject" ? "it" : "the target"} has ${n} ${more} ${name}`;
+      return `if ${c.target.sel === "subject" || c.target.sel === "self" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;

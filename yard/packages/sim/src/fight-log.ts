@@ -724,7 +724,8 @@ export class FightLog {
     }
     if (action.t === "buyCard") this.visit.bought.push(action.card);
     if (action.t === "buyRelic") this.visit.bought.push(action.relic);
-    if (action.t === "removeCard") this.visit.removed.push(before.run.deck[action.card]?.card ?? "?");
+    if (action.t === "tradeCard") this.visit.bought.push(action.card);
+    if (action.t === "removeCard" || action.t === "tradeCard") this.visit.removed.push(before.run.deck[action.t === "tradeCard" ? action.give : action.card]?.card ?? "?");
   }
 
   /** Rule 167: an Attack card marked to miss misses; what it cost is the same play on a copy whose card is not marked. */

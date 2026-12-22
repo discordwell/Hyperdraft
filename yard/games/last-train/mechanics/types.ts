@@ -240,7 +240,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil";
 /**
  * A foe's train data. `at`: where it stands (a foe Ahead lays Drag; Alongside hits named cars; Aboard boards them).
  * `smoke`: its intent is hidden until something hits it this turn (3.9; the Drovers). `town`: the Town's model, the
- * model's health and how much bigger each model is than the last (10.2: by the number built, never by a turn); `hard`
+ * model's health (what the Town pays for it out of its own, foes.ts `townBuilds`), how much more each has than the last
+ * (`step`), by the number built, never by a turn (10.2), and what it shells for; `hard`
  * is those numbers on Hard (`foeDataOf` gives a fight its difficulty's).
  * `inWay`: it stands in the train's way: while one does, a carriage's single hits land on one of them (the one in the
  * sight if it is one, else the weakest of them). A card from the hand, and a hit on every foe, reach past it.
@@ -261,8 +262,8 @@ export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: tru
  * - `drag`: lay n Drag. `board:<car>`: board the named car (a foe Aboard; n unused, 0).
  * - `hook`: the hook takes the rearmost car's card onto the hook (10.1; n unused). `pull`: the Devil pulls off the car
  *   that hurt him most last run, its card to the discard pile (10.3; n unused).
- * - `town`: the Company Town's move (10.2): fewer than `townModels` of its models standing, it builds the next, else it
- *   shells Daisy and the rearmost car for n each. Its words say both, so what is shown is what happens.
+ * - `town`: the Company Town's move (10.2): fewer than `townModels` of its models standing, it builds the next out
+ *   of its own health, else (or with too little left for it) it shells Daisy and the rearmost car for n each. Its words say both, so what is shown is what happens.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused): `front`, or `hardest`, the one that dealt the
  *   most damage last run, the front one if none did.
  */
@@ -564,6 +565,8 @@ export type TrainPort = {
   readonly burn: (uid: number) => void;
   /** The foe gains (or loses, n below 0) Strength: the Hangman's engine for each card held. */
   readonly strength: (foe: number, n: number) => void;
+  /** A foe pays health of its own: no hit, and Block meets none of it. What the Company Town's next model costs it. */
+  readonly pay: (foe: number, n: number) => void;
   /** Brings in the Company Town's next model at this health (core `addEnemy`). */
   readonly addFoe: (key: string, hp: number) => number;
   /** Sends foes off as fled (core `defeatEnemies`): the Town's models when it falls (LN284). */
