@@ -627,10 +627,20 @@ export class Scene {
           const end = l === undefined ? { x: m.maren.x + 120, y: m.maren.y } : along(l.way.way, l.way.way.len);
           if (n > 0) this.wound(a, end.x + 26, end.y - 22, n, true);
         } else {
-          this.burst(a.x + a.w * 0.4, a.y, WATER.flash, 10);
-          this.mood.quake = Math.max(this.mood.quake, 0.3);
-          this.thrown(a, -0.8);
-          if (at !== undefined && uid !== this.board.hunter?.uid) this.thrown(at, 1);
+          const blow = (): void => {
+            this.burst(a.x + a.w * 0.4, a.y, WATER.flash, 10);
+            this.mood.quake = Math.max(this.mood.quake, 0.3);
+            this.thrown(a, -0.8);
+            if (at !== undefined && uid !== this.board.hunter?.uid) this.thrown(at, 1);
+          };
+          // One a dark strike turns out to pull in front of her (its Beckon could not be read) is dragged there as it is hit.
+          const id = ofFish(b.who);
+          const fish = id === null ? undefined : this.fish(id);
+          if (fish !== undefined && l !== undefined && postOf(this.board, fish) === null && !this.calm) {
+            const to = guardSpot(l.way, 0, 1, m);
+            this.glide(a, { x: to.x, y: to.y, rot: to.rot }, Math.min(0.15, secs * 0.6), quick);
+            this.after(Math.min(0.15, secs * 0.6), blow);
+          } else blow();
         }
         return;
       }

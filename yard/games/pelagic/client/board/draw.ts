@@ -132,6 +132,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     // Nobody can tell what comes in the dark: no edge, no one width, only that something does (promise 24).
     if (lane.hidden) {
       murk(g, way, stop, wide * 1.15, L, clock, open, l.way.row);
+      // As it strikes, the blow comes out of the dark.
+      if (l.surge > 40) current(g, way, Math.max(0, l.surge - 300), l.surge, wide * 0.3, wide, LOOKS[act].strike, clock, { alpha: open });
       if (blunt) bowWave(g, way, stop + 4, wide, L, clock, open);
       continue;
     }
