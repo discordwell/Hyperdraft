@@ -1,19 +1,27 @@
 ## The plan
 
-A small creature nobody can block attacks; when no blocker is named, a ninja takes its place and hits. The carrier comes back to hand and is cast again. A ninja that hits twice has won the game; everything else is removal to keep you alive.
+A small creature nobody can block attacks; when no blocker is named, a ninja takes its place and hits. The carrier comes back to hand and is cast again. The rest is removal and flyers.
 
 ## What to keep
 
-One cheap carrier (Changeling Outcast, Slither Blade, Faerie Seer, Baleful Strix) and one ninja, with both colours. Ninjas without a carrier are dear and small.
+A creature for one mana. With it on your first turn you win six in ten, with the first creature on the third one in three. Two lands are enough for this deck: such hands win seven in ten, better than any other. A hand of six cards is the worst you can have.
+
+## The turns that decide it
+
+The first three. A carrier, then a ninja in its place on the second or third turn: Silver-Fur Master makes all the others larger and cheaper.
 
 ## Lines
 
-The swap comes after blocks, with the attacker they let through. Give back the one that does something when it enters: Baleful Strix or Faerie Seer cast again is a second card.
+The swap comes after blocks, with the attacker they let through. Give back the one that does something as it enters: Baleful Strix cast again is a second card, Faerie Seer another look.
 
-Attack with several small ones: they cannot block all of them, and any may be the ninja.
+Attack with several small ones: they cannot block them all, and any may be the ninja.
 
-Use removal on their flyers and on the one that can block your carrier, then swap.
+Mulldrifter and Man-o'-War win more later than early: early, play what attacks.
+
+## What to fear
+
+All out has more bodies than you have time, and Spells burns every carrier: against both, block and trade first. Sacrifice borrows your best with Zealous Conscripts. Against Counters, Life, Evolve and Heavyweights you go past them: race.
 
 ## Traps
 
-Do not swap in your last ninja where it will only be blocked and killed next turn, unless its first hit is worth the card. Phantasmal Dragon dies to anything that so much as targets it.
+Mist-Syndicate Naga cast for its full price is a poor creature: it wants to arrive by the swap. Changeling Outcast cannot block. Phantasmal Dragon dies to anything that so much as targets it. Do not spend removal on the first small creature: it wins more later.

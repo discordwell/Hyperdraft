@@ -33,13 +33,11 @@ export interface GameModeMeta {
    */
   gameViewSuffix:
     | ''
-    | '/hs'
     | '/pkm'
     | '/ygo'
     | '/mc'
     | '/depths'
-    | '/scp'
-    | '/clankers';
+    | '/scp';
 }
 
 export const GAME_MODES: GameModeMeta[] = [
@@ -55,7 +53,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'HS',
     name: 'Hearthstone',
     title: 'Hearthstone',
-    gameViewSuffix: '/hs',
+    gameViewSuffix: '',
   },
   {
     id: 'pokemon',
@@ -104,7 +102,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'CLAN',
     name: 'Clankers',
     title: 'Clankers: Workshop Wars',
-    gameViewSuffix: '/clankers',
+    gameViewSuffix: '',
   },
   {
     id: 'scp',

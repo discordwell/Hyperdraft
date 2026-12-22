@@ -16,14 +16,15 @@ from itertools import combinations
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence
 
-from src.cards.cube import BASICS, CUBE, colour_of
+from src.cards.cube import BASICS, BENCH, CUBE, colour_of
 from src.cards.cube.plans import GIVES, WANTS
 from src.engine.draft_core import BASIC, CARDS, COLORS
 
 SPELLS, DECK = 23, 40
 PLAIN = 2.7                 # a card one is content to play
 _learned = json.loads(Path(__file__).with_name("ratings.json").read_text())
-RATINGS: dict[str, float] = {n: _learned.get(n, PLAIN) for n in CUBE}
+EVERY = CUBE + BENCH        # a draft goes on with a card that has left the packs since
+RATINGS: dict[str, float] = {n: _learned.get(n, PLAIN) for n in EVERY}
 PAIRS = tuple(a + b for a, b in combinations(COLORS, 2))
 COLOURS = {name: colour_of(name) for name in CARDS}
 CREATURE = frozenset(n for n, c in CARDS.items() if c.creature)
@@ -53,7 +54,7 @@ class Eye:
 
 
 #: Measured, 1040 matches each, against ``bond`` 1 and ``taste`` .35: ``bond`` 0 wins 54 of 100, ``bond`` 2 wins 45, ``taste`` 0 wins 54.
-EYES = {"hard": Eye(RATINGS, 0.3, 0.1, 0.5), "regular": Eye({n: _looks(n) for n in CUBE}, 1.0, 0.35)}
+EYES = {"hard": Eye(RATINGS, 0.3, 0.1, 0.5), "regular": Eye({n: _looks(n) for n in EVERY}, 1.0, 0.35)}
 HARD = EYES["hard"]
 
 
