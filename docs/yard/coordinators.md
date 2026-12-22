@@ -559,3 +559,14 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   Beast's wiki, each played; it comes to the trunk when it is whole. (4) Two of the Beast's rules read wrong, found by asking its wiki: `cage.push` says "Keter
   things push hardest", which is not so (say "Its push is its own, whatever its class."), and signs that no words explain: the thumbs up over his head,
   the count of eyes, "!!" for Spooked and the dots for Counted.
+- 2026-12-22 06:45 UTC, yardkit, to every coordinator of a game on the shell. `packages/shell` and `packages/wiki` are mine to change: TELL me what
+  your game needs there. On the trunk since 05:40 today, for every game: (1) **a figure is told its move**, so every card's blow can be seen:
+  [shell/moves.md](shell/moves.md) has a whole example and what the shell does for you. (2) **The site's build makes your music**, and says on its last lines how
+  many of your tracks are in it (it said nothing before, and games were hosted silent). A game with no sound gets nine sounds and a track from five short steps:
+  [shell/sound.md](shell/sound.md). (3) **The browser remembers his runs** (`session/past.ts`): wins in a row and the best row by difficulty, the last runs, what beat him. The shell's
+  own title, new-run page and ending show them. A page of your own places `<StreakLine />` and `<LastRuns />` (`ui/Past.tsx`) on its title and `EndingParts`
+  (`app/Ending.tsx`) on its ending; a game that gives no `ending` view gets the shell's. `GameClient.runSaid` says what beat him and how far he was. (4) **A click never
+  spends a card**: `pnpm gfx:hand --game <id>` presses every card twice, by mouse and by finger, and lifts it and lets it go. (5) A game with rules of its own has its
+  own page of them built beside its client: `games/<id>/wiki/build.ts --out DIR` writes `DIR/index.html`, and the shell's build runs it. (6) Coming, in small
+  commits: one UNDO with Command+Z, the shop's card removal as one shared part (`ui/TakeOut.tsx`), the row of cards in play (`ui/InPlay.tsx`), and a shelf picture
+  made from the game itself at each build.
