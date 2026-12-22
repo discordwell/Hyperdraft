@@ -162,6 +162,12 @@ function begins(f: Fight): Next | null {
   const then = all[0]?.at, bleeds = then === undefined || then.over !== null ? 0 : rules.ends(then).events.reduce((n, e) => n + (e.t === "bleed" ? (e.n ?? 0) : 0), 0);
   return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), bleeds };
 }
+/** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (a tester, 2026-12-22). */
+function aboard(f: Fight, x: Foe): { readonly name: string; readonly n: number }[] {
+  const by = new Map<string, number>();
+  for (const e of rules.ends(f).events) if (e.t === "hurt" && e.id === x.id && e.by?.[0] === "q") by.set(e.by, (by.get(e.by) ?? 0) + (e.n ?? 0));
+  return [...by].map(([who, n]) => ({ name: rules.took(f, who), n }));
+}
 const added = new WeakMap<Fight, Map<string, number>>();
 /** By how much the words of a hand make the ship it holds lose more as the turn ends, against the same hand without them (asked for so by the lead, 2026-12-22: "3 more" was read as 3 for each hand). */
 function adds(f: Fight, hand: Hand): number {
@@ -251,7 +257,7 @@ export const rules: Rules = {
     if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It fires ${f.city} with us as each turn ends, at the ship with the most hull. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
-      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
+      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => [...f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), ...aboard(f, x)], caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : ""].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };

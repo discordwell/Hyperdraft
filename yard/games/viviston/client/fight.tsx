@@ -71,7 +71,7 @@ export function FightPage(props: Props) {
         living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}
-      <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * 0.175, height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />
+      <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * (phone ? 0.175 : 0.23), height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />
     </Page>
   );
 }

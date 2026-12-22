@@ -71,6 +71,13 @@ test("what a hand's words add to the squeeze is said once, in the ship's card an
   expect(rules.tell(s, "a1")?.now ?? "").not.toContain("adds");
 });
 
+test("what somebody aboard takes off a ship as the turn ends is said at the ship, with the name", () => {
+  const at = (turn: number): Fight => board({ hand: ["palm:3"], foes: ["picket", "bailiff"], people: ["tam"], on: { a0: "f1" }, turn }) as unknown as Fight, who = rules.took(at(3), "qtam");
+  expect(rules.tell(at(3), "f1")?.now).toContain(`Loses 12 this turn, 9 of it by ${who}.`);
+  expect(rules.tell(at(3), "f2")?.now).toContain(`Loses 9 this turn, by ${who}.`);
+  expect(rules.tell(at(2), "f1")?.now).toContain("Loses 3 this turn.");
+});
+
 test("a caught ship is said to come free next turn if and only if it does, and so many new hands come as was said, whatever is on the board", () => {
   const parts = Object.keys(PARTS), kinds = Object.keys(KINDS).filter((k) => KINDS[k]!.act > 0), people = Object.keys(PEOPLE), places = Object.keys(ARMS);
   let dice = 20261222, frees = 0, stays = 0, came = 0, unsure = 0, unsaid = 0, off = 0;

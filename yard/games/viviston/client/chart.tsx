@@ -299,7 +299,9 @@ function StopPaper({ box, stop, obs, phone, touch, left, send }: { readonly box:
         {own !== null && <p className="hf-order hf-own">{own}</p>}
         <p className="hf-cost-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
-        {halt !== undefined ? <p className="hf-bad">{CHART.first(passed(halt))}</p> : stop.group === null ? <p>{STOPS[stop.kind].line}</p> : stop.kind === "hard" && !phone && <p>{CHART.hits}</p>}
+        {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
+        {/* How hard a prison ship hits is said however far off it lies: a way is planned before it is sailed. */}
+        {stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{STOPS[stop.kind].line}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>

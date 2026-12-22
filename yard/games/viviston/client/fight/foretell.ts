@@ -59,7 +59,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Fires ${e.n ?? 0} at ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)}.`); }
     // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (player five, 2026-12-22).
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
-    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => `, ${n} of it by ${name}`).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
+    return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't fire." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own shot passes it." : ""]);
   }
   const thing = thingOf(f, id);
   if (thing !== undefined) {

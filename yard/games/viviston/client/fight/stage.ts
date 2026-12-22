@@ -1407,9 +1407,15 @@ export class Stage {
     const more = this.busy || v.over !== null ? 0 : (this.o.rules.next(then)?.bleeds ?? 0);
     this.later = [];
     if (more <= 0) return;
-    const grave = 2 * more >= after, px = this.phone ? 12 : (grave ? 26 : 21) * z, up = y - (after === v.blood ? 36 : 74) * z - 0.9 * px;
-    drop(t, x + 42 * z, up, 0.34 * px); write(t, `−${more} next turn`, x + 42 * z + 0.6 * px, up, px, grave ? "#ff5b45" : "#ff9384", "left");
-    this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: x + 42 * z + i * px, y: up, r: 0.75 * px }));
+    const grave = 2 * more >= after, px = this.phone ? 12 : (grave ? 26 : 21) * z, big = 38 * z;
+    // It comes after what this turn leaves, and is read after it: beside that, not over it (a tester stumbled over the order, 2026-12-22).
+    // Where the first of her hands hangs there, as on a phone or with nine of them, it stands over it.
+    const word = `−${more} next turn`;
+    t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
+    const beside = after !== v.blood && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : y - (after === v.blood ? 36 : 74) * z - 0.9 * px;
+    if (!beside) from = x + 42 * z;
+    drop(t, from, at, 0.34 * px); write(t, word, from + 0.6 * px, at, px, grave ? "#ff5b45" : "#ff9384", "left");
+    this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: from + i * px, y: at, r: 0.75 * px }));
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
   private piles(t: CanvasRenderingContext2D, v: Fight): void {

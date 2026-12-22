@@ -38,14 +38,15 @@ export function Title({ box, model, send }: Props) {
   const { sure } = model.local;
   const phone = isPhone(box);
   const { w, h } = box.size;
-  // The run that ended on this page is kept, but there is nothing in it to go on with.
-  const saved = save.kind === "ok" && store.lastStep()?.ended == null;
+  const held = save.kind === "ok" && store.lastStep()?.ended == null;
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
-  const waits = useMemo(() => {
-    const kept = saved ? store.deviceStore() : null;
-    const slot = kept === null ? null : readSlot<Shape>(kept, { game: store.game.ns, schema: engine.schema, contentHash: engine.contentHash });
+  const kept = useMemo(() => {
+    const device = held ? store.deviceStore() : null;
+    const slot = device === null ? null : readSlot<Shape>(device, { game: store.game.ns, schema: engine.schema, contentHash: engine.contentHash });
     return slot?.kind === "ok" ? engine.observe(slot.envelope.state) : null;
-  }, [saved, store]);
+  }, [held, store]);
+  // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.
+  const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, waits = over ? null : kept;
   const body = useMemo(() => (waits === null ? STARTER_BODY : bodyOf(waits)), [waits]);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   const press = (difficulty: Difficulty): void => (saved ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
