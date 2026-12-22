@@ -15,6 +15,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { tutorial } from "./guide.ts";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -49,6 +50,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     block: { word: "Block", line: saysOf("block").line },
   },
   wiki: { cardFace, thingPage, why },
+  tutorial,
   engine,
   skin: skins,
   art,
