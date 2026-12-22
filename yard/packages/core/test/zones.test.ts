@@ -180,7 +180,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
   const events: GameEvent[] = [];
   const log = { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] };
   if (state.screen.screen !== "encounter") throw new Error("unreachable");
-  const es: EncSim = { game: { content: CONTENT, rules: {} as never }, state, log, enc: state.screen.enc, run: state.run, stack: [] };
+  const es: EncSim = { game: { content: CONTENT, rules: { mechanics: { defining: { hooks: {} } } } as never }, state, log, enc: state.screen.enc, run: state.run, stack: [] };
   const u = (label: string): CardUid => {
     const uid = labels.get(label);
     if (uid === undefined) throw new Error(`no card ${label}`);
