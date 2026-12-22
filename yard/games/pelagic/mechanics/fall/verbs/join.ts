@@ -13,7 +13,7 @@ import { cardByUid, faceAt, foeOf, owns, wordsOf, youngOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import type { Named } from "../queue.ts";
-import { ENDED, happen, makeRoom, tell } from "../queue.ts";
+import { ENDED, SAME, firstId, happen, makeRoom, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { lies, moveCard } from "./card.ts";
 import { drop } from "./food.ts";
@@ -269,16 +269,20 @@ export function comeBack(es: EncSim, s: FallState, f: Follower, cause: Cause, dp
   if (stands(s, f)) return null;
   const body = { power: f.power + dp, toughness: f.toughness + dt };
   if (f.card !== null) return lies(es, f.card, s) === "spent" ? join(es, s, { card: f.card }, { cause, body }) : null;
-  sameBearer(s, f, { ...f, id: s.nextId });
+  sameBearer(s, f, { id: s.nextId });
   return join(es, s, { key: f.key, tier: f.tier, ...body }, { cause });
 }
-/** One with no card that joins again is the same one for what happens once a turn: with a card, the card says so. */
-function sameBearer(s: FallState, was: Follower, now: Follower): void {
+/**
+ * One with no card that joins again is the same one for what happens so often a turn or once a fight: with a card, the
+ * card says so. A line of its that still waits counts for it too, so it is known by its first id, not by a copy of its counts.
+ */
+function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): void {
   if (was.card !== null) return;
-  const { used, spent } = s.ledger;
-  const end = `@f${was.id}`;
-  for (const [k, n] of Object.entries(used)) if (k.endsWith(end)) used[`${k.slice(0, -end.length)}@f${now.id}`] = n;
-  for (const k of [...spent]) if (k.endsWith(end)) spent.push(`${k.slice(0, -end.length)}@f${now.id}`);
+  const first = firstId(s, was);
+  s.flags[`${SAME}${now.id}`] = first;
+  // Its first id is known for this turn; what it has done for the fight goes with it.
+  const end = `@f${first}`;
+  for (const k of [...s.ledger.spent]) if (k.endsWith(end)) s.ledger.spent.push(`${k.slice(0, -end.length)}@f${now.id}`);
 }
 
 // ---- a full floor -------------------------------------------------------------------------------------------------------

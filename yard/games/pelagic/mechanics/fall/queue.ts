@@ -266,10 +266,14 @@ function listens(es: EncSim, line: CardLine, uid: number): boolean {
   return line.where === "anywhere" ? at !== "floor" : at === (line.where === "spent" ? "spent" : "hand");
 }
 
-const bearerId = (me: Bearer | null): string => (me === null ? "" : isFollower(me) ? (me.card === null ? `f${me.id}` : `c${me.card}`) : "uid" in me ? `c${me.uid}` : `k${me.card}`);
-const bodyId = (x: Body | CardRef | null): string => (x === null ? "" : isFoe(x) ? `e${x.uid}` : bearerId(x));
+/** The flag of a body with no card that joined again this turn, by its new id: the id it first had. */
+export const SAME = "turn.same ";
+/** The id by which a line knows a body with no card: one that joins again has a new id, and is the same one still. */
+export const firstId = (s: FallState, f: Follower): number => s.flags[`${SAME}${f.id}`] ?? f.id;
+const bearerId = (s: FallState, me: Bearer | null): string => (me === null ? "" : isFollower(me) ? (me.card === null ? `f${firstId(s, me)}` : `c${me.card}`) : "uid" in me ? `c${me.uid}` : `k${me.card}`);
+const bodyId = (s: FallState, x: Body | CardRef | null): string => (x === null ? "" : isFoe(x) ? `e${x.uid}` : bearerId(s, x));
 /** A line's place in the ledger, by the card or body that bears it: one that sinks and joins again is the same one. */
-export const usedKey = (line: CardLine, me: Bearer | null): string => `${line.id}@${bearerId(me)}`;
+export const usedKey = (s: FallState, line: CardLine, me: Bearer | null): string => `${line.id}@${bearerId(s, me)}`;
 
 /** The first thing a follower does as it joins, or as it sinks, in a turn. */
 const FIRST = { joins: "first joins", sinks: "first sinks" } as const;
@@ -291,8 +295,8 @@ function begin(es: EncSim, s: FallState, w: Waiting): void {
   if (w.named !== null) [c.aim, c.aims, c.picked] = [w.named.aim, w.named.aims, w.named.picked];
   if (line.cond !== null && !line.cond(c)) return;
   const { used, spent } = s.ledger;
-  const key = usedKey(line, me);
-  const once = line.once === "each" ? `${key}/${bodyId(w.it)}` : key;
+  const key = usedKey(s, line, me);
+  const once = line.once === "each" ? `${key}/${bodyId(s, w.it)}` : key;
   if (line.once === "oncefight") {
     if (spent.includes(key)) return;
     spent.push(key);
