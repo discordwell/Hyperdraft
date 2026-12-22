@@ -1,103 +1,106 @@
 {
-  "about": "The words of Six Sides (hexes). `was` is the name in the design, the rest is what a player reads. `text` stands on the card. `piece` is one of ../pieces, or null when nothing of it stands on the board. Numbers are the design's. The same word means the same thing in fullside.json and longside.json.",
+  "about": "The words of Six Sides (hexes). `was` is the name in the design and the key that never changes; the rest is what a player reads. `text` stands on the card. `piece` is one of ../pieces, or null when nothing of it stands on the board. Numbers are the design's. The same word means the same thing in fullside.json and longside.json, and check.mjs holds the three to it.",
   "title": "Six Sides",
   "first": "She goes two spaces ahead every turn, and the wheel answers one turn late.",
   "turn": [
-    "She goes two spaces ahead every turn. Put any card to the wheel, and at the end of next turn she swings by one side.",
-    "You hold four cards and give two orders a turn. An order lays a card on one of her six sides, or puts one to the wheel. A side holds three. Moving your Tug is free.",
-    "They fire first. A hit knocks out cards on the side it lands on, the newest first. What is left over costs lights. At the bow and the stern a hit counts double.",
-    "Then fire any sides you like. It costs no order. A side hits every ship in its lane, yours too, and is empty afterward.",
-    "A full side has three cards that fire. It counts double.",
-    "Every foe has a size. Bring that much in one turn and it is wrecked. Bring less and nothing happened.",
-    "What she runs over is wrecked, and costs you its size.",
-    "You have one watch, ten turns, to wreck them all."
+    "She goes two spaces ahead every turn. Put any card to the wheel, and at the end of next turn she swings a sixth of the way round, to port or to starboard.",
+    "You hold four cards and give two orders a turn. An order lays a card on one of her six sides, sends a small ship, plays a card that says Now, or puts a card to the wheel. Moving your Tug is free.",
+    "A side holds three cards. A card you lay can take a hit at once. It is ready to fire from next turn.",
+    "They fire first. A foe that hits for 3 brings three hits to one side. Each hit knocks out a card there, the newest first. With no card left, each hit costs a light. At the bow and the stern every hit is two.",
+    "Then fire any sides you like. It costs no order. Add up what the ready cards on a side count: that much hits every ship in its lane, the spaces in front of it, yours too. Then those cards are gone from the side.",
+    "Three cards that fire are a full side, and a full side counts double.",
+    "Every foe has a size. Bring that much in one turn and it is wrecked. Less does nothing, and next turn it is whole again.",
+    "What she runs over is wrecked, and costs you as many lights as its size.",
+    "She has 12 lights. At none, the fight is lost. You have one watch, ten turns, to wreck them all. After that they go home, and there is no reward."
   ],
   "words": [
     { "was": "honk (what a side does)", "name": "fire", "means": "All ready cards on a side go off together, down its lane. The side is empty afterward." },
     { "was": "One. / counts", "name": "counts", "means": "How much a card adds when its side fires. A card counts 1 and fires, unless it says otherwise." },
+    { "was": "hits 3", "name": "hits for 3", "means": "Three hits on one side. Each knocks out a card, or costs a light when no card is left." },
+    { "was": "from this hand, an order", "name": "Now", "means": "Works when you play it, and is not laid on a side." },
     { "was": "new card / old card", "name": "new, ready", "means": "A card is new in the turn you lay it: it can take a hit and cannot fire. From next turn it is ready." },
     { "was": "side", "name": "side", "means": "She has six: bow, starboard bow, starboard stern, stern, port stern, port bow. Each holds three cards." },
     { "was": "front, back", "name": "bow, stern", "means": "Her two ends. Hits there count double." },
     { "was": "left, right", "name": "port, starboard", "means": "Her left and her right, looking to the bow. Port is red, starboard is green." },
     { "was": "flank", "name": "flank", "means": "One of the four sides that are neither bow nor stern." },
-    { "was": "lane", "name": "lane", "means": "The spaces one side can hit. Beside her, two lanes cross." },
+    { "was": "lane", "name": "lane", "means": "The spaces in front of one side, which that side can hit. Beside her, two lanes cross." },
     { "was": "a full side", "name": "full side", "means": "Three cards that fire. It counts double." },
     { "was": "size", "name": "size", "means": "What it takes in one turn to wreck a ship. Next turn it is whole again." },
-    { "was": "hull", "name": "lights", "means": "What she can lose. At none she stops, and the fight is lost." },
+    { "was": "hull", "name": "lights", "means": "What she can lose: 12. At none she stops, and the fight is lost." },
     { "was": "a hit takes cards off", "name": "knocked out", "means": "Taken off its side by a hit." },
     { "was": "driver", "name": "foe", "means": "A ship of theirs." },
     { "was": "wreck, drive over", "name": "wreck, run over", "means": "Out of the fight. Its people are in the lifeboats, and you pick them up." },
     { "was": "order", "name": "order", "means": "What you can do twice a turn. Firing is not one." },
-    { "was": "the wheel, a notch", "name": "wheel, one side round", "means": "She swings by one of her six sides, at the end of next turn." },
+    { "was": "the wheel, a notch", "name": "wheel, swing", "means": "She swings a sixth of the way round, at the end of next turn." },
     { "was": "Gloria's nails, ten turns", "name": "watch", "means": "Ten turns. After it they go home, and there is no reward." },
-    { "was": "small ship", "name": "small ship", "means": "Goes out on the board. Its card is back in your deck after the fight." },
+    { "was": "small ship", "name": "small ship", "means": "Goes out on the board and acts by itself. Its card is back in your deck after the fight." },
     { "was": "street, town", "name": "the dark", "means": "Everything around her. It has no edge." },
     { "was": "parked ship", "name": "hulk", "means": "An empty ship. It does nothing, and it is in the way." },
     { "was": "wins the money", "name": "goodwill", "means": "What you are paid in." }
   ],
   "cards": {
     "charge": { "was": "Honk", "name": "Charge", "text": "Counts 1.", "goes": "On a side", "piece": null },
-    "shutter": { "was": "Bumper", "name": "Shutter", "text": "Takes three hits. Never fires, so its side is never full.", "goes": "On a side", "piece": null },
-    "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "When it is knocked out, the rest of its side fires at once.", "goes": "On a side", "piece": null },
+    "shutter": { "was": "Bumper", "name": "Shutter", "text": "Takes three hits. Does not fire, and stays when its side does.", "goes": "On a side", "piece": null },
+    "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "When it is knocked out, what is left on its side fires at once.", "goes": "On a side", "piece": null },
     "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1, and 1 more for each light you lost last turn.", "goes": "On a side", "piece": null },
-    "duet": { "was": "Honk in the Tunnel", "name": "Duet", "text": "Counts 3 if a side next to it fires too.", "goes": "On a side", "piece": null },
-    "towLine": { "was": "Tow Rope", "name": "Tow Line", "text": "Pull a foe in this lane into the next. It still points the same way.", "goes": "On a foe in a lane", "piece": null },
+    "duet": { "was": "Honk in the Tunnel", "name": "Duet", "text": "Counts 1, or 3 when a side next to it fires too.", "goes": "On a side", "piece": null },
+    "winch": { "was": "Tow Rope", "name": "Winch", "text": "Now: pull a foe one lane over, either way. It does not turn.", "goes": "On a foe in a lane", "piece": null },
     "scattershot": { "was": "Rush Hour", "name": "Scattershot", "text": "Counts 1, and 1 more for each foe in its lane.", "goes": "On a side", "piece": null },
-    "torpedo": { "was": "Return to Sender", "name": "Torpedo", "text": "Runs 4 spaces a turn from this side. Counts 4 against whatever it meets first.", "goes": "Out of a side", "piece": "torpedo" },
-    "wideSwing": { "was": "Swing Wide", "name": "Wide Swing", "text": "For the wheel. What she runs over in this swing costs no lights.", "goes": "On the wheel", "piece": null },
-    "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Flies 2 a turn to the biggest foe. Beside it, hits on that foe count 2 more.", "goes": "Out of a side", "piece": "bomber" },
-    "soupBoat": { "was": "Ice Cream Van", "name": "Soup Boat", "small": true, "text": "Stays where you put it. Every small foe goes to it.", "goes": "On an empty space", "piece": "carrier" },
-    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Take out one torpedo or one Toll Boat, and are gone too.", "goes": "On a torpedo or a Toll Boat", "piece": "fighters" },
+    "torpedo": { "was": "Return to Sender", "name": "Torpedo", "text": "Runs out now, 4 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a side", "piece": "torpedo" },
+    "wideSwing": { "was": "Swing Wide", "name": "Wide Swing", "text": "Put it to the wheel. What she runs over while she swings costs no lights.", "goes": "On the wheel", "piece": null },
+    "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Goes 2 a turn to the biggest foe. There, each side counts 2 more against it.", "goes": "Out of a side", "piece": "bomber" },
+    "canteen": { "was": "Ice Cream Van", "name": "Canteen", "small": true, "text": "Stays where you put it. Foes of size 1 and 2 go to it.", "goes": "On an empty space", "piece": "carrier" },
+    "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Send them at one torpedo or one Toll Boat. Both are gone.", "goes": "On a torpedo or a Toll Boat", "piece": "fighters" },
     "tug": { "was": "Tug", "name": "Tug", "small": true, "text": "Takes the next hit on its side, however big, and is gone.", "goes": "On a side", "piece": "tugs" }
   },
   "parts": {
     "ironBow": { "was": "Bull Bar", "name": "Iron Bow", "text": "What she runs over costs no lights. The bow holds one card.", "piece": "plating" },
-    "crossfire": { "was": "Both Ears", "name": "Crossfire", "text": "Two sides that hit one foe count double. A full side alone does not.", "piece": "twin" },
+    "crossfire": { "was": "Both Ears", "name": "Crossfire", "text": "A foe hit by two sides takes double. A full side no longer counts double.", "piece": "twin" },
     "slipway": { "was": "Slipway", "name": "Slipway", "text": "Every third turn it launches a Tug. The stern holds no cards.", "piece": "hangar" },
-    "stand": { "was": "Emergency Stop", "name": "Stand", "text": "Once a fight, she does not go ahead. The bow loses its cards.", "piece": "anchor" },
-    "bowThruster": { "was": "Bow Thruster", "name": "Bow Thruster", "text": "The wheel answers this turn. The side she swings toward cannot fire.", "piece": "thruster" },
-    "reserve": { "was": "Roof Rack", "name": "Reserve", "text": "Keeps one card for any side, ready at once. Your hand is three.", "piece": "turret" }
+    "anchor": { "was": "Emergency Stop", "name": "Anchor", "text": "Once a fight, she does not go ahead. The bow loses its cards.", "piece": "anchor" },
+    "bowThruster": { "was": "Bow Thruster", "name": "Bow Thruster", "text": "The wheel always answers this turn. The side she swings toward cannot fire.", "piece": "thruster" },
+    "reserve": { "was": "Roof Rack", "name": "Reserve", "text": "Holds one card. Drop it on any side later, ready to fire. Your hand is three.", "piece": "turret" }
   },
   "foes": {
-    "tollBoat": { "was": "Courier", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Comes to a flank and hits for 1 every turn.", "asks": "How many do you let gather before you fire?", "piece": "fighters" },
-    "lineBoat": { "was": "Tailgater", "name": "Line Boat", "size": 2, "hits": 2, "text": "Sits astern, where hits count double. Hits for 2.", "asks": "Load your stern, or swing and catch it on a flank?", "piece": "tow" },
-    "torpedoBoat": { "was": "Express Mail (torpedo boat)", "name": "Torpedo Boat", "size": 2, "text": "Sends a torpedo to where you will be if you go straight on.", "asks": "Will you be there?", "piece": "carrier" },
+    "tollBoat": { "was": "Courier", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Comes to one of her four long sides and hits for 1 every turn.", "asks": "How many do you let gather before you fire?", "piece": "fighters" },
+    "chaser": { "was": "Tailgater", "name": "Chaser", "size": 2, "hits": 2, "text": "Sits astern. Hits for 2, and at the stern that is 4.", "asks": "Load your stern, or swing and catch it on a flank?", "piece": "tow" },
+    "torpedoBoat": { "was": "Express Mail (torpedo boat)", "name": "Torpedo Boat", "size": 2, "text": "Aims a torpedo at where you will be if you go straight on. It hits for 4.", "asks": "Will you be there?", "piece": "carrier" },
     "icebreaker": { "was": "Snowplow (plow)", "name": "Icebreaker", "size": 3, "hits": 3, "text": "The side it points at cannot hurt it. Hits for 3.", "asks": "Which side takes the hit, and which one gives it back?", "piece": "corvette" },
-    "dredger": { "was": "Big Rig (rig)", "name": "Dredger", "size": 5, "hits": 4, "text": "Goes 3 ahead, turns by one side at most. Hits for 4 every other turn.", "asks": "Where will it be when one of your sides is full?", "piece": "rammer" },
-    "minelayer": { "was": "Milk Truck", "name": "Minelayer", "text": "Keeps ahead of you and leaves mines.", "asks": "Is your bow loaded, or do you go around?", "piece": "layer" }
+    "freighter": { "was": "Big Rig (rig)", "name": "Freighter", "size": 5, "hits": 4, "text": "Goes 3 ahead, turns one side at most. Hits what is ahead for 4, every other turn.", "asks": "Where will it be when one of your sides is full?", "piece": "rammer" },
+    "minelayer": { "was": "Milk Truck", "name": "Minelayer", "text": "Keeps ahead of you and leaves mines in your way. A mine hits your bow.", "asks": "Is your bow loaded, or do you go around?", "piece": "layer", "size": null }
   },
   "things": {
     "their torpedo": { "was": "torpedo of Express Mail", "name": "Torpedo", "text": "Runs 4 spaces a turn. Hits for 4. Your guns fire over it.", "piece": "torpedo" },
-    "mine": { "was": "bottle", "name": "Mine", "text": "Stays where it was left.", "piece": "mines" },
+    "mine": { "was": "bottle", "name": "Mine", "text": "Stays where it was left. Hits the bow that runs into it.", "piece": "mines" },
     "hulk": { "was": "parked ship", "name": "Hulk", "text": "An empty ship in the way.", "piece": null }
   },
   "lineups": [
     { "was": "The Morning Rush", "name": "Morning Tolls", "text": "Five Toll Boats, two Torpedo Boats, an Icebreaker." },
-    { "was": "Too Close Behind", "name": "Lines Astern", "text": "Three Line Boats, a Minelayer, an Icebreaker, a Torpedo Boat." },
-    { "was": "Wide Turn", "name": "The Dredger", "text": "A Dredger, an Icebreaker, three Toll Boats, a Torpedo Boat." }
+    { "was": "Too Close Behind", "name": "Close Behind", "text": "Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat." },
+    { "was": "Wide Turn", "name": "The Freighter", "text": "A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat." }
   ],
   "decks": [
     { "was": "Give it back", "name": "Give It Back", "text": "Be hit, and answer harder. Shutter, Alarm Bell, Volunteers." },
-    { "was": "Between two sides", "name": "Two Sides", "text": "One foe where two lanes cross. Duet, Tow Line, Spotter." },
-    { "was": "The crowd", "name": "The Crowd", "text": "Call them together, then one shot. Soup Boat, Scattershot, Torpedo, Wide Swing." }
+    { "was": "Between two sides", "name": "Two Sides", "text": "One foe where two lanes cross. Duet, Winch, Spotter." },
+    { "was": "The crowd", "name": "The Crowd", "text": "Call them together, then one shot. Canteen, Scattershot, Torpedo, Wide Swing." }
   ],
   "lessons": [
     { "over": "Turn now, or next turn?", "asks": "A hulk lies ahead of her. Do you put a card to the wheel now, or next turn?", "answer": "Now. She answers next turn, so a turn later is too late.", "wrong": "A turn later it costs 6 lights." },
     { "over": "Two hits are coming. Where do cards go?", "asks": "A foe hits port stern for 2, and you hold two cards. Where do they go?", "answer": "Both on port stern. New cards take the hit, and the ready ones fire.", "wrong": "Anywhere else, and the hit knocks out the cards that were ready." },
     { "over": "It points at one side. Which side fires?", "asks": "Both port sides are full, and the Icebreaker points at port stern. Which one fires?", "answer": "Port bow. The side it points at takes the hit, and the one beside it gives it back.", "wrong": "The side it points at cannot hurt it." },
-    { "over": "Two hits, one Tug. Which side gets it?", "asks": "A Dredger hits your bow for 4, an Icebreaker your flank for 3. Where does the Tug go?", "answer": "To the bow. Hits on bow and stern count double, so guard them first.", "wrong": "Tug on the bow: 3 lights lost. Tug on the flank: 8." },
-    { "over": "Port, straight on, or starboard?", "asks": "A Dredger is behind you on the starboard side. Port, straight on, or starboard?", "answer": "Starboard. It brings the big one where two of your lanes cross.", "wrong": "Any other way, only one side reaches it, and one side is not enough." }
+    { "over": "Two hits, one Tug. Which side gets it?", "asks": "A Freighter hits your bow for 4, an Icebreaker your flank for 3. Where does the Tug go?", "answer": "To the bow. Hits on bow and stern count double, so guard them first.", "wrong": "Tug on the bow: 3 lights lost. Tug on the flank: 8." },
+    { "over": "Port, straight on, or starboard?", "asks": "A Freighter is behind you on the starboard side. Port, straight on, or starboard?", "answer": "Starboard. It brings the big one where two of your lanes cross.", "wrong": "Any other way, only one side reaches it, and one side is not enough." }
   ],
   "where": {
     "title": "Where to be, if you know cards",
     "paragraphs": [
-      { "title": "You are the board.", "text": "She has six sides, and each one is a row of your cards with a lane in front of it. Where to be only means: who is in which lane.", "shows": "She lies still. Her six lanes light up one after another, once around her. A Toll Boat comes in, and the lane it stands in stays lit." },
+      { "title": "Her six sides are your board.", "text": "Each side is a row of your cards, with a lane in front of it. Where to be only means: who is in which lane.", "shows": "She lies still. Her six lanes light up one after another, once around her. A Toll Boat comes in, and the lane it stands in stays lit." },
       { "title": "A card blocks now and attacks later.", "text": "The turn you lay it, it can take a hit. From next turn it can fire. A side that fired has nothing left to block with.", "shows": "A new card on her side takes a hit and is gone. Beside it a ready one fires down the lane, and then the side is dark." },
-      { "title": "The wheel is a draft pick.", "text": "Port, straight on or starboard: three deals of the same ships, two turns from now. Take the one with two foes in one lane, or a big one in two.", "shows": "Three small pictures side by side, the same foes around her in each, turned by one side. In the third, two lanes cross on a Dredger, and that picture grows." },
+      { "title": "The wheel is a draft pick.", "text": "Port, straight on or starboard: three deals of the same ships, two turns from now. Take the one with two foes in one lane, or a big one in two.", "shows": "Three small pictures side by side, the same foes around her in each, turned by one side. In the third, two lanes cross on a Freighter, and that picture grows." },
       { "title": "Block with one side, answer with the next.", "text": "Beside her, two lanes cross. Let one side take the hit and load the side next to it. The same foe stands in front of both.", "shows": "An Icebreaker fires at port stern, and two cards go dark. Then port bow fires across it, and it breaks." },
-      { "title": "Size is toughness.", "text": "Five in one turn wrecks a Dredger. Four does nothing, and next turn it is whole. So wait until you have enough.", "shows": "Two cards hit a Dredger, and a 2 of 5 shows over it and fades. Next turn a full side hits it for 6, and it breaks." },
+      { "title": "Size is toughness.", "text": "Five in one turn wrecks a Freighter. Four does nothing, and next turn it is whole. So wait until you have enough.", "shows": "Two cards hit a Freighter, and a 2 of 5 shows over it and fades. Next turn a full side hits it for 6, and it breaks." },
       { "title": "Your turn is two turns long.", "text": "Firing is about now. Cards are about next turn. The wheel is about the turn after that.", "shows": "Three copies of her, each paler than the last. The first fires, the second has a new card on her side, the third lies one side round." },
-      { "title": "A side that fired is a side that is tapped.", "text": "Before you fire everything, look who hits you next, and where. Keep that side.", "shows": "All her sides fire at once and go dark. A Toll Boat fires at a dark side, and a district of her lights goes out." },
+      { "title": "An empty side can't block.", "text": "A side that fired is empty. Before you fire everything, look who hits you next, and where. Keep that side loaded.", "shows": "All her sides fire at once and go dark. A Toll Boat fires at a dark side, and a district of her lights goes out." },
       { "title": "Lights are there to be spent.", "text": "One light for a full side in the right place is a good trade.", "shows": "One hit gets through and one light goes out. On the other side the third card is laid, and that side glows full." }
     ]
   },
@@ -109,9 +112,13 @@
     "one light left": { "who": "Sabine Orr", "says": "One light left. We're all in it.", "when": "At once, and nothing else is said that turn." }
   },
   "open": [
-    "Soup Boat calls 'every small foe'. The design does not say how small. If it is a size, put it on the card: 'Every foe of size 1 or 2 goes to it.'",
-    "Duet: 'the next side round' is read as either neighbor.",
-    "Spotter: '2 more' is read as 2 for each side that hits, not for each card.",
-    "Mines: the design has no number for them yet."
+    "Canteen: the design says 'every small driver'. I read size 1 and 2. If your rule is another, change the card with it. The design does not say what happens when they hit it.",
+    "Shutter: I read that it stays when its side fires, as the design of The Long Side says of the same card.",
+    "Duet: 'the next side round' is read as either neighbor, and alone it counts 1.",
+    "Spotter: '2 more' is read as 2 for each side that fires, not for each card.",
+    "Crossfire: a full side in a crossfire is read as doubled once.",
+    "Reserve: the design does not say whether dropping the card costs an order.",
+    "Minelayer and mines: the design gives no size and no number. The card needs both.",
+    "Where a card goes after it fired, and how you draw back to four: the design does not say it, and a card player asks at once."
   ]
 }
