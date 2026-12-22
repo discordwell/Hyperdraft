@@ -32,6 +32,8 @@ type Side = {
   readonly ask?: Ask;
   /** What she names for its Act. */
   readonly actAsk?: Ask;
+  /** What its Act does in a word or two, for the button that does it. */
+  readonly act?: string;
   /** Where they are not the plain card's. */
   readonly keywords?: readonly Printed[];
 };
@@ -60,7 +62,9 @@ const keyword = (k: Printed): Keyword => {
   const [name, n] = k.toLowerCase().split(" ") as [KeywordName, string | undefined];
   return (n === undefined ? { kw: name } : { kw: name, n: Number(n) }) as Keyword;
 };
-const face = (c: ManaCost, side: Side, keywords: readonly Printed[] = [], body?: readonly [number, number]): Face => ({
+/** A face with its Act's words, which mechanics/fall/words.ts `actWord` reads. */
+export type ActFace = Face & { readonly act?: string };
+const face = (c: ManaCost, side: Side, keywords: readonly Printed[] = [], body?: readonly [number, number]): ActFace => ({
   cost: c,
   ...(body === undefined ? {} : { body: { power: body[0], toughness: body[1] } }),
   keywords: (side.keywords ?? keywords).map(keyword),
@@ -68,6 +72,7 @@ const face = (c: ManaCost, side: Side, keywords: readonly Printed[] = [], body?:
   text: side.text,
   ...(side.ask === undefined ? {} : { ask: side.ask }),
   ...(side.actAsk === undefined ? {} : { actAsk: side.actAsk }),
+  ...(side.act === undefined ? {} : { act: side.act }),
 });
 const named = ({ builds = [], starts, ...head }: Head & { readonly animal?: string }, data: Omit<FallCard, "builds" | "starts">): NamedCard => ({
   ...head,

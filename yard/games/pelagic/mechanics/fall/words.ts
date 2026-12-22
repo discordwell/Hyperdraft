@@ -3,7 +3,8 @@
 // numbers are the tuning's.
 
 import type { CardDef, CardNow, CardUid, EncSim, Game, MechRule, RelicDef } from "../../../../packages/core/src/index.ts";
-import type { FallState, FallTuning, ManaCost } from "../types.ts";
+import type { ActFace } from "../../content/pool/form.ts";
+import type { Face, FallState, FallTuning, ManaCost } from "../types.ts";
 import { COLOURS, COLOUR_WORD, FALL } from "../types.ts";
 import { fallOf } from "../state.ts";
 import { cardOf, faceAt, keepsakeOf } from "./data.ts";
@@ -95,6 +96,9 @@ export function fallCardText(game: Game, card: CardDef, tier: number, _held?: re
 
 /** A keepsake's sentence; null for a relic that is none. */
 export const fallRelicText = (game: Game, relic: RelicDef): string | null => keepsakeOf(game, relic.id)?.text ?? null;
+
+/** What a follower's Act does in a word or two, for the button that does it: "sink another". Null for a face with no Act. */
+export const actWord = (face: Face): string | null => (face as ActFace).act ?? null;
 
 /** A card's tier: "plain", then "practised". */
 export const fallTierWord = (tier: number): string => (tier <= 0 ? "plain" : "practised");

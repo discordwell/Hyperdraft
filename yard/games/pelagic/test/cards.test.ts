@@ -10,7 +10,7 @@ import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { sliceCards } from "../content/pool.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
-import { countSaid } from "../mechanics/fall/words.ts";
+import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import type { Row } from "./helpers/water.ts";
 import { Water, played } from "./helpers/water.ts";
 
@@ -615,6 +615,11 @@ describe("the pool's lines", () => {
   it("every card in the offers says its lines in words the engine knows", () => {
     const faults = Object.entries(OFFERED).flatMap(([k, c]) => c.data.faces.flatMap((f) => f.rule.flatMap((l) => lineFaults(l).map((why) => `${k}: ${l}: ${why}`))));
     expect(faults).toEqual([]);
+  });
+
+  it("every Act has a word for its button, and nothing else has", () => {
+    const wrong = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (f.rule.some((l) => l.startsWith("act:")) === (actWord(f) !== null) ? [] : [k])));
+    expect(wrong).toEqual([]);
   });
 
   it("so does every keepsake in the offers", () => {

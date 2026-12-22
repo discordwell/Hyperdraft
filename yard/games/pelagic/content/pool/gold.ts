@@ -40,11 +40,13 @@ export const GOLD: Cards = {
     plain: {
       text: "Act: sink another follower. This grows by its toughness.",
       rule: ["act: k=th(aim); sink(aim); grow(me,k)"],
+      act: "sink another",
       actAsk: one("mine", "it!=me"),
     },
     practised: {
       text: "Act: sink another follower. This grows by its power and its toughness.",
       rule: ["act: k=th(aim)+pw(aim); sink(aim); grow(me,k)"],
+      act: "sink another",
       actAsk: one("mine", "it!=me"),
     },
     fact: "Drinks its dinner through a straw as long as its body.",
