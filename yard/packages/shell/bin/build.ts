@@ -11,10 +11,12 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
 import { planFileOf, writePlanPage } from "../../wiki/src/plan/load.ts";
 import type { SkinOf } from "../../wiki/src/plan/look.ts";
+import type { TermsModule } from "../node/terms.ts";
 import { ENVELOPE_VERSION, KEY, clientRefusal, namespaceOf, storageKey, storagePrefix } from "../src/game.ts";
 
 /**
@@ -67,6 +69,21 @@ export async function writeShellAsk(m: Manifest, dist: string): Promise<string |
   if ((await loadTerms(m)) === null) return null;
   const { writeAsk } = await import("../../wiki/bin/ask.ts");
   return writeAsk(m, dist);
+}
+
+/** The file of a game's terms, for the build of its client (node/terms.ts); null for a game without any. */
+export async function termsFile(m: Manifest): Promise<string | null> {
+  const { termsPath } = await import("../../wiki/src/load-terms.ts");
+  const path = termsPath(m);
+  return path === null ? null : join(m.root, path);
+}
+
+/** A game's terms as its module gives them, held to their shape (packages/wiki/src/load-terms.ts). */
+export async function termsModule(m: Manifest): Promise<TermsModule> {
+  const { loadTerms } = await import("../../wiki/src/load-terms.ts");
+  const [file, terms] = [await termsFile(m), await loadTerms(m)];
+  if (file === null || terms === null) throw new Error(`${m.id} has no terms`);
+  return { file, exports: Object.keys((await import(pathToFileURL(file).href)) as object), terms };
 }
 
 /**

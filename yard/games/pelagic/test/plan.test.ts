@@ -23,10 +23,12 @@ describe("the plan of a run", () => {
     expect(unplanned(source, plan).sort()).toEqual(KIN.flatMap((k) => [1, 2, 3].map((act) => `c:${idOf(k)}_${act}`)).sort());
   });
 
-  it("keeps Carmine and what an Unknown may be shut", () => {
+  it("keeps the last act's names, Carmine among them, and what an Unknown may be shut", () => {
     const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });
-    expect(plan.acts.at(-1)!.hidden).toEqual([{ title: "The last boss", lines: ["Carmine"] }]);
-    expect(open).not.toContain('"Carmine"');
+    const last = plan.acts.at(-1)!;
+    expect(last.hidden!.map((h) => h.title)).toEqual(["Who stands at a fight", "Who stands at a hard fight", "The last boss"]);
+    expect(last.hidden!.at(-1)!.lines).toEqual(["Carmine"]);
+    for (const name of last.hidden!.flatMap((h) => h.lines)) expect(open).not.toContain(JSON.stringify(name));
     expect(plan.stops.find((s) => s.id === "unknown")!.hidden!.map((h) => h.lines.length)).toEqual([1, 2, 3].map((act) => unknownPool(act).length));
   });
 

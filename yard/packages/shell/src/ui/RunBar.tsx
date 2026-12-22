@@ -70,7 +70,7 @@ export const RULES_TIP = { title: "Rules", line: "What the game's words mean. As
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
 
 /**
- * The game's rules (wiki/Panel.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
+ * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
  * for a player who never points at a word, and the keys' way to every term. The same control stands where a layer
  * covers the bar (the introduction, a drawer) and on the ending, which has none (`RulesControl`); `stop` keeps its
  * press from the layer under it (the introduction goes on at a press anywhere). On the bar it is the bar's height; in a

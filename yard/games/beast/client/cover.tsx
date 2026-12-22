@@ -3,7 +3,7 @@
 // the door" in his chalk, the play disc and his arrow at New Run. The shell's own title page (a dark page, the title,
 // NEW RUN, SETTINGS) read as no video at all (the verifier, 2026-12-11). Over the picture, the code-built 3D Site and
 // the Beast (skin/theatre.tsx `Broadcast`, LN367), where the browser draws it; the painted hall and the Beast stand
-// under it for a browser that cannot.
+// under it for a browser that cannot, and until it comes (skin/site.tsx).
 //
 // Round 1's cover (the tag beast-v0.5, d6710594b), kept on the cage (T7 r10): it read nothing of the pen. It keeps the
 // shell's controls as the shell's title page has them (packages/shell/src/app/Title.tsx): CONTINUE when the slot holds a
@@ -29,7 +29,7 @@ import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
-import { Broadcast } from "./skin/theatre.tsx";
+import { Broadcast } from "./skin/site.tsx";
 import { phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
 

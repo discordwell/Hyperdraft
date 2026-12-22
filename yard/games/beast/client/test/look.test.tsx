@@ -35,7 +35,9 @@ import { DRESS, INKS as INKS_DRESS } from "../dress.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { DIRECTOR, SMUDGE, makeCast } from "../skin/cast.ts";
+import { makeCast } from "../skin/cast.ts";
+import { DIRECTOR, SMUDGE } from "../skin/names.ts";
+import { CAST_REACH } from "../skin/reach.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
 
@@ -305,6 +307,26 @@ describe("the figures", () => {
     const keys = [...THINGS.map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)];
     const sizes = keys.map((key) => extentOf(cast(key).root).getSize(new THREE.Vector3()));
     for (const [i, s] of sizes.entries()) expect(s.y, keys[i]).toBeCloseTo(1, 3);
+  });
+});
+
+/** What the 3D stage stands of a figure's height (the shell's cinema stage, `size`). */
+const STAGED = 0.92;
+/** How far a figure of the cast reaches at rest, for each unit of its height. */
+const castReach = (key: string): number => {
+  const size = new THREE.Box3().setFromObject(cast(key).root, true).getSize(new THREE.Vector3());
+  return Math.round(((STAGED * size.x) / 2 / size.y) * 1000) / 1000;
+};
+
+describe("the room a figure of the cast is given", () => {
+  // The line to write in skin/reach.ts for a figure whose shape changed, or a new one, is in the failure.
+  it("is as wide as it stands", () => {
+    expect(Object.fromEntries(Object.keys(CAST_REACH).map((key) => [key, castReach(key)]))).toEqual(CAST_REACH);
+  });
+
+  it("is its own for every figure that stands in no painted picture's place", () => {
+    const keys = [...new Set([...Object.keys(game.content.enemies).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+    for (const key of keys) if (["terminal", "heap"].includes(standInFamily(key))) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
   });
 });
 
