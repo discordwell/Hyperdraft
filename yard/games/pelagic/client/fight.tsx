@@ -372,6 +372,7 @@ function goesTo(asks: Ask | null, aimed: boolean, rides: boolean): string {
   if (rides) return aimed ? "Now press the follower it rides on, or the water, or press it again to put it back." : "Drag it onto one of your followers to ride on it, or onto the water to swim by itself.";
   if (asks === null) return aimed ? "Now press the water, or press it again to put it back." : "Drag it onto the water, or pick it up and then press the water.";
   const of = ITS[asks.of];
+  if (asks.most === 2) return aimed ? "Now press two of your followers, or press it again to put it back." : "Drag it onto one of your followers, then press the other.";
   if (asks.most !== 1) return aimed ? `Press ${of} to mark them, then the water, or press it again to put it back.` : `Drag it onto the water, mark ${of}, and press the water.`;
   return aimed ? `Now press ${of}, or press it again to put it back.` : `Drag it onto ${of}, or pick it up and then press ${of}.`;
 }
