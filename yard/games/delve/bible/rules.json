@@ -172,7 +172,7 @@
     {
       "id": "course.first-hand",
       "by": "course",
-      "text": "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds an edge. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card.",
+      "text": "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds an edge. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead, then the rest in the shuffle's order.",
       "kind": "pile",
       "examples": [
         "first-hand",
@@ -571,7 +571,7 @@
     },
     {
       "n": 20,
-      "text": "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; Light the Room and Struck Lode come as any other card.",
+      "text": "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead.",
       "rules": [
         "course.first-hand"
       ],
@@ -689,7 +689,7 @@
     },
     {
       "n": 31,
-      "text": "On the first morning Keld offers three things and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), drawn by the run.",
+      "text": "On the first morning Keld offers three pairs and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), each with one of the three cards that feed it, all drawn by the run.",
       "rules": [],
       "examples": [],
       "test": "test/pack.test.ts: promise 31"

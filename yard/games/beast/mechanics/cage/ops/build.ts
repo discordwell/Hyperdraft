@@ -37,7 +37,7 @@ import { canHold, holdPrice, short } from "../rules.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
-import type { Family, Points, RuleKit, WordAct } from "./family.ts";
+import type { Family, Points, RuleKit, WordAct, WordNow } from "./family.ts";
 import { acts, at, famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.build`): this turn's keeper and held-door price, and Deluxe Cage's percent. */
@@ -131,6 +131,12 @@ function blockToBars(w: WordAct): void {
   const took = w.port.loseBlock(x);
   w.port.emit("build:blockToBars", took);
   w.kit.addBars(took);
+}
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  return ev === "blockToBars" ? pct(fight.port.blockNow(), n) : ev === "aimRattle" ? pct(fight.s.bars, n) : null;
 }
 
 function aimRattle(w: WordAct): void {
@@ -353,6 +359,7 @@ export const build: Family = {
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
+  now,
   grows,
   line,
   counts: (): readonly CountDef[] => [],
