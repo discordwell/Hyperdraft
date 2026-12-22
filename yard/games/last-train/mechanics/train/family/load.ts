@@ -372,7 +372,7 @@ export const LOAD: Family<
       does: (ctx, a, d) => {
         for (const f of carriages(ctx, a.who, fromOf(d))) light(ctx, f);
       },
-      says: (a, w) => clause(a.who === "all" ? "set your whole train alight" : `set ${carriagesOf(a.who, w)} alight`),
+      says: (a, w) => clause(a.who === "all" ? "set your train alight" : `set ${carriagesOf(a.who, w)} alight`),
       there: lightThere,
       // A carriage that lights its neighbours finds them alight every other time.
       worth: (a) => ALIGHT * (typeof a.who === "object" ? ("first" in a.who ? a.who.first : a.who.last) : a.who === "sides" ? 1 : a.who === "ahead" || a.who === "behind" ? 0.5 : howMany(a.who)),

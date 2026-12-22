@@ -13,7 +13,7 @@ import { actionChips } from "../../../packages/wiki/src/intents.ts";
 import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
-/** What each sign of a foe's move is called, and what it means in a line. */
+/** What each sign of a foe's move is called, and what it means in a line. No two share a name: the wiki finds a sign's page by it. */
 export const SIGN_SAYS = {
   hit: { title: "Hit", line: "It hits you for the number beside it. Your Block takes the hit first." },
   "car-hit": { title: "Hits a carriage", line: "It hits the carriage it is going for, for the number beside it. If any of the hit gets past your Block, the carriage is destroyed." },
@@ -21,16 +21,16 @@ export const SIGN_SAYS = {
   drag: { title: "Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs aboard one of your carriages, which then sits out." },
   hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train and holds it." },
-  pull: { title: "Destroys a carriage", line: "It destroys the carriage that hit hardest in your last pass." },
+  pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that hit hardest in your last pass." },
   light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
   build: { title: "Builds a model", line: "It builds a model out of its own health. If it can't, it hits you and your back carriage for the number beside it." },
   freeze: { title: "Makes a carriage sit out", line: "One of your carriages sits out your next pass." },
   turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
   halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
-  tip: { title: "Destroys a carriage", line: "It destroys the carriage it stands on." },
-  cut: { title: "Destroys a carriage", line: "It destroys your back carriage, unless you Highball this turn." },
-  kick: { title: "Destroys a carriage", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
+  tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
+  cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
+  kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 

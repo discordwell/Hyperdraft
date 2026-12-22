@@ -44,7 +44,7 @@ describe("the Wreckers' cards", () => {
       says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage, and # more for each time it was destroyed this fight. If destroyed, it couples again next turn.",
       grows: [SCALE_COUNTS.lost],
     },
-    rolling_blaze: { says: "Play: Set your whole train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice." },
+    rolling_blaze: { says: "Play: Set your train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice." },
     udder_destruction: { says: "Play: Destroy every carriage. Deal # damage to every foe for each. Couple: When this carriage is destroyed, destroy the others. Deal every foe # damage for each." },
   });
 });

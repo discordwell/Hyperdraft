@@ -60,10 +60,10 @@ function ofItsFoe(ctx: TrainCtx, d: Doing, is: (foe: number) => boolean): number
 
 /** The carriages kept safe, by number where the card stands on the train. */
 function safeSays(a: HoldOf<"safe">, w: Saying): string {
-  if (a.who === "all") return "no carriage can be destroyed, and no foe can climb aboard";
-  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be destroyed, and no foe can climb aboard it`;
+  if (a.who === "all") return "no carriage can be destroyed or climbed aboard";
+  if (w.place === null || !isCarName(a.who)) return `${carriagesOf(a.who, w)} can't be destroyed or climbed aboard`;
   const f = reach(a.who, w.place);
-  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be destroyed, and no foe can climb aboard it`;
+  return f === null ? `it stands with no carriage ${SIDE[a.who]} to keep safe` : `carriage ${f} can't be destroyed or climbed aboard`;
 }
 
 /** The damage of a typical turn of the foes'. */
@@ -187,7 +187,7 @@ export const GUARD: Family<
       },
       worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
     },
-    safe: { stack: "any", says: (a, w) => alone(`${until(a)}${safeSays(a, w)}`), worth: (a) => 2 * turnsOf(a) },
+    safe: { stack: "any", says: (a, w) => alone(`${safeSays(a, w)}${a.till === undefined ? "" : ` ${LASTS[a.till]}`}`), worth: (a) => 2 * turnsOf(a) },
     seeTwo: { stack: "any", says: () => alone("you see each foe's next two moves, not one"), worth: () => 0.5 },
   },
 };

@@ -365,7 +365,7 @@ describe("the glyphs", () => {
       const g = glyphs[name]!;
       expect(g.svg, name).toMatch(/<(path|circle|rect)\b/);
       expect(g.svg, name).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
-      expect(g.title, name).toMatch(/^[A-Z][a-z]+( [a-z]+)*$|^Cash Cow$/);
+      expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat))*$|^Cash Cow$/);
     }
     expect(new Set(names.map((n) => glyphs[n]!.svg)).size).toBe(names.length);
     expect(new Set(names.map((n) => glyphs[n]!.title)).size).toBe(names.length);

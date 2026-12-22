@@ -103,7 +103,7 @@ describe("a thing's wiki page", () => {
   it("is found by the words its tooltip opens with", () => {
     for (const [title, page] of [
       ["Carriage 3: empty", "t:carriage"],
-      ["Carriage 2: carriage lost", "t:carriage"],
+      ["Carriage 2: destroyed", "t:carriage"],
       ["Put Brace on carriage 2", "c:brace"],
       ["Rides on carriage 2", "t:berth"],
       ["Taken by the hook: Brace", "t:hook"],

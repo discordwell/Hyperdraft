@@ -59,7 +59,7 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler bu
 export const LAY_LESSON = "Put a card on an empty carriage. Its Couple line works every turn.";
 
 /** Said beside the lever the first time it can be pulled past End turn, and the reminder that stays. */
-export const LEVER_LESSON = "Pull it further and every carriage activates once more. All the way sets them alight.";
+export const LEVER_LESSON = "Pull it further: your train activates again. All the way sets it alight.";
 export const LEVER_REMINDER = ["Further: one more pass.", "All the way: alight."] as const;
 
 /** Said the first time there are two foes to set the sight on. */

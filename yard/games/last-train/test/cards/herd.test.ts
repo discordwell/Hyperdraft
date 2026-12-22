@@ -40,7 +40,7 @@ describe("the Herd's cards", () => {
       plus: "Play: Every carriage with a cow aboard activates twice. Couple: Whenever a carriage repeats, # cows climb aboard it.",
       grows: COWS,
     },
-    sacred_cow: { says: "Play: Gain # Block. Until your next turn, no carriage can be destroyed, and no foe can climb aboard. Couple: Gain # Block. The carriage ahead can't be destroyed, and no foe can climb aboard it." },
+    sacred_cow: { says: "Play: Gain # Block. No carriage can be destroyed or climbed aboard until your next turn. Couple: Gain # Block. The carriage ahead can't be destroyed or climbed aboard." },
     nobody_left_behind: {
       says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
       plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
