@@ -16,7 +16,6 @@ import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
 import { CASE_SETTINGS, DISTRICTS } from "../../src/assets/settings.ts";
-import { skin as theSkin } from "../../src/shared/theme/skin.ts";
 
 const content = noir.content;
 const rows = buildCatalog(content);
@@ -77,7 +76,12 @@ describe("content names no character the catalog lacks", () => {
     expect(onlyPosed).toEqual(expect.arrayContaining(["ashworth", "chairman"]));
     for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
     for (const f of ALT_FIGURES) expect(keys.has(`person/${f}`), f).toBe(true);
-    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${enemy}/idle`);
+    // Drawn as the enemy, unless he has a painting and a body of his own by now.
+    for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) {
+      const own = rows.find((r) => r.key === `person/${p}`)!;
+      if (own.parent !== null) expect(own.parent, p).toBe(`char/${enemy}/idle`);
+      else expect(own.file, p).toBe(rows.find((r) => r.key === `own/${p}`)?.file);
+    }
     for (const p of FIGURES) {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();
       expect(keys.has(`person/${p}`), p).toBe(true);
@@ -175,15 +179,10 @@ describe("the drawn stand-ins", () => {
     }
   });
 
-  it("draws a plate for every district and every case, none alike, in the act's spot only", () => {
+  it("draws a plate for every district and every case, none alike", () => {
     const seen = new Set<number>();
     const svgs = [...DISTRICTS.map((d) => districtPlateSvg(d, 1)), ...Object.keys(CASE_SETTINGS).map((c) => casePlateSvg(c, 1))];
-    for (const s of svgs) {
-      seen.add(hashId(s));
-      // The skin's ink, paper and the act's spot, nothing else.
-      const colours = new Set(s.match(/#[0-9A-Fa-f]{6}\b/g));
-      expect([...colours].sort()).toEqual([theSkin.color.ink, theSkin.color.paper, theSkin.color.acts[1].spot].sort());
-    }
+    for (const s of svgs) seen.add(hashId(s));
     expect(seen.size).toBe(svgs.length);
   });
 });

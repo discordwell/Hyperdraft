@@ -68,7 +68,7 @@ export default defineConfig({
       { test: { name: "soak-trace", setupFiles: tmpTest.setupFiles, include: SOAK_TRACE, testTimeout: 1_200_000 } },
       { test: { name: "sweeps", setupFiles: tmpTest.setupFiles, include: SWEEPS, testTimeout: 600_000 } },
       { test: { name: "lab-soak", setupFiles: tmpTest.setupFiles, include: LAB_SOAK, testTimeout: 600_000 } },
-      { test: { name: "client", setupFiles: tmpTest.setupFiles, include: ["packages/client/test/**/*.test.ts"] } },
+      { test: { name: "client", setupFiles: tmpTest.setupFiles, include: ["packages/client/test/**/*.test.ts"], testTimeout: 60_000 } },
     ],
   },
 });

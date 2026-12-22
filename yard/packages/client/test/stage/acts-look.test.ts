@@ -56,6 +56,7 @@ describe("the flood's level", () => {
       mirror: false,
       dark: false,
       ways: [],
+      windows: [],
       people: [],
       augieHeight: 340,
     }) as unknown as LookInput;
@@ -84,6 +85,7 @@ describe("Dunne's hat", () => {
       mirror: false,
       dark: false,
       ways: [],
+      windows: [],
       people: [],
       augieHeight: 340,
     }) as unknown as LookInput;
@@ -123,6 +125,7 @@ describe("the rite's pieces", () => {
       mirror,
       dark: false,
       ways: [],
+      windows: [],
       people: [],
       augieHeight: 340,
     }) as unknown as LookInput;

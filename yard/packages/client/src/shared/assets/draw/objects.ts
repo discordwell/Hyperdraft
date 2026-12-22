@@ -95,6 +95,8 @@ export const OBJECTS = {
   tooth: "M-9 -9c3 -4 6 0 9 0c3 0 6 -4 9 0c3 5 -1 9 -2 20c-3 1 -3 -8 -7 -8c-4 0 -4 9 -7 8c-1 -11 -5 -15 -2 -20z",
   badge: "M0 -13l11 4v8c0 7 -5 11 -11 14c-6 -3 -11 -7 -11 -14v-8z M0 -6l2 4h4l-3 3l1 5l-4 -3l-4 3l1 -5l-3 -3h4z",
   booth: "M-17 12v-22h6v14h22v-14h6v22 M-11 4h22 M-6 -2h12 M0 -2v6 M-3 -8a3 3 0 1 0 6 0",
+  // The Duchess, head on: her ears, her brow, her jowls and her nose.
+  mastiff: "M-9 -9l-6 2l1 9l4 -3 M9 -9l6 2l-1 9l-4 -3 M-9 -9c5 -4 13 -4 18 0c2 6 1 10 -1 14c-2 6 -14 6 -16 0c-2 -4 -3 -8 -1 -14z M-5 -3h3 M2 -3h3 M-3 3h6l-3 3z M0 6v2 M0 8c-2 3 -5 2 -6 0 M0 8c2 3 5 2 6 0",
 } as const;
 
 export type ObjectName = keyof typeof OBJECTS;
@@ -191,6 +193,7 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/\bbar\b|\btab\b|tumbler|\bshot\b/, "tumbler"],
   [/mint/, "mints"],
   [/liver|heart/, "heart"],
+  [/duchess/, "mastiff"],
   [/\bdog\b/, "paw"],
   [/truck|\bcar\b|getaway/, "car"],
   [/rabbit|horseshoe|luck/, "horseshoe"],
