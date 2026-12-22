@@ -66,7 +66,7 @@ export function plantHand(s: GameState, keys: readonly CardKey[], energy = 9): G
       .map((x) => x.uid)
       .sort((a, b) => a - b)[0];
     const uid = have ?? Math.max(0, ...Object.values(deck).map((x) => x.uid)) + 1;
-    if (have === undefined) deck[uid] = { uid, card: cardId(k) as string, upgraded: false, tier: 0, origin: `planted.${uid}` };
+    if (have === undefined) deck[uid] = { uid, card: cardId(k) as string, upgraded: false, tier: 0, origin: `planted-${uid}` };
     taken.add(uid);
     return uid;
   });

@@ -117,10 +117,8 @@ export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number,
   return parts.filter((p) => p.adds !== 0);
 }
 
-/** The whole multiplier on a line's trick points. */
-export function lineTimes(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean, more: readonly TimesPart[] = []): number {
-  return timesParts(t, arm, bar, spins, spinSpot, more).reduce((sum, p) => sum + p.adds, 1);
-}
+/** The whole multiplier on a line's trick points: 1 and its parts. */
+export const timesOf = (parts: readonly TimesPart[]): number => parts.reduce((sum, p) => sum + p.adds, 1);
 
 /** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */
 export function rideTrickOf(bar: BarRead): Exclude<GodTrick, "seven20"> | null {

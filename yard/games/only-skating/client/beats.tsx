@@ -44,7 +44,8 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
-import { trickFor } from "./skin/plays.ts";
+import { forceOf, landedIn, landedOn, landingOn, playbackOf } from "./playback.ts";
+import { SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -223,8 +224,6 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
 
 // ---- a landing ---------------------------------------------------------------------------------------------------
 
-/** The line's `landed` event in a block of its own (not a nested one), or null: the block is a landing's turn end. */
-const landedIn = (block: Block<GameEvent>): Mech | null => (block.children.find((x): x is Mech => !isBlock(x) && isMech(x, LINE, LINE_EV.landed)) ?? null);
 
 /** The art slug of the line's last card, as the step's first observation shows the line; null for none. */
 function lastCardSlug(at: At): string | null {
@@ -238,17 +237,29 @@ function lastCardSlug(at: At): string | null {
 }
 
 /**
- * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it): her
- * pose (the 720 when the bar holds its spins, or the line's last card), then one attack at every foe its hits reach,
- * named foe first.
+ * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it): the
+ * line again, trick by trick (playback.ts), then the blow, one attack at every foe its hits reach, named foe first: a 720
+ * where the bar holds its spins. A press while the line plays goes straight to the blow. With no landing shown to play
+ * back, her pose is the 720 or the line's last card.
  */
 function landingBeats(block: Block<GameEvent>, landed: Mech, at: At): readonly Beat[] {
+  const hits = block.children.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
+  const blow: readonly Beat[] = hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
+  const landing = landingOn(at.before, landedOn(block));
+  if (landing !== null && landing.tally.length > 0) {
+    const p = playbackOf(landing, at.level);
+    const wind = p.hit - p.sum;
+    return [
+      ...p.steps.map((s): Beat => ({ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) })),
+      { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.sum, ms: Math.round(wind / SLAM_LANDS) },
+      { beat: "hold", ms: p.hit, press: "ends" },
+      ...blow,
+    ];
+  }
   const bar = unpackBar(landed.n);
   const seven20 = bar.spin >= lineTuning(playedBy(at.before ?? at.obs)).seven20;
   const pose = move(seven20 ? SEVEN_TWENTY : (lastCardSlug(at) ?? LAND_POSE), AS.trick);
-  const hits = block.children.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
-  if (hits.length === 0) return [pose];
-  return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
+  return [pose, ...blow];
 }
 
 // ---- a foe's act -------------------------------------------------------------------------------------------------
@@ -347,10 +358,18 @@ function lootOf(cue: EventCue, at: At): readonly Beat[] {
   return out;
 }
 
+/** How hard a landing's hit shakes the stage: the foe it was landed on takes the whole landing's, one it carries on to its own part's. Undefined for any other hit. */
+function landedForce(e: Of<"hit">, cue: EventCue, at: At): number | undefined {
+  const block = cue.within.at(-1);
+  if (block === undefined || !isFoeHit(e) || landedIn(block) === null) return undefined;
+  const first = block.children.find((x) => !isBlock(x) && isFoeHit(x));
+  return forceOf(first === e ? (landingOn(at.before, landedOn(block))?.deals ?? e.amount) : e.amount);
+}
+
 /** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Block took all of it. */
-function hitBeat(e: Of<"hit">): Beat {
+function hitBeat(e: Of<"hit">, force?: number): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  return { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null };
+  return { ...(force === undefined ? {} : { force }), beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null };
 }
 
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
@@ -422,13 +441,27 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
   }
 }
 
+/**
+ * What a landing sets off before it hits (an Ultimate, a part's Block) is stamped with its first hit: her wind-up goes
+ * straight into the blow, whatever was logged between them.
+ */
 function eventBeats(cue: EventCue, at: At): readonly Beat[] {
+  const block = cue.within.at(-1);
+  if (block === undefined || landedIn(block) === null) return ownBeats(cue, at);
+  const { list, i } = placeOf(cue);
+  const blow = list.findIndex((x) => !isBlock(x) && isFoeHit(x));
+  if (i < blow) return [];
+  const before = i === blow ? list.slice(0, i).flatMap((x) => (isBlock(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
+  return [...ownBeats(cue, at), ...before];
+}
+
+function ownBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
     case "mech":
       return e.by === LINE ? lineBeats(e, cue, at) : e.by === DEBT ? debtBeats(e, at) : [];
     case "hit":
-      return isHeroHit(e) ? [hitBeat(e), ...lootOf(cue, at)] : [hitBeat(e)];
+      return isHeroHit(e) ? [hitBeat(e), ...lootOf(cue, at)] : [hitBeat(e, landedForce(e, cue, at))];
     case "gold": {
       // Coin a foe's act takes is stamped on the foe who took it: a loot's on the blow that takes it (`lootOf`), any
       // other (a fee, the strongbox) where it is taken.

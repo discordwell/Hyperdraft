@@ -16,9 +16,9 @@
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
-import type { BlessingId, Landing, LandingItem, LineState, LineTuning, TallyStep } from "../types.ts";
+import type { BlessingId, Landing, LandingItem, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, holds, lineTimes, spotPays, timesParts } from "./bar.ts";
+import { blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
@@ -45,9 +45,9 @@ export function isVelvet(es: EncSim, uid: EnemyUid): boolean {
  * The line put together again a card at a time, for the landing's play-back: what the points and the multiplier stood at
  * once each card was in it. What decay has taken is taken from the oldest cards that put it there; what is on the bar and
  * no card of the line put there (a landing left it, a blessing) is there from the first. The last step is the landing's
- * own points and `times`.
+ * own points and parts.
  */
-export function tallyOf(es: EncSim, s: LineState, times: number): readonly TallyStep[] {
+export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[]): readonly TallyStep[] {
   const t = lineTuning(es.game);
   const spot = spotPays(s, "spin");
   const bar = { ...s.bar };
@@ -65,9 +65,10 @@ export function tallyOf(es: EncSim, s: LineState, times: number): readonly Tally
     for (const k of KINDS) bar[k] += puts[i]![k];
     if (c.plain) plain += c.points;
     else tricks += c.points;
-    if (i === s.cards.length - 1) return { uid: c.uid, key: c.key, points: s.trickPoints, times, plain: s.plainPoints };
+    const last = i === s.cards.length - 1;
     const spins = spinsCounted(es, s, bar);
-    return { uid: c.uid, key: c.key, points: tricks, times: lineTimes(t, t.bargain, bar, spins, spot, timesMore(es, s, bar, spins)), plain };
+    const parts = last ? whole : timesParts(t, t.bargain, bar, spins, spot, timesMore(es, s, bar, spins));
+    return { uid: c.uid, key: c.key, points: last ? s.trickPoints : tricks, times: timesOf(parts), parts, plain: last ? s.plainPoints : plain };
   });
 }
 
@@ -81,9 +82,8 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const arm = t.bargain;
   const items: LandingItem[] = [];
   const spins = spinsCounted(es, s, s.bar);
-  const more = timesMore(es, s, s.bar, spins);
-  const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"), more);
-  const times = lineTimes(t, arm, s.bar, spins, spotPays(s, "spin"), more);
+  const parts = timesParts(t, arm, s.bar, spins, spotPays(s, "spin"), timesMore(es, s, s.bar, spins));
+  const times = timesOf(parts);
   const seven20 = spins >= t.seven20;
   items.push({ what: "tricks", n: s.trickPoints, words: String(s.trickPoints) });
   if (times !== 1) items.push({ what: "spin", n: times, words: `× ${said(times)}` });
@@ -150,7 +150,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     plainPoints: s.plainPoints,
     times,
     parts,
-    tally: tallyOf(es, s, times),
+    tally: tallyOf(es, s, parts),
     seven20,
     items,
     fells: carry.fells,
