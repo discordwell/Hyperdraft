@@ -300,6 +300,18 @@ describe("damage credited by the log", () => {
     expect(r.endsTurn).toBe(true);
   });
 
+  it("credits what a module's act in the turn does to the act by its name, and a card its event names to the card", () => {
+    const got = new Map<string, number>();
+    const hit = (delta: number) => ({ e: "hp", unit: { unit: "enemy", uid: 1 }, delta, after: 10, cause: "damage" });
+    const log = [{ block: "play", label: "send the dog", children: [hit(-3), { e: "mech", by: "course", ev: "bit", n: 1, about: { card: 7 } }, hit(-2)] }];
+    const on = (s: string, n: number): void => void got.set(s, (got.get(s) ?? 0) + n);
+    walkStep(game, before, log, ["Drive Home", "Pick"], on, true);
+    expect([...got]).toEqual([
+      ["send the dog", 3],
+      ["Drive Home", 2],
+    ]);
+  });
+
   it("credits a loss whose event names its card to that card, before what came before it or a status's tick", () => {
     const got = new Map<string, number>();
     const log = [
