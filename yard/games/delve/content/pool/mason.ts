@@ -17,7 +17,7 @@ export const MASON_KINDS = {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
-  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front" }] } },
+  topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front", more: s(1) }] } },
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
@@ -47,10 +47,10 @@ export const MASON_KINDS = {
   // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled as Buttress's
   // is, for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions).
   raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
-  // Guard equal to the health of the wall nearest the foes (S18; LN141).
-  behindwall: { name: "Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "guardFrom", what: "frontWall" }] } },
+  // Guard equal to the health of the wall nearest the foes (S18; LN141), and M more (2026-12-22), so it guards with no wall.
+  behindwall: { name: "Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "guardFrom", what: "frontWall" }, { op: "guard", size: s(1) }] } },
   // Every wall to its right fires once more this Work (S21), at one noise (S42).
   staggered: { name: "Staggered Stones", width: 2, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "refire", at: "right", kind: "wall" }, { op: "noise", n: 1 }] } },
   // Blinded 1 on every foe for each wall standing (S2, family `status`).
-  penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }] } },
+  penin: { name: "Pen Them In", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "wall", per: s(0, 1) }, { op: "status", who: "every", status: "blinded", stacks: [0, 0, 1, 2, 3] }] } },
 } as const satisfies Record<string, Kind>;

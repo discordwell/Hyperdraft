@@ -13,7 +13,7 @@ import { BLOCK_TIP } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
-import type { CageThing, GlyphName, PlayPreview } from "../shape.tsx";
+import type { CageThing, CardPick, GlyphName, PlayPreview } from "../shape.tsx";
 import { CLASS_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
@@ -41,7 +41,7 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
  * (cage.tsx `breakPreview`): an exact break, the panic it adds, or the panic a calm leaves. The Fright alone is the
  * line's own dashed number.
  */
-export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: "runNow" | "lockOne" | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
+export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
   const fig = thingFigure(x.uid);
   const out: LineChip[] = [];
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });

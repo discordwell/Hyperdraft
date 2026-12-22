@@ -9,6 +9,7 @@ import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, 
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
 import { trophies } from "../trophies.ts";
+import { aims } from "./aims.ts";
 import { build } from "./build.ts";
 import { crowd } from "./crowd.ts";
 import { dread } from "./dread.ts";
@@ -28,7 +29,7 @@ let byWord: ReadonlyMap<string, Family> | undefined;
 /** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, then the dares' cage side. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
-  const got = [turn, marks, show, volume, dread, crowd, build, giveaway, trophies, dares];
+  const got = [turn, marks, show, volume, dread, crowd, build, giveaway, aims, trophies, dares];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }
@@ -80,6 +81,7 @@ export const at = {
   afterNoise: run("afterNoise"),
   played: run("played"),
   aim: run("aim"),
+  again: run("again"),
   frightened: run("frightened"),
   ran: run("ran"),
   door: run("door"),

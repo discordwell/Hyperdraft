@@ -31,6 +31,7 @@ import { Descent, RewardRoom, TraderRoom, minePhoneStyle, mineStyle } from "./sk
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -878,6 +879,9 @@ function KitTaken(props: { readonly flag: string }) {
 
 export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
 
+/** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
+export const AGAIN_WORDS = "Defend the house again";
+
 /** How the ending draws each of the run's counts (shape.tsx `RunCounts`): its glyph, its name, and what it says of the run. */
 const COUNT_LOOK: { readonly [K in (typeof COUNTS)[number]]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
   fights: { glyph: "fight", title: "Fights won", line: (n) => `You won ${n} ${n === 1 ? "fight" : "fights"}.` },
@@ -982,20 +986,31 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
  * G2 (2026-12-12): a lost run names the fight Wren fell in and how deep she got, over the place she fell (screens.json,
  * Death and victory; Death and respawn). A won run shows the run's counts by the house, then the credits, then the
  * title. Its last line is the owner's (2026-12-13, through Codex): "Your house is still standing." or "The King's miners
- * got through.", with no pictures played before it.
+ * got through.", with no pictures played before it. Each page starts the next run in one press (AGAIN_WORDS); the
+ * page that says how hard, the credits and the title stand quieter under it.
  */
 function Ending(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const store = useStore();
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  const tip = useTip({ title: "Back to the title", line: "This run is over. Start a new one from there." });
+  const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   const toTitle = (
-    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+    <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
       Back to the title
     </button>
+  );
+  const ways = (more: ReactNode = null) => (
+    <div className="col" style={{ gap: props.box.form === "phone" ? 10 : 14, alignItems: "center" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} />
+      <div className="row" style={{ gap: 10, justifyContent: "center" }}>
+        <ChooseButton send={props.send} />
+        {more}
+        {toTitle}
+      </div>
+    </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
     <h1 {...attrs} className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90vw, 960px)" }}>
@@ -1014,7 +1029,7 @@ function Ending(props: Props) {
             {took !== null && <Took took={took} />}
             <Depth o={o} />
           </div>
-          {toTitle}
+          {ways()}
         </div>
       </Page>
     );
@@ -1030,7 +1045,7 @@ function Ending(props: Props) {
               {line}
             </p>
           ))}
-          {toTitle}
+          {ways()}
         </div>
       </Page>
     );
@@ -1040,12 +1055,11 @@ function Ending(props: Props) {
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
         <Counts o={o} />
-        <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
+        {ways(
+          <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
             Credits
-          </button>
-          {toTitle}
-        </div>
+          </button>,
+        )}
       </div>
     </Page>
   );

@@ -480,8 +480,9 @@ const lastOneIn: ModuleExample = {
     // 5 and its Loud 1: the guard 11 of 14, and it has the most nerve of the three.
     play("Surprise1", "G"),
     expect(shown("picks.runNow", 3)),
+    // Quiet: it runs in at exactly its nerve, and the chairs hear nothing.
     play("Last"),
-    expect(shown("things.2.inCage", true), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 1), left("C2", 1)),
+    expect(shown("things.2.inCage", true), shown("things.2.panic", 0), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 2), left("C2", 2)),
   ],
 };
 
@@ -556,6 +557,22 @@ const shyFaced: ModuleExample = {
     expect(said("faced:2/Surprise1"), { check: "status", unit: "Y", status: COUNTED, is: 2 }, { check: "intent", actor: "Y", is: "Sob 6" }),
     play("Surprise2", "G"),
     expect({ check: "status", unit: "Y", status: COUNTED, is: 2 }),
+  ],
+};
+
+// 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
+const hitsAimed: ModuleExample = {
+  id: "hits-aimed",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: its hits are 6 harder, Jittery answers the second and the third, and Got You Again counts all three",
+  teaches: [],
+  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2 }),
+  script: [
+    // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
+    play("Peek", "Y"),
+    expect(shown("things.0.fright", 6), { check: "status", unit: "Y", status: COUNTED, is: 6 }, { check: "intent", actor: "Y", is: "Sob 10" }),
+    // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
+    play("Again", "Y"),
+    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1), { check: "status", unit: "Y", status: COUNTED, is: 8 }),
   ],
 };
 
@@ -703,5 +720,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   countPrize,
   stillWatched,
   shyFaced,
+  hitsAimed,
   workedExample,
 ];

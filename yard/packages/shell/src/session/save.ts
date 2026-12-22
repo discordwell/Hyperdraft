@@ -6,7 +6,7 @@
 // localStorage belongs to the site's origin, and every game of the site shares it: nothing here writes a key that is
 // not under the game's namespace.
 
-import type { Envelope, EnvelopeExpect, GameShape, Namespace, Opened, Settings } from "../game.ts";
+import type { Difficulty, Envelope, EnvelopeExpect, GameShape, Namespace, Opened, Settings } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, openEnvelope, storageKey } from "../game.ts";
 
 export type KeyValueStore = {
@@ -101,5 +101,41 @@ export function writeSettings(store: KeyValueStore | null, ns: Namespace, s: Set
     store.setItem(storageKey(ns, KEY.settings), JSON.stringify(s));
   } catch {
     // Settings are a convenience; a blocked store keeps them for this page only.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// What the player started last (2026-12-22): the new-run page opens on it, so a player of Hard presses START alone.
+
+const DIFFICULTIES: readonly Difficulty[] = ["regular", "hard"];
+
+/** The JSON under a game's key, or null when there is none or it cannot be read. */
+function readJson(store: KeyValueStore, key: string): unknown {
+  try {
+    const raw = store.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+/** The value down `path` of parsed JSON, or undefined where the path stops. */
+const at = (raw: unknown, ...path: readonly (string | number)[]): unknown => path.reduce<unknown>((v, k) => (typeof v === "object" && v !== null ? (v as Record<string | number, unknown>)[k] : undefined), raw);
+
+/**
+ * The difficulty of the last run this browser started: as kept beside the settings, else as the record of the run in
+ * the slot names it, so a browser from before it was kept opens on what its player last played too. Regular for someone new.
+ */
+export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty {
+  if (store === null) return "regular";
+  const kept = at(readJson(store, storageKey(ns, KEY.last)), "difficulty") ?? at(readJson(store, storageKey(ns, KEY.save)), "rec", "lines", 0, "setup", "difficulty");
+  return DIFFICULTIES.find((d) => d === kept) ?? "regular";
+}
+
+export function writeLast(store: KeyValueStore | null, ns: Namespace, difficulty: Difficulty): void {
+  try {
+    store?.setItem(storageKey(ns, KEY.last), JSON.stringify({ difficulty }));
+  } catch {
+    // As the settings: a blocked store keeps the choice for this page only.
   }
 }

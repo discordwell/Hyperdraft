@@ -5,7 +5,7 @@
 // (ops/marks.ts: `findAll`, `weld`, `hushNext`, `drawMore`) and the turn's (ops/turn.ts).
 
 import type { Kind } from "../kind.ts";
-import { block, c, face, scry, topdeck, up } from "../kind.ts";
+import { block, c, face, hits, scry, topdeck, up } from "../kind.ts";
 
 export const PLAIN_KINDS = {
   // 2026-12-22 (the cards round, 2a): the longer it hid, the bigger the scare, so it is a late card where Jump Scare is an
@@ -30,18 +30,19 @@ export const PLAIN_KINDS = {
   // pays by the panic it takes off, here in the card's own coin. Its upgrade was two bars more; now it is the rate too
   // (LN735, LN740).
   hold_still: { name: "Hold Still", group: "plain", aimed: false, rarity: "common", base: face(0, c("calm"), c("bars", 4), c("barsByCalm", 50)), upgraded: face(0, c("calm"), c("bars", up(4)), c("barsByCalm", 75)) },
-  // 2026-12-22: its better face reads the Starstruck the last ones left, so a thing's second Selfie is not its first.
-  selfie: { name: "Selfie", group: "plain", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("star")), upgraded: face(0, c("scare", 4), c("scareByStar", 4), c("star")) },
+  // 2026-12-22: its better face makes it Starstruck first and reads every one on it, so a thing's second Selfie is not its
+  // first.
+  selfie: { name: "Selfie", group: "plain", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("star")), upgraded: face(0, c("star"), c("scare", 4), c("scareByStar", 4)) },
   // A3 r1 (draft-2 171): its better face frightens 3 first, so the Fright it doubles is never none.
   double_take: { name: "Double Take", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("doubleFright")), upgraded: face(1, c("scare", 3), c("doubleFright")) },
-  creepy_mask: { name: "Creepy Mask", group: "plain", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("spook")), upgraded: face(1, c("scare", up(4)), c("spook")) },
-  // A3 r1 (draft-1 102; ask T7-name-five: no name past four words): a floor of 3, then 6 for each status and mark on it.
+  creepy_mask: { name: "Creepy Mask", group: "plain", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("spook")), upgraded: face(1, c("scare", 4), c("spook", 2)) },
+  // A3 r1 (draft-1 102; ask T7-name-five: no name past four words): a floor of 3, then 6 for each kind of mark on it.
   never_seen: { name: "Never Seen This Before", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("scare", 3), c("scareByStatuses", 6)), upgraded: face(1, c("scare", 3), c("scareByStatuses", 9)) },
   // ---- A3 r1's new plain finds (synthesis 5.1) ----
   // 2026-12-22 (the cards round, 2a): a card saved for its moment.
   cardboard_box: { name: "Cardboard Box", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 4), c("box", 1)), upgraded: face(0, c("bars", 4), c("box", 2)) },
-  // Draft-2 152: it sets the next hand.
-  over_shoulder: { name: "Over Your Shoulder", group: "plain", aimed: true, rarity: "common", base: face(1, c("scare", 8), topdeck(1)), upgraded: face(1, c("scare", up(8)), topdeck(1)) },
+  // 2026-12-22 (the owner: "one multi-hit guy"): each hit is a card aimed at its thing.
+  over_shoulder: { name: "Over Your Shoulder", group: "plain", aimed: true, rarity: "common", base: face(1, ...hits(2, c("scare", 4))), upgraded: face(1, ...hits(3, c("scare", 4))) },
   // Draft-2 154 (Behind the Scenes, draft-1 104): a look at the top of the draw pile, then a card.
   sneak_peek: { name: "Sneak Peek", group: "plain", aimed: false, rarity: "uncommon", base: face(0, scry(3), c("draw", 1)), upgraded: face(0, scry(up(3)), c("draw", 1)) },
   // Draft-1 99: a calm, and the next card this turn lands quiet, so a loud card can follow a run-in without panic.
