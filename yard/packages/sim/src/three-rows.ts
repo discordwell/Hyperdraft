@@ -30,7 +30,7 @@ const range = (d: Difference, scale: number, say: (x: number) => string): string
   const [a, b] = [d.low * scale, d.high * scale];
   return d.diff > 0 ? `${say(a)} to ${say(b)} more` : `${say(-b)} to ${say(-a)} fewer`;
 };
-const runs = (d: Difference, what: string): string => `${what} ${d.after.of} of ${d.pairs}, ${d.before.of} before (${range(d, d.pairs, (x) => String(Math.round(x)))}, 95 times in 100)`;
+const runs = (d: Difference, what: string): string => `${what} ${d.after.of} of ${d.pairs}, ${d.before.of} before (95% interval ${range(d, d.pairs, (x) => String(Math.round(x)))})`;
 
 function measures(acts: readonly number[]): Measure[] {
   return [
@@ -38,7 +38,7 @@ function measures(acts: readonly number[]): Measure[] {
     ...acts.map((act): Measure => ({ per: (r) => [lostIn(act)(r) ? 1 : 0, 1], says: (d) => runs(d, `ended in act ${act}`) })),
     ...acts.map((act): Measure => ({
       per: (r) => [healthLost(r, act), fightsIn(act, r).length],
-      says: (d) => `health lost a fight in act ${act} ${one(d.after.of / d.after.over)}, ${one(d.before.of / d.before.over)} before (${range(d, 1, one).replace("fewer", "less")}, 95 times in 100)`,
+      says: (d) => `health lost a fight in act ${act} ${one(d.after.of / d.after.over)}, ${one(d.before.of / d.before.over)} before (95% interval ${range(d, 1, one).replace("fewer", "less")})`,
     })),
   ];
 }

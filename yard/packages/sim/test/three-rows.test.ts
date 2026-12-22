@@ -63,13 +63,13 @@ describe("what it says changed", () => {
     expect(said.every((d) => d.player === "careful" && (d.low > 0 || d.high < 0) && d.pairs === 40)).toBe(true);
     const won = said.find((d) => d.says.startsWith("won"))!;
     expect(won.diff).toBeGreaterThan(0);
-    expect(won.says).toBe(`won ${won.after.of} of 40, ${won.before.of} before (${Math.round(won.low * 40)} to ${Math.round(won.high * 40)} more, 95 times in 100)`);
+    expect(won.says).toBe(`won ${won.after.of} of 40, ${won.before.of} before (95% interval ${Math.round(won.low * 40)} to ${Math.round(won.high * 40)} more)`);
   });
 
   it("says a dearer fight in health, and a cheaper one as less", () => {
     const dear = differences([{ player: "careful", before: build(1, 0), after: build(2, 0, 9) }]).map((d) => d.says);
-    expect(dear[0]).toMatch(/^health lost a fight in act 1 \d+\.\d, \d+\.\d before \(\d+\.\d to \d+\.\d more, 95 times in 100\)$/);
-    expect(differences([{ player: "careful", before: build(1, 0, 9), after: build(2, 0) }])[0]!.says).toMatch(/\(\d+\.\d to \d+\.\d less, /);
+    expect(dear[0]).toMatch(/^health lost a fight in act 1 \d+\.\d, \d+\.\d before \(95% interval \d+\.\d to \d+\.\d more\)$/);
+    expect(differences([{ player: "careful", before: build(1, 0, 9), after: build(2, 0) }])[0]!.says).toMatch(/ \d+\.\d to \d+\.\d less\)$/);
   });
 
   it("says something of two builds that play alike in about one table of twenty, not in one of two", () => {

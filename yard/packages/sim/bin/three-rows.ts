@@ -130,7 +130,11 @@ async function knownCards(builds: readonly Build[], workers: number): Promise<st
   const missing = [...new Set(names)].filter((n) => !existsSync(join(dir, `${n}.json`)));
   if (missing.length > 0) {
     console.error(`finding out which cards are good, once for these cards: ${FIND.runs} runs whose cards are drawn at random${missing.length > 1 ? `, on each build` : ` on ${short(builds[names.indexOf(missing[0]!)]!.commit)}`}`);
-    const play = (n: string): Promise<string | null> => playBuild(builds[names.indexOf(n)]!, ["--player", FIND.player, "--draft", `random:${TAKE}`, "--seeds", "dev", "--from", String(FIND.from)], FIND.runs, drawn(n), workers);
+    const play = async (n: string): Promise<string | null> => {
+      // Runs of these cards from elsewhere (a reading of the build draws them too) count as well.
+      const others = rowsIn(drawn(n)).filter((r) => !seedsOf("dev", FIND.runs, FIND.from).includes(r.seed)).length;
+      return others >= FIND.runs ? null : playBuild(builds[names.indexOf(n)]!, ["--player", FIND.player, "--draft", `random:${TAKE}`, "--seeds", "dev", "--from", String(FIND.from)], FIND.runs - others, drawn(n), workers);
+    };
     const why = (await watched(missing.map(drawn), FIND.runs * missing.length, Promise.all(missing.map(play)))).find((w) => w !== null);
     if (why !== undefined) throw new Say(`the cards' worths cannot be found on this build: ${why}. Name the good ones with --good`);
     for (const n of missing) {
