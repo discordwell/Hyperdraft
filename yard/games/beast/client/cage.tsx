@@ -698,8 +698,8 @@ export type SignChip = PlateSign & {
   readonly does?: string;
 };
 
-/** What Cornered does, in one sentence: its tooltip opens with that the thing got out, and its row in the list has room for one. */
-export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => tipOf(x.name, statusWords(CORNERED, x.out)).line;
+/** What Cornered does to it now, for its row in the list of the folded: its tooltip opens with how it came, and gives the share for each time it got out. */
+export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => asWho(x.name, `Each of its hits lands ${harder(CAGE_TUNING.cornerBps * x.out)} until it is caged.`);
 
 /** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. */
 export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
@@ -726,6 +726,9 @@ export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
   );
 }
 
+/** How wide the list may stand: a row's sentence on one line, so that on a phone three rows fit between its top and the mark, clear of the hand. */
+const LIST_W = 460;
+
 /**
  * The signs a plate has no room for, behind one quiet mark that says how many. Pointed at, reached by the keys or tapped, it
  * lists them, each by its picture, its number and a line, where a tooltip stands: clear of the hand and the cage's prices.
@@ -736,7 +739,7 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
   const title = `${n} more ${n === 1 ? "sign" : "signs"}`;
   // Its words stand by the mark itself, not by the finger's room round it.
   const mark = useRef<HTMLSpanElement | null>(null);
-  const tip = useTip({ title, line: "", extra: { key: props.signs.map((s) => `${s.key}:${s.n}`).join(" "), node: <FoldedRows signs={props.signs} /> } }, { page: props.page, anchor: () => mark.current });
+  const tip = useTip({ title, line: "", extra: { key: props.signs.map((s) => `${s.key}:${s.n}`).join(" "), node: <FoldedRows signs={props.signs} />, wide: LIST_W } }, { page: props.page, anchor: () => mark.current });
   return (
     <span {...tip} data-more-signs={props.figure} role="img" aria-label={`${title} on ${props.name}: ${props.signs.map((s) => `${nameOf(s)}${s.n === null ? "" : ` ${s.n}`}`).join(", ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", flex: "none", minHeight: props.size + 6, padding: "0 2px", fontSize: props.size, lineHeight: 1, ...props.style }}>
       <span ref={mark} style={props.pill}>+{n}</span>
