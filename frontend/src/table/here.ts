@@ -1,0 +1,88 @@
+/** What a board knows of the match and of the hand over it: `usePlay()`, filled in by `PlayProvider` (`play.tsx`). */
+import { createContext, useContext, type MutableRefObject } from 'react';
+import type { GameModule } from './module';
+import type { Board, Move } from './types';
+import type { Table } from './useTable';
+import type { Change, Fate, Shown } from './kit/compare';
+import type { Hold, Question, Spot, Standing } from './kit/acting';
+
+export interface Preview {
+  move: Move;
+  board: Board;
+  sure: boolean;
+  change: (path: string) => Change | null;
+  fate: (id: string) => Fate | null;
+}
+
+export type Grip = 'drag' | 'click' | 'tap';
+
+export interface Look {
+  id: string;
+  /** It stays until sent away, and its words can be hovered. */
+  pinned: boolean;
+}
+
+export interface Note {
+  words: string;
+  /** The element it stands at, by key; none: over the board. */
+  at: string | null;
+  n: number;
+}
+
+export interface Play<B extends Board = Board> {
+  game: GameModule;
+  table: Table<B>;
+  board: B;
+  hold: Hold | null;
+  /** How it is held: under a pressed pointer; picked up by a click and following the mouse; or lifted by a finger or a key. */
+  by: Grip | null;
+  /** It has been let go and the server has not answered yet. */
+  sent: boolean;
+  asked: Question;
+  aim: Spot | null;
+  /** The move that letting go now would make. */
+  aimed: Move | null;
+  preview: Preview | null;
+  /** The same thing several ways (a mode, a number): the person is asked which. */
+  ways: Move[] | null;
+  /** The hand card under the pointer or finger. */
+  raised: string | null;
+  looking: Look | null;
+  notes: Note | null;
+  pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
+  /** Where the held card was let go, for it to land from. */
+  landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
+
+  /** The cards of a zone ("you.minions"), with ghosts of the ones the previewed move would bring. */
+  zone: (path: string) => Shown[];
+  /** A card by id, also one that only the previewed board has. Undefined: it cannot be known. */
+  card: (id: string) => B['cards'][string] | undefined;
+  standing: (id: string) => Standing;
+  /** Where the held thing (or the choice that is asked for) can go. */
+  open: (spot: Spot) => boolean;
+
+  make: (move: Move) => void;
+  /** Rest on a move's button: it is previewed until null. */
+  rest: (move: Move | null) => void;
+  drop: () => void;
+  note: (words: string, at?: string | null) => void;
+  look: (id: string | null, pinned?: boolean) => void;
+
+  /** A ref for the element that stands for a key: "thing:<id>", "place:<name>", "stat:<path>", "zone:<path>". */
+  bind: (key: string) => (el: HTMLElement | null) => void;
+  el: (key: string) => HTMLElement | null;
+  keys: () => string[];
+}
+
+export const Here = createContext<Play | null>(null);
+
+export function usePlay<B extends Board = Board>(): Play<B> {
+  const play = useContext(Here);
+  if (!play) throw new Error('A kit component stands outside a match');
+  return play as unknown as Play<B>;
+}
+
+/** For components that are also drawn where no match is (a face on the door). */
+export function useMaybePlay(): Play | null {
+  return useContext(Here);
+}

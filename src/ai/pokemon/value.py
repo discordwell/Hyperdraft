@@ -1,7 +1,7 @@
 """What a position is worth: a sum of plain facts of both sides, each with a weight (``weights.json``).
 
 ``features(g, me)`` lists the facts as (number, amount) pairs, seen from ``me``: a fact of the other side counts
-against. ``Value`` multiplies them with the weights. The unit is a Prize card. The same list is what the weights are
+against. ``Value`` multiplies them with the weights; the sum is the log odds of winning. The same list is what the weights are
 fitted on (``scripts/pokemon_fit.py``), so there is one place that says what the bot looks at.
 """
 from __future__ import annotations
@@ -350,7 +350,7 @@ def first_weights() -> dict[str, float]:
     for card in CARDS.values():
         if card.kind == POKEMON:
             w[f"again:{card.name}"] = w[f"play:{card.name}"] * -0.4
-    return w
+    return {name: 0.3 * v for name, v in w.items()}  # set in Prize cards; one is worth about this much
 
 
 class Value:

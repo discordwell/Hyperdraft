@@ -327,3 +327,11 @@ def replied(g: Game, me: int, value: Value, effort: Effort, found: Look) -> floa
     ends = search.beam(g, effort.reply_width)
     found.nodes += search.spent
     return score(ends[0].g, me, value) if ends else score(g, me, value)
+
+
+def play_out(g: Game, value: Value, nodes: int = 60) -> Game:
+    """The match played on to its end for both sides, each taking what looks best step by step."""
+    while not g.over:
+        ends = Search(C.mover(g), value, nodes, 1).beam(g, 1)
+        g = ends[0].g
+    return g

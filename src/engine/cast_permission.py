@@ -281,13 +281,7 @@ def query_cast_permission(
     # The live QUERY interceptors (``interceptor_is_live``, with the card
     # being cast as the subject, so a card's permission for itself holds in
     # every zone), by timestamp for deterministic ordering (as cost_query.py).
-    interceptors = sorted(
-        [
-            i for i in state.interceptors.values()
-            if i.priority == InterceptorPriority.QUERY and interceptor_is_live(i, state, card_id)
-        ],
-        key=lambda i: i.timestamp,
-    )
+    interceptors = [i for i in state.interceptors.of(InterceptorPriority.QUERY) if interceptor_is_live(i, state, card_id)]
 
     allowed = False
     cost_override: Optional[ManaCost] = None

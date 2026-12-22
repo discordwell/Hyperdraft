@@ -236,12 +236,14 @@ async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, A
     seated = await _at(match_id)
     match, sat = seated.match, seated.guest and seated.guest.guest.name
     empty = seated.guest is not None and sat is None
-    owed = match.turn_of == "you" and not seated.thinking and not watched(seated)
 
-    def news() -> bool:  # a step, or the guest sitting down
-        return len(match.steps) - 1 > since or bool(empty and seated.guest.guest.name)
+    def owed() -> bool:
+        return match.turn_of == "you" and not seated.thinking and not watched(seated)
 
-    if (empty or not owed) and match.ended is None:
+    def news() -> bool:  # a step, the guest sitting down, or the move coming back to the person who asks
+        return len(match.steps) - 1 > since or (bool(seated.guest.guest.name) if empty else owed())
+
+    if (empty or not owed()) and match.ended is None:
         await seated.until(news, min(max(wait, 0.0), MAX_WAIT_S))
     return await _page(seated, since)
 

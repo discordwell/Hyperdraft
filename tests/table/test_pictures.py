@@ -57,3 +57,29 @@ def test_a_pokemon_scan_is_fetched_once_and_only_for_a_served_card(client, tmp_p
     for other in ("sv3-1", "..%2fsecret", "sv3-223.png"):
         assert client.get(f"/api/pic/pokemon/{other}").status_code == 404
     assert len(asked) == 1
+
+
+def test_a_yugioh_picture_is_fetched_once_and_only_for_a_card_of_the_table(client, tmp_path, monkeypatch):
+    from io import BytesIO
+
+    from PIL import Image
+
+    jpg = BytesIO()
+    Image.effect_noise((624, 624), 60).convert("RGB").save(jpg, "JPEG")
+    asked = []
+
+    class Answer(BytesIO):
+        pass
+
+    def fetch(request, timeout):
+        asked.append(request.full_url)
+        return Answer(jpg.getvalue())
+
+    monkeypatch.setattr(pictures.urllib.request, "urlopen", fetch)
+    for _ in range(2):
+        answer = client.get("/api/pic/ygo/44095762.jpg?w=320")
+        assert answer.status_code == 200 and answer.headers["content-type"] == "image/webp"
+    assert asked == ["https://images.ygoprodeck.com/images/cards_cropped/44095762.jpg"]
+    assert client.get("/api/pic/ygo/1.jpg").status_code == 404
+    assert client.get("/api/pic/ygo/..%2f..%2fsecret.png").status_code == 404
+    assert len(asked) == 1

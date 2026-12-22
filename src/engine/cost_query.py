@@ -139,16 +139,10 @@ def get_effective_mana_cost(
     # from priority / casting code rather than from object reads.
     event = _make_query_event(card, player_id, base_cost)
 
-    # Sort by timestamp for deterministic ordering (matches queries.py).
-    interceptors = sorted(
-        [
-            i for i in state.interceptors.values()
-            if i.priority == InterceptorPriority.QUERY
-            and interceptor_is_live(i, state, card.id)
-            and _is_cost_query(i, event, state)
-        ],
-        key=lambda i: i.timestamp,
-    )
+    interceptors = [
+        i for i in state.interceptors.of(InterceptorPriority.QUERY)
+        if interceptor_is_live(i, state, card.id) and _is_cost_query(i, event, state)
+    ]
 
     total_reduction = 0
     for interceptor in interceptors:
