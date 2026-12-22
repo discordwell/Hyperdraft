@@ -224,6 +224,9 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     usedUp: () => hero.used,
     handSize: () => hero.hand,
+    useUpCard: () => {
+      if (playing.card !== null) playing.card = { ...playing.card, usedUp: true };
+    },
     useUpHand: () => {
       const n = hero.hand;
       hero.used += n;
@@ -265,7 +268,7 @@ export function playKind(room: Room, k: KindKey, target: number | null = null, a
   const kind = KINDS[k] as import("../../mechanics/cage/cards.ts").Kind;
   const face = kind[tier];
   const t = kind.aimed ? target : null;
-  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true, aimed: kind.aimed };
+  room.playing.card = { uid: 0, kind: k, usedUp: kind.usedUp === true && face.again !== true, aimed: kind.aimed };
   try {
     if (kind.aimed) apply(room.s, room.port, "aimed", 0, t, room.ctx);
     for (const o of face.ops as readonly KindOp[]) {

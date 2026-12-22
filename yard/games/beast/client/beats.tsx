@@ -601,9 +601,28 @@ const FAMILY_BEATS: Readonly<Record<string, (e: Mech, cue: EventCue) => readonly
   },
 };
 
+/**
+ * Cage Match (2026-12-22, the cards round): the two that push hardest go at each other where they stand in the cage, each
+ * at its own weight and way of hitting, and each takes the other's blow, popped as the push it loses. The act tells a
+ * fight as two events, a fighter each, the harder first (ops/build.ts `brawl`): they set out on the first, and both blows
+ * land on the second. His Block, the weaker one's push, is the `block` event after them.
+ */
+function brawlBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
+  const { list, i } = placeOf(cue);
+  const told = list.flatMap((x, k) => (isBrawl(x) ? [k] : []));
+  const nth = told.indexOf(i);
+  const lands = nth % 2 === 1;
+  const other = list[told[lands ? nth - 1 : nth + 1] ?? -1];
+  const pair = [foeOf(e), other === undefined ? null : foeOf(other as Mech)].flatMap((uid) => (uid === null ? [] : [uid]));
+  if (pair.length < 2) return [];
+  if (lands) return pair.map((uid): Beat => ({ beat: "hit", who: thingFigure(uid), amount: e.n, blocked: false, by: null }));
+  return pair.map((uid, k): Beat => ({ beat: "attack", who: thingFigure(uid), at: [thingFigure(pair[1 - k]!)], hits: 1, swing: swingOf(uid, at), weight: weightOf(thingFigure(uid), at) }));
+}
+const isBrawl = (e: BeastEvent): boolean => e.e === "mech" && e.by === CAGE && e.ev === "build:brawl";
+
 function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const of = (CAGE_BEATS as Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>>)[e.ev] ?? FAMILY_BEATS[e.ev];
-  return of === undefined ? [] : of(e, cue, at);
+  return of !== undefined ? of(e, cue, at) : isBrawl(e) ? brawlBeats(e, cue, at) : [];
 }
 
 // ---- the rest of the log -------------------------------------------------------------------------------------------

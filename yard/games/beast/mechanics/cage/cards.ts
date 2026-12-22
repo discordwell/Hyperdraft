@@ -86,7 +86,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
 function faceOf(k: Kind, f: KindFace): CardFace {
   const lead: Op[] = k.aimed ? [{ op: "mech", id: CAGE, ev: "aimed", n: 0, target: chosen } as Op] : [];
   const loud: Op = { op: "mech", id: CAGE, ev: "loud", n: f.loud } as Op;
-  const keywords: Keyword[] = [...(k.usedUp === true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
+  const keywords: Keyword[] = [...(k.usedUp === true && f.again !== true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
   return { cost: 0, keywords, effect: [...lead, ...f.ops.map((o) => opOf(o, k.aimed)), loud] };
 }
 

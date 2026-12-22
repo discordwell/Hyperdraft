@@ -85,9 +85,9 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(after.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     expect(read(after.state, pack).enc.piles.hand.length).toBe(1);
     expect(screen(after.state)).toContain("  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.");
-    // Its better face is big: Ruth's page makes it the Volume's.
+    // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
-    expect(words("hello", 1)).toBe("Frighten every loose thing 2. Loud 4.");
+    expect(words("hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing. Loud 2.");
   });
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
