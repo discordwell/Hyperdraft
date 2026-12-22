@@ -44,11 +44,23 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
+.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); padding: calc(6 * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
+.enc-pays-list .enc-pays { justify-content: space-between; }
+.enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
+.enc-pays[data-pays="not"] { opacity: 0.5; }
+.enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
+.enc-pays .pay-owes { font-size: 0.88em; white-space: nowrap; }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
 .enc-tune { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.14em 0.6em; background: var(--ink); color: var(--spot-on-ink); --cut: var(--ink); border: 3px solid var(--spot-on-ink); box-shadow: var(--shadow-hard); font-family: var(--font-display); line-height: 1; }
 .enc-tune-next { display: inline-flex; align-items: center; gap: 0.25em; margin-left: 0.2em; color: var(--paper); opacity: 0.85; }
+/* Your cards in his hands, and his hand on one of yours (Holds.tsx). */
+.enc-holds { position: absolute; left: 0; bottom: calc(100% + 4px); display: flex; flex-wrap: wrap-reverse; width: max-content; max-width: 150%; pointer-events: auto; }
+.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; white-space: nowrap; }
+.enc-held-cost { width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
+.enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
+.enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls]:hover + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
@@ -74,6 +86,7 @@ export const ENCOUNTER_CSS = `
 .enc-beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
 .enc-tray { padding: calc(4 * var(--u)); border: 2px solid var(--step-tray); border-radius: calc(8 * var(--u)); }
 .enc-join { align-self: center; display: inline-flex; color: var(--step-join); --cut: var(--step-band); }
+.enc-join[data-join="or"] { padding: 0 calc(7 * var(--u)); }
 .enc-join[data-done="true"] { color: var(--step-join-done); }
 .enc-tile {
   position: relative; box-sizing: border-box; min-width: calc(64 * var(--u)); height: calc(68 * var(--u));
@@ -109,6 +122,7 @@ export const ENCOUNTER_CSS = `
   height: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
   border: 1.5px solid var(--chip-board-rim); border-top: none; border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--chip-board);
 }
+.enc-tab-n { font-size: calc(19 * var(--u)); line-height: 1; padding-right: calc(3 * var(--u)); }
 .enc-tab-life { background: var(--chip-harm); color: var(--on-chip-harm); border-color: var(--chip-harm-rim); --cut: var(--chip-harm); --glyph: var(--on-chip-harm); font-size: calc(17 * var(--u)); line-height: 1; padding-right: calc(6 * var(--u)); }
 .enc-tile-mark { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); display: inline-flex; }
 /* Rule 193 (Her Mark 4c, K4): the kit's piece a step is worked with, in its tile's bottom left corner beside the pips,

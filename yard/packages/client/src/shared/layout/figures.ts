@@ -7,7 +7,7 @@
 import type { CaseId, Content, EnemyId } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
 import { artManifest, personEntry } from "../assets/resolve.ts";
-import { artIdOf } from "../assets/catalog.ts";
+import { artIdOf, standsAsHimself } from "../assets/catalog.ts";
 import { looks } from "../../assets/acts/index.ts";
 import { DRAWN_AS_ENEMY } from "../../assets/cast.ts";
 import { STAGE } from "./encounter.ts";
@@ -28,7 +28,7 @@ const TALL: Readonly<Record<string, number>> = Object.assign({}, ...looks.map((l
  * detective unless the story makes it small (a rat) or big").
  */
 function heightShare(id: string, role: string): number {
-  const own = TALL[id];
+  const own = standsAsHimself(id) ? undefined : TALL[id];
   if (own !== undefined) return own;
   const h = artManifest()?.characters[artIdOf(id)]?.height;
   if (h !== undefined) return h / (STAGE.feet - STAGE.head);

@@ -128,7 +128,7 @@ function stop({ s, port, kit, th }: PointCtx & { readonly th: ThingView }): void
   if (edge === undefined || edge.stopped.includes(th.uid)) return;
   if (kit.loose().find((x) => x.uid === th.uid)?.left !== 1) return;
   edge.stopped.push(th.uid);
-  port.hesitate(th.uid);
+  kit.stop(th.uid);
   port.emit("clean:stopped", 0, th.uid);
   kit.addBars(edge.bars);
 }

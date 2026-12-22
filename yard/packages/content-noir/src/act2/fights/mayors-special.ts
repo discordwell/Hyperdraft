@@ -30,7 +30,6 @@ const clapper = (id: EnemyId, name: string, hp: number): EnemyDef => ({ id, name
 
 const people: readonly EnemyDef[] = [
   {
-    // 250 on Hard.
     id: HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 227, triggers: [],
     pattern: cycle([], [
       // 12, and EACH for each other person in the room.
@@ -50,7 +49,7 @@ export const mayorsSpecial: Fight = {
   kase: {
     id: MAYORS_SPECIAL, name: "The Mayor's Special", act: 2, tier: "boss", street: false,
     mech: says(`Everyone clapping mends him ${MENDS}, and puts ${EACH} on his speech.`, `Each clap: mends ${MENDS}, speech +${EACH}`),
-    place: { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
     people: [],
     enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO)],
@@ -64,7 +63,7 @@ export const mayorsSpecial: Fight = {
           at: 0.34, pose: "book", startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }], onFill: [fleeAll(BANDSMAN), fleeAll(LADY), fleeAll(WISHER)],
           line: { who: { by: "enemy", enemy: HALE }, says: "Mr. Ashworth has been very generous to this city." },
         }),
-        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }] }),
+        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }] }),
         step("defeat_hale_on_the_special", "Defeat Mayor Hale", [defeat(HALE)], { at: 0.36, pose: "boot" }),
       ),
     ],

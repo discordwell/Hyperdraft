@@ -8,7 +8,7 @@ import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { answerToLight } from "./dusk.ts";
-import { burnOf, reachOf } from "./light.ts";
+import { burnOf, givenAt, reachOf } from "./light.ts";
 import type { Frame, Glow, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
@@ -45,6 +45,8 @@ export type Lights = {
   readonly alive: number;
   /** Lights carried in with a streak, afloat round Pip; the last of them coming alight by `newest`. */
   readonly afloat: number; readonly newest: number;
+  /** Ms since a beacon began to take them, or -1. */
+  readonly given: number;
   readonly waiting: number;
   readonly cover: number;
   readonly beacon: Frame["beacon"];
@@ -72,7 +74,7 @@ const AFLOAT = [[-1.0, -0.6], [2.1, -0.45], [0.62, -1.2], [-1.35, 0.3], [2.55, 0
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 
 /** Where a foe's own light comes from: the brightest spots of its body, found in its shape so a new creature has them too; and the lamp of its own each is lit by. */
-function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D; readonly eye: Eye; readonly lamp: number }[] {
+function eyesOf(root: THREE.Object3D, most: number): readonly { readonly part: THREE.Object3D; readonly eye: Eye; readonly lamp: number }[] {
   const spots: { part: THREE.Object3D; lamp: number; sum: THREE.Vector3; color: THREE.Color; n: number; low: THREE.Vector3; high: THREE.Vector3 }[] = [];
   const v = new THREE.Vector3(), c = new THREE.Color();
   root.traverse((node) => {
@@ -93,7 +95,7 @@ function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D;
       s.n++;
     }
   });
-  return spots.sort((a, b) => b.n - a.n).slice(0, 4).map(({ part, lamp, sum, color, n, low, high }) => ({
+  return spots.sort((a, b) => b.n - a.n).slice(0, most).map(({ part, lamp, sum, color, n, low, high }) => ({
     part, lamp, eye: { at: sum.divideScalar(n), color: color.multiplyScalar(1 / n), size: Math.min(22, high.distanceTo(low)) },
   }));
 }
@@ -106,7 +108,7 @@ function actor(art: string, edge: THREE.IUniform<number>) {
   const moves = mover(model);
   group.add(moves.bob);
   if (pip === null) answerToLight(model.root, edge);
-  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
+  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -239,7 +241,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
       group.visible = s.alpha > 0.01;
       const down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground);
-      a.sinks = s.sunk > 0;
+      a.sinks = a.wades || s.sunk > 0;
       a.line?.set(a.sinks ? 1 : 0, a.sinks ? -ground : 1);
       group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
@@ -251,7 +253,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
       group.updateWorldMatrix(true, true);
-      const spot: Spot = { id: s.id, x, y, size: s.size, foe: a.pip === null };
+      const spot: Spot = { id: s.id, art: s.art, x, y, size: s.size, foe: a.pip === null };
       spots.push(spot);
       if (a.pip !== null) {
         a.pip.lamp.getWorldPosition(at);
@@ -313,6 +315,17 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         const [dx, out] = AFLOAT[i]!;
         const [fx, fy, k] = onWater(x - 0.42 + dx + 0.05 * Math.sin(time * 0.5 + i * 2), out + 0.06 * Math.sin(time * 0.37 + i), ground, 0);
         const y0 = fy + 0.012 * Math.sin(time * 1.3 + i * 1.7) * k, s = k * (0.8 + 0.12 * Math.sin(time * 7 + i * 3));
+        // A beacon takes them: each goes up to its lamp, drawn out as it flies.
+        if (l.given >= 0) {
+          const [lx, ly] = night.lampAt(half), u = givenAt(l.given, i, lights), fly = (v: number) => [fx + (lx - fx) * v, y0 + (ly - y0) * v + 0.9 * v * (1 - v)] as const;
+          if (u >= 1) continue;
+          if (u > 0) {
+            for (let j = 0; j < 9; j++) { const [tx, ty] = fly(Math.max(0, u - 0.022 * j)), thin = 1 - j / 9; air.put("dot", tx, ty, 0.3 * thin, 0.3 * thin, 0, WARM, 0.55 * thin * mine, 1, 0, 2); }
+            const [tx, ty] = fly(u);
+            air.put("star", tx, ty, 0.6, 0.6, 0, GOLD, mine, 1, 0, 2.1);
+            continue;
+          }
+        }
         float.put("dot", fx, y0 - 0.16 * k, 0.13 * k, 0.62 * k, 0, WARM, 0.5 * mine, 1);
         float.put("dot", fx, y0, 0.95 * s, 0.34 * s, 0, WARM, 0.5 * mine, 1);
         float.put("dot", fx, y0 + 0.05 * k, 0.42 * s, 0.42 * s, 0, GOLD, 0.6 * mine, 1);
@@ -391,5 +404,5 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   };
 }
 
-export type Spot = { readonly id: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
+export type Spot = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
 export type Spots = { readonly list: readonly Spot[]; readonly lamp: { readonly x: number; readonly y: number }; readonly ground: number; readonly half: number; readonly time: number };

@@ -13,6 +13,9 @@ import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "
 /** A deck of upgraded Jabs: 9 damage for 1 energy, and nothing to spend but boots. */
 const JABS = Array.from({ length: 10 }, () => ({ card: cardId("jab"), upgraded: true }));
 
+/** A deck of wilds, for spending. */
+const WILD = Array.from({ length: 10 }, () => ({ card: cardId("bathtub_gin"), upgraded: false }));
+
 function setup(c: string, deck: EncounterSetup["deck"] = JABS, hp = 70): EncounterSetup {
   return { caseId: caseId(c), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp };
 }
@@ -79,7 +82,13 @@ function withCoin(s: GameState, wave: number, index: 0 | 1): GameState {
 }
 
 describe("rule 181: an ordinary case is passed by fighting", () => {
-  const ordinary = Object.values(noir.content.cases).filter((c) => c.tier === "normal" && c.enemies.length > 0);
+  /** Whether somebody there takes the hero's health for his own (the Funhouse): whoever hits him hits himself, so attacks alone are no way through. */
+  const trades = (c: CaseDef): boolean => JSON.stringify(c).includes('"op":"trade"');
+  // A case one stays shut in is not passed: its own test is below.
+  const ordinary = Object.values(noir.content.cases).filter((c) => c.tier === "normal" && c.enemies.length > 0 && c.shut !== true && !trades(c));
+  /** Whether a step fills by what attacks do (a man left on so little health): attacks alone may then crack the case. */
+  const stepByFighting = (c: CaseDef): boolean => c.beats.some((b) => b.steps.some((s) => s.goals.some((g) => g.goal !== "symbols")));
+  const waysOf = (c: CaseDef): readonly string[] => ["passed", ...(stepByFighting(c) ? ["cracked"] : []), ...(endsUnpaid(c) ? ["unpaid"] : [])];
 
   // Lint 1's Tier 0 check, its fighting half (encounter v2 3.4), in two tests. The rule itself is held in every act with
   // the hero's health put aside, so that a case made harder leaves it green: until 2026-12-22 one test played Acts 1 and 2
@@ -91,24 +100,34 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     const there = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => noir.content.enemies[s.enemy]);
     return /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
   };
-  const fightThrough = (game: Game, id: CaseId, hp: number, policy = attackOnly) => playEncounter(game, encounterState(game, setup(id, JABS, hp), 1), rand(1), { cap: 2000, deep: false, policy });
+  const fightThrough = (game: Game, id: CaseId, hp: number, policy = attackOnly, deck = JABS) => playEncounter(game, encounterState(game, setup(id, deck, hp), 1), rand(1), { cap: 2000, deep: false, policy });
   /**
    * Whether somebody there is not the hero's to hit (content EnemyDef `untouchable`) and so never falls: attacks alone
-   * may then leave the case open for good, and what is held is that the same deck ends it once it spends too.
+   * may then leave the case open for good, and what is held is that a deck half of wilds ends it once it spends too.
    */
   const outOfReach = (c: CaseDef): boolean => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => noir.content.enemies[s.enemy]?.untouchable === true);
 
   it.each(ordinary.map((c) => [c.name, outOfReach(c) ? "attacks and what they spend" : "attacks alone", c] as const))("%s: %s, given the time, end it", (_name, _by, c) => {
-    const r = fightThrough(hardy, c.id, HEALTH, outOfReach(c) ? attackThenSpend : attackOnly);
+    const r = outOfReach(c) ? fightThrough(hardy, c.id, HEALTH, attackThenSpend, [...JABS.slice(5), ...WILD.slice(5)]) : fightThrough(hardy, c.id, HEALTH);
     expect(r.outcome).toBe("victory");
-    expect(endsUnpaid(c) ? ["passed", "unpaid"] : ["passed"]).toContain(r.final.run.lastEncounter?.way);
+    expect([...waysOf(c), ...(outOfReach(c) ? ["cracked"] : [])]).toContain(r.final.run.lastEncounter?.way);
   });
 
   // Ten upgraded Jabs at a new run's health is a deck that meets Act 1.
-  it.each(ordinary.filter((c) => c.act === 1).map((c) => [c.name, c.id] as const))("an attack-only bot passes Act 1's %s from a new run's health", (_name, id) => {
-    const r = fightThrough(noir, id, noir.content.economy.maxHp);
+  it.each(ordinary.filter((c) => c.act === 1).map((c) => [c.name, c] as const))("an attack-only bot passes Act 1's %s from a new run's health", (_name, c) => {
+    const r = fightThrough(noir, c.id, noir.content.economy.maxHp);
     expect(r.outcome).toBe("victory");
-    expect(r.final.run.lastEncounter?.way).toBe("passed");
+    expect(waysOf(c)).toContain(r.final.run.lastEncounter?.way);
+  });
+
+  // Regression: the simulated players stopped with an error on the first turn after they beat the man on the lid.
+  it.each(Object.values(noir.content.cases).filter((c) => c.shut === true).map((c) => [c.name, c.id] as const))("%s: beating everybody closes nothing, and the empty room plays on", (_name, id) => {
+    const { final, events } = playLogged(encounterState(noir, setup(id, JABS, 70), 1), attackOnly, 60);
+    const beaten = events.findIndex((e) => e.e === "defeated");
+    expect(beaten).toBeGreaterThan(-1);
+    expect(events.slice(beaten).some((e) => e.e === "turnStarted" || e.e === "hp")).toBe(true);
+    expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
+    expect(final.run.lastEncounter?.way).not.toBe("passed");
   });
 
   /** Closes `c` with `deck` under `policy` from 60 HP and returns what the player sees as it closes: the end of the encounter, then the reward. */
@@ -133,8 +152,6 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     const ends = legal.filter((l) => l.action.t === "endTurn" && !parseSpendPayload(l.action.payload)!.optionalFirst);
     return [...ends].sort((a, b) => (b.action.t === "endTurn" ? parseSpendPayload(b.action.payload)!.spend.length : 0) - (a.action.t === "endTurn" ? parseSpendPayload(a.action.payload)!.spend.length : 0))[0]!;
   };
-  const WILD = Array.from({ length: 10 }, () => ({ card: cardId("bathtub_gin"), upgraded: false }));
-
   it("an attack-only line passes Somebody's Been in Her Room with the heal, gold and card reward cracking it gives", () => {
     const passed = close("somebodys_been_in_her_room", JABS, attackOnly);
     const cracked = close("somebodys_been_in_her_room", WILD, spendOnly);

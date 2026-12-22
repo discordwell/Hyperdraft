@@ -185,7 +185,7 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
     expect(line("brace", 2)).toBe(line("brace", 0));
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const ops = KINDS[k].course.ops ?? [];
-      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple"].includes(o.op));
+      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple", "robWalls"].includes(o.op));
       expect(line(k, 2) !== line(k, 0), k).toBe(own.length > 0 || ops.some((o) => o.op === "spendOre" || o.op === "hitBack"));
     }
   });

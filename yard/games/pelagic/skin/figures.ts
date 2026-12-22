@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { agnes, maren, squid } from './cephalopods.ts'
+import { agnes, maren, squid, type Arms } from './cephalopods.ts'
 import { cucumber, lantern, shrimp, snail, star, tubes } from './shoal.ts'
 import { bigfin, fangtooth, spider } from './rivals.ts'
 import { smallFish, eel } from './schools.ts'
@@ -183,7 +183,7 @@ const home: Partial<Record<Animal, Act>> = {
 
 export const homeOf = (id: Animal) => pooled[id]?.home ?? home[id] ?? 'blue'
 
-export function model(r: Rig, id: Animal, act: Act, reach = false, torn = act !== 'blue', fighting = false) {
+export function model(r: Rig, id: Animal, act: Act, reach: boolean | Arms = false, torn = act !== 'blue', fighting = false) {
   const made = pooled[id]
   if (made) return made.make(r)
   switch (id) {

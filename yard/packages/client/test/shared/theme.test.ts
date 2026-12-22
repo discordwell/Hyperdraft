@@ -59,9 +59,11 @@ describe("the skin binding", () => {
 
 describe("the skins' tokens", () => {
   it("keeps every colour literal inside src/shared/theme", () => {
+    // A place drawn whole in code has a picture's own colours, as a painted one has.
+    const PLACES = ["assets/box.ts"];
     const bad: string[] = [];
     for (const { f, rel, text } of sources) {
-      if (f.startsWith(THEME)) continue;
+      if (f.startsWith(THEME) || PLACES.includes(rel)) continue;
       text.split("\n").forEach((line, i) => {
         if (/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/.test(line)) bad.push(`${rel}:${i + 1}: ${line.trim()}`);
       });

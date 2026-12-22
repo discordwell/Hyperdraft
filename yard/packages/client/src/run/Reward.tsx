@@ -85,6 +85,13 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
           <FindPaid find={r.find} act={props.act} />
         </div>
       )}
+      {r.grudges !== undefined && (
+        <div className="receipt-find-row">
+          <Fact sym="fist" tip={{ title: "He'll remember you", line: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed by beating everybody. Somebody's brother keeps count.` }} data={{ grudges: r.grudges }}>
+            <span className="receipt-exhibit-name">He'll remember you ({r.grudges})</span>
+          </Fact>
+        </div>
+      )}
       {exhibits.length > 0 && (
         <div className="receipt-exhibits">
           {exhibits.map((f) => (
@@ -98,6 +105,20 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         const rel = props.relics.find((x) => x.relic === id);
         return rel === undefined ? null : <RelicTile key={id} relic={id} name={rel.name} text={rel.text} act={props.act} />;
       })}
+    </div>
+  );
+}
+
+/** Whose gift it is, in the receipt's place, when somebody at the office gives it and no case paid. */
+function Giver(props: { readonly from: { readonly name: string; readonly by: string }; readonly act: number }) {
+  return (
+    <div data-region="receipt" className="receipt">
+      <span className="receipt-head" aria-hidden="true">
+        <Portrait art={props.from.by} act={props.act} />
+      </span>
+      <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+        {props.from.name}
+      </div>
     </div>
   );
 }
@@ -240,7 +261,7 @@ export function Reward(props: { readonly frame: Frame }) {
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
-        <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
+        <div className="reward-receipt">{obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           {choice.choice === "card" && choice.picks !== undefined && (
             <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
