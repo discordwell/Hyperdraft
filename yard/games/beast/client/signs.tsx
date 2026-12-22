@@ -15,6 +15,7 @@ import { dueOf, handUp } from "./shape.tsx";
 import type { CageThing, FoeSign, PlayPreview, ThingAfter } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent. */
 export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number } };
@@ -468,7 +469,7 @@ export function Signs(props: SignsProps) {
             ? { title: "It goes in last", line: "Everyone else who's loose has to run in before it. Fright past its nerve is panic." }
             : { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
         return (
-          <Said key={t.x.uid} tip={tip} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
+          <Said key={t.x.uid} tip={tipOf(t.x.name, tip)} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
             <HandUp w={w} faint={!now} />
           </Said>
         );

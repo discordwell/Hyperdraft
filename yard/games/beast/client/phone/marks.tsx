@@ -18,6 +18,7 @@ import type { CageThing, CardPick, GlyphName, PlayPreview, SignMark } from "../s
 import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
+import { tipOf } from "../who.ts";
 import type { Listed } from "./parts.tsx";
 import { textW } from "./rect.tsx";
 
@@ -68,7 +69,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
     else if (told.mark === "push") out.push({ key: "forecast", glyph: CLASS_GLYPH[x.cls], n: `→${preview.push}`, tip, attrs });
     else out.push({ key: "forecast", glyph: "calm", n: preview.panic, tip, attrs, field: VALUE.panicAfter(fig) });
   }
-  return out;
+  return out.map((c) => (c.key === "block" ? c : { ...c, tip: tipOf(x.name, c.tip) }));
 }
 
 /** The rows a thing's column lists for its chips: each chip's words. */

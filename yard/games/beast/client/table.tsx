@@ -33,6 +33,7 @@ import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
+import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
 import { stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
@@ -1400,6 +1401,12 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
  * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`); else each part. Null for a thing with none.
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
+  const i = intentSays(e, caught, g, waiting, lost);
+  const name = e.enemy === undefined ? "" : g.content.enemies[e.enemy]!.name;
+  return i === null ? null : { ...i, chips: i.chips.map((c) => ({ ...c, tip: asWho(name, c.tip) })) };
+}
+
+function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
@@ -1417,7 +1424,7 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
  */
 export function movesLine(enemy: string, g: Game = game): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : foeOrder(g, def, ON_LAST_TURN, true);
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true));
 }
 
 /**
