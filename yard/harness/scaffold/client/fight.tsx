@@ -5,9 +5,9 @@
 // (LN4015, the owner, 2026-12-12: "I need to drag it fully to make it clear that I want to play"). A card with no target
 // goes on the stage; a card with one on its target (its plate or its figure), or by a drag on the stage too when one
 // target is all it can be for. While a card is held, by a drag or a press, everywhere it can go is ringed, and a picked
-// one says so in a line. Enter plays a focused card that has one play. Words at rest are few (the owner, BRIEF 5.4):
-// numbers and glyphs, their words in tooltips. A game with dress (dress.tsx) stands the fight in its window, dresses the
-// bar, says its line over the stage and draws END TURN beside its own drawing.
+// one says so in a line. Enter plays a focused card that has one play. Words at rest are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips. A
+// game with dress (dress.tsx) stands the fight in its window, dresses the bar, says its line over the stage and draws
+// END TURN beside its own drawing.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
