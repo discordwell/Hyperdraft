@@ -4,7 +4,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardSymbol, CardView, LeadPay } from "@yard/core";
+import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
 import { goldBounds, goldText } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -55,6 +55,15 @@ export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; 
   const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
   if (max === 0) return null;
   return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: `${goldText({ min, max })} gold`, line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+}
+
+/** The kind of lead, stamped on its picture, in its words' own ink. */
+export function JobStamp(props: { readonly job: JobView }) {
+  return (
+    <span className="job-stamp" data-job={props.job.id}>
+      {props.job.name}
+    </span>
+  );
 }
 
 /** Pips for a count of `of`, `on` of them filled (the days off left, Study's upgrades left), their words a tooltip. */

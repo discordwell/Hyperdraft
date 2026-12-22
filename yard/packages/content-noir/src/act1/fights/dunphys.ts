@@ -38,7 +38,7 @@ export const dunphys: Fight = {
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Your redhead's locket went into a pot at Dunphy's. Silk never lost a hand in his life. Go and see how.", by: "bust/nightbird" },
-  where: { district: "lantern_row", spot: [0.62, 0.56] },
+  where: { district: "lantern_row", spot: [0.53, 0.62] },
   close: {
     speaker: "bust/nightbird", knows: ["lantern", "street"],
     cracked: ["Seconds. He's been dealing seconds since the Armistice. I'll want my rent back."],

@@ -178,7 +178,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "enemies":
       return enc.enemies.length;
     case "beaten":
-      return enc.defeated.length;
+      return c.only === "down" ? enc.defeated.filter((d) => d.left !== true).length + (enc.down ?? []).length : enc.defeated.length;
     case "litWindows":
       return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
     case "topCost": {

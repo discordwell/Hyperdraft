@@ -3,7 +3,7 @@
 // players see only this, never GameState. Plain JSON; protocol renders it as
 // text. Unit: protocol (U7).
 
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, AugiePose, CardType, Difficulty, EnemySlot, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, DealtJob, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -51,7 +51,8 @@ import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
-import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, rewardsOf } from "./run/leads.ts";
+import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
+import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid } from "./run/rewards.ts";
@@ -547,6 +548,8 @@ export type EncounterView = {
    * way it can. `byDeed`: which it will be is settled by what closes it, so `now` says nothing yet.
    */
   readonly paying?: { readonly now: PayingView; readonly ways: readonly PayingView[]; readonly byDeed?: true };
+  /** The kind of lead that brought you here, where it says something of how the fight ends. */
+  readonly job?: JobView;
   /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
   readonly mech?: Readonly<Record<string, Json>>;
   /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
@@ -607,6 +610,10 @@ export type LeadView = {
   readonly pushedOutNext: boolean;
   /** The hot tip's elite: open today only, a follow-up that vanishes if it is not followed. Absent on every other lead. */
   readonly tip?: true;
+  /** The kind of lead it is: its stamp and its one line. */
+  readonly job?: JobView;
+  /** The title of the lead it is joined to: follow either and the other goes cold. Absent once that one is gone. */
+  readonly joined?: string;
   /**
    * Rule 190 (STORY 8.2): the piece its case would give if it closed today and the kit would take it, `from` the case,
    * `elite` its tier's; absent otherwise. A split lead's: its first route's.
@@ -617,6 +624,9 @@ export type LeadView = {
   /** What waits there today, for a hard case: read off the fight itself as it would start this day. */
   readonly ready?: ReadyView;
 };
+
+/** A kind of lead as its card shows it: the stamp, the line, and how many more of them there are than the case alone would send. */
+export type JobView = { readonly id: JobId; readonly name: string; readonly says: string; readonly more: number };
 
 /** How ready a hard case is if it is walked into today, before anyone goes in. */
 export type ReadyView = {
@@ -1075,7 +1085,7 @@ function upgradedCopy(es: EncSim, uid: CardUid): EncSim {
 
 function stageView(es: EncSim): StageView {
   const { game, enc } = es;
-  const kase = caseDef(game.content, enc.caseId);
+  const kase = caseHere(es);
   const open = openBeatIndex(enc.progress.beats);
   const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
@@ -1131,7 +1141,7 @@ function personName(game: Game, who: PersonId): string {
  */
 function ifClearedView(es: EncSim): IfClearedView | null {
   const { enc } = es;
-  const kase = caseDef(es.game.content, enc.caseId);
+  const kase = caseHere(es);
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
   // A room somebody stands in who is not yours to hit is never cleared.
   if (touchable(es).length < enc.enemies.length) return null;
@@ -1222,7 +1232,7 @@ function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
 function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
-  const kase = caseDef(es.game.content, enc.caseId);
+  const kase = caseHere(es);
   if (enc.tier !== "normal" || kase.shut === true || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
   // Nor is there a way through somebody who is not yours to hit.
   if (touchable(es).length < enc.enemies.length) return null;
@@ -1366,7 +1376,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 
-  const kase = caseDef(game.content, enc.caseId);
+  const kase = caseHere(es);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
   // enemies on the board or in a wave still to come), happens later, when the step fills, so a count in it prints as
   // its rule. A wave's enemies are told too: in Sorkin's Vault the Ragman is in the loft until the tickets bring him
@@ -1522,6 +1532,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(game, pending.choice) },
     intentsHidden: hidden,
     ...payingView(es),
+    ...(enc.job !== undefined && jobDef(game, enc.job.id).closer === true ? { job: jobViewOf(game, es.run, enc.job.id, enc.job) } : {}),
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
@@ -1584,7 +1595,7 @@ function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): 
   const kase = caseDef(game.content, def.target.case);
   if (kase.tier !== "elite") return {};
   const copy = cloneState(state);
-  startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null });
+  startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null, job: open.job });
   const es = encSim({ game, state: copy, log: quietLog });
   const blow = () => encounterView(es, []).incoming.total;
   if (blow() === 0) endTurn(es, "");
@@ -1634,6 +1645,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
             pushedOutNext: info.pushedOutNext,
             ...(open.tip === true ? { tip: true as const } : {}),
+            ...jobView(game, run, open, info.redPencil),
+            ...(open.joined === undefined || !run.leads.some((l) => l.lead === open.joined) ? {} : { joined: leadDef(game.content, open.joined).title }),
             ...leadFind(game, run, def),
             ...readyView(game, state, open, def),
             ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
@@ -1736,17 +1749,30 @@ export function observe(game: Game, state: GameState): Observation {
   };
 }
 
+function jobViewOf(game: Game, run: RunState, id: JobId, dealt: DealtJob | undefined): JobView {
+  return { id, name: jobDef(game, id).name, says: jobSays(game, id, run.act), more: morePeople(game, run, dealt) };
+}
+
+/** The kind of lead `open` is, as a field to spread: the one it was dealt, or the kind every elite's is. */
+function jobView(game: Game, run: RunState, open: OpenLead, hard: boolean): { readonly job?: JobView } {
+  const id = open.job?.id ?? (hard ? game.content.jobs?.hard : undefined);
+  if (id === undefined) return {};
+  return { job: jobViewOf(game, run, id, open.job) };
+}
+
 /** A pay and its words: "12 to 18 gold and a card". */
 export type PayingView = LeadPay & { readonly text: string };
 
 /** What a case that pays by how it ends pays as the room stands, as a field to spread: none for a case its tier pays. */
 function payingView(es: EncSim): Pick<EncounterView, "paying"> {
-  const kase = caseDef(es.game.content, es.enc.caseId);
+  const kase = paidAs(es.game, es.run, caseDef(es.game.content, es.enc.caseId), es.enc.job);
   const now = wayPaid(es);
   if (now === null) return {};
   const ways = rewardsOf(es.game, es.run, kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
   const byDeed = kase.pays!.some((w) => w.when.some((c) => c.cond === "stepDone" || (c.cond === "compare" && c.of.count === "deed")));
-  return { paying: { now: ways[kase.pays!.indexOf(now)]!, ways, ...(byDeed ? { byDeed } : {}) } };
+  // One way to pay is said on the lead and has nothing to choose in here.
+  if (ways.length < 2) return {};
+  return { paying: { now: ways[kase.pays!.findIndex((w) => w.says === now.says)]!, ways, ...(byDeed ? { byDeed } : {}) } };
 }
 
 /** The modules' views and their lines, as fields to spread: none when no module shows anything, so the first game's observation is unchanged. */
