@@ -126,7 +126,7 @@ def _only_part(a: Ask) -> bool:
 def _action(g: Game, me: int, move: Move, **more: Any) -> Action:
     """A move as the table reads it: what is taken up (``source``), then where it goes. An attack is aimed at the other
     Active, so it is made by going at it; an answer to a question is the thing itself. The Active's Ability has a place
-    of its own to be taken up by, because taking up the Active means attacking or retreating."""
+    of its own to be taken up by, because taking up the Active means attacking or retreating. Who is sent in goes to the Active Spot itself."""
     what, args = move[0], move[1:]
     a = g.asked
     active, foe = g.seats[me].active, g.seats[1 - me].active
@@ -146,6 +146,8 @@ def _action(g: Game, me: int, move: Move, **more: Any) -> Action:
         kind = "part" if _only_part(a) else "pick"
         if a.kind in ("opening", "opening_bench"):
             placement = "active" if a.kind == "opening" else "bench"
+        elif a.kind in ("promote", "switch"):
+            kind, placement = "promote", "active"
         else:
             source, targets = None, () if a.where == "words" else (args[0],)
     return Action("|".join(move), words(g, me, move), kind, source=source, targets=tuple(targets), placement=placement,

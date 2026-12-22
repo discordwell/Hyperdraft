@@ -163,22 +163,23 @@ export interface MoveButtonProps {
 }
 
 const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it:
-const NEAR = 24; // one so soon after it came, and no further from where the pointer lay then
+const NEAR = 24; // one so soon after it came, and no further from where the last press before it was
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
   const play = usePlay();
-  const { rest, make, bind, aimed, pointer } = play;
+  const { rest, make, bind, aimed, pointer, pressedAt } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
   const asks = twice && !marksOnly(move);
   const born = useRef(0);
-  const came = useRef({ x: 0, y: 0 }); // where the pointer lay when this button took its place there
-  const cameUnder = useRef<{ x: number; y: number } | null>(null); // the same, until it has been moved
+  const came = useRef({ x: 0, y: 0 }); // where the last press was when this button took its place there
+  const cameUnder = useRef<{ x: number; y: number } | null>(null); // where the pointer lay then, until it has been moved
   useLayoutEffect(() => {
     born.current = performance.now();
-    cameUnder.current = came.current = { ...pointer.current! };
-  }, [move.label, pointer]);
+    cameUnder.current = { ...pointer.current! };
+    came.current = { ...pressedAt.current! };
+  }, [move.label, pointer, pressedAt]);
   const own = useRef(move);
   own.current = move;
   useEffect(() => () => rest(null, own.current), [rest]);

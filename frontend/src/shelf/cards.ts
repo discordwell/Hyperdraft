@@ -35,7 +35,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'Hard takes the win it holds.', at: '2026-12-22T14:55:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
+    news: { said: 'Abilities wait for a second tap.', at: '2026-12-22T15:45:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Torches can be struck out.', at: '2026-12-22T14:52:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Ten cards have a better idea.', at: '2026-12-22T13:56:00Z' } },
+    news: { said: 'A block shows the true bill.', at: '2026-12-22T15:36:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box

@@ -38,14 +38,18 @@ export interface Card {
   [key: string]: unknown;
 }
 
-export interface Side {
+/** A side's Capital and what its next bill does to it: the rules play that on, with everything that happens until then. */
+export interface Purse {
   capital: number;
-  cash: number;
-  cash_next_turn: number;
   debt: number;
   rate: number;
   bill: number;
   capital_after_bill: number;
+}
+
+export interface Side extends Purse {
+  cash: number;
+  cash_next_turn: number;
   empty_draw_costs: number;
   hand: string[];
   hand_size: number;
@@ -63,6 +67,9 @@ export interface Day {
   /** What each side pays for a Debt that day; null: it has paid already. */
   your_rate: number | null;
   their_rate: number | null;
+  /** What each side pays that day for all its Debt. */
+  your_bill: number | null;
+  their_bill: number | null;
 }
 
 /** The board that a preview lets the street show already. Not at the end of the turn: what is asked there is today's bill,
@@ -70,8 +77,23 @@ export interface Day {
 export const ahead = (preview: { move: Move; board?: unknown } | null | undefined): FinanceBoard | undefined =>
   preview && preview.move.kind !== 'end' ? preview.board as FinanceBoard | undefined : undefined;
 
+/** What the banners, the flags and the bell tell: both sides as the board (or the preview) has them, and as the attack that
+ *  is lined up or being blocked leaves them, when there is one. */
+export function telling(board: FinanceBoard, preview: { move: Move; board?: unknown } | null | undefined) {
+  const then = ahead(preview);
+  const attack = !then || !('attack' in then) || isUnsure(then.attack) ? board.attack : then.attack;
+  const end = attack?.as_it_stands && !isUnsure(attack.as_it_stands) ? attack.as_it_stands : null;
+  const purse = (of: 'now' | 'after', who: Who): Purse => {
+    const seen = [of === 'after' ? end?.[who] : undefined, then?.[who], board[who]];
+    const read = (key: keyof Purse) => seen.map((side) => num(side?.[key])).find((n) => n !== null) ?? 0;
+    return { capital: read('capital'), debt: read('debt'), rate: read('rate'), bill: read('bill'), capital_after_bill: read('capital_after_bill') };
+  };
+  const tape = [end?.tape, then?.tape, board.tape].find((t): t is Day[] => Array.isArray(t)) ?? [];
+  return { now: { you: purse('now', 'you'), foe: purse('now', 'foe') }, after: { you: purse('after', 'you'), foe: purse('after', 'foe') }, tape };
+}
+
 /** The Rate that a day's flag shows: what is paid on it, when a card has moved it for everybody who has yet to pay. */
-export function rateOn(day: Day | undefined): number | null {
+export function rateOn(day: Omit<Day, 'your_bill' | 'their_bill'> | undefined): number | null {
   const paid = [num(day?.your_rate), num(day?.their_rate)].filter((r): r is number => r !== null);
   return paid.length && paid.every((r) => r === paid[0]) ? paid[0] : num(day?.rate);
 }
@@ -81,7 +103,7 @@ export interface Attack {
   line: string[];
   blocks: Record<string, string>;
   may_block: Record<string, string[]>;
-  as_it_stands: { your_capital: number; their_capital: number; die: string[] } | null;
+  as_it_stands: { you: Purse; foe: Purse; tape: Day[]; die: string[] } | null;
 }
 
 export interface FinanceBoard extends Board {
