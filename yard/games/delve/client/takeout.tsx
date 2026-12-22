@@ -2,7 +2,7 @@
 // the bunk's for a card on the fire. A card is picked first and stands large, and one button takes it; a card the engine
 // never takes (core run/fence.ts `removableAt`) stands dim and says why.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CardView, Game } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
@@ -56,19 +56,24 @@ export const GoldPrice = (props: { readonly n: number }) => (
 /** What the price on her removal's offer claims (page.ts `Says`): each card's removal behind it costs that much gold. */
 export const removalCosts = (keys: readonly ActionKey[], price: number): Readonly<Record<string, string>> => (keys.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: price, on: keys as unknown as readonly string[] }));
 
+/** The opened deck's words: the skin's ink for them is a card back's, too close to her night scene seen through the ground. */
+const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
+
 export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly top: number; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
-    <TakeOut
-      cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
-      words={props.words}
-      price={props.price}
-      zone={props.zone}
-      top={props.top}
-      onBack={props.onBack}
-      draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
-    />
+    <div style={ON_DECK}>
+      <TakeOut
+        cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
+        words={props.words}
+        price={props.price}
+        zone={props.zone}
+        top={props.top}
+        onBack={props.onBack}
+        draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
+      />
+    </div>
   );
 }
 

@@ -55,7 +55,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached" } as const;
+export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -980,6 +980,8 @@ export type IntentChip = {
   readonly n: number | null;
   readonly times: number;
   readonly tip: string;
+  /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
+  readonly page?: string;
 };
 
 export type Intent = {
@@ -992,9 +994,10 @@ export type Intent = {
  * A status under a figure: its glyph, its count and its tooltip. `shown`: how its count is drawn, "none" for a state on
  * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
  * its count. `title`: the chip's own name, where its glyph's name is not what the count is (delve's lights lit, drawn
- * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name.
+ * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name. `page`: the wiki page of a state that
+ * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is.
  */
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string };
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {
