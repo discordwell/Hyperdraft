@@ -6,7 +6,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, inZone, lerp, letter, lifeBox, reachX, swimway } from "./measure.ts";
+import { TOP, along, clamp, inZone, lerp, letter, lifeBox, reachX, swimway } from "./measure.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
 
@@ -52,17 +52,77 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   return at;
 }
 
-/**
- * Behind Maren, where a fish waits, under the closed eye that says so (a stranger found it covered, 2026-12-22): one over
- * another while they are few, two abreast from four on, and none under her arms (Pelagic's screen, 2026-12-22: of two that
- * waited one had its head under her).
- */
-export function shelter(i: number, n: number, m: Measure): Pt {
-  const abreast = n > 3;
-  // A phone writes the numbers larger beside them, so its two columns and their rows stand a little further apart.
-  const pitch = n < 2 ? 0 : abreast ? (m.phone ? 290 : 272) / (n - 1) : 118;
-  return { x: abreast ? ((n - 1 - i) % 2 === 1 ? (m.phone ? 156 : 148) : (m.phone ? 66 : 70)) : 104, y: m.wait.y + m.y(24 + (i - (n - 1) / 2) * pitch) };
+// ---- her six places behind Maren ------------------------------------------------------------------------------------------
+
+/** Column and row of each place, in the order they are taken: there and back, so that each is beside the next. */
+const SIX: readonly (readonly [0 | 1, 0 | 1 | 2])[] = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2]];
+/** Whose each place is, for one fight's water (`Spots` is made new, or emptied, with each). */
+const kept = new WeakMap<Spots, Map<number, number>>();
+
+/** Gives whoever has none the first place that is free, and keeps everyone else's. */
+function take(six: Map<number, number>, ids: readonly number[]): Map<number, number> {
+  for (const id of [...six.keys()]) if (!ids.includes(id)) six.delete(id);
+  for (const id of ids) if (!six.has(id)) {
+    const taken = new Set(six.values());
+    const free = SIX.findIndex((_, i) => !taken.has(i));
+    if (free >= 0) six.set(id, free);
+  }
+  return six;
 }
+
+/**
+ * Which of the six places is whose: each keeps the one it came to for as long as it stands on her floor, wherever it is
+ * sent, so nobody moves because another came, went or was sent out. One that joins takes the first that is free.
+ */
+export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): ReadonlyMap<number, number> {
+  let six = kept.get(spots);
+  if (six === undefined) kept.set(spots, (six = new Map()));
+  return take(six, fish.map((f) => f.id));
+}
+
+/** Where a place is. A seventh, which has none, is at the middle of them. The middle row's sign and the numbers under each have their room. */
+export function berth(i: number | undefined, m: Measure): Pt {
+  const at = i === undefined ? undefined : SIX[i];
+  if (at === undefined) return { x: m.wait.x, y: m.wait.y };
+  const [col, row] = at;
+  const top = TOP + 48;
+  const high = (m.H - 5 - top) / 3;
+  // A body and the numbers under it, in the middle of its share of the column.
+  return { x: m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
+}
+
+/** Where one that makes room for a seventh goes down: beside the heap. */
+export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 74, y: m.y(604) });
+
+/** Where a fish stands whose Act waits for what it names: over the button it was let go on. */
+export function actsAt(m: Measure): Pt {
+  const q = buttonAt(m, "act");
+  return { x: q.x, y: q.y - 66 };
+}
+
+/**
+ * Where each that would come with the card in the hand would stand, and each that would come and go with it: the places
+ * that are free once those the card takes away have left theirs, in the order they join.
+ */
+export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Measure): ReadonlyMap<number, Pt> {
+  const six = new Map(placesOfSix(spots, b.fish));
+  const stay = b.fish.filter((f) => f.dies !== "now" && !f.leaves).map((f) => f.id);
+  take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)]);
+  let gone = b.fish.filter((f) => f.dies === "now" && f.room).length;
+  return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : berth(six.get(g.id), m)]));
+}
+
+/** Where a fish told to rise hangs: at the water's foot, over the empty place in the hand that waits for it. */
+export function hangAt(b: Pick<Board, "fish">, id: number, m: Measure): Pt {
+  const i = b.fish.filter((f) => f.order.kind === "r").findIndex((f) => f.id === id);
+  return { x: m.slots[Math.max(0, i)] ?? Math.min(m.food.x + 330 + Math.max(0, i) * 130, m.W - 60), y: m.H - 62 };
+}
+
+/** The seabed's two green buttons (the owner, 2026-12-21: "you see two green buttons"): where each stands when it is up. */
+export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: number } => {
+  const r = Math.max(50, 30 / m.k);
+  return { x: m.food.x + (which === "eat" ? -1 : 1) * (r + 66), y: Math.min(m.food.y - 28, m.H - r - 14), r };
+};
 
 /** How big a fish is drawn for what it has eaten and will eat now. */
 export const grown = (n: number): number => 1 + 0.04 * Math.min(6, n);
@@ -217,7 +277,7 @@ export function atTable(fish: readonly Fish[], spots: Spots, m: Measure): Readon
   const list = fish.filter((f) => f.order.kind === "e").sort((a, b) => (spots.get(a.id)?.at ?? 0) - (spots.get(b.id)?.at ?? 0));
   for (const f of list) {
     let side: 1 | -1 = spots.get(f.id)?.side ?? 1;
-    if (sides[`${side}`].length >= (side < 0 ? 2 : 4)) side = side === 1 ? -1 : 1;
+    if (sides[`${side}`].length >= (m.phone ? (side < 0 ? 2 : 4) : 3)) side = side === 1 ? -1 : 1;
     sides[`${side}`].push(f);
   }
   const at = new Map<number, Pt & { side: 1 | -1 }>();
@@ -250,11 +310,15 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   const figures = new Map<FigureId, Pt & Size>();
   figures.set("hero", { ...m.maren, ...MAREN() });
   if (b.hunter !== null) figures.set(b.hunter.fig, { ...m.hunter, ...hunterSize(b) });
-  const waiting = b.fish.filter((f) => f.order.kind === "w" && f.id !== held && f.pulled === null);
+  const six = placesOfSix(spots, b.fish);
+  let gone = 0;
   for (const f of b.fish) {
     const size = fishSize(f);
     let p: Pt = m.wait;
-    if (f.order.kind === "w") p = f.pulled === null ? shelter(Math.max(0, waiting.indexOf(f)), Math.max(1, waiting.length), m) : guarding(b, ways, f.id, m) ?? m.wait;
+    if (f.dies === "now" && f.room) p = edgeAt(m, gone++);
+    else if (b.acting === f.id) p = actsAt(m);
+    else if (f.order.kind === "w") p = f.pulled === null ? berth(six.get(f.id), m) : guarding(b, ways, f.id, m) ?? m.wait;
+    else if (f.order.kind === "r") p = hangAt(b, f.id, m);
     else if (f.order.kind === "s") p = packed.get(f.id) ?? { x: m.zone.cx, y: m.zone.cy };
     else if (f.order.kind === "g") p = guarding(b, ways, f.id, m) ?? m.wait;
     else p = table.get(f.id) ?? m.food;

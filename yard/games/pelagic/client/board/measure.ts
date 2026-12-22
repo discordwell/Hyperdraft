@@ -16,6 +16,8 @@ export const smooth = (a: number, b: number, x: number): number => {
 
 /** The least the stage is laid out for, in its units: one to a pixel in a window 1728 by 934. */
 const LEAST = { w: 1728, h: 694 } as const;
+/** Where the water behind Maren begins, from the top. */
+export const TOP = 14;
 
 export type Measure = {
   /** Design pixels to a unit. */
@@ -31,6 +33,10 @@ export type Measure = {
   readonly food: Pt;
   readonly bed: { readonly t: number; readonly l: number; readonly r: number };
   readonly wait: Pt & { readonly rx: number; readonly ry: number };
+  /** How wide each of the two columns behind Maren is, where her six have their places. */
+  readonly col: number;
+  /** Over the hand, across: where each empty place at its end is, for the followers told to rise into it (water.tsx has them from the hand's own layout). */
+  readonly slots: readonly number[];
   /** Where the kin that will strike stand, at the front of their side. */
   readonly front: number;
   /** Where a kin that defends stands, before the hunter. */
@@ -44,23 +50,29 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   const W = stage.w / k;
   const H = stage.h / k;
   const y = (v: number): number => (v * H) / LEAST.h;
-  const zone = { l: 186, t: y(24), r: Math.max(846, Math.min(1010, W * 0.485)), b: y(262) };
+  // Behind Maren are two columns, each as wide as the widest line of numbers: her six each keep a place there, with room
+  // over each for the two guests it may carry. She stands past them, and the attack zone and the seabed begin past them.
+  const col = phone ? 170 : 138;
+  const wide = 2 * col;
+  const front = W - 498;
   const hunter = { x: W - 236, y: y(158) };
-  // Her life stands clear of the numbers of those who wait beside it, however large a small screen writes both.
-  const bar = Math.max(160, (letterOf(k, 27, 15) * 4.7) / k);
-  const waits = 164 + (letterOf(k, 20, 13) * 1.35) / k;
+  const l = wide + 10;
+  const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
+  const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
+  const foot = H - 4;
   return {
-    k, W, H, phone, y,
-    maren: { x: 346, y: y(396) },
-    marenBar: { x: Math.max(374, waits + bar + 6), y: y(534) },
+    k, W, H, phone, y, col,
+    maren: { x: wide + 134, y: y(396) },
+    marenBar: { x: wide + 8 + life, y: y(534) },
     hunter,
     hunterBar: { x: W - 200, y: y(292) },
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
-    food: { x: 614, y: y(650) },
-    bed: { t: y(582), l: 100, r: Math.max(940, W * 0.55) },
-    wait: { x: 112, y: y(408), rx: 108, ry: y(204) },
-    front: W - 498,
+    food: { x: Math.max(614, wide + (phone ? 390 : 408)), y: y(650) - (phone ? 14 : 0) },
+    bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
+    wait: { x: wide / 2, y: (TOP + foot) / 2, rx: wide / 2 - 3, ry: (foot - TOP) / 2 },
+    front,
     meet: lerp(zone.r, hunter.x - 190, 0.6),
+    slots: [],
   };
 }
 
