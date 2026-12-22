@@ -362,7 +362,7 @@ describe("a hand card's drop", () => {
     };
     expect(letGo(null, 1)).toEqual({ t: "play", key: "play" });
     expect(letGo(1, 1)).toEqual({ t: "play", key: "lay" });
-    expect(letGo(3, 2)).toEqual({ t: "back" });
+    expect(letGo(3, 2)).toEqual({ t: "back", why: "FULL" });
   });
 
   // T7 r1 integrator: a hand card with one play was an action button a press played, so a double click on a card held

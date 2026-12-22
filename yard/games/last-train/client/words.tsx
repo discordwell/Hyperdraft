@@ -42,6 +42,9 @@ export const HIGHBALL_LINE = `The cards you laid couple on${TRAIN.firesAtCouplin
 /** What Wide open does, and what it costs him a turn later. Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
 export const WIDE_LINE = `Sets your whole train alight. Every carriage activates twice now and twice next turn, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
 
+/** Why it can't be pulled again: all there is to say of it then. */
+export const ALIGHT_ALREADY = "Your whole train is alight already.";
+
 /** The Cinders a pull throws. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 export const throwsLine = (cinders: number): string => ` It throws ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} onto your next draw.`;
 export const highballLine = (cinders: number): string => `${HIGHBALL_LINE}${throwsLine(cinders)}`;

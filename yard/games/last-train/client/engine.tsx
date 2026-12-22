@@ -59,6 +59,7 @@ import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, Shape, Started, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { foeRole } from "./table.tsx";
+import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -99,12 +100,25 @@ function pulls(g: Game, s: GameState, lays: readonly Lay[], lever: Pull): boolea
 
 const sentence = (x: string): string => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`;
 
+/**
+ * A pull too dear once the cards laid are paid for, against the energy the page counts. Regression (a player's look,
+ * 2026-12-22): "Laying Powder Car and Headbutt costs 2 energy and Wide open 3 more: you have 2.", beside a gauge at 0.
+ */
+function dearAfter(es: EncSim, lays: readonly Lay[], lever: Pull): string | null {
+  const ts = trainIn(es);
+  if (ts === null) return null;
+  const ctx = ctxOf(es, ts);
+  const [cost, left] = [leverCost(ctx, lever), ctx.port.energy() - whistlePrice(ctx, { lays, lever: "end" }).energy];
+  if (cost <= left) return null;
+  return `${lever === "wide" ? "Wide open" : "Highball"} costs ${cost} energy, and the ${lays.length === 1 ? "card you laid leaves" : "cards you laid leave"} you ${left <= 0 ? "none" : left}.`;
+}
+
 /** Why the lever can't be pulled to a notch now, in the module's own words, or null where it can. */
 function pullRefused(g: Game, s: GameState, lays: readonly Lay[], lever: Pull): string | null {
   if (!onTurn(s) || pulls(g, s, lays, lever)) return null;
   const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays, lever }));
-  if (why !== null) return sentence(why);
-  return lever === "wide" ? "Your whole train is alight already." : "No carriage holds a card yet, so there is nothing to run again.";
+  if (why !== null) return (lays.length > 0 ? dearAfter(quiet(g, s), lays, lever) : null) ?? sentence(why);
+  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is nothing to run again.";
 }
 
 /** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */
