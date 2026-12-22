@@ -743,7 +743,7 @@ export const terms: GameTerms = {
     row({
       id: "relic",
       short: "A thing you keep for the rest of the run. What it says always works.",
-      page: [`An elite case pays a choice of ${eco.eliteRelicOffer}.`, "The bosses of Acts 1 and 2 pay a choice of 3.", "The shop sells them too."],
+      page: [`An elite case pays a choice of ${eco.eliteRelicOffer}.`, "The bosses of Acts 1 and 2 pay a choice of 3.", "You can leave them where they are.", "The shop sells them too."],
     }),
     row({
       id: "card-reward",

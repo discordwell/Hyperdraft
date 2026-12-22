@@ -59,8 +59,8 @@ describe("somebody at the office door", () => {
   });
 
   it("sells once, for the gold he named, on the day he came", () => {
-    const s = buy(at("landlady", { maxHp: 10 }, 120));
-    expect([s.run.gold, s.run.maxHp, s.run.day, board(s).door]).toEqual([380, morning(5).run.maxHp + 10, 5, undefined]);
+    const s = buy(at("landlady", { maxHp: 10 }, 90));
+    expect([s.run.gold, s.run.maxHp, s.run.day, board(s).door]).toEqual([410, morning(5).run.maxHp + 10, 5, undefined]);
   });
 
   it("gives what his words say", () => {
@@ -88,6 +88,16 @@ describe("somebody at the office door", () => {
       expect(grifter).toContain(gift.card);
       expect(Object.values(s.run.deck).some((c) => c.card === gift.card)).toBe(false);
       expect([75, 112, 225]).toContain(price);
+    }
+  });
+
+  it("a relic that fell off the boat is dearer at the shop", () => {
+    for (let n = 1; n <= 20; n++) {
+      const s = morning(5, { n, door: { act: 1, came: door.list.filter((d) => d.id !== "stevedore").map((d) => d.id) } });
+      const { gift, price } = atDoor(noir, opened(s).run)!;
+      if (!("relic" in gift)) throw new Error("the Stevedore sells a relic");
+      const rarity = noir.content.relics[gift.relic]!.rarity as "common" | "uncommon" | "rare";
+      expect(price).toBeLessThan(noir.content.economy.relicPrice[rarity]);
     }
   });
 
