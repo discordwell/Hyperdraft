@@ -35,8 +35,7 @@ def move(g: D.Game, dice: random.Random) -> tuple:
     if a.kind == "attack":
         return "attack", _attack(g, a.seat)
     if a.kind == "block":
-        laid = combat.best_blocks(combat.units(g, g.att), combat.ready_blockers(g, a.seat), g.life[a.seat], g.life[g.active]).blocks
-        return "block", laid if D.check_blocks(g, laid) is None else ()
+        return "block", combat.defence(g)
     if a.kind == "mulligan":
         return ("keep",)
     if a.window == "order":
