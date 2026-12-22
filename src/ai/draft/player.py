@@ -11,7 +11,7 @@ import time
 from typing import Any, Callable, Optional, Sequence
 
 from src.ai.draft import quick, sure
-from src.ai.draft.bot import LEVELS, LOOKED, PASS, Mind, missed, sensible, signature
+from src.ai.draft.bot import LEVELS, LOOKED, PASS, Mind, answers, missed, sensible, signature
 from src.engine import draft_core as D
 
 OTHERS = 24         # lines looked at for one that lives
@@ -80,7 +80,7 @@ class Player:
             return self.choose(g, mind, [PASS] + moves, 0.35, "respond")
         if g.active == self.seat and g.step in ("main1", "main2"):
             return self.main(g, mind)
-        return self.choose(g, mind, [("pick", o) for o in a.options], 0.0, "pick")
+        return self.choose(g, mind, [("pick", o) for o in answers(g, a)], 0.0, "pick")
 
     def choose(self, g: D.Game, mind: Mind, moves: list[tuple], care: float, what: str) -> tuple:
         """One answer among several: the best few by the position they lead to, then the one that wins most."""
@@ -176,7 +176,11 @@ class Player:
         must = D.must_attack(g)
         first = mind.attack(mind.root, self.seat)
         tries = [first]
-        for other in (tuple(must), tuple(able), tuple(i for i in first if i in must or i != (first or (None,))[0])):
+        ways = [tuple(must), tuple(able), tuple(i for i in first if i in must or i != (first or (None,))[0])]
+        sphere = [i for i in able if g.obj[i].card.name == "Myr Battlesphere"]
+        if sphere:      # the Myr that stay home are tapped for it
+            ways.append(tuple(i for i in first or able if i in must or i in sphere or "Myr" not in g.obj[i].card.subs))
+        for other in ways:
             if other not in tries and D.check_attack(g, other) is None:
                 tries.append(other)
         best = self.choose(g, mind, [("attack", t) for t in tries], 0.1, "attack")

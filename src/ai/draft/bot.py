@@ -149,7 +149,7 @@ class Mind:
         another one has to be worth more than that."""
         if a.prompt in LOOKED:
             return self.looked_at(h, a)
-        options = sorted(a.options, key=lambda o: o is not None)
+        options = answers(h, a)
         if len(options) == 1:
             return options[0]
         if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
@@ -266,7 +266,7 @@ class Mind:
     def worth_trying(self, g: D.Game) -> list[tuple]:
         a = g.ask
         if a.kind not in ("main", "respond"):
-            return [("pick", o) for o in a.options]
+            return [("pick", o) for o in answers(g, a)]
         moves = [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
         lands = sorted((m for m in moves if m[0] == "land"), key=lambda m: missed(g, a.seat, m[1]))
         return [PASS] + lands + [m for m in moves if m[0] != "land"]     # the first of two equal lines is played
@@ -339,6 +339,20 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return sorted(out, key=lambda e: -e[0])
+
+
+def answers(g: D.Game, a: D.Ask) -> list[Any]:
+    """What may be said to a question, for the first of equals to be taken: nothing at all, then what stands on the side
+    the ability is meant for, then the other side. What helps goes to the other side only where being aimed at hurts."""
+    it = next((it for it in g.pending if it.ctl == a.seat and len(it.tg) < len(it.specs)), None) if a.window == "trigger" else None
+    if it is None:
+        return sorted(a.options, key=lambda o: o is not None)
+    good = it.specs[len(it.tg)].good
+
+    def place(o: Any) -> int:
+        return 0 if o is None else 1 if o not in g.obj or (g.obj[o].ctl == a.seat) == good else 2
+    order = sorted(a.options, key=place)
+    return [o for o in order if not good or place(o) < 2 or "targeted" in g.obj[o].card.on] or order
 
 
 def wanted(g: D.Game, seat: int, oid: str) -> float:

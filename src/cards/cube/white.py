@@ -87,7 +87,7 @@ def _tap_kithkin(c):
 rule("Cloudgoat Ranger", etb(tokens("Kithkin Soldier", 3)),
      acts=(Act("", lambda c: c.pump(c.me if c.src else None, 2, 0, "flying"), pay=_tap_kithkin,
                can=lambda g, me, seat: sum(1 for o in mine(g, seat) if named(o, "Kithkin") and not o.tapped) >= 3,
-               label="Tap three Kithkin: +2/+0 and flying"),))
+               label="Tap three Kithkin: +2/+0 and flying", stops="blocks"),))
 
 
 def _thune(c):
@@ -109,7 +109,12 @@ rule("Condemn", **spell(_condemn, aim(lambda g, s, src, o: o.id in g.att, "Targe
 rule("Ephemerate", **spell(lambda c: c.blink(c.t()), MINE, stops=TRICK))
 
 
-rule("Journey to Nowhere", etb(hold, CREATURE))
+def _journey(c):
+    """Two abilities, not Banisher Priest's one: gone before its first has happened, it has nothing to give back."""
+    hold(c) if c.src is not None else c.exile(c.t())
+
+
+rule("Journey to Nowhere", etb(_journey, CREATURE))
 rule("Raise the Alarm", **spell(tokens("Soldier", 2), stops="attack end"))
 rule("Valorous Stance", stops=frozenset(ANYTIME.split()), modes=(
     Mode(lambda c: c.pump(c.t(), 0, 0, "indestructible"), (GOOD,), label="Indestructible"),

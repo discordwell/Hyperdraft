@@ -4,7 +4,9 @@ from __future__ import annotations
 import random
 
 from src.ai.draft.player import Player
+from src.ai.draft.port import PORT
 from src.engine import draft_core as D
+from src.table.games.draft import GAME
 from tests.draft.scene import Scene
 from tests.draft.test_table import Table
 
@@ -125,3 +127,47 @@ def test_the_bot_does_not_keep_an_eighth_land_on_top():
     bot = Player(0, "hard", random.Random(1))
     assert bot.move(s.g)[1][0] == "bottom"
     assert bot.move(s.do(bot.move(s.g)).g)[1][0] == "top"
+
+
+def test_the_bot_helps_its_own_side():
+    """With the options worth the same at the end of the turn it took the first: +2/+2 on their creature, 3 damage on
+    its own Avatar."""
+    def answer(s: Scene) -> str | None:
+        return Player(0, "hard", random.Random(1)).move(s.g)[1]
+    s = Scene(hand=["Briarpack Alpha"], theirs=["Monastery Swiftspear"], colours="G").cast("Briarpack Alpha")
+    assert answer(s) == s.id("Briarpack Alpha")
+    assert answer(Scene(hand=["Burning Sun's Avatar"], colours="R").cast("Burning Sun's Avatar")) is None
+
+
+def test_the_bot_keeps_the_myr_home_for_the_battlesphere():
+    s, bot = Scene(mine=["Myr Battlesphere", "Myr", "Myr", "Myr", "Myr"], colours="W"), Player(0, "hard", random.Random(1))
+    while s.g.ask.kind != "main" or s.g.step == "main1":
+        D.apply(s.g, bot.move(s.g))
+    assert s.g.life[1] == 20 - 8 - 4
+
+
+def test_what_is_an_instant_is_asked_for_at_the_end_of_their_turn():
+    """Cycling Unearth and Scavenging Ooze's meal were offered in one's own main phases only, unless "ask me" was on."""
+    for how in ({"hand": ["Unearth"]}, {"mine": ["Scavenging Ooze"], "their_grave": ["Vorstclaw"]}):
+        s = Scene(colours="BG", lands=2, **how)
+        s.end()
+        D.apply(s.g, D.PASS)
+        assert (s.g.ask.seat, s.g.ask.window) == (0, "end") and len(D.moves(s.g)) > 1, how
+
+
+def test_who_destroys_journey_to_nowhere_too_soon_loses_the_creature_for_good():
+    s = Scene(hand=["Journey to Nowhere"], theirs=["Vorstclaw", "Thrashing Brontodon"], their_lands=1, colours="W")
+    s.cast("Journey to Nowhere").pick("Vorstclaw")
+    their_answer(s, "Thrashing Brontodon", "Journey to Nowhere")
+    assert s.zone("Journey to Nowhere") == "grave" and s.zone("Vorstclaw") == "exile"
+
+
+def test_who_wants_to_be_asked_can_answer_before_the_attack():
+    """Pestermite could not tap an attacker, nor Swords to Plowshares meet Hero of Bladehold before her Soldiers did."""
+    s = Scene(hand=["Swords to Plowshares"], theirs=["Hero of Bladehold"], colours="WU").end()
+    t = Table(s)
+    t.game.g.wary = 1
+    assert GAME.port.apply(t.game, next(a for a in PORT.legal(t.game, PORT.decision(t.game)) if a.id == '["pass"]')).ok
+    assert t.game.g.ask.seat == 0 and "Let them attack" in [a.label for a in t.moves().values()]
+    t.do("Cast Swords to Plowshares → their Hero of Bladehold")
+    assert t.game.g.life == [20, 23] and s.count("Soldier", 1) == 0
