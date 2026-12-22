@@ -41,6 +41,9 @@ CHOICE_WORDS = {"discard": "Discard", "limit": "Discard", "take": "Take", "summo
                 "banish both": "Banish both:", "grow": "Grow:", "steal": "Two cards" }
 
 
+NTH = ("1st", "2nd", "3rd", "4th", "5th", "6th")
+
+
 class _Words:
     """Names as one side may read them: ``mine`` is the seat whose hidden cards may be named, -1 for neither."""
 
@@ -51,15 +54,23 @@ class _Words:
         d = self.d
         if cid not in d.name:
             return PICK_WORDS.get(cid, cid)
-        name = d.name[cid]
-        seat = d.side(cid)
-        if seat >= 0 and seat != self.mine and cid not in d.known:
-            m, b = d.mon(cid), d.spell(cid)
-            if m is not None and m.pos == SET:
-                return "a face-down monster"
-            if b is not None and not b.up:
-                return "a face-down card"
-        return name
+        name, seat = d.name[cid], d.side(cid)
+        if seat < 0:
+            return name
+        row = d.mons(seat) if d.mon(cid) is not None else d.backs(seat)
+        alike = [c.id for c in row if self._covered(c.id) == self._covered(cid) and (self._covered(cid) or c.card.name == name)]
+        if self._covered(cid):
+            name = "face-down monster" if d.mon(cid) is not None else "face-down card"
+        if len(alike) > 1:
+            return f"the {NTH[alike.index(cid)]} {name}"
+        return f"the {name}" if self._covered(cid) else name
+
+    def _covered(self, cid: str) -> bool:
+        """Whether this card on the field lies face-down for the reader."""
+        d = self.d
+        m, b = d.mon(cid), d.spell(cid)
+        down = m.pos == SET if m is not None else not b.up
+        return down and d.side(cid) != self.mine and cid not in d.known
 
     def names(self, cids: Any) -> str:
         return " and ".join(self.name(c) for c in cids)
@@ -70,8 +81,8 @@ class _Words:
         m = d.mon(a)
         left = f"{self.name(a)} {Y.attack_of(d, m)}"
         o = d.mon(t)
-        if o.pos == SET and (d.side(t) != self.mine and t not in d.known):
-            return left, "a face-down monster"
+        if self._covered(t):
+            return left, self.name(t)
         return left, f"{self.name(t)} {Y.attack_of(d, o) if o.pos == ATK else Y.defence_of(d, o)}"
 
     def of(self, move: Move) -> str:
@@ -101,7 +112,7 @@ class _Words:
         if verb == "pick":
             what = d.ask.about[1]
             if not picks:
-                return "No"
+                return "Banish neither" if what == "banish both" else f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
             if what == "banish both":
                 return f"Banish both, {d.name[cid]} and {self.name(picks[0])}"
             if what == "grow":
@@ -124,6 +135,12 @@ class _Words:
         if picks[0] in d.name:
             return f"{words} on {self.names(picks)}"
         return f"{words}: {PICK_WORDS.get(picks[0], picks[0])}"
+
+
+def heard(d: Duel, action_id: str) -> str:
+    """A move in the words both sides may read."""
+    verb, cid, picks = action_id.split(":")
+    return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:

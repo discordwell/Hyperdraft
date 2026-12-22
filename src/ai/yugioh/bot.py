@@ -7,6 +7,7 @@ dealt from its public deck; a face-down card is weighed by what it has let pass 
 from __future__ import annotations
 
 import gc
+import pickle
 import random
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
@@ -28,14 +29,19 @@ class Mind:
 
 
 def think(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> Move:
+    return weigh(d, seat, rng, mind, out_of_time)[0]
+
+
+def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> list[Move]:
+    """The moves of this decision, best first."""
     listed = worth_trying(d, seat, Y.moves(d))
     if len(listed) == 1:
-        return listed[0]
+        return listed
     alive = list(range(len(listed)))
     total, count = [0.0] * len(listed), [0] * len(listed)
     rounds = max(1, (len(listed) - 1).bit_length())
     seeds = [rng.getrandbits(60) for _ in range(mind.worlds)] if mind.worlds else None
-    tried = 0
+    tried, order = 0, []
     for left in range(rounds, 0, -1):
         each = max(1, mind.tries // (rounds * len(alive)))
         for _ in range(each):
@@ -50,11 +56,13 @@ def think(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
                 total[i] += play_on(world, seat, listed[i], luck, mind.ahead)
                 count[i] += 1
             if out_of_time is not None and out_of_time():
-                return listed[max(alive, key=lambda i: total[i] / count[i])]
+                alive.sort(key=lambda i: -total[i] / count[i])
+                return [listed[i] for i in alive + order]
         alive.sort(key=lambda i: -total[i] / count[i])
         if left > 1:
-            alive = alive[:max(1, (len(alive) + 1) // 2)]
-    return listed[alive[0]]
+            half = max(1, (len(alive) + 1) // 2)
+            alive, order = alive[:half], alive[half:] + order
+    return [listed[i] for i in alive + order]
 
 
 def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
@@ -105,3 +113,22 @@ class Bot:
             if was_on:
                 gc.enable()
         return next(a for a in listed if a.id == chosen)
+
+
+def best_lines(world: Any, seat: int, rng: random.Random, port: GamePort, out_of_time: Callable[[], bool],
+               count: int = 3) -> list[tuple[Action, ...]]:
+    """The best few ways to go on from here for ``seat``, each until it turns something up or another side is to move.
+    ``world`` is a deal of what the seat cannot see."""
+    lines = []
+    firsts = weigh(world.duel, seat, rng, HARD, out_of_time)[:count]
+    for first in firsts:
+        n, line, move = pickle.loads(pickle.dumps(world)), [], first
+        while move is not None and len(line) < 20:
+            action = next(a for a in port.legal(n, port.decision(n)) if a.id == move_id(move))
+            line.append(action)
+            port.apply(n, action)
+            d = port.decision(n)
+            going_on = d is not None and d.seat == SEATS[seat] and not action.chance and not out_of_time()
+            move = think(n.duel, seat, rng, REGULAR) if going_on else None
+        lines.append(tuple(line))
+    return lines
