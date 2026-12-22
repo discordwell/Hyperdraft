@@ -26,7 +26,7 @@ import { parsePayload } from "../mechanics/train/payload.ts";
 import { runTrain } from "../mechanics/train/run.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import { nothingNext } from "../mechanics/train/turn.ts";
+import { copyTrain, freshTrain, nothingNext } from "../mechanics/train/turn.ts";
 import type { HandRates, Leaf } from "../mechanics/train/value.ts";
 import { FOE_ALIVE, FOE_HP, HORIZON, MOST_MET, blockShare, extraPlays, leafOf, playRuns, runsWorth, trainValue } from "../mechanics/train/value.ts";
 import type { TrainCtx, TrainRun, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
@@ -78,6 +78,31 @@ function townTrain(models: readonly ReturnType<typeof model>[], o: { readonly to
 
 /** The leaf's own price of the foe and Daisy beside the train's: what the leaf reads with this much foe health. */
 const leafTotal = (cars: readonly CardKey[], hp: number, leaf: Leaf): number => -FOE_HP * hp + runsWorth(trainOn(cars, { hp }).ctx, leaf);
+
+describe("the copy of the train it plays ahead on", () => {
+  it("is the same train, and shares nothing with it but the rules a card left", () => {
+    const s: TrainState = {
+      ...freshTrain(4, 2),
+      cars: { "1": 7 },
+      laid: [{ card: 3, flatcar: 2, paid: 1, free: ["a"], from: 0 }],
+      lasting: [{ key: "k", by: 3, rule: { do: "while", what: "holds", n: 1 }, till: "fight" }],
+      next: { ...nothingNext(), back: [{ card: 9, flatcar: 1 }] },
+      blind: [4],
+    };
+    s.turn.lineup = [7];
+    s.turn.landing = { struck: null, none: 0, took: [], gone: [] };
+    const copy = copyTrain(s);
+    expect(copy).toEqual(s);
+    const shared: string[] = [];
+    const walk = (a: unknown, b: unknown, path: string): void => {
+      if (typeof a !== "object" || a === null || path.endsWith(".rule")) return;
+      if (a === b) shared.push(path);
+      for (const k of Object.keys(a)) walk((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`);
+    };
+    walk(s, copy, "train");
+    expect(shared).toEqual([]);
+  });
+});
 
 describe("the train's value on a fake fight: each part priced by the train's own runs", () => {
   it("the runs' damage at the leaf's price of a foe's health, never more than the foe has; a foe the next run fells sheds its standing price", () => {

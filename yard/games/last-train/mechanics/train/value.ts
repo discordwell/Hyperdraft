@@ -49,8 +49,8 @@
 // lays a card sits between none and all. It costs a leaf about 0.1 milliseconds with no train, 0.3 with three cars and
 // 1 to 1.5 with eight.
 
-import type { CardUid, EncSim, Json, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { computeHit, copyJson, defOf, faceOf, hitFactors, mechDraw, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
+import { computeHit, defOf, faceOf, hitFactors, mechDraw, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, AshState, CardData, Count, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { ASH, TRAIN } from "../types.ts";
 import { boltedHolds } from "./bolted.ts";
@@ -59,7 +59,7 @@ import { aimOf } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { ctxOf } from "./port.ts";
 import { newChain } from "./run.ts";
-import { handDrawn, turnStarts } from "./turn.ts";
+import { copyTrain, handDrawn, turnStarts } from "./turn.ts";
 import { whistle } from "./whistle.ts";
 
 /** The leaf's price of a point of a foe's health, and of a foe standing (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`); its Block at half. */
@@ -297,7 +297,7 @@ const freeOf = (s: TrainState): number => Math.max(0, s.flatcars - Object.values
 type Copy = { readonly s: TrainState; readonly hp: Map<number, Foe>; readonly ctx: TrainCtx; readonly at: Tallies };
 
 function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f: FoeView) => number): Copy {
-  const s = copyJson(base.s as unknown as Json) as unknown as TrainState;
+  const s = copyTrain(base.s);
   const hp = new Map(foes.map((f) => [f.uid, { hp: health(f), block: leaf.foeBlock[f.uid] ?? 0, flagged: leaf.flagged[f.uid] ?? 0 }]));
   const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true }));
   const at: Tallies = { ran: freshRan(), hand: cinders, discard: [...base.port.discarded()], drawn: 0, turns: 0, seen: null };

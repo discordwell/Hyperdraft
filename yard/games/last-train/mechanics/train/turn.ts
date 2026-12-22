@@ -53,6 +53,62 @@ export function freshTrain(flatcars: number, cows = 0): TrainState {
   };
 }
 
+const each = <T extends object>(xs: readonly T[]): T[] => xs.map((x) => ({ ...x }));
+
+/**
+ * A copy of a fight's train, to play ahead on: it shares no list and no record with `s` but the rules a card left, which
+ * nothing writes. The value makes two for every leaf a search weighs, so it is written out for this shape: copied as any
+ * JSON is, it was two fifths of the thinking player's time.
+ */
+export function copyTrain(s: TrainState): TrainState {
+  const { next, run, turn, fight } = s;
+  return {
+    ...s,
+    cars: { ...s.cars },
+    order: [...s.order],
+    laid: s.laid.map((l) => ({ ...l, free: [...l.free] })),
+    holds: { ...s.holds },
+    resting: [...s.resting],
+    boarders: { ...s.boarders },
+    hook: [...s.hook],
+    alight: { ...s.alight },
+    cows: { ...s.cows },
+    lasting: each(s.lasting),
+    next: { ...next, hand: [...next.hand], back: each(next.back) },
+    run: { fired: { ...run.fired }, heatBy: { ...run.heatBy }, damage: { ...run.damage }, blockBy: { ...run.blockBy } },
+    turn: {
+      ...turn,
+      count: { ...turn.count },
+      asked: { ...turn.asked },
+      used: { ...turn.used },
+      acted: { ...turn.acted },
+      cards: [...turn.cards],
+      less: { ...turn.less },
+      kept: [...turn.kept],
+      laid: [...turn.laid],
+      swung: [...turn.swung],
+      highballs: [...turn.highballs],
+      hitFoes: [...turn.hitFoes],
+      reached: { ...turn.reached },
+      lineup: turn.lineup === null ? null : [...turn.lineup],
+      landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
+    },
+    fight: {
+      ...fight,
+      count: { ...fight.count },
+      asked: { ...fight.asked },
+      used: { ...fight.used },
+      lostBy: { ...fight.lostBy },
+      gone: [...fight.gone],
+      tuned: [...fight.tuned],
+      worn: { ...fight.worn },
+      notes: { ...fight.notes },
+    },
+    lastRun: { ...s.lastRun },
+    ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
+  };
+}
+
 /** The cards the coming turn draws, from the chassis's number: what holds of it, and what was promised. */
 export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, chassis + holding(ctx, "moreDraw", 0)) + ctx.s.next.draw;
 
