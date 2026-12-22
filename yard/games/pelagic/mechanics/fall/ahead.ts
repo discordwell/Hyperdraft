@@ -9,15 +9,23 @@
 // told from `unknown.from` on may come out otherwise.
 
 import type { Action, EncSim, EnemyUid, EventLog, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawPiles, scryAnswerProblem, settle } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawPiles, scryAnswerProblem, settle, showEnemyIntent, startPlayerTurn } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { Ahead, FallEv, FallState, Told, ToldOf } from "../types.ts";
-import { FALL } from "../types.ts";
+import { FALL, FALL_EV } from "../types.ts";
+import { allMine } from "./floor.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
 
-/** `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it. */
-export type AheadSeen = Ahead<GameState> & { readonly blind: readonly number[] };
+/** One of hers that will take its Sting as her next turn starts, and whether it sinks of it. */
+export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
+
+/**
+ * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it. For END
+ * TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the fight is
+ * over before it; and `stings`: what comes just past `after`, before she can do anything about it.
+ */
+export type AheadSeen = Ahead<GameState> & { readonly blind: readonly number[]; readonly hunt: number | null; readonly stings: readonly StingAhead[] };
 
 /** Why the action is not legal in her turn, or null; undefined for an action that is no fight's. */
 function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefined {
@@ -33,7 +41,7 @@ function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefin
 }
 
 /** Runs the action on the copy, short of the fight's close and of the next turn's start. */
-function run(es: EncSim, a: Action): void {
+function run(es: EncSim, a: Action, huntsTurn: () => void): void {
   switch (a.t) {
     case "play":
       playCard(es, a.card, a.target, a.how);
@@ -47,11 +55,40 @@ function run(es: EncSim, a: Action): void {
       placeScried(es, a.window);
       return;
     case "endTurn":
-      endTurnThroughEnemyTurn(es, a.payload);
+      endTurnThroughEnemyTurn(es, a.payload, undefined, huntsTurn);
       return;
     default:
       throw new Error(`${a.t} is no action of a fight`);
   }
+}
+
+/** A log that hears the fall's own events. */
+const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog => ({
+  enabled: true,
+  emit(e) {
+    if (e.e === "cardMoved" && e.from === "unseen") unseen();
+    if (e.e !== "mech" || e.by !== FALL) return;
+    const own = e.about?.own as unknown as ToldOf | undefined;
+    on({ ...(own ?? { cause: { by: "rule", key: e.ev } }), ev: e.ev as FallEv, n: e.n });
+  },
+  open() {},
+  close() {},
+  take: () => [],
+});
+
+/** What her own followers' Sting takes as her next turn starts, the turn's start run on a copy of its own. */
+function stingsAfter(game: Game, after: GameState): readonly StingAhead[] {
+  const then = cloneState(after);
+  const told: Told[] = [];
+  const es = encSim({ game, state: then, log: hearing((t) => told.push(t)) });
+  const s = fallOf(es);
+  if (s === null || es.enc.outcome !== null || !allMine(s).some((f) => f.stung > 0)) return [];
+  // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
+  for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
+  startPlayerTurn(es);
+  const of = (t: Told): number | null => (t.who !== undefined && "f" in t.who && t.cause.by === "rule" && t.cause.key === "sting" ? t.who.f : null);
+  const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
+  return told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t)));
 }
 
 /** Null where the action is not legal. For END TURN, `after` is the state as the hunt's turn has ended and before the next draw. */
@@ -67,23 +104,16 @@ export function ahead(game: Game, state: GameState, action: Action): AheadSeen |
   const told: Told[] = [];
   let draws = 0;
   let from: number | null = null;
-  const log: EventLog = {
-    enabled: true,
-    emit(e) {
-      if (e.e === "cardMoved" && e.from === "unseen") {
-        draws += 1;
-        from ??= told.length;
-      }
-      if (e.e !== "mech" || e.by !== FALL) return;
-      const own = e.about?.own as unknown as ToldOf | undefined;
-      told.push({ ...(own ?? { cause: { by: "rule", key: e.ev } }), ev: e.ev as FallEv, n: e.n });
-    },
-    open() {},
-    close() {},
-    take: () => [],
-  };
+  const log = hearing((x) => told.push(x), () => {
+    draws += 1;
+    from ??= told.length;
+  });
   const es = encSim({ game, state: copy, log });
   if (action.t === "endTurn") for (const e of es.enc.enemies) if (blind.includes(e.uid as EnemyUid)) e.intent = null;
-  run(es, action);
-  return { told, after: copy, unknown: { draws, from }, blind: action.t === "endTurn" ? blind.map(Number) : [] };
+  let hunt: number | null = null;
+  run(es, action, () => {
+    hunt = told.length;
+  });
+  const ends = action.t === "endTurn";
+  return { told, after: copy, unknown: { draws, from }, blind: ends ? blind.map(Number) : [], hunt, stings: ends ? stingsAfter(game, copy) : [] };
 }

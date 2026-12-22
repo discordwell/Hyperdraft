@@ -70,6 +70,8 @@ export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): n
   for (const g of top.guests) n = Math.max(n, ownStatic(es, s, g, name));
   return n;
 }
+/** Whether it never eats: a ghost of the ink, and one whose card says so. */
+export const eatsNothing = (es: EncSim, s: FallState, f: Follower): boolean => f.key === "ghost" || staticOf(es, s, f, "noeat") > 0;
 /** A static of the tricks she holds, added up: two of the same both work. */
 export function keptStatic(es: EncSim, s: FallState, name: string): number {
   let n = 0;

@@ -474,35 +474,55 @@ function cloud(es: EncSim, s: FallState, colour: Colour, cause: Cause): void {
 /** The inks worth weighing: for each thing the clouds could do together, the two sets of cards she would miss least. */
 function inks(es: EncSim, s: FallState): readonly string[] {
   const n = inkTakes(es, s);
-  if (s.ledger.turn.inked > 0 || es.enc.piles.hand.length < n) return [];
-  type Given = { readonly card: number; readonly colour?: Colour; readonly does: string; readonly missed: number };
-  const given: Given[] = [];
-  const seen = new Map<string, number>();
-  for (const h of [...es.enc.piles.hand].sort((a, b) => missed(es, s, a.uid) - missed(es, s, b.uid))) {
-    const inst = es.run.deck[h.uid]!;
-    const alike = `${inst.card} ${inst.tier}`;
-    const k = (seen.get(alike) ?? 0) + 1;
-    if (k > n) continue;
-    seen.set(alike, k);
-    const own = cloudsOf(es, h.uid);
-    const m = missed(es, s, h.uid);
-    if (own.length > 0) given.push({ card: h.uid, does: own.map((c) => c[0]).join(""), missed: m });
-    else for (const colour of COLOURS) given.push({ card: h.uid, colour, does: colour[0]!, missed: m });
-  }
-  const best = new Map<string, { readonly missed: number; readonly cards: readonly Given[] }[]>();
-  let looked = 0;
-  const walk = (from: number, cards: readonly Given[], m: number): void => {
-    if ((looked += 1) > 2000) return;
-    if (cards.length === n) {
-      const does = cards.flatMap((g) => [...g.does]).sort().join("");
-      const at = best.get(does) ?? [];
-      at.push({ missed: m, cards });
-      best.set(does, at.sort((a, b) => a.missed - b.missed).slice(0, 2));
-      return;
-    }
-    for (let i = from; i < given.length; i++) if (cards.every((g) => g.card !== given[i]!.card)) walk(i + 1, [...cards, given[i]!], m + given[i]!.missed);
+  const { hand } = es.enc.piles;
+  if (s.ledger.turn.inked > 0 || hand.length < n) return [];
+  type Given = { readonly card: number; readonly colour?: Colour; readonly missed: number };
+  // The cards that do the same, the least missed first. One of no colour does any of the three, and stands with each.
+  const kinds = new Map<string, Given[]>();
+  const add = (does: string, g: Given): void => {
+    const of = kinds.get(does);
+    if (of === undefined) kinds.set(does, [g]);
+    else of.push(g);
   };
-  walk(0, [], 0);
+  const cards = hand.map((h) => ({ card: h.uid as number, missed: missed(es, s, h.uid) })).sort((a, b) => a.missed - b.missed);
+  for (const c of cards) {
+    const own = cloudsOf(es, c.card);
+    if (own.length > 0) add(own.map((x) => x[0]).sort().join(""), c);
+    else for (const colour of COLOURS) add(colour[0]!, { ...c, colour });
+  }
+  const groups = [...kinds];
+  type Way = { readonly missed: number; readonly cards: readonly Given[] };
+  const best = new Map<string, readonly Way[]>();
+  const alike = (g: Given): string => `${es.run.deck[g.card as CardUid]!.card} ${es.run.deck[g.card as CardUid]!.tier} ${g.colour}`;
+  /** So many of each kind: the ones missed least, and the same with the one that costs least to change for the next of its kind. */
+  const weigh = (counts: readonly number[]): void => {
+    const taken: Given[] = [];
+    const free = (of: readonly Given[], than?: Given): Given | undefined => of.find((g) => !taken.some((t) => t.card === g.card) && (than === undefined || alike(g) !== alike(than)));
+    const lastOf: (Given | undefined)[] = [];
+    for (const [i, [, of]] of groups.entries())
+      for (let k = 0; k < counts[i]!; k++) {
+        const g = free(of);
+        if (g === undefined) return;
+        taken.push(g);
+        lastOf[i] = g;
+      }
+    const sum = taken.reduce((m, g) => m + g.missed, 0);
+    let next: Way | null = null;
+    for (const [i, [, of]] of groups.entries()) {
+      const out = lastOf[i];
+      const into = out === undefined ? undefined : free(of, out);
+      if (out === undefined || into === undefined) continue;
+      const m = sum - out.missed + into.missed;
+      if (next === null || m < next.missed) next = { missed: m, cards: taken.map((g) => (g === out ? into : g)) };
+    }
+    const does = groups.flatMap(([d], i) => Array<string>(counts[i]!).fill(d)).join("").split("").sort().join("");
+    best.set(does, [...(best.get(does) ?? []), { missed: sum, cards: taken }, ...(next === null ? [] : [next])].sort((a, b) => a.missed - b.missed).slice(0, 2));
+  };
+  const share = (i: number, left: number, counts: readonly number[]): void => {
+    if (i === groups.length - 1) weigh([...counts, left]);
+    else for (let k = Math.min(left, groups[i]![1].length); k >= 0; k--) share(i + 1, left - k, [...counts, k]);
+  };
+  share(0, n, []);
   return [...best.values()]
     .flat()
     .sort((a, b) => a.missed - b.missed)

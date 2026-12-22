@@ -274,7 +274,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.floor, "Floor", "term", ["floor"], `Where your followers stand. It has ${places} places.`, [
       `Your floor has ${places} places.`,
       "A follower can join a full floor: it does what it does as it joins, and then a fry sinks to make room.",
-      "On a full floor without a fry your smallest follower sinks, which may be the newcomer.",
+      "On a full floor without a fry your smallest follower sinks, even if it has just joined.",
     ], "floor full-floor"),
     row(TERM.fry, "Fry", "term", ["fry"], "A 1/1 follower with no words and no card.", ["A fry is a 1/1 with no words.", "A fry has no card, so off the floor it is gone."], "fry full-floor"),
     row(TERM.pup, "Pup", "term", ["pups?"], "A plain follower of the size the card says, with no words and no card.", ["A pup is as big as the card that made it says.", "A pup has no card, so off the floor it is gone."], "fry"),
@@ -312,7 +312,7 @@ export function termsOf(g: Game): GameTerms {
     ], "fall sink hunt-eats"),
     row(TERM.drop, "Drop N food", "term", ["drops?", "dropped"], "N food goes into the heap at once.", ["When you drop food, it is there at once.", "The food you dropped this turn counts what your cards dropped and what your followers left when they sank."], "drop"),
     // An order comes after the hunt's word, so a capitalised "Eat 3" is the hunt's.
-    row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. A kin grows by it, and the hunter's strikes grow by it.", [
+    row(TERM.eatIntent, "Eat N", "symbol", ["Eats? [0-9]+", "Eats?"], "In the hunt's turn it eats up to N food. A kin grows by it at once, and the hunter's strikes from the next round on.", [
       eatShown("A foe"),
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
       "What a foe will do comes in a fixed order, so an Eat comes round again whatever you do.",
@@ -350,7 +350,7 @@ export function termsOf(g: Game): GameTerms {
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes is tapped, so it cannot guard this round.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
-      "A follower that strikes now does so at once, tapped or not, and can still strike or guard this round.",
+      "A follower told to strike now strikes at once, tapped or not, and can still strike or guard this round.",
     ], "strike turn-end tapped twice strikes-now"),
     row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. It deals its power back to a kin.", [
       "A guard takes the strike you put it before.",
@@ -365,7 +365,7 @@ export function termsOf(g: Game): GameTerms {
     ], "rise turn-end grow"),
     row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. It is tapped by it.", ["An Act happens at once, in the middle of your turn.", "A follower that Acts is tapped, so it cannot strike, eat or guard this round.", "A new follower cannot Act until your next turn."], "act tapped new"),
     row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "This kin does nothing in the hunt's turn, so it can block in your next turn.", ["A kin that shows Wait does not strike and does not eat.", "A Wait leaves a kin untapped, so it can block in your next turn."], "tapped hunt-turn"),
-    row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, and takes no strike."], "orders"),
+    row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, so a Beckon can still pull it in the way of a strike."], "orders"),
     row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "A kin steps in front of one of your strikers, and they deal their power to each other.", [
       "Each kin that is not tapped blocks one striker, the biggest kin first.",
       "A kin blocks the biggest striker it sinks and outlives, or else one it outlives, or else one it takes with it.",
@@ -403,7 +403,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.dazzled, "Dazzled", "status", ["Dazzled", "Dazzle"], "A kin does nothing and blocks nothing this round. The hunter's next strike is halved.", [
       "A Dazzled kin neither strikes, eats nor blocks this round.",
       "A Dazzled hunter's next strike is halved, and its next two if you Dazzle it twice.",
-      "What was Dazzled is so no longer as your next turn starts.",
+      "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt
     row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [

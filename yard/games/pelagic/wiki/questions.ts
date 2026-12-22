@@ -56,7 +56,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- strikes and guards
   "t:strike": [
     { id: "strike-and-guard", q: "Can a follower strike and guard in the same round?", a: "No. Striking taps it, unless a card says it can still guard.", also: ["Can my attackers block?"] },
-    { id: "strikes-now-again", q: "Can a follower that struck now still strike as the turn ends?", a: "Yes. A strike made now does not tap it, so it has its own turn's work still to do." },
+    { id: "strikes-now-again", q: "Can a follower that struck now still strike as the turn ends?", a: "Yes. Striking now does not tap it, so as the turn ends it can strike or guard as if it had not." },
     { id: "damage-stays", q: "Does damage stay on my followers?", a: "No. What they lived through is gone as your next turn starts.", also: ["Do my followers heal?", "Does damage wear off?"] },
   ],
   "t:block": [
@@ -113,6 +113,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:eat-intent": [
     { id: "hunt-eat-when", q: "How does a foe decide to eat?", a: "Its moves come in a fixed order, and some of them are an Eat. It shows that Eat only if there is food in the fall as your turn starts.", also: ["When does the hunt eat?", "When will the enemy eat?", "How do I know when it will eat?"] },
     { id: "hunt-eat-emptied", q: "What if I empty the fall after a foe has shown an Eat?", a: "It eats nothing, and it does nothing in its place.", also: ["Can I stop a foe from eating?"] },
+    { id: "hunt-eat-strike", q: "The hunter shows an Eat and a strike. Is that strike already bigger by what it eats?", a: "No. The number over a strike is the number that lands. What the hunter eats counts from the next round on.", also: ["When does the hunter get stronger from eating?"] },
     { id: "hunt-eat-dropped", q: "If I drop food after the foes have shown their moves, will they eat it?", a: "Only a foe that shows an Eat eats this round. The rest do what they showed.", also: ["Will dropping food make the enemy eat?"] },
   ],
   "t:strike-intent": [{ id: "strike-many", q: "The hunter shows two strikes. Does one guard stop both?", a: "No. Each strike comes by itself, and a guard stands before one of them.", also: ["Can one guard take two strikes?"] }],

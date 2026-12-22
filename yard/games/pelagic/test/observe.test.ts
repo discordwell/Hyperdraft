@@ -30,7 +30,7 @@ describe("who will eat, before it eats", () => {
 
   it("says how much each gets, what it will be and what is left, for the orders as they stand", () => {
     const [, squid, crab] = [0, 1, 2].map((i) => Number(foeAt(g, s, i)!.uid));
-    expect(ahead("")).toEqual({ eats: [{ foe: squid, name: "Test squid", n: 2, body: { power: 4, toughness: 5 }, growth: 2 }, { foe: crab, name: "Test crab", n: 2, body: { power: 3, toughness: 3 }, growth: 2 }], left: 1, reaches: 4 });
+    expect(ahead("")).toEqual({ eats: [{ foe: squid, name: "Test squid", n: 2, body: { power: 4, toughness: 5 }, growth: 2 }, { foe: crab, name: "Test crab", n: 2, body: { power: 3, toughness: 3 }, growth: 2 }], left: 1, reaches: 4, stings: [] });
     // Two of hers eat first, and one food is left for the kin.
     const less = ahead("1:e,2:e");
     expect([less.eats.map((e) => e.n), less.left]).toEqual([[1, 0], 0]);
@@ -47,9 +47,17 @@ describe("who will eat, before it eats", () => {
     }
   });
 
+  it("says which of hers a Sting takes before her next turn is hers", () => {
+    const stung = stage(g, { fall: 5, floor: [{ power: 1, toughness: 2, stung: 2 }, { power: 1, toughness: 4, stung: 1 }] });
+    const said = endAhead(read(g, stung), "")!;
+    expect(said.stings).toEqual([{ follower: 1, n: 2, sinks: true }, { follower: 2, n: 1, sinks: false }]);
+    expect(fallIn(g, endTurn(g, stung, "").state).followers.map((f) => [f.id, f.damage])).toEqual([[2, 1]]);
+    expect(lines(g, stung).join("\n")).toContain("As your next turn starts, Pup 1 takes 2 from its Sting");
+  });
+
   it("stands on the screen for the orders the game proposes, in the player's words, and tells him to do nothing", () => {
     const v = view(g, s);
-    expect({ eats: v.eats, left: v.fallAfter, reaches: v.reaches }).toEqual(ahead(v.proposed!));
+    expect({ eats: v.eats, left: v.fallAfter, reaches: v.reaches, stings: v.stings }).toEqual(ahead(v.proposed!));
     const line = lines(g, s).find((l) => l.startsWith("If you end the turn on the orders shown"))!;
     for (const e of v.eats) expect(line).toContain(e.n === 0 ? "there will be no food left for it" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
     expect(line).not.toMatch(/should|could|before it|so that/);

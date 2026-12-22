@@ -6,13 +6,14 @@
 
 import type { EncSim, EnemyId, EnemyState } from "../../../../../packages/core/src/index.ts";
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
+import { fallRunOf } from "../../state.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, faceAt, foeOf, owns, wordsOf, youngOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import type { Named } from "../queue.ts";
-import { ENDED, happen, makeRoom, tell } from "../queue.ts";
+import { ENDED, SAME, firstId, happen, makeRoom, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { lies, moveCard } from "./card.ts";
 import { drop } from "./food.ts";
@@ -49,6 +50,24 @@ const without = <T>(xs: T[], x: T): boolean => {
   return i >= 0;
 };
 
+/** What a card has grown before it joins: in this fight, while it was off the floor, and in the fights before it. */
+function grownBefore(es: EncSim, s: FallState, uid: number): number {
+  const at = String(uid);
+  const { grown, next } = fallRunOf(es.run);
+  // What it was to keep for the next fight it joins is there once.
+  const once = s.ledger.timesjoined[at] === undefined ? (next?.[at] ?? 0) : 0;
+  return (s.memo[at]?.growth ?? 0) + (grown?.[at] ?? 0) + once;
+}
+
+/** The cards that read how often a card has joined this fight. */
+const COUNT_JOINS = ["nautilus", "night_rise", "whale_fall"] as const;
+/** How often each card has joined this fight, for her who has what reads it. */
+function countJoin(es: EncSim, s: FallState, uid: number): void {
+  if (fallRunOf(es.run).next === undefined && !COUNT_JOINS.some((k) => owns(es.run, k))) return;
+  const { timesjoined } = s.ledger;
+  timesjoined[String(uid)] = (timesjoined[String(uid)] ?? 0) + 1;
+}
+
 export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Follower {
   const id = s.nextId;
   s.nextId += 1;
@@ -63,15 +82,14 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     if (who.young === true) {
       f.power = f.toughness = 1;
       f.young = Math.max(1, youngOf(face) - keepsakeStatic(es, s, "young_less"));
-    } else growth += s.memo[String(who.card)]?.growth ?? 0;
+    } else growth += grownBefore(es, s, who.card);
     if (lies(es, who.card) === "spent") {
       const n = keepsakeStatic(es, s, "fromspent");
       if (n > 0) f.quick = true;
       growth += n;
     }
     moveCard(es, s, who.card, "floor", o.cause);
-    const times = s.ledger.timesjoined;
-    times[String(who.card)] = (times[String(who.card)] ?? 0) + 1;
+    countJoin(es, s, who.card);
   } else {
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
     if (who.key === "fry") {
@@ -116,7 +134,7 @@ export function growUp(es: EncSim, s: FallState, f: Follower, cause: Cause): voi
   const body = wordsOf(es.game, f.key, f.tier).face?.body;
   f.young = null;
   if (body !== undefined) [f.power, f.toughness] = [body.power, body.toughness];
-  if (card !== null) f.growth += s.memo[String(f.card)]?.growth ?? 0;
+  if (card !== null) f.growth += grownBefore(es, s, card.uid);
   hadKeywords(es, s, f);
   tell(es, s, FALL_EV.grown, f.id, { who: { f: f.id }, cause });
   hasJoined(es, s, f, cause);
@@ -240,7 +258,7 @@ export function rejoin(es: EncSim, s: FallState, who: Follower, o: { readonly ca
   const n = { ...newBody(s.nextId, f.key, f.tier, f.card, f.power, f.toughness), young: f.young, quick: f.quick, until: f.until, guests: [...guests] };
   s.nextId += 1;
   n.growth = o.growth === true || ownStatic(es, s, f, "keeps") > 0 ? f.growth : f.card === null || f.young !== null ? 0 : (s.memo[String(f.card)]?.growth ?? 0);
-  if (f.card !== null) s.ledger.timesjoined[String(f.card)] = (s.ledger.timesjoined[String(f.card)] ?? 0) + 1;
+  if (f.card !== null) countJoin(es, s, f.card);
   sameBearer(s, f, n);
   goes(es, s, f, o.cause);
   stand(es, s, n, o.cause);
@@ -251,16 +269,20 @@ export function comeBack(es: EncSim, s: FallState, f: Follower, cause: Cause, dp
   if (stands(s, f)) return null;
   const body = { power: f.power + dp, toughness: f.toughness + dt };
   if (f.card !== null) return lies(es, f.card, s) === "spent" ? join(es, s, { card: f.card }, { cause, body }) : null;
-  sameBearer(s, f, { ...f, id: s.nextId });
+  sameBearer(s, f, { id: s.nextId });
   return join(es, s, { key: f.key, tier: f.tier, ...body }, { cause });
 }
-/** One with no card that joins again is the same one for what happens once a turn: with a card, the card says so. */
-function sameBearer(s: FallState, was: Follower, now: Follower): void {
+/**
+ * One with no card that joins again is the same one for what happens so often a turn or once a fight: with a card, the
+ * card says so. A line of its that still waits counts for it too, so it is known by its first id, not by a copy of its counts.
+ */
+function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): void {
   if (was.card !== null) return;
-  const { used, spent } = s.ledger;
-  const end = `@f${was.id}`;
-  for (const [k, n] of Object.entries(used)) if (k.endsWith(end)) used[`${k.slice(0, -end.length)}@f${now.id}`] = n;
-  for (const k of [...spent]) if (k.endsWith(end)) spent.push(`${k.slice(0, -end.length)}@f${now.id}`);
+  const first = firstId(s, was);
+  s.flags[`${SAME}${now.id}`] = first;
+  // Its first id is known for this turn; what it has done for the fight goes with it.
+  const end = `@f${first}`;
+  for (const k of [...s.ledger.spent]) if (k.endsWith(end)) s.ledger.spent.push(`${k.slice(0, -end.length)}@f${now.id}`);
 }
 
 // ---- a full floor -------------------------------------------------------------------------------------------------------

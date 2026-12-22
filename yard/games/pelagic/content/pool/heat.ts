@@ -68,10 +68,12 @@ export const HEAT: Cards = {
     plain: {
       text: "Act: gain 1 mana of any colour, and 1 more if you Vented this turn.",
       rule: ["act: mana(1+(vented>0))"],
+      act: "gain mana",
     },
     practised: {
       text: "Act: gain 1 mana of any colour, and 1 more for each time you Vented this turn.",
       rule: ["act: mana(1+vented)"],
+      act: "gain mana",
     },
     fact: "Farms bacteria on its hairy claws, and waves them over the seep to feed them.",
   }),
@@ -367,10 +369,12 @@ export const HEAT: Cards = {
     plain: {
       text: "Act: gain 1 Heat mana for each turn it has stood.",
       rule: ['act: mana(stood,"heat")'],
+      act: "gain mana",
     },
     practised: {
       text: "Act: gain 1 mana of any colour for each turn it has stood.",
       rule: ["act: mana(stood)"],
+      act: "gain mana",
     },
     fact: "Grows a hand's width in ten years. The oldest are 250.",
   }),
@@ -408,10 +412,12 @@ export const HEAT: Cards = {
     plain: {
       text: "Act: it loses what it has grown. Gain 1 mana of any colour for each.",
       rule: ["act: k=gr(me); ungrow(me); mana(k)"],
+      act: "trade growth",
     },
     practised: {
       text: "Act: all followers lose what they have grown. Gain 1 mana of any colour for each.",
       rule: ["act: mana(ungrow_all())"],
+      act: "trade growth",
     },
     fact: "Dives two kilometres down, again and again, for months.",
   }),
