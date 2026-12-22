@@ -19,12 +19,13 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
+import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, heldFace, tierName } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
-import { digAt, idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
+import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
@@ -36,7 +37,7 @@ import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { GUARD_LINE, HERO, foeFigure, toldFigure } from "./shape.tsx";
-import type { Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
@@ -901,6 +902,13 @@ const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: str
   hall: { title: "In the dim starlight", line: "The starlight is too dim to see what it will do, until a light stands." },
 };
 
+/** The same with a Hard Hat (2026-12-22): Guard meets the meadow's dark, and no night thing is Ravenous. The Old Country's dark only hides. */
+const UNLIT_HAT: typeof UNLIT = {
+  ...UNLIT,
+  fell: { title: "In the dark", line: "You can't see what it will do. With your Hard Hat, your Guard meets its hits. A light you set down lights it." },
+  salt: { title: "In the dark", line: "With your Hard Hat, a night thing in the dark is not Ravenous." },
+};
+
 /** What a night thing is, by place (synthesis 2.11). */
 const NIGHT: Readonly<Record<Place, string>> = {
   fell: "Something the dark woke. The first time a light you set down reaches it while it is still in the dark, it loses its next move.",
@@ -933,16 +941,17 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
  * the dark there says what the light laid in the row does to it (`light`, the forecast's).
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false): Mark[] {
   if (f === undefined) return [];
+  const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
   if (f.front) out.push({ glyph: "front", n: null, tip: { title: "The front foe", line: "Your hits strike it first, unless a card says otherwise." } });
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
-  const lights = !f.lit && light?.laid === true ? { ...UNLIT[place], line: `${UNLIT[place].line} The light on your course lights it when it fires.` } : UNLIT[place];
+  const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it fires.` } : unlit;
   out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
-  if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${NIGHT[place]}${row}` } });
+  if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it hits back at once." } });
   return out;
 }
@@ -1194,7 +1203,8 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
   switch (op.op) {
     case "hit":
       // A3 r1 S38: a hit whose overflow goes on to the next foe carries a mark after it (Crowbar).
-      return `${g("hit")}${n(op.size)}${WHO[op.who]}${op.overflow === true ? OVERFLOW : ""}`;
+      // 2026-12-22: Dazzle's hit is more for each Blinded its foe holds.
+      return `${g("hit")}${n(op.size)}${op.perStatus === undefined ? "" : `+${n(op.perStatus.per)}×${statusGlyph(op.perStatus.status)}`}${WHO[op.who]}${op.overflow === true ? OVERFLOW : ""}`;
     case "hitStanding": {
       // A3 r1 B2: its hits are separate, so it reads one hit's size and how many: laid, the hits it makes with the Cairns
       // standing as the Work fires it (its `Scale`, which faceOf passes as `counted`); else with none, one and two.
@@ -1205,10 +1215,12 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       };
       return `${g("hit")}${n(op.size)}×${steps([0, 1, 2].map(at))}${g(fedGlyph(op.count))}${WHO[op.who]}`;
     }
-    case "hitPer":
+    case "hitPer": {
       // Laid, it reads what it strikes for as the Work counts it (T7 r6 fixer, 2026-12-09, looker-first-timer F4). A3 r1:
       // `per` may be a Size at the card's tier, and each count has its glyph (client/ops/counts.tsx).
-      return counted === undefined ? `${g("hit")}${typeof op.per === "number" ? op.per : n(op.per)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`;
+      const per = typeof op.per === "number" ? op.per : n(op.per);
+      return `${g("hit")}${counted === undefined ? `${per}×${g(countGlyph(op.count))}` : per * counted}${WHO[op.who]}`;
+    }
     case "guard":
       return `${g("guard")}${n(op.size)}`;
     case "tier":
@@ -1224,7 +1236,8 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
     case "stone":
       return `${g("stone")}${WHO[op.who]} ${g("hit")}${n(op.size)}`;
     case "light":
-      return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}`;
+      // 2026-12-22: Glowworm Jar is a light more for each foe fallen.
+      return `${g("lit")}${(op.n ?? 1) === 1 ? "" : `×${op.n}`}${op.fallen === true ? " +1 a fall" : ""}`;
     case "edgeTier":
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
@@ -1282,14 +1295,25 @@ export function dealtLine(dealt: readonly Struck[], ops: readonly CourseOp[]): s
     }
     close();
   } else for (const d of dealt) each.push(`${d.amount}`);
-  const runs: { n: string; k: number }[] = [];
-  for (const n of each) {
-    const last = runs.at(-1);
-    if (last !== undefined && last.n === n) last.k++;
-    else runs.push({ n, k: 1 });
-  }
-  return runs.map((r) => `${g("hit")}${r.n}${r.k > 1 ? `×${r.k}` : ""}`).join(" ") + (first === undefined ? "" : WHO[first.who]);
+  return runs(each).map((r) => `${g("hit")}${r}`).join(" ") + (first === undefined ? "" : WHO[first.who]);
 }
+
+/** Numbers in order, each run of the same as one number and how many ("8×2"). */
+function runs(each: readonly string[]): string[] {
+  const out: { n: string; k: number }[] = [];
+  for (const n of each) {
+    const last = out.at(-1);
+    if (last !== undefined && last.n === n) last.k++;
+    else out.push({ n, k: 1 });
+  }
+  return out.map((r) => `${r.n}${r.k > 1 ? `×${r.k}` : ""}`);
+}
+
+/** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
+const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardFrom", "guardIfDigs"]);
+
+/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), and how many hits Drive Home makes (its `Scale`). */
+export type LaidCounts = Counted & { readonly times?: number };
 
 /**
  * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
@@ -1344,7 +1368,7 @@ export function byMark(part: string): string[] {
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
  * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
  */
-export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number, dealt?: readonly Struck[], own: number = tier): string {
+export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: LaidCounts, dealt?: readonly Struck[], own: number = tier, guards?: readonly number[]): string {
   // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
   // fixer, 2026-12-10, looker-rules 5).
   if (data === null) return "";
@@ -1363,10 +1387,23 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // the Fold) shows its hits after its ops.
   const hits = dealt === undefined ? null : dealtLine(dealt, data.ops);
   let shown = hits === null;
+  // 2026-12-22: the same for the Guard its ops give (Brace before a Pick, Dowsing), so what a card laid beside it adds shows.
+  const guard = guards === undefined ? null : runs(guards.map((n) => `${n}`)).map((x) => `${g("guard")}${x}`).join(" ");
+  let guarded = guard === null;
+  // And the tiers it gives the next card, its own and by its count (Night Eyes), in one number.
+  const lifts = data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== "next" || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
+  let lifted = lifts.length < 2;
   for (const op of data.ops) {
-    const line = opLine(op, tier, t, counted, own);
+    const read = op.op === "hitStanding" ? counted?.times : "count" in op ? counted?.[op.count] : undefined;
+    const line = opLine(op, tier, t, read, own);
     if (line === "") continue;
-    if (hits === null || !line.includes(g("hit"))) parts.push(line);
+    if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
+      if (!lifted) parts.push(`${g("tier")}+${lifts.reduce((a, b) => a + b, 0)} ${NEXT}`);
+      lifted = true;
+    } else if (guard !== null && GIVES_GUARD.has(op.op)) {
+      if (!guarded && guard !== "") parts.push(guard);
+      guarded = true;
+    } else if (hits === null || !line.includes(g("hit"))) parts.push(line);
     else if (!shown) {
       shown = true;
       if (hits !== "") parts.push(hits);
@@ -1535,7 +1572,7 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
  * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly Struck[], keeps = true): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, guards?: readonly number[]): Faced {
   const played = playedGame(o);
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
   // fight fires it. Its data and its tier as the keepsakes held leave them (words.ts `heldFace`, keepsakes.ts
@@ -1558,14 +1595,14 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : `It fires ${kept === 1 ? "a tier" : `${kept} tiers`} higher for the rest of this fight.`;
   const raised = text === null ? null : `${why} ${text}`;
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
-  const strikes = scale?.op === "hitStanding" ? scale.times : counted;
+  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
   // `CardFaceView.upgrade`): junk and a card at the top tier have none.
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt, c.tier), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: faceLine(data, tier, w, t, read, dealt, c.tier, guards), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
     said: { title: c.name, line: `${raised ?? c.text}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
@@ -1778,7 +1815,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
   return besideShown(m).map((b) => {
     const said: Beside | undefined = turn?.beside.find((x) => x.uid === b.uid);
     const data = b.card === null ? null : cardData(played, b.card);
-    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : null, scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0 };
+    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0 };
   });
 }
 
@@ -2013,7 +2050,7 @@ export function digForecast(o: DelveObs): number | null {
  *
  * A4 r2 fixer (2026-12-19; LN446, LN457): the ore each fire takes is the preview's own (CourseTurn `dug`), not a dig
  * sized here from the card's printed digs and the seam's ore before the Work. That dig said a Pick dug under Keld's
- * Stamp, that the Auger hit where it digs any metal, and counted the ore the seam held before Dowsing added to it or
+ * Stamp, that the Auger hit where it digs any metal, and counted the ore the seam held before a Claim Cairn added to it or
  * Hammer and Gad, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
  */
 export function digFires(o: DelveObs): { readonly took: number; readonly hits: number } | null {

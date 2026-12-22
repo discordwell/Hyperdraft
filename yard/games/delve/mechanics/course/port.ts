@@ -71,14 +71,16 @@ function leaveHand(es: EncSim, card: number): void {
 
 /**
  * What a watcher of the turn's end sees as it is made (forecast.ts `preview`, the one function the damage preview and
- * the fight share; A4 r2, LN446, LN457): each fire the Work makes, each card's turn after it, and each hit a card makes, dealt inside
- * `deal`, so the watcher credits the hit core says to the card that made it. The real port reports to it only while
+ * the fight share; A4 r2, LN446, LN457): each fire the Work makes, each card's turn after it, the Guard
+ * and the counts of the card whose turn it is, and each hit a card makes, dealt inside `deal`, so the watcher credits the hit core says to the card that made it. The real port reports to it only while
  * `watchingWork` runs; the fight itself is never watched.
  */
 export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void) => void;
+  readonly guarded: (gained: number) => void;
+  readonly counts: NonNullable<WorkPort["counts"]>;
 };
 
 /** The watcher of the turn's end being run now, if any (`watchingWork`). */
@@ -124,7 +126,12 @@ export function coursePort(es: EncSim): WorkPort {
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
     },
-    guard: (amount) => addBlock(es, { unit: "player" }, amount),
+    guard: (amount) => {
+      const was = es.enc.player.block;
+      addBlock(es, { unit: "player" }, amount);
+      watch?.guarded(es.enc.player.block - was);
+    },
+    counts: (card, count, n) => watch?.counts(card, count, n),
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),

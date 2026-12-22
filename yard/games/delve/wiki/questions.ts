@@ -211,6 +211,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Why won't my Pick dig?",
       ],
     },
+    {
+      id: "next-card-digs",
+      q: "Must the next card be on the seam's face for a Brace to give more?",
+      a: "No. A Brace asks only whether the card after it is one that digs, such as a Pick, wherever the two lie. A Pick that hits this Work counts too.",
+      also: [
+        "Does the Pick after my Brace have to dig?",
+        "Does a Brace work if the Pick only hits?",
+        "Does the Brace have to be next to the seam?",
+        "Does if the next card digs mean it must be on the face?",
+      ],
+    },
+  ],
+  "t:ore": [
+    {
+      id: "burst-this-work",
+      q: "Does Burst the Vein count ore I dig in the same Work?",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too. From earlier Works it counts only ore beyond the seam's own.",
+      also: [
+        "Does my Pick on the face feed Burst the Vein?",
+        "Does it matter if I lay Burst the Vein before my Pick?",
+        "Does Burst the Vein count the ore I just dug?",
+        "Can I dig and burst in one Work?",
+      ],
+    },
   ],
   "t:edge": [
     {

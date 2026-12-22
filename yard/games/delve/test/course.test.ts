@@ -1257,7 +1257,8 @@ describe("the course's words: a card's text from its course data, and the course
       mattock: "Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead.",
       sledge: "Edge. Hit every foe for 12.",
       chisel: "Edge. Hit the farthest foe for 5. The next card gains a tier.",
-      brace: "Guard 6.",
+      // 2026-12-22: Brace asks for a digger after it, and Dazzle reads the Blinded each foe holds.
+      brace: "Guard 6. If the next card digs, Guard 6 more.",
       swing: "The next card fires twice.",
       grain: "Every card to the right gains a tier.",
       prop: "Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.",
@@ -1268,7 +1269,7 @@ describe("the course's words: a card's text from its course data, and the course
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
       drive: "Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
       topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health and 5 more. They go to the discard pile.",
-      dazzle: "Hit every lit foe for 6.",
+      dazzle: "Hit every lit foe for 6, and for 5 more for each Blinded it holds.",
       pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.

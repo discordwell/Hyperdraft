@@ -24,7 +24,7 @@
 
 import type { Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Fire, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
@@ -297,16 +297,18 @@ export type CourseTurn = {
    */
   readonly idle: readonly Idle[];
   /**
-   * Each laid card that hits for a count (Burst the Vein: for each ore dug this fight), by uid: what its fire strikes each
-   * foe for in the Work as laid, the count as it stands when it fires (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
+   * What each card reads of each count in the Work as laid, by its uid, at its last fire or after this Work (T7 r6 fixer,
+   * 2026-12-09, looker-first-timer F4: Burst the Vein's ore; since 2026-12-22 every count, off the Work's own reading).
    */
-  readonly counted: Readonly<Record<number, number>>;
+  readonly counted: Readonly<Record<number, Counted>>;
   /**
    * Each hit the Work as laid deals a foe, by the uid of the card or thing that deals it, in order: the amount core deals,
    * every status, keepsake and later fire in it, read off the preview's own turn end (A4 r2, LN446, LN457; turn.tsx
    * `dealtOf`). A card absent deals no hit.
    */
   readonly dealt: Readonly<Record<number, readonly Struck[]>>;
+  /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
+  readonly guards: Readonly<Record<number, readonly number[]>>;
   /**
    * The seam's ore each fire of a card digs in the Work as laid, by the card's uid, one number a fire in its order (0 for
    * a fire that digs none): read off the preview's own turn end (course/forecast.ts `Preview.dug`; A4 r2 fixer,

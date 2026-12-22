@@ -4,7 +4,7 @@
 // counts, as Drive Home's line does.
 
 import { guardRiseOf, tierPerTiers } from "../../mechanics/course/ops/counts.ts";
-import { sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
+import { numberAt, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import type { Count, CourseCardData, FeedKind } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
 import type { Lines } from "./line.tsx";
@@ -28,9 +28,9 @@ export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guard
   },
   // Mirror Stone: each light counts twice.
   countDouble: (op) => `${g(countGlyph(op.count))}×2`,
-  // Brace the Door "{guard}5×{fight}"; laid, the Guard it gives.
+  // Brace the Door "{guard}5×{fight}", Dowsing "{guard}2×{seam}"; laid, the Guard it gives.
   guardPer: (op, tier, t, counted) => {
-    const m = sizeAt(t, op.size, tier);
+    const m = numberAt(t, op.size, tier);
     return counted === undefined ? `${g("guard")}${m}×${g(countGlyph(op.count))}` : `${g("guard")}${m * counted}`;
   },
   // Stand Behind the Stones "{guard}5/10/20{cairn}" for none, one and two Cairns; laid, the Guard it gives.
@@ -50,6 +50,8 @@ export function countGlyph(count: Count): GlyphName {
     case "oreDug":
     case "oreBeyond":
       return "ore";
+    case "oreLeft":
+      return "seam";
     case "own":
       return "spike";
     case "cairn":
@@ -64,6 +66,8 @@ export function countGlyph(count: Count): GlyphName {
       return "noise";
     case "foes":
       return "fight";
+    case "dark":
+      return "dark";
     case "statuses":
     case "cracksFront":
       return "front";

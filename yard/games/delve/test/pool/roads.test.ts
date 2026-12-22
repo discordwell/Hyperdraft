@@ -184,7 +184,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
 
   it("S16 and S38: a wall's own fields and an overflow are said on the card", () => {
     const heap = { kind: "stands" as const, ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug" as const, per: size(1) } } };
-    expect(courseText(heap, STONE, t)).toBe("Wall 5 for each ore dug this fight. It is not a wall Raise the Fold counts. At 0 health it breaks.");
+    expect(courseText(heap, STONE, t)).toBe("After this Work, wall 5 for each ore dug this fight. It is not a wall Raise the Fold counts. At 0 health it breaks.");
     const hurdle = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(1, 2), mend: size(1), bites: { status: "blinded" as const, stacks: size(0, 1) } } };
     expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. At 0 health it breaks.");
     const rampart = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(3), mend: size(1), guards: true as const, fall: "flat" as const } };

@@ -396,6 +396,32 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(dug("cairn@1 pick@4", 3)).toBeGreaterThan(0);
     },
   },
+  "next-card-digs": {
+    says: "no",
+    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    play: () => {
+      const deck: Card[] = ["brace", "pick", "chisel"];
+      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
+      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
+      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
+      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
+    },
+  },
+  "burst-this-work": {
+    says: "yes",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    play: () => {
+      const deck: Card[] = ["burst", "pick"];
+      const rich: Setup = { seam: seam(90) };
+      const f = fight(deck, rich).work("burst@1 pick@4");
+      expect(f.course.dug).toBeGreaterThan(0);
+      expect(f.hurt()).toBeGreaterThan(0);
+      expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
+      const once = f.hurt();
+      expect(f.work("burst@1").hurt()).toBe(once);
+    },
+  },
   "edge-on-the-face": {
     says: "no",
     shows: "a Pick on the face digs and hits nothing; a Chisel there hits as from block 1, and so does a stone Pick on a lake-iron seam",

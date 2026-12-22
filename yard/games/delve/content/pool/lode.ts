@@ -1,7 +1,7 @@
 // The pool's lode cards (A3 r1; part P-lode, 2026-12-12): the lode road (synthesis 8.5, 10.1). Its scaler, Burst the
-// Vein, reads the ore dug beyond the seam's own (LN167 R5), so the starter's Picks on the face feed none of it: the
-// player arranges the count with loose ore (Struck Lode, Shake Loose), Dowsing's ore dug once the seam's own is out, and
-// Mother Lode's second count on every seam ore, dug on the face, by Follow the Vein, by an Auger at any metal or by
+// Vein, reads each ore dug in its Work and, from before it, the ore dug beyond the seam's own (LN167 R5; 2026-12-22: it
+// hits after the Work, so the digger on the face feeds it). The player arranges the count with loose ore (Struck Lode,
+// Shake Loose) and Mother Lode's second count on every seam ore, dug on the face, by Follow the Vein, by an Auger at any metal or by
 // Hammer and Gad all at once. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops, its
 // identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts, which
 // test/pool/contract.test.ts holds it to). Muffle, Burst the Vein and Struck Lode came here from kinds.ts unchanged (the
@@ -17,8 +17,9 @@ export const LODE_KINDS = {
   // A6 r1 builder (2026-12-21; LN749, census.no-dud): the card it quiets also fires a tier up, so Muffle pays for its block.
   // Taking no card, the reference with Muffle added fought 1.28 more fights a run, against 0.60 as it was (dev[0..200)).
   muffle: { name: "Muffle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }, { op: "muffle", at: "right" }] } },
-  // LN167 R5 (2026-12-12): one hit on every foe of M for each ore dug beyond the seam's own this fight (cap 6: per M).
-  burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "oreBeyond", per: M() }] } },
+  // 2026-12-22: after the Work, since the digger on the face fires last: as first built (LN167 R5) it counted before that
+  // dig and hit for nothing. Each ore counts once; ore from before this Work only where it was beyond the seam's own.
+  burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "oreBeyond", per: M(), after: true }] } },
   // LN80 (the owner, 2026-12-11): Struck Lode stays as it is, weak in a fight and sound as a source of ore.
   lode: {
     name: "Struck Lode", width: 1, type: "skill", rarity: "rare",
@@ -27,7 +28,8 @@ export const LODE_KINDS = {
   auger: { name: "Auger", width: 1, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "lode", digs: 2, deep: true, ops: [{ op: "hit", who: "front", size: M() }] } },
   follow: { name: "Follow the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "faceAt", at: "next" }, LIFT_NEXT] } },
   gad: { name: "Hammer and Gad", width: 2, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lode", ops: [{ op: "digAll" }, LIFT_NEXT] } },
-  dowsing: { name: "Dowsing", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "seamAdd", d: 1 }] } },
+  // 2026-12-22: the seam unbroken is a shield, so to dig it or to stand behind it is the choice.
+  dowsing: { name: "Dowsing", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "guardPer", count: "oreLeft", size: { dig: 1 } }] } },
   // A3 r2 (bold R9; LN85, LN88, content.dud-census: -1.45 fights a run, a block held for the fight for ore the run
   // spends later): it goes beside the course after its Work, as the Lampstone does, and rides every dig from there.
   cart: { name: "Ore Cart", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lode", beside: true, ops: [{ op: "oreExtra", n: [1, 1, 2, 3, 4] }] } },
@@ -37,7 +39,8 @@ export const LODE_KINDS = {
   // Work (the fire census's T2, Regular dev seed 1002544: 33, 92, 188, 381, 766, 1533, 3067 marks in one fight) until the
   // engine's events could not be read. It counts the seam's ore again, as built in r1.
   motherlode: { name: "Mother Lode", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lode", ops: [{ op: "oreAgain", n: [1, 1, 2, 3, 4] }] } },
-  // A wall of M health for each ore dug this fight as it is built, with no mend (S16 healthPer).
+  // A wall of M health for each ore dug this fight, with no mend (S16 healthPer). 2026-12-22: it gains it after the Work,
+  // since the digger on the face fires last, and with no ore dug it breaks.
   tailings: {
     name: "Tailings Heap", width: 1, type: "skill", rarity: "common",
     // A3 r2 (the true-text C6): it is a wall on its face, so it counts as one: Topple throws it down, and the Fold and

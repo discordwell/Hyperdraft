@@ -149,7 +149,7 @@ export const plan: Plan = {
     "the ladder: a card's tier, raised at the forge, the last step a jump",
     "the row: next and to the right, fire twice and gain a tier",
     // A3 r2 fixer (the referee's F18): the counts as the pool now reads them.
-    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the edges to Temper's right, the lights lit for Light the Room, the ore dug beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
+    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the edges to Temper's right, the lights lit for Light the Room, the ore dug this Work and what was dug before it beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
     "the statuses: Rise on every hit, Undermined on every hit taken, Cracks at every foe's turn and never falling",
     "the draw: one card more each turn for every four different found cards in the deck",
     "keepsakes and the house",

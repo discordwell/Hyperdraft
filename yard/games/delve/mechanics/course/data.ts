@@ -37,10 +37,10 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
  */
 const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
   // A3 r1 S38: Crowbar's `overflow`.
-  hit: { who: (v) => one(WHO, v), size: is.size, overflow: (v) => v === undefined || v === true },
+  hit: { who: (v) => one(WHO, v), size: is.size, overflow: (v) => v === undefined || v === true, perStatus: (v) => v === undefined || (isObj(v) && one(STATUS_WORDS, v["status"]) && is.size(v["per"]) && Object.keys(v).length === 2) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v) },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: (v) => v === undefined || v === true },
   guard: { size: is.size },
   tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
@@ -48,7 +48,7 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   muffle: { at: (v) => one(WHERE, v) },
   topple: { who: (v) => one(WHO, v), more: is.size },
   stone: { who: (v) => one(WHO, v), size: is.size },
-  light: { n: is.opt((v) => is.whole(v) && !(isSteps(v) && (v as readonly number[]).includes(0))) },
+  light: { n: is.opt((v) => is.whole(v) && !(isSteps(v) && (v as readonly number[]).includes(0))), fallen: (v) => v === undefined || v === true },
   edgeTier: { count: (v) => v === EDGES },
   foldMend: { who: (v) => one(WHO, v), count: (v) => one(FEED_KINDS, v), from: (v) => isInt(v) && v >= 1 },
   loose: { n: is.whole },

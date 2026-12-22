@@ -226,36 +226,29 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
   return out;
 }
 
-/** Each fire's hits on the foes, by the fire's place in `fires`: the amount of each hit it deals. */
-export function struckBy(f: Forecast, fires: readonly Fire[]): number[][] {
-  const out = fires.map((): number[] => []);
-  if (f === null) return out;
-  let k = 0;
-  for (const e of flat(f.events)) {
-    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) k++;
-    else if (e.e === "hit" && e.target.unit === "enemy" && k > 0) out[k - 1]?.push(e.amount);
+/**
+ * Each block whose card does only what it counts (Burst the Vein, Dowsing, Look for Flaws), and in the Work as laid
+ * counted nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4: Burst the Vein laid with no ore
+ * dug hit for nothing, and nothing on the course said so). It reads the count the Work itself read (`Preview.counts`),
+ * so a card that counts after this Work is not said to change nothing at its fire (2026-12-22).
+ */
+function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
+  const out: Idle[] = [];
+  for (const x of p?.fires ?? []) {
+    const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
+    const ops = (id === undefined ? null : cardData(game, id))?.ops ?? [];
+    const counted = p!.counts[x.uid];
+    if (counted === undefined || ops.length === 0 || out.some((i) => i.at === x.at)) continue;
+    if (ops.every((op) => (op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0)) out.push({ at: x.at, uid: x.uid, why: "empty" });
   }
   return out;
 }
 
-/**
- * The cards of the Work that hit for a count (`hitPer`): what each strikes a foe for at its fire, by uid; and each fire
- * of a card that only counts and strikes nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4:
- * Burst the Vein laid with no ore dug hit for nothing, and nothing on the course said so or counted the ore).
- */
-function countsOf(game: Game, inner: GameState, f: Forecast, fires: readonly Fire[]): { readonly counted: Record<number, number>; readonly empty: Idle[] } {
-  const struck = struckBy(f, fires);
-  const counted: Record<number, number> = {};
-  const empty: Idle[] = [];
-  fires.forEach((x, k) => {
-    const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
-    const ops = (id === undefined ? null : cardData(game, id))?.ops ?? [];
-    if (!ops.some((op) => op.op === "hitPer")) return;
-    const hits = struck[k] ?? [];
-    counted[x.uid] = Math.max(counted[x.uid] ?? 0, 0, ...hits);
-    if (hits.length === 0 && ops.every((op) => op.op === "hitPer") && !empty.some((i) => i.at === x.at)) empty.push({ at: x.at, uid: x.uid, why: "empty" });
-  });
-  return { counted, empty };
+/** The Guard each fire of a card gives in the Work as laid, by the card's uid, in order, off the preview's own turn end (2026-12-22). */
+export function guardsOf(p: Preview | null): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  for (const x of p?.guards ?? []) (out[x.card] ??= []).push(x.n);
+  return out;
 }
 
 /**
@@ -379,16 +372,16 @@ export const turnOf: TurnOf = (game, inner, row) => {
   // after (course/forecast.ts `preview`), so no number the page previews of the Work comes from a run of its own.
   const said = preview(game, inner, payload);
   const fires = said?.fires ?? [];
-  const counts = countsOf(game, inner, said, fires);
   return {
     course,
     noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
     spots,
     widths: widthsOf(game, inner, hand),
     fires,
-    idle: [...idleOf(said, fires, row), ...counts.empty],
-    counted: counts.counted,
+    idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
+    counted: said?.counts ?? {},
     dealt: dealtOf(said),
+    guards: guardsOf(said),
     dug: dugOf(said),
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),

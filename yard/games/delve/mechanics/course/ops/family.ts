@@ -56,6 +56,8 @@ export const is = {
   whole: ((v) => is.count(v) || isSteps(v)) as FieldTest,
   /** A Size: `{ m, plus }`, both numbers, nothing else. */
   size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
+  /** A number in digs: `{ dig }` (types.ts `DigSize`). */
+  digSize: ((v) => isObj(v) && typeof v["dig"] === "number" && Object.keys(v).length === 1) as FieldTest,
   who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
   where: oneOf<Where>(["next", "right"]),
   counted: oneOf<Count>(COUNTS),
@@ -103,6 +105,11 @@ export type WorkScratch = {
    * left), by its uid; null for none. The Work's `build` reads it.
    */
   readonly lampAt: (number | null)[];
+  /**
+   * What the count `oreBeyond` reads in this Work (2026-12-22, Burst the Vein): the ore beyond the seam's own from before
+   * it, and each ore dug in it, once each. Family `dig` adds to it as ore is dug.
+   */
+  ore: number;
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */

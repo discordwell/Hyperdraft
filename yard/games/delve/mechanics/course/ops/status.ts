@@ -182,7 +182,10 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
         if (n <= 0) continue;
         const held = heldBy(x, f);
         x.port.lose(f, n, x.s.uid);
-        if (!x.port.foes().includes(f)) fell.push({ foe: f, held });
+        if (!x.port.foes().includes(f)) {
+          x.c.fallen = (x.c.fallen ?? 0) + 1;
+          fell.push({ foe: f, held });
+        }
         if (x.port.over()) return;
       }
       carryTicked(x, fell);

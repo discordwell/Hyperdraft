@@ -1810,14 +1810,15 @@ describe("a card that hits for the ore dug this fight", () => {
     expect(t0.idle).toContainEqual({ at: 0, uid: none.uid, why: "empty" });
     const p0 = render(none.s);
     const marks = p0.slice(p0.indexOf('data-marks-at="0"'), p0.indexOf('data-marks-at="0"') + 2000);
-    expect(marks).toContain(html(IDLE_WORDS.empty.line));
+    // Each count says what it lacked (2026-12-22).
+    expect(marks).toContain(html(idleWords({ at: 0, uid: none.uid, why: "empty" }, KINDS.burst.course).line));
     const three = withBurst(3);
     const t3 = engine.observe(three.s).turn!;
     expect(t3.idle.some((i) => i.why === "empty")).toBe(false);
     // Its hit for each ore, at its tier as laid (the card's data: P-lode's).
     const op = KINDS.burst.course.ops.find((x) => x.op === "hitPer")!;
     const per = op.op !== "hitPer" ? 0 : typeof op.per === "number" ? op.per : sizeAt(courseTuning(game), op.per, 1);
-    expect(t3.counted[three.uid]).toBe(3 * per);
+    expect(t3.counted[three.uid]).toEqual({ oreBeyond: 3 });
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
     const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
