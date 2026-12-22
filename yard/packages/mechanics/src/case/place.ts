@@ -120,7 +120,7 @@ function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defea
   for (const d of defeatDoneKeys) k.push(idOf(d));
   k.push(bag.wilds, ...bag.counts, progress.beats.length);
   for (const b of progress.beats) {
-    k.push(b.steps.length);
+    k.push(b.any === true ? -b.steps.length : b.steps.length);
     for (const st of b.steps) {
       const goal = symbolGoalOf(st.def);
       k.push(idOf(st.key), st.filled ? 1 : 0, st.placed, goal === null ? 0 : idOf(goal));
@@ -196,6 +196,7 @@ export function holdable(progress: CaseProgress, pool: Pool, defeatDoneKeys: rea
 export function holdsNow(progress: CaseProgress, defeatDoneKeys: readonly StepKey[]): boolean {
   const done = new Set(defeatDoneKeys);
   for (const b of progress.beats) {
+    if (b.any === true && b.steps.some((s) => s.filled || done.has(s.key))) continue;
     const waiting = b.steps.filter((s) => {
       if (s.filled || done.has(s.key)) return false;
       const goal = symbolGoalOf(s.def);
@@ -347,6 +348,11 @@ class BeatSearch {
         progress += o.placed + n;
       }
     });
+    if (this.beats[bi]!.any === true) {
+      // Any one is enough: one that fills closes the beat, and otherwise what counts is how near the nearest of them is.
+      complete = filled > 0;
+      progress += 100 * Math.max(...open.map((o, j) => (o.takes === null ? 0 : 50 - o.takes.left + takeSize(chosen[j] ?? EMPTY_TAKE))));
+    }
     if (!complete) {
       // Rule 28: what this beat leaves, the later beats hold, as progress on them, on a placement that holds (ruling 16).
       const held = this.hold ? holdFrom(this.beats, bi + 1, rest, this.done) : EMPTY_TAKE;

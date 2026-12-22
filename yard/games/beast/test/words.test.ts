@@ -422,6 +422,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     corner: () => {},
     star: () => {},
     hesitate: () => false,
+    resume: () => false,
     draw: () => 0,
     block: () => {},
     hurt: () => {},

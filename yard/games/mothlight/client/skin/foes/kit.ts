@@ -300,7 +300,7 @@ export class Part extends THREE.Group {
 
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
-  | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "flinches" | "counts" | "drinks" | "fears" | "twin" | "splits" | "shoal"
+  | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "flinches" | "counts" | "drinks" | "fears" | "twin" | "rights" | "arms" | "splits" | "shoal"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
@@ -316,8 +316,8 @@ export type Now = {
   readonly time: number;
   /** 0 to 1 each: it draws back; its blow lands; it is struck. */
   readonly wind: number; readonly strike: number; readonly hit: number;
-  /** Which of its moves it is in the middle of, or -1. */
-  readonly move: number;
+  /** Which of its moves it is in the middle of, or -1; and which of that move's blows, from 0. */
+  readonly move: number; readonly blow: number;
   readonly tell: (name: Tell) => number;
 };
 export type Motion = (now: Now) => void;
@@ -337,6 +337,10 @@ export type Model = {
   readonly lamps: readonly number[];
   /** Where the water cuts it off (`enamel`). three's own clipping planes would do, but a body is then never compiled ahead as it is drawn. */
   readonly line: THREE.Vector2;
+  /** It stands in the water, so that is always. */
+  readonly wades: boolean;
+  /** How many of its brightest spots have a halo. */
+  readonly halos: number;
   readonly tie: Tie | null;
 };
 
@@ -373,6 +377,7 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
     /** What it is told where the fight says nothing: how it looks as its place is measured, and in a picture of it alone. */
     rest: { health: 1, next0: 1 } as Tells,
     tie: null as Tie | null,
+    wades: false, halos: 4,
     /** Which way it stands, a quarter turned to Pip, and how it sways. */
     stance: ((now: Now) => {
       const { time, strike, hit } = now;
@@ -444,11 +449,11 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
 const REST: Tells = {};
 
 /** How far into its move a foe is: back, then the blow, held up a little between two of them, then home. */
-function phase(act: Act | null | undefined): { readonly wind: number; readonly strike: number } {
-  if (act == null) return { wind: 0, strike: 0 };
+function phase(act: Act | null | undefined): Pick<Now, "wind" | "strike" | "blow"> {
+  if (act == null) return { wind: 0, strike: 0, blow: 0 };
   const { at, blows: { landed, of, next } } = act;
   const between = landed > 0 && landed < of ? 0.32 + 0.68 * Math.abs(cos(PI * next)) : 1;
-  return { wind: ramp(at, 0, 0.26) * (1 - ramp(at, 0.32, 0.48)), strike: ramp(at, 0.32, 0.5) * (1 - ramp(at, 0.56, 0.92)) * between };
+  return { wind: ramp(at, 0, 0.26) * (1 - ramp(at, 0.32, 0.48)), strike: ramp(at, 0.32, 0.5) * (1 - ramp(at, 0.56, 0.92)) * between, blow: landed < of && next >= 0.5 ? landed : max(0, landed - 1) };
 }
 
 /** `ragged`: a body that can be worn through; `inside`: one whose shapes are seen from within as well. */
@@ -462,8 +467,8 @@ export function assemble(key: string, act: number, build: Build, options: { read
   build(kit);
   for (const part of parts) part.bake(skin.material);
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
-    const { wind, strike } = phase(move), tell = (name: Tell) => tells[name] ?? kit.rest[name] ?? 0;
-    const now: Now = { time, wind, strike: max(attack, strike), hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
+    const { wind, strike, blow } = phase(move), tell = (name: Tell) => tells[name] ?? kit.rest[name] ?? 0;
+    const now: Now = { time, wind, strike: max(attack, strike), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
     skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.strike * 1.6;
     skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.strike * 1.2) * (1 - tell("fallen"));
     skin.flash.value = hit * 0.86 * kit.tough;
@@ -486,5 +491,5 @@ export function assemble(key: string, act: number, build: Build, options: { read
   box.getCenter(rig.position).multiply(rig.scale).negate();
   // It stands on the water, or floats over it, however small it is.
   rig.position.y = -0.5 + kit.float - box.min.y * rig.scale.y;
-  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, tie: kit.tie };
+  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, wades: kit.wades, halos: kit.halos, tie: kit.tie };
 }

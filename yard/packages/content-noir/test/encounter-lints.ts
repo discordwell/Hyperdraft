@@ -222,11 +222,14 @@ function drawablePeople(content: Content, c: CaseDef) {
 /**
  * Whether a step names this person as the enemy it defeats: one man is one name (VOICE rule 5), so Benny Lusk the
  * person in Act 2's pictures and Benny Lusk on the plate his Envelope fights are the same words, and "Defeat Benny
- * Lusk" is worked on the plate (the words table, 2026-12-09).
+ * Lusk" is worked on the plate (the words table, 2026-12-09). Alderman Ashworth is Corwin Ashworth once he fights.
  */
 function defeatsByName(content: Content, s: CaseDef["beats"][number]["steps"][number], name: string): boolean {
-  return s.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === name : content.enemies[g.enemy]?.name === name));
+  return s.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === name : namesOf(name).test(content.enemies[g.enemy]?.name ?? "")));
 }
+
+/** Whether a step says what thing it is worked on: "Swear Nell Pacek" is worked on the witness stand, and she need not be in the picture. */
+const worksAThing = (s: CaseDef["beats"][number]["steps"][number]): boolean => s.subject !== undefined && "thing" in s.subject;
 
 /**
  * Whether the words a step names `name` by also name its subject, a person in the picture: "Haul the driver out" names
@@ -246,6 +249,7 @@ export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
   c.beats.forEach((b, i) => {
     const drawn = new Set<string>(peopleAt(c, i).map((p) => p.who));
     for (const s of b.steps) {
+      if (worksAThing(s)) continue;
       for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawn)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
     }
   });
@@ -273,7 +277,7 @@ export function facingFaults(content: Content, c: CaseDef): string[] {
     for (const s of b.steps) {
       const at = `${c.id} ${s.key}`;
       const faces = s.faces ?? "right";
-      const named = people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawnIds));
+      const named = worksAThing(s) ? undefined : people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawnIds));
       const subject = s.subject;
       if (named !== undefined && (subject === undefined || !("person" in subject) || subject.person !== named.id)) out.push(`${at}: names ${named.name}, who is not its subject`);
       if (s.pose === "force" && (subject === undefined || !("thing" in subject))) out.push(`${at}: a force step names no thing it pushes`);

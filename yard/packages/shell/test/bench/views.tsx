@@ -18,7 +18,7 @@ import { phoneScene } from "./phone/table.ts";
 export function asTemplate(m: Model): TModel {
   const legal = m.legal.flatMap((l): Legal<TShape>[] => (l.action.t === "inner" ? [{ key: l.key, action: l.action.action }] : []));
   // No scene: the bench's run is no map's, and it draws no panel over its pages.
-  return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, scene: 0, shell: m.shell };
+  return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, scene: 0, fired: null, shell: m.shell };
 }
 
 /**

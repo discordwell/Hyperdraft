@@ -100,18 +100,19 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // course.dig-on (2026-12-22). Two roots-metal Picks fell the Diggers and no ore is dug. The face stands open, so she digs
-    // on twice: 1 bluesilver ore each time, and a Starving Wolf goes ahead to the Great Tor, then comes with more health.
+    // on twice: 1 bluesilver ore each time. The first dig sends a Starving Wolf ahead to the Great Tor as he is; the second
+    // gives him 20 more health (tuning.digOnHealth: 10 in Act 1, times the digs made).
     id: "dig-on",
-    title: "Digging on after a fight won: 1 bluesilver ore each time, and the wolf its noise wakes waits with the Great Tor, with more health each time",
+    title: "Digging on after a fight won: 1 bluesilver ore each time; the first dig sends a wolf ahead to the Great Tor, and each one after gives him more health",
     teaches: [],
     setup: fight(3, [...cards("Pick", "pick", 2, 1, 4), ...cards("Brace", "brace", 8)], { enemies: { DiggerA: 1, DiggerB: 2 } }),
     script: [
       work("{Pick1}@0,{Pick2}@1"),
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: {} }),
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
-      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 20 } }),
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
-      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 60 } }),
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 20 } }),
     ],
   },
   {
@@ -132,7 +133,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       { act: { do: "hub", id: COURSE, payload: swingPayload("well", 10) } },
       expect({ check: "carried", id: NOISE, at: "count", is: 40 }, { check: "hp", is: 70 }),
       { act: { do: "hub", id: COURSE, payload: outPayload("well") } },
-      expect({ check: "carried", id: NOISE, at: "count", is: 70 }, { check: "hp", is: 62 }),
+      expect({ check: "carried", id: NOISE, at: "count", is: 70 }, { check: "hp", is: 60 }),
     ],
   },
   {

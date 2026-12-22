@@ -22,6 +22,33 @@
 A card is data: a cost and a list of verbs, `face(1, hit(6), block(4))`. The forty verbs are in `packages/core/src/ops.ts`, a foe's moves are the
 same ones, and a card's text is printed from them (`packages/core/src/text/render.ts`), so it cannot say one thing and do another.
 
+## The hand
+
+The hand is the shell's (`packages/shell/src/ui/hand/Hand.tsx`): the row, the look at a card, picking up, dragging, the number keys, a pick from
+the hand, and one rule for playing a card, `plays.ts`. A press never spends one. The game says which cards it holds and where each can go, and
+draws the table under it. From the template's `client/fight.tsx`:
+
+```tsx
+<Hand
+  cards={cards}                                  // { uid, face, ways: [{ key, at }] }; `answer` while a card is picked for a question
+  up={m.aim}
+  onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
+  row={l.hand}
+  spots={layHand(cards.length, l.hand.w, HAND_LAY)}
+  table={{ rect: l.ground, says: "the table" }}  // the open ground: `at: TABLE`
+  places={foes}                                  // [{ name, says, rect }]: a way's `at` is a place's name
+/>
+```
+
+A place may be a creature, a source, the hero or a pile; another card of the hand is `cardPlace(uid)`. An `exact` place takes only a card let go
+right on it, and one that is `shut` says its word and sends the card back. `any` on a card is a cost of any number of things. `useHandNow` tells
+the page which card is held, what is under it and what it would play there, for what it will do. `why` on a card says what it lacks while it can't
+be played (`tooDear` for its cost). A card with a `why` and somewhere else to go (`ways` to a pile that takes it unpaid) is shaded and still lifts,
+and let go on the open table it goes back and says why there. `gives` names places that hold a card with no action sent yet (the first of two an
+ink takes): the hand calls `onGive(uid, place)` and the game keeps it in its own state. `ask` is the question its `answer`s answer, said over
+the row: a press on a card answers it, and so does letting it go on the open table. A card too narrow for its rules shows its name and
+`face.marks`, two or three things it gives (`marksOf`).
+
 ## A rule of its own
 
 When the game's idea is not a verb, it is a module. The starter's is the cold, at the end of `content/index.ts`: foes and snow add to a number, and
@@ -48,8 +75,9 @@ help them:
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
-- its own player is `pilot()` in `players/run.ts`: called with nothing it gives a player for one run, from a state to its next key. It is what
-  walks the later acts.
+- its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
+  chooses as a newcomer does, by looks, and one that knows what things are worth. Write both with the first table of the game's balance: the
+  first act is set by the first, the last by the second. The second walks the later acts here. A single `pilot()` is read as the second.
 
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
 `node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
@@ -63,6 +91,7 @@ help them:
 | `pnpm yard alive --wait` | for a lead with builders at work, run in the background: it ends when one of them stands still behind a tool call that was lost, and names it. Without `--wait`: when each last wrote a line, what it waits for, and which messages it has not read |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
+| `pnpm yard heads --game X` | how far two test players get on Hard, one that takes what looks best and one that knows, each beside its aim. From a game's first hour on; about two minutes, and `--seconds 600` for a game whose fights are long |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
 | `pnpm client:build --game X`, then `pnpm yard touch --game X` | puts each card in a real hand and uses it every way a player would, answers what it asks, and presses every control. It says what leads nowhere, worst first, each with the command that shows it. `--card "Name"` tries one. A few minutes |
 | `pnpm yard look --game X`, then `pnpm yard look press "End turn"` | a browser that stays open and takes one order at a time: `run act 3 boss`, `state <card>`, `press`, `hover`, `drag <card> to <foe, table or hand>`, `key`, `picture`, `said`, `close`. Each order gives a picture; `said` is only what is drawn, so a player who judges the screen can be handed it. `run` alone lists a whole run's moments, and `run` with any of their words (`run act 3`, `run act 2 shop`, `run boss turn 2`, `run last fight`, `run next`) opens the page there, reached by the rules: how act 3 is seen in a game's first hour |

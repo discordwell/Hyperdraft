@@ -100,12 +100,12 @@ describe("what a card has grown", () => {
     return fallRunClose(w.es, fallOf(w.es)!, r);
   };
 
-  it("lasts the run on Greenland Shark, one more for each fight it wins", () => {
+  it("lasts the run on Greenland Shark, two more for each fight it wins", () => {
     const w = new Water({ floor: ["greenland-shark"] }, packWith());
     const card = w.follower("greenland-shark").card!;
     const once = close(w);
-    expect(once.grown).toEqual({ [card]: 1 });
-    expect(close(w, once).grown).toEqual({ [card]: 2 });
+    expect(once.grown).toEqual({ [card]: 2 });
+    expect(close(w, once).grown).toEqual({ [card]: 4 });
   });
 
   it("is kept by Whale Tooth for the next fight the card joins, and is gone after that one", () => {

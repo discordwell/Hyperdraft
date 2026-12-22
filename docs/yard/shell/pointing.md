@@ -28,6 +28,7 @@ the wiki" (LN537).
 - **An explanation on what it draws itself**: `const tip = useTip({ title, line }, { page: "t:<term>" })` and `{...tip}` on the
   element (`src/ui/Tip.tsx`). Page names begin with `t:` for a term, `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule.
 - **A card's upgrades**: `upgradesOf(face, model)` on the client, one face for each step, `[]` at the top.
+  A game that stands the better card beside the one pressed, and not in the explanation, marks it `data-raised-of` (`ATTR.raisedOf`).
 - **A word drawn by hand inside a card or a button**: `{...wordOnPage(useTip(words))}`, so that it takes no press.
 - **A button with words or a card in it**: `TAP_WHOLE` on it, or a finger's tap reads the word and never presses the button.
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second

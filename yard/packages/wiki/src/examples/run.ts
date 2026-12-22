@@ -122,7 +122,8 @@ export const morning: RunExample = {
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
       { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "28 to 40 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
-      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "12 to 20 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
+      // It comes as a Crook's Errand, which pays more gold and no card.
+      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "45 to 60 gold", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
   ],
@@ -135,7 +136,7 @@ export const dayTwo: RunExample = {
   title: "The first board",
   teaches: [114, 121],
   setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_the_ice_house")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_ring_the_bell")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */

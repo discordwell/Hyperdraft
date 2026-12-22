@@ -52,9 +52,10 @@ import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
-import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
+import { nobodyComes } from "../run/worn.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -65,6 +66,7 @@ const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
+  if (nobodyComes(es.game, es.run)) return 0;
   if (op.upTo === null) return op.count;
   return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
@@ -133,6 +135,8 @@ export type TurnForecast = {
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
   /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
   readonly drew: boolean;
+  /** A rule came to something the player finds out only by ending the turn (public-sample.ts foundOutLater). */
+  readonly foundOut: boolean;
   /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
@@ -201,6 +205,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   let drew = false;
+  let foundOut = false;
   let met = false;
   let closes = false;
   let bleedNext = 0;
@@ -250,6 +255,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           goesOff.pastBlock += past;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
+        if (isFoundOut(e)) foundOut = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
@@ -346,8 +352,10 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // Rule 49: the Scene shows an intent every turn, an action with no effect by its name alone (teeth, 2026-12-07: the
     // loft's "Interest due in 3" counts down to the interest; BRIEF 5.10, the owner reads a fight by eye). An enemy's
     // action that never does anything is no intent at all.
-    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning.
-    const named = x.intent !== null && (x.actor.actor === "scene" || intentAction(x.at, x.actor, x.intent).def.second !== undefined);
+    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning. So is
+    // one that waits for an answer (engine/answer.ts), or nobody would know he can be given one.
+    const does = x.intent === null ? null : intentAction(x.at, x.actor, x.intent).def;
+    const named = does !== null && (x.actor.actor === "scene" || does.second !== undefined || does.answer !== undefined);
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };
@@ -377,6 +385,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     bySource,
     fromHand,
     drew: met,
+    foundOut,
     closes,
     kept,
     bleedNext,

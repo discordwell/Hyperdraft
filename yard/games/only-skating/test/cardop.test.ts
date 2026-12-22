@@ -38,8 +38,8 @@ function after(cards: readonly string[], opts: FightOpts = {}, key: string = FX.
 const lastAdded = (s: LineState): number => s.cards[s.cards.length - 1]!.points;
 
 const holding =
-  (ids: readonly BlessingId[], awake = true): NonNullable<FightOpts["debt"]> =>
-  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands" as Kind, act: 1, debt: i + 1, awake })) });
+  (ids: readonly BlessingId[]): NonNullable<FightOpts["debt"]> =>
+  (r: DebtRun) => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands" as Kind, act: 1, debt: i + 1 })) });
 
 /** A copy of the line whose card operation runs `before` around the real one, for a planted break. */
 function lineAround(wrap: (es: EncSim, s: LineState, card: CardUid, run: () => void) => void): Game {
@@ -149,7 +149,8 @@ describe("a card played into the line", () => {
     expect(lastAdded(after(["smith", FX_MIX]).s), "kinds on the bar").toBe(2 + 3 * 2);
     expect(lastAdded(after(["long_way_round"], {}, FX.ramp, fixture, (s) => void (s.ridden = 2)).s)).toBe(3 + 8 * 2);
     expect(lastAdded(after(["fifty_fifty", "boardslide", "lean_on_it"]).s), "half the 5 and 6 Block of two grind tricks").toBe(5);
-    expect(lastAdded(after(["owe_it"], { debt: holding(["callus", "more"], false) }).s), "a blessing asleep is not counted").toBe(3);
+    const perHeld = lastAdded(after(["owe_it"], { debt: holding(["callus", "more"]) }).s) - lastAdded(after(["owe_it"]).s);
+    expect([lastAdded(after(["owe_it"]).s), perHeld > 0, perHeld % 2], "each blessing held adds the same").toEqual([3, true, 0]);
     expect(lastAdded(after(["pay_them_back"], { debt: (r) => ({ ...r, letGo: [1, 2] }) }).s)).toBe(3 + 6 * 2);
   });
 
@@ -164,7 +165,7 @@ describe("a card played into the line", () => {
     expect(() => lineCardOp.apply(es, lineState(fixture, st), "bail", 1, { card: handUid(fixture, st, "kickflip") as CardUid, target: null })).toThrow(/does not know/);
   });
 
-  it("Shrine Nose: the turn's first trick adds 6 for the energy it costs, a plain card first takes none of it; Cracked Deck: each trick its points more a blessing awake", () => {
+  it("Shrine Nose: the turn's first trick adds 6 for the energy it costs, a plain card first takes none of it; Cracked Deck: each trick its points more a blessing held", () => {
     expect(after(["ollie", "kickflip", "pop_shove_it"], { parts: ["shrine_nose"] }).s.cards.map((c) => c.points)).toEqual([6, 9 + LINE_TUNING.parts.shrineNose, 5]);
     expect(after(["ollie", "kickflip"], { parts: ["cracked_deck"], debt: holding(["callus", "more"]) }).s.cards.map((c) => c.points)).toEqual([6, 9 + 2 * LINE_TUNING.parts.crackedDeck]);
   });
@@ -174,7 +175,7 @@ describe("a card played into the line", () => {
     const s = lineState(fixture, st);
     s.roped = true;
     const es = read(fixture, st);
-    const can = (k: string) => lineCanPlay(es, s, handUid(fixture, st, k) as CardUid, null as never);
+    const can = (k: string) => lineCanPlay(es, s, handUid(fixture, st, k) as CardUid, { effect: [] } as never);
     expect([can("fifty_fifty"), can("smith"), can("kickflip")]).toEqual(["Roped: no grinds this turn.", "Roped: no grinds this turn.", null]);
   });
 
@@ -195,20 +196,6 @@ describe("a card played into the line", () => {
     s.wipedOut = true;
     lineAfterDraw(es, s);
     expect(es.enc.player.energy).toBe(2);
-  });
-
-  it("the codex arm locks a played trick out of the deck until she lands: held out at the draw, back in the discard pile at the landing", () => {
-    const codex = withTuning({ bargain: "codex" });
-    const st = handed(FX.ramp, ["kickflip", "ollie"], {}, codex);
-    playAll(codex, st, ["kickflip", "ollie"]);
-    const s = lineState(codex, st);
-    const es = read(codex, st);
-    const kick = s.cards[0]!.uid;
-    expect(s.locked, "the trick, not the plain card").toEqual([kick]);
-    lineDraw(es, s, 5);
-    expect([es.enc.piles.discard.includes(kick as CardUid), es.enc.piles.exhausted.includes(kick as CardUid)]).toEqual([false, true]);
-    freshLine(es, s);
-    expect([es.enc.piles.discard.includes(kick as CardUid), es.enc.piles.exhausted.includes(kick as CardUid), s.locked]).toEqual([true, false, []]);
   });
 
   it("what a reader in hand would add now, and nothing for a card that reads nothing", () => {

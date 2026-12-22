@@ -70,8 +70,7 @@ const holds8x4 = (bar: BarRead): boolean => KINDS.every((k) => bar[k] >= 8) && f
  * blessings, and no debt left owed once this landing's feats have paid theirs.
  */
 function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
-  const held = blessingsHeld(es);
-  if (held.length < debtTuning(es.game).perRun) return false;
+  if (blessingsHeld(es).length < debtTuning(es.game).perRun) return false;
   const gone = new Set(settle(featsInput(es, bar)).letGo.map((x) => x.debt));
   return debtsOwed(es).every((d) => gone.has(d.id));
 }
@@ -286,8 +285,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
   if (es.enc.outcome === null) {
-    // Silk (the codex arm's): Block as she lands, for their turn after it.
-    if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) partBlock(es, "marble_bearings", ultimates * t.parts.marbleBearings);
     const kinds = kindsOn(bar).length;

@@ -3,7 +3,8 @@
 // - **blind** takes a card at random at every reward and goes on along any path that pays for what it is by its own lights;
 // - **habits** is the careful player with a strong person's habits whole (packages/sim/src/habits.ts `full`): nearly every hard
 //   fight and gift, cards made better at most rests, card rewards passed, and a new foe met without knowing its rule;
-//   **giftless** is that same player who walks past every gift of the dark gods;
+//   **giftless** is that same player who walks past every gift of the dark gods, **chosen** the one who takes those that
+//   suit her deck (the debt's own weighing, mechanics/debt/weigh.ts);
 //   **bold** has three of them only (every gift, every hard fight, better cards at a rest above a third of her health);
 // - **careful** is the best player there is (`playerFlags("reference")`), her cards priced in the deck they join;
 // - **a kind** (`spin`, `grind`, `hands`, `flip`, `ride`, `groove`; content/deck-kinds.ts) is the careful player held to that
@@ -35,7 +36,7 @@ export const QUICK = ["--beam", "6", "--distinct", "1", "--samples", "1", "--max
 /** The cards of her kind a forced player takes before she may pass one. */
 export const KIND_FIRST = 6;
 
-export const ROWS = ["blind", "habits", "giftless", "bold", "careful", ...DECK_KINDS.map((k) => k.id)] as const;
+export const ROWS = ["blind", "habits", "giftless", "chosen", "bold", "careful", ...DECK_KINDS.map((k) => k.id)] as const;
 
 /** One run: how it ended, and every fight of it with the health going in and coming out. */
 export type Run = {
@@ -43,7 +44,8 @@ export type Run = {
   readonly seed: number;
   readonly won: boolean;
   readonly act: number;
-  readonly fights: readonly (readonly [fight: string, hpIn: number, hpOut: number, turns: number])[];
+  /** Each fight, the health she went in and came out with, her turns, and the gods' debts she owed as it began. */
+  readonly fights: readonly (readonly [fight: string, hpIn: number, hpOut: number, turns: number, owed?: number])[];
   readonly deck: readonly string[];
   readonly parts: readonly string[];
   /** The deck and the parts each act after the first began with. */
@@ -89,7 +91,7 @@ class KindBot implements Bot {
 }
 
 function specOf(row: string): BotSpec {
-  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" ? ["--habits", "giftless"] : [];
+  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" || row === "chosen" ? ["--habits", row] : [];
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
@@ -107,15 +109,15 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)):
   const t0 = Date.now();
   let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
   bot.reset();
-  const fights: [string, number, number, number][] = [];
-  let open: [string, number, number, number] | null = null;
+  const fights: [string, number, number, number, number][] = [];
+  let open: [string, number, number, number, number] | null = null;
   let won = false;
   const deckOf = (): string[] => Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`);
   const began: [number, string[], string[]][] = [];
   const paid = new Map<number, number>();
   for (let i = 0; i < 20_000; i++) {
     const s = state.screen;
-    if (s.screen === "encounter" && open === null) open = [keyOf.get(s.enc.caseId as string) ?? (s.enc.caseId as string), state.run.hp, 0, 0];
+    if (s.screen === "encounter" && open === null) open = [keyOf.get(s.enc.caseId as string) ?? (s.enc.caseId as string), state.run.hp, 0, 0, debtRunOf(state.run)?.owed.length ?? 0];
     if (s.screen === "over") {
       won = (s as { readonly result?: string }).result === "won";
       break;
