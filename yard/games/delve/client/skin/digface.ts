@@ -194,10 +194,12 @@ function sleeper(r: Raster, x: number, y: number, s: Sleep) {
     return;
   }
   if (s.who === "den") {
-    // Eyes in the dark of a den, and the points of its claws.
+    // Eyes in the dark of a den, and between its claws the chest it dragged in.
     r.fill(x, y, SIDE, SIDE, I.coal);
     for (const side of [0, 1] as const) eye(r, x + 2 + side * 12, y + 11, true, I.rose, I.coal, s.look);
-    for (const a of [3, 7, 11, 15, 19]) r.box(x + a, y, -3, 2, 5, 3, I.furPale, "steel", 1, a);
+    r.box(x + 7, y, -2, 11, 6, 4, I.oak, "grain", 2, 1);
+    r.box(x + 11, y + 1, -4, 3, 4, 2, I.crown, "steel", 3, 2);
+    for (const a of [1, 4, 19, 22]) r.box(x + a, y, -3, 2, 5, 3, I.furPale, "steel", 1, a);
     return;
   }
   const at = x + 1 + s.out * 9;

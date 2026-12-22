@@ -220,7 +220,10 @@ function digLine(d: DigDef, act: number): string {
   const [top, foot] = [Math.min(...rows), Math.max(...rows)];
   const gold = rows.length === 0 ? [] : [range(top) === range(foot) ? `A block of gold holds ${range(top)}` : `The first block of gold holds ${range(top)}, and the last ${range(foot)}`];
   const finds = [...site.finds.values()].map((f) => gives(f.gives));
-  const all = finds.length > 1 && new Set(finds).size === 1 ? `${cap(said(finds.length))} blocks hold ${finds[0]} each` : `${cap(finds.join(", or "))} ${finds.length === 1 ? `lies at the ${d.climb ? "bottom" : "far end"}` : "for a swing each"}`;
+  const all =
+    finds.length === 1 ? `${cap(finds[0]!)} lies at the ${d.climb ? "bottom" : "far end"}`
+    : new Set(finds).size === 1 ? `${cap(said(finds.length))} blocks hold ${finds[0]} each`
+    : `A swing takes any one of ${said(finds.length)} things: ${finds.slice(0, -1).join(", ")}, or ${finds.at(-1)}`;
   const n = (k: number): string => (k === 1 ? "the first swing" : `swing ${k}`);
   const woken = d.woken;
   const wakes =
@@ -254,7 +257,8 @@ function runParts(): OwnPart[] {
   const fence = ECO.fence;
   const odds = (o: Readonly<Record<string, number>>): string => listed(Object.entries(o).map(([r, n]) => `${r} ${pct(n)}`));
   const gold = (g: number | { readonly min: number; readonly max: number }): string => (typeof g === "number" ? String(g) : `${g.min} to ${g.max}`);
-  const eventLines = (act: number): string[] => EVENTS.filter((e) => e.acts[0] === act).map((e) => eventLine(e, act, ` (${ACTS_SAID(e.acts)})`));
+  // One that is dug holds more in a later act, so it is said in each of its acts.
+  const eventLines = (act: number): string[] => EVENTS.filter((e) => (e.dig === undefined ? e.acts[0] === act : e.acts.some((a) => a === act))).map((e) => eventLine(e, act, ` (${ACTS_SAID(e.dig === undefined ? e.acts : [act])})`));
   const acts = game.content.acts.map((a) => a.act);
   return [
     {

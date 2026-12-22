@@ -94,7 +94,7 @@ export function swingWords(v: DigView, b: DigBlock): { readonly title: string; r
     ...(called !== undefined ? [`${cap(b.words!)}.`] : b.words !== null ? (b.is === "lamp" ? ["It goes into your deck."] : []) : b.kind === "mark" && v.arrow?.drew === null ? ["It may hide a mark that says who drew the arrow."] : ["Nothing is in it."]),
     ...(s.falls.length === 0 ? [] : [`${many(s.falls.length, "A loose stone falls", "loose stones fall")} on you: ${s.hp} health.`]),
     heard,
-    ...(s.stirs === 0 ? [] : [v.hears === "all" ? `The ${name} opens an eye.` : v.hears === "turns" ? `The next ${name} opens an eye.` : name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`]),
+    ...(s.stirs === 0 || v.hears === "turns" ? [] : [v.hears === "all" ? `The ${name} opens an eye.` : name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`]),
     ...(s.wakes === 0 ? [] : v.woken.k === "bites" ? [`One in the wall wakes, and bites for ${v.woken.hp} as you climb past.`] : [`${v.hears === "all" || v.hears === "turns" ? `The ${v.hears === "turns" ? "next " : ""}${name}` : `The one ${where}`} wakes, and ${goes}.`]),
   ];
   return { title, line: lines.join(" ") };
@@ -179,7 +179,7 @@ function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: 
         )
       )}
       {s.hp > 0 && (
-        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: 3, bottom: 3, fontSize: size, background: "var(--hot)" }}>
+        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: 3, bottom: phone ? size + 8 : 3, fontSize: size, background: "var(--hot)" }}>
           <Much of={{ k: "hp", n: -s.hp }} metal={v.metal} size={size} />
         </span>
       )}
