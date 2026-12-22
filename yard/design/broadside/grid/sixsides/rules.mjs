@@ -31,8 +31,8 @@ const lanes = (s, q, r) => { q -= s.q; r -= s.r; return inside(q, r) ? HER[s.h].
 // want: the sides of hers it likes, and near: how far off; or heavy: it goes straight on and turns one notch a turn.
 export const KINDS = {
   tollBoat: { size: 1, hit: 1, go: 3, want: [1, 2, 4, 5], near: 2, beat: 1 },
-  lineBoat: { size: 2, hit: 2, go: 3, want: [3], near: 1, beat: 1 },
-  dredger: { size: 5, hit: 4, go: 3, heavy: true, beat: 2 },
+  chaser: { size: 2, hit: 2, go: 3, want: [3], near: 1, beat: 1 },
+  freighter: { size: 5, hit: 4, go: 3, heavy: true, beat: 2 },
   icebreaker: { size: 3, hit: 3, go: 3, heavy: true, beat: 2, gate: true }, // the side it points at cannot hurt it
   torpedoBoat: { size: 2, hit: 0, go: 2, want: [1, 2, 4, 5], near: 4, beat: 2, torpedo: true },
   minelayer: { size: 2, hit: 0, go: 4, want: [0], near: 5, beat: 1, mines: true },
@@ -40,10 +40,10 @@ export const KINDS = {
   mine: { size: 1, hit: 0, still: true, low: true, crash: 2 },
 }
 export const LINEUPS = [
-  { id: 'first', name: 'Four small ones', soft: true, foes: [['tollBoat', 0], ['lineBoat', 0], ['tollBoat', 2], ['dredger', 2]] },
+  { id: 'first', name: 'Four small ones', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]] },
   { id: 'rush', name: 'Morning Tolls', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]] },
-  { id: 'wide', name: 'The Dredger', foes: [['dredger', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]] },
-  { id: 'close', name: 'Lines Astern', foes: [['lineBoat', 0], ['minelayer', 0], ['icebreaker', 1], ['lineBoat', 2], ['torpedoBoat', 3], ['lineBoat', 3]] },
+  { id: 'wide', name: 'The Freighter', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]] },
+  { id: 'close', name: 'Close Behind', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]] },
 ]
 export const DECKS = { plain: Array(12).fill('charge') }
 export const NAMES = { charge: 'Charge', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }

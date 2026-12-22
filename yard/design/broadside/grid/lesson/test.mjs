@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { far, gap, middle } from '../players/board.mjs';
 import { dice } from '../players/minds.mjs';
 import * as huge from '../players/tiny/huge.mjs';
-import { make } from '../rules/sample.mjs';
+import { make } from '../sample/rules.mjs';
 import { act, answer, begin, choices, faults, hint, moves, playOut } from './lesson.mjs';
 import { holds, lessonIn, wander } from './seek.mjs';
 

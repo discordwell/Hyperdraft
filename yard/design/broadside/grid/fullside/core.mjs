@@ -251,7 +251,7 @@ export function plan(s, p) {
     p.wait = hold ? 9 : ring(p) - NEAR
   }
 }
-const plans = (s) => { for (const p of s.pieces) if (p.side === 'foe') p.to = null; for (const p of heavyLast(s)) plan(s, p) } // the big one goes last
+export const plans = (s) => { for (const p of s.pieces) if (p.side === 'foe') p.to = null; for (const p of heavyLast(s)) plan(s, p) } // the big one goes last
 
 function go(s, p) {
   if (p.kind === 'torpedo') return

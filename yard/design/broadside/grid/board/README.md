@@ -48,3 +48,9 @@ and `before(state)` who stands before which side; they become the rows beside th
 moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
 
 She is made in one place, `makeHer()` in `scene.js`.
+`words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
+and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`).
+
+**Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
+is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand
+on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.

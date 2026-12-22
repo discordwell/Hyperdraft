@@ -1,10 +1,11 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
+import { WORDS } from './words.mjs'
 import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone, count, end, fire, gunCell, lay, listen, newFight, shuffle, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square'
 export const LINEUPS = [
   { id: 'quay', name: 'Off the quay', about: 'Three that stay beside her.', foes: [[0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [3, 'toll', -1, -4]] },
-  { id: 'ice', name: 'Two icebreakers', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
+  { id: 'ice', name: 'Two Dredgers', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
   { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]] },
 ]
 const more = (...cards) => [...START.slice(1), ...cards]
@@ -16,7 +17,7 @@ export const DECKS = {
 }
 export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, 'magazine', null, 'anchor'] }
 const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
-export const NAMES = { shell: 'Shell', shutter: 'Shutter', barge: 'Barge', double: 'Double Charge', breath: 'Held Breath', lamp: 'Signal Lamp', grudge: 'Old Grudge', trap: 'Powder Trap', fighters: 'Fighters', bombers: 'Bombers', torpedo: 'Torpedo', tow: 'Tow' }
+export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
 
 export const start = (seed, lineup, difficulty = 'hard', deck = 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
@@ -57,7 +58,7 @@ export function legal(s) {
   return keys
 }
 
-const where = (s, k) => (k[0] === '#' ? { toll: 'Toll Boat', fireboat: 'Fire Boat', pilot: 'Pilot', breaker: 'Icebreaker', torpedoer: 'Torpedo Boat', torpedo: 'torpedo' }[s.pieces.find((p) => p.id === parseInt(k.slice(1)))?.kind] : k.startsWith('front') ? 'ahead' : k.startsWith('back') ? 'astern' : `${SIDE[k[0]]} gun ${Number(k[1]) + 1}`)
+const where = (s, k) => (k[0] === '#' ? WORDS.kinds[s.pieces.find((p) => p.id === parseInt(k.slice(1)))?.kind]?.name : k.startsWith('front') ? 'ahead' : k.startsWith('back') ? 'astern' : `${SIDE[k[0]]} gun ${Number(k[1]) + 1}`)
 
 export function step(from, key) {
   const s = clone(from), events = [], [what, a, b, c] = key.split(':')
@@ -86,7 +87,7 @@ export function see(s) {
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       power: { port: count(s, 'L'), starboard: count(s, 'R') }, ready: { port: count(s, 'L'), starboard: count(s, 'R') }, orders,
-      guns: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], id: null, open: !!s.open[S + g] } }),
+      guns: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
       parts: s.parts.map((p, g) => p && { on: [2 - g, 0], piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small],
