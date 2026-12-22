@@ -22,7 +22,7 @@
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
 //   --route priced --route-numbers FILE   its way to the hard fights chosen by their price, on a map or a lead board
-//                               (route-price.ts `ROUTES`; rests: it rests where no other way on can be paid for;
+//                               (route-price.ts `ROUTES`; rests: it rests where the way on needs it, and only there;
 //                               priced-rests: both); FILE holds the player's own numbers on the build (bin/route-numbers.ts)
 //   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
 //                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch

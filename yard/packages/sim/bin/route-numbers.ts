@@ -7,7 +7,8 @@
 // number with how many fights it was read from and its 95% interval: play more runs while an interval is wider than the
 // reserve can hide. About 100 runs settle an act that nearly every run reaches; one that half of them reach, with a hard
 // fight in every third run, takes 150 to 200. A number read from fewer than 20 fights is left out, and in an act with no
-// price for a hard fight the rule leaves the player its own way. The reserve is the share of full health the route keeps
+// price for a hard fight the rule leaves the player its own way: a player that shuns hard fights never learns what they
+// cost, so read its numbers from the same player with `--habits full`, which takes them. The reserve is the share of full health the route keeps
 // in hand (0.25 unless said).
 
 import { readFileSync, writeFileSync } from "node:fs";
