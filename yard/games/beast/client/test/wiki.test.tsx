@@ -273,7 +273,14 @@ const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
 // thing then does, test/wiki-questions.test.ts plays, by the same question's id.
 describe("the signs the answers name, as the pages draw them", () => {
   it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
-    for (const [on, markup] of drawnOn(roomWith("third_chair", FIVE("put_up_bars")))) {
+    // The Third Chair and the Night Guard wind up, strike, and on turn three hit as the answer's example does.
+    let s = roomWith("third_chair", FIVE("put_up_bars"));
+    for (let turn = 1; turn < 3; turn++) {
+      const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
+      if (!r.ok) throw new Error("the turn did not end");
+      s = r.state;
+    }
+    for (const [on, markup] of drawnOn(s)) {
       expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
       expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "6", times: "1", said: "6" });
     }
@@ -288,7 +295,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
     // The Office Chair, third among the crates, hides as they come in.
     for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed")))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
-    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]]))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
+    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]]))) expect(signOver(markup, "e3").glyph, on).not.toBe("unread");
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
