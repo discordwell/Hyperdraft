@@ -82,8 +82,8 @@ export const ROW_BLOCK = "row";
 
 // ---- what a player may see (engine.tsx `observe`, built by turn.tsx) ---------------------------------------------------
 
-/** Who waits with the act's boss, and the boss's name as his fight says it. */
-export type AtBoss = { readonly boss: string; readonly who: ArrivalView };
+/** Who waits with the act's boss, the boss's name as his fight says it, and the foe he is. */
+export type AtBoss = { readonly boss: string; readonly foe: string; readonly who: ArrivalView };
 /** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
 export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
 
@@ -92,7 +92,7 @@ export type AtNext = { readonly who: ArrivalView; readonly stops: readonly strin
  * often she has dug on here and still may, who goes ahead for it (`wait`), and who would then wait with the act's boss
  * (`boss`), beside him who waits now.
  */
-export type OpenFace = Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left"> & { readonly boss: string };
+export type OpenFace = Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left"> & Pick<AtBoss, "boss" | "foe">;
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */

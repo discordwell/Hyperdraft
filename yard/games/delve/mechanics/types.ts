@@ -1050,6 +1050,8 @@ export type Told = {
   readonly due: number;
   /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
   readonly held?: number;
+  /** Health past its level's: what she dug on for (`Wait.more`). */
+  readonly more?: number;
   /** The room it waited in (`WaitRoom`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
   readonly waited?: WaitRoom;
 };
@@ -1057,8 +1059,8 @@ export type Told = {
 /** Where one waits for her (noise/waits.ts): with the act's boss, or in the next fight she walks into. */
 export type WaitRoom = "boss" | "next";
 
-/** One that waits for her in a room ahead: its kind, and the level it was told at or has grown to. */
-export type Wait = { readonly kind: string; readonly level: number };
+/** One that waits for her in a room ahead: its kind, the level it was told at or has grown to, and its health past that level's (each dig on's). */
+export type Wait = { readonly kind: string; readonly level: number; readonly more?: number };
 
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
 export type NoiseState = {
@@ -1153,8 +1155,8 @@ export type CourseTuning = {
   /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
   readonly digOnOre: readonly number[];
   readonly digOnMost: number;
-  /** The levels he who waits with the boss already gains each time she digs on. */
-  readonly digOnLevels: number;
+  /** The health each dig on gives him who waits with the boss, by place: at one fight the first, the second, and so on. */
+  readonly digOnHealth: readonly (readonly number[])[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   /**

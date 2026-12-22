@@ -54,10 +54,13 @@ export const COURSE_TUNING: CourseTuning = {
   // about the whole seam again.
   digOnOre: [1, 2, 3],
   digOnMost: 3,
-  // 2026-12-22: read at the bosses' doors, the same boards and shuffles with him and without him (30 boards, Hard, the
-  // reference player). An act's first three digs, at 4 levels each, cost about 1, 0 and 5 health in Act 1 and 1, 6 and 8 in
-  // Acts 2 and 3, and each dig after that about 4 more. One level a dig cost next to nothing.
-  digOnLevels: 4,
+  // 2026-12-22: one dig after each fight of an act (three or four) is to cost about 7 health at its boss's, two about 15, and
+  // three the run as often as not. At the Great Tor's door on Hard, eleven decks lost 9 more to one with 100 health more, 19
+  // with 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he
+  // has, and the others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those
+  // grew unseen, and cost next to nothing until they cost the run. An act's first dig also brings the foe itself (16 health in
+  // Act 1, at most 57 in Act 2, 54 in Act 3), and still adds less than the second.
+  digOnHealth: [[20, 40, 90], [70, 130, 250], [100, 160, 500]],
   dead: [],
   wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
