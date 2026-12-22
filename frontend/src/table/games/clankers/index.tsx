@@ -59,8 +59,9 @@ export default defineGame<Clankers>({
   about: (card) => ({
     text: card.text,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
-    wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-${slug(card.name)}`,
+    wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
+  wiki: true,
   intro: [
     { title: 'Weld on more, and it hits harder', text: 'Drag a gun onto a robot: it works at once. But what you weld on last is outermost, and a hit takes it off first.', picture: <WeldScreen /> },
     { title: 'What is left of a hit goes on', text: 'It breaks what stands in the way and flies on into the workshop. Bring theirs from 40 to 0. What comes off lies in the yard, for whoever takes it first.', picture: <HitScreen /> },
