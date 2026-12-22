@@ -5,32 +5,32 @@ import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, onTop, pause
 
 const lines = own("lines");
 /** One blow, so that Flame counts once, and it takes the 1 energy your lantern wants. */
-const poured = just(own("spent"), 12);
+const poured = just(own("spent"), 14);
 /** One blow, and how great waits for the turn's end. */
 const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(just(plays, 7))] };
 
 export const tideCards: CardDef[] = [
-  card("dusk", "Dusk Oil", "common", 1, (up) => [block(8), next(oil(2), ...(up ? [draw(2)] : []))],
+  card("dusk", "Dusk Oil", "common", 1, (up) => [block(6), next(oil(2), ...(up ? [draw(2)] : []))],
     ["Gain $0. @1, gain $1.0.",
     "Gain $0. @1, gain $1.0 and draw $1.1."], { burns: true }),
-  card("flare", "Signal Flare", "common", 1, (up) => [hit(16), next(draw(2), ...(up ? [oil(1)] : []))],
+  card("flare", "Signal Flare", "common", 1, (up) => [hit(12), next(draw(2), ...(up ? [oil(1)] : []))],
     ["Deal $0. @1, draw $1.0.",
     "Deal $0. @1, draw $1.0 and gain $1.1."]),
-  card("ripples", "Ripples", "common", 1, (up) => [sweep(14), nextTurns(1 + up, sweep(14))],
+  card("ripples", "Ripples", "common", 1, (up) => [sweep(10), nextTurns(1 + up, sweep(10))],
     "Deal $0. @1, deal it again."),
   card("mooring", "Mooring Line", "common", 1, (up) => [block(5), nextTurns(1 + up, block(7))],
     "Gain $0. @1, gain $1.0."),
-  card("soundings", "Soundings", "common", 1, (up) => [draw(3 + up), block(8), onTop(1 + up)],
+  card("soundings", "Soundings", "common", 1, (up) => [draw(3 + up), block(5), onTop(1 + up)],
     ["Draw $0 and gain $1. Put one from your hand on top of your draw pile.",
     "Draw $0 and gain $1. Put #2 from your hand on top of your draw pile."]),
-  card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 11) : scale(own("stayed"), 12, 8))],
+  card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 10) : scale(own("stayed"), 10, 8))],
     "Deal $0.", { stays: true }),
-  card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 15, 9)), ...(up ? [next(hit(scale(lines, 15, 9)))] : [])],
+  card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 10, 9)), ...(up ? [next(hit(scale(lines, 10, 9)))] : [])],
     ["Deal $0.",
     "Deal $0. @1, deal it again."]),
-  card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 13), up ? scale(own("pileEmpty"), 1) : 1)],
-    ["Deal $0. Costs nothing while that pile is empty.",
-    "Deal $0~once. While it is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
+  card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 9), up ? scale(own("pileEmpty"), 1) : 1)],
+    ["Deal $0. Costs nothing while your draw pile is empty.",
+    "Deal $0~once. While your draw pile is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
   card("sluice", "Open the Sluice", "uncommon", 0, (up) => [does("spend", 0), sweep(poured), ...(up ? [next(sweep(poured))] : [])],
     ["Spend all your energy. Deal $1.",
     "Spend all your energy. Deal $1. @2, deal it again."], { needs: () => ({ is: atLeast(energy, 1), why: "It needs energy to spend." }) }),

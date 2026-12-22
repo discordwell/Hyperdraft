@@ -5,7 +5,7 @@ import { hit, sweep, block, draw, oil, grit, next, does, each, when, sparked, at
 import { spending } from "./glow.ts";
 
 export const guardCards: CardDef[] = [
-  card("shellback", "Shellback", "common", 1, () => [hit(scale(guard, 13))],
+  card("shellback", "Shellback", "common", 1, () => [hit(scale(guard, 9))],
     ["Deal $0.",
     "Deal $0. With 15 or more Block, costs nothing."], { stays: true, less: (up) => (up ? { free: atLeast(guard, 15) } : null) }),
   card("jetty", "Breakwater", "common", 2, (up) => [block(12), (up ? sweep : hit)(just(guard))],
@@ -13,10 +13,10 @@ export const guardCards: CardDef[] = [
   card("reef", "Reef Knot", "common", 1, (up) => [block(5), up ? oil(just(own("twelves"))) : when(atLeast(guard, 12), oil(1))],
     ["Gain $0. With 12 or more Block, gain $1.0.",
     "Gain $0. Gain $1."], { burns: true }),
-  card("raft", "Life Raft", "common", 1, (up) => [block(8), does("raft", 1 + up)],
+  card("raft", "Life Raft", "common", 1, (up) => [block(7), does("raft", 1 + up)],
     ["Gain $0. Your Block stays for your next turn.",
     "Gain $0. Your Block stays for your next #1 turns."]),
-  card("wave", "Turn the Wave", "common", 1, (up) => [block(8), does("wave", 1 + up)],
+  card("wave", "Turn the Wave", "common", 1, (up) => [block(7), does("wave", 1 + up)],
     ["Gain $0. Until your next turn, foes take the damage your Block stops.",
     "Gain $0. Until your next turn, foes take twice the damage your Block stops."]),
   card("cupped", "Cupped Hands", "common", 0, (up) => [does("spend"), each(own("spent"), block(9), ...(up ? [draw(1)] : []))],
