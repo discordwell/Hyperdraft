@@ -8,7 +8,8 @@ Two bases of nine squares face each other down three lanes: forest, hills, cave.
 down its lane until it is used up: the guard it is aimed at, then the base's column from the front square back, then
 the player. A mob that has acted is tired and does not guard.
 
-What you mine yourself gets one deeper, and gives more the next time. A worker takes what its lane gives.
+What you mine yourself gets one deeper, and gives more the next time. A worker takes what its lane gives. Where you
+mined or struck you stand until your next turn: with no guard there the other side may strike you past your walls.
 
 Light and dark: by day the forest, the hills and both bases are lit; the cave never is; at night nothing is. A torch
 lights the lane it stands in, or its square and the squares beside it. Folk come and work where it is lit. Monsters
@@ -54,11 +55,14 @@ def cost(text: str) -> tuple[int, int, int, int, int]:
 
 # What one mining of a lane gives, by lane and depth.
 GROUND = {
-    (FOREST, 1): cost("2w"), (FOREST, 2): cost("3w"), (FOREST, 3): cost("3w1r"),
-    (HILLS, 1): cost("2s"), (HILLS, 2): cost("2s1i"), (HILLS, 3): cost("2s1i1d"),
-    (CAVE, 1): cost("1s1i"), (CAVE, 2): cost("1i1r"), (CAVE, 3): cost("1i1r1d"),
+    (FOREST, 1): cost("2w"), (FOREST, 2): cost("3w"), (FOREST, 3): cost("4w"),
+    (HILLS, 1): cost("2s"), (HILLS, 2): cost("2s1i"), (HILLS, 3): cost("2s2i"),
+    (CAVE, 1): cost("1i1r"), (CAVE, 2): cost("1i2r"), (CAVE, 3): cost("1i1r1d"),
 }
+VEINS = {at: tuple((i, n) for i, n in enumerate(got) if n) for at, got in GROUND.items()}  # the same, as (material, how many)
 DEEPEST = 3
+
+START = (cost("1w1s"), cost("2w1s"))  # what each side begins with; going second is worth a wood
 
 FOLK, MONSTER, BLOCK, BUILDING, GEAR, EVENT = "folk", "monster", "block", "building", "gear", "event"
 WEAPON, ARMOR, TOOL = "weapon", "armor", "tool"
@@ -139,20 +143,20 @@ class Piece:
 
 
 class Seat:
-    __slots__ = ("hp", "oil", "mats", "hand", "library", "grave", "acted", "gear", "depth", "mined", "deaths", "shown")
+    __slots__ = ("hp", "oil", "mats", "hand", "library", "grave", "acted", "gear", "depth", "mined", "deaths", "shown", "out")
 
     def copy(self) -> "Seat":
         s = Seat.__new__(Seat)
         s.hp, s.oil, s.acted, s.library, s.deaths = self.hp, self.oil, self.acted, self.library, self.deaths
         s.mats, s.hand, s.grave = self.mats[:], self.hand[:], self.grave[:]
         s.gear, s.depth, s.mined = self.gear[:], self.depth[:], self.mined[:]
-        s.shown = self.shown
+        s.shown, s.out = self.shown, self.out
         return s
 
 
 class World:
     __slots__ = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls",
-                 "tokens", "shift", "fog", "log", "tally")
+                 "tokens", "shift", "fog", "log", "tally", "prowls")
 
     def copy(self) -> "World":
         """A fork. It keeps no log and no tally."""
@@ -164,7 +168,7 @@ class World:
         w.torch = self.torch[:]
         w.turn, w.me, w.ask, w.over, w.cause = self.turn, self.me, self.ask, self.over, self.cause
         w.seed, w.rolls, w.tokens, w.log, w.tally = self.seed, self.rolls, self.tokens, None, None
-        w.shift, w.fog = self.shift, self.fog
+        w.shift, w.fog, w.prowls = self.shift, self.fog, self.prowls
         return w
 
     def card(self, cid: str) -> Card:
@@ -190,6 +194,7 @@ def new_world(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> World:
     w.turn, w.me, w.ask, w.over, w.cause = 0, 0, None, None, ""
     w.seed, w.rolls, w.tokens, w.log, w.tally = seed, 0, 0, [], {}
     w.shift, w.fog = 0, 0  # rounds the clock was moved; the turn a fog lifts
+    w.prowls = []  # by seat: whether its deck holds monsters
     for seat, deck in enumerate(decks):
         ids = []
         for i, name in enumerate(deck):
@@ -199,12 +204,14 @@ def new_world(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> World:
         roll(w).shuffle(ids)
         s = Seat.__new__(Seat)
         s.hp, s.oil, s.acted, s.deaths = HEALTH, 0, False, 0
-        s.mats, s.grave, s.gear = [1, 1, 0, 0, 0], [], [None, None, None]
+        s.mats, s.grave, s.gear = list(START[seat]), [], [None, None, None]
         s.depth, s.mined, s.shown = [1, 1, 1], [False] * 3, frozenset()  # shown: cards of its hand the other side has seen
+        s.out = None  # the lane it stands in since it mined or struck there
         s.hand, s.library = ids[:HAND], tuple(ids[HAND:])
         w.seats.append(s)
+        w.prowls.append(any(card(name).kind == MONSTER for name in deck))
     for seat in (0, 1):
-        raise_token(w, seat, "Bed", f"sq{7}")
+        raise_token(w, seat, "Bed", "sq7")
     _begin(w)
     return w
 
@@ -243,6 +250,8 @@ def has(w: World, seat: int, key: str) -> bool:
 
 
 def square_lit(w: World, base: int, sq: int) -> bool:
+    if w.turn < w.fog:
+        return False
     if not night(w):
         return True
     grid = w.grid[base]
@@ -315,14 +324,15 @@ def hidden(w: World, m: Piece) -> bool:
 
 def lane_targets(w: World, seat: int, lane: int, keys: frozenset, free: bool = False) -> list[str]:
     """What a strike of ``seat`` down ``lane`` may be aimed at: a guard while one stands (unless it is ``free`` to
-    pass them), else any mob there, the base ("base": its column, then the player), or the lane's torch."""
+    pass them), else any mob there, the base ("base": its column, then the player), the player if they stand in this
+    lane ("you": past the column), or the lane's torch."""
     theirs = [m for m in w.pieces.values() if m.owner != seat and m.lane is not None
               and (m.lane == lane or "sentinel" in m.card.keys) and not hidden(w, m)]
     if not free:
         guards = [m.id for m in theirs if can_guard(m, keys)]
         if guards:
             return guards
-    out = ["base"] + [m.id for m in theirs if m.lane == lane]
+    out = ["base"] + (["you"] if w.seats[1 - seat].out == lane else []) + [m.id for m in theirs if m.lane == lane]
     if w.torch[lane]:
         out.append("torch")
     return out
@@ -362,13 +372,14 @@ def places(w: World, seat: int, spec: Card) -> list[str]:
     for lane in range(3):
         if counts[lane] < LANE_ROOM and ("both" in spec.keys or (lit_for_folk(w, seat, lane) if want else not lane_lit(w, lane))):
             out.append(f"lane{lane}")
-    if spec.kind == MONSTER and night(w):
+    if spec.kind == MONSTER and (w.turn < w.fog or night(w)):
         theirs = w.grid[1 - seat]
         out += [f"foe{q}" for q in range(SQUARES) if not theirs[q] and not square_lit(w, 1 - seat, q)]
     return out
 
 
-RECIPES = {"torch": cost("1w"), "wall": cost("2s")}
+RECIPES = {"torch": cost("1w"), "wall": cost("2s"), "sword": cost("1w2i")}  # what each makes is the card "Torch", "Wall", "Iron Sword"
+MADE = {"torch": "Torch", "wall": "Wall", "sword": "Iron Sword"}
 
 
 def recipe_cost(w: World, seat: int, recipe: str) -> tuple:
@@ -376,7 +387,10 @@ def recipe_cost(w: World, seat: int, recipe: str) -> tuple:
     return cost("1s") if recipe == "wall" and has(w, seat, "masonry") else need
 
 
-def recipe_places(w: World, seat: int, recipe: str) -> list[str]:
+def recipe_places(w: World, seat: int, recipe: str) -> list[Optional[str]]:
+    if recipe == "sword":  # it is worn, unless something as good is
+        weapon = gear(w, seat, WEAPON)
+        return [] if weapon and weapon.atk >= card(MADE[recipe]).atk else [None]
     free = [f"sq{q}" for q in range(SQUARES) if not w.grid[seat][q]]
     if recipe == "torch":
         return [f"lane{n}" for n in range(3) if not w.torch[n]] + free
@@ -500,6 +514,13 @@ def heal(w: World, seat: int, n: int) -> None:
     note(w, "heal", seat=seat, n=n)
 
 
+def mend(w: World, m: Piece, n: int) -> None:
+    """A piece heals, up to the health it came with."""
+    if m.hp < m.top:
+        m.hp = min(m.top, m.hp + n)
+        note(w, "mend", id=m.id, now=m.hp)
+
+
 def yields(w: World, seat: int, lane: int, m: Optional[Piece] = None) -> tuple:
     """What mining this lane gives ``seat`` now: by the worker ``m``, or by the player."""
     got = GROUND[lane, w.seats[seat].depth[lane]]
@@ -516,7 +537,7 @@ def yields(w: World, seat: int, lane: int, m: Optional[Piece] = None) -> tuple:
 
 def _mine(w: World, lane: int) -> None:
     s = w.seats[w.me]
-    s.acted = True
+    s.acted, s.out = True, lane
     s.mined[lane] = True
     gain(w, w.me, yields(w, w.me, lane))
     count(w, "mine")
@@ -549,16 +570,35 @@ def _step(w: World, mid: str, lane: int) -> None:
     count(w, "step")
 
 
-def _craft(w: World, recipe: str, place: str) -> None:
+def _craft(w: World, recipe: str, place: Optional[str]) -> None:
     pay(w, w.me, recipe_cost(w, w.me, recipe))
     count(w, "craft_" + recipe)
-    if recipe == "torch" and place.startswith("lane"):
+    if recipe == "sword":
+        w.tokens += 1
+        w.names = {**w.names, f"t{w.tokens}": MADE[recipe]}
+        wear(w, w.me, f"t{w.tokens}")
+    elif recipe == "torch" and place.startswith("lane"):
         w.torch[int(place[4:])] = True
         note(w, "torch", lane=int(place[4:]))
     else:
-        made = raise_token(w, w.me, recipe.capitalize(), place)
+        made = raise_token(w, w.me, MADE[recipe], place)
         if recipe == "wall" and has(w, w.me, "masonry"):
             made.hp = made.top = made.hp + 2
+
+
+def wear(w: World, seat: int, cid: str) -> None:
+    """Gear goes on; what was in its slot is gone."""
+    s, slot = w.seats[seat], SLOTS.index(w.card(cid).slot)
+    _drop(w, seat, slot)
+    s.gear[slot] = cid
+    note(w, "wear", seat=seat, id=cid, name=w.names[cid])
+
+
+def _drop(w: World, seat: int, slot: int) -> None:
+    s = w.seats[seat]
+    cid, s.gear[slot] = s.gear[slot], None
+    if cid and not w.card(cid).token:
+        s.grave.append(cid)
 
 
 def _play(w: World, cid: str, where: Optional[str]) -> None:
@@ -573,12 +613,7 @@ def _play(w: World, cid: str, where: Optional[str]) -> None:
         if spec.ask:
             ask(w, seat, cid, spec.ask(w, seat))
     elif spec.kind == GEAR:
-        slot = SLOTS.index(spec.slot)
-        if s.gear[slot]:
-            s.grave.append(s.gear[slot])
-        s.gear[slot] = cid
-        if spec.does:
-            spec.does(w, seat, None)
+        wear(w, seat, cid)
     else:
         if where.startswith("foe"):
             count(w, "inside")
@@ -807,12 +842,12 @@ def _strike(w: World, mid: str, target: str) -> None:
     if target == "torch":
         w.torch[m.lane] = False
         note(w, "torch_out", lane=m.lane)
-    elif m.lane is None or (victim and victim.sq is not None):
-        count(w, "struck_inside")
+    elif target == "you" or m.lane is None or (victim and victim.sq is not None):
+        count(w, "struck_inside" if m.lane is None else "struck_out")
         damage(w, target, n, m.owner)
         through = n if target == "you" else 0
         if target == "you":
-            count(w, "inside_damage", n)
+            count(w, "inside_damage" if m.lane is None else "out_damage", n)
     else:
         through = down_the_lane(w, m.owner, m.lane, target, n, keys)
     if through > 0 and "oil" in keys:
@@ -844,11 +879,12 @@ def _hit(w: World, lane: int, target: str) -> None:
     note(w, "hit", seat=seat, lane=lane, target=target, n=n)
     count(w, "hit")
     victim = w.pieces.get(target)
+    s.out = None if victim and victim.sq is not None else lane
     back = power(w, victim) if victim and victim.card.mob and "ranged" not in keys else 0
     if target == "torch":
         w.torch[lane] = False
         note(w, "torch_out", lane=lane)
-    elif victim and victim.sq is not None:
+    elif target == "you" or (victim and victim.sq is not None):
         damage(w, target, n, seat)
     else:
         down_the_lane(w, seat, lane, target, n, keys)
@@ -874,10 +910,8 @@ def _settle(w: World) -> None:
                 continue
             _leave(w, rest)
             s.hp, s.deaths = rest.card.atk or HEALTH, s.deaths + 1
-            for slot, cid in enumerate(s.gear):
-                if cid:
-                    s.grave.append(cid)
-                    s.gear[slot] = None
+            for slot in range(len(SLOTS)):
+                _drop(w, seat, slot)
             note(w, "wake", seat=seat, bed=rest.id)
             count(w, "woke")
     if down:
@@ -908,7 +942,7 @@ def _end(w: World) -> None:
 
 def _begin(w: World) -> None:
     s = w.seats[w.me]
-    s.acted, s.mined = False, [False] * 3
+    s.acted, s.out, s.mined = False, None, [False] * 3
     for m in list(w.pieces.values()):
         if m.owner == w.me:
             m.tired, m.moved, m.fresh = m.frozen, False, False
