@@ -4,7 +4,7 @@
 import { makeBoard, pathAt } from './scene.js'
 import { STYLE } from './style.js'
 
-const RAD = Math.PI / 180, DULL = ['crash', 'mine', 'ram', 'spark']
+const RAD = Math.PI / 180, DULL = ['crash', 'mine', 'ram', 'spark', 'tank']
 const el = (cls, html, parent) => { const e = document.createElement('div'); e.className = cls; if (html !== undefined) e.innerHTML = html; parent?.append(e); return e }
 
 const FINGER = '<svg viewBox="0 0 48 56"><path d="M17 4c3 0 5 2 5 5v13l15 3c4 1 6 4 6 8l-2 13c-1 4-4 7-8 7H21c-3 0-5-1-7-3L4 36c-3-4 1-8 5-6l4 3V9c0-3 1-5 4-5Z" fill="#fff" stroke="#22104a" stroke-width="3.4" stroke-linejoin="round"/></svg>'
@@ -61,7 +61,7 @@ export function mountFight(root, canvas, o) {
     const g = new Map(); for (const e of ev) if (e.t === 'hit') { const own = e.by === 'me' && !e.wake && e.side && !DULL.includes(e.card), k = own ? `${e.to}|${e.at}|${e.side}|${e.answer ?? 0}|${e.again ?? 0}` : `${e.to}|${e.by}|${DULL.includes(e.card) || e.card === 'fire' ? e.card : e.wake ? 'wake' : e.at}`; if (!g.has(k)) g.set(k, { own, l: [] }); g.get(k).l.push(e) }
     for (const { own, l } of g.values()) {
       const e = l[0], f = foe(e.to), n = l.reduce((a, q) => a + q.dmg, 0); if (!f || !mine) continue; const go = sailOf(f.id), b = own && !e.act ? [f.x, f.y] : (e.act && go && e.card !== 'fire' ? (go.act === e.act ? pathAt(go.path, go.of, e.at ?? 1) : go.act < e.act ? p.ends[f.id] : p.where[f.id]) : p.where[f.id]) ?? [f.x, f.y]
-      const a = own ? (e.act ? p.end : pathAt(mine.path, mine.of, e.at)) : null, src = e.card === 'fire' || e.card === 'spark' ? 'flame' : e.card === 'crash' || e.card === 'ram' ? 'blast' : e.card === 'mine' ? 'cone' : e.wake ? card(e.card).pic : null, [x, y] = own ? [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55] : b
+      const a = own ? (e.act ? p.end : pathAt(mine.path, mine.of, e.at)) : null, src = e.card === 'fire' || e.card === 'spark' ? 'flame' : e.card === 'crash' || e.card === 'ram' || e.card === 'tank' ? 'blast' : e.card === 'mine' ? 'cone' : e.wake ? card(e.card).pic : null, [x, y] = own ? [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55] : b
       mark(e.by === 'me' || e.by === 'fire' ? 'mine' : 'theirs', x, y, `${src ? svg(src) : ''}−${n}${own && e.m > 1 ? `<i>×${e.m}</i>` : ''}`, { rank: 2, dy: own ? 0 : 20 })
     }
     // what lands on you, by whom

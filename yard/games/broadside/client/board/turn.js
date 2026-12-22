@@ -5,7 +5,7 @@ const DRAW = 0.46 // she draws level with a ship, and holds there
 
 const lengthOf = (p) => { let l = 0; for (let i = 3; i < p.length; i += 3) l += Math.hypot(p[i] - p[i - 3], p[i + 1] - p[i - 2]); return l }
 /** Hits that no horn of yours made: a ship run into, two that crash, a thing on the road. */
-const DULL = new Set(['ram', 'crash', 'mine', 'fire', 'spark'])
+const DULL = new Set(['ram', 'crash', 'mine', 'fire', 'spark', 'tank'])
 
 /**
  * Every event with the second it lands (`z`), and the second its horn is blown (`q`) when one is. `me`: your own drive, when she sets off, how she runs (`prog`: a

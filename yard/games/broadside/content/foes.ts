@@ -31,6 +31,8 @@ export const FOES = {
   weaver: { hull: 20, r: 0.7, run: [5, 8.5], turn: 0, wish: "lead", want: 3, lanes: true, brakes: true, guns: [{ side: "stern", reach: 5, hit: 9 }] },
   // Does no harm itself. What counts is what you stand before when it comes: the rim, a wreck, somebody who waits.
   plow: { hull: 36, r: 1, run: [5, 8.5], turn: 0, wish: "plow", lanes: true, plow: 2, guns: [{ side: "touch", hit: 0 }] },
+  // Easy to wreck, and then it is best to be somewhere else, or to have somebody else be there.
+  tanker: { hull: 13, r: 0.9, run: [2, 4], turn: 40, wish: "pass", want: 2.4, blows: { reach: 3.8, hit: 12 }, guns: [{ side: "port", reach: 2, hit: 6 }, { side: "starboard", reach: 2, hit: 6 }] },
 
   bus: { hull: 64, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 14 }] },
   trailer: { hull: 40, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 8 }, { side: "starboard", reach: 2.6, hit: 8 }] },
@@ -66,6 +68,11 @@ const check = { foes: ["weaver", "phone", "weaver", "phone"], at: [[-7.6, 2.6, 0
 // Two who wait with their sides open, and one who brings them you.
 const snow = { foes: ["plow", "camper", "weaver", "camper"], at: [[-10.6, -2, 0], [4.5, -2.4, 180], [-6, 4.4, 0, 2], [5.5, 2.8, 180]] } as const satisfies Rows;
 
+// Nobody here is hard to wreck. When, and where are you then, and who stands beside it?
+const smoke = { foes: ["tanker", "courier", "paper", "tanker"], at: [[1.6, 2.6, 180], [5, -2.6, 175], [6, 2.6, 185], [11.2, -1, 180, 2]] } as const satisfies Rows;
+// The one brings the others to you, or you to them.
+const special = { foes: ["plow", "tanker", "tanker", "phone"], at: [[-10.8, 2, 0], [3.5, 2.4, 180], [6.5, -2.4, 180], [-9.5, -4.5, 0, 2]] } as const satisfies Rows;
+
 const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
@@ -85,6 +92,8 @@ export const GROUPS = {
   after: { act: 2, rank: "fight", soft: true, ...after },
   check: { act: 2, rank: "fight", ...check },
   snow: { act: 2, rank: "fight", ...snow },
+  smoke: { act: 2, rank: "fight", ...smoke },
+  special: { act: 2, rank: "fight", ...special },
   pairTwo: { act: 2, rank: "fight", ...wide },
   picketTwo: { act: 2, rank: "hard", ...rush },
   tailTwo: { act: 2, rank: "hard", ...jam },

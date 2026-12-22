@@ -249,11 +249,24 @@ export function rulesOf(book: FightBook) {
     s.wrecks++;
     ev.push({ t: "dies", to: f.id, x: f.x, y: f.y, ...(e.at === undefined ? {} : { at: e.at }), ...(e.by === undefined ? {} : { by: e.by }), ...(e.act === undefined ? {} : { act: e.act }) });
     // One that was driven into is in pieces; any other wreck stays where it is, on a road where they do.
-    if (book.acts[s.act - 1]?.wrecks && e.card !== "ram" && !f.towed && !kindOf(f).chain) s.blocks.push({ id: f.id, kind: f.kind, r: kindOf(f).r * 0.9, x: f.x, y: f.y, h: f.h });
+    if (kindOf(f).blows) lit.push(f);
+    else if (book.acts[s.act - 1]?.wrecks && e.card !== "ram" && !f.towed && !kindOf(f).chain) s.blocks.push({ id: f.id, kind: f.kind, r: kindOf(f).r * 0.9, x: f.x, y: f.y, h: f.h });
     if (f.burn > 0 && rule(s, "spark") > 0) {
       const { burn } = f;
       f.burn = 0;
       for (const o of s.foes) if (o !== f && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) <= 4) alight(o, burn, ev, { ...e, card: "spark" });
+    }
+  }
+  /** What was wrecked and will blow up as soon as whoever drives now has stopped. */
+  let lit: Foe[] = [];
+  function blow(s: Fight, ev: Ev[], act: number): void {
+    for (let f = lit.shift(); f; f = lit.shift()) {
+      const { reach: far, hit } = kindOf(f).blows!;
+      const e: Stamp = { at: 1, act, by: f.id, card: "tank" };
+      const { x, y } = f;
+      ev.push({ ...e, t: "boom", x, y, n: far });
+      if (Math.hypot(x - s.me.x, y - s.me.y) - K.BODY <= far) hurtMe(s, bite(s, { hit }), x, y, ev, e);
+      for (const o of s.foes) if (o.hp > 0 && Math.hypot(x - o.x, y - o.y) - kindOf(o).r <= far) hurtFoe(s, o, bite(s, { hit }), ev, e);
     }
   }
   function alight(f: Foe, n: number, ev: Ev[], e: Stamp): void {
@@ -968,7 +981,9 @@ export function rulesOf(book: FightBook) {
     }
     if (over(s) !== null) return;
     aimed = aims(s);
+    lit = [];
     driveMe(s, ev);
+    blow(s, ev, 0);
     if (settle(s, ev, 0)) return;
     const chain = s.foes.filter((f) => kindOf(f).chain);
     let act = 0;
@@ -980,6 +995,7 @@ export function rulesOf(book: FightBook) {
         const n = f.burn;
         hurtFoe(s, f, n, ev, { at: 0, by: "fire", card: "fire", act });
         f.burn = Math.max(0, f.burn - 1);
+        blow(s, ev, act);
       }
       if (part === 0) tow(course(HERS, f, f.plan), chain);
       if (f.hp <= 0) continue;
@@ -987,6 +1003,7 @@ export function rulesOf(book: FightBook) {
       if (f.tar !== s.turn + 1 && f.halted !== s.turn) f.plan = tail(s, f, s.me.x, s.me.y);
       f.len = Math.max(kindOf(f).run[0], f.plan.len);
       driveFoe(s, f, part >= 0 ? PARTS[part]! : course(HERS, f, f.plan), ev, act);
+      blow(s, ev, act);
     }
     if (settle(s, ev, act)) return;
     if (s.item.done === "open" && (s.turn >= s.item.last || (s.item.kind === "pass" && ![...s.foes, ...s.due].some((f) => f.id === s.item.who)))) {

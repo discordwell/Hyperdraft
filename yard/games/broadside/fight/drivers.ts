@@ -18,6 +18,7 @@ export type DriverWords = {
   left(): string;
   lanes(): string;
   on(hit: number): string;
+  blows(reach: number, hit: number): string;
   plows(hit: number): string;
   copies(most: number): string;
 };
@@ -36,6 +37,7 @@ export function tellOf(k: Kind, hits: (u: Pick<Gun, "hit">) => number, say: Driv
     else if (!both || u.side === "port") words.push(k.swaps ? say.oneSide(reach, hit) : say.sides(reach, hit));
   }
   if (k.wish === "copy") words.push(say.copies(k.run[1]));
+  if (k.blows) words.push(say.blows(k.blows.reach, hits(k.blows)));
   if (k.shuts) words.push(say.everyOther());
   if (k.mines !== undefined) words.push(say.drops(hits({ hit: k.mines })));
   if (k.cover) words.push(say.cover());

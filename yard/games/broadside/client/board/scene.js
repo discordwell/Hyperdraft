@@ -26,7 +26,7 @@ const DRIVERS = {
   tailgater: { likes: ['red', 'orange', 'yellow'], size: 1.2, high: 2.6, make: (c) => S.tailgater({ hull: c, deck: mix(c, '#ffffff', 0.25) }) },
   camper: { likes: ['yellow', 'sky', 'pink'], size: 1.15, high: 3.8, make: (c) => S.camper({ hull: c }) },
   rig: { likes: ['orange', 'sky', 'pink'], size: 1.4, high: 4.6, make: (c) => S.bigRig({ only: 'cab', hull: c }) }, load: { likes: ['orange'], size: 1.4, high: 3.8, make: (c) => S.bigRig({ only: 'trailer', hull: c }) },
-  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone }, plow: { likes: ['orange', 'sky', 'yellow'], size: 1.25, high: 3.8, make: NEW.plow }, weaver: { likes: ['yellow', 'sky', 'orange'], size: 1.05, high: 3.2, make: NEW.weaver }, hog: { likes: ['red', 'yellow', 'pink'], size: 1.05, high: 3.4, make: NEW.hog },
+  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone }, tanker: { likes: ['white', 'orange', 'yellow'], size: 1.15, high: 3.4, make: NEW.tanker }, plow: { likes: ['orange', 'sky', 'yellow'], size: 1.25, high: 3.8, make: NEW.plow }, weaver: { likes: ['yellow', 'sky', 'orange'], size: 1.05, high: 3.2, make: NEW.weaver }, hog: { likes: ['red', 'yellow', 'pink'], size: 1.05, high: 3.4, make: NEW.hog },
   bus: { likes: ['yellow'], size: 1.5, high: 4.6, make: (c) => S.busPart({ front: true, hull: c }) }, trailer: { likes: ['yellow'], size: 1.45, high: 4.4, make: (c) => S.busPart({ hull: c }) },
 }
 const ME = { size: 1, high: 3.4, make: () => { const s = S.student(); s.addGuns(s.sway, [{ side: 0, x: 3.0, y: 2.35, z: 0, s: 1.15 }]); return s } }
@@ -212,12 +212,14 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
         if (u.side === 'touch') strip(p, 0, 0, k.r, 'them', a * 0.9, { ends: 0, color }); else if (u.side === 'round') { if (!mute[f.id]) disc(g[0], g[1], u.reach, color, a) } else if (mute[f.id] & BIT[LR[u.side]]) continue
         else if (u.side === 'bow' || u.side === 'stern') strip(ahead(g[0], g[1], g[2] + (u.side === 'bow' ? 0 : 180), u.reach), 0, 0, 0.25, 'them', a * 1.15, { ends: 0, color }); else strip(p, u.side === 'port' ? -1 : 1, 0.3, u.reach, 'them', a * 0.8, { color })
       } else for (const u of k.guns) if (u.side === 'round') P.ring(g[0] * F, g[1] * F, u.reach * F, { w: 0.14, style: 'dash', period: 1.6, color, k: 0.8 * dim }) // it will stand open there the turn after
+      if (k.blows) { const at = [wx, wy]; P.stroke(Array.from({ length: 48 }, (_, i) => [(at[0] + Math.cos(i / 48 * 6.28318) * k.blows.reach) * F, (at[1] + Math.sin(i / 48 * 6.28318) * k.blows.reach) * F]), { shut: true, w: 0.16, style: 'dash', period: 1.8, color: '#ff8a3c', k: 0.85 * dim }) } // how far it reaches when it blows up
       const still = Math.hypot(g[0] - p[0], g[1] - p[1]) < 0.05
       if (!still && !part) P.course(toWorld(p), 'them', { body: r.ship.wid / 2 * size * 0.9, k: 0.95 * dim, color })
       if (!still) P.ghost(out, g[0] * F, g[1] * F, g[2] * RAD, 'them', { k: (part ? 0.6 : 0.95) * dim, color })
       for (const q of ev) if (q.t === 'mine' && q.by === f.id) ringOf(P, q, false)
       if (hover === f.id && fc.next) { const nx = fc.next.foes.find((q) => q.id === f.id); if (nx?.plan?.len) { const t = rules.wayOf(nx), l = t.at(-1); P.stroke(t.map((q) => [q[0] * F, q[1] * F]), { w: 0.14, style: 'dash', period: 1.4, k: 0.9 }); for (const o of out) P.stroke(put(o, l[0] * F, l[1] * F, l[2] * RAD), { w: 0.1, style: 'dash', period: 1.2, k: 0.8, shut: true }) } }
     }
+    for (const v of ev) if (v.t === 'boom' && v.n) disc(v.x, v.y, v.n, '#ff5a2c', 1.5)
     // a wreck that is shoved, and who drives off the road and where it comes in again
     for (const q of s.blocks) { const [x, y, h] = where[q.id], r = recs[q.id]; if (r && (x !== q.x || y !== q.y)) { P.ghost(r.ship.outline.map((o) => o.map((p) => [p[0] * look(q.kind).size, p[1] * look(q.kind).size])), x * F, y * F, h * RAD, 'them', { k: 0.6, color: '#ffb13c' }); P.stroke([[q.x * F, q.y * F], [x * F, y * F]], { w: 0.5, style: 'chevron', period: 1.6, color: '#ffe07a', k: 1.1 }) } }
     for (const v of ev) if (v.t === 'leaves' && ends[v.to]) { const [x, y, h] = ends[v.to]; for (const q of v.done ? [x + Math.sign(x) * 0.4] : [x + Math.sign(x) * 0.4, -x * 0.96]) P.arrow(q * F, y * F, h * RAD, 'ahead', { s: 1.3, color: hues[v.to], k: 1.3 }) }
@@ -226,7 +228,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
     const pts = toWorld(path); if (pts.length > 2) P.course(pts, 'you', { body: 1.8 }); P.ghost(recs.me.ship.outline, end[0] * F, end[1] * F, end[2] * RAD, 'you')
     if (mineAt !== end) { const [x, y] = mineAt; P.stroke([[end[0] * F, end[1] * F], [x * F, y * F]], { w: 1.5, style: 'chevron', period: 2.2, color: '#ffe07a', k: 1.4 }); P.ghost(recs.me.ship.outline, x * F, y * F, end[2] * RAD, 'you', { color: '#ffe07a' }) }
     // who hits whom: a line from the place where it is honked to the hull it lands on
-    const seen = new Set(), dull = ['crash', 'mine', 'ram', 'spark']
+    const seen = new Set(), dull = ['crash', 'mine', 'ram', 'spark', 'tank']
     for (const v of ev) {
       if (v.t === 'hit' && v.by === 'me' && !v.wake && v.side && !v.answer && !dull.includes(v.card)) { const key = v.to + v.at + v.side; if (seen.has(key)) continue; seen.add(key); const f = s.foes.find((q) => q.id === v.to), a = pathAt(path, mine.of, v.at); O.stroke([[a[0] * F, a[1] * F], [f.x * F, f.y * F]], { w: 0.16 + 0.10 * Math.min(4, v.m || 1), style: 'solid', color: '#e6fff0', k: 0.85 }) }
       if (v.t === 'hurt' && v.from) { const a = v.answer ? s.foes.find((q) => q.id === v.from) : null, b = a ? [a.x, a.y] : from(v.from, v.at), c = v.answer ? pathAt(path, mine.of, v.at) : stood.get(v); O.stroke([[b[0] * F, b[1] * F], [c[0] * F, c[1] * F]], { w: 0.42, style: 'teeth', period: 1.3, color: PAINT.them, k: 1.25 }) }
@@ -278,7 +280,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       if (e.t === 'spin') cue(e.z + 0.04, () => { const o = r(); if (o) { o.slide = { x: o.slide?.x ?? o.x, y: o.slide?.y ?? o.y, h: e.h, x0: o.x, y0: o.y, h0: o.h, t0: now() }; on.sound('spin') } })
       if (e.t === 'test') cue(e.z, () => { if (e.done) spot(true); else clear(); on.test(e.done, item?.kind === 'pass' ? recs[item.who] ?? me : item) })
       if (e.t === 'hook') cue(e.z, () => { const o = r(); if (o) { o.rope = { side: e.side, t0: now(), x: o.x, y: o.y, h: o.h, r: rules.kindOf(o).r + K.ME + 0.5 }; on.sound('hook') } })
-      if (e.t === 'boom') cue(e.z, () => { for (const G of mineCones) hideCone(G, e); bang(e, V(e.x * F, 1.2, e.y * F), 0, 0.8, '#ff5a63') })
+      if (e.t === 'boom') cue(e.z, () => { for (const G of mineCones) hideCone(G, e); bang(e, V(e.x * F, 1.2, e.y * F), 0, e.n ? 2.6 : 0.8, e.n ? '#ffb03c' : '#ff5a63') })
       if (e.t === 'mine') cue(e.z, () => { const G = cones([{ x: e.x * F, z: e.y * F, s: 0.72, lit: 1 }]); world.fleet.add(G); mineCones.push(G); on.sound('drop') })
       if (e.t === 'hurt') cue(e.z, () => { const q = recs[e.from], side = e.side === 'port' ? 'left' : e.side === 'starboard' ? 'right' : q ? facing(me, q) : 'left'; if (e.dmg) land(me, side, Math.min(6, 2 + Math.round(e.dmg / 3)), e.dmg); on.mine(e.hp, e, me.x, me.y); on.sound(e.dmg ? 'hurt' : 'clang', { n: e.dmg }); quake(0.25 + e.dmg * 0.02) })
     }

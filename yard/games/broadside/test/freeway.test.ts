@@ -88,3 +88,14 @@ test("a snowplow hurts nobody by itself, but shoves you along into what stands t
   expect(end(camper).state.hp).toBe(70);
   expect(end(plow, camper).state.hp).toBeLessThan(70);
 });
+
+test("a wrecked tanker blows up when you have stopped: near it you are hit, out of its reach you are not, and so is everybody else", () => {
+  const tanker = { kind: "tanker", hp: 1, x: 1, y: 2, plan: still };
+  const near = act(road([tanker, { kind: "paper", x: 2, y: 5, plan: still, mute: 3 }, { kind: "tanker", x: -2.5, y: 4, hp: 5, plan: still }], ["gun"], "dial"), "sail:4:0", "load:c0:starboard", "end");
+  expect(near.events.filter((e) => e.t === "boom")).toHaveLength(2);
+  expect(near.state.hp).toBeLessThan(70);
+  expect(harm(near.events, "f1")).toBeGreaterThan(0);
+  const s = road([tanker, { kind: "sunday", x: -9, y: 3, plan: still }], ["gun"], "dial");
+  expect(act({ ...s, me: { ...s.me, len: 8 } }, "sail:8:0", "load:c0:starboard", "end").state.hp).toBe(70);
+  expect(act(s, "sail:4:0", "load:c0:starboard", "end").state.hp).toBeLessThan(70);
+});

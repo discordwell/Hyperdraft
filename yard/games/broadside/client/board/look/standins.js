@@ -59,3 +59,9 @@ export const plow = (hull) => plain('plow', { hull, l: 2.3, w: 1.5, deck: 1.6, c
     g.with('#ff3348', { r: 0.35 }, () => { for (const z of [-1.7, -0.6, 0.5, 1.6]) g.box(3.32, 1.95, z, 0.1, 0.5, 0.55, { bev: 0.02 }) })
     g.with(chrome, () => { for (const s of [-1, 1]) g.bar([1.9, 1.3, s * 0.9], [2.75, 1.1, s * 1.2], 0.14, 6) })
   } })
+
+/** Tanker: one round tank from end to end, a flame on it, and a valve that glows: do not honk at this from nearby */
+export const tanker = (hull) => plain('tanker', { hull, l: 2.9, w: 1.3, deck: 1.0, cab: 2.0, cabHigh: 1.3, nose: 0.5, guns: 2, high: 3.4, top: (g) => {
+  g.at(-2.75, 2.05, 0, [0, 0, -Math.PI / 2], () => { g.with(chrome, () => g.lathe([[0, 0], [0.75, 0.05], [1.12, 0.35], [1.12, 3.55], [0.75, 3.85], [0, 3.9]], 22)); g.with('#ff3348', { r: 0.3 }, () => g.lathe([[1.16, 1.35], [1.16, 2.45]], 22)); g.with({ c: '#ffd21f', g: 1.4, d: 0 }, () => { g.lathe([[1.18, 1.2], [1.18, 1.38]], 22); g.lathe([[1.18, 2.42], [1.18, 2.6]], 22) }) })
+  g.with({ c: '#ffb03c', g: 2.8, d: 0 }, () => { g.at(-0.85, 3.2, 0, () => g.lathe([[0, 0], [0.42, 0.1], [0.5, 0.35], [0.26, 0.75], [0, 1.25]], 10)) })
+} })

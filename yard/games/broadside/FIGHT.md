@@ -23,6 +23,7 @@ Two hands build it, on one set of names. The rules are `fight/`, the page is `cl
 - `leaves`: a driver has driven off one end. It is in `s.due` or back in `s.foes` at the other end for the next turn, the same one with the same hull. With `done: true` it was the last one left and does not come back.
 - `stop` with `to: "me"`: you are made to brake, and drive no farther than `K.SLOW` the turn after (`me.slow` is that turn). The red sign at the end of your drive says so.
 - `push` with `to: "me"`: a driver shoves you, on its turn. `plan()` gives `stood.get(event)`, the place where you stand when an event of theirs happens, and draws where you end up in yellow.
+- `boom` with `n`: a wrecked tanker blows up, `n` is how far it reaches; it has `at: 1`, for whoever is driving has stopped. Without `n` it is a cone. Its hits have `card: "tank"`. `kindOf(foe).blows` is the circle to paint while it lives.
 - A gun with `side: "stern"` honks out of the back, in line, from where the driver ends.
 - `fight.wayOf(foe)` is the course a driver has planned, as places on the road. A Lane Hog's changes with every drag, as a Tailgater's does.
 
@@ -34,6 +35,7 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 - **Lane Hog**: mirrors as large as doors, turned to you, with your green ship in them, and a driver who looks at you and never at the road. It should be clear that its wheel turns with yours.
 - **Weaver**: a wedge whose whole stern is brake lights, with one horn out of the middle of them. From behind it is a wall of red; from the side and from before there is nothing on it to fear.
 - **Snowplow**: a blade wider than its truck and taller than its deck. Nothing on it is a horn. What the blade is about to pick up should look picked up.
+- **Tanker**: one round tank from end to end, a flame on it large enough to read from above. It should look full. The dashed circle round it is how far it reaches when it blows up, and it stands there from the first turn.
 
 ## The examiner's item
 

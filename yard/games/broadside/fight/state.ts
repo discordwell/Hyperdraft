@@ -40,6 +40,8 @@ export type Kind = {
   readonly load?: true;
   /** It hits nobody: what it runs into it shoves along for the rest of its drive. So much each space costs you that is left when you can go no farther. */
   readonly plow?: number;
+  /** Wrecked, it blows up when whoever is driving has stopped, and hits everything within so far of it. */
+  readonly blows?: { readonly reach: number; readonly hit: number };
   /** Whoever it hits brakes: it drives no farther than the slowest the turn after. */
   readonly brakes?: true;
   /** It drives in lanes: it changes them without turning, and where the road ends it drives off and comes in again at the other end. */
