@@ -96,7 +96,7 @@ class Yard {
     for (const x of live) {
       // The half that is not kept: it turns over slowly, falls away behind, and is gone.
       const age = calm ? 1.2 : now - x.t, [cx, cy] = tearOf(x.cut), go = x.side * (0.10 + 0.62 * (1 - Math.exp(-age * 1.5))), r = x.hull.r;
-      this.one({ ...x.hull, wreck: false, hurt: Math.max(0.75, x.hull.hurt), hands: [], gripped: 0, aims: null, lit: 0, shake: 0, at: { x: x.hull.at.x + cx * go * r, y: x.hull.at.y - cy * go * r + age * age * r * 0.10 }, lean: x.hull.lean + x.side * (0.12 + 0.36 * age), r: r * (1 - 0.05 * age), alpha: x.hull.alpha * (1 - smooth(1.3, 2.5, age)), number: { x: -1e4, y: 0 } }, now, calm, x.cut, x.side, Math.exp(-age * 1.1), null);
+      this.one({ ...x.hull, wreck: false, hurt: Math.max(0.75, x.hull.hurt), hands: [], gripped: 0, aims: null, lit: 0, shake: 0, at: { x: x.hull.at.x + cx * go * r, y: x.hull.at.y - cy * go * r + age * age * r * 0.10 }, lean: x.hull.lean + x.side * (0.12 + 0.36 * age), r: r * (1 - 0.05 * age), alpha: x.hull.alpha * (1 - smooth(1.3, 2.5, now - x.t)), number: { x: -1e4, y: 0 } }, now, calm, x.cut, x.side, Math.exp(-age * 1.1), null);
     }
     for (const h of hulls) {
       const m = this.memory(h); m.seen = now; if (h.hurt > m.hurt + 1e-3) m.hot = 1; m.hurt = h.hurt; m.hot *= Math.exp(-dt * 1.3); m.hull = h; const born = h.wreck ? this.from.get(h.id) : undefined;

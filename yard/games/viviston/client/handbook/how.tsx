@@ -33,7 +33,7 @@ export function HowShelf() {
       <section><h2>{HOW_SAY.words}</h2><ul className="hb-all">{RULED_ALL.map((l) => <li key={l}><Say text={l} inFight /></li>)}</ul><div>{FIGHT_RULES.map((r) => <RuleOf key={r.id} r={r} />)}</div></section>
       {(Object.keys(GROUPS_SAY) as (keyof typeof GROUPS_SAY)[]).map((g) => <section key={g}><h2>{GROUPS_SAY[g]}</h2><div>{RULE_LIST.filter((r) => r.group === g).map((r) => <RuleOf key={r.id} r={r} />)}</div></section>)}
       <section><h2>{BEGINS.group}</h2><div>{BEGIN_RULES.map((r) => <RuleOf key={r.id} r={r} />)}</div></section>
-      <section><h2>{STORY_TITLE}</h2><div className="hb-told">{(Object.keys(STORY_SAY) as (keyof typeof STORY_SAY)[]).map((k) => <Shut key={k} says={STORY_SAY[k]}>{TOLD_IN[k].map((s) => <article key={s.picture}><p><i>{s.picture}</i></p>{sceneLines(s).map((l) => <p key={l}>{l}</p>)}</article>)}</Shut>)}</div></section>
+      <section><h2>{STORY_TITLE}</h2><div className="hb-told">{(Object.keys(STORY_SAY) as (keyof typeof STORY_SAY)[]).map((k) => <Shut key={k} what={STORY_SAY[k]}>{TOLD_IN[k].map((s) => <article key={s.picture}><p><i>{s.picture}</i></p>{sceneLines(s).map((l) => <p key={l}>{l}</p>)}</article>)}</Shut>)}</div></section>
     </div>
   );
 }

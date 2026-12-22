@@ -5,8 +5,7 @@ import type { Block, Placed, Plan } from './plan.ts';
 import { another, blocks, isWay, lifted, paintOf, plan, stepOf, toneOf } from './plan.ts';
 import { MODELS } from './kinds.ts';
 import type { Patch } from './mesh.ts';
-import { Mesher } from './mesh.ts';
-import type { Answer, Ask } from './worker.ts';
+import { yard } from './yard.ts';
 import type { Soup, V3 } from './sculpt.ts';
 import { clamp, rng } from './sculpt.ts';
 import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
@@ -59,69 +58,6 @@ export const KINDS: Record<string, { origin: Origin; about: string }> = Object.f
 const MOST = 256, HEALED = 2.2, OUT: V3 = [0, 0, 1];
 /** the kinds that hang and have hands: they fold away with her own arms */
 const armed = (p: Part) => p.id.startsWith('arm:') || ((p.kind === 'arm' || p.kind === 'tendril') && p.what === undefined);
-
-// ---- the workers: shared by every ship on the page
-type Job = { key: number; done: (p: Patch | null) => void };
-class Yard {
-  private hands: Worker[] = []; private own: Mesher | null = null; private jobs = new Map<number, Job>(); private next = 1; private tail: Promise<unknown> = Promise.resolve();
-  users = 0;
-  private start(): void {
-    if (this.hands.length > 0 || this.own) return;
-    const n = Math.max(1, Math.min(10, (navigator.hardwareConcurrency || 4) - 1));
-    try {
-      for (let i = 0; i < n; i++) {
-        const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-        w.onmessage = (e: MessageEvent<Answer>) => { const j = this.jobs.get(e.data.job); this.jobs.delete(e.data.job); j?.done(e.data.patch); };
-        w.onerror = () => { this.fall(); };
-        this.hands.push(w);
-      }
-    } catch { this.fall(); }
-  }
-  /** no workers here (a page opened from a file): do it in this thread, a little at a time */
-  private fall(): void {
-    if (this.own) return;
-    this.own = new Mesher();
-    for (const w of this.hands) w.terminate();
-    this.hands = [];
-    this.redo?.();
-  }
-  private redo: (() => void) | null = null;
-  /** The skin of each block asked for, one plan at a time. */
-  run(p: Plan, ask: readonly Block[], h: number): Promise<Map<number, Patch | null>> {
-    const go = async () => {
-      this.start();
-      const out = new Map<number, Patch | null>();
-      const here = async () => {
-        const m = this.own!; m.forms(p.prims, p.tables);
-        let t = performance.now();
-        for (const b of ask) { if (!out.has(b.key)) out.set(b.key, m.block(b.near, b.far, b.x, b.y, b.z, h)); if (performance.now() - t > 24) { await new Promise((r) => setTimeout(r)); t = performance.now(); } }
-      };
-      if (this.own) { await here(); return out; }
-      let left = ask.length;
-      if (left === 0) return out;
-      await new Promise<void>((done) => {
-        this.redo = () => { void here().then(done); };
-        for (const w of this.hands) w.postMessage({ t: 'forms', prims: p.prims, tables: p.tables } satisfies Ask);
-        // the heaviest first; each worker has a few before it and is given the next when one is done
-        const order = [...ask].sort((a, b) => a.near.length - b.near.length);
-        const give = (w: Worker): void => {
-          const b = order.pop(); if (!b) return;
-          const job = this.next++;
-          this.jobs.set(job, { key: b.key, done: (patch) => { out.set(b.key, patch); if (--left === 0) done(); else give(w); } });
-          w.postMessage({ t: 'block', job, key: b.key, near: b.near, far: b.far, x: b.x, y: b.y, z: b.z, h } satisfies Ask);
-        };
-        for (let k = 0; k < 4; k++) for (const w of this.hands) give(w);
-      });
-      this.redo = null;
-      return out;
-    };
-    const r = this.tail.then(go, go);
-    this.tail = r;
-    return r;
-  }
-  leave(): void { if (--this.users <= 0) { for (const w of this.hands) w.terminate(); this.hands = []; this.jobs.clear(); } }
-}
-const yard = new Yard();
 
 type Kept = Map<number, { mark: number; patch: Patch | null }>;
 
@@ -417,7 +353,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   let shapeNow = '', queue: Promise<void> = Promise.resolve();
   const feel = () => { for (const p of parts) { const l = lives.get(p.id); if (l) { l.lit = p.lit ?? 0; if (l.hurt !== (p.hurt ?? 0)) { l.hurt = p.hurt ?? 0; shadowAge = 99; } } } dirty = true; };
   let veiled = true;
-  function veil(on: boolean): void { veiled = on; canvas.style.transition = opts.still || on ? '' : 'opacity .35s'; canvas.style.opacity = on ? '0' : '1'; }
+  /** `data-her` on the canvas says whether she stands there or is still being made */
+  function veil(on: boolean): void { veiled = on; canvas.dataset['her'] = on ? 'coming' : 'here'; canvas.style.transition = opts.still || on ? '' : 'opacity .35s'; canvas.style.opacity = on ? '0' : '1'; }
   veil(true);
   async function put(next: Part[]): Promise<void> {
     if (gone) return;
@@ -428,7 +365,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
     // another run's body and not this one grown by a part or two: what stands there now is not her, and is not shown while hers is made
     const other = first || another(parts, next);
-    if (other) veil(true);
+    if (other) { veil(true); if (!first && !opts.still) await new Promise((r) => setTimeout(r, 34)); } // a frame or two for the page to hide her, before the planning holds it up
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
     if (opts.still) await painted;
     if (gone) { h.dispose(); return; }

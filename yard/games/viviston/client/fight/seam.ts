@@ -51,15 +51,20 @@ export interface Rules {
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
   tell(f: Fight, id: string): Told | null;
+  /** The special arm the hand sits in, as The Davit: its kind, what it is called, and its words; null: a plain one. */
+  arm(f: Fight, hand: Hand): { readonly kind: string; readonly name: string; readonly text: string } | null;
   /** Whether this hand is one that throws other hands. */
   tosses(hand: Hand): boolean;
-  /** Why what is taken up cannot go to a thing: null when there is nothing to say. */
-  refuses(f: Fight, who: string, to: string): string | null;
+  /** Why what is taken up cannot go to a thing, and what to do instead: null when there is nothing to say. */
+  refuses(f: Fight, who: string, to: string): Refusal | null;
   /** The act that does the most for her now, for whoever has to be shown one; null: there is none but to end the turn. */
   best(f: Fight, keys: readonly string[]): string | null;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
 }
+
+/** `light`: what the way out has to do with: hands that can do it, or `slot<hand>`, the place where a hand lets go. */
+export type Refusal = { readonly text: string; readonly light: readonly string[] };
 
 /** A key of the fight, as a drag does it: what is taken up, and what it is brought to. `to` null: it is let go. */
 export type Move = { readonly key: string; readonly verb: string; readonly who: string; readonly to: string | null };

@@ -8,8 +8,8 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
-  act: 1, hull: 44, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "The next in the queue steps up.", n: { first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
-  text: "The first thing we take, pass or throw each turn happens next turn, unless it's caught. Once it's half gone, the first {both:word}. Caught or not, a Clerk comes every second turn, up to {clerks:word}.",
+  act: 1, hull: 50, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", calls: "The next in the queue steps up.", n: { opens: 3, first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
+  text: "Can't be caught before the {opens:nth} turn. Until it is, the first thing we take, pass or throw each turn happens next turn; once it's half gone, the first {both:word}. Caught or not, a Clerk comes every second turn, up to {clerks:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];
@@ -18,6 +18,9 @@ export const usualChannels = foe({
     return turn % 4 === 3 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
   },
   on: {
+    // It shows what it does before a good hand can end it.
+    pull: (c, _f, n, p) => (c.s.turn < n.opens ? 99 : p),
+    caught: (c, _f, n, yes) => yes && c.s.turn >= n.opens,
     // What was put off last turn has been done by now, and is not this turn's.
     turn: (c, f) => c.memo(f, "late", asked(c)),
     putsOff: (c, f, n) => !c.caught(f) && asked(c) - Number(f.memo["late"] ?? 0) < (f.hull * n.half <= f.max ? n.both : n.one),

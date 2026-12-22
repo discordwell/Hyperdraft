@@ -5,11 +5,12 @@ import type { Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
 import { EXACT_FOES } from "../../wiki/exact.ts";
-import { ACTS, actsOf, entryAt, groupsWith, holdsBack, rankOf } from "../../wiki/pages.ts";
+import { ACTS, actsOf, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
 import { besideLast, book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
+import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
-import { SHIPS_SAY, STOPS_SAY, oneIn, percent, words } from "../../wiki/words.ts";
+import { SHIPS_SAY, STOPS_SAY, oneIn, percents, words } from "../../wiki/words.ts";
 import { FoeShape, Mark } from "../marks.tsx";
 import { ARM_IDS, Exactly } from "./people.tsx";
 import { Shut } from "./stops.tsx";
@@ -21,16 +22,19 @@ const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
 /** Whether any grip can catch it. */
 const holdable = (id: string): boolean => sheetOf(id).pull < NEVER;
 
+/** What it fires, for the list; nothing of a ship that only begins to once something has happened. */
+const firesOf = ({ fires, minds }: Sheet): string | null => (fires !== null ? SHIPS_SAY.fires(fires, minds) : minds ? null : SHIPS_SAY.firesNot);
+
 /** One rank of an act's ships. What holds the last way out shows neither name nor picture here. */
 function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
-  const ids = Object.keys(foes).filter((f) => rankOf(f) === rank && !besideLast(f) && groupsWith(f).length > 0 && actsOf(f).includes(act));
+  const ids = Object.keys(foes).filter((f) => rankOf(f) === rank && !besideLast(f) && (groupsWith(f).length > 0 || onlyWith(f).length > 0) && actsOf(f).includes(act));
   return (
     <div className="hb-rank" data-rank={rank}>
       <h3>{SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
-        const sheet = sheetOf(f), held = holdsBack(f);
+        const sheet = sheetOf(f), held = holdsBack(f), others = onlyWith(f);
         if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b></To>;
-        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><FoeArt id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null)}</small><span>{held === null ? sheet.rule : sheet.looks}</span></To>;
+        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><FoeArt id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null)}</small>{held === null && firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{held === null ? sheet.rule : sheet.looks}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
   );
@@ -38,12 +42,12 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
 
 export function ShipsShelf() {
   return (
-    <>{ACTS.map((name, i) => {
+    <><p className="hb-lead"><Say text={SHIPS_SAY.onHard} /></p>{ACTS.map((name, i) => {
       const act = i + 1, ships = <div><InRank act={act} rank="fight" /><InRank act={act} rank="hard" />{act < ACTS.length && <InRank act={act} rank="boss" />}</div>;
       return (
         <section key={name} className="hb-fleet" data-act={act}>
           <h2>{name}</h2>
-          {act < ACTS.length ? ships : <><Shut keep says={SHIPS_SAY.shipsOf(name)}>{ships}</Shut><div><InRank act={act} rank="boss" /></div></>}
+          {act < ACTS.length ? ships : <><Shut keep what={SHIPS_SAY.shipsOf(name)}>{ships}</Shut><div><InRank act={act} rank="boss" /></div></>}
         </section>
       );
     })}</>
@@ -71,13 +75,13 @@ function Does({ id }: { readonly id: string }) {
         <p className="hb-picks"><b>{SHIPS_SAY.picks}</b> {say(r.picks)}</p>
       </div>
     ))}
-    {sheet.tightens !== null && <p><Say text={SHIPS_SAY.siege[sheet.tightens](STEPS)} />{/\d/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
+    {sheet.fires !== null && <p><Say text={SHIPS_SAY.siege[sheet.fires.how](STEPS)} />{/\d/.test(sheet.rule) && ` ${SHIPS_SAY.asOnHard}`}</p>}
     <Exactly line={undefined} more={EXACT_FOES[id]} own={own} />
   </>;
   return (
     <section>
       <dl className="hb-stats">{([["hull", sheet.hull], ["pull", sheet.pull], ["wreck", sheet.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={`t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>
-      {turns ? <Shut says={SHIPS_SAY.shut.turns}>{all}</Shut> : all}
+      {turns ? <Shut what={SHIPS_SAY.shut.turns}>{all}</Shut> : all}
     </section>
   );
 }
@@ -85,7 +89,7 @@ function Does({ id }: { readonly id: string }) {
 /** All of the last ship stands behind one press, its name and its picture too. */
 export function ShipPage({ id }: { readonly id: string }) {
   if (holdsBack(id) !== "all") return <WholeShip id={id} />;
-  return <article className="hb-page" data-kind="foe"><header><h1>{entryAt.get(`e:${id}`)?.title}</h1></header><Shut says={SHIPS_SAY.shut.all}><WholeShip id={id} /></Shut></article>;
+  return <article className="hb-page" data-kind="foe"><header><h1>{entryAt.get(`e:${id}`)?.title}</h1></header><Shut what={SHIPS_SAY.shut.all}><WholeShip id={id} /></Shut></article>;
 }
 
 function WholeShip({ id }: { readonly id: string }) {
@@ -94,7 +98,7 @@ function WholeShip({ id }: { readonly id: string }) {
   const who = foes[id]?.frees, callers = calledBy(id);
   const waters = useWaters(acts);
   const chances = among(book, parts, showsOf(book, rank));
-  const shown = rarities(book, [parts], showsOf(book, rank)), all = shown.reduce((x, y) => x + y, 0);
+  const shown = rarities(book, [parts], showsOf(book, rank));
   return (
     <article className="hb-page" data-kind="foe">
       <header className="hb-foe-head">
@@ -104,7 +108,7 @@ function WholeShip({ id }: { readonly id: string }) {
       <Does id={id} />
       <section>
         <h2>{SHIPS_SAY.carries}</h2>
-        <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank), shown.map((n) => percent(n / Math.max(1, all))))} />}</p>
+        <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank), percents(shown))} />}</p>
         {!last && <div className="hb-leaves hb-carried">{parts.map((p) => <span key={p}><To to={`c:${p}`} className="hb-lift"><Leaf id={p} w={158} /></To><Chance p={chances.get(p) ?? 0} /></span>)}</div>}
       </section>
       <div className="hb-two">
@@ -126,7 +130,7 @@ function WholeShip({ id }: { readonly id: string }) {
         {(rank === "hard" || (rank === "boss" && !last)) && <section>
           <h2>{SHIPS_SAY.holds}</h2>
           <p><Say text={rank === "boss" ? SHIPS_SAY.bossHolds : who === undefined ? SHIPS_SAY.stranger : SHIPS_SAY.pool(LOCKED)} /></p>
-          {who !== undefined && <Shut says={SHIPS_SAY.who}><To to={`r:${who}`} className="hb-from-stop"><PersonArt id={who} size={64} /><b>{nameOf(who)}</b></To></Shut>}
+          {who !== undefined && <Shut what={SHIPS_SAY.who}><To to={`r:${who}`} className="hb-from-stop"><PersonArt id={who} size={64} /><b>{nameOf(who)}</b></To></Shut>}
           {rank === "boss" && <><h2>{SHIPS_SAY.pays}</h2><p><Say text={SHIPS_SAY.arm(ARM_IDS.filter((a) => acts.includes(book.arms[a]?.boss ?? 0)).length)} /></p></>}
         </section>}
       </div>

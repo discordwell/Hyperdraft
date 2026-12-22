@@ -342,6 +342,10 @@ export class Fight implements C {
   stayed(f: SeenFoe): boolean {
     return this.locked?.has(f.id) !== false && this.caught(f);
   }
+  /** Caught as the turn ended, whatever has let go or caught it since. */
+  private wasCaught(f: Foe): boolean {
+    return this.locked?.has(f.id) === true;
+  }
   /** Whether a foe can stand in front of a rib now. */
   private standing(f: Foe): boolean {
     if (this.caught(f)) return true;
@@ -1924,7 +1928,8 @@ export class Fight implements C {
     if (this.unseen()) return;
     for (const f of s.foes.slice()) {
       if (!s.foes.includes(f)) continue;
-      const caught = this.stayed(f);
+      // The board has shown who does nothing this turn. What the squeeze loosens or catches counts from the next.
+      const caught = this.wasCaught(f);
       const idle = f.still > 0 || caught;
       if (caught && f.still <= 0) this.all("idles", f);
       if (!idle) this.ticks(f);
@@ -1934,7 +1939,7 @@ export class Fight implements C {
         if ((idle && act.always !== true) || !f.acts.includes(act) || (act.t !== "load" && (act.in ?? 0) > 0)) continue;
         if (act.if !== undefined) {
           const g = this.foe(act.if);
-          if (!g || this.caught(g)) continue;
+          if (!g || this.wasCaught(g)) continue;
         }
         if (this.mayAct(f, act)) this.does(f, act);
       }

@@ -15,8 +15,9 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
-import { ENTRIES, PART_IDS, STOPS, entryAt, holdsBack, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
-import { RIBS } from "../wiki/fight.ts";
+import { BEGIN_RULES, ENTRIES, PART_IDS, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
+import { RULES as LAW } from "../fight/engine.ts";
+import { EXAMPLE, RIBS } from "../wiki/fight.ts";
 import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { NEVER } from "../wiki/shape.ts";
@@ -24,9 +25,9 @@ import { nameOf, sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
-import { ARMS_SHOWN, PEOPLE_SAY, QUESTIONS } from "../wiki/words.ts";
+import { ARMS_SHOWN, PEOPLE_SAY, QUESTIONS, percents } from "../wiki/words.ts";
 import { begin, press as play } from "./quick.ts";
-import { K, board, end, press, allowed } from "./board.ts";
+import { K, ask, board, end, press, allowed } from "./board.ts";
 
 const at = (id: string) => entryAt.get(id)!;
 const START = run.newRun({ seed: 1, difficulty: "hard" });
@@ -93,7 +94,56 @@ describe("the wiki", () => {
 
   it("says the siege adds to a ship's numbers where it does, and nowhere else", () => {
     const sum = (id: string, turn: number, lights: number) => board({ hand: [], foes: [id], turn, lights }).foes[0]?.acts.reduce((n, a) => n + (a.n ?? 0), 0) ?? 0;
-    for (const id of Object.keys(book.foes)) expect([1, 2, 3, 4, 5, 6].some((turn) => sum(id, turn, 0) > sum(id, turn, 40)), id).toBe(sheetOf(id).tightens !== null);
+    for (const id of Object.keys(book.foes)) expect([1, 2, 3, 4, 5, 6].some((turn) => sum(id, turn, 0) > sum(id, turn, 40)), id).toBe(sheetOf(id).fires !== null);
+  });
+
+  // The Ram's page said "Every turn: Shot for 40"; it comes in every three turns (2026-12-22).
+  it("says of each turn what a ship fires on it, as the fight does", () => {
+    const on = (when: string, turn: number): boolean => {
+      const [a = 0, b = 0] = (when.match(/\d+/g) ?? []).map(Number);
+      return when === "Every turn" || (when.startsWith("Turns") ? turn >= a && (turn - a) % (b - a) === 0 : when.startsWith("Turn ") && turn === a);
+    };
+    const after = (when: string, turn: number): boolean => (when === "Every turn after" ? turn > 1 : /^Every turn from/.test(when));
+    const said = (words: string): string => [...words.matchAll(/(?:(\d+) shots|[Ss]hot) for (\d+)\b(?! next turn| in \d)/g)].flatMap(([, n = "1", x]) => Array<string>(Number(n)).fill(x as string)).sort().join();
+    let held = 0;
+    for (const id of Object.keys(book.foes)) {
+      const sheet = sheetOf(id);
+      if (sheet.minds || sheet.fires?.how === "blast") continue;
+      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40 });
+      for (let turn = 1; turn <= 8 && s.over === null; turn++, s = end(s)) {
+        const moves = sheet.rounds[0]?.moves ?? [], move = moves.find((m) => on(m.when, turn)) ?? moves.find((m) => after(m.when, turn));
+        const does = (s.foes.find((f) => f.id === "f1")?.acts ?? []).filter((a) => (a.t === "shot" || a.t === "lob") && (a.in ?? 0) === 0).map((a) => String(a.n)).sort().join();
+        expect(move, `${id}, turn ${turn}`).toBeDefined();
+        expect(move?.words.hard.split(", or ").map(said), `${id}, turn ${turn}: ${move?.words.hard}`).toContain(does);
+        for (const n of does.split(",").filter((x) => x !== "").map(Number)) expect(n >= (sheet.fires?.least ?? 0) && n <= (sheet.fires?.most ?? 0), `${id} fires ${n}`).toBe(true);
+        held++;
+      }
+    }
+    expect(held).toBeGreaterThan(200);
+  });
+
+  it("names every ship in the list of its act, and says of one that only comes with others with whom", () => {
+    for (const id of Object.keys(book.foes)) if (!at(`e:${id}`).later) expect(groupsWith(id).length > 0 || onlyWith(id).length > 0, id).toBe(true);
+    expect(onlyWith("porter")).toEqual(["properDistance"]);
+    expect(onlyWith("cable")).toEqual(["properDistance"]);
+    expect(onlyWith("picket")).toEqual([]);
+  });
+
+  it("gives examples that come out as they say", () => {
+    const thrown = (hull: number) => { const s = board({ hand: ["palm"], foes: [{ hull }], things: [{ kind: "crate", n: LAW.crate, in: "a0" }] }); return press(s, `throw:${s.things[0]?.id}:f1`).foes.find((f) => f.id === "f1")?.hull; };
+    expect([thrown(EXAMPLE), thrown(LAW.crate - 2) ?? 0]).toEqual([EXAMPLE - LAW.crate, 0]);
+    expect(at("t:throw").text).toContain(`Thrown at a ship with ${EXAMPLE} hull, it leaves ${EXAMPLE - LAW.crate}. Thrown at one with ${LAW.crate - 2}, it breaks it.`);
+    const s = board({ hand: ["palm", "palm"], foes: [{}], things: [{ kind: "crate", in: "a0" }], on: { a1: "f1" }, wounds: { 1: 3 } });
+    expect([s.things[0]?.id ?? "", "f1", "w1", "a0"].map((id) => ask(s).thing(id) !== undefined)).toEqual([true, false, false, false]);
+  });
+
+  it("says of every beginning of a fight where it comes from", () => {
+    for (const r of BEGIN_RULES) expect(r.more[0], r.name).toMatch(/at a signal (costs?|gives?) this\.$|in a graveyard gives this\.$/);
+  });
+
+  it("rounds shares so that they add up", () => {
+    for (const parts of [[3, 3, 2], [1, 1, 1], [2, 0, 1], [38.4, 37.5, 24.6]]) expect(percents(parts).reduce((sum, x) => sum + Number.parseInt(x, 10), 0)).toBe(100);
+    expect(percents([999, 1])).toEqual(["100%", "<1%"]);
   });
 
   it("names nothing that only comes after a choice elsewhere, unless it is looked up by its name", () => {

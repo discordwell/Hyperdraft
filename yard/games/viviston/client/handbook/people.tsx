@@ -65,11 +65,11 @@ export function PersonPage({ id }: { readonly id: string }) {
           <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(r.to.slice(2))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>
-          <Shut says={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><FoeArt id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
+          <Shut what={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><FoeArt id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
         </> : <>
           <p>{PEOPLE_SAY.signal}</p>
           {signalRows(from)}
-          {after.length > 0 && <Shut says={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}
+          {after.length > 0 && <Shut what={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}
         </>}
         <Exactly line={EXACT_PEOPLE[id]} more={RULED_PEOPLE[id]} own={`r:${id}`} />
       </section><OnHer id={id} /></div>

@@ -1,14 +1,15 @@
 // What the ship is drawn from fits what the game says is on her: every look has a kind, and every card, person and arm a drawing of its own.
 
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ARMS } from "../content/arms.ts";
 import { CARDS } from "../content/cards.ts";
 import { PEOPLE } from "../content/people.ts";
 import { FOLK } from "../ship/folk.ts";
 import { MODELS } from "../ship/kinds.ts";
-import { another, lifted, paintOf, plan, toneOf } from "../ship/plan.ts";
+import { another, blocks, lifted, paintOf, plan, toneOf } from "../ship/plan.ts";
 import { THINGS } from "../ship/things.ts";
+import { Yard } from "../ship/yard.ts";
 
 type Looks = Readonly<Record<string, { readonly looks: string }>>;
 const all = Object.entries({ ...(CARDS as Looks), ...(PEOPLE as Looks), ...(ARMS as Looks) });
@@ -56,6 +57,17 @@ describe("the ship", () => {
     expect("document" in globalThis).toBe(false);
     expect((await import("../ship/watch.ts")).pace.step).toBe(0);
   });
+  // a ship put away while her skin was being made left the next one waiting for it for ever, and nothing was said
+  it("makes the next ship though the last was put away half made", async () => {
+    let answers = false;
+    class Hand { onmessage: ((e: { data: unknown }) => void) | null = null; onerror = null; terminate(): void {} postMessage(m: { t: string; job: number; key: number }): void { if (answers && m.t === "block") queueMicrotask(() => this.onmessage?.({ data: { job: m.job, key: m.key, patch: null } })); } }
+    vi.stubGlobal("Worker", Hand);
+    try {
+      const yard = new Yard(), p = plan([], 1, new Map(), true), ask = [...blocks(p, 0.12).values()].slice(0, 9);
+      yard.users = 1; const first = yard.run(p, ask, 0.12); await new Promise((r) => setTimeout(r)); yard.leave(); await first;
+      answers = true; yard.users = 1; expect((await yard.run(p, ask, 0.12)).size).toBe(9);
+    } finally { vi.unstubAllGlobals(); }
+  }, 5000);
   // when a part joined, every part after it in the list was once built again
   it("keeps the number of every part when one joins before it", () => {
     const seen = new Map<string, readonly [number, number]>(), arm = { id: "arm:0", kind: "arm", at: 0.4, around: 1.45 }, a = { id: "a", kind: "gland", what: "palm", at: 0.47 }, b = { id: "b", kind: "gland", what: "nip", at: 0.6 };

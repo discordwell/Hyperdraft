@@ -26,6 +26,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   who: (kind) => R.FOES?.[kind]?.name ?? kind,
   notice: () => null,
   best: () => null,
+  arm: () => null,
   refuses: () => null,
   dark: 99,
   words: (_f, a) => R.CARDS[a.card]!.text,

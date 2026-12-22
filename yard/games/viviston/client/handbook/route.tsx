@@ -200,7 +200,7 @@ export function RouteShelf() {
         </div>
         <ul>{open.filter((id) => chance(id) > 0).map(row)}</ul>
         {none.length > 0 && <p className="hb-never">{ODDS_SAY.never} {none.map((id, i) => <Fragment key={id}>{i > 0 && ", "}<To to={pageOf(id)} className="hb-word">{nameOf(id)}</To></Fragment>)}.</p>}
-        {locked.length > 0 && <Shut says={ODDS_SAY.locked}><ul>{locked.map(row)}</ul></Shut>}
+        {locked.length > 0 && <Shut what={ODDS_SAY.locked}><ul>{locked.map(row)}</ul></Shut>}
         <small className="hb-made">{ODDS_SAY.sums(CHECKED.runs, CHECKED.points)}</small>
       </section>
 

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
 import { WORTH } from "../fight/players.ts";
-import { grafted } from "../rules/reckon.ts";
+import { freeRacks, grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { CardInDeck, Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
 import { stopOf } from "../rules/chart.ts";
@@ -25,7 +25,7 @@ import { byGroup, firstAct, learnt, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
-export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[] };
+export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[]; readonly day: number; /** Racks with nothing in them, and containers aboard. */ readonly empty: number; readonly containers: number };
 /** How an act went: the state it began with and the one it ended with. */
 export type ActLog = {
   readonly act: number;
@@ -44,7 +44,7 @@ export type ActLog = {
 };
 /** A stop as she left it, or was lost at it. */
 export type Left = { readonly act: number; readonly kind: StopKind; readonly day: number; readonly lights: number; readonly blood: number; readonly lost: boolean };
-export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number; /** The fight that she would not end, or could not: she gave the run up there. */ readonly stuck: string | null };
+export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number; /** The fight that she would not end, or could not: she gave the run up there. */ readonly stuck: string | null; /** Parts to choose from on wrecks and in quiet water: how often each was shown, and taken. */ readonly offers: Readonly<Record<string, readonly [number, number]>> };
 
 /** A player: the next key for a state. Give each run its own. */
 export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1): (s: RunState) => string {
@@ -95,6 +95,14 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
   let steps = 0;
   let turns = 0;
   let stuck: string | null = null;
+  const offers: Record<string, [number, number]> = {};
+  const offered = (cards: readonly { readonly id: string }[], took: string | undefined): void => {
+    for (const { id } of cards) {
+      const o = (offers[id] ??= [0, 0]);
+      o[0]++;
+      if (id === took) o[1]++;
+    }
+  };
   while (run.ended(s) === null && s.act <= upTo) {
     const key = choice(s);
     turns = s.place.at !== "fight" ? 0 : key === "f:end" ? turns + 1 : turns;
@@ -103,6 +111,10 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       break;
     }
     if (s.asks.length === 0 && (key.startsWith("go:") || s.place.at === "seam")) left(s);
+    const [asks] = s.asks;
+    const [act, which, part] = key.split(":");
+    if (asks?.ask === "wrecks") offered(asks.wrecks[Number(which)]?.parts ?? [], act === "graft" ? part : undefined);
+    if (asks?.ask === "parts") offered(asks.cards, act === "take" ? which : undefined);
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, after ${steps} steps: ${r.why}`);
     const n = r.state;
@@ -113,7 +125,7 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       fights.push({
         act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: book.groups[group]?.foes.length ?? 0, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
         thrown: n.tally.thrown - entered.tally.thrown, lights: entered.lights, won: run.ended(n) !== "lost",
-        deck: entered.deck.map(named), people: entered.people.map((h) => h.id),
+        deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers,
       });
       entered = null;
     }
@@ -130,7 +142,7 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
     left(s);
   }
   const { lights, containers, racks, deck, people, arms, tally, day } = s;
-  return { stops, seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps, stuck };
+  return { stops, seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps, stuck, offers };
 }
 
 // ---------------------------------------------------------------------------

@@ -48,7 +48,7 @@ export const PEOPLE = {
       on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) c.hurt(f, n.x, "qtam"); } },
       asks: {
         text: "Hands on foes let go.",
-        on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)) c.letGo(a, "made", id); } },
+        on: { foesDone: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)) c.letGo(a, "made", id); } },
       },
     }),
   },

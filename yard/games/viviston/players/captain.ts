@@ -2,13 +2,14 @@
 // blood, by the same worths the content is measured by, and takes the most.
 
 import { book, tongue } from "../content/index.ts";
+import { saves } from "../content/worths.ts";
 import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
 import { strangers } from "../rules/stock.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
 
 /**
- * What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. `part`: what the first common
- * part saves her in each fight still to come (measured with bench.ts: about 2 in act 1). `container`: one in port or on a
+ * What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. `part`: what a
+ * point of blood that a part saves in a measured fight (content/worths.ts) is worth to her in a fight of the run. `container`: one in port or on a
  * wreck. `crate`: one in a fight, which is what whoever fights for her must gain by throwing it: more than a few points
  * when she means to bring them to the last stop, where each is a light.
  */
@@ -21,16 +22,17 @@ const ahead = (s: RunState): number => (4 - s.act) / 3;
 
 /** Fights she usually has in each act, and stops. */
 const USUAL = { fights: [3.8, 3.1, 2.5], stops: 8, /** Containers she keeps to throw, and those a port finds a use for beyond them. */ keeps: 4, spends: 5 };
-/** A plain common part, to measure others by. */
-const PLAIN = "frontDoor";
+/** Blood in a fight that a part worth sailing to a port for saves her. */
+const GOOD_PART = 1.2;
 const mid = ([lo, hi]: readonly [number, number]): number => (lo + hi) / 2;
 const fightsLeft = (s: RunState): number => USUAL.fights.reduce((sum, n, i) => sum + (i + 1 < s.act ? 0 : i + 1 > s.act ? n : n * Math.max(0.3, 1 - (s.been.length - 1) / USUAL.stops)), 0);
-/** How good a part is, against a plain common one. */
-const good = (c: Pick<CardInDeck, "id" | "way">): number => tongue.cardWorth(c.id, c.way) / 14;
-/** With more parts of hers in the deck each comes to her hands less often. */
-const seldom = (s: RunState): number => 1 / (1 + grafted(s) / 8);
+/**
+ * What one card more in the deck saves her in a fight, whatever it is: with a small deck she is glad of it, with a large
+ * one she would sooner have a Palm of hers again. (Measured: 1.1 in act 1, -1.1 in acts 2 and 3, by which she has about ten.)
+ */
+const roomFor = (s: RunState): number => 1 - 1.7 * Math.min(1, grafted(s) / 10);
 /** What having a part is worth to her for the rest of the run. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => good(c) * h.part * seldom(s) * fightsLeft(s);
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => (saves(c.id, c.way) + roomFor(s)) * h.part * fightsLeft(s);
 /**
  * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
  * end; those beyond them wait for a port, and while one may come they are worth what they buy there.
@@ -39,7 +41,7 @@ function boxWorth(s: RunState, has: number, h: Habits): number {
   if (has < USUAL.keeps) return h.container;
   const near = s.chart.stops.some((x) => x.kind === "port" && !s.been.includes(x.id));
   const share = has >= USUAL.keeps + USUAL.spends ? 0 : near ? 1 : s.act < book.numbers.acts ? 0.6 : 0;
-  return Math.max(h.container * 0.4, (share * having(s, { id: PLAIN, way: null }, h)) / mid(book.numbers.port.part.common));
+  return Math.max(h.container * 0.4, (share * GOOD_PART * h.part * fightsLeft(s)) / mid(book.numbers.port.part.common));
 }
 /** What paying so many costs her: of what she has, those she would miss least first. */
 const priceOf = (s: RunState, n: number, h: Habits): number => Array.from({ length: n }, (_, i) => boxWorth({ ...s, been: s.chart.stops.map((x) => x.id) }, s.containers - 1 - i, h)).reduce((a, b) => a + b, 0);
@@ -57,7 +59,7 @@ const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: 
 export function bestFurther(s: RunState, h: Habits): { uid: string; way: Way; worth: number } | null {
   return furtherable(book, s).flatMap((c) => (["own", "metal"] as const).map((way) => ({ uid: c.uid, way, worth: having(s, { id: c.id, way }, h) - having(s, c, h) }))).sort((a, b) => b.worth - a.worth)[0] ?? null;
 }
-const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => good(a) - good(b))[0] as CardInDeck;
+const worst = (s: RunState): CardInDeck => [...s.deck].sort((a, b) => saves(a.id, a.way) - saves(b.id, b.way))[0] as CardInDeck;
 const personWorth = (s: RunState, id: string): number => tongue.personWorth(id) * ahead(s);
 
 /** What the best of `n` strangers who ask one at a time is worth, taken when they are better than what is still to come. */

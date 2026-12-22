@@ -83,6 +83,8 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 - The dreadnought's Windows plan a shot every turn, and its own `turn` and `look` darken all but the lit one. A part that shows the turn after next therefore sees every Window fire.
 - Relief takes over what the broken ship does on its turn (`JOBS`), not how it is built. A new act 3 ship that brings an act of its own needs its line in `JOBS` and in Relief's `does`.
 - A ship that need not be broken (`meek`) has to say so in its text: the fight page does not.
+- Catching a ship stops all it does. An act that goes on (`always`), or a hook that works on, has to stand in the ship's line with the words "even caught" or "caught or not": the board, the wiki and `test/foes.test.ts` read those words. Relief drops `always` from the job it takes over.
+- A boss says who is coming in its own words (`calls`), in the turn at whose end they come. A ship's line states facts and gives no order.
 
 # Her arms and the Orders' ships (ship-painted/)
 

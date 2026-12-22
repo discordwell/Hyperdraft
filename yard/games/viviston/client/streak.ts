@@ -3,35 +3,43 @@
 
 import type { Difficulty } from "../rules/types.ts";
 
-export type Row = { readonly now: number; readonly best: number };
+/** Flat, and nothing but plain values: the site's run store takes no object inside a profile, and the record of a run
+ *  begins with it (tools/play-server/hosted.ts, `notAPerson`; test/record.test.ts). */
 export type Profile = {
   readonly runs: number;
   readonly won: number;
   /** The run that has begun and not ended. */
   readonly on: Difficulty | null;
-  readonly rows: Readonly<Record<Difficulty, Row>>;
+  /** Runs won one after another, to this day and at the most. */
+  readonly nowRegular: number;
+  readonly bestRegular: number;
+  readonly nowHard: number;
+  readonly bestHard: number;
 };
 
-const none: Row = { now: 0, best: 0 };
-const broken = (p: Profile, on: Difficulty): Profile => ({ ...p, rows: { ...p.rows, [on]: { ...p.rows[on], now: 0 } } });
+/** How many runs have been won one after another on this difficulty, and the most there ever were. */
+export const rowOf = (p: Profile, on: Difficulty): { readonly now: number; readonly best: number } => (on === "hard" ? { now: p.nowHard, best: p.bestHard } : { now: p.nowRegular, best: p.bestRegular });
+const withRow = (p: Profile, on: Difficulty, now: number): Profile => {
+  const best = Math.max(rowOf(p, on).best, now);
+  return on === "hard" ? { ...p, nowHard: now, bestHard: best } : { ...p, nowRegular: now, bestRegular: best };
+};
 const count = (x: unknown): number => (typeof x === "number" && x > 0 ? Math.floor(x) : 0);
 
 export const profiles = {
-  fresh: { runs: 0, won: 0, on: null, rows: { regular: none, hard: none } } as Profile,
-  /** A profile from before rows were counted reads as none. */
+  fresh: { runs: 0, won: 0, on: null, nowRegular: 0, bestRegular: 0, nowHard: 0, bestHard: 0 } as Profile,
+  /** What a profile of another shape does not say reads as none. */
   parse(raw: unknown): Profile {
     const p = (typeof raw === "object" && raw !== null ? raw : {}) as { readonly [k in keyof Profile]?: unknown };
-    const rows = (typeof p.rows === "object" && p.rows !== null ? p.rows : {}) as Partial<Record<Difficulty, Partial<Record<keyof Row, unknown>>>>;
-    const row = (d: Difficulty): Row => ({ now: count(rows[d]?.now), best: count(rows[d]?.best) });
-    return { runs: count(p.runs), won: count(p.won), on: p.on === "regular" || p.on === "hard" ? p.on : null, rows: { regular: row("regular"), hard: row("hard") } };
+    return {
+      runs: count(p.runs), won: count(p.won), on: p.on === "regular" || p.on === "hard" ? p.on : null,
+      nowRegular: count(p.nowRegular), bestRegular: count(p.bestRegular), nowHard: count(p.nowHard), bestHard: count(p.bestHard),
+    };
   },
   /** A run that begins while another is on ends that one's row. */
-  started: (p: Profile, s: { readonly difficulty: Difficulty }): Profile => ({ ...(p.on === null ? p : broken(p, p.on)), on: s.difficulty }),
+  started: (p: Profile, s: { readonly difficulty: Difficulty }): Profile => ({ ...(p.on === null ? p : withRow(p, p.on, 0)), on: s.difficulty }),
   afterRun(p: Profile, s: { readonly difficulty: Difficulty }, result: "won" | "lost"): Profile {
     const won = result === "won";
-    const { now, best } = p.rows[s.difficulty];
-    const at = won ? now + 1 : 0;
-    return { runs: p.runs + 1, won: p.won + (won ? 1 : 0), on: null, rows: { ...p.rows, [s.difficulty]: { now: at, best: Math.max(best, at) } } };
+    return { ...withRow(p, s.difficulty, won ? rowOf(p, s.difficulty).now + 1 : 0), runs: p.runs + 1, won: p.won + (won ? 1 : 0), on: null };
   },
   /** A new build cannot open the run that was on: that is nobody's loss. */
   refused: (p: Profile): Profile => ({ ...p, on: null }),

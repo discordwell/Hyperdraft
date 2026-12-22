@@ -9,9 +9,11 @@ export type Reach = {
   readonly looks: string;
   /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. */
   readonly metal: boolean;
+  /** The special arm it sits in, a kind of `content/arms.ts` as "davit" or "shyOne"; without it, a plain one. */
+  readonly arm?: string;
   /** Where it leaves her, and the middle of its palm. A number is written on the palm, about 0.9 of `size` wide. */
   readonly root: Spot;
-  /** The direction out of her there, one long, y down; without it, straight down. Her skin swells round `root`, which lies on her outline or a little inside it. */
+  /** The direction out of her there, one long, y down. Her skin swells round `root`, which lies on her outline or a little inside it. Without it (she is not on the page yet), nothing swells. */
   readonly out?: Spot;
   /** What she has become, as `under` of the 3D ship says it: 0 the skin she set out with, 1 dark and wet. Without it, 0. */
   readonly tone?: number;

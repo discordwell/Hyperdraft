@@ -15,6 +15,7 @@ import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { Opener, SoundSwitch, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
+import { rowOf } from "./streak.ts";
 import { TITLE, TITLE_WORDS } from "./words.ts";
 
 
@@ -53,7 +54,7 @@ export function Title({ box, model, send }: Props) {
         ) : (
           <div className="hf-ways">
             {saved && <Way words={TITLE_WORDS.go} control="continue" first onClick={() => send({ kind: "continue" })} />}
-            <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} row={model.profile.rows[d].now} />)}</span></span>
+            <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} row={rowOf(model.profile, d).now} />)}</span></span>
             <Way words={TITLE_WORDS.wiki} control="wiki" onClick={() => openWiki()} />
           </div>
         )}

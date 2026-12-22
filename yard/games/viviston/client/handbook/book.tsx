@@ -47,7 +47,7 @@ function Index({ of }: { readonly of: Entry }) {
   return (
     <nav ref={here} className="hb-index" aria-label={BOOK.index}>
       {list.filter((e) => !inLast(e) && !hidden(e)).map(line)}
-      {of.kind === "foe" && <Shut keep says={SHIPS_SAY.shipsOf(ACTS.at(-1) ?? "")}>{list.filter(inLast).map(line)}</Shut>}
+      {of.kind === "foe" && <Shut keep what={SHIPS_SAY.shipsOf(ACTS.at(-1) ?? "")}>{list.filter(inLast).map(line)}</Shut>}
       {list.filter(hidden).map(line)}
     </nav>
   );

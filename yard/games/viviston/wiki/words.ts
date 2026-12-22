@@ -17,6 +17,13 @@ const share = (x: number): string => ({ 1: "all", 0.75: "three quarters", 0.5: "
 
 /** A share as a percentage a person reads: never 0% for what can be, nor 100% for what may not be. */
 export const percent = (x: number): string => (x <= 0 ? "0%" : x < 0.01 ? "<1%" : x > 0.99 && x < 0.9995 ? ">99%" : `${Math.round(x * 100)}%`);
+/** Shares of one whole, rounded so that they add up to 100. */
+export const percents = (parts: readonly number[]): string[] => {
+  const whole = parts.reduce((x, y) => x + y, 0), exact = parts.map((x) => (whole === 0 ? 0 : (100 * x) / whole)), out = exact.map(Math.floor);
+  const short = 100 - out.reduce((x, y) => x + y, 0);
+  if (whole > 0) exact.map((x, i) => [x - Math.floor(x), i] as const).sort((x, y) => y[0] - x[0]).slice(0, short).forEach(([, i]) => { out[i] = (out[i] ?? 0) + 1; });
+  return out.map((n, i) => (n === 0 && (exact[i] ?? 0) > 0 ? "<1%" : `${n}%`));
+};
 /** The same as something that happens: "1 in 3". */
 export const oneIn = (x: number): string => {
   if (x >= 0.995) return "always";
@@ -67,7 +74,7 @@ export const PEOPLE_SAY = {
   meet: "Where to meet them",
   plain: (n: number): string => `Any of ${n} people is as likely as any other, and nobody is met twice.`,
   locked: (n: number, act: string): string => `Locked up in one of the ${n} named hard ships of ${act.replace(/^The/, "the")}. They come aboard when it is beaten.`, lockedBoss: (act: string): string => `Locked up in the ship at the end of ${act.replace(/^The/, "the")}. They come aboard when it is beaten.`,
-  which: "This shows which ship it is",
+  which: "which ship it is",
   chances: "The chance to meet this one, if you have met nobody yet:",
   armPlace: "It is one more place.", meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown after the boss",
   at: { lifeboat: (n: number): string => `${n} ask, one at a time.`, port: (lo: number, hi: number): string => `One stands in each port, for ${cost(lo, hi)}.` },
@@ -90,7 +97,7 @@ export const FOE_SAYS = {
   standing: (slots: readonly number[]): string => `Standing ${list(slots.map(nth), "or")} from the left`, low: "Once half of its hull is gone",
   still: (what: readonly string[]): string => `Being caught does not stop this: ${list(what)}.`, light: "Once it is caught it can be thrown in the same turn.", meek: "The fight is won even if it is still there.",
   acts: {
-    shot: (n: number, secret: boolean): string => `Shot for ${n}${secret ? ", and nobody sees where" : ""}`, lob: (n: number): string => `Shell for ${n}, which comes down when the next turn ends`, blast: (n: number, turns: number): string => `Goes off for ${n} at the end of the ${nth(turns)} turn`,
+    shot: (n: number, secret: boolean, later = 0): string => `Shot for ${n}${later === 0 ? "" : later === 1 ? " next turn" : ` in ${later} turns`}${secret ? ", and nobody sees where" : ""}`, lob: (n: number): string => `Shell for ${n}, which comes down when the next turn ends`, blast: (n: number, turns: number): string => `Goes off for ${n} at the end of the ${nth(turns)} turn`,
     load: (n: number, turns: number): string => (turns <= 1 ? "Loads" : `Loads for ${s(turns, "turn")}`) + (n > 0 ? ` for a shot of ${n}` : ""), call: (who: string, most: number): string => `Calls a ${who}, if fewer than ${count(most)} are there`,
     cut: (n: number): string => `Takes ${n} grip off a hand`, mend: (n: number): string => `Gets ${n} hull back`, seize: "Takes something", stick: "Sticks to a hand", lift: "Takes the top container off her highest stack", light: "Puts out a light", leave: "Goes off with what it has", none: "Nothing",
     times: (n: number, what: string): string => (what.startsWith("Shot") ? what.replace("Shot", `${n} shots`) : `${what}, ${n} times`),
@@ -98,6 +105,9 @@ export const FOE_SAYS = {
 } as const;
 export const SHIPS_SAY = {
   size: (hull: number, pull: number | null): string => `Hull ${hull}, ${pull === null ? "cannot be caught" : `pull ${pull}`}`, never: "None",
+  /** `asItComes`: what has happened to it changes the number. */
+  fires: ({ how, least, most, atOnce }: { readonly how: "shot" | "blast"; readonly least: number; readonly most: number; readonly atOnce: number }, asItComes: boolean): string => `${how === "blast" ? "Goes off for" : "Fires"} ${range(least, most)}${atOnce > 1 ? `, up to ${atOnce === 2 ? "twice" : `${count(atOnce)} times`} a turn` : ""}${asItComes ? " as it comes" : ""}`, firesNot: "Does not fire",
+  onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, onHard: "What they fire is said as on Hard, before the siege adds to it.",
   ranks: { fight: "Ships", hard: "Named hard ships", boss: "The way out" },
   hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to every shot, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "The numbers in the line at the top are those of Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
   carries: "What may be cut out of it", shows: (n: number, share: readonly string[]): string => `Its wreck shows ${n} of these, and you choose: one of them, or none. Of what is shown, ${share[0]} is common, ${share[1]} uncommon and ${share[2]} rare.`,
@@ -106,10 +116,10 @@ export const SHIPS_SAY = {
   one: { fight: "A ship", hard: "A named hard ship", boss: "It holds the way out" } satisfies Record<"fight" | "hard" | "boss", string>,
   often: (how: string, act: string): string => (how === "always" ? `On every chart of ${act.replace(/^The/, "the")}.` : `On ${how} charts of ${act.replace(/^The/, "the")}.`),
   far: "Days from the way in", nearest: "nearest", farthest: "farthest",
-  holds: "Whom it holds", pool: (n: number): string => `One of the ${n} people who are locked up in named hard ships. They come aboard when it is beaten.`, stranger: "Somebody nobody has met yet.", bossHolds: "Somebody is locked up in it, and comes aboard when it is beaten.", who: "This shows who is locked up in it",
+  holds: "Whom it holds", pool: (n: number): string => `One of the ${n} people who are locked up in named hard ships. They come aboard when it is beaten.`, stranger: "Somebody nobody has met yet.", bossHolds: "Somebody is locked up in it, and comes aboard when it is beaten.", who: "who is locked up in it",
   pays: "What it pays", arm: (n: number): string => `One more arm, one of ${n} kinds.`,
-  onChart: "On the chart", besideLast: "It stands beside the last ship.", soft: "It can stand next to the way in.", shut: { all: "This shows what it is and how it fights", turns: "This shows how it fights" },
-  holdsLast: (act: string): string => `What holds the way out of ${act.replace(/^The/, "the")}`, shipsOf: (act: string): string => `The ships of ${act.replace(/^The/, "the")}`, press: "Press to read what it is.",
+  onChart: "On the chart", besideLast: "It stands beside the last ship.", soft: "It can stand next to the way in.", shut: { all: "what it is and how it fights", turns: "how it fights" },
+  holdsLast: (act: string): string => `what holds the way out of ${act.replace(/^The/, "the")}`, shipsOf: (act: string): string => `the ships of ${act.replace(/^The/, "the")}`, press: "Press to read what it is.",
 } as const;
 
 export const STOPS_SAY = {
@@ -120,7 +130,7 @@ export const STOPS_SAY = {
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing",
   signals: "Every signal", acts: (names: readonly string[]): string => `In ${list(names.map(inline), "or")}.`, anywhere: "In any act.",
-  later: "What comes of it later", press: "A signal: press to read", shut: { all: "This shows every signal, and what each choice costs and gives", later: "This shows how a choice turns out later. Show it", after: "This shows signals that only come after a choice at another. Show them", ends: "Show it" },
+  later: "What comes of it later", press: "A signal: press to read", shut: { all: "what each signal costs and gives", later: "how this choice turns out later", after: "the signals that only come after a choice at another" },
   chance: "Chance",
   shares: "Of the parts shown there", everyAct: "In every act", who: "Who stands there", beside: (many: string): string => `One lane away from ${many}`,
   besideSay: (n: number, one: string): string => `The share of ${one} that has at least one of these a single lane away, on ${n} charts.`, one: { fight: "a fight", hard: "a hard fight", port: "a port", quiet: "quiet water", lifeboat: "a lifeboat", graveyard: "a graveyard", signal: "a signal", boss: "the way out" }, each: { fight: "fights", hard: "hard fights", port: "ports", quiet: "quiet waters", lifeboat: "lifeboats", graveyard: "graveyards", signal: "signals", boss: "ways out" },
@@ -150,12 +160,12 @@ export const ODDS_SAY = {
   shows: "What this way brings", kinds: { part: "Parts", person: "People" },
   held: "Wrecks she holds when a fight ends", holds: [[1, "All"], [0.75, "Three in four"], [0.5, "Half"]] as readonly (readonly [number, string])[],
   pays: "Containers she can pay with in a port", never: "Not on this way:",
-  locked: "This shows the odds of people who are locked up in ships. It tells which ships hold them",
+  locked: "the odds of the people who are locked up, and which ships hold them",
   sums: (runs: number, points: number): string => `Worked out from the lists the game deals from. In ${runs.toLocaleString("en-US")} runs dealt by the game's own rules along the usual way, no figure was more than ${points} points off.`,
 } as const;
 
 /** The story's own pages, each behind a press that says what it will tell. */
-export const STORY_SAY = { between: "This tells what is said between the acts", inside: "This tells whom she meets inside the last ship", ends: "This tells every way it can end" } as const;
+export const STORY_SAY = { between: "what is said between the acts", inside: "whom she meets inside the last ship", ends: "every way it can end" } as const;
 export const STORY_TITLE = "The story";
 
 /** What a hover says of a thing nobody has described yet, by what it is. */
@@ -202,7 +212,10 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "between", group: "run", mark: "go", name: "Between two acts", forms: [], short: `${share(n.mend).replace(/^./, (c) => c.toUpperCase())} of the blood she is missing comes back.`, more: ["The next act has a chart of its own, and what was left behind is out of reach."] },
   { id: "undo", group: "run", mark: "undo", name: "Undo", forms: ["undo"], short: "Takes back the last thing you did, as many times as you like.", more: ["It stops at the last time you saw something new: a roll, a stop, a draw."] },
 ];
-export const BEGINS = { group: "How the next fight begins", names: { seen: "Seen", tired: "Tired", unseen: "Unseen", rested: "Rested", wounded: "Wounded", weak: "A thin place" } } as const;
+export const BEGINS = {
+  group: "How the next fight begins", price: (n: number): string => (n === 1 ? "A choice at a signal costs this." : "Some choices at a signal cost this."), gain: (n: number): string => (n === 1 ? "A choice at a signal gives this." : "Some choices at a signal give this."), found: (what: readonly string[]): string => `${list(what, "or")} in a graveyard gives this.`,
+  names: { seen: "Seen", tired: "Tired", unseen: "Unseen", rested: "Rested", wounded: "Wounded", weak: "A thin place" },
+} as const;
 
 /** What each kind of stop gives, a line for each thing, with the chance where there is one. */
 export const STOP_LINES = {
@@ -216,7 +229,7 @@ export const STOP_LINES = {
   quiet: (heal: number, grown: number) => [`Heal ${heal} blood, or grow one part further, or grow a new one: you choose one of ${grown}, all her own kind.`, "The first thing takes 1 day, the second 2, the third 3. She may lie there as long as she likes.", "Looking costs nothing."],
   lifeboat: (n: number) => [`${n} people ask to come aboard, one at a time. Take one and it is over; refuse, and the next one asks.`, "Whoever you refuse is not met again in this run."],
   graveyard: (parts: number, salvage: number, arms: number) => [`${parts} parts and ${salvage} other things. Each wants 1 to 4 hands, and you choose what to carry off, as much as your hands can hold. She sets out with ${arms}.`],
-  signal: () => ["A short story with two or three choices. Each says what it costs and what it gives before you choose.", "You can sail on without choosing."],
+  signal: () => ["A short story with two or three choices. Before you choose, each says what it costs and what it gives, or that we will hear of it again.", "You can sail on without choosing."],
   boss: (shows: number, kinds: number) => [`It is the only way out of the act. Every wreck you hold there shows ${shows} parts, and you choose one thing for each.`, "Somebody is locked up in it, and comes aboard when it is beaten. You do not choose who.", `It pays one more arm: you choose one of ${kinds}.`, "The last one ends the run. As she comes to it, each container still aboard lights a light again."],
 } as const;
 export const HANDS_BY = (c: number, u: number, r: number): string => `A common part wants ${s(c, "hand")}, an uncommon one ${u}, a rare one ${r}.`;
@@ -225,6 +238,9 @@ export const HANDS_BY = (c: number, u: number, r: number): string => `A common p
 export const ARMS_SHOWN = 3;
 /** Which hand an arm from a boss has in it: an answer below, and on the pages of the arms that do something for that hand. */
 export const WHICH_HAND = "Hands that come fill the arms she set out with first. Then you can choose: an empty hand that has not acted moves into it for nothing, and changes places with the one there, if that is empty and has not acted either.";
+
+/** The words on a press that shows what would give something away. */
+export const PRESS = { show: (what: string): string => `Show ${what}`, hide: (what: string): string => `Hide ${what}` } as const;
 
 /** What a player argues about, by the rule it stands with. test/wiki.test.ts plays each answer. */
 export const QUESTIONS = {

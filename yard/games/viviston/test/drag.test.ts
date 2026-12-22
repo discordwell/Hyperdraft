@@ -52,8 +52,20 @@ test("the words under a hand are whole sentences, for every part grown every way
 test("a hand whose act is put off to the next turn says so when it is pulled at", () => {
   const s = step(K, board({ hand: ["dogLead", "palm"], foes: ["usualChannels"] }), "grab:a0:f1").state;
   expect(taken(s as unknown as Fight, moves(s), "a0").moves).toEqual([]);
-  expect(rules.refuses(s as unknown as Fight, "a0", "a0")).toBe("It does that next turn.");
+  expect(rules.refuses(s as unknown as Fight, "a0", "a0")).toEqual({ text: "It does that next turn. Use another hand.", light: ["a1"] });
   expect(rules.refuses(s as unknown as Fight, "a1", "a1")).toBeNull();
+});
+
+test("a hand that is full says what to do instead, and what it says can be done", () => {
+  const no = (hand: readonly string[]) => { const s = board({ hand, foes: ["picket"], crates: 2, wounds: { 2: 5 }, on: { a0: "c1" } }); return { s, it: rules.refuses(s as unknown as Fight, "a0", "w2") }; };
+  // Another hand is free: that one, and it can take hold of the wound.
+  const two = no(["palm", "palm"]);
+  expect(two.it).toEqual({ text: "This hand is full. Use an empty one.", light: ["a1"] });
+  expect(keys(K, two.s)).toContain("grab:a1:w2");
+  // None is: this one may let go, but it can take hold of nothing more this turn.
+  const one = no(["palm"]);
+  expect(one.it).toEqual({ text: "This hand is full. Let go, and a new hand comes next turn.", light: ["slota0"] });
+  expect(keys(K, step(K, one.s, "drop:a0").state)).not.toContain("grab:a0:w2");
 });
 
 test("a hand that springs up in a turn comes at the end, and no other moves; without room they draw together", () => {

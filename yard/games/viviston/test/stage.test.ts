@@ -2,9 +2,9 @@
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import type { Spot } from "../client/fight/arms-types.ts";
-import { type Mark, beside } from "../client/fight/marks.ts";
+import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
-import type { Ev, Fight } from "../client/fight/seam.ts";
+import { type Ev, type Fight, moveOf } from "../client/fight/seam.ts";
 import type { Shown, Stage } from "../client/fight/stage.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { Act } from "../fight/types.ts";
@@ -15,9 +15,29 @@ vi.mock("../client/art.ts", () => ({ painted: () => null }));
 
 /** Answers to every name and every call with itself. */
 const nothing: unknown = new Proxy(() => undefined, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "width" ? 10 : nothing), set: () => true, apply: () => nothing });
+type Written = { readonly s: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** What the top canvas has on it since it was last cleared. */
+let written: Written[] = [];
+/** A canvas that keeps only what is written on it, and where. */
+function paper(canvas: { readonly className: string }): unknown {
+  let at = { k: 1, x: 0, y: 0 }, kept: { at: typeof at; own: Record<string, unknown> }[] = [], own: Record<string, unknown> = { font: "10px", textAlign: "center", globalAlpha: 1 };
+  const px = (): number => parseFloat(/([\d.]+)px/.exec(String(own["font"]))?.[1] ?? "10"), wide = (s: string): number => s.length * px() * 0.52;
+  const does: Record<string, unknown> = {
+    save: () => void kept.push({ at, own: { ...own } }), restore: () => { const was = kept.pop(); if (was !== undefined) ({ at, own } = was); },
+    setTransform: (k: number) => { at = { k, x: 0, y: 0 }; kept = []; }, translate: (x: number, y: number) => { at = { ...at, x: at.x + x * at.k, y: at.y + y * at.k }; }, scale: (k: number) => { at = { ...at, k: at.k * k }; },
+    clearRect: () => { if (canvas.className === "hff-top") written = []; }, measureText: (s: string) => ({ width: wide(String(s)) }),
+    fillText: (s: string, x: number, y: number) => { const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; if (canvas.className === "hff-top" && Number(own["globalAlpha"]) > 0.3) written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
+  };
+  return new Proxy({}, { get: (_, k) => does[k as string] ?? own[k as string] ?? nothing, set: (_, k, to) => { own[k as string] = to; return true; } });
+}
+/** Pairs that lie on one another by more than a tenth of the smaller. */
+const clashes = (): string[] => written.flatMap((a, i) => written.slice(0, i).flatMap((b) => {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 && w * h > 0.1 * Math.min(a.w * a.h, b.w * b.h) ? [`"${b.s}" and "${a.s}" at ${Math.round(a.x)},${Math.round(a.y)}`] : [];
+}));
 let frame: ((t: number) => void) | null = null, Made: typeof Stage;
 beforeAll(async () => {
-  vi.stubGlobal("document", { hidden: false, createElement: () => ({ className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? nothing : null) }) });
+  vi.stubGlobal("document", { hidden: false, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
   vi.stubGlobal("Image", class { complete = false; });
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("location", { search: "?pace=0" });
@@ -72,30 +92,35 @@ test("a ship that fires twice, nobody knows where, has two marks at two places",
   expect(Math.abs(marks[0]!.x - marks[1]!.x)).toBeGreaterThan(40);
 });
 
-test("the numbers of what is coming lie on no other number, however many come at once and whatever is held there", async () => {
-  let many = 0; (globalThis as any).clash = [];
-  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (let seed = 1; seed <= 16; seed++) {
-    const stage = up(w, h, phone), seen = stage as unknown as { incoming: Map<string, Spot>; figures(v: Fight): Mark[]; z: number };
+test("nothing that is read lies on anything else that is read, however many shots come at once and whatever is held there", async () => {
+  let many = 0;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (let seed = 1; seed <= 12; seed++) {
+    const stage = up(w, h, phone), seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot };
     const foes = [["monitor", "duellist", "cutter"], ["hospital", "oyster", "bailiff"], ["ram", "lighter", "monitor"], ["blockship", "duellist", "monitor"]][seed % 4]!;
-    let s = board({ hand: ["palm:6", "palm:6", "greatArm", "sling:5", "seam:5", "palm:9"], deck: ["palm", "sling", "palm", "seam", "palm", "palm", "palm", "palm"], crates: 8, foes: foes.map((kind, i) => ({ kind, acts: [0, 1].map((n) => ({ t: "shot", n: 4 + i + n, rib: (seed + i * (1 + (seed % 3)) + n * (seed % 4)) % 5 }) as Act), ...(i === seed % 3 ? { caught: true as const } : {}) })), wounds: { [seed % 5]: 6, [(seed + 2) % 5]: 4 }, blood: 70, seed });
+    const shots = (i: number): Act[] => [0, 1].map((n) => ({ t: "shot", n: 4 + 4 * i + n, rib: (seed + i * (1 + (seed % 3)) + n * (seed % 4)) % 5 }) as Act);
+    let s = board({ hand: ["palm:6", "palm:6", "greatArm", "sling:5", "seam:5", "palm:9"], deck: ["palm", "sling", "palm", "seam", "palm", "palm", "palm", "palm"], crates: 8, foes: foes.map((kind, i) => ({ kind, acts: shots(i), ...(i === seed % 3 ? { caught: true as const } : {}) })), wounds: { [seed % 5]: 6, [(seed + 2) % 5]: 4 }, blood: 70, seed, places: seed % 2 === 0 ? ["davit", "plain", "shyOne", "plain", "crane"] : ["plain", "plain", "plain", "nightWatch", "plain"] });
     let dice = seed * 7919, clock = 0;
     const roll = (n: number): number => { dice = (Math.imul(dice, 1103515245) + 12345) >>> 0; return (dice >>> 8) % n; };
-    for (let act = 0; act < 14 && s.over === null; act++) {
+    for (let act = 0; act < 12 && s.over === null; act++) {
       stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
       if (act === 0) await opens(stage);
-      for (let i = 0; i < 40; i++) frame?.((clock += 50));
-      const all = [...seen.incoming], figures = seen.figures(stage.view as Fight).map((q, i) => [`figure ${i}`, q] as const);
-      if (all.length > 2) many++;
-      for (const [id, p] of all) for (const [other, q] of [...figures, ...all]) if (other !== id) {
-        const x = Math.abs(q.x - p.x) / seen.z, y = Math.abs(q.y - p.y) / seen.z;
-        if (!(x > 30 || y > 26)) (globalThis as any).clash.push(`${w}x${h}, fight ${seed}, act ${act}: ${id} on ${other}, ${x.toFixed()} and ${y.toFixed()} away`);
+      for (let i = 0; i < 25; i++) frame?.((clock += 60));
+      if (seen.incoming.size > 2) many++;
+      expect(clashes(), `${w}x${h}, fight ${seed}, act ${act}`).toEqual([]);
+      // The same while something is brought to where it can go.
+      const pulls = keys(K, s).flatMap((key) => moveOf(key) ?? []).filter((m) => m.to !== null), pull = pulls[roll(Math.max(1, pulls.length))], from = pull === undefined ? null : seen.p(pull.who), to = pull === undefined ? null : stage.spot(pull);
+      if (from !== null && to !== null) {
+        stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
+        for (let i = 0; i < 25; i++) frame?.((clock += 60));
+        expect(clashes(), `${w}x${h}, fight ${seed}, act ${act}, ${pull?.key} dragged`).toEqual([]);
+        stage.cancel();
       }
       const can = keys(K, s), key = roll(9) === 0 ? "end" : can[roll(can.length)]!;
       s = step(K, s, key).state;
     }
     stage.dispose();
   }
-  (await import("node:fs")).writeFileSync("/tmp/clash.txt", `many ${many} clashes ${(globalThis as any).clash.length}\n` + (globalThis as any).clash.join("\n"));
+  expect(many).toBeGreaterThan(100);
 });
 
 test("a note stands on no number while there is a place without one", () => {

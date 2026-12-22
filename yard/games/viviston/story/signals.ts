@@ -204,7 +204,7 @@ export const SIGNALS = {
     after: "sister",
     orHome: true,
     picture: "A postcard of a hill.",
-    says: ["Wilf writes. He's got knees. He's been up the hill and he's been down it.", "He says you can hear a clock in the next room."],
+    says: ["Wilf writes. He was the first of us to go home. He's got knees. He's been up the hill and he's been down it.", "He says you can hear a clock in the next room."],
     choices: [
       { id: "write", label: "Write back, all of us", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "wilfBack" }], then: "It came to sixty pages. Most of it was people saying hello." },
       { id: "send", label: "Send him something for the flat", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 18 }], then: "He sent a cake back. It did for all of us." },

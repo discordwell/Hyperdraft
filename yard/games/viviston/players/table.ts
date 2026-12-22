@@ -121,6 +121,12 @@ export function tableOf(played: readonly Played[]) {
     return { act, rank, met: xs.length / n, from: mean(xs.map((f) => f.from)), lost: mean(won.map((f) => f.from - f.to)), each: spread(won.map((f) => f.from - f.to)), dies: 1 - won.length / xs.length, turns: mean(won.map((f) => f.turns)), held: mean(won.map((f) => f.held)), of: mean(won.map((f) => f.foes)), thrown: mean(won.map((f) => f.thrown)) };
   })).filter((k) => k.met > 0);
   const winners = played.filter((p) => p.won);
+  const bosses = [1, 2, 3].map((act) => fights.filter((f) => f.act === act && f.rank === "boss"));
+  const atBoss = (name: string, of: (f: Played["fights"][number]) => number): string[] => [name, ...bosses.map((xs) => f1(mean(xs.map(of)))), ...bosses.map((xs) => spread(xs.map(of)))];
+  const offers = new Map<string, [number, number]>();
+  for (const p of played) for (const [id, [shown, taken]] of Object.entries(p.offers)) offers.set(id, [(offers.get(id)?.[0] ?? 0) + shown, (offers.get(id)?.[1] ?? 0) + taken]);
+  const taken = [...offers].filter(([, [shown]]) => shown >= Math.min(20, n / 10)).map(([id, [shown, took]]) => ({ id, shown, share: took / shown })).sort((a, b) => b.share - a.share);
+  const listed = (xs: typeof taken): string => xs.map((x) => `${x.id} ${pct(x.share)} of ${x.shown}`).join(", ");
   const last = fights.filter((f) => f.act === 3 && f.rank === "boss");
   const byLights = [[0, 0], [1, 7], [8, 14], [15, 40]].map(([lo, hi]) => ({ lo, hi, xs: last.filter((f) => f.lights >= (lo as number) && f.lights <= (hi as number)) })).filter((b) => b.xs.length > 0);
 
@@ -188,6 +194,13 @@ export function tableOf(played: readonly Played[]) {
     "",
     "EACH GROUP",
     byGroup(played),
+    "",
+    "AS SHE COMES TO EACH BOSS   on average, then the low tenth, the middle and the high tenth",
+    columns([["", "act 1", "act 2", "act 3", "act 1", "act 2", "act 3"], atBoss("day of the run", (f) => f.day), atBoss("lights", (f) => f.lights), atBoss("blood", (f) => f.from), atBoss("racks with nothing in them", (f) => f.empty), atBoss("containers", (f) => f.containers),
+      atBoss("parts grown further", (f) => f.deck.filter((c) => c.includes("/")).length), atBoss("cards in the deck", (f) => f.deck.length), atBoss("people", (f) => f.people.length)]),
+    "",
+    `TAKEN WHEN SHOWN   on wrecks and in quiet water; most: ${listed(taken.slice(0, 10))}`,
+    `  least: ${listed(taken.slice(-10).reverse())}`,
     "",
     "THE USUAL WAY   with the boss; the middle nine tenths of runs",
     ...[1, 2, 3].map((act) => usualWay(played, act)),

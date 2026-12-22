@@ -3,7 +3,7 @@
 
 import { SIGNAL_NAMES } from "../content/names.ts";
 import { BEGIN_WORDS } from "../content/words.ts";
-import type { Rank, StopKind } from "../rules/types.ts";
+import type { Rank, StopKind, Use } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -46,7 +46,14 @@ export const RULE_LIST: readonly Rule[] = [
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
 export const FIGHT_RULES = Object.entries(WORDS).map(([id, t]) => ({ id, name: t.name, forms: t.forms, inFight: t.inFight ?? [], short: t.short, more: t.more }));
-export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.`, more: BEGIN_MORE[how as keyof typeof BEGIN_WORDS] }));
+/** Where such a beginning comes from: what a choice at a signal costs or gives, or what lies in a graveyard. */
+const whence = (how: string): string[] => {
+  const brings = (uses: readonly Use[]): boolean => uses.some((u) => (u.v === "next" && u["how"] === how) || (u.v === "know" && u["what"] === how));
+  const choices = Object.values(signals).flatMap((s) => s.choices), cost = choices.filter((c) => brings(c.price)).length, give = choices.filter((c) => brings(c.gain)).length;
+  const found = Object.keys(book.salvage).filter((id) => brings(book.salvage[id]?.does ?? [])).map(nameOf);
+  return [...(cost > 0 ? [BEGINS.price(cost)] : []), ...(give > 0 ? [BEGINS.gain(give)] : []), ...(found.length > 0 ? [BEGINS.found(found)] : [])];
+};
+export const BEGIN_RULES = Object.entries(BEGIN_WORDS).map(([how, line]) => ({ id: `begin-${how}`, name: (BEGINS.names satisfies Readonly<Record<keyof typeof BEGIN_WORDS, string>>)[how as keyof typeof BEGIN_WORDS], short: `${line}.`, more: [...whence(how), ...BEGIN_MORE[how as keyof typeof BEGIN_WORDS]] }));
 
 export type Stop = Exclude<StopKind, "gate">;
 export const STOPS: readonly Stop[] = ["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"];
@@ -69,10 +76,15 @@ export const actsOf = (foe: string): number[] => {
   const own = groupsWith(foe), where = own.length > 0 ? own : calledBy(foe).flatMap(groupsWith);
   return [...new Set(where.map((g) => groups[g]?.act ?? 1))].sort();
 };
+/** The ships it only ever comes with: whoever calls it, or whoever it stands beside on the way out. */
+export const onlyWith = (foe: string): readonly string[] => {
+  const own = groupsWith(foe), leads = own.map((g) => groups[g]?.foes[0] ?? foe);
+  return own.length === 0 ? calledBy(foe) : rankOf(foe) === "boss" && !leads.includes(foe) ? [...new Set(leads)] : [];
+};
 /** What stands behind a press: all of the last ship, down to its name; the turns of the other ships that hold a way out. */
 export const holdsBack = (foe: string): "all" | "turns" | null => (rankOf(foe) !== "boss" ? null : sheetOf(foe).last && !besideLast(foe) ? "all" : "turns");
 /** What the wiki calls a ship before anybody asked for its name. */
-const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(ACTS[(actsOf(foe)[0] ?? 1) - 1] ?? "") : nameOf(foe));
+const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(ACTS[(actsOf(foe)[0] ?? 1) - 1] ?? "").replace(/^./, (c) => c.toUpperCase()) : nameOf(foe));
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
   const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);

@@ -28,7 +28,10 @@ const watchedPart = (p: Part): Part => ({
 const watchedRule = (id: string, r: Rule<any>): Rule<any> => ({ ...r, on: watched(`${id} -`, r.on), ...(r.asks ? { asks: { ...r.asks, on: watched(`${id} asks`, r.asks.on) } } : {}) });
 const each = <T, U>(of: Readonly<Record<string, T | undefined>>, f: (id: string, x: T) => U): Record<string, U> => Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x === undefined ? [] : [[id, f(id, x)]])));
 const { post: _, ...KINDS } = BOOK.foes;
-const watchedBook: FightBook = { ...BOOK, parts: each(BOOK.parts, (_id, p) => watchedPart(p)), people: each(BOOK.people, watchedRule), places: each(BOOK.places, watchedRule) };
+/** Sits aboard in every fight and does nothing: it is told of each act that a foe is about to do. */
+const acted: { foe: string; always: boolean }[] = [];
+const watcher: Rule<any> = { n: {}, text: "", on: { foeActs: (_c, _a, _n, act, f) => acted.push({ foe: f.id, always: act.always === true }) > 0 } };
+const watchedBook: FightBook = { ...BOOK, parts: each(BOOK.parts, (_id, p) => watchedPart(p)), people: { ...each(BOOK.people, watchedRule), watcher }, places: each(BOOK.places, watchedRule) };
 const K = know(watchedBook);
 const DOOR = door(watchedBook);
 
@@ -79,7 +82,7 @@ function begin(seed: number, deck = deckOf(seed)): State {
   const d = roller(seed * 31);
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
   return start(K, {
-    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: some(personIds, 3).map((id) => ({ id, counts: {} })),
+    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: [...some(personIds, 3), "watcher"].map((id) => ({ id, counts: {} })),
     places: [...Array.from({ length: 5 }, () => "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
   });
 }
@@ -127,7 +130,7 @@ const unseen = (p: Part, way: "own" | "metal" | null): string[] => {
 };
 const TIME = 180_000;
 /** How often each comparison was made, so that none stands on nothing. */
-const compared = { acts: 0, ends: 0, wins: 0 };
+const compared = { acts: 0, ends: 0, wins: 0, caught: 0 };
 beforeAll(() => {
   for (let seed = 1; seed <= FIGHTS; seed++) romp(seed, (s, key, how) => {
     frozen(s);
@@ -143,6 +146,12 @@ beforeAll(() => {
       if (!real.reveals) compared.acts++;
       if (!real.reveals && text(DOOR.see(real.state)) !== text(DOOR.see(DOOR.step(seen, a).state))) fault("what she sees comes out differently", how());
     } else {
+      // 2026-12-22: Tam's hands let go before the ships had acted, and a ship with a full ring fired. "A caught foe that fires breaks the one rule I trusted."
+      const ring = s.foes.filter((x) => ask(s).caught(x));
+      compared.caught += ring.length;
+      acted.length = 0;
+      forecast(K, s);
+      for (const x of ring) if (acted.some((y) => y.foe === x.id && !y.always)) fault("a caught foe acts", `${how()}: ${x.kind}; ${s.people.map((p) => p.id).join(" ")}; ${s.arms.filter((a) => a.on !== null).map((a) => `${a.card} ${a.way ?? ""} on ${a.on}`).join(", ")}`);
       const f = forecast(K, seen);
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
       if (f.state.over !== null) compared.wins++;
@@ -162,6 +171,7 @@ describe("any fight", () => {
   for (const [kind, what] of Object.entries({
     "it throws": "no act that is offered throws, whoever plays it", "it is not sound": "nothing is there twice, held and not there, or less than nothing", "a turn that does not end": "no act sets off hooks without end",
     "the same act does something else": "the same state and act give the same fight", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
+    "a caught foe acts": "what is caught when the turn is ended does not act that turn, but for what its own line says it does all the same",
     "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
   })) it(what, () => expect(faults[kind] ?? []).toEqual([]));
 
@@ -169,6 +179,7 @@ describe("any fight", () => {
     expect(compared.acts).toBeGreaterThan(5000);
     expect(compared.ends).toBeGreaterThan(1500);
     expect(compared.wins).toBeGreaterThan(100);
+    expect(compared.caught).toBeGreaterThan(200);
   });
   it("looks the same to her whatever the order of the deck and the dice", () => {
     for (let seed = 1; seed <= 40; seed++) {
@@ -258,6 +269,16 @@ describe("found in play", () => {
     const t = press(s, "throw:c0:f1");
     expect(t.arms.find((a) => a.id === "a0")?.waits).toBe("throw:c0:f1");
     expect(end(t).arms.every((a) => a.grip > 0)).toBe(true);
+  });
+  // 2026-12-22, the first stranger: Tam's hands let go before the ships acted, and a ship in a full ring fired.
+  it("a foe that was caught as the turn ended does nothing in it, whatever has let go since; one that the squeeze catches still does", () => {
+    const foes = [{ hull: 90, pull: 3, acts: [{ t: "shot" as const, rib: 2, n: 9 }] }];
+    const tam = night(board({ hand: ["palm"], foes, on: { a0: "f1" }, turn: 3, people: ["tam"] }));
+    expect([tam.wounds[2]?.n, tam.arms.some((a) => a.on === "f1")]).toEqual([0, false]);
+    const boots = night(board({ hand: ["goodBoots+own", "palm"], foes, on: { a1: "f1", a0: "a1" } }));
+    expect([boots.wounds[2]?.n, ask(boots).caught(boots.foes[0]!)]).toEqual([0, false]);
+    const hug = night(board({ hand: ["hug"], foes: [{ ...foes[0]!, pull: 5 }], on: { a0: "f1" } }));
+    expect(hug.wounds[2]?.n).toBe(9);
   });
   // 2026-12-22: Hug made a foe that had been let go easy to hold, and it stood before its own shot.
   it("a foe that is loose as the turn ends stands in front of nothing", () => {

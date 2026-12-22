@@ -14,6 +14,16 @@ const POINTS = 28;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
+/** Her skin as she has become, 0 to 1: pores and creases stay as they are painted, the colours go where the 3D ship's own skin goes (`grim` in ship/look.ts). */
+const GROWN = `
+uniform float tone;float gone(float t){return smoothstep(.05,.95,t);}
+vec3 grown(vec3 c,float t,vec2 q){float k=gone(t),l=dot(c,vec3(.3,.55,.15))/.24,b=fbm(q*.8+3.);
+ vec3 g=mix(vec3(.078,.062,.080),vec3(.066,.031,.045),smoothstep(.34,.60,b));g=mix(g,vec3(.022,.011,.020),smoothstep(.80,.30,l)*.8);
+ return mix(c,g*pow(clamp(l,.08,3.),1.2),k);}
+/* black steel is black and shines white: any colour of the sky behind it, and it would look like glass */
+vec3 steel(vec3 e,float much){float l=dot(e,vec3(.3,.55,.15));return mix(e,l*mix(.38,1.5,smoothstep(.03,.34,l))*vec3(1.01,.985,1.),much);}
+float flesh(vec3 c){return smoothstep(-.015,.040,(c.r-c.b)/(c.r+c.g+c.b+.02));}
+`;
 const SCREEN = `uniform vec2 field;vec4 onto(vec2 p){return vec4(p.x/field.x*2.-1.,1.-p.y/field.y*2.,0.,1.);}`;
 const ARM_V = `${SCREEN}
 #define N ${POINTS}
@@ -22,7 +32,7 @@ vec4 knot(int i){return bone[clamp(i,0,N-1)];}
 void main(){float f=at.x*float(N-1);int i=int(min(floor(f),float(N-2)));float t=f-float(i);vec4 a=knot(i-1),b=knot(i),c=knot(i+1),d=knot(i+2);
  vec4 p=.5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t),v=.5*((c-a)+2.*(2.*a-5.*b+4.*c-d)*t+3.*(3.*b-a-3.*c+d)*t*t);
  way=normalize(v.xy+vec2(1e-4,0));float on=(at.x-ring.x)/(ring.y-ring.x),w=p.z*(1.+.20*ring.z*smoothstep(-.12,.10,on)*smoothstep(1.12,.90,on))+fat;vec2 n=vec2(way.y,-way.x);uv=vec2(p.w,at.y*2.-1.);along=at.x;px=w;gl_Position=onto(p.xy+n*uv.y*w);}`;
-const ARM_F = `${NOISE}${LIGHT}
+const ARM_F = `${NOISE}${LIGHT}${GROWN}
 in vec2 uv;in vec2 way;in float along;in float px;out vec4 o;uniform sampler2D skin,relief;uniform float fat,tired,lit1,seed,pull,now,root;uniform vec3 tint,ring;
 void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
  if(fat>0.){float s=1.-smoothstep(.45,1.,abs(v));float a=s*.62*smoothstep(root*.7,root*2.2,along);o=vec4(vec3(.004,.008,.012)*a,a);return;}
@@ -31,33 +41,39 @@ void main(){float v=uv.y,rim=1.-smoothstep(1.-2.2/max(px,2.),1.,abs(v));
  float cord=sin(uv.x*1.7-now*2.2)*pull;n.x+=cord*.25;n=normalize(n);
  /* the picture lies along x; turned the way the arm goes, y up */
  vec2 d=vec2(way.x,-way.y);n=vec3(d.x*n.x-d.y*n.y,d.y*n.x+d.x*n.y,n.z);
- vec3 k=mix(c.rgb,vec3(.23,.16,.17),1.-smoothstep(.3,.8,c.a))*tint;float edge=sqrt(max(0.,1.-g*g));k*=.30+.70*edge;
- vec3 e=lit(k,normalize(vec3(n0.x,n0.y*.6,n0.z)),n,r.a*.35+.35*(1.-edge),1.05,1.);
+ vec3 k=mix(c.rgb,vec3(.23,.16,.17),1.-smoothstep(.3,.8,c.a))*tint;float edge=sqrt(max(0.,1.-g*g)),t=tone*mix(1.,.66,smoothstep(.15,.95,along))*mix(1.,flesh(c.rgb),ring.z);k=grown(k,t,vec2(uv.x*.5,v))*(.30+.70*edge);
+ vec3 e=lit(k,normalize(vec3(n0.x,n0.y*.6,n0.z)),n,(r.a*.35+.35*(1.-edge))*(1.-.5*gone(t)),1.05+.75*gone(t),1.);
  e+=COLD*pow(1.-edge,2.2)*(.10+.40*smoothstep(-.4,.8,n.y))*.75;
+ e=steel(e,ring.z*(1.-flesh(c.rgb))*.9);
  float ld=pow(max(0.,sin(uv.x*.55-now*2.3+seed*6.)),10.);e+=c.rgb*vec3(1.,.5,.45)*ld*.35;
  float gr=dot(e,vec3(.3,.55,.15));e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8);e+=lit1*(c.rgb*.5+COLD*(1.-edge)*.5);
- float base=1.-smoothstep(0.,root*2.2,along);e=mix(e,vec3(.32,.265,.30)*(.45+1.5*pow(max(gr,0.),.7)),base*.6*(1.-tired));e*=1.-.38*base;float a=rim*smoothstep(.12,.95,along/root+(fbm(uv*vec2(1.3,2.6)+seed)-.5)*.9);
+ float base=1.-smoothstep(0.,root*2.2,along);e=mix(e,vec3(.32,.265,.30)*(.45+1.5*pow(max(gr,0.),.7)),base*.6*(1.-tired)*(1.-gone(t)));e*=1.-.38*base;float a=rim*smoothstep(.12,.95,along/root+(fbm(uv*vec2(1.3,2.6)+seed)-.5)*.9);
  if(ring.z>0.){/* black plate, riveted, closed round the arm where it leaves her */float w=(along-ring.x)/(ring.y-ring.x),on=smoothstep(-.03,.03,w)*smoothstep(1.03,.97,w),lip=smoothstep(.20,.08,w)+smoothstep(.80,.92,w);
   float th=asin(g)*1.7,near=fract(th+.5)-.5;vec2 b=vec2(near*.95,(w-.5)*.80);float bolt=smoothstep(.13,.10,length(b));vec3 pn=vec3((w-.5)*.35+(smoothstep(.20,.12,w)*-.7+smoothstep(.80,.88,w)*.7)*step(.0,1.)+(bolt>0.?b.y*3.4:0.),g*.92+(bolt>0.?b.x*3.4:0.),0.);
   pn.z=sqrt(max(.06,1.-min(.94,dot(pn.xy,pn.xy))));pn=vec3(d.x*pn.x-d.y*pn.y,d.y*pn.x+d.x*pn.y,pn.z);pn=normalize(pn);float wear=fbm(vec2(th*3.,w*4.)+seed*9.);
-  vec3 st=vec3(.026,.030,.034)*(.75+.7*wear)*(1.+.7*lip+.5*bolt)*(.35+.65*edge);st=mix(st,vec3(.16,.085,.05),smoothstep(.62,.80,wear)*.35);st=lit(st,vec3(0,0,1),pn,0.,.8,1.);st+=vec3(.50,.56,.60)*pow(max(dot(pn,normalize(KEY+vec3(0,0,1))),0.),26.)*.30+COLD*pow(1.-edge,2.2)*.08;
+  vec3 st=vec3(.026,.030,.034)*(.75+.7*wear)*(1.+.7*lip+.5*bolt)*(.35+.65*edge);st=mix(st,vec3(.16,.085,.05),smoothstep(.62,.80,wear)*.35);st=lit(st,vec3(0,0,1),pn,0.,.8,1.);st+=vec3(.50,.56,.60)*pow(max(dot(pn,normalize(KEY+vec3(0,0,1))),0.),26.)*.30;st=steel(st,.9);
   e=mix(e,st,on);a=max(a,on*rim);e*=1.-.55*smoothstep(1.35,1.03,w)*step(1.03,w);}
  o=vec4(show(e)*a,a);}`;
 /** The shoulder: her own skin swollen over the joint. Places are in sizes of the hand: x along her outline, y out of her, 0 on it. Below, it has an edge; inside her it runs out into her skin. It is never wider than two to each side: her wounds open between the arms. */
 const JOINT = 1.15;
 const HUMP_V = `${SCREEN}
-in vec2 at;uniform vec4 seat;/* where on her outline, pixels for one, unused */uniform vec2 out2;out vec2 p;void main(){p=vec2(at.x*4.8-2.4,at.y*4.7-3.3);vec2 t=vec2(out2.y,-out2.x);gl_Position=onto(seat.xy+(t*p.x+out2*p.y)*seat.z);}`;
-const HUMP_F = `${NOISE}${LIGHT}
+in vec2 at;uniform vec4 seat;/* where on her outline, pixels for one, unused */uniform vec2 out2;out vec2 p;void main(){p=vec2(at.x*6.-3.,at.y*5.8-4.4);vec2 t=vec2(out2.y,-out2.x);gl_Position=onto(seat.xy+(t*p.x+out2*p.y)*seat.z);}`;
+const HUMP_F = `${NOISE}${LIGHT}${GROWN}
 in vec2 p;out vec4 o;uniform sampler2D skin,relief;uniform vec4 seat;uniform vec2 out2,way;/* the way the arm goes, in the same two directions */uniform float seed,lit1,pull,now;uniform vec3 tint;const vec2 J=vec2(0.,-${JOINT});
 float rimAt(float x){return .85*exp(-x*x*.75)*(.88+.24*grain(vec2(x*1.3+seed*9.,2.)))-.07*x*x;}
-float hump(vec2 q){float e=rimAt(q.x)-q.y,k=1.-clamp(e/1.25,0.,1.);vec2 j=q-J;float r=length(j),f=atan(j.x*way.y-j.y*way.x,-dot(j,way));
- float cord=sin(f*4.2+seed*9.+fbm(q*.7+seed*5.)*2.);return sqrt(max(0.,1.-k*k))*1.05+1.0*exp(-r*r*.30)+cord*(.10+.06*pull)*smoothstep(.8,1.6,r)*smoothstep(2.9,1.5,r);}
-void main(){float e=rimAt(p.x)-p.y,near=length(p*vec2(1./2.15,p.y<0.?1./3.0:0.));float a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(.42,1.,near+(grain(p*.9+seed*30.)-.5)*.34));if(a<.004)discard;
+/* the cords of the muscle: they fan out from where the arm goes, and deepen as she grows */
+float cord(vec2 j){float f=atan(j.x*way.y-j.y*way.x,-dot(j,way)),w=grain(j*.9+seed*5.)*2.;return sin(f*4.2+seed*9.+w)*mix(1.,.7,tone)+sin(f*9.7+seed*4.+w*1.7)*.3*tone;}
+/* the ends of the cords, 0 to 1: they reach further onto her than what is between them */
+float strand(vec2 j){float f=atan(j.x*way.y-j.y*way.x,-dot(j,way)),w=grain(j*.5+seed*5.)*1.6;return pow(.5+.5*sin(f*6.4+seed*9.+w),1.6)*(.65+.35*sin(f*2.3+seed*17.));}
+float hump(vec2 q){float e=rimAt(q.x)-q.y,k=1.-clamp(e/1.25,0.,1.);vec2 j=q-J;float r=length(j);return sqrt(max(0.,1.-k*k))*1.05+1.0*exp(-r*r*.30)+(cord(j)*(.10+.06*pull)+strand(j)*.42*smoothstep(.12,.55,tone))*smoothstep(.6,1.5,r);}
+void main(){float e=rimAt(p.x)-p.y,near=length(p*vec2(1./2.05,p.y<0.?1./2.9:0.));vec2 b=p-J;/* the way the arm goes she is always whole, up to where it stands clear of her */near=min(near,length(b-way*clamp(dot(b,way),0.,1.6))/2.3);float old=smoothstep(.12,.55,tone),line=near+(.10-.24*strand(p-J))*old+(grain(p*mix(.9,2.6,old)+seed*30.)-.5)*mix(.34,.12,old),a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(mix(.44,.90,old),1.,line));
+ /* pale, it melts into her; dark and wet, its cords take hold of her one by one: a crisp edge, and a little of their own shade on her skin beyond it */
+ float shade=old*(1.-smoothstep(.92,1.40,line))*.50*smoothstep(-.05,-.7,p.y);if(a+shade<.004)discard;
  float d=.07,h=hump(p);vec2 s=vec2(hump(p+vec2(d,0.))-h,hump(p+vec2(0.,d))-h)/d;vec2 j=p-J,side=vec2(way.y,-way.x);float r=length(j),al=dot(j,way),ac=dot(j,side);ac+=.30*sin(al*.9+seed*7.)+(fbm(p*.6+seed)-.5)*.5;
  vec2 q=vec2(abs(mod(al*.115+seed*3.,2.)-1.),.20+.60*abs(mod(ac*.36+.5,2.)-1.));vec4 c=texture(skin,q),u=texture(relief,q);vec3 n0=unpack(u);
  vec3 n=normalize(vec3(-s*.85+(way*n0.x+side*n0.y)*.60,1.));vec2 t=vec2(out2.y,-out2.x),m=t*n.x+out2*n.y;n=vec3(m.x,-m.y,n.z);
- float low=smoothstep(-1.4,.9,p.y);vec3 k=mix(vec3(.23,.16,.17),c.rgb,smoothstep(.3,.8,c.a))*mix(vec3(.98,.80,.86),tint,.25+.45*exp(-r*r*.12));k*=1.-.50*low;
- vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30,.9,1.);l+=lit1*c.rgb*.25;o=vec4(show(l)*a,a);}`;
+ float low=smoothstep(-1.4,.9,p.y);vec3 k=mix(vec3(.23,.16,.17),c.rgb,smoothstep(.3,.8,c.a))*mix(vec3(.98,.80,.86),tint,.25+.45*exp(-r*r*.12));k=grown(k,tone,vec2(al,ac)*.6)*(1.-(.50+.15*tone)*low)*mix(1.,mix(.42,1.,smoothstep(1.,.70,line)),old);
+ vec3 l=lit(k,normalize(vec3(n0.xy*.6,n0.z)),n,.30*(1.-.7*gone(tone)),.8+.5*gone(tone),mix(1.,smoothstep(1.02,.75,line)*smoothstep(0.,.45,e),old));l+=lit1*c.rgb*.25;o=vec4(show(l)*a,a+(1.-a)*shade);}`;
 const HAND_V = `${SCREEN}
 in vec2 at;uniform vec4 seat;/* the wrist x, y, pixels for one picture, turn */uniform vec4 wrists;/* open x, y, shut x, y */uniform float shut,flip,grow;uniform vec2 curl;uniform float palmY;out vec2 a,b;out float reach;out vec2 loc;
 void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-palmY)/(.95-palmY),0.,1.);reach=f;
@@ -65,7 +81,7 @@ void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-pal
  vec2 lo=l,ls=l;float s=shut,t=1.-shut;lo.y=l.y;lo.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.+.28*s*f);lo.x=l.x*(1.+.40*s*f);ls.y=palmY*min(1.,l.y/palmY)+max(0.,l.y-palmY)*(1.-.22*t*f);ls.x=l.x*(1.-.28*t*f);
  a=vec2(wrists.x+lo.x*flip,wrists.y-lo.y);b=vec2(wrists.z+ls.x*flip,wrists.w-ls.y);
  vec2 p=l;p.x+=curl.x*f*f*.5+curl.y*sin(f*3.)*.12;p*=grow;float c=cos(seat.w),z=sin(seat.w);p=vec2(c*p.x-z*p.y,z*p.x+c*p.y);gl_Position=onto(seat.xy+vec2(p.x,-p.y)*seat.z);}`;
-const HAND_F = `${NOISE}${LIGHT}
+const HAND_F = `${NOISE}${LIGHT}${GROWN}
 in vec2 a,b;in float reach;in vec2 loc;out vec4 o;uniform sampler2D skinA,reliefA,skinB,reliefB;uniform vec4 seat;uniform sampler2D armSkin;uniform vec4 wrists;uniform float metal,palmY;uniform float shut,flip,tired,lit1,shadow,seed,now;uniform vec3 tint;
 vec4 of(sampler2D t,vec2 p){vec2 i=step(vec2(0),p)*step(p,vec2(1));return texture(t,p)*i.x*i.y;}
 void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
@@ -74,7 +90,7 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  float al=c.a*smoothstep(.0,.13,loc.y+(grain(vec2(loc.x*60.,3.))-.5)*.05);if(al<.01)discard;vec3 n0=unpack(r),n=n0;n.x*=flip;float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
  vec4 wa=textureLod(skinA,vec2(wrists.x,wrists.y-.06),4.5);vec3 like=clamp(textureLod(armSkin,vec2(.5),6.).rgb/max(vec3(.02),wa.rgb),.3,1.8);
  if(metal>0.){float s=smoothstep(.05,-.05,loc.y-palmY*.62+(fbm(loc*vec2(16.,12.)+seed*7.)-.5)*.16)*smoothstep(.150,.110,abs(loc.x));vec3 band=texture(armSkin,vec2(fract(seed*3.+loc.y*1.05),.5+clamp(loc.x/.115,-1.,1.)*.45)).rgb;c.rgb=mix(c.rgb,band,s);like=mix(like,vec3(1),s);}
- vec3 k=c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),e=lit(k,n0,n,r.a*.6,1.,1.);e+=COLD*pow(1.-clamp(n.z,0.,1.),2.)*smoothstep(-.4,.8,n.y)*.22;
+ float t=tone*.66*flesh(c.rgb);vec3 k=grown(c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.),e=lit(k,n0,n,r.a*.6*(1.-.5*gone(t)),1.+.6*gone(t),1.);e+=COLD*pow(1.-clamp(n.z,0.,1.),2.)*smoothstep(-.4,.8,n.y)*.22;e=steel(e,(1.-flesh(c.rgb))*.85);
  float gr=dot(e,vec3(.3,.55,.15));float skinny=smoothstep(.0,.03,gr)*smoothstep(-.06,.10,(c.r-c.b)/(dot(c.rgb,vec3(.33))+.01));e=mix(e,vec3(.62,.60,.585)*(.25+1.25*pow(clamp(gr,0.,1.),.55)),tired*.8*skinny);e+=lit1*(c.rgb*.5+COLD*.25*(1.-n.z));o=vec4(show(e)*al,al);}`;
 
 /** What an arm remembers from one frame to the next, so that what follows the hand comes after it. */
@@ -94,10 +110,10 @@ export class Limbs {
 
   /** The joint stands out of her where the arm leaves; the muscle over it runs the way the arm goes. */
   private shoulder(a: Reach, now: number, calm: boolean, w: number, h: number): void {
-    const { gl } = this, p = this.hump, skin = this.pics.now("hand/arm-pale"); if (skin === null) return;
-    gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4f(p.at("seat"), a.root.x, a.root.y, a.size, 0); const ox = a.out?.x ?? 0, oy = a.out?.y ?? 1, m = this.had.get(a.id), jx = a.root.x - ox * JOINT * a.size, jy = a.root.y - oy * JOINT * a.size, gx = (m?.c1x ?? jx + ox) - jx, gy = (m?.c1y ?? jy + oy) - jy, l = Math.hypot(gx, gy) || 1;
+    const { gl } = this, p = this.hump, skin = this.pics.now("hand/arm-pale"); if (skin === null || a.out === undefined) return;
+    gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4f(p.at("seat"), a.root.x, a.root.y, a.size, 0); const ox = a.out.x, oy = a.out.y, m = this.had.get(a.id), jx = a.root.x - ox * JOINT * a.size, jy = a.root.y - oy * JOINT * a.size, gx = (m?.c1x ?? jx + ox) - jx, gy = (m?.c1y ?? jy + oy) - jy, l = Math.hypot(gx, gy) || 1;
     gl.uniform2f(p.at("out2"), ox, oy); gl.uniform2f(p.at("way"), (gx * oy - gy * ox) / l, (gx * ox + gy * oy) / l);
-    gl.uniform1f(p.at("seed"), hashed(a.id)); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("pull"), a.on === null ? 0 : 1); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform3f(p.at("tint"), 1.34, 1.08, 0.96);
+    gl.uniform1f(p.at("seed"), hashed(a.id)); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("pull"), a.on === null ? 0 : 1); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform3f(p.at("tint"), 1.34, 1.08, 0.96);
     this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief); this.put(this.leaf);
   }
   private one(a: Reach, now: number, calm: boolean, w: number, h: number): void {
@@ -145,11 +161,11 @@ export class Limbs {
     }
     const warm = a.metal ? 0.3 : 1, tint = (p: Program): void => { gl.uniform3f(p.at("tint"), (1 + 0.34 * warm) * (1 - a.limp * 0.66), (1 + 0.08 * warm) * (1 - a.limp * 0.56), (1 - 0.04 * warm) * (1 - a.limp * 0.44)); };
     const p = this.arm; gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4fv(p.at("bone[0]"), bone); this.bind(p, "skin", 0, skin.skin); this.bind(p, "relief", 1, skin.relief);
-    gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
+    gl.uniform1f(p.at("tired"), a.tired); gl.uniform1f(p.at("lit1"), a.lit); gl.uniform1f(p.at("tone"), a.tone ?? 0); gl.uniform1f(p.at("seed"), seed); gl.uniform1f(p.at("pull"), pull); gl.uniform1f(p.at("now"), calm ? 0 : now); gl.uniform1f(p.at("root"), clamp((a.size * 1.3) / Math.max(1, run), 0.04, 0.26)); gl.uniform3f(p.at("ring"), (a.size * 1.15) / Math.max(1, run), (a.size * 2.05) / Math.max(1, run), a.metal ? 1 : 0); tint(p);
     const q = this.hand; const seat = (): void => {
       gl.useProgram(q.it); gl.uniform2f(q.at("field"), w, h); gl.uniform4f(q.at("seat"), sx, sy, px, turn); gl.uniform4f(q.at("wrists"), g(0), g(1), other[0] as number, other[1] as number);
       this.bind(q, "skinA", 0, open.skin); this.bind(q, "reliefA", 1, open.relief); this.bind(q, "skinB", 2, shutPic.skin); this.bind(q, "reliefB", 3, shutPic.relief); this.bind(q, "armSkin", 4, skin.skin);
-      gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); tint(q);
+      gl.uniform1f(q.at("metal"), a.metal ? 1 : 0); gl.uniform1f(q.at("shut"), clamp(Math.max(m.shut, 0.22 * rest, 0.28 * a.limp) + 0.025 * Math.sin(now * 1.3 + seed * 8) * still * (1 - m.shut))); gl.uniform1f(q.at("flip"), side); gl.uniform1f(q.at("grow"), grow); gl.uniform1f(q.at("palmY"), palmUp); gl.uniform1f(q.at("tired"), a.tired); gl.uniform1f(q.at("lit1"), a.lit); gl.uniform1f(q.at("tone"), a.tone ?? 0); gl.uniform1f(q.at("seed"), seed); gl.uniform1f(q.at("now"), now); tint(q);
       const cross = clamp((vx * Math.cos(turn) - vy * Math.sin(turn)) / 900, -0.5, 0.5); gl.uniform2f(q.at("curl"), -cross * still + a.limp * 0.35 * side, still * 0.5 * Math.sin(now * 0.9 + seed * 5) * (1 - a.shut));
     };
     if (pace.grain) { gl.uniform1f(p.at("fat"), a.size * 0.16 + 3); this.put(this.ribbon); seat(); gl.uniform1f(q.at("shadow"), 1); this.put(this.leaf); }

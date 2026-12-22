@@ -411,10 +411,10 @@ describe("taken uncommons", () => {
     expect(hulls(s)).toEqual([92]);
     expect(arm(s, "a1").grip).toBe(4);
   });
-  it("Good Boots, Double Time: again and again, 1 grip less each time, then it slips; and what it alone had caught is loose", () => {
+  it("Good Boots, Double Time: again and again, 1 grip less each time, then it slips; and what it alone had caught is loose from the next turn", () => {
     const s = night(press(board({ hand: ["goodBoots+own", "palm"], foes: [{ pull: 3, shots: [shot(2, 9)] }] }), "grab:a1:f1", "grab:a0:a1"));
     expect(hulls(s)).toEqual([100 - 3 - 2 - 1]);
-    expect(wound(s, 2)).toBe(9);
+    expect(wound(s, 2)).toBe(0);
     expect(hulls(press(board({ hand: ["goodBoots+own", "greatArm"], on: { a1: "f1", a0: "a1" } }), "end"))).toEqual([100 - 28]);
     const won = press(board({ hand: ["goodBoots+own", "palm"], on: { a1: "f1", a0: "a1" }, foes: [{ hull: 4 }] }), "end");
     expect([won.over, inHand(won, "a1")?.kind]).toEqual(["won", "wreck"]);

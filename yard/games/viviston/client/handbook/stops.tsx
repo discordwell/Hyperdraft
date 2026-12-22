@@ -10,7 +10,7 @@ import { ACTS, STOPS, entryAt, holdsBack, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
 import { ACT_NAMES, STOP_NAMES, besideLast, book, nameOf, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
-import { PARTS_SAY, SHIPS_SAY, STOPS_SAY, oneIn, percent } from "../../wiki/words.ts";
+import { PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
 import { Grain } from "../card.tsx";
 import { FoeShape, Mark } from "../marks.tsx";
 import { CHARTS, Chance, Crew, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
@@ -83,7 +83,7 @@ function sharesAt(kind: Stop, act: number, waters: readonly Water[]): readonly n
 function Shares({ kind }: { readonly kind: Stop }) {
   const waters = useWaters(ALL_ACTS);
   if (fought(kind) && waters.some((w) => w.length < ENOUGH / 2)) return null;
-  const rows = ALL_ACTS.flatMap((a) => { const x = sharesAt(kind, a, waters[a - 1] ?? []); return x === null ? [] : [{ name: ACTS[a - 1] ?? "", says: x.map(percent) }]; });
+  const rows = ALL_ACTS.flatMap((a) => { const x = sharesAt(kind, a, waters[a - 1] ?? []); return x === null ? [] : [{ name: ACTS[a - 1] ?? "", says: percents(x) }]; });
   const same = rows.length === ACTS.length && rows.every((r) => r.says.join() === rows[0]?.says.join());
   if (rows.length === 0) return null;
   return (
@@ -119,7 +119,7 @@ function Who({ rank }: { readonly rank: Rank }) {
           const on = waters[i] ?? [];
           return <li key={g}><Crew group={g} w={rank === "fight" ? 74 : 116} /><small>{on.length < ENOUGH / 2 ? STOPS_SAY.drawing : SHIPS_SAY.often(oneIn(standing(on, rank, g).share), act)}{groups[g]?.soft === true && ` ${SHIPS_SAY.soft}`}</small></li>;
         })}</ul>;
-        return <Fragment key={act}><h3>{act}</h3>{i + 1 < ACTS.length ? all : <Shut keep says={rank === "boss" ? SHIPS_SAY.holdsLast(act) : SHIPS_SAY.shipsOf(act)}>{all}</Shut>}</Fragment>;
+        return <Fragment key={act}><h3>{act}</h3>{i + 1 < ACTS.length ? all : <Shut keep what={rank === "boss" ? SHIPS_SAY.holdsLast(act) : SHIPS_SAY.shipsOf(act)}>{all}</Shut>}</Fragment>;
       })}
     </section>
   );
@@ -152,17 +152,27 @@ const laterSignals = Object.keys(signals).filter((s) => signals[s]?.after !== un
 const Signals = () => (
   <section className="hb-signals">
     <h2>{STOPS_SAY.signals}</h2>
-    <Shut keep says={STOPS_SAY.shut.all}>
+    <Shut keep what={STOPS_SAY.shut.all}>
       <div>{openSignals.map((s) => <SignalLine key={s} id={s} />)}</div>
-      {laterSignals.length > 0 && <Shut says={STOPS_SAY.shut.after}><div>{laterSignals.map((s) => <SignalLine key={s} id={s} />)}</div></Shut>}
+      {laterSignals.length > 0 && <Shut what={STOPS_SAY.shut.after}><div>{laterSignals.map((s) => <SignalLine key={s} id={s} />)}</div></Shut>}
     </Shut>
   </section>
 );
 const pressed = new Set<string>();
-/** What gives something away stands behind a press that says what kind of thing it is. `keep`: once pressed it stays open, on every page that has it. */
-export function Shut({ says, keep = false, children }: { readonly says: string; readonly keep?: boolean; readonly children: ReactNode }) {
-  const [open, setOpen] = useState(keep && pressed.has(says));
-  return <details className="hb-shut" open={open} onToggle={(e) => { const now = e.currentTarget.open; if (e.target !== e.currentTarget) return; setOpen(now); if (keep) { if (now) pressed.add(says); else pressed.delete(says); } }}><summary>{says}</summary>{children}</details>;
+/**
+ * What gives something away stands behind a button that says what it will show, and once open, that it hides it again.
+ * Until then it is not on the page at all, so that the browser's own search does not find it either.
+ * `keep`: once pressed it stays open, on every page that has it.
+ */
+export function Shut({ what, keep = false, children }: { readonly what: string; readonly keep?: boolean; readonly children: ReactNode }) {
+  const [open, setOpen] = useState(keep && pressed.has(what));
+  const press = (): void => { setOpen(!open); if (keep) { if (open) pressed.delete(what); else pressed.add(what); } };
+  return (
+    <div className="hb-shut">
+      <button type="button" aria-expanded={open} onClick={press}><svg viewBox="0 0 12 12" width={12} height={12} aria-hidden="true"><path d="M2.5 1L10.5 6L2.5 11Z" fill="currentColor" /></svg>{open ? PRESS.hide(what) : PRESS.show(what)}</button>
+      {open && children}
+    </div>
+  );
 }
 
 function Choices({ id }: { readonly id: string }) {
@@ -174,7 +184,7 @@ function Choices({ id }: { readonly id: string }) {
         <li key={c.id}>
           <b>{tale.choices[c.id]}</b>
           <dl><dt>{STOPS_SAY.costs}</dt><dd>{price === "" ? STOPS_SAY.nothing : <Say text={price} own={`u:${id}`} />}</dd><dt>{STOPS_SAY.gets}</dt><dd>{gain === "" ? STOPS_SAY.nothing : <Say text={gain} own={`u:${id}`} />}</dd></dl>
-          {later !== undefined && <Shut says={STOPS_SAY.shut.later}><p><Say text={later} /></p></Shut>}
+          {later !== undefined && <Shut what={STOPS_SAY.shut.later}><p><Say text={later} /></p></Shut>}
         </li>
       );
     })}</ul>
@@ -192,7 +202,7 @@ export function SignalPage({ id }: { readonly id: string }) {
       <Choices id={id} />
     </article>
   );
-  return after === undefined ? page : <Shut says={STOPS_SAY.shut.after}>{page}</Shut>;
+  return after === undefined ? page : <Shut what={STOPS_SAY.shut.after}>{page}</Shut>;
 }
 
 export function StopPage({ kind }: { readonly kind: Stop }) {
