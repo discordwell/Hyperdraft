@@ -21,6 +21,7 @@ import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
+import { partNow } from "./fit.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
@@ -144,7 +145,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
     items.push({ what: "part", n: best, words: `+ ${best} for the biggest trick`, by: "best_trick_medal" });
   }
   // The Strongbox: the coin in her pocket as she lands.
-  const boxed = holds(es, "strongbox") ? t.parts.strongbox * Math.floor(es.run.gold / t.parts.strongboxPer) : 0;
+  const boxed = holds(es, "strongbox") ? partNow(es, "strongbox") : 0;
   if (boxed > 0) {
     sum += boxed;
     items.push({ what: "part", n: boxed, words: `+ ${boxed} for the coin`, by: "strongbox" });
