@@ -404,7 +404,7 @@ export function see(s) {
     fleet: [...(s.guard >= 0 ? [{ uid: 'guard', id: 'tug', at: SIDES[s.guard] }] : []), ...(s.fighter ? [{ uid: 'fighter', id: 'fighters' }] : [])],
     me: { at: [s.q, s.r], face: mod(6 - s.h), facing: D[s.h], cells: H.cells.map(own), hull: Math.max(0, s.hull), hullMax: s.whole, sides, parts: s.parts.map((id) => ({ id, on: PARTS[id][0], piece: PARTS[id][1] })),
       // ordered: the card at the wheel that does more than turn her. now, next: what holds this turn, and from next turn
-      ...(s.reply & 1 ? { ordered: 'returnFire' } : {}), ...(s.early ? { now: 'drill' } : s.reply & 4 ? { now: 'returnFire' } : {}), ...(s.reply & 2 ? { next: 'returnFire' } : {}),
+      ...(s.reply & 1 ? { ordered: 'returnFire' } : {}), ...(s.early ? { early: true, now: 'drill' } : s.reply & 4 ? { now: 'returnFire' } : {}), ...(s.reply & 2 ? { next: 'returnFire' } : {}),
       shields: Object.fromEntries(SIDES.map((n, i) => [n, s.side[i].length + (s.guard === i ? 3 : 0)])), ready: Object.fromEntries(SIDES.map((n, i) => [n, ready(s, i)])),
       orders: [...(s.helm ? [{ text: wheel(s.helm), in: 1 }] : []), ...(s.wheel ? [{ text: wheel(s.wheel), in: s.delay }] : [])] },
     foes: live(s).map((f) => (f.id === s.aid ? { ...piece(f), note: 'Fighters +1' } : piece(f))), small: [...s.foes.filter((f) => KINDS[f.kind].still).map(piece), ...s.torps.map(torp), ...(s.spot ? [spot(s)] : []), ...(s.lure ? [lure(s)] : []), ...(s.guard >= 0 ? [{ id: 'guard', kind: 'tugs', mine: true, rides: true, at: sides[s.guard].cells[s.guard % 3 ? 1 : 0], face: mod(6 - s.h - s.guard), facing: D[mod(s.h + s.guard)], cells: [sides[s.guard].cells[s.guard % 3 ? 1 : 0]], hull: 1, hullMax: 1 }] : [])],

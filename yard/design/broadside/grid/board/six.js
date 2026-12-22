@@ -20,12 +20,13 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
 
   /** The eighteen places on her deck, drawn on her, so that they go and turn with her. loads: [{ side, cells, on, fires }] as `see` gives them. */
   function slots(me, loads, { lost = {}, hits = {}, hot = null, open = null, over = null, quiet = false } = {}) {
-    const p = sc.deck, y = sc.UP + 0.6; p.clear()
+    // A side that fires before they do has nothing left to be hit.
+    const p = sc.deck, y = sc.UP + 0.6, out = (s) => (me.early && s.fires ? 0 : lost[s.side] ?? 0); p.clear()
     loads.forEach((s, i) => {
       const here = me.sides[i].cells.map((c) => sc.g.spin(sub(c, me.at), -me.face)), ready = s.on.filter((c) => !c.fresh && !c.mute).length, full = ready >= here.length, can = open?.has(s.side), aim = over === s.side
       // A side that is told to fire has room again: what is laid there now lies over what will be gone.
       for (let k = 0; k < Math.max(here.length, s.on.length); k++) {
-        const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - (lost[s.side] ?? 0), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at, dash = 0) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4, dash }) }
+        const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - out(s), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at, dash = 0) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4, dash }) }
         if (!q) { if (can) p.poly(at, '#0b111c', 0.42, y); ring(1.5, WHITE, can ? 0.9 : 0.3) }
         else if (q.fresh) { if (!more) p.poly(at, '#0b111c', 0.55, y); p.poly(sc.poly(c, 0.5), tone, 0.95, y + 0.2); ring(2.4, '#9fb2d2', 1, more ? sc.poly(c, 0.5) : at, 7) }
         else { const lit = s.fires ? WHITE : full ? GOLD : YOU; p.poly(at, lit, s.fires ? 0.5 : 0.2, y); ring(3, lit, 1); p.poly(sc.poly(c, 0.52), tone, 0.9, y + 0.2) }
@@ -36,16 +37,16 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     p.done(); if (quiet) return
     // Which card a hit takes, on that card: the newest, and before she fires. And while a card is held, where it would be that one.
     if (words.takes) loads.forEach((s, i) => {
-      const cells = me.sides[i].cells, n = s.on.length, out = Math.min(n, lost[s.side] ?? 0)
+      const cells = me.sides[i].cells, n = s.on.length, gone = Math.min(n, out(s))
       // towards the middle of her: outside stands what hits
       const inward = (e, c) => { const [a, b] = sc.g.dirs[(((me.face - i) % 6) + 6) % 6], [x, y] = sc.px(sc.flat(c)), [u, v] = sc.px(sc.flat([c[0] - a, c[1] - b])), n = Math.hypot(u - x, v - y) || 1; e.style.margin = `${((v - y) / n * (phone ? 17 : 28)).toFixed(0)}px 0 0 ${((u - x) / n * (phone ? 32 : 56)).toFixed(0)}px` }
-      const c = cells[out ? (n - 1) % cells.length : Math.min(n, cells.length - 1)]
-      if (out) inward(tag(sc.flat(c), sc.UP, words.takes(out, s.fires && s.on.slice(n - out).some((q) => !q.fresh && !q.mute)), 'takes'), c)
+      const c = cells[gone ? (n - 1) % cells.length : Math.min(n, cells.length - 1)]
+      if (gone) inward(tag(sc.flat(c), sc.UP, words.takes(gone, s.fires && s.on.slice(n - gone).some((q) => !q.fresh && !q.mute)), 'takes'), c)
       else if (hits[s.side] && open?.has(s.side)) inward(tag(sc.flat(c), sc.UP, words.takes(0), 'takes would'), c)
     })
     me.sides.forEach((s, i) => {
       // They fire first, so what a side brings is what is left on it then.
-      const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - (lost[s.side] ?? 0))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length
+      const on = loads[i].on, all = on.slice(0, Math.max(0, on.length - out(s))).filter((c) => !c.fresh && !c.mute), left = all.length, full = left === s.cells.length
       if (left > 0) tag(mid(s.cells.slice(0, Math.min(3, on.indexOf(all.at(-1)) + 1))), sc.UP, `${all.reduce((n, c) => n + (c.n ?? 1), 0) * (full ? 2 : 1)}${full ? '<i>full, double</i>' : ''}`, `brings${loads[i].fires ? ' fires' : ''}`)
       // Gold counts now, dark and dashed counts from next turn, as in Full Side. What a named card will count is only known then.
       on.forEach((c, k) => { const w = cards[c.id], at = s.cells[k % s.cells.length]; if (c.fresh) tag(sc.flat(at), sc.UP, w?.short ? `<i>${esc(w.short)}</i>${c.left ?? ''}` : c.n ?? 1, `waits${w?.short ? ' name' : ''}${k % 2 ? ' odd' : ''}`); else if (w?.short) tag(sc.flat(at), sc.UP, `${esc(w.short)}${c.left ? ` ${c.left}` : ''}`, `fresh name${c.fresh ? '' : ' low'}`) })
