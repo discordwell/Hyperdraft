@@ -86,7 +86,7 @@ const HOLD = {
   /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
   freezes: 640,
   /** A Standing Stone is at the back of the ring, and the next one faces her (2026-12-22). */
-  rounds: 460,
+  rounds: 400,
   spills: 480,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
