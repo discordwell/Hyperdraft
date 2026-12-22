@@ -17,6 +17,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
+import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
@@ -205,6 +206,8 @@ function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?:
   KINDS.forEach((k, i) => {
     if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
   });
+  const wanted = crowdCount(s);
+  if (wanted > 0) emitMech(es, LINE, LINE_EV.roared, wanted, undefined, { foe });
 }
 
 /**
@@ -356,6 +359,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.tookOnRide = false;
   s.scratched = false;
   const p = payloadOf(end);
+  if (crowdAsks(es, s)) crowdPicks(es, s);
   if (es.enc.player.block <= 0 && holds(es, "wire_pads")) partBlock(es, "wire_pads", lineTuning(es.game).parts.wirePads);
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);

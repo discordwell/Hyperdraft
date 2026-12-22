@@ -25,12 +25,14 @@ import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packag
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
+import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
 import { heldOf } from "./fit.ts";
+import { getsUpWith, secondPart } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
@@ -103,13 +105,16 @@ function inVelvet(es: EncSim): number {
   return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id));
 }
 
-/** The health of the foes still to come: those a cleared room brings in, and the one in Velvet. */
-const toCome = (es: EncSim): number =>
-  inVelvet(es) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
+/** The health the foes standing will get back up with. */
+const toRise = (es: EncSim, s: LineState): number => es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0);
 
-/** What a line of these points and this bar takes off the foes, landed on the best one she may land on. */
-function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead): number {
-  const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar } };
+/** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of one that gets back up. */
+const toCome = (es: EncSim, s: LineState): number =>
+  inVelvet(es) + toRise(es, s) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
+
+/** What a line of these points and this bar takes off the foes, landed on the best one she may land on; `mult`, what the cards still to come add to its multiplier. */
+function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead, mult: number): number {
+  const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar }, mult: s.mult + mult };
   let best = 0;
   for (const foe of landable(es, s)) best = Math.max(best, landingOf(es, line, foe as EnemyUid as number).takes);
   return best;
@@ -126,8 +131,31 @@ function landsNext(es: EncSim, s: LineState, tricks: number, plain: number, bar:
   const share = bar.spin + next.bar.spin - lo.spin;
   const t = tricks + next.tricks;
   const p = plain + next.plain;
-  const at = landsFor(es, s, t, p, lo);
-  return share <= 1e-9 ? at : (1 - share) * at + share * landsFor(es, s, t, p, { ...lo, spin: lo.spin + 1 });
+  const mult = crowdNext(es, s);
+  const at = landsFor(es, s, t, p, lo, mult);
+  return share <= 1e-9 ? at : (1 - share) * at + share * landsFor(es, s, t, p, { ...lo, spin: lo.spin + 1 }, mult);
+}
+
+/** Tricks of the called kind among the cards she plays in a turn, likely: her deck's share of them. */
+function callsATurn(es: EncSim, s: LineState): number {
+  if (s.called == null) return 0;
+  const cards = Object.values(es.run.deck).filter((c) => c.lifetime === "run").length;
+  return (deckTricks(es)[s.called] / Math.max(1, cards)) * Math.min(es.game.content.tuning.draw, es.game.content.economy.energy);
+}
+
+/** What the crowd likely adds to this line's multiplier for the next hand's tricks of the called kind, on top of those in it. */
+function crowdNext(es: EncSim, s: LineState): number {
+  if (s.called == null) return 0;
+  const t = lineTuning(es.game);
+  const n = s.cards.filter((c) => ofTheCall(s, c)).length;
+  return crowdAdds(t, n + callsATurn(es, s)) - crowdAdds(t, n);
+}
+
+/** Two rides' cards in one line, over the few landings the last fight takes: what her call is worth before any trick of it is played, in health, so that the kind her deck is made of is called and not the hand's. */
+const CALL_LANDINGS = 3;
+function callWorth(es: EncSim, s: LineState, hand: NextHand): number {
+  if (s.called == null) return 0;
+  return FOE_HP * CALL_LANDINGS * 2 * hand.tricks * crowdAdds(lineTuning(es.game), 2 * callsATurn(es, s));
 }
 
 /** The bar as her next turn opens: decay off it after a ride (`bar.ts` `decayOf`, the function her turn's start applies). */
@@ -186,8 +214,11 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
+  v += callWorth(es, s, handFresh);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
+  // The same of one that falls and gets back up.
+  v -= FOE_HP * toRise(es, s);
   return Number.isFinite(v) ? v : 0;
 }
 
@@ -224,8 +255,11 @@ export function lineProgress(es: EncSim, s: LineState): number {
     const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
     const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
     if (max <= 0) return;
-    start += max;
-    taken += on === undefined ? max : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
+    // One that gets back up has that health to lose too, and has lost all of its first once it is up.
+    const back = secondPart(es.game, slot.enemy, max);
+    const up = on !== undefined && s.downForGood.includes(i + 1);
+    start += max + back;
+    taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
   });
   return start <= 0 ? 0 : Math.min(1, taken / start);
 }
@@ -326,7 +360,7 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
   const s = lineOf(es);
   if (s === null) return 0;
   const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
-  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es)) / Math.max(1, lands) - 1));
+  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, (standing(es) + toCome(es, s)) / Math.max(1, lands) - 1));
   return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
 

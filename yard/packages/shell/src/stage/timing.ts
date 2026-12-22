@@ -33,6 +33,9 @@ export const RETURN_MS = 150;
 /** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
 export const MOVE_MS = 700;
 
+/** One that fell getting up where it lies, ending in the stamp of its feet. */
+export const GETS_UP_MS = 700;
+
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
 
@@ -77,7 +80,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: (_b, c) => fixed(c.level === "off" ? READ_MS : 350),
+  arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : 350),
   defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => {
