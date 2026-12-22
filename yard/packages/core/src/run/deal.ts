@@ -53,7 +53,7 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     const offered = game.content.economy.hard.elites;
     const elites = act.elites.length > offered ? pile(setup.seed, act.act, "elites", act.elites, (l) => casesOfLead(game, l), met).slice(0, offered) : undefined;
     const openings = act.opensOn !== undefined && act.opensOn.length > OPENINGS ? pile(setup.seed, act.act, "openings", act.opensOn, (l) => casesOfLead(game, l), met).slice(0, OPENINGS) : undefined;
-    const calling = (game.content.callers?.list ?? []).filter((c) => c.act === act.act && c.after === undefined);
+    const calling = (game.content.callers?.list ?? []).filter((c) => c.act === act.act && c.on === undefined);
     const callers = calling.length < 2 ? undefined : pile(setup.seed, act.act, "callers", calling, (c) => [c.id], met).map((c) => c.id);
     if (boss === undefined && midpoint === undefined && late === undefined && elites === undefined && openings === undefined && callers === undefined) continue;
     places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }), ...(openings === undefined ? {} : { openings }), ...(callers === undefined ? {} : { callers }) };

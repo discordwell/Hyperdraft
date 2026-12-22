@@ -215,7 +215,7 @@ The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
 - **Breaks:** the biggest number wins.
 - **Best:** Haymaker, then Rough Up and a Jab, and stop: he is on 7. **Wrong:** one more hit, or Haymaker with 3 Grit.
 - **Cost** 6 · Comes as Walk-in, Crook's Errand · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 28/4/5, careful 9/1/2 with the Mugger a turn sooner than he comes now; nobody lost, in three to five turns.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 16/3/3, careful 5/1/1; the owner's habits, with the Mugger a turn sooner than he comes now, 8/6/2. Nobody lost, in three to five turns, always by its steps.
 
 #### 11. Four Pieces of a Letter
 The ash cans behind the Bellweather Hotel · plate `district/lantern_row`
@@ -1459,62 +1459,66 @@ A run that only ever took the money arrives with a full purse, every window lit,
 
 An event is a caller, not a day. On the mornings of days 3 and 8, before you pick a lead, somebody is in the chair. The morning after a boss is always the same caller, and opens the act. A run sees 8 of the 24, dealt from the ones the last run did not see. No event uses a day unless it says so. Every one of them has at least two answers I would sit and think about.
 
+**Built** 2026-12-22 (core run/callers.ts; an act's own in `actN/callers.ts`, listed in the pack as `callers`). He stands in your office with his three answers, each with what it costs, what it brings and what comes of it another day; one you can't pay for stands there shut. What an answer brings back is a caller too: `on` gives his act and day, and `answered` the answer that sends him. A caller with `on` and no `answered` comes on that day whatever you did, as the morning after a boss does. Prices and gifts are a short list (core `CallerPrice`, `CallerGift`): add to it only what a second caller will use.
+
+How often each is worth it is for the owner's runs to say. In Act 1 a blind player on Hard gets through as often with them as without (53 of 100), and an ordinary case costs him 6.6 in place of 7.7.
+
 ### Act 1
 
 #### The Sealed Letter
 A boy from Western Union. *"Not to be opened before the Long Night. That's all it says, mister."*
-- **Keep it:** it goes into your deck: no symbol, can't be played. On Act 3's first morning it opens: 1 of 3 rare cards, upgraded, and the letter is gone.
-- **Open it now:** 1 of 3 uncommon cards.
+- **Keep it shut:** a dead card in your deck. On Act 3's first morning it opens: 1 of 3 rare cards, upgraded, and the letter is gone. Throw it out before then and it never does.
+- **Open it now:** 1 of 3 cards, upgraded.
 - **Sell it to Sorkin:** 45 gold.
 - **The doubt:** a dead card through two bosses. **Wrong:** selling it on day 3 to buy a common you will throw out later.
 
 #### Sorkin's Window
-He slides the glass up. *"I never heard of anybody. What have you got?"* He comes only if you own a relic.
-- **Pawn a relic:** 90 gold. It is sold by supper.
-- **Leave one on a ticket:** no money, and no relic. On Act 3's first morning the ticket is worth your pick of three boss relics.
-- **Sell him a card:** it leaves your deck, and he pays 20 gold.
+He slides the glass up. *"I never heard of anybody. What have you got?"* He comes only if you own a relic, and it is the last one you got that he wants.
+- **Pawn it:** 90 gold.
+- **Leave it on a ticket:** no money, and no relic. On Act 3's first morning the ticket is worth 1 of 3 boss relics.
+- **Just look in the window:** 10 gold you find on the sill.
 - **The doubt:** two acts without it. **Wrong:** 90 gold for the relic your deck is built on.
 
 #### The Barber on Ninth
-Carmine, a striped pole, a razor he talks with. *"Little off the top? Trust me. Nobody trusts me."*
-- **A trim, 40 gold:** remove a card you pick.
-- **"Whatever you think":** free. He takes two cards at random from your whole deck, and you see which when the chair turns round.
-- **Just the news, 10 gold:** your next elite shows you three relics, not two.
-- **The doubt:** he may take the one good thing you own. **Wrong:** letting him choose on day 8, when there are four good things.
+Carmine, a razor he talks with. *"Little off the top? Trust me. Nobody trusts me."*
+- **A trim, and you say where, 40 gold:** remove a card you pick.
+- **"Whatever you think":** free. The oldest card in your deck goes, and the newest; he names them.
+- **Just a shave, 10 gold:** heal 8.
+- **The doubt:** the oldest is a card you want rid of and the newest is one you chose. **Wrong:** letting him, the morning after the best card you have found. (Two cards at random, seen when the chair turned round, were a coin to toss and nothing to think about.)
 
 #### Rosa Wants a Partner
 The Gilded Bell needs a roof. *"You'd own a piece of the noise, honey."*
-- **60 gold:** in Act 2 she gives you 30 back and a hot tip. In Act 3 the place pays 140 gold and a relic.
-- **20 gold:** a Bourbon now, and 40 gold in Act 2.
-- **"Another time":** she buys you supper. Heal 6.
+- **Go in with her, 60 gold:** in Act 2 she gives you 30 back. In Act 3 the place pays 140 gold and 1 of 2 relics.
+- **Lend her a little, 20 gold:** 45 back in Act 2.
+- **"Another time":** heal 6.
 - **The doubt:** 60 gold is a card, today. **Wrong:** the 60 when that card was the one you needed.
 
 #### Friday Money
 The desk sergeant has kept an envelope since your captain's trial. It has your name on it. *"Every Friday, Augie. I never knew what to do with yours."*
-- **Take it:** 80 gold, and a Signed Statement in your deck.
+- **Take the envelope:** 80 gold, and a Signed Statement in your deck.
 - **Give it to a family in the book:** a stranger owes you one, a favor at random.
-- **Burn it on his desk:** upgrade a card. The next Flatfoot you meet has 3 Grit.
-- **The doubt:** it is the most anybody will offer you in Act 1. **Wrong:** this and the Captain's pen in the same act. That is two papers with your name on them at the last boss.
+- **Burn it on his desk:** upgrade a card.
+- **The doubt:** it is the most anybody will give you in Act 1. **Wrong:** this and the Captain's pen in the same act. That is two papers with your name on them at the last boss.
 
 #### Irma Krantz, Tattoos
-Sleeves of ships, a magnifier on a headband. *"Hold still. This one's forever."*
-- **Put a card on your arm:** pick one. It is in your opening hand in every fight, it can never leave your deck, and it costs 5 max health.
-- **Cover up an old one:** remove a card. 3 max health.
-- **Just the anchor, 25 gold:** the first Block you gain each fight is 5 more.
-- **The doubt:** which card you will still want on day 36. **Wrong:** the best one in the deck today.
+*"Hold still. This one's forever."*
+- **A matching pair, 5 max health:** a second copy of a card.
+- **Cover up an old one, 3 max health:** remove a card.
+- **Just the anchor, 25 gold:** 4 more max health.
+- **The doubt:** which card you will still want two of on day 36. **Wrong:** the best one in the deck today. (A card that is always in your first hand, and one that blocks 5 more, each wanted a rule of its own that nothing on the screen would have said again.)
 
 #### Feld's Shelf
 The cobbler has forty pairs that nobody came back for. *"Take. They only look at me."*
-- **The miner's pair:** your first boot card each fight costs 0. Rest heals you half as much.
-- **The dancer's pair:** draw 2 more on turn 1. Your Block is 1 less, always.
-- **Pay for three pairs, 40 gold:** he reads you the names. That is an exhibit.
-- **The doubt:** both pairs are good, and both pinch. **Wrong:** the dancer's, for a deck that blocks five times a turn.
+- **Take a pair, 6 max health:** 1 of 2 relics.
+- **Pay for three pairs and hear the names, 40 gold:** heal 6, and an exhibit for the Ball.
+- **Stay for tea:** heal 8.
+- **The doubt:** the relic is there today, and so is every fight you go into with 6 less. **Wrong:** the pair, at the bottom of your health.
 
 #### Big Sal's Terms
-He has brought his own chair. *"I like you, Sloane. I like everybody who pays."* He comes only if you have not beaten him this run.
-- **Borrow 120 gold:** on day 6 of Act 2 he wants 170. If you don't have it, he is in that act's boss fight from the first turn (80 health, 12).
-- **Borrow 50:** he wants 60.
-- **"No, sir":** coffee. Heal 6.
+*"I like you, Sloane. I like everybody who pays."* He comes only if you have not beaten him this run.
+- **The thick envelope:** 120 gold. On day 6 of Act 2 he wants 170; without it, one of his men (a Torpedo) is in that act's boss fight.
+- **The thin one:** 50 gold, and he wants 65.
+- **"No, sir":** heal 6.
 - **The doubt:** 120 gold on day 3 is a different run. **Wrong:** 120 with nothing at the Fence worth buying.
 
 ### Act 2
@@ -1673,7 +1677,7 @@ Each part once, with the fights that use it. The case module (`mechanics/src/cas
 | 4 | **Takes a card** (done: `core/src/engine/taken.ts`) | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
 | 5 | **Deeds, and any one closes** (done: `deed` and `anyOf` in `content-noir/src/dsl.ts`) | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
 | 6 | **Pay that counts** (done: a case's `pays`) | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
-| 7 | **The desk** (done: the ten kinds, `core/src/run/jobs.ts` and `content-noir/src/jobs.ts`; two at once for an act's openings) | The ten kinds of lead, their stamps and what they change; one of a kind on the board; tonight only, two at once, chains; events on the mornings of days 3 and 8 and after a boss; things that come true later (day 6 of Act 2, the first morning of Act 3). An act's `opensOn` is a list: two of it are dealt and joined by a line | Sections 7 and 9; 25, 26, 50, 51 | Act 1 |
+| 7 | **The desk** (done: the ten kinds, `core/src/run/jobs.ts` and `content-noir/src/jobs.ts`; two at once for an act's openings; who calls of a morning and what comes back of it, `core/src/run/callers.ts`) | The ten kinds of lead, their stamps and what they change; one of a kind on the board; tonight only, two at once, chains; events on the mornings of days 3 and 8 and after a boss; things that come true later (day 6 of Act 2, the first morning of Act 3). An act's `opensOn` is a list: two of it are dealt and joined by a line | Sections 7 and 9; 25, 26, 50, 51 | Act 1 |
 | 8 | **Answer** | A swing that shows a symbol, a price in gold, or a card. Pitch that at him and not at the case, and he does not do it. A card can also be pitched at a person or at a thing (the glass, the lamp, a man at a séance) | 20, 32, 36, 38, 40, 50, 53, 54, 56, 66, 69; the four who made steps ask more; the Paddy Wagon | Act 2 |
 | 9 | **Money is a symbol** | In a case that says so, 15 gold fills 1, as often as you like, on every step or on the ones it names. A coin and its price stand among the symbols the step takes; a press pays | 12, 25, 52, 59, 60, 67 | Act 2 |
 | 10 | **Out of reach** | Somebody you can't aim at just now, and why; somebody who stands in front of somebody | 13, 27, 32, 40; Night Court | Act 2 |
@@ -1738,7 +1742,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 5. The second move, with **Nobody Touches Him**, **Box Forty-One** and **Ma Mulcahy's Table**; and **The Dolan Brothers**, who turned out to need a room rule and no second move (done).
 6. Takes a card, with **Fingers Farrow** (done).
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's** (done).
-8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events.
+8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events (done; `actN/callers.ts` for Acts 2 and 3).
 9. **The Pot**, **Day Twenty**, **Taken for a Ride**.
 10. When Act 2's Answer, money, dealt cards and out of reach are in, and Act 3's new pay and favors: **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you.
 11. The old Act 1 cases, from section 6.

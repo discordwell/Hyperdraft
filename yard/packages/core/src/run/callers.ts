@@ -45,11 +45,11 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   if (callers === undefined) return null;
   const met = run.called ?? [];
   const fresh = callers.list.filter((c) => !met.some((m) => m.id === c.id) && comes(run, c));
-  const due = fresh.find((c) => c.after !== undefined && reached(run, c.after.act, c.after.day) && met.some((m) => m.id === c.after!.caller && m.way === c.after!.way));
+  const due = fresh.find((c) => c.on !== undefined && reached(run, c.on.act, c.on.day) && (c.on.answered === undefined || met.some((m) => m.id === c.on!.answered!.caller && m.way === c.on!.answered!.way)));
   if (due !== undefined) return due;
-  const byDay = (id: string): boolean => callers.list.find((c) => c.id === id)?.after === undefined;
+  const byDay = (id: string): boolean => callers.list.find((c) => c.id === id)?.on === undefined;
   if (!callers.days.includes(run.day) || met.some((m) => m.act === run.act && m.day === run.day && byDay(m.id))) return null;
-  const mine = fresh.filter((c) => c.after === undefined && c.act === run.act);
+  const mine = fresh.filter((c) => c.on === undefined && c.act === run.act);
   const order = run.deal?.places[run.act]?.callers ?? [];
   const place = (c: CallerDef): number => (order.includes(c.id) ? order.indexOf(c.id) : order.length + mine.indexOf(c));
   return [...mine].sort((a, b) => place(a) - place(b))[0] ?? null;
@@ -165,7 +165,7 @@ function priceWorth(game: Game, run: RunState, p: CallerPrice): number {
 const LATER = 0.6;
 function worth(game: Game, run: RunState, c: CallerDef, w: CallerWay): number {
   const sum = (x: CallerWay): number => x.gets.reduce((t, g) => t + giftWorth(game, run, g), 0) - (x.pays ?? []).reduce((t, p) => t + priceWorth(game, run, p), 0);
-  const back = (game.content.callers?.list ?? []).filter((x) => x.after?.caller === c.id && x.after.way === w.id);
+  const back = (game.content.callers?.list ?? []).filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
   return sum(w) + LATER * back.reduce((t, x) => t + Math.max(...x.ways.map(sum)), 0);
 }
 

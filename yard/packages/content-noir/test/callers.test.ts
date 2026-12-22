@@ -23,7 +23,7 @@ function morning(first: string, more: { act?: 1 | 2 | 3; day?: number; gold?: nu
 }
 /** The answer that brings `c` back, given, and everybody else it brings back seen already. */
 const sentFor = (c: CallerDef): Pick<NonNullable<Parameters<typeof morning>[1]>, "called"> =>
-  c.after === undefined ? {} : { called: [{ id: c.after.caller, way: c.after.way, act: 1, day: 3 }, ...callers.list.filter((x) => x !== c && x.after !== undefined).map((x) => ({ id: x.id, way: "", act: 1 as const, day: 3 }))] };
+  c.on?.answered === undefined ? {} : { called: [{ id: c.on.answered.caller, way: c.on.answered.way, act: 1, day: 3 }, ...callers.list.filter((x) => x !== c && x.on !== undefined).map((x) => ({ id: x.id, way: "", act: 1 as const, day: 3 }))] };
 const office = (s: GameState) => {
   const o = observe(noir, s);
   return o.screen.view === "board" ? o.screen.caller : undefined;
@@ -60,7 +60,7 @@ describe("callers at the office", () => {
 
   it("every answer can be given, costs and brings what it says, and leaves you in the office the same morning", () => {
     for (const c of callers.list) for (const w of c.ways) {
-      const s = morning(c.id, { act: c.act as 1, day: c.after?.day ?? 3, ...sentFor(c) });
+      const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, ...sentFor(c) });
       if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
       const name = `${c.id}: ${w.id}`;
       expect(office(s)?.name, name).toBe(c.name);
@@ -80,7 +80,7 @@ describe("callers at the office", () => {
 
   it("an answer that cannot be paid for is shown and not offered, and every caller has one for an empty pocket", () => {
     for (const c of callers.list) {
-      const s = morning(c.id, { act: c.act as 1, day: c.after?.day ?? 3, gold: 0, ...sentFor(c) });
+      const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, gold: 0, ...sentFor(c) });
       if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
       const here = office(s)!;
       expect(here.ways.length, c.id).toBe(c.ways.length);

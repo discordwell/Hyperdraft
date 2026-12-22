@@ -84,7 +84,7 @@ function jobsBlocks(model: Model): ManualBlock[] {
 function callersBlocks(model: Model): ManualBlock[] {
   const { game } = model;
   const { days, list } = game.content.callers ?? { days: [], list: [] };
-  const own = list.filter((c) => c.after === undefined);
+  const own = list.filter((c) => c.on === undefined);
   const acts = [...new Set(own.map((c) => c.act))];
   const rows = own.flatMap((c) =>
     c.ways.map((w, i) => {

@@ -1487,8 +1487,8 @@ export type CallerDef = {
   readonly says: string;
   /** Who has nothing to offer you does not come: no relic, not that card in the deck, or that case closed already. */
   readonly needs?: { readonly relic: true } | { readonly card: CardId } | { readonly open: CaseId };
-  /** He comes only because of an answer given before, on that day or the first morning after it, and not on one of `Callers.days`. */
-  readonly after?: { readonly caller: string; readonly way: string; readonly act: ActNo; readonly day: number };
+  /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
+  readonly on?: { readonly act: ActNo; readonly day: number; readonly answered?: { readonly caller: string; readonly way: string } };
   readonly ways: NonEmpty<CallerWay>;
 };
 

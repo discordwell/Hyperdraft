@@ -25,7 +25,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 1, ...c });
 /** What he wants on the day, and who is waiting with the boss if he doesn't get it. */
 const salCollects = (id: string, from: string, due: number): CallerDef => ({
   id, act: 2, name: "Big Sal's Terms", by: "bust/big_sal", says: `${due}, Sloane. I came up all those stairs myself.`,
-  after: { caller: "big_sals_terms", way: from, act: 2, day: SAL.day },
+  on: { act: 2, day: SAL.day, answered: { caller: "big_sals_terms", way: from } },
   ways: [way("pay", "Count it out", [gold(due)], []), way("not_today", "\"I haven't got it\"", [], [{ sends: TORPEDO }])],
 });
 
@@ -98,27 +98,27 @@ export const act1Callers: readonly CallerDef[] = [
   // What comes back.
   {
     id: "the_letter_opens", act: 3, name: "The Sealed Letter", by: "bust/fulton_kid", says: "It's the Long Night, mister. You can open it.", needs: { card: SEALED_LETTER },
-    after: { caller: "the_sealed_letter", way: "keep", act: 3, day: 1 },
+    on: { act: 3, day: 1, answered: { caller: "the_sealed_letter", way: "keep" } },
     ways: [way("open", "Open it", [{ opens: SEALED_LETTER }], [{ cards: "rare", better: true }])],
   },
   {
     id: "the_ticket", act: 3, name: "Sorkin's Window", by: "bust/sorkin", says: "You kept the ticket. Nobody keeps the ticket.",
-    after: { caller: "sorkins_window", way: "ticket", act: 3, day: 1 },
+    on: { act: 3, day: 1, answered: { caller: "sorkins_window", way: "ticket" } },
     ways: [way("redeem", "Slide it across", [], [{ bossRelics: true }])],
   },
   {
     id: "rosa_pays_a_little", act: 2, name: "Rosa Pays Up", by: "bust/rosa", says: "A little something on account, partner.",
-    after: { caller: "rosa_wants_a_partner", way: "partner", act: 2, day: 2 },
+    on: { act: 2, day: 2, answered: { caller: "rosa_wants_a_partner", way: "partner" } },
     ways: [way("take", "Put it in your pocket", [], [gold(ROSA.back)])],
   },
   {
     id: "rosa_pays_back", act: 2, name: "Rosa Pays Up", by: "bust/rosa", says: "I pay what I owe, honey. Ask anybody but the liquor man.",
-    after: { caller: "rosa_wants_a_partner", way: "small", act: 2, day: 2 },
+    on: { act: 2, day: 2, answered: { caller: "rosa_wants_a_partner", way: "small" } },
     ways: [way("take", "Put it in your pocket", [], [gold(ROSA.smallBack)])],
   },
   {
     id: "rosa_cuts_you_in", act: 3, name: "Rosa Pays Up", by: "bust/rosa", says: "Best year the Bell ever had. Half of Harrow wants to be drunk for this.",
-    after: { caller: "rosa_wants_a_partner", way: "partner", act: 3, day: 2 },
+    on: { act: 3, day: 2, answered: { caller: "rosa_wants_a_partner", way: "partner" } },
     ways: [way("take", "Take your cut", [], [gold(ROSA.pays), { relics: 2 }])],
   },
   salCollects("sal_collects", "big", SAL.bigDue),
