@@ -122,9 +122,9 @@ export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => 
 /** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
-/** Why a thing loses its next move: he is looking at it (`FoeState.watched`), or the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cut to Black), or that the Doorman who let it in hits this turn. Null for none of them. */
-export type LostBy = "prize" | "stopped" | "turn" | "watched" | null;
-export const lostBy = (x: Pick<CageThing, "marks" | "foe"> | null): LostBy => (x?.foe?.watched === true ? "watched" : ((["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? null));
+/** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cut to Black), or that the Doorman who let it in hits this turn. Null for none of them. */
+export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | null;
+export const lostBy = (x: Pick<CageThing, "marks" | "foe"> | null): LostBy => x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? null;
 
 /** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
 export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };

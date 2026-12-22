@@ -37,11 +37,15 @@ export type Road = {
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
   /** The most lights the lantern has had. */
   readonly best: number;
+  /** The warm beds it has paid for. */
+  readonly beds?: number;
 };
 
 export const newRoad: Road = { seen: { act: 0, row: -1 }, done: [], omens: [], way: [], best: 0 };
 export const roadIn = (r: Json | null | undefined): Road => (r as Lantern | null | undefined)?.road ?? newRoad;
 export const roadOf = (run: Pick<RunState, "mech">): Road => roadIn(run.mech?.["wick"]);
+/** What the next warm bed asks. */
+export const bedPrice = (r: Json | null): number => BED.base + BED.step * (roadIn(r).beds ?? 0);
 const litIn = (r: Json | null): number => (r as Lantern | null)?.lit ?? 0;
 
 // ---- the light on the chart --------------------------------------------------------------------------------------
@@ -301,7 +305,10 @@ const payloadOf = (answer: string, card?: CardUid): string => (card === undefine
  */
 export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const here = choiceHere(run, r);
-  if (here === null) return choosingAt(game, run) !== null && run.gold >= BED && run.hp < run.maxHp ? [{ payload: "bed", name: "A warm bed", price: `${BED} gold`, gives: `heals ${run.maxHp - run.hp}`, instead: true }] : [];
+  if (here === null) {
+    const [gold, hp] = [bedPrice(r), run.maxHp - run.hp];
+    return choosingAt(game, run) !== null && run.gold >= gold && hp > 0 ? [{ payload: "bed", name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}`, instead: true, heals: { hp, gold } }] : [];
+  }
   const { stop, choice } = here;
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
     if (view.not !== null) return [];
@@ -339,7 +346,7 @@ function give(sim: Sim, r: Lantern, lit: number, stop: MapStop, name: string, ch
     case "lantern": {
       // Its first fight in a row is the light itself; what is over burns in the next fight alone, or one answer would pay in every fight of a long streak.
       const next = r.lit === 0 ? lanternTo(r, 1) : r;
-      const flame = flameOf(change.n - (next.lit - r.lit), game);
+      const flame = flameOf(r.lit + change.n, game) - flameOf(next.lit, game);
       return flame === 0 ? next : { ...next, road: { ...roadIn(next), omens: [...roadIn(next).omens, { fights: 1, you: { flame }, from: name, act: run.act }] } };
     }
     case "lanternOut": {
@@ -376,9 +383,9 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
   const here = choiceHere(run, r);
   if (here === null && payload === "bed" && menu(sim.game, run, r).length > 0) {
-    gainGold(sim, -BED);
+    gainGold(sim, -bedPrice(r));
     healRun(sim, run.maxHp);
-    return litByRest(sim.game, run, r as Lantern);
+    return { ...litByRest(sim.game, run, r as Lantern), road: { ...roadIn(r), beds: (roadIn(r).beds ?? 0) + 1 } };
   }
   if (here === null || !menu(sim.game, run, r).some(offer => offer.payload === payload)) throw new Error(`nothing here takes ${payload}`);
   const { stop, choice } = here;
@@ -443,14 +450,19 @@ export function closeFight(es: EncSim, r: Json | null, litNow: number): Road {
 export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
   map.taken.flatMap(id => { const s = map.stops.find(x => x.id === id); return s === undefined ? [] : [{ kind: s.kind, row: s.row, col: s.col }]; });
 
-/** What waits ahead, in a few words beside the lantern's. */
-export function carriedWords(r: Json | null): string[] {
+/** What waits ahead, in a few words beside the lantern's. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight. */
+export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null): string[] {
+  const when = (fights: Waiting["fights"]): string => {
+    if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
+    if (fight !== null) return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
+    return fights === 1 ? "next fight" : `next ${fights} fights`;
+  };
   return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
       you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
-    return `${fights === "beacon" ? "at the beacon" : fights === 1 ? "next fight" : `next ${fights} fights`}: ${parts.join(", ")}`;
+    return `${when(fights)}: ${parts.join(", ")}`;
   });
 }

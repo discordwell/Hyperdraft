@@ -373,6 +373,9 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
     expect(engine.undoable({ t: "play" } as never, shown), "a new move shown").toBe(false);
+    // What SCP-096 does at a look was in the card's preview.
+    const crying = foeFight(["scp_096"], ["surprise"]);
+    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log)).toBe(true);
   });
 
   // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.

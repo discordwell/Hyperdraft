@@ -139,7 +139,7 @@ Bleeding does its damage as the foe's turn comes, so you mark early and wait. Ca
 | **Feeding Frenzy** `shoal` (Power) | 1 | uncommon | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal 14 damage to it. | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal it 14 damage plus its Bleeding. | Every mark is a hit |  | 13 |
 | **Nettle Sting** `sting` | 2 | uncommon | Deal 18 damage. Apply Bleeding equal to half the damage done. Burns. | Deal 18 damage to every foe. Apply Bleeding equal to half the damage done. Burns. | One great blow becomes Bleeding | the Wick | 13 |
 | **Sea Sparkle** `sparkle` | 0 | uncommon | Apply 5 Bleeding. Gain 1 energy for each kind of mark on it. Burns. | Apply 5 Bleeding. Gain 1 energy and draw a card for each kind of mark on it. Burns. | Energy for different marks | the Wings |  |
-| **Red Tide** `red` (Power) | 1 | rare | Apply 7 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Each turn, apply 7 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Bleeding adds to every hit | the Wings | 13 |
+| **Red Tide** `red` (Power) | 1 | rare | Apply 4 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Each turn, apply 4 Bleeding to every foe. Your hits do 1 more damage for each Bleeding on the foe. | Bleeding adds to every hit | the Wings | 13 |
 | **Blood Moon** `shark` | 1 | rare | Apply 8 Bleeding. Then double its Bleeding. Burns. | Apply 8 Bleeding. Then triple its Bleeding. Burns. | Payoff: doubles what is there |  |  |
 
 ## The Tide
@@ -189,7 +189,7 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 | **Moth Dance** `dance` (Power) | 1 | uncommon | Put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 7 damage to every foe. | Each turn, put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 7 damage to every foe. | Free cards strike everyone | the Ash | 4, 12 |
 | **Updraft** `updraft` | 0 | uncommon | Lose 1 Flame. Draw 2 cards. | Lose 1 Flame. Draw until you hold 6 cards. | Flame into cards | the Wick | 11+, 14 |
 | **Moth Swarm** `swarm` | 0 | uncommon | Put a Firefly in your hand for each card you played this turn. Burns. | Put a Firefly in your hand for each card you played this turn. Your Fireflies do 2 more damage this fight. Burns. | A long turn makes a longer one | the Ash | 4 |
-| **Echo Chamber** `echo` | 1 | rare | Deal 9 damage, once for each card you played this turn. | Deal 9 damage to every foe, once for each card you played this turn. | Payoff: plays times Flame | the Wick |  |
+| **Echo Chamber** `echo` | 2 | rare | Deal 9 damage, once for each card you played this turn. | Deal 9 damage to every foe, once for each card you played this turn. | Payoff: plays times Flame | the Wick |  |
 | **Dawn Chorus** `chorus` (Power) | 1 | rare | Draw 2 cards. Each card you draw after the first 5 in a turn deals 9 damage to every foe. | Draw 2 cards. Each card you draw after the first 5 in a turn deals 9 damage to every foe, 1 more for each Flame you have. | Drawing is the attack | the Tide, the Ash | 11, 12 |
 | **Every Third Wave** `third` (Power) | 1 | rare | Draw a card. Every third card you play in a turn happens twice. | Draw a card. Every third card you play happens twice, counted on from turn to turn. | Makes the order of cards matter | the Wall | 10 |
 
@@ -253,7 +253,7 @@ Coral Crown gives its Flame and asks for nothing. The others give something ever
 | **North Star** `star` | 1 more energy each turn. Your lantern holds no more than 3 lights. | Energy for the long streak | the Wall, the Brine, the Tide | 1 |
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
-| **Black Candle** `candle` | The card that brings you to 1 energy happens twice. End a turn on any other number and lose 3 health. | Every turn has one right last card | the Wick | 2, 10, 14 |
+| **Black Candle** `candle` | The card that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
 | **Coral Crown** `crown` | On turn 1, gain 4 Flame. | Nothing | all six |  |
 | **Drowned Bell** `bell` | On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade. | Every mark stays | the Brine | 13 |
 | **Storm Glass** `coat` | Your hand stays when your turn ends. | Build the turn you want | the Tide, the Wick |  |
@@ -269,7 +269,7 @@ A fight can be won after your turn ends, by Bleeding or by a blow set for next t
 Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper, Dark Lantern, Lamplighter's Fee, Owl Feather, Warm Stone, Porch Lamp, Reading Lamp and North Star.
 
 - The streak becomes a number in the fight that cards read, spend and add to. It starts as the run's streak.
-- Each light gives 2 Flame as a fight starts. A light put out later does not take that Flame back.
+- The first light gives 2 Flame as a fight starts, and each after it 1 more. A light put out later does not take that Flame back.
 - Burn Both Ends and White Flame put lights out at once. What a card puts out stays out, whatever protects the lantern.
 - When you win, the table below sets the lights for the next fight. Take the first row that applies. The North Star then lowers the number to 3.
 - Strike a Match and Porch Lamp read the lights at the moment they are used. Owl Feather reads them as your turn starts.
@@ -387,7 +387,7 @@ Used by Twin Stars, Every Third Wave and Black Candle.
 - "With 1 energy left" is read again the second time.
 - A Power leaves a second copy of itself in play for this fight.
 - Every Third Wave counts the cards you played this turn before it came into play. The upgraded one goes on counting from turn to turn.
-- Black Candle doubles a card whose cost or words bring your energy to 1. Its 3 health can end the run, and the page's forecast shows the loss.
+- Black Candle doubles a card whose cost or words bring your energy to 1.
 
 ### 11. New counts
 
