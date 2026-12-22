@@ -179,6 +179,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       renderer.setRenderTarget(nowhere);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
+      // The screen's own colours wait for their first question: asked here, where no blow waits for the answer.
+      for (const p of renderer.info.programs ?? []) (p as unknown as { getUniforms(): unknown }).getUniforms();
       next.a.group.visible = false;
       for (const o of others) o.visible = true;
       next.step = "whole";
