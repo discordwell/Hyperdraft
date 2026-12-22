@@ -27,8 +27,10 @@ const { values } = parseArgs({ args: process.argv.slice(2), options: { game: { t
 const m = JSON.parse(readFileSync(join("games", values.game, "game.json"), "utf8"));
 if (m.client === undefined) { console.error(`${values.game} has no client`); process.exit(1); }
 mkdirSync(values.out, { recursive: true });
-if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG}</p>`);
+if (!m.toyNoPage) writeFileSync(join(values.out, "index.html"), `<p>${m.title} ${process.env.VITE_YARD_COMMIT} ${process.env.VITE_YARD_RUNLOG} music kept in ${process.env.YARD_AUDIO_CACHE}</p>`);
 writeFileSync(join(values.out, "made.txt"), crypto.randomUUID());
+mkdirSync(join(values.out, "assets"), { recursive: true });
+writeFileSync(join(values.out, "assets", "index-1a2b.js"), `/* ${m.title} */ ${"start(); ".repeat(400)}`);
 if (m.toyWiki) { mkdirSync(join(values.out, "wiki"), { recursive: true }); writeFileSync(join(values.out, "wiki", "index.html"), "wiki"); }
 writeFileSync(join(values.out, "entry.json"), JSON.stringify({
   id: m.id, game: m.id, title: m.title, hook: m.hook ?? null, formerly: m.formerly ?? [], cover: null,
@@ -62,8 +64,8 @@ def manifest(repo: Path, gid: str, **fields) -> None:
     put(repo / "yard" / "games" / gid / "game.json", json.dumps({"id": gid, "title": gid.title(), **fields}))
 
 
-def pin(repo: Path, gid: str, commit: str, art: str | None = None) -> None:
-    put(repo / "yard" / "games" / gid / "release.json", json.dumps({"commit": commit, "art": art, "note": f"{gid} note"}))
+def pin(repo: Path, gid: str, commit: str, art: str | None = None, **more) -> None:
+    put(repo / "yard" / "games" / gid / "release.json", json.dumps({"commit": commit, "art": art, "note": f"{gid} note", **more}))
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", f"pin {gid}")
 
@@ -73,6 +75,7 @@ def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     for f in ("build-yard.sh", "build-runlog.sh", "yard-beds-built.mjs"):
         put(repo / "scripts" / "roguelike" / f, (ROOT / "scripts" / "roguelike" / f).read_text())
+    put(repo / "frontend" / "press.mjs", (ROOT / "frontend" / "press.mjs").read_text())
     yard = repo / "yard"
     put(yard / "package.json", json.dumps({"name": "yard", "private": True, "type": "module", "scripts": {"shelf:build": "node shelf.mjs", "runlog:bundle": "node bundle.mjs"}}))
     put(yard / "pnpm-lock.yaml", LOCK)
@@ -103,7 +106,8 @@ def build(repo: Path, out: Path, *ids: str, **more: str) -> subprocess.Completed
 def test_a_game_is_built_from_the_commit_its_pin_names(repo, tmp_path):
     built = git(repo, "rev-parse", "--short=8", "HEAD")
     pin(repo, "beta", built)
-    pin(repo, "alpha", built, art="art-runs/yard-alpha/final/A")
+    news = {"said": "It's \"new\" $HOME", "at": "2026-12-22T07:00:00Z"}
+    pin(repo, "alpha", built, art="art-runs/yard-alpha/final/A", news=news)
     # A later change to a game is not what the site serves: only its pin moves it.
     manifest(repo, "beta", client="yard/games/beta/client", formerly=["old-beta"], toySaveKey="yard.beta.save", title="Beta Unfinished")
     git(repo, "commit", "-qam", "beta's unfinished head")
@@ -115,8 +119,22 @@ def test_a_game_is_built_from_the_commit_its_pin_names(repo, tmp_path):
     # The client was built with the commit it names in every run, and sends its runs beside the page.
     assert f"Alpha {built} runlog" in (out / "alpha" / "build" / "index.html").read_text()
     assert f"Beta {built} runlog" in (out / "beta" / "build" / "index.html").read_text()
+    # Each build is told where the tracks it downloads are kept, so a fresh copy of a game downloads none again.
+    assert f"music kept in {(tmp_path / 'audio-cache').resolve()}<" in (out / "alpha" / "build" / "index.html").read_text()
     said = json.loads((out / "alpha" / "pin.json").read_text())
-    assert (said["id"], said["commit"], said["art"], said["note"]) == ("alpha", built, "art-runs/yard-alpha/final/A", "alpha note") and said["date"]
+    assert (said["id"], said["commit"], said["art"], said["note"], said["news"]) == ("alpha", built, "art-runs/yard-alpha/final/A", "alpha note", news) and said["date"]
+    assert json.loads((out / "beta" / "pin.json").read_text())["news"] is None
+
+
+def test_a_build_holds_each_script_pressed_beside_itself(repo, tmp_path):
+    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
+    r = build(repo, tmp_path / "out", "alpha")
+    assert r.returncode == 0, r.stderr + r.stdout
+    script = tmp_path / "out" / "alpha" / "build" / "assets" / "index-1a2b.js"
+    copy = script.with_name("index-1a2b.js.br")
+    assert copy.stat().st_size < script.stat().st_size / 10
+    read = "process.stdout.write(require('node:zlib').brotliDecompressSync(require('node:fs').readFileSync(process.argv[1])))"
+    assert subprocess.run(["node", "-e", read, str(copy)], check=True, capture_output=True, text=True).stdout == script.read_text()
 
 
 def test_only_a_moved_pin_is_built(repo, tmp_path):
@@ -147,7 +165,7 @@ def test_two_builds_of_one_game_at_once_keep_one_whole_build(repo, tmp_path):
         for r in at_once.map(lambda out: build(repo, out, "alpha", YARD_SHELF_CACHE=str(tmp_path / "kept")), outs):
             assert r.returncode == 0, r.stderr + r.stdout
     kept, = (tmp_path / "kept").iterdir()
-    assert sorted(p.name for p in kept.iterdir()) == ["entry.json", "index.html", "made.txt", "wiki"]
+    assert sorted(p.name for p in kept.iterdir()) == ["assets", "entry.json", "index.html", "made.txt", "wiki"]
     assert all("Alpha" in (out / "alpha" / "build" / "index.html").read_text() for out in outs)
 
 
