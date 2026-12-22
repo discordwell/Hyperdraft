@@ -1,4 +1,4 @@
-# Only Skating: the build of 22 December 2026, 08:27 (03e975ba8), read by 08:50
+# Only Skating: the build of 22 December 2026, 08:27 (03e975ba8), read by 08:46
 
 - **It is far harder than the build of 05:31, and it is the game, not the player.** With cards taken at random the same test player won 23 of 100 runs at 05:31 and 3 of 92 on the build of 07:07 (sure), which plays as the one of 07:53. With its own picks the strongest won 8 of 80 then, and 5 of 187 now. Taking away the pay for passing did not do it: those runs never pass a card. The new cards and the map's new order are being tried one by one; the answer comes on this page.
 - **Act 2 is the wall.** It ended 135 of the strongest player's 182 lost runs, and 136 of the 192 of a player with a person's habits (takes every gift and every hard fight, improves cards rather than rests), who won none.
