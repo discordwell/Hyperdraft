@@ -79,7 +79,7 @@ export function FxLayer(props: FxLayerProps) {
         const slam = it.still || it.force === 0 ? undefined : `scale(${1 + it.force * (1 - ease(Math.min(1, f / 0.15)))})`;
         return (
           <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x - wide / 2, width: wide, top: it.at.y + dy - size, textAlign: "center", opacity, transform: slam }}>
-            <span style={{ fontSize: size, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{popText(it)}</span>
+            <span style={{ fontSize: size, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap", textShadow: it.force > 0 ? "0 0 4px var(--ink), 0 2px 0 var(--ink)" : undefined }}>{popText(it)}</span>
           </div>
         );
       })}

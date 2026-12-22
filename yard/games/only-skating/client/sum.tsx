@@ -137,22 +137,30 @@ function Climb(props: { readonly p: Playback; readonly i: number; readonly t: nu
   );
 }
 
-/** The whole sum: what it was made of over it, and the number she lands, the bigger the landing the bigger. */
+/**
+ * The whole sum: the number she lands, the bigger the landing the bigger, and what it was made of over it; under it on a
+ * phone, where the line stands over her and leaves the number less room to grow.
+ */
 function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly still: boolean }) {
   const { p, u, still } = props;
   const l = p.landing;
   const last = l.tally.at(-1)!;
-  const px = (60 + 100 * p.force) * u;
+  const phone = u < 1;
+  const px = (60 + (phone ? 20 : 100) * p.force) * u;
   const later = l.items.filter((x) => LATER.has(x.what));
   const grow = still ? 1 : slam(props.t - p.sum, 1.5 + 0.5 * p.force) * (1 + 0.08 * p.force * clamp01((props.t - p.sum) / Math.max(1, p.hit - p.sum)));
+  const top = phone ? -34 * u : -px * 0.5;
+  const made = (
+    <>
+      {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
+      {!phone && last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
+      {(later.length > 0 || !oneNumber(last)) && <Sum s={last} px={28 * u} />}
+    </>
+  );
   return (
     <>
-      <div style={{ position: "absolute", left: 0, bottom: px * 0.52, display: "flex", flexDirection: "column", gap: 6 * u }}>
-        {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
-        {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
-        {(later.length > 0 || !oneNumber(last)) && <Sum s={last} px={28 * u} />}
-      </div>
-      <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left: 0, top: -px * 0.5, fontSize: px, lineHeight: 1, transform: `scale(${grow})`, transformOrigin: "0 50%", color: p.force > 0.45 ? "var(--game-spin)" : "var(--paper)" }}>
+      <div style={{ position: "absolute", left: 0, ...(phone ? { top: top + px } : { bottom: px * 0.52 }), display: "flex", flexDirection: phone ? "row" : "column", gap: (phone ? 14 : 6) * u, alignItems: phone ? "center" : undefined }}>{made}</div>
+      <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left: 0, top, fontSize: px, lineHeight: 1, transform: `scale(${grow})`, transformOrigin: "0 50%", color: p.force > 0.45 ? "var(--game-spin)" : "var(--paper)" }}>
         {l.deals}
       </div>
     </>

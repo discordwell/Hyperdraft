@@ -43,7 +43,7 @@ import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import { GOD_TRICK_OF, type TimesPart } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid } from "./sum.tsx";
 import type { End, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
@@ -245,21 +245,23 @@ function MoreChip(props: { readonly cards: readonly LineChip[] }) {
 }
 
 /**
- * What spin multiplies the line's tricks by as the bar stands (the landing's own `times`), or 1. T7 r5 p1 (first-timer
+ * What the line's tricks are multiplied by as the bar stands (the landing's own `times`), or 1. T7 r5 p1 (first-timer
  * 13): the line showed 18 while each ring showed 24 (12 × 1.5 + 6), and the multiplier was said only in a ring's tip, so
  * a first-timer read the line as the hit.
  */
 export const lineTimes = (v: Pick<LineView, "lands">): number => v.lands[0]?.landing.times ?? 1;
-/** The room "×1.5" takes beside the line's points. */
-const TIMES_W = 40;
+/** What that multiplier is made of, beside the 1 it starts at. */
+export const partsOf = (v: Pick<LineView, "lands">): readonly TimesPart[] => v.lands[0]?.landing.parts ?? [];
+/** The room "×3.67" takes beside the line's points. */
+const TIMES_W = 62;
 
 /** The multiplier beside the line's points, "×3.5", and under it what it is made of, in symbols; in words behind the hover. */
 function Times(props: { readonly line: LineView }) {
   const said = figure(lineTimes(props.line));
-  const parts = props.line.lands[0]?.landing.parts ?? [];
+  const parts = partsOf(props.line);
   const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} from plain cards add after.` : ""}` }, { focusable: false });
   return (
-    <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: "var(--fs-md)", whiteSpace: "nowrap", color: "var(--game-spin)" }}>
+    <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       ×{said}
       <SumParts parts={parts} glyph={15} style={{ position: "absolute", top: LINE_ROW_H - 9, left: "50%", transform: "translateX(-50%)", fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
@@ -269,7 +271,7 @@ function Times(props: { readonly line: LineView }) {
 /** One card in the line: its kind's symbol and its points, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const t = props.card;
-  const what = t.plain ? "A plain card: its points add after spin." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: spin multiplies its points.`;
+  const what = t.plain ? "A plain card: its points add after the multiplier." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: its points are multiplied when you land.`;
   const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}` });
   return (
     <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--chip-frame)" }}>
@@ -425,7 +427,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         </span>
         {props.dealt ? (
           <>
-            <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
+            <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which the multiplier beside them raises, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
             {lineTimes(v) !== 1 && <Times line={v} />}
           </>
         ) : (
