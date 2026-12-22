@@ -1,4 +1,4 @@
-// The offers a run makes, a file each, for a reader who drafts through them one at a time (tools/lead/offers.md):
+// The offers a run makes, a file each, for whoever drafts through them one at a time:
 //
 //   pnpm sim:offers --game X --deal DIR [--runs 3] [--each 10] [--seed 1] [--skill greedy]
 //
