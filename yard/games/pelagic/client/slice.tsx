@@ -12,6 +12,7 @@
 // - `kept`: why the newest step of this turn that undo cannot take back was kept, said by UNDO while nothing is left to
 //   take back (undo.tsx; 2026-12-21, the owner's undo). A step undo takes back leaves it as it was; a new turn clears it.
 // - `went`: who went home and who came back by themselves, told under the bar until she travels on (deck.tsx).
+// - `slept`: the newest step was a rest (rest.tsx `Slept`).
 // - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
 // The orders themselves and the spend step are the engine's state, not this (engine.tsx): each change of them is a key the
 // run records. Nothing here outlives a reload.
@@ -63,7 +64,7 @@ export const slice: Slice<Shape> = {
   // What stands in her arms stays there over the turn's other steps; once the ink is made its cards are gone (`onSettle`).
   onStep: (c, local) => {
     const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
-    return { ...NONE, scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c) };
+    return { ...NONE, scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
   },
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];

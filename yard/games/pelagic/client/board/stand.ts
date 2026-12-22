@@ -296,6 +296,12 @@ export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
 }
 
+/** Where her strikes come to the hunter: his jaws, or the back of one that lies under the foot of the water. */
+export function struckAt(b: Pick<Board, "hunter">, m: Measure, w: number): Pt {
+  const lair = den(b, m);
+  return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - w, y: lair.y + 14 };
+}
+
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
 export type LaneWay = { readonly lane: Lane; readonly way: Way; readonly wide: number; readonly gx: number; readonly row: number; readonly rows: number };
 
