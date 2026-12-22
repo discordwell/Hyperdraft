@@ -17,26 +17,30 @@ const HEAD = /* glsl */`varying vec2 vP; uniform vec2 uAt; uniform float uT, uK;
   const vec3 ICE = vec3(0.66, 0.79, 1.0), DEEP = vec3(0.006, 0.013, 0.040);`
 const VERTEX = 'varying vec2 vP; uniform vec2 uAt; uniform float uWide, uK; void main(){ vec3 w = vec3(uAt.x, 0.0, uAt.y) + position*uWide; vP = w.xz; vec4 q = modelMatrix*vec4(w, 1.0); gl_Position = uK > 0.0 ? projectionMatrix*viewMatrix*q : vec4(2.0, 2.0, 2.0, 1.0); }'
 
-const SWING = /* glsl */`${HEAD} uniform float uFrom, uBy, uA, uLen, uWater; uniform vec2 uReach;
+const SWING = /* glsl */`${HEAD} uniform float uFrom, uBy, uA, uLen, uWater, uLate; uniform vec2 uReach;
   float slowly(float q){ return q*q*q*(q*(6.0*q - 15.0) + 10.0); }
   float when(float e){ float lo = 0.0, hi = 1.0; for(int i = 0; i < 7; i++){ float m = 0.5*(lo + hi); if(slowly(m) < e) lo = m; else hi = m; } return 0.5*(lo + hi); }
+  vec2 plates(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0, id = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y); float h = hash(i + g); vec2 q = g + 0.12 + 0.76*vec2(h, fract(h*57.31)) - f; float d = dot(q, q); if(d < a){ b = a; a = d; id = h; } else if(d < b) b = d; } return vec2(sqrt(b) - sqrt(a), fract(id*91.7)); } // ice in pieces: how far it is to the next crack, and which piece it is
   void main(){ vec2 p = vP - uAt; float r = length(p), B = abs(uBy), th = (uBy < 0.0 ? -1.0 : 1.0)*(atan(p.y, p.x) - uFrom); if(r < 24.0) discard;
-    float a = 0.0, dark = 0.0, n = soft(p/17.0), n2 = soft(p/6.0 + 40.0);
+    float a = 0.0, dark = 0.0, n = soft(p/17.0), n2 = soft(p/6.0 + 40.0), t = max(uT, 0.0);
     for(int e = 0; e < 2; e++){
       float w = th - float(e)*3.14159265; w = atan(sin(w), cos(w)); float reach = e == 0 ? uReach.x : uReach.y, q = r/reach, half1 = 58.0*sqrt(max(0.0, 1.0 - pow(max(0.0, q - 0.52)/0.50, 2.0))), b = asin(min(0.99, half1/r)); // b: how far to each side of her line her hull reaches there
       if(w < -1.2 || w > B + 1.2) continue;
       float torn = r - reach + (n - 0.5)*22.0 + (n2 - 0.5)*7.0;
-      // the water she has left: black, with ice in it that is dragged along behind her and drifts on when she has stopped
-      float left = (w + b)/B; if(left > 0.0 && w < uA - b + 0.06){ float age = uT - when(clamp(left, 0.0, 1.0))*uLen, open = smoothstep(5.0, -5.0, torn)*smoothstep(0.0, 0.10, left + (n - 0.5)*0.10)*smoothstep(0.06, -0.02, w - uA + b)*(1.0 - smoothstep(4.0, 11.5, age + (n - 0.5)*5.0));
-        float drag = 0.42*(1.0 - exp(-max(age, 0.0)*0.55)), c = cos(w - drag), s = sin(w - drag); vec2 g = r*vec2(c, s)/mix(15.0, 8.0, n), i = floor(g), f = fract(g) - 0.5; float floe = step(0.52, hash(i + float(e)*31.0))*smoothstep(0.46, 0.34, max(abs(f.x + f.y*0.45), abs(f.y - f.x*0.2)));
-        float rake = smoothstep(0.62, 0.95, soft(vec2(r*0.42, (w - drag)*3.0)))*exp(-age*0.30); // lines drawn out along the way she went
-        dark = max(dark, open*(1.0 - 0.55*floe)); a += open*(floe*0.30 + rake*0.34) + exp(-abs(torn)*0.20)*0.50*smoothstep(0.0, 0.12, left)*exp(-age*0.22); }
+      // the water she has left: black, and what was ice before she came drifts in it, small beside her and in large pieces further off, and is dragged along behind her when she has stopped
+      float left = (w + b)/B; if(left > 0.0 && w < uA - b + 0.06){ float age = t - when(clamp(left, 0.0, 1.0))*uLen, open = smoothstep(5.0, -5.0, torn)*smoothstep(0.0, 0.10, left + (n - 0.5)*0.10)*smoothstep(0.06, -0.02, w - uA + b), shut = smoothstep(5.0, 12.5, age + (n - 0.5)*4.0);
+        float drag = 0.36*(1.0 - exp(-max(age, 0.0)*0.5)), c = cos(w - drag), s = sin(w - drag); vec2 g = r*vec2(c, s) + float(e)*300.0, big = plates(g/12.5), fine = plates(g/4.6 + 9.0); float gap = mix(0.30, 0.0, shut), miss = mix(0.52, 0.0, shut);
+        float ice1 = smoothstep(gap*0.75, gap*0.75 + 0.07, big.x)*step(miss, big.y), ice2 = smoothstep(gap, gap + 0.12, fine.x)*step(0.60 - 0.3*shut, fine.y), ice = max(ice1, ice2), rim = max(ice1*smoothstep(gap*0.75 + 0.20, gap*0.75 + 0.05, big.x), 0.7*ice2*smoothstep(gap + 0.4, gap + 0.1, fine.x))*(1.0 - shut);
+        float rake = smoothstep(0.62, 0.95, soft(vec2(r*0.42, (w - drag)*3.0)))*exp(-max(age, 0.0)*0.45); // lines drawn out along the way she went
+        dark = max(dark, open*(1.0 - ice)*(1.0 - 0.5*shut)); a += open*(rim*0.20 + rake*0.30*(1.0 - ice)) + exp(-abs(torn)*0.20)*0.40*smoothstep(0.0, 0.12, left)*smoothstep(0.06, -0.02, w - uA + b)*exp(-max(age, 0.0)*0.22); }
+      // before she stirs the ice lets her go: cracks run out from her flanks, and go on running before her while she comes
+      float on = (w - uA - b)*r, goes = 1.0 - smoothstep(uLen*0.72, uLen*1.1, t), far = (8.0 + 58.0*smoothstep(-uLate, uLen*0.42, uT)*q)*goes; if(goes > 0.0 && on > -2.0 && on < far && q > 0.22 && q < 1.12){ vec2 k = plates(p/14.0 + 3.0); a += smoothstep(0.075, 0.015, k.x)*smoothstep(far, far*0.35, on + (k.y - 0.5)*24.0)*smoothstep(1.12, 0.98, q)*0.62*smoothstep(-uLate, -uLate + 0.25, uT); }
       // the ridge before her: everything that lay there
-      float on = (w - uA - b)*r, load = smoothstep(0.02, 0.45, uA/B)*(1.0 - smoothstep(uLen + 1.0, uLen + 7.0, uT)), high = (3.0 + 15.0*q*q)*load*(0.55 + 0.9*n); if(q > 0.25){ float ridge = smoothstep(-3.0, 1.0, on)*smoothstep(high, high*0.45, on)*smoothstep(1.07, 0.98, q + (n2 - 0.5)*0.05); a += ridge*load*(0.42 + 0.75*n2); dark = max(dark, 0.7*load*smoothstep(high*0.8, high, on)*smoothstep(high + 9.0, high, on)*smoothstep(1.06, 0.96, q)); }
+      float load = smoothstep(0.02, 0.45, uA/B)*(1.0 - smoothstep(uLen + 1.0, uLen + 7.0, t)), high = (3.0 + 15.0*q*q)*load*(0.55 + 0.9*n); if(q > 0.25){ float ridge = smoothstep(-3.0, 1.0, on)*smoothstep(high, high*0.45, on)*smoothstep(1.07, 0.98, q + (n2 - 0.5)*0.05); a += ridge*load*(0.42 + 0.75*n2); dark = max(dark, 0.7*load*smoothstep(high*0.8, high, on)*smoothstep(high + 9.0, high, on)*smoothstep(1.06, 0.96, q)); }
       // and the swell that goes on ahead of bow and stern when they are there already
       float then = clamp(w/B, 0.0, 1.0), s1 = when(then), t1 = uT - s1*uLen; if(t1 > 0.0 && then*B <= uA + 0.02){ float speed = 16.0*s1*s1*(1.0 - s1)*(1.0 - s1), d = r - reach - ${SWELL.toFixed(1)}*t1 + (n - 0.5)*15.0; a += crest(d, 5.0 + 1.6*t1)*step(reach*0.9, r)*speed*exp(-t1*0.50)*(0.25 + 0.95*smoothstep(0.30, 0.75, soft(vec2(w*9.0, r*0.02 - uT*0.4))))*smoothstep(-0.30, 0.10, w)*0.85; }
     }
-    dark *= uWater; a *= uK; dark *= uK; if(a + dark < 0.006) discard; gl_FragColor = vec4(ICE*a + DEEP*dark, clamp(dark*0.86 + a*0.35, 0.0, 1.0)); }`
+    dark *= uWater; a *= uK; dark *= uK; if(a + dark < 0.006) discard; gl_FragColor = vec4(ICE*a + DEEP*dark, clamp(dark*0.90 + a*0.35, 0.0, 1.0)); }`
 
 const SIDE = /* glsl */`${HEAD} uniform vec4 uRow; uniform vec2 uOut; uniform float uLate; uniform vec3 uFlash;
   void main(){ vec2 g = uRow.zw - uRow.xy, q = vP - uRow.xy; float l = max(dot(g, g), 1e-3), u = clamp(dot(q, g)/l, 0.0, 1.0); vec2 o = q - g*u; float d = length(o), out1 = dot(o/max(d, 1e-3), uOut), n = soft(vP/23.0), n2 = soft(vP/7.0 + 9.0);
@@ -49,12 +53,12 @@ const SIDE = /* glsl */`${HEAD} uniform vec4 uRow; uniform vec2 uOut; uniform fl
 export function makeSea(scene, { still = false } = {}) {
   if (still) return { swing() {}, side() {}, tick() {}, done() {}, clear() {}, feel: () => null, water() {} }
   const flat = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), mesh = (fragmentShader, uniforms) => { const m = new T.Mesh(flat, new T.ShaderMaterial({ uniforms: { uAt: { value: new T.Vector2() }, uWide: { value: 1 }, uT: { value: 0 }, uK: { value: 0 }, ...uniforms }, vertexShader: VERTEX, fragmentShader, transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = -16; m.u = m.material.uniforms; scene.add(m); return m }
-  const swings = Array.from({ length: 2 }, () => mesh(SWING, { uFrom: { value: 0 }, uBy: { value: 1 }, uA: { value: 0 }, uLen: { value: 3 }, uWater: { value: 1 }, uReach: { value: new T.Vector2() } })), sides = Array.from({ length: KEPT }, () => mesh(SIDE, { uRow: { value: new T.Vector4() }, uOut: { value: new T.Vector2() }, uLate: { value: 0 }, uFlash: { value: new T.Vector3() } }))
+  const swings = Array.from({ length: 2 }, () => mesh(SWING, { uFrom: { value: 0 }, uBy: { value: 1 }, uA: { value: 0 }, uLen: { value: 3 }, uWater: { value: 1 }, uLate: { value: 0 }, uReach: { value: new T.Vector2() } })), sides = Array.from({ length: KEPT }, () => mesh(SIDE, { uRow: { value: new T.Vector4() }, uOut: { value: new T.Vector2() }, uLate: { value: 0 }, uFlash: { value: new T.Vector3() } }))
   const all = [...swings, ...sides]; let clock = 0, first = 2, water = 1 // drawn once with nothing in it when the page begins, or the card would have to learn it in the middle of the first side
   const take = (list, e) => { const m = list.reduce((a, b) => ((a.e?.t0 ?? -99) <= (b.e?.t0 ?? -99) ? a : b)); m.e = e; return m }
   return {
-    /** she swings by `by` about [x, z], from the heading `from`: ahead and astern of there she reaches so far */
-    swing({ x, z, from, by, len, ahead = 172, astern = 172 }) { const { u } = take(swings, { t0: clock, x, z, from, by, len, ahead, astern }); u.uAt.value.set(x, z); u.uFrom.value = from; u.uBy.value = by; u.uLen.value = len; u.uReach.value.set(ahead, astern); u.uWater.value = water },
+    /** she swings by `by` about [x, z], from the heading `from`: ahead and astern of there she reaches so far; late: the seconds until she stirs */
+    swing({ x, z, from, by, len, late = 0, ahead = 172, astern = 172 }) { const { u } = take(swings, { t0: clock + late, late, x, z, from, by, len, ahead, astern }); u.uAt.value.set(x, z); u.uFrom.value = from; u.uBy.value = by; u.uLen.value = len; u.uLate.value = late; u.uReach.value.set(ahead, astern); u.uWater.value = water },
     /** a row of guns, from a to b, that look along `out`. k: how much of a whole side it is. The first fires in `wait` seconds, the last `late` seconds after it */
     side({ a, b, out, k, n, wait, late }) { const { u } = take(sides, { t0: clock + wait, a, b, out, k, n, late }); u.uAt.value.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); u.uRow.value.set(...a, ...b); u.uOut.value.set(...out); u.uLate.value = late },
     /** somebody wanted to see the end: she lies where she will lie */
@@ -62,7 +66,7 @@ export function makeSea(scene, { still = false } = {}) {
     clear() { for (const m of all) m.e = null }, water(on) { water = on ? 1 : 0 },
     tick(now, y) {
       clock = now; if (first > 0) first--
-      for (const m of all) { const e = m.e, t = e ? clock - e.t0 : 99, { u } = m, long = e?.k ? 4.5 : LAST; m.visible = first > 0 || (t >= 0 && t < long); m.position.y = y; u.uK.value = first > 0 || t < 0 || t >= long ? 0 : e.k ?? 1; if (!u.uK.value) continue; u.uT.value = t
+      for (const m of all) { const e = m.e, t = e ? clock - e.t0 : 99, { u } = m, long = e?.k ? 4.5 : LAST, from = e?.k ? 0 : -(e?.late ?? 0); m.visible = first > 0 || (t >= from && t < long); m.position.y = y; u.uK.value = first > 0 || t < from || t >= long ? 0 : e.k ?? 1; if (!u.uK.value) continue; u.uT.value = t
         if (e.k) { u.uWide.value = Math.min(1100, 190 + (t + 0.1) * FRONT + 420 * (t < e.late + 1 ? 1 : 0)); const i = Math.min(e.n - 1, Math.floor(e.n > 1 ? t / e.late * (e.n - 1) + 1e-6 : 0)), f = e.n > 1 ? i / (e.n - 1) : 0, s = t - f * e.late; u.uFlash.value.set(e.a[0] + (e.b[0] - e.a[0]) * f + e.out[0] * 20, e.a[1] + (e.b[1] - e.a[1]) * f + e.out[1] * 20, e.k * (Math.min(1, s * 30) * Math.exp(-s * 6.5) + 0.22 * Math.exp(-t * 1.6))); e.flash = u.uFlash.value }
         else { u.uA.value = Math.abs(e.by) * slowly(t / e.len); u.uWide.value = t < e.len + 5 ? Math.max(e.ahead, e.astern) + 20 + SWELL * t : Math.max(e.ahead, e.astern) + 30 } }
     },

@@ -7,13 +7,12 @@ import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
 import { without } from '../board/without.js'
 import { weather } from './weather.js'
+import { late } from './weight.js'
 export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
 export const ground = () => below
 import { sound } from '../pieces/pieces.js'
 const all = new Set(), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
-/** a swing of so great a weight: it gathers for a third of the time, goes on at one speed, and takes longer still to come to rest */
-const GATHER = 0.32, REST = 0.42, swing = (q) => { q = clamp(q); const v = 1 / (1 - (GATHER + REST) / 2), up = (x) => x * x * x - x * x * x * x / 2; return v * (q < GATHER ? GATHER * up(q / GATHER) : q < 1 - REST ? q - GATHER / 2 : 1 - (GATHER + REST) / 2 - REST * up((1 - q) / REST)) }
 const LOOKS = { shut: [0, 0], open: [1, 0], loaded: [1, 0.5], ready: [1, 1] }, ROLL = 1.95, LEAD = 0.75, LIGHTS = 12, waits = []
 /** how long the table waits before it tells what her side does */
 export const lead = LEAD - 0.05
@@ -64,7 +63,7 @@ const M = {
     void wait(first, p).then(() => sound(rows && rows.length < 5 ? 'gun' : 'side', p)); return { len: rows ? first + all + 1.2 : 4.6, strike: first, end: {}, f() {} }
   },
   move(p, { to } = {}) { const a = { ...p.at0 }; if (!to) return nothing(); sound('deep', p); return { len: 4, end: { x: to[0], z: to[1] }, f(t) { const s = slowly(t / 4); p.at0.x = a.x + (to[0] - a.x) * s; p.at0.z = a.z + (to[1] - a.z) * s; p.goes = smooth(0, 0.5, t) * (1 - smooth(2.6, 3.8, t)) } } },
-  turn(p, { turn = 0 } = {}) { const a = p.at0.turn, d = wrap(turn - a); sound('deep', p); return { len: 4, end: { turn: wrap(turn) }, f(t) { p.at0.turn = a + d * swing(t / 4); p.leans = Math.sign(d) * (smooth(0, 0.35, t) * (1 - smooth(1.9, 2.4, t)) - 0.7 * smooth(2.4, 2.8, t) * (1 - smooth(3.6, 4, t))) } } },
+  turn(p, { turn = 0 } = {}) { const a = p.at0.turn, d = wrap(turn - a); sound('deep', p); return { len: 4, end: { turn: wrap(turn) }, f(t) { p.at0.turn = a + d * slowly(t / 4); p.leans = Math.sign(d) * (smooth(0, 0.35, t) * (1 - smooth(1.9, 2.4, t)) - 0.7 * smooth(2.4, 2.8, t) * (1 - smooth(3.6, 4, t))) } } },
   hit(p, { from } = {}) { struck(p, from ?? [p.at0.x, p.at0.z], { harm: false }); return nothing() },
 }
 export function play(p, motion, o = {}) { const go = () => new Promise((done) => { p.act = { ...(M[motion] ?? nothing)(p, o), t0: null, done, told: false, tell: o.strike } }); return p.queue = p.queue.then(go) }
@@ -100,7 +99,7 @@ function shadows() {
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.25); clock = seconds; U.uTime.value = seconds; U.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize(); below.position.set(camera.position.x, ICE, camera.position.z - 1100); U.uPx.value = camera.projectionMatrix.elements[5] * (globalThis.innerHeight ?? 934) * Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5) / 2
-  for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
+  for (const p of all) { step(p); put(p); late(p, dt); follow(p, dt); volley(p, dt); p.hush = (p.hush ?? 0) + ((p.roll ? 1 : 0) - (p.hush ?? 0)) * (1 - Math.exp(-dt * (p.roll ? 2.5 : 0.5))); air.tick(p, dt, p.hush); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
   let lit = LIGHTS; for (const v of U.uOut.value) lit -= v; U.uAlive.value = lit / LIGHTS
   fx.tick(clock); track.tick(clock)

@@ -7,6 +7,7 @@ import { gallery } from './morning.js'
 import { curtains, splinters } from './stops.js'
 import { tune, voice } from './voice.js'
 import { weather } from './weather.js'
+import { late } from '../her/weight.js'
 import { without } from '../board/without.js'
 export { folk } from './morning.js'
 export { hear } from './voice.js'
@@ -94,7 +95,7 @@ const DO = {
       const push = smooth(first, first + span, t) * (1 - smooth(first + span * 0.9, len, t)), quiet = t < last + 1.15; put(p, { fill: fill && t < first ? (q, x) => fill(q, x, t) : undefined, dims: quiet ? dims : undefined, hush: quiet ? all : 0, kick: -way * 4 * push, dim: 1 - 0.75 * all * smooth(0, first + 0.05, t) * (1 - smooth(last + 1.1, last + 1.9, t)) }) } }
   },
   /** slow to begin, the whole length of her. Her lamp looks first to where she will lie, and then she follows it */
-  turn(p, { turn = p.at0.turn + Math.PI / 2 } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 3; voice.groan(T1); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1, e = slowly(q); put(p, { turn: a + d * e, look: d * (smooth(0, 0.36, q) - e), dim: 1 + 0.8 * bump(q), run: 0.4 * bump(q) }) } } },
+  turn(p, { turn = p.at0.turn + Math.PI / 2 } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 3.4; voice.groan(T1); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1, e = slowly(q); put(p, { turn: a + d * e, look: d * (smooth(0, 0.36, q) - e), dim: 1 + 0.8 * bump(q), run: 0.4 * bump(q) }) } } },
   move(p, { to = world(p, S, 0) } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, T1 = 1.3 + 0.8 * Math.hypot(dx, dz) / p.square; voice.groan(T1, 0.45); return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const q = t / T1, e = slowly(q); put(p, { x: a.x + dx * e, z: a.z + dz * e, run: bump(q) }) } } },
 }
 export function play(p, motion, o = {}) {
@@ -136,7 +137,7 @@ export function frame(camera, seconds) {
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   const on = p.sway.children.filter((c) => c.ship === p && c.at0); if (on.length !== p.bolted.length || on.some((c, i) => p.bolted[i].part !== c)) { p.bolted = on.map((part) => ({ part, x: part.at0.x, z: part.at0.z })); const l = {}; for (const q of p.parts) (l[q.side] ??= [])[q.i] = q.want; fill(p, l) }
-  const was = p.rotation.y; step(p); sway(p, wrap(was - p.rotation.y), dt); const m = p.dawn; if (m) { p.dim = p.lamp = m.lamp; p.dims = [m.house, m.house]; p.house = [m.house, m.house]; p.hush = 0 } else if (!p.at0.lights) p.dim = 0; p.lamp += (p.dim - p.lamp) * (1 - Math.exp(-dt * 7))
+  step(p); sway(p, late(p, dt), dt); const m = p.dawn; if (m) { p.dim = p.lamp = m.lamp; p.dims = [m.house, m.house]; p.house = [m.house, m.house]; p.hush = 0 } else if (!p.at0.lights) p.dim = 0; p.lamp += (p.dim - p.lamp) * (1 - Math.exp(-dt * 7))
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; p.sway.rotation.x -= Math.sign(b.z) * 0.014 * b.k * Math.exp(-t * 3) * Math.sin(t * 11); return t <= 1.3 }); p.updateMatrixWorld(true); U.uShip.value.copy(p.matrixWorld); U.uInv.value.copy(p.matrixWorld).invert()
   for (const i of [0, 1]) { const to = p.dims?.[i] ?? 1; p.house[i] += (to - p.house[i]) * (1 - Math.exp(-dt * (to < p.house[i] ? 9 : 1.7))) } U.uHouse.value.set(...p.house); U.uHush.value += (p.hush - U.uHush.value) * (1 - Math.exp(-dt * (p.hush ? 5 : 1.4))); if (p.close) U.uHush.value = 0.92 * p.close /* down there it is night: her own lamps are most of the light */
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)), b = blow ? clock - blow.t0 : 9; p.lit[i] = off ? (b < 0.8 ? (Math.sin(b * 43) + Math.sin(b * 71) > 0 ? 0.9 * (1 - b) : 0.05) : Math.max(0, p.lit[i] - dt * 2)) : Math.min(1, p.lit[i] + dt * 1.5) } U.uLit.value.set(p.lit)
@@ -145,8 +146,8 @@ function live(p, dt) {
   U.uBeam.value.set(m ? p.look : p.gaze, p.lamp); U.uRun.value += (p.run - U.uRun.value) * (1 - Math.exp(-dt * 3)); shine(p); air.tick(p, dt, light, U.uHush.value)
 }
 /** What is heavy goes on by itself: she leans into a side and out of a swing and comes back when it is long over, and her lamp looks past the place where she stops */
-function sway(p, by, dt) {
-  const rate = dt > 0 && Math.abs(by) < 0.4 ? by / dt : 0; p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.050, -0.045, 0.045)
+function sway(p, rate, dt) {
+  p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.085, -0.075, 0.075)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.gazeV += (15 * (p.look - p.gaze) - 4.2 * p.gazeV) * h; p.gaze += p.gazeV * h }
   p.sway.rotation.x += p.heel; air.swing?.(p, p.spin, dt)
 }
