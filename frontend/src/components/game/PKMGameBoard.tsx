@@ -1,949 +1,401 @@
 /**
- * PKMGameBoard - Pokemon TCG game board layout.
+ * PKMGameBoard: the Pokémon board on the client kit (PLAN §3.2, §3.3).
  *
- * Layout (top to bottom):
- * - Opponent prizes + deck count
- * - Opponent bench (up to 5)
- * - Opponent active spot (1 Pokemon)
- * - Stadium card (shared)
- * - Player active spot (1 Pokemon)
- * - Player bench (up to 5)
- * - Player prizes + deck count
- * - Player hand
- * - Action bar
+ * Top to bottom, inside the first screen: the banner (whose move it is and what to do), the opponent's line, their
+ * Active and Bench, the Stadium, your Active and Bench, the action bar, your line, your hand. The log of both seats
+ * sits beside the board from 1024 px wide (below it under that), its last lines at rest.
+ *
+ * The board computes no legality: everything it lights, enables or disables comes from the offers the server sends
+ * (`mode_state.actions`). A hand card lights and drags only to the targets its offers name; a refused submit shows
+ * the engine's reason at the control (`useRefusal`). The bot's turn plays back from the log, a line about every
+ * 400 ms (`ActionLog`'s `onStep`), lighting the card each line names and floating its number over it; the
+ * floaters of the person's own lines come at once. Right-click or a held touch on a face opens the Inspector.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { PKMCard } from './PKMCard';
-import PKMCardDetailPanel from './PKMCardDetailPanel';
-import PKMTurnBanner from './PKMTurnBanner';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActionLog, DisabledReason, Inspector, RefusalNote, TurnBanner, appendedCount, useInspector, useRefusal, type LogEntry, type SubmitAnswer } from '../draft';
+import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, rulesText, type FaceSize } from './PKMCard';
 import { PKMPrizeCards } from './PKMPrizeCards';
 import { PKMActionBar } from './PKMActionBar';
-import { PKMSetupOverlay } from './PKMSetupOverlay';
 import { PKMChoiceModal } from './PKMChoiceModal';
 import { PKMDiscardModal } from './PKMDiscardModal';
-import { typeToGlowColor } from '../../utils/pkmAnimations';
-import { handCard, benchSlide, cardEnter } from '../../utils/pkmAnimations';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
 import { useCardZoneStore, type CardIntent } from '../../stores/cardZoneStore';
-import ZoneHighlight from '../cards/ZoneHighlight';
-import { useCardPreviewStore, useCardPreviewBindings } from '../../hooks/useCardPreview';
-import { useCardInspector } from '../../hooks/useCardInspector';
+import { myChoice, pkmLog, pkmModeState, pkmSeats, type PKMOffer, type PKMRequest } from '../../hooks/usePokemonGame';
+import type { CardData, GameState, PendingChoice } from '../../types';
 
-// Engine-namespaced constants for the shared card-zone primitive.
-// Hand-card validZones + drop-zone IDs must match exactly — engine prefix
-// ('pkm-') keeps PKM zones from colliding with MTG/HS/etc. in the global store.
-const PKM_ENGINE_ID = 'pokemon';
-const PKM_ACCENT = '#fca5a5'; // soft red — matches the engine palette
-const PKM_BENCH_ME = 'pkm-bench-me';
-const PKM_PLAY_AREA_ME = 'pkm-play-area';
-const PKM_POKEMON_ZONE = (id: string) => `pkm-pokemon-${id}`;
-import { LegendaryEntranceOverlay } from './shared/LegendaryEntranceOverlay';
-import { BattlefieldEventLayer } from './shared/DamageFloater';
-import { useBattlefieldEvents } from '../../hooks/useBattlefieldEvents';
-import type { CardData, GameState, PlayerData, PendingChoice } from '../../types';
+const ENGINE = 'pokemon';
+const ACCENT = '#fca5a5';
+const BENCH_ZONE = 'pkm-bench-me';
+const PLAY_ZONE = 'pkm-play-area';
+const POKEMON_ZONE = (id: string) => `pkm-pokemon-${id}`;
 
-// ---------------------------------------------------------------------------
-// Wrapper: draggable hand card
-// ---------------------------------------------------------------------------
-interface PKMDraggableHandCardProps {
-  card: CardData;
-  isSelected: boolean;
-  isMyTurn: boolean;
-  actionPending: boolean;
-  canPlayCard: (card: CardData) => boolean;
-  canAttachEnergy: (card: CardData) => boolean;
-  /** IDs of own Pokemon on the field (active + bench) */
-  fieldPokemonIds: string[];
-  onClick: () => void;
-  onHover: (card: CardData | null) => void;
-}
+/** The log's icon keys the kit does not have (PKM-6's lines and this board's end line). */
+export const PKM_LOG_ICONS = {
+  evolve: '🧬',
+  energy: '🔋',
+  retreat: '↩️',
+  status: '🌀',
+  coin: '🪙',
+  prize: '🏆',
+  end: '🏁',
+} as const;
 
-function PKMDraggableHandCard({
-  card,
-  isSelected,
-  isMyTurn,
-  actionPending,
-  canPlayCard,
-  canAttachEnergy,
-  fieldPokemonIds,
-  onClick,
-  onHover,
-}: PKMDraggableHandCardProps) {
-  const types = card.types || [];
-  const isEnergy = types.includes('ENERGY');
-  const isPokemon = types.includes('POKEMON');
-  const isEvolution = isPokemon && (card.evolution_stage === 'Stage 1' || card.evolution_stage === 'Stage 2');
-  const isBasic = isPokemon && !isEvolution;
-  const isTrainer = types.includes('ITEM') || types.includes('SUPPORTER') || types.includes('STADIUM') || types.includes('POKEMON_TOOL');
+const STEP_LIGHT_MS = 600;
+const FLOATER_MS = 900;
 
-  let intent: CardIntent = 'play';
-  let zones: string[] = [];
-  let enabled = false;
-
-  if (!isMyTurn || actionPending) {
-    // disabled
-  } else if (isEnergy && canAttachEnergy(card)) {
-    intent = 'attach';
-    // Energy attaches to ANY field pokemon — active or bench.
-    zones = fieldPokemonIds.map(PKM_POKEMON_ZONE);
-    enabled = true;
-  } else if (isEvolution) {
-    intent = 'evolve';
-    // Evolutions can only land on a pokemon that matches the pre-evolution.
-    // Engine validates server-side; we expose all field pokemon as targets
-    // and let the engine reject invalid attempts (matches legacy behaviour).
-    zones = fieldPokemonIds.map(PKM_POKEMON_ZONE);
-    enabled = true;
-  } else if (isBasic && canPlayCard(card)) {
-    intent = 'play';
-    zones = [PKM_BENCH_ME];
-    enabled = true;
-  } else if (isTrainer && !isPokemon && canPlayCard(card)) {
-    intent = 'activate'; // trainer = one-shot effect, not a permanent
-    zones = [PKM_PLAY_AREA_ME];
-    enabled = true;
+/** The banner's prompt for the person's open choice. */
+export function choicePrompt(choice: PendingChoice): string {
+  switch (choice.source_id) {
+    case 'promote':
+      return 'Choose your new Active';
+    case 'opening_active':
+      return 'Choose your Active';
+    case 'opening_bench':
+      return 'Choose your Bench';
+    default:
+      return 'Choose a target';
   }
-
-  const handCard = useHandCard({
-    cardId: card.id,
-    cardName: card.name,
-    engineId: PKM_ENGINE_ID,
-    accent: PKM_ACCENT,
-    validZones: zones,
-    intent,
-    disabled: !enabled,
-  });
-  const isBeingDragged = handCard.isDragging;
-  const dragProps = {
-    draggable: handCard.draggable,
-    onDragStart: handCard.onDragStart,
-    onDragEnd: handCard.onDragEnd,
-  };
-
-  // Preview bindings add right-click/long-press pinning on top of the
-  // existing onHover handler (which sets the shared preview store).
-  const previewProps = useCardPreviewBindings(card, { disabled: isBeingDragged });
-
-  // Click primes the card in the shared store (so valid zones light up)
-  // AND fires the parent onClick (which opens the inspector via
-  // PKMGameBoard's interaction-mode machinery). Two stores, same trigger.
-  const handleClick = () => {
-    handCard.onClick();
-    onClick();
-  };
-
-  // Primed visual: subtle lift + accent drop-shadow so the user sees which
-  // card is "live" while choosing a target. Mirrors the Cats/Clankers/HS
-  // pattern.
-  const primedStyle = handCard.isPrimed
-    ? { transform: 'translateY(-6px)', filter: `drop-shadow(0 0 8px ${PKM_ACCENT})`, transition: 'transform 120ms ease, filter 120ms ease' }
-    : undefined;
-
-  return (
-    <span {...previewProps} className="inline-block" style={primedStyle}>
-      <PKMCard
-        card={card}
-        isSelected={isSelected}
-        onClick={handleClick}
-        onHover={onHover}
-        dragProps={dragProps}
-        isBeingDragged={isBeingDragged}
-      />
-    </span>
-  );
 }
 
-// ---------------------------------------------------------------------------
-// Wrapper: drop-target field Pokemon (active + bench)
-// ---------------------------------------------------------------------------
-interface PKMDropTargetCardProps {
-  card: CardData;
-  compact?: boolean;
-  isActive?: boolean;
-  isSelected?: boolean;
-  isValidTarget?: boolean;
-  isOpponent?: boolean;
-  isBeingAttacked?: boolean;
-  onClick?: () => void;
-  onHover?: (card: CardData | null) => void;
-  onDropAttach: (energyCardId: string, pokemonId: string) => void;
-  onDropEvolve: (evolutionCardId: string, pokemonId: string) => void;
-  /** Retreat — bench Pokemon receives the swap. Engine reads the active
-   *  Pokemon from primedCardId; this callback only needs the bench id. */
-  onDropRetreat: (benchPokemonId: string) => void;
+const cardOf = (offer: PKMOffer): string | undefined =>
+  (offer.payload.card_id as string | undefined) ?? (offer.payload.energy_id as string | undefined);
+const targetOf = (offer: PKMOffer): string | undefined => offer.payload.target_id as string | undefined;
+
+/** The floater a log line puts over its card: damage, a Checkup's damage, healing. */
+function floaterText(entry: LogEntry): string | null {
+  const n = entry.text.match(/(\d+)/)?.[1];
+  if (!n) return null;
+  if (entry.event_type === 'damage' || (entry.event_type === 'checkup' && /took/.test(entry.text))) return `-${n}`;
+  if (entry.event_type === 'heal') return `+${n}`;
+  return null;
 }
 
-function PKMDropTargetCard({
-  card,
-  compact,
-  isActive,
-  isSelected,
-  isValidTarget: isValidTargetProp,
-  isOpponent,
-  isBeingAttacked,
-  onClick,
-  onHover,
-  onDropAttach,
-  onDropEvolve,
-  onDropRetreat,
-}: PKMDropTargetCardProps) {
-  // Migrated to the shared card-zone primitive. The active intent ('attach'
-  // for energy / 'evolve' for stage-1+) is set by the hand-card at drag /
-  // click-prime time; here we just route to the right engine action.
-  // Opponent's Pokemon don't register as zones (no drop).
-  const zone = useCardZone({
-    zoneId: PKM_POKEMON_ZONE(card.id),
-    engineId: PKM_ENGINE_ID,
-    onPlay: (cardId) => {
-      if (isOpponent) return;
-      const intent = useCardZoneStore.getState().activeIntent;
-      if (intent === 'attach') onDropAttach(cardId, card.id);
-      else if (intent === 'evolve') onDropEvolve(cardId, card.id);
-      else if (intent === 'retreat') onDropRetreat(card.id);
-    },
-  });
-  const dropProps = isOpponent
-    ? undefined
-    : {
-        onDragOver: zone.onDragOver,
-        onDragEnter: zone.onDragOver, // shared store uses dragOver for both
-        onDragLeave: zone.onDragLeave,
-        onDrop: zone.onDrop,
-      };
-
-  // Preview bindings add right-click/long-press pinning. Disabled when this
-  // zone is actively a valid drop target so the drag UI takes precedence.
-  const previewProps = useCardPreviewBindings(card, { disabled: zone.isValid });
-
-  // Compose the parent onClick (interaction-mode machinery: select retreat
-  // target, etc.) with the zone click — clicking a lit zone plays the
-  // primed card from hand.
-  const handleClick = () => {
-    if (!isOpponent && zone.isValid) zone.onClick();
-    if (onClick) onClick();
-  };
-
-  return (
-    <span {...previewProps} className="inline-block relative">
-      {!isOpponent && (
-        <ZoneHighlight
-          isValid={zone.isValid}
-          isHovered={zone.isHovered}
-          hasActiveCard={zone.hasActiveCard}
-          activeAccent={zone.activeAccent}
-        />
-      )}
-      <PKMCard
-        card={card}
-        compact={compact}
-        isActive={isActive}
-        isSelected={isSelected}
-        isValidTarget={isValidTargetProp}
-        isOpponent={isOpponent}
-        isBeingAttacked={isBeingAttacked}
-        onClick={handleClick}
-        onHover={onHover}
-        dropProps={dropProps}
-        isDropTarget={zone.isValid}
-        isDropHovered={zone.isHovered}
-      />
-    </span>
-  );
-}
-
-interface PKMGameBoardProps {
+export interface PKMGameBoardProps {
   gameState: GameState;
   playerId: string;
-  isMyTurn: boolean;
-  myPlayer: PlayerData | null;
-  opponentPlayer: PlayerData | null;
-  myActivePokemon: CardData | null;
-  opponentActivePokemon: CardData | null;
-  myBench: CardData[];
-  opponentBench: CardData[];
-  stadiumCard: CardData | null;
-  hand: CardData[];
-  myGraveyard: CardData[];
-  opponentGraveyard: CardData[];
-  canPlayCard: (card: CardData) => boolean;
-  canAttachEnergy: (card: CardData) => boolean;
-  onPlayCard: (cardId: string) => void;
-  onAttachEnergy: (energyCardId: string, targetPokemonId: string) => void;
-  onAttack: (attackIndex: number) => void;
-  onRetreat: (benchPokemonId: string) => void;
-  onEvolve: (evolutionCardId: string, targetPokemonId: string) => void;
-  onUseAbility: (pokemonId: string) => void;
-  onEndTurn: () => void;
-  onSubmitChoice?: (choiceId: string, selected: string[]) => void;
-  showDiscardModal?: boolean;
-  onToggleDiscardModal?: (show: boolean) => void;
+  /** Without these the board only shows the state (a spectator's or a replay's view). */
+  send?: (request: PKMRequest) => Promise<SubmitAnswer>;
+  submitChoice?: (choiceId: string, selected: string[]) => Promise<SubmitAnswer>;
 }
 
-type InteractionMode =
-  | 'none'
-  | 'select_energy_target'    // Picking a Pokemon to attach energy to
-  | 'select_attack'           // Picking which attack to use
-  | 'select_retreat_target'   // Picking bench Pokemon to swap in
-  | 'select_evolution_target' // Picking which Pokemon to evolve
-  ;
+export function PKMGameBoard({ gameState, playerId, send, submitChoice }: PKMGameBoardProps) {
+  const seats = pkmSeats(gameState, playerId);
+  const mode = pkmModeState(gameState);
+  const actions = send ? mode.actions : [];
+  const choice_cards = mode.choice_cards;
+  const choice = submitChoice ? myChoice(gameState, playerId) : null;
+  const over = !!gameState.is_game_over;
+  const myTurn = !over && gameState.active_player === playerId;
+  const hand = gameState.hand ?? [];
+  const log = pkmLog(gameState);
 
-export function PKMGameBoard({
-  gameState,
-  playerId,
-  isMyTurn,
-  myPlayer,
-  opponentPlayer,
-  myActivePokemon,
-  opponentActivePokemon,
-  myBench,
-  opponentBench,
-  stadiumCard,
-  hand,
-  myGraveyard,
-  opponentGraveyard,
-  canPlayCard,
-  canAttachEnergy,
-  onPlayCard,
-  onAttachEnergy,
-  onAttack,
-  onRetreat,
-  onEvolve,
-  onUseAbility,
-  onEndTurn,
-  onSubmitChoice,
-  showDiscardModal = false,
-  onToggleDiscardModal,
-}: PKMGameBoardProps) {
-  const [mode, setMode] = useState<InteractionMode>('none');
-  const [selectedHandCardId, setSelectedHandCardId] = useState<string | null>(null);
-  const [isBeingAttacked, setIsBeingAttacked] = useState(false);
-  const [actionPending, setActionPending] = useState(false);
-
-  // Wire damage/heal/death floaters
-  useBattlefieldEvents(gameState, 'pkm');
-
-  // Shared "click to inspect, then Play" modal — additive to drag+drop / hover.
-  const inspector = useCardInspector();
-
-  // Card preview store (hover + pin)
-  const setPreviewHover = useCardPreviewStore((s) => s.setHover);
-  const clearPreview = useCardPreviewStore((s) => s.clearAll);
+  const refusal = useRefusal();
+  const inspector = useInspector();
+  const [energyChoice, setEnergyChoice] = useState<PKMOffer[] | null>(null);
+  const [showDiscard, setShowDiscard] = useState(false);
+  const [acting, setActing] = useState<Set<string>>(new Set());
+  const [floaters, setFloaters] = useState<Record<string, { id: number; text: string }>>({});
+  const floaterSeq = useRef(0);
+  // While the end box shows, nothing behind it is live (React 18 has no `inert` prop).
+  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    return () => clearPreview();
-  }, [clearPreview]);
+    rootRef.current?.toggleAttribute('inert', over);
+  });
+  const intent = useCardZoneStore((s) => s.activeIntent);
+  const primed = useCardZoneStore((s) => s.primedCardId);
+  const clearPrimed = useCardZoneStore((s) => s.clearAll);
 
-  // Drag-and-drop: cancel click mode when a drag begins. The shared
-  // cardZoneStore tracks the active drag — same signal as the legacy
-  // dragDropStore, just via the new primitive.
-  const isDragging = useCardZoneStore((s) => s.dragCardId !== null);
+  // A new state closes what the old one opened.
   useEffect(() => {
-    if (isDragging && mode !== 'none') {
-      setMode('none');
-      setSelectedHandCardId(null);
-    }
-  }, [isDragging]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Compute field Pokemon IDs for drag valid zones
-  const fieldPokemonIds = [
-    ...(myActivePokemon ? [myActivePokemon.id] : []),
-    ...myBench.map((b) => b.id),
-  ];
-
-  // Turn banner state
-  const [showTurnBanner, setShowTurnBanner] = useState(false);
-  const prevTurnRef = useRef(isMyTurn);
-
-  useEffect(() => {
-    if (prevTurnRef.current !== isMyTurn) {
-      setShowTurnBanner(true);
-      prevTurnRef.current = isMyTurn;
-    }
-  }, [isMyTurn]);
-
-  // Cancel current interaction
-  const handleCancel = useCallback(() => {
-    setMode('none');
-    setSelectedHandCardId(null);
-  }, []);
-
-  // Escape key cancels current mode
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mode !== 'none') handleCancel();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [mode, handleCancel]);
-
-  // Reset actionPending when game state changes (action resolved)
-  useEffect(() => { setActionPending(false); }, [gameState]);
-
-  // Underlying play resolver — fires the appropriate engine action for a hand
-  // card. Used by both the legacy direct-click path (kept for tests / drag
-  // fallback callers) and by the new inspector's primary action.
-  const resolveHandCardPlay = useCallback((card: CardData) => {
-    if (!isMyTurn || actionPending) return;
-
-    const types = card.types || [];
-
-    // Energy card - select for attachment
-    if (types.includes('ENERGY') && canAttachEnergy(card)) {
-      setMode('select_energy_target');
-      setSelectedHandCardId(card.id);
-      return;
-    }
-
-    // Evolution card - select target
-    if (types.includes('POKEMON') && (card.evolution_stage === 'Stage 1' || card.evolution_stage === 'Stage 2')) {
-      setMode('select_evolution_target');
-      setSelectedHandCardId(card.id);
-      return;
-    }
-
-    // Basic Pokemon or Trainer - play directly
-    if (canPlayCard(card)) {
-      setActionPending(true);
-      onPlayCard(card.id);
-      handleCancel();
-    }
-  }, [isMyTurn, actionPending, canPlayCard, canAttachEnergy, onPlayCard, handleCancel]);
-
-  // Handle clicking a card in hand — opens the shared inspector modal. The
-  // modal's primary action calls back into `resolveHandCardPlay`, preserving
-  // the existing play/attach/evolve flow (including target-picker mode).
-  const handleHandCardClick = useCallback((card: CardData) => {
-    const types = card.types || [];
-    const isEnergy = types.includes('ENERGY');
-    const isPokemon = types.includes('POKEMON');
-    const isEvolution = isPokemon && (card.evolution_stage === 'Stage 1' || card.evolution_stage === 'Stage 2');
-    const isTrainer = !isPokemon && !isEnergy &&
-      (types.includes('ITEM') || types.includes('SUPPORTER') || types.includes('STADIUM') || types.includes('POKEMON_TOOL'));
-
-    // Inspector card descriptor — engine-agnostic shape consumed by <CardInspector />.
-    let subtitle: string | undefined;
-    let stats: string | undefined;
-    let actionLabel = 'Play';
-    let inspectorEngine: 'pokemon' | 'energy' | 'trainer' = 'pokemon';
-    if (isEnergy) {
-      subtitle = 'Energy';
-      inspectorEngine = 'energy';
-      actionLabel = 'Attach Energy';
-    } else if (isEvolution) {
-      subtitle = `${card.evolution_stage}${card.pokemon_type ? ` · ${card.pokemon_type}` : ''}`;
-      stats = card.hp ? `HP ${card.hp}` : undefined;
-      actionLabel = 'Evolve';
-    } else if (isPokemon) {
-      subtitle = `Basic${card.pokemon_type ? ` · ${card.pokemon_type}` : ''}`;
-      stats = card.hp ? `HP ${card.hp}` : undefined;
-    } else if (isTrainer) {
-      const trainerKind =
-        types.includes('SUPPORTER') ? 'Supporter' :
-        types.includes('ITEM') ? 'Item' :
-        types.includes('STADIUM') ? 'Stadium' :
-        types.includes('POKEMON_TOOL') ? 'Pokémon Tool' :
-        'Trainer';
-      subtitle = trainerKind;
-      inspectorEngine = 'trainer';
-    }
-
-    // Disability check mirrors `resolveHandCardPlay`'s preconditions exactly.
-    let disabled = false;
-    let disabledReason: string | undefined;
-    if (!isMyTurn) {
-      disabled = true;
-      disabledReason = "Not your turn";
-    } else if (actionPending) {
-      disabled = true;
-      disabledReason = 'Resolving previous action…';
-    } else if (isEnergy && !canAttachEnergy(card)) {
-      disabled = true;
-      disabledReason = 'No energy attach available';
-    } else if (!isEnergy && !isEvolution && !canPlayCard(card)) {
-      disabled = true;
-      disabledReason = 'Cannot play this card right now';
-    }
-
-    inspector.open(
-      {
-        id: card.id,
-        name: card.name,
-        text: card.text || (card.ability_text ? `Ability: ${card.ability_text}` : undefined),
-        subtitle,
-        stats,
-        engine: inspectorEngine,
-      },
-      [
-        {
-          label: actionLabel,
-          variant: 'primary',
-          disabled,
-          disabledReason,
-          onClick: () => {
-            resolveHandCardPlay(card);
-            // For Energy / Evolution we set a target-picker mode; let the
-            // modal close so the user can click a field Pokemon. For Basic
-            // Pokemon / Trainer the engine action fires directly. In both
-            // cases default-close (void) is the right behavior.
-          },
-        },
-      ],
-    );
-  }, [isMyTurn, actionPending, canPlayCard, canAttachEnergy, inspector, resolveHandCardPlay]);
-
-  // Handle clicking a Pokemon on field (for energy attachment, evolution, ability)
-  const handleFieldPokemonClick = useCallback((pokemonId: string, isOwn: boolean) => {
-    if (!isMyTurn || !isOwn) return;
-
-    if (mode === 'select_energy_target' && selectedHandCardId) {
-      onAttachEnergy(selectedHandCardId, pokemonId);
-      handleCancel();
-      return;
-    }
-
-    if (mode === 'select_evolution_target' && selectedHandCardId) {
-      onEvolve(selectedHandCardId, pokemonId);
-      handleCancel();
-      return;
-    }
-
-    if (mode === 'select_retreat_target') {
-      onRetreat(pokemonId);
-      handleCancel();
-      return;
-    }
-  }, [isMyTurn, mode, selectedHandCardId, onAttachEnergy, onEvolve, onRetreat, handleCancel]);
-
-  // Handle attack - trigger shake animation on opponent
-  const handleAttackClick = useCallback((attackIndex: number) => {
-    setIsBeingAttacked(true);
-    setTimeout(() => setIsBeingAttacked(false), 600);
-    onAttack(attackIndex);
-    handleCancel();
-  }, [onAttack, handleCancel]);
-
-  // Handle retreat button — single bench Pokemon auto-resolves; multiple
-  // bench primes the active Pokemon in the shared card-zone store with
-  // intent='retreat' and the bench zones lit. Bench Pokemon's useCardZone
-  // routes the 'retreat' intent to onRetreat(thisBenchId) on click.
-  const handleRetreatClick = useCallback(() => {
-    if (!myActivePokemon) return;
-    if (myBench.length === 0) return;
-    if (myBench.length === 1) {
-      onRetreat(myBench[0].id);
-      return;
-    }
-    const benchZoneIds = myBench.map((b) => PKM_POKEMON_ZONE(b.id));
-    useCardZoneStore
-      .getState()
-      .primeCard(myActivePokemon.id, PKM_ENGINE_ID, benchZoneIds, PKM_ACCENT, 'retreat');
-  }, [myActivePokemon, myBench, onRetreat]);
-
-  // Cancel a primed retreat (Esc, click-off, or any other dismissal).
-  // Bound to the existing handleCancel path so the old mode-state-machine
-  // cancel UX still works during the transition.
+    setEnergyChoice(null);
+    clearPrimed();
+  }, [gameState, clearPrimed]);
+  useEffect(() => () => clearPrimed(), [clearPrimed]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        const intent = useCardZoneStore.getState().activeIntent;
-        if (intent === 'retreat') useCardZoneStore.getState().clearAll();
-      }
+      if (e.key !== 'Escape') return;
+      setEnergyChoice(null);
+      clearPrimed();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [clearPrimed]);
+
+  const submit = useCallback((request: PKMRequest) => {
+    setEnergyChoice(null);
+    clearPrimed();
+    if (send) void refusal.submit(() => send(request)).catch(() => undefined);
+  }, [send, refusal, clearPrimed]);
+
+  /** One move: sent at once, or the Energy choice first when it is offered once per way to pay. */
+  const choose = useCallback((offers: PKMOffer[]) => {
+    const enabled = offers.filter((o) => !o.disabled_reason);
+    if (enabled.length > 1 && enabled.every((o) => o.discard)) setEnergyChoice(enabled);
+    else if (enabled.length >= 1) submit(enabled[0].request);
+  }, [submit]);
+
+  // --- The log's playback: light the cards a line names and float its number. -------------------
+  const float = useCallback((entry: LogEntry) => {
+    const text = floaterText(entry);
+    const target = entry.card_ids?.[0];
+    if (!text || !target) return;
+    const id = ++floaterSeq.current;
+    setFloaters((f) => ({ ...f, [target]: { id, text } }));
+    setTimeout(() => setFloaters((f) => {
+      if (f[target]?.id !== id) return f;
+      const next = { ...f };
+      delete next[target];
+      return next;
+    }), FLOATER_MS);
   }, []);
 
-  // Handle ability use
-  const handleAbilityClick = useCallback((pokemonId: string) => {
-    onUseAbility(pokemonId);
-  }, [onUseAbility]);
+  const onStep = useCallback((entry: LogEntry) => {
+    setActing(new Set(entry.card_ids ?? []));
+    setTimeout(() => setActing(new Set()), STEP_LIGHT_MS);
+    float(entry);
+  }, [float]);
 
-  // Handle card hover — routes to the shared preview store so the panel (and
-  // any other preview consumers) stay in sync across modes.
-  const handleCardHover = useCallback((card: CardData | null) => {
-    setPreviewHover(card);
-  }, [setPreviewHover]);
+  // The person's own lines are not stepped: their floaters come with the state.
+  const lastLog = useRef<LogEntry[] | null>(null);
+  useEffect(() => {
+    const previous = lastLog.current;
+    lastLog.current = log;
+    if (!previous) return;
+    const added = appendedCount(previous, log);
+    for (const entry of log.slice(log.length - added)) {
+      if (!entry.player || entry.player === playerId) float(entry);
+    }
+  }, [log, playerId, float]);
 
-  // Bench drop zone — basic Pokemon land here. Migrated to shared
-  // card-zone primitive; the hand-card's validZones include PKM_BENCH_ME
-  // exactly when isBasic + canPlayCard. The activeIntent here is 'play'.
-  const benchZone = useCardZone({
-    zoneId: PKM_BENCH_ME,
-    engineId: PKM_ENGINE_ID,
-    onPlay: (cardId) => onPlayCard(cardId),
+  // --- Drop targets: each zone sends the offer that names its target. -------------------------
+  const offerFor = useCallback((cardId: string, target?: string) =>
+    actions.filter((o) => !o.disabled_reason && cardOf(o) === cardId && targetOf(o) === target), [actions]);
+
+  const onPokemonDrop = useCallback((pokemonId: string) => (cardId: string) => {
+    if (useCardZoneStore.getState().activeIntent === 'retreat') {
+      choose(actions.filter((o) => o.type === 'PKM_RETREAT' && o.payload.bench_pokemon_id === pokemonId));
+      return;
+    }
+    choose(offerFor(cardId, pokemonId));
+  }, [actions, choose, offerFor]);
+
+  const benchZone = useCardZone({ zoneId: BENCH_ZONE, engineId: ENGINE, onPlay: (cardId) => choose(offerFor(cardId)) });
+  const playZone = useCardZone({ zoneId: PLAY_ZONE, engineId: ENGINE, onPlay: (cardId) => choose(offerFor(cardId)) });
+
+  const primeRetreat = useCallback((benchIds: string[]) => {
+    if (!seats.myActive) return;
+    useCardZoneStore.getState().primeCard(seats.myActive.id, ENGINE, benchIds.map(POKEMON_ZONE), ACCENT, 'retreat');
+  }, [seats.myActive]);
+
+  if (!seats.me || !seats.opponent) return null;
+
+  const prompt = choice
+    ? choicePrompt(choice)
+    : energyChoice
+      ? 'Choose the Energy to discard'
+      : intent === 'retreat'
+        ? 'Choose a Benched Pokémon'
+        : primed
+          ? 'Choose a Pokémon'
+          : null;
+  const turn = over ? 'over' : myTurn || choice ? 'mine' : 'theirs';
+  const face = (card: CardData, size: FaceSize, extra: { lit?: boolean; dim?: boolean; onClick?: () => void } = {}) => ({
+    card,
+    size,
+    acting: acting.has(card.id),
+    floater: floaters[card.id] ?? null,
+    inspect: inspector.bind(pkmInspectorCard(card)),
+    ...extra,
   });
-  const benchIsValidTarget = benchZone.isValid;
-  const benchIsHovered = benchZone.isHovered;
-  const benchDropProps = {
-    onClick: benchZone.onClick,
-    onDragOver: benchZone.onDragOver,
-    onDragLeave: benchZone.onDragLeave,
-    onDrop: benchZone.onDrop,
-  };
-
-  // Play area drop zone — trainer cards (Items / Supporters / Stadium /
-  // Pokemon Tools) land here. activeIntent for trainers is 'activate'.
-  const playAreaZone = useCardZone({
-    zoneId: PKM_PLAY_AREA_ME,
-    engineId: PKM_ENGINE_ID,
-    onPlay: (cardId) => onPlayCard(cardId),
-  });
-  const playAreaIsValidTarget = playAreaZone.isValid;
-  const playAreaIsHovered = playAreaZone.isHovered;
-  const playAreaDropProps = {
-    onClick: playAreaZone.onClick,
-    onDragOver: playAreaZone.onDragOver,
-    onDragLeave: playAreaZone.onDragLeave,
-    onDrop: playAreaZone.onDrop,
-  };
-
-  if (!myPlayer || !opponentPlayer) return null;
-
-  const myPrizes = myPlayer.prizes_remaining ?? 0;
-  const oppPrizes = opponentPlayer.prizes_remaining ?? 0;
-
-  // Check for pending choices (setup phase or trainer targeting)
-  const pendingChoice = gameState.pending_choice as PendingChoice | null;
-  const isSetupChoice = pendingChoice && (
-    pendingChoice.choice_type === 'pkm_select_active' ||
-    pendingChoice.choice_type === 'pkm_select_bench'
-  );
-  const isTargetChoice = pendingChoice && !isSetupChoice && pendingChoice.player === playerId;
-
-  // Active Pokemon glow style
-  const activeGlowStyle = myActivePokemon?.pokemon_type ? {
-    '--pkm-glow-color': typeToGlowColor(myActivePokemon.pokemon_type),
-  } as React.CSSProperties : {};
-
-  // Hand fan calculations
-  const handCount = hand.length;
-  const maxRotation = Math.min(handCount * 2, 15);
-
-  // All pokemon on the field (for LegendaryEntranceOverlay detection).
-  const fieldPokemon: CardData[] = [
-    ...(myActivePokemon ? [myActivePokemon] : []),
-    ...(opponentActivePokemon ? [opponentActivePokemon] : []),
-    ...myBench,
-    ...opponentBench,
-  ];
 
   return (
     <div
-      className="h-full flex flex-col bg-gradient-to-b from-emerald-950 via-green-900 to-emerald-950 select-none relative"
-      onClick={mode !== 'none' ? handleCancel : undefined}
+      ref={rootRef}
+      data-pkm-board=""
+      aria-hidden={over ? 'true' : undefined}
+      className="flex h-full min-h-0 flex-col gap-1 bg-gradient-to-b from-emerald-950 via-green-900 to-emerald-950 lg:flex-row"
     >
-      {/* Overlays (fixed-position) */}
-      <LegendaryEntranceOverlay battlefieldCards={fieldPokemon} />
-      <BattlefieldEventLayer />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TurnBanner turn={turn} opponent={seats.opponent.name} prompt={prompt} className="bg-black/40" />
 
-      {/* Turn Banner */}
-      <PKMTurnBanner
-        isMyTurn={isMyTurn}
-        visible={showTurnBanner}
-        onDismiss={() => setShowTurnBanner(false)}
-      />
-
-      {/* Card Detail Panel */}
-      <PKMCardDetailPanel />
-
-      {/* Opponent info bar */}
-      <div className="flex items-center justify-between px-4 py-1.5 bg-black/30">
-        <div className="flex items-center gap-3">
-          <span className="text-gray-300 text-sm font-bold">{opponentPlayer.name}</span>
-          <span className="text-gray-500 text-xs">Deck: {opponentPlayer.library_size}</span>
-          <span className="text-gray-500 text-xs">Hand: {opponentPlayer.hand_size}</span>
+        <SeatLine player={seats.opponent} discard={seats.opponentDiscard.length} onDiscard={() => setShowDiscard(true)} />
+        <div className="flex items-center justify-center gap-3 px-3 py-1">
+          {seats.opponentActive ? <PKMCard {...face(seats.opponentActive, 'active')} /> : <EmptySpot />}
+          <div className="flex gap-1">{seats.opponentBench.map((c) => <PKMCard key={c.id} {...face(c, 'bench')} />)}</div>
         </div>
-        <PKMPrizeCards total={6} remaining={oppPrizes} isOpponent compact />
-      </div>
 
-      {/* Opponent hand (face-down) */}
-      <div className="flex justify-center gap-1 px-4 py-1">
-        {Array.from({ length: opponentPlayer.hand_size }).map((_, i) => (
-          <div key={i} className="w-7 h-10 rounded bg-gradient-to-b from-red-800 to-red-900 border border-red-600" />
-        ))}
-      </div>
-
-      {/* Opponent bench */}
-      <div className="flex items-center justify-center gap-2 px-4 py-1 min-h-[48px]">
-        <AnimatePresence mode="popLayout">
-          {opponentBench.length === 0 ? (
-            <div className="text-green-800 text-xs">Empty bench</div>
-          ) : (
-            opponentBench.map(card => (
-              <motion.div key={card.id} variants={benchSlide} initial="initial" animate="animate" exit="exit">
-                <PKMCard card={card} compact isOpponent onHover={handleCardHover} />
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Opponent active spot */}
-      <div className="flex items-center justify-center py-2 min-h-[160px]">
-        <AnimatePresence mode="wait">
-          {opponentActivePokemon ? (
-            <motion.div key={opponentActivePokemon.id} variants={cardEnter} initial="initial" animate="animate" exit="exit">
-              <PKMCard
-                card={opponentActivePokemon}
-                isActive
-                isOpponent
-                isBeingAttacked={isBeingAttacked}
-                onHover={handleCardHover}
-              />
-            </motion.div>
-          ) : (
-            <div className="w-32 h-44 rounded-lg border-2 border-dashed border-green-700 flex items-center justify-center">
-              <span className="text-green-700 text-xs">No Active</span>
-            </div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Stadium + center divider (also trainer drop target) */}
-      <div
-        {...playAreaDropProps}
-        className={`relative flex items-center justify-center gap-4 px-4 py-2 border-y border-green-800 bg-green-900/50 transition-all duration-150 ${
-          playAreaIsValidTarget && !playAreaIsHovered ? 'ring-2 ring-amber-400/60' : ''
-        }${playAreaIsHovered ? ' ring-2 ring-amber-300 bg-amber-900/10' : ''}`}
-      >
-        <ZoneHighlight
-          isValid={playAreaZone.isValid}
-          isHovered={playAreaZone.isHovered}
-          hasActiveCard={playAreaZone.hasActiveCard}
-          activeAccent={playAreaZone.activeAccent}
+        <StadiumLine
+          stadium={gameState.stadium_card ?? null}
+          zone={playZone}
+          offers={actions.filter((o) => o.type === 'PKM_USE_STADIUM')}
+          onUse={choose}
+          faceProps={(c) => face(c, 'bench')}
         />
-        {stadiumCard ? (
+
+        <div className="flex items-center justify-center gap-3 px-3 py-1">
+          {seats.myActive ? (
+            <FieldPokemon card={seats.myActive} size="active" onPlay={onPokemonDrop(seats.myActive.id)} faceProps={face} />
+          ) : (
+            <EmptySpot />
+          )}
           <div
-            className="flex items-center gap-2 cursor-pointer"
-            onMouseEnter={() => handleCardHover(stadiumCard)}
-            onMouseLeave={() => handleCardHover(null)}
+            data-bench=""
+            onClick={benchZone.onClick}
+            onDragOver={benchZone.onDragOver}
+            onDragLeave={benchZone.onDragLeave}
+            onDrop={benchZone.onDrop}
+            className={`flex min-h-24 min-w-20 gap-1 rounded-lg ${benchZone.isValid ? 'outline outline-2 outline-amber-400/70' : ''}`}
           >
-            <span className="text-[10px] text-gray-400 uppercase">Stadium</span>
-            <div className="bg-gray-700 rounded px-2 py-1 text-white text-[10px] font-bold">
-              {stadiumCard.name}
-            </div>
+            {seats.myBench.map((c) => <FieldPokemon key={c.id} card={c} size="bench" onPlay={onPokemonDrop(c.id)} faceProps={face} />)}
           </div>
-        ) : (
-          <div className="text-green-700 text-[10px]">No Stadium</div>
-        )}
-
-        <div className={`text-sm font-bold ${isMyTurn ? 'text-yellow-400' : 'text-gray-500'}`}>
-          {isMyTurn ? 'Your Turn' : "Opponent's Turn"}
         </div>
 
-        <div className="text-gray-500 text-xs">Turn {gameState.turn_number}</div>
-      </div>
-
-      {/* Player active spot */}
-      <div className="flex items-center justify-center py-2 min-h-[160px]">
-        <AnimatePresence mode="wait">
-          {myActivePokemon ? (
-            <motion.div
-              key={myActivePokemon.id}
-              variants={cardEnter}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              className="flex items-center gap-4"
-              onClick={(e) => e.stopPropagation()}
-              style={activeGlowStyle}
-            >
-              <div className={isMyTurn ? 'animate-pkm-glow rounded-lg' : ''}>
-                <PKMDropTargetCard
-                  card={myActivePokemon}
-                  isActive
-                  isSelected={mode === 'select_energy_target' || mode === 'select_evolution_target'}
-                  isValidTarget={mode === 'select_energy_target' || mode === 'select_evolution_target'}
-                  onClick={() => handleFieldPokemonClick(myActivePokemon.id, true)}
-                  onHover={handleCardHover}
-                  onDropAttach={onAttachEnergy}
-                  onDropEvolve={onEvolve}
-                  onDropRetreat={onRetreat}
-                />
-              </div>
-            </motion.div>
-          ) : (
-            <div className="w-32 h-44 rounded-lg border-2 border-dashed border-green-700 flex items-center justify-center">
-              <span className="text-green-700 text-xs">No Active</span>
-            </div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Player bench — shared-primitive drop zone (PKM_BENCH_ME) */}
-      <div
-        {...benchDropProps}
-        className={`relative flex items-center justify-center gap-2 px-4 py-1 min-h-[48px] transition-all duration-150 ${
-          benchIsValidTarget && !benchIsHovered ? 'outline outline-2 outline-amber-400/60 outline-offset-2 rounded-lg' : ''
-        }${benchIsHovered ? ' outline outline-2 outline-amber-300 outline-offset-2 rounded-lg bg-amber-900/10' : ''}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          benchDropProps.onClick();
-        }}
-      >
-        <ZoneHighlight
-          isValid={benchZone.isValid}
-          isHovered={benchZone.isHovered}
-          hasActiveCard={benchZone.hasActiveCard}
-          activeAccent={benchZone.activeAccent}
-        />
-        <AnimatePresence mode="popLayout">
-          {myBench.length === 0 ? (
-            <div className="text-green-800 text-xs">
-              {benchIsValidTarget ? 'Drop here to play' : 'Empty bench'}
-            </div>
-          ) : (
-            myBench.map(card => (
-              <motion.div key={card.id} variants={benchSlide} initial="initial" animate="animate" exit="exit">
-                <PKMDropTargetCard
-                  card={card}
-                  compact
-                  isValidTarget={mode === 'select_energy_target' || mode === 'select_evolution_target' || mode === 'select_retreat_target'}
-                  onClick={() => handleFieldPokemonClick(card.id, true)}
-                  onHover={handleCardHover}
-                  onDropAttach={onAttachEnergy}
-                  onDropEvolve={onEvolve}
-                  onDropRetreat={onRetreat}
-                />
-              </motion.div>
-            ))
-          )}
-        </AnimatePresence>
-        {/* Bench slots */}
-        {myBench.length < 5 && Array.from({ length: 5 - myBench.length }).map((_, i) => (
-          <div key={`empty-${i}`} className={`w-20 h-28 rounded border border-dashed border-green-800 ${benchIsValidTarget ? 'opacity-60 border-amber-500' : 'opacity-30'}`} />
-        ))}
-      </div>
-
-      {/* Player info bar */}
-      <div className={`flex items-center justify-between px-4 py-1.5 bg-black/30 ${isMyTurn ? 'border-l-2 border-yellow-500' : ''}`}>
-        <div className="flex items-center gap-3">
-          <span className="text-white text-sm font-bold">{myPlayer.name}</span>
-          <span className="text-gray-400 text-xs">Deck: {myPlayer.library_size}</span>
+        <div className="flex flex-col items-center gap-1 px-3">
+          <PKMActionBar
+            active={seats.myActive}
+            offers={actions}
+            energyChoice={energyChoice}
+            onChoose={choose}
+            onSend={submit}
+            onRetreatTargets={primeRetreat}
+            onCancelEnergy={() => setEnergyChoice(null)}
+          />
+          <RefusalNote reason={refusal.reason} />
         </div>
-        <PKMPrizeCards total={6} remaining={myPrizes} />
+
+        <SeatLine player={seats.me} discard={seats.myDiscard.length} onDiscard={() => setShowDiscard(true)} />
+        <div data-hand="" className="flex flex-wrap justify-center gap-1 px-3 pb-2">
+          {hand.map((card) => (
+            <HandCard key={card.id} card={card} offers={actions.filter((o) => cardOf(o) === card.id)} faceProps={face} onChoose={choose} />
+          ))}
+        </div>
       </div>
 
-      {/* Player hand with fan layout */}
-      <div className="flex justify-center px-4 py-2 overflow-x-auto" onClick={(e) => e.stopPropagation()}>
-        <AnimatePresence mode="popLayout">
-          {hand.map((card, i) => {
-            // Fan rotation and offset
-            const centerIndex = (handCount - 1) / 2;
-            const offset = i - centerIndex;
-            const rotation = handCount > 1 ? (offset / centerIndex) * maxRotation : 0;
-            const yOffset = Math.abs(offset) * 4;
-
-            return (
-              <motion.div
-                key={card.id}
-                variants={handCard}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                whileHover={{ y: -16, scale: 1.08, zIndex: 20, rotate: 0 }}
-                style={{
-                  transform: `rotate(${rotation}deg) translateY(${yOffset}px)`,
-                  marginLeft: i > 0 ? '-6px' : '0',
-                  zIndex: i,
-                }}
-                className="transition-transform"
-              >
-                <PKMDraggableHandCard
-                  card={card}
-                  isSelected={selectedHandCardId === card.id}
-                  isMyTurn={isMyTurn}
-                  actionPending={actionPending}
-                  canPlayCard={canPlayCard}
-                  canAttachEnergy={canAttachEnergy}
-                  fieldPokemonIds={fieldPokemonIds}
-                  onClick={() => handleHandCardClick(card)}
-                  onHover={handleCardHover}
-                />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-        {hand.length === 0 && (
-          <div className="text-green-800 text-sm py-4">No cards in hand</div>
-        )}
-      </div>
-
-      {/* Action bar */}
-      <PKMActionBar
-        isMyTurn={isMyTurn}
-        activePokemon={myActivePokemon}
-        benchCount={myBench.length}
-        mode={mode}
-        onAttack={handleAttackClick}
-        onRetreat={handleRetreatClick}
-        onAbility={handleAbilityClick}
-        onEndTurn={onEndTurn}
-        onCancel={handleCancel}
+      <ActionLog
+        entries={log}
+        viewer={playerId}
+        onStep={onStep}
+        icons={PKM_LOG_ICONS}
+        className="max-h-48 rounded bg-gray-900/80 lg:max-h-none lg:w-60"
       />
 
-      {/* Setup phase overlay */}
-      {isSetupChoice && pendingChoice && onSubmitChoice && (
-        <PKMSetupOverlay
-          choice={pendingChoice}
-          hand={hand}
-          onSubmit={onSubmitChoice}
-        />
-      )}
-
-      {/* Trainer targeting / choice modal */}
-      {isTargetChoice && pendingChoice && onSubmitChoice && (
+      {choice && (
         <PKMChoiceModal
-          choice={pendingChoice}
+          choice={choice}
           cards={[
-            ...(myActivePokemon ? [myActivePokemon] : []),
-            ...myBench,
-            ...(opponentActivePokemon ? [opponentActivePokemon] : []),
-            ...opponentBench,
-            ...hand,
+            ...(seats.myActive ? [seats.myActive] : []), ...seats.myBench,
+            ...(seats.opponentActive ? [seats.opponentActive] : []), ...seats.opponentBench,
+            ...hand, ...seats.myDiscard,
           ]}
-          onSubmit={onSubmitChoice}
-          onCardHover={handleCardHover}
+          choiceCards={choice_cards}
+          onSubmit={(id, selected) => submitChoice && void refusal.submit(() => submitChoice(id, selected)).catch(() => undefined)}
+          inspect={(c) => inspector.bind(pkmInspectorCard(c))}
         />
       )}
-
-      {/* Discard pile modal */}
       <PKMDiscardModal
-        isOpen={showDiscardModal}
-        onClose={() => onToggleDiscardModal?.(false)}
-        myGraveyard={myGraveyard}
-        opponentGraveyard={opponentGraveyard}
-        myName={myPlayer.name}
-        opponentName={opponentPlayer.name}
-        onCardHover={handleCardHover}
+        isOpen={showDiscard}
+        onClose={() => setShowDiscard(false)}
+        myGraveyard={seats.myDiscard}
+        opponentGraveyard={seats.opponentDiscard}
+        myName={seats.me.name}
+        opponentName={seats.opponent.name}
       />
+      <Inspector target={inspector.target} onClose={inspector.close} game="pokemon" />
+    </div>
+  );
+}
 
-      {/* Game Over overlay */}
-      {gameState.is_game_over && (
-        <motion.div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          <motion.div
-            className="bg-gray-800 border border-gray-600 rounded-xl p-8 text-center"
-            initial={{ scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          >
-            <h2 className="text-3xl font-bold mb-4 text-white">
-              {gameState.winner === playerId ? 'Victory!' : gameState.winner ? 'Defeat' : 'Game Over'}
-            </h2>
-            <p className="text-gray-400 mb-4">
-              {gameState.winner === playerId
-                ? 'You collected all your prize cards!'
-                : gameState.winner ? 'Your opponent wins!' : 'The game has ended.'}
-            </p>
-          </motion.div>
-        </motion.div>
+type FaceProps = (card: CardData, size: FaceSize, extra?: { lit?: boolean; dim?: boolean; onClick?: () => void }) =>
+  React.ComponentProps<typeof PKMCard>;
+
+function EmptySpot() {
+  return <div className="h-36 w-28 rounded-lg border-2 border-dashed border-green-700" aria-hidden="true" />;
+}
+
+/** A seat's line: name, deck and hand as icons with numbers, the discard pile, the Prizes left. */
+function SeatLine({ player, discard, onDiscard }: { player: GameState['players'][string]; discard: number; onDiscard: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 bg-black/30 px-3 py-0.5 text-xs text-gray-300">
+      <div className="flex items-center gap-3">
+        <span className="font-semibold text-white">{player.name}</span>
+        <span title="Cards in deck" className="tabular-nums">🂠 {player.library_size}</span>
+        <span title="Cards in hand" className="tabular-nums">✋ {player.hand_size}</span>
+        <button type="button" title="Discard pile" onClick={onDiscard} className="tabular-nums hover:text-white">🗑️ {discard}</button>
+      </div>
+      <PKMPrizeCards total={6} remaining={player.prizes_remaining ?? 0} compact />
+    </div>
+  );
+}
+
+/** The Stadium in play, its use, and the drop zone a Trainer is played onto. */
+function StadiumLine({ stadium, zone, offers, onUse, faceProps }: {
+  stadium: CardData | null;
+  zone: ReturnType<typeof useCardZone>;
+  offers: PKMOffer[];
+  onUse: (offers: PKMOffer[]) => void;
+  faceProps: (card: CardData) => React.ComponentProps<typeof PKMCard>;
+}) {
+  const usable = offers.some((o) => !o.disabled_reason);
+  return (
+    <div
+      data-play-area=""
+      onClick={zone.onClick}
+      onDragOver={zone.onDragOver}
+      onDragLeave={zone.onDragLeave}
+      onDrop={zone.onDrop}
+      className={`flex min-h-8 items-center justify-center gap-2 border-y border-green-800 bg-green-900/40 px-3 py-0.5 ${zone.isValid ? 'ring-2 ring-amber-400/70' : ''}`}
+    >
+      {stadium && <PKMCard {...faceProps(stadium)} />}
+      {usable && (
+        <button type="button" data-primary-action="" onClick={(e) => { e.stopPropagation(); onUse(offers); }}
+          className="rounded bg-emerald-700 px-2 py-0.5 text-xs font-bold text-white hover:bg-emerald-600">
+          Use
+        </button>
       )}
     </div>
+  );
+}
+
+/** One of your Pokémon in play: a drop target for the offers that name it. */
+function FieldPokemon({ card, size, onPlay, faceProps }: {
+  card: CardData;
+  size: FaceSize;
+  onPlay: (cardId: string) => void;
+  faceProps: FaceProps;
+}) {
+  const zone = useCardZone({ zoneId: POKEMON_ZONE(card.id), engineId: ENGINE, onPlay });
+  return (
+    <PKMCard
+      {...faceProps(card, size, { lit: zone.isValid, onClick: zone.isValid ? zone.onClick : undefined })}
+      dropProps={{ onDragOver: zone.onDragOver, onDragLeave: zone.onDragLeave, onDrop: zone.onDrop }}
+    />
+  );
+}
+
+/** A hand card: lit and draggable only where its offers go; a click plays it or lights its targets. */
+function HandCard({ card, offers, faceProps, onChoose }: {
+  card: CardData;
+  offers: PKMOffer[];
+  faceProps: FaceProps;
+  onChoose: (offers: PKMOffer[]) => void;
+}) {
+  const enabled = offers.filter((o) => !o.disabled_reason);
+  const targets = [...new Set(enabled.map(targetOf).filter((t): t is string => !!t))];
+  const basic = enabled.some((o) => o.type === 'PKM_PLAY_BASIC');
+  const zones = targets.length ? targets.map(POKEMON_ZONE) : enabled.length ? [basic ? BENCH_ZONE : PLAY_ZONE] : [];
+  const intent: CardIntent = isEnergy(card) ? 'attach' : isPokemon(card) && !basic ? 'evolve' : basic ? 'play' : 'activate';
+  const hand = useHandCard({ cardId: card.id, cardName: card.name, engineId: ENGINE, accent: ACCENT, validZones: zones, intent, disabled: !enabled.length });
+  const reason = enabled.length ? null : offers[0]?.disabled_reason ?? null;
+  const onClick = enabled.length ? (targets.length ? hand.onClick : () => onChoose(enabled)) : undefined;
+  return (
+    <DisabledReason reason={reason} tip={rulesText(card) || null}>
+      <PKMCard
+        {...faceProps(card, 'hand', { lit: enabled.length > 0, dim: !enabled.length, onClick })}
+        selected={hand.isPrimed}
+        dragProps={{ draggable: hand.draggable, onDragStart: hand.onDragStart, onDragEnd: hand.onDragEnd }}
+      />
+    </DisabledReason>
   );
 }

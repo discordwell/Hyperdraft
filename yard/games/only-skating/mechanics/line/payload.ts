@@ -12,12 +12,16 @@ import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, TurnEnd } from "../../
 import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
-import { blessingsHeld, debtsOwed, featsInput } from "../state.ts";
+import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, LinePayload, LineState } from "../types.ts";
-import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
-import { deal, landingOf, landingShares } from "./landing.ts";
+import { fire, spinsCounted, standing as standing_, stood } from "./effects.ts";
+import { habitsAtTurnEnd } from "./habits.ts";
+import { giveHand, handFor } from "./hand.ts";
+import { deal, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
@@ -82,19 +86,15 @@ function freeAndClearAfter(es: EncSim, bar: BarRead): boolean {
 }
 
 /**
- * Velvet's uid when `skate` is listed now (promise 32, by arm; LN649), else null. The line holds the 8x4 and she would
- * hold eight blessings free and clear after its feats; in the session arm in place of the landing that would put Velvet
- * to 1 (she stands above it and a landing on her now takes her there), in the codex arm while Velvet stands at 1.
+ * Velvet's uid when `skate` is listed now (promise 32), else null: she stands at 1, the 8x4 is landed in this fight or in
+ * the line now, and eight blessings are free and clear once that line's feats are read. It needs no line of its own: the
+ * landing that did it may be the one that put her there. The owner's words, 2026-12-19: "if you can land the double
+ * Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her."
  */
 export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
-  if (!holdsCard(s)) return null;
   const v = velvetOf(es);
-  if (v === null || !holds8x4(s.bar)) return null;
-  const floor = lineTuning(es.game).velvetFloor;
-  if (lineTuning(es.game).bargain === "session") {
-    if (v.hp <= floor) return null;
-    if (landingOf(es, s, v.uid).deals < v.hp + v.block - floor) return null;
-  } else if (v.hp > floor) return null;
+  if (v === null || v.hp > lineTuning(es.game).velvetFloor) return null;
+  if (!s.doubled && !holds8x4(s.bar)) return null;
   return freeAndClearAfter(es, s.bar) ? v.uid : null;
 }
 
@@ -127,7 +127,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
     }
     case "skate":
-      return skateFor(es, s) === p.foe ? null : "You can skate with her only with the 8x4 in the line and all eight blessings free and clear.";
+      return skateFor(es, s) === p.foe ? null : "You can skate with her only while she stands at 1, with the 8x4 landed and all eight blessings free and clear.";
   }
 }
 
@@ -216,8 +216,17 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
   const before = velvetOf(es);
+  const hand = handFor(es, s);
+  // The cards that changed this landing's multiplier are heard as it is counted.
+  if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
+  if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
+  if (s.grip > 0) stood(es, s, "gripTimes");
+  if (bar.flip > 0) stood(es, s, "flipTimes");
   emitLanded(es, s, foe, bar);
-  deal(es, s, foe);
+  if (before !== null && holds8x4(bar)) s.doubled = true;
+  const landing = deal(es, s, foe);
+  // The golden hand answers the blow itself, before anything the landing sets off.
+  if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
   if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
     const after = enemyByUid(es, before.uid);
@@ -226,12 +235,23 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   }
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
+  s.landings += 1;
   if (es.enc.outcome === null) {
+    // Silk (the codex arm's): Block as she lands, for their turn after it.
+    if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) addBlock(es, { unit: "player" }, ultimates * t.parts.marbleBearings);
     if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);
   }
+  const landed = s.cards;
+  const kept = standing_(es, s, "keepSpins") > 0 ? bar.spin : 0;
+  if (kept > 0) stood(es, s, "keepSpins");
   freshLine(es, s);
+  s.bar.spin = kept;
+  // What a landed card does as it lands is done on the empty line her next turn starts from.
+  fire(es, s, "land", {}, landed);
+  if (landing.seven20) fire(es, s, "seven20", {}, landed);
+  for (const uid of landing.fells) fire(es, s, "fell", { foe: uid as EnemyUid }, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */
@@ -259,10 +279,13 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   s.rode = false;
   s.tookOnRide = false;
+  s.scratched = false;
   const p = payloadOf(end);
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
+  if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   s.whistled = false;
   s.roped = false;
+  s.heckled = false;
 }

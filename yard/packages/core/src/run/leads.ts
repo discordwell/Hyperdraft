@@ -16,6 +16,7 @@ import type { OfferSlot } from "./economy.ts";
 import { goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
+import { dealtAct } from "./deal.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
 
@@ -23,6 +24,10 @@ import { article } from "../text/grammar.ts";
 export const MIDPOINT_DAY = 4;
 /** Rule 118: a soured lead is open for 2 days. */
 const SOURED_DAYS = 2;
+/** Rule 114: the act's first board day, which brings its opening leads: day 1 where the act opens on its board (rule 107), else day 2. */
+export function openingDay(game: Game, run: RunState): 1 | 2 {
+  return actDef(game, run).opensOn === undefined ? 2 : 1;
+}
 /** Rule 121: 2 elite leads an act on Regular (Hard's 3 is economy.hard.elites). */
 const REGULAR_ELITES = 2;
 /** Rule 121: the first elite arrives by day 5 (day 4's lead is the midpoint). */
@@ -95,10 +100,11 @@ function hintsOf(cases: readonly CaseDef[]): Sym[] {
 // ---------------------------------------------------------------------------
 // The act's leads
 
-export function actDef(game: Game, run: RunState): ActDef {
+/** The run's act as the run was dealt it (deal.ts). */
+export function actDef(game: Game, run: Pick<RunState, "act" | "deal">): ActDef {
   const act = game.content.acts.find((a) => a.act === run.act);
   if (act === undefined) throw new Error(`no act ${run.act}`);
-  return act;
+  return dealtAct(act, run);
 }
 
 /** The elite leads this act offers, in order (rules 121, 132). */
@@ -271,7 +277,7 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
   const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
   const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
-  for (const act of content.acts) {
+  for (const act of content.acts.map((a) => dealtAct(a, run))) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
     const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
@@ -404,7 +410,8 @@ export function leadsGoCold(sim: Sim): void {
  * act's ten pool texts for five cases left the street cases almost never
  * offered). `draw` is the keyed draw (rng.ts drawFrom, rule 129): each lead
  * goes by its own roll, so a lead offered or closed earlier changes the day's
- * lead only when it is the one drawn. Null when nothing is left.
+ * lead only when it is the one drawn. A case the player's last run met waits
+ * at the bottom of the pile (deal.ts). Null when nothing is left.
  */
 function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) => LeadDef | undefined): LeadDef | null {
   const act = actDef(game, run);
@@ -413,7 +420,10 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
     .map((id) => leadDef(game.content, id))
     .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
   const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
-  const drawn = draw(pool) ?? null;
+  // The deal: a lead to a case the last run met is drawn only when every other left is on the board already.
+  const last = run.deal?.last ?? [];
+  const unmet = last.length === 0 ? [] : pool.filter((l) => !routeCases(l).some((c) => last.includes(c) || onBoard.has(c)));
+  const drawn = draw(unmet.length > 0 ? unmet : pool) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
   // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
   // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case
@@ -456,8 +466,8 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
  */
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
-  // Rule 114: a new lead comes on days 3 to the act's last day but two, by the game's calendar.
-  if (tomorrow < 3 || !joinDays(game).includes(tomorrow)) return null;
+  // Rule 114: a new lead comes on each day after the opening leads' to the act's last day but two, by the game's calendar.
+  if (tomorrow <= openingDay(game, run) || !joinDays(game).includes(tomorrow)) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
@@ -492,7 +502,7 @@ export function newLeadArrives(sim: Sim): void {
   offer(sim, lead, lastDayOf(game, run, lead, day));
 }
 
-/** Day 2's three leads (rule 114): an elite whose day is 2, then leads drawn by rule 149 with rngKeys.openingLeads(act). */
+/** The act's three opening leads (rule 114): an elite whose day it is, the lead the act opens on (rule 107), then leads drawn by rule 149 with rngKeys.openingLeads(act). */
 export function openingLeads(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
@@ -506,6 +516,8 @@ export function openingLeads(sim: Sim): void {
   eliteDays(game, run).forEach((d, i) => {
     if (d === day && !run.offered.includes(elites[i]!)) add(leadDef(game.content, elites[i]!));
   });
+  const opensOn = actDef(game, run).opensOn;
+  if (opensOn !== undefined) add(leadDef(game.content, opensOn));
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
     const lead = drawLead(game, run, (pool) => drawFrom(run.seed, key, n, pool, leadIdOf));
@@ -651,7 +663,7 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
 }
 
 /** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
-export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
+export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose" | "goldTimes">, soured: boolean): LeadPay {
   let joined = false;
   // Each take keeps what it offers: a power first (trunk check B: the lead had called it rares).
   const takes = kase.onClose.flatMap((op): TakePay[] => {
@@ -661,7 +673,7 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
   // The tier's range however the game states it (content `goldRange`): a `gold` that is a range, or a flat one and its spread.
-  const { lo, hi } = goldRange(game.content.economy, kase.tier);
+  const { lo, hi } = goldRange(game.content.economy, kase.tier, kase.goldTimes);
   const gold: GoldRange = { min: lo, max: hi };
   return { gold: goldMid(gold), ...(lo === hi ? {} : { goldRange: gold }), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
@@ -680,7 +692,7 @@ function takeText(slots: readonly OfferSlot[]): string {
  * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
  * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
-export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
+export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose" | "goldTimes">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);

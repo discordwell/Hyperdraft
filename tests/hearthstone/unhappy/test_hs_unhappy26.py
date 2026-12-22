@@ -39,7 +39,7 @@ from src.cards.hearthstone.rogue import PATIENT_ASSASSIN
 from src.cards.hearthstone.mage import SORCERERS_APPRENTICE, FROSTBOLT
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

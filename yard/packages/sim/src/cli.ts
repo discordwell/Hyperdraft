@@ -26,7 +26,9 @@
 //                               priced-rests: both); FILE holds the player's own numbers on the build (bin/route-numbers.ts)
 //   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
 //                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
-//   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
+//   --habits full               all of that person's habits, on a map or a board of leads: those three at a person's shares,
+//                               some card rewards passed, and a foe's own rule not known in the first fight against it
+//   --salt N                    the salt of the fallible, run-spread and full habits' rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
@@ -50,7 +52,7 @@
 //   --runlog DIR                write each run's log to DIR/<run id>.jsonl (BRIEF 5.13; read with pnpm sim:runlog)
 
 import type { Difficulty, Game, Manifest } from "@yard/core";
-import { DEFAULT_GAME, ManifestError, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { BotKind, BotSpec, GameRef } from "./task.ts";
 import { isArchetype } from "./task.ts";
 import type { Override, Overrides } from "./overrides.ts";
@@ -149,7 +151,7 @@ export function manifestOf(id: string): Manifest {
 }
 
 /** Where a task's worker finds the game the manifest names. */
-export const gameRefOf = (m: Manifest): GameRef => ({ module: packUrl(m), export: m.pack.export });
+export const gameRefOf = (m: Manifest): GameRef => ({ module: packUrl(onCore(m)), export: m.pack.export });
 
 /** Parses the flags. Unknown flags are an error, so a typo never runs the default by accident. */
 export function parseFlags(argv0: readonly string[]): RunFlags {
@@ -430,7 +432,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(route === "random" ? { route: { salt } } : {}),
     ...(priced === undefined ? {} : { priced }),
-    ...(habits === undefined ? {} : { habits }),
+    ...(habits === undefined ? {} : { habits, ...(habits === "full" && salt !== 17 ? { habitsSalt: salt } : {}) }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(bossC3 === undefined ? {} : { bossC3 }),
@@ -509,7 +511,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.priced !== undefined) parts.push(`route=${s.priced.route}:${numbersName(s.priced.numbers)}`);
   if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
-  const salt = s.fallible?.salt ?? s.spread?.salt;
+  const salt = s.fallible?.salt ?? s.spread?.salt ?? s.habitsSalt;
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);

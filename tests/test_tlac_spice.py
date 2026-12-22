@@ -499,6 +499,8 @@ def test_joo_dee_smiling_interrogator_loads_and_emits_info_pulse():
     p2 = game.add_player("Bob")
     before = len(game.state.event_log)
     joo = _put_on_battlefield(game, p1, "Joo Dee, Smiling Interrogator")
+    while (choice := game.state.pending_choice) is not None:  # its first ability asks for a target
+        game.submit_choice(choice.id, choice.player, choice.options[:1])
     new = game.state.event_log[before:]
     types = [e.type for e in new]
     assert EventType.DISCARD_CHOICE in types, (

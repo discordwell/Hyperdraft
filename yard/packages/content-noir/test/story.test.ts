@@ -25,7 +25,7 @@ import { DOWN_NUMBER_NINE, UNION_HALL_THE_LAST_RALLY } from "../src/act2/spine.t
 import { POLICY_WRITER, WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_PRESS } from "../src/act3/cases.ts";
 import { THE_READING_ROOM } from "../src/act3/spine.ts";
-import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
+import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/act1/flags.ts";
 import { LAPEL_LAMP, WALT_HOME } from "../src/act2/flags.ts";
 import { JOE_PUT_DOWN } from "../src/act3/flags.ts";
 
@@ -398,6 +398,8 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Trust: or(inAct(3), only(POLICY_WRITER)),
     // Coyle and Dunne: Act 2's men. Act 1 no longer names them: story v3 C1's close took the Dunne people out of the
     // Ragman's last words.
+    // The new Act 2 fights' own people.
+    Fitch: inAct(2), Zucker: inAct(2), Cleo: inAct(2),
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
     Treasury: inAct(2, 3), Local: inAct(2), Section: inAct(2),
   };

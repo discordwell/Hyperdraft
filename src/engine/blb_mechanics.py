@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     Event, EventType, ZoneType, CardType, Color,
     GameObject, GameState,
@@ -73,11 +74,7 @@ def make_offspring_setup(
         interceptors: list[Interceptor] = []
 
         if base_setup is not None:
-            try:
-                base_ints = base_setup(obj, state) or []
-            except Exception:
-                base_ints = []
-            interceptors.extend(base_ints)
+            interceptors.extend(faults.effect(state, obj.id, "ability", base_setup, obj, state))
 
         def etb_filter(event: Event, state: GameState) -> bool:
             if event.type != EventType.ZONE_CHANGE:

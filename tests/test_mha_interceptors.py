@@ -10,29 +10,26 @@ Retrofit pattern detected: "Slice-21 median-lift setups (2026-05-19)"
 "drives MHA depth_v2_median 0 -> 2+" — most ETB triggers emit SCRY +
 LIFE_CHANGE, attack triggers emit SCRY + LIFE_CHANGE drain.
 
-Categorizes failures into:
-  - empty_effect: trigger fires, 0 downstream events
-  - no_trigger: emitted canonical event but interceptor never reacted
-  - error: exception raised during setup or trigger
-  - skipped: modal / target-choice / saga / replacement / aura-static
+Each wired card is one pytest test. A card this harness cannot drive
+(non-creature, static-only text, SKIPPED_CARDS) skips with its reason. A
+card in KNOWN_FAILURES is a strict xfail that names its break.
 """
 
-import sys
-import traceback
+import importlib.util
+import inspect
+import os
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT))
+import pytest
 
 from src.engine.types import (
-    Event, EventType, ZoneType, CardType, Color,
-    Characteristics, GameObject, ObjectState,
-    InterceptorPriority
+    Event, EventType, ZoneType, CardType, Characteristics,
 )
 from src.engine.game import Game
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 # Import my_hero_academia directly without going through custom __init__
-import importlib.util
 spec = importlib.util.spec_from_file_location(
     "my_hero_academia",
     str(PROJECT_ROOT / "src/cards/custom/my_hero_academia.py")
@@ -308,70 +305,68 @@ def run_card(card_name: str) -> tuple[str, str]:
 
 
 # =============================================================================
-# Driver
+# One test per wired card
 # =============================================================================
 
-def main():
-    cards_in_scope = sorted(MHA_CARDS.keys())
-    print(f"=== /test-interceptors :: custom/my_hero_academia ===")
-    print(f"  total cards in dict: {len(cards_in_scope)}")
-
-    results = {'pass': [], 'fail': [], 'skip': [], 'error': []}
-    for name in cards_in_scope:
-        try:
-            status, detail = run_card(name)
-        except Exception as e:
-            status, detail = 'error', f'runner: {type(e).__name__}: {e}'
-        results[status].append((name, detail))
-
-    tested = len(results['pass']) + len(results['fail']) + len(results['error'])
-    print(f"  tested:  {tested}")
-    print(f"  passed:  {len(results['pass'])}")
-    print(f"  failed:  {len(results['fail'])}")
-    print(f"  errors:  {len(results['error'])}")
-    print(f"  skipped: {len(results['skip'])}")
-
-    pass_rate = (100.0 * len(results['pass']) / tested) if tested else 0.0
-    print(f"  pass rate: {pass_rate:.1f}%")
-
-    if results['fail']:
-        print("\n--- FAILURES (first 25) ---")
-        for name, detail in results['fail'][:25]:
-            print(f"  FAIL {name}: {detail}")
-
-    if results['error']:
-        print("\n--- ERRORS (first 25) ---")
-        for name, detail in results['error'][:25]:
-            print(f"  ERR  {name}: {detail}")
-
-    # Top broken hero list
-    signature_heroes = [
-        "Izuku Midoriya, One For All",
-        "All Might, Symbol of Peace",
-        "Katsuki Bakugo, Explosive Hero",
-        "Endeavor, Number One Hero",
-        "Shoto Todoroki, Half-Cold Half-Hot",
-        "Ochaco Uraraka, Zero Gravity",
-        "Tenya Iida, Engine Hero",
-        "Eraserhead, Underground Hero",
-        "Hawks, Number Two Hero",
-        "All For One, Ultimate Villain",
-        "Shigaraki, Decay Lord",
-        "Mirio, Permeation Hero",
-    ]
-    bad_status = {s: d for s, d in results['fail']}
-    bad_status.update({s: d for s, d in results['error']})
-    broken_sigs = [(h, bad_status[h]) for h in signature_heroes if h in bad_status]
-    if broken_sigs:
-        print("\n--- BROKEN SIGNATURE HEROES ---")
-        for n, d in broken_sigs:
-            print(f"  {n}: {d}")
-
-    # Bail with non-zero only on hard failures (errors). Empty-effect
-    # cards are reported but not blocking — this matches the skill's
-    # "warn-only" default for empty-effect.
-    sys.exit(0 if not results['error'] else 1)
+# Cards whose check fails today, and why. Found 2026-12-12 by recording, for
+# each failing card, what its setup registered and whether any of it ran.
+# Strict: a card that starts passing fails the run until it leaves this table.
+# The xfail reason gets the setup's file:line at collection.
+KNOWN_FAILURES = {
+    'All For One, Quirk Thief': 'its ETB trigger fires and returns no event',
+    'All Might, One For All Apex': 'its ETB trigger opens a choice this check never answers',
+    'Best Jeanist, Fiber Master': 'its trigger waits for another permanent entering, which this check does not stage',
+    'Cementoss, Concrete Hero': 'its trigger matches none of the ETB, attack or death events this check sends',
+    'Dabi, Cremation': 'its trigger waits for the upkeep, which this check does not stage',
+    'Deku, Full Cowl 100%': 'its attack trigger fires and returns no event',
+    'Deku, Full Cowl Combat': 'its attack trigger emits only TARGET_CHOSEN, TARGET_REQUIRED, which this check does not count',
+    'Deku, Inheritor of One For All': 'its trigger waits for the upkeep, which this check does not stage',
+    'Edgeshot, Ninja Hero': 'static ability only (QUERYx1): it emits no event for this check to see',
+    'Eraserhead, Underground Hero': 'static ability only (QUERYx1): it emits no event for this check to see',
+    'Eri, Rewind': 'its ETB trigger fires and returns no event',
+    'Gentle Criminal': 'its trigger waits for damage being dealt, which this check does not stage',
+    'Hatsume Mei, Babies of Genius': 'its ETB trigger fires and returns no event',
+    'Kirishima, Red Riot': 'static ability only (QUERYx1): it emits no event for this check to see',
+    'League of Villains Grunt': 'its trigger waits for an opponent losing life, which this check does not stage',
+    'Lunch Rush, Cook Hero': 'its trigger matches none of the ETB, attack or death events this check sends',
+    'Mineta, Grape Rush': 'static ability only (QUERYx1,TRANSFORMx1): it emits no event for this check to see',
+    'Moonfish, Blade Villain': 'its trigger waits for damage being dealt, which this check does not stage',
+    'Nezu, UA Principal': 'its trigger waits for the upkeep, which this check does not stage',
+    'Overhaul, Yakuza Boss': 'its ETB trigger fires and returns no event',
+    'Power Loader, Support Teacher': 'its trigger matches none of the ETB, attack or death events this check sends',
+    'Ragdoll, Wild Wild Pussycats': 'its ETB trigger emits only LOOK_AT_TOP, SEARCH_LIBRARY, which this check does not count',
+    'Re-Destro, Liberation Leader': 'its trigger matches none of the ETB, attack or death events this check sends',
+    'Recovery Girl, Healing Hero': 'its trigger matches none of the ETB, attack or death events this check sends',
+    'Shigaraki Tomura, Handless': 'its trigger matches none of the ETB, attack or death events this check sends',
+    'Shigaraki, Decay Lord': 'its trigger waits for damage being dealt, which this check does not stage',
+    'Shinso, Mind Control': 'its trigger waits for damage being dealt, which this check does not stage',
+    "Sir Nighteye, Foresight's Edge": 'its ETB trigger fires and returns no event',
+    'Stain, Hero Killer': 'its attack trigger fires and returns no event',
+    'Tetsutetsu, Real Steel': 'its trigger waits for a block, which this check does not stage',
+    'Toga, Blood Obsession': 'its trigger waits for damage being dealt, which this check does not stage',
+    'Toga, Bloody Mimicry': 'its ETB trigger emits only TARGET_REQUIRED, which this check does not count',
+    'Tokoyami, Dark Shadow': 'static ability only (QUERYx2): it emits no event for this check to see',
+}
 
 
-if __name__ == "__main__":
-    main()
+def _setup_location(card_def) -> str:
+    fn = inspect.unwrap(card_def.setup_interceptors)
+    path = os.path.relpath(inspect.getsourcefile(fn), PROJECT_ROOT)
+    return f"{path}:{inspect.getsourcelines(fn)[1]}"
+
+
+def _card_param(name: str):
+    if name in KNOWN_FAILURES:
+        reason = f"{KNOWN_FAILURES[name]} ({_setup_location(MHA_CARDS[name])})"
+        return pytest.param(name, id=name, marks=pytest.mark.xfail(strict=True, reason=reason))
+    return pytest.param(name, id=name)
+
+
+@pytest.mark.parametrize("card_name", [
+    _card_param(n) for n in sorted(MHA_CARDS) if card_wires_setup(MHA_CARDS[n])
+])
+def test_card_emits_an_effect(card_name: str):
+    status, detail = run_card(card_name)
+    if status == 'skip':
+        pytest.skip(detail)
+    assert status == 'pass', f"{card_name}: {status}: {detail}"

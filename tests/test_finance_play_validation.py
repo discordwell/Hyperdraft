@@ -70,9 +70,9 @@ def test_finance_response_play_requires_actor_hand_card():
     game.turn_manager.fin_stack.push(FinanceStackItem(card_id="test-stack-card", controller=p2.id))
     starting_liquidity = p1.mana_crystals_available
 
-    events = asyncio.run(game.turn_manager._cast_response_to_stack(p1.id, opponent_card.id, []))
+    cost, refusal = game.turn_manager._response_cost(p1.id, opponent_card.id)
 
-    assert events == []
+    assert (cost, refusal) == (None, "Hedge Stop Loss is not in your hand")
     assert p1.mana_crystals_available == starting_liquidity
     assert game.turn_manager.fin_stack.depth() == 1
     assert opponent_card.zone == ZoneType.HAND

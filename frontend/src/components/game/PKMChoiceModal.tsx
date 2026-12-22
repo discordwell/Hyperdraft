@@ -1,39 +1,48 @@
 /**
- * PKMChoiceModal - Trainer targeting / choice modal for Pokemon TCG.
+ * PKMChoiceModal - every choice the Pokémon engine puts to the viewer.
  *
- * Shows when a trainer card or ability requires target selection.
- * Supports choice types: pkm_select_target, pkm_discard, pkm_select_pokemon, pkm_select_energy
+ * The opening Active and Bench, a promotion, a Trainer's target, a discard and a search. An option that is a card
+ * draws as that card's face: a card the board holds (hand, in play, discard), or one the server sends for this
+ * choice (`mode_state.choice_cards`: a card in the deck a search offers; a Rare Candy pair as its Stage 2, under
+ * which the Pokémon it evolves is named). Only an option that is no card is a row with its label. A choice that
+ * allows none has a "None" button, and Escape answers none: the card is already played.
  */
 
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PKMCard } from './PKMCard';
 import { modalBackdrop, modalContent } from '../../utils/pkmAnimations';
+import type { FaceHandlers } from '../draft';
 import type { CardData, PendingChoice } from '../../types';
 
 interface PKMChoiceModalProps {
   choice: PendingChoice;
   cards: CardData[];  // All field/hand cards for reference
+  /** The server's faces for this choice's options, by option id. */
+  choiceCards?: Record<string, CardData>;
   onSubmit: (choiceId: string, selected: string[]) => void;
-  onCardHover?: (card: CardData | null) => void;
+  /** The Inspector's handlers for a face. */
+  inspect?: (card: CardData) => FaceHandlers;
 }
 
-export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoiceModalProps) {
+const optionId = (opt: PendingChoice['options'][number]): string => (typeof opt === 'string' ? opt : opt.id);
+
+/** A Rare Candy pair's caption: the Pokémon it evolves, from its label "Charmander → Charizard ex (Bench 1)". */
+const pairFrom = (label: string | undefined): string | null => label?.split(' → ')[0] ?? null;
+
+export function PKMChoiceModal({ choice, cards, choiceCards = {}, onSubmit, inspect }: PKMChoiceModalProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // Reset selection when the choice changes
   useEffect(() => setSelected(new Set()), [choice.id]);
 
-  const optionCards = choice.options.map((opt) => {
-    const id = typeof opt === 'string' ? opt : opt.id;
-    return cards.find(c => c.id === id) || null;
-  }).filter(Boolean) as CardData[];
+  const faceOf = (id: string): CardData | null => cards.find((c) => c.id === id) ?? choiceCards[id] ?? null;
+  const optionCards = choice.options
+    .map((opt) => ({ id: optionId(opt), card: faceOf(optionId(opt)), label: typeof opt === 'string' ? undefined : opt.label }))
+    .filter((o): o is { id: string; card: CardData; label: string | undefined } => o.card !== null);
 
   // Text-only options (for non-card choices)
-  const textOptions = choice.options.filter((opt) => {
-    const id = typeof opt === 'string' ? opt : opt.id;
-    return !cards.find(c => c.id === id);
-  });
+  const textOptions = choice.options.filter((opt) => faceOf(optionId(opt)) === null);
 
   const toggleOption = useCallback((id: string) => {
     setSelected(prev => {
@@ -71,13 +80,9 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
       // Number keys 1-9 to select options
       const num = parseInt(e.key);
       if (num >= 1 && num <= 9) {
-        const allOptions = [...optionCards, ...textOptions];
-        const idx = num - 1;
-        if (idx < allOptions.length) {
-          const opt = allOptions[idx];
-          const id = (opt as CardData).id || (typeof opt === 'string' ? opt : (opt as { id: string }).id);
-          if (id) toggleOption(id);
-        }
+        const allIds = [...optionCards.map((o) => o.id), ...textOptions.map(optionId)];
+        const id = allIds[num - 1];
+        if (id) toggleOption(id);
       }
     };
     window.addEventListener('keydown', handler);
@@ -85,6 +90,11 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
   }, [choice, selected, handleConfirm, optionCards, textOptions, toggleOption, onSubmit]);
 
   const canConfirm = selected.size >= choice.min_choices && selected.size <= choice.max_choices;
+  const hint = choice.min_choices === choice.max_choices
+    ? `Select ${choice.min_choices}.`
+    : choice.min_choices === 0
+      ? `Select up to ${choice.max_choices}.`
+      : `Select ${choice.min_choices} to ${choice.max_choices}.`;
 
   return (
     <AnimatePresence>
@@ -105,33 +115,20 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
         >
           {/* Title */}
           <h2 className="text-lg font-bold text-white mb-1">{choice.prompt}</h2>
-          <p className="text-gray-400 text-sm mb-4">
-            {choice.min_choices === choice.max_choices
-              ? `Select ${choice.min_choices}.`
-              : `Select ${choice.min_choices} to ${choice.max_choices}.`
-            }
-            {choice.min_choices === 0 && ' (Press Escape to cancel)'}
-          </p>
+          <p className="text-gray-400 text-sm mb-4">{hint}</p>
 
           {/* Card options */}
           {optionCards.length > 0 && (
             <div className="flex flex-wrap gap-3 justify-center mb-4">
-              {optionCards.map((card, idx) => (
-                <div
-                  key={card.id}
-                  className={`relative cursor-pointer transition-all ${
-                    selected.has(card.id) ? 'ring-2 ring-emerald-400 rounded-lg scale-105' : 'hover:scale-105'
-                  }`}
-                  onClick={() => toggleOption(card.id)}
-                  onMouseEnter={() => onCardHover?.(card)}
-                  onMouseLeave={() => onCardHover?.(null)}
-                >
-                  <PKMCard card={card} isSelected={selected.has(card.id)} />
-                  <div className="absolute top-0 left-0 bg-gray-800/80 text-gray-300 text-[9px] font-bold px-1 rounded-br">
-                    {idx + 1}
+              {optionCards.map(({ id, card, label }) => {
+                const pair = id.includes('/') ? pairFrom(label) : null;
+                return (
+                  <div key={id} data-option={id} className="flex flex-col items-center gap-1">
+                    <PKMCard card={card} selected={selected.has(id)} onClick={() => toggleOption(id)} inspect={inspect?.(card)} />
+                    {pair && <span data-card={`from:${id}`} className="text-[10px] text-gray-300">from {pair}</span>}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -166,7 +163,7 @@ export function PKMChoiceModal({ choice, cards, onSubmit, onCardHover }: PKMChoi
                 onClick={() => onSubmit(choice.id, [])}
                 className="px-5 py-2 bg-gray-700 text-gray-300 rounded-lg font-bold hover:bg-gray-600 transition-all"
               >
-                Cancel
+                None
               </button>
             )}
             <button

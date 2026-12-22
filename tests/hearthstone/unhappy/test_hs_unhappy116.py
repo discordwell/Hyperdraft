@@ -37,7 +37,7 @@ from src.cards.hearthstone.warrior import WHIRLWIND
 from src.cards.hearthstone.warlock import HELLFIRE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

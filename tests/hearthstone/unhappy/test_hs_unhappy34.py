@@ -31,7 +31,7 @@ from src.cards.hearthstone.warrior import GOREHOWL
 from src.cards.hearthstone.warlock import LORD_JARAXXUS
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

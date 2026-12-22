@@ -1,11 +1,14 @@
 // The command that plays builds (bin/play-build.ts), run whole on this tree with a fixture game: its rows are the runs the
-// sim's own command plays; a run already in the file is not played again, one cut short is; a log gives its start back;
-// and a salt is another player's luck, the same each time.
+// sim's own command plays; a run already in the file is not played again, one cut short is; a log gives its start back; a
+// salt is another player's luck, the same each time; its players are who they are said to be; a commit is played as it was
+// committed; and a command told how long it may take ends then, with what it has.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { measuringRung } from "../../../harness/jobs/ladder.ts";
+import { linkModules } from "../../../harness/run/on-build.ts";
 import { readManifest } from "../../core/node/manifest.ts";
 import { stateHash } from "../../protocol/src/index.ts";
 import { loadShellClient } from "../../shell/node/load.ts";
@@ -22,10 +25,12 @@ const GAME = ["--game", "stub-map"];
 /** A game whose page runs an engine of its own, with the run's state inside that engine's. */
 const PAGED = "bench";
 
-const play = (out: string, ...flags: string[]): { readonly code: number | null; readonly said: string } => {
-  const r = spawnSync(process.execPath, ["packages/sim/bin/play-build.ts", ...(flags.includes("--game") ? [] : GAME), "--tree", "--workers", "2", "--out", join(dir, out), ...flags], { cwd: YARD, encoding: "utf8" });
+type Played = { readonly code: number | null; readonly said: string };
+const playIn = (yard: string, out: string, flags: readonly string[]): Played => {
+  const r = spawnSync(process.execPath, ["packages/sim/bin/play-build.ts", ...(flags.includes("--game") ? [] : GAME), "--workers", "2", "--out", join(dir, out), ...flags], { cwd: yard, encoding: "utf8", env: { ...process.env, YARD_BUILDS: join(dir, "builds") } });
   return { code: r.status, said: `${r.stdout}${r.stderr}` };
 };
+const play = (out: string, ...flags: string[]): Played => playIn(YARD, out, ["--tree", ...flags]);
 const rowsOf = (out: string): KitRow[] => readRows(readFileSync(join(dir, out), "utf8"));
 /** Rows by run, without what may differ between two plays of one run. */
 const same = (rows: readonly KitRow[]) => rows.map(({ seconds: _s, ...r }) => r).sort((a, b) => a.seed - b.seed || a.salt - b.salt);
@@ -36,7 +41,7 @@ describe("play-build", () => {
     execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, ...flags, "--workers", "0", "--out", join(dir, "sim.json")], { cwd: YARD, stdio: "ignore" });
     const sim = (JSON.parse(readFileSync(join(dir, "sim.json"), "utf8")) as { rows: { seed: number; result: string; act: number; day: number; fightHp: number[] }[] }).rows;
     const mine = ["--player", "--bot random", "--from", "2", "--runs", "6"];
-    expect(play("a.jsonl", ...mine).code).toBe(0);
+    expect(play("a.jsonl", ...mine)).toMatchObject({ code: 0 });
     const whole = rowsOf("a.jsonl");
     expect(same(whole).map((r) => [r.seed, r.result, r.act, r.day, r.fights.map((f) => f.hpOut)])).toEqual(sim.map((r) => [r.seed, r.result, r.act, r.day, r.fightHp]));
     // Killed as it wrote its fifth row: four whole rows and a piece of one.
@@ -47,7 +52,7 @@ describe("play-build", () => {
     expect(same(rowsOf("b.jsonl"))).toEqual(same(whole));
     // Nothing left to play: nothing is written.
     const text = readFileSync(join(dir, "b.jsonl"), "utf8");
-    expect(play("b.jsonl", ...mine).code).toBe(0);
+    expect(play("b.jsonl", ...mine)).toMatchObject({ code: 0 });
     expect(readFileSync(join(dir, "b.jsonl"), "utf8")).toBe(text);
     expect(existsSync(join(dir, "b.jsonl.lock"))).toBe(false);
   }, 120_000);
@@ -79,8 +84,8 @@ describe("play-build", () => {
 
   it("plays each start once a salt: 0 as the sim plays it, another with other luck of its own, the same every time", () => {
     const mine = ["--player", "--bot random", "--runs", "4", "--salts", "3", "--regular"];
-    expect(play("c.jsonl", ...mine).code).toBe(0);
-    expect(play("d.jsonl", ...mine).code).toBe(0);
+    expect(play("c.jsonl", ...mine)).toMatchObject({ code: 0 });
+    expect(play("d.jsonl", ...mine)).toMatchObject({ code: 0 });
     const rows = same(rowsOf("c.jsonl"));
     expect(rows).toEqual(same(rowsOf("d.jsonl")));
     expect(rows.map((r) => r.salt)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2]);
@@ -93,24 +98,24 @@ describe("play-build", () => {
     const random = ["--player", "--bot random", "--runs", "150"];
     expect(play("own.jsonl", ...random).code).toBe(0);
     const numbers = join(dir, "numbers.json");
-    const read = (...more: string[]) => execFileSync(process.execPath, ["packages/sim/bin/route-numbers.ts", join(dir, "own.jsonl"), "--out", numbers, ...more], { cwd: YARD, encoding: "utf8" });
-    expect(read()).toMatch(/--bot random on stub-map .*150 runs\nact 1: a bad hard fight/);
+    const read = execFileSync(process.execPath, ["packages/sim/bin/route-numbers.ts", join(dir, "own.jsonl"), "--out", numbers], { cwd: YARD, encoding: "utf8" });
+    expect(read).toMatch(/--bot random on stub-map .*150 runs\nact 1: a bad hard fight/);
     const route = ["--route", "priced-rests", "--route-numbers", numbers];
     expect(play("priced.jsonl", ...random, ...route).code).toBe(0);
     const rows = same(rowsOf("priced.jsonl"));
-    expect(rows[0]).toMatchObject({ player: "--bot random --route priced-rests", plays: expect.stringMatching(/^--bot random --route priced-rests by the numbers of \w{8}\/150$/) as string });
+    expect(rows[0]).toMatchObject({ player: expect.stringMatching(/^--bot random --route priced-rests --route-numbers \w{8}$/) as string, plays: "--bot random --route priced-rests" });
     expect(rows.map((r) => r.fights)).not.toEqual(same(rowsOf("own.jsonl")).map((r) => r.fights));
     execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, "--bot", "random", "--hard", "--runs", "150", "--workers", "0", "--out", join(dir, "sim-priced.json"), ...route], { cwd: YARD, stdio: "ignore" });
     const sim = (JSON.parse(readFileSync(join(dir, "sim-priced.json"), "utf8")) as { rows: { fightHp: number[] }[] }).rows;
     expect(rows.map((r) => r.fights.map((f) => f.hpOut))).toEqual(sim.map((r) => r.fightHp));
-    // The same file name by other numbers is another player.
-    read("--reserve", "0.5");
-    expect(play("priced.jsonl", ...random.slice(0, 2), "--runs", "151", ...route).said).toContain("write to a new file");
     expect(play("none.jsonl", ...random, "--route", "priced").said).toContain("--route-numbers FILE");
+    const others = join(dir, "others.json");
+    writeFileSync(others, readFileSync(numbers, "utf8").replace('"stub-map"', '"another"'));
+    expect(play("none.jsonl", ...random, "--route", "priced", "--route-numbers", others).said).toContain("numbers are another's");
   }, 120_000);
 
   it("refuses a file whose runs under that name were another player's, and flags that are no player's", () => {
-    expect(play("e.jsonl", "--player", "strongest", "--runs", "1").code).toBe(0);
+    expect(play("e.jsonl", "--player", "strongest", "--runs", "1")).toMatchObject({ code: 0 });
     const row = rowsOf("e.jsonl")[0]!;
     writeFileSync(join(dir, "e.jsonl"), `${JSON.stringify({ ...row, plays: "--bot greedy" })}\n`);
     const r = play("e.jsonl", "--player", "strongest", "--runs", "2");
@@ -119,5 +124,66 @@ describe("play-build", () => {
     expect(rowsOf("e.jsonl").length).toBe(1);
     expect(play("f.jsonl", "--player", "--bot greedy --hard", "--runs", "1").said).toContain("--hard says which runs to play");
     expect(play("f.jsonl", "--player", "strongest", "--habits", "none", "--runs", "1").said).toContain("--habits takes");
+  }, 120_000);
+
+  it("plays the build's own measuring player as the strongest, and habits do otherwise than it at a rest or a hard fight", () => {
+    expect(play("strongest.jsonl", "--player", "strongest", "--runs", "6")).toMatchObject({ code: 0 });
+    expect(play("habits.jsonl", "--player", "habits", "--runs", "6")).toMatchObject({ code: 0 });
+    const [strongest, habits] = [same(rowsOf("strongest.jsonl")), same(rowsOf("habits.jsonl"))];
+    const flags = measuringRung(readManifest("stub-map"))!.flags.join(" ");
+    expect(strongest.map((r) => r.plays)).toEqual(strongest.map(() => flags));
+    expect(habits.every((r) => r.plays.startsWith(`${flags} --habits `))).toBe(true);
+    const chose = (rows: typeof habits) => rows.map((r) => [r.rests.map((x) => x.chose), r.forks.map((f) => f.took)]);
+    expect(chose(habits)).not.toEqual(chose(strongest));
+  }, 120_000);
+
+  it("plays a commit as it was committed, whatever the tree holds now", () => {
+    // A repository of its own, with what a run is played from.
+    const repo = join(dir, "repo");
+    const yard = join(repo, "yard");
+    for (const d of ["package.json", "packages", "harness", "games/stub-map"]) cpSync(join(YARD, d), join(yard, d), { recursive: true, filter: (f) => !["node_modules", "public", "test"].includes(basename(f)) });
+    const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });
+    git("init", "-q");
+    writeFileSync(join(repo, ".gitignore"), "node_modules\n");
+    git("add", "-A");
+    git("commit", "-qm", "a build");
+    linkModules(yard, YARD);
+    const map = join(yard, "games/stub-map/content/index.ts");
+    writeFileSync(map, readFileSync(map, "utf8").replace("rows: 6,", "rows: 3,"));
+    const mine = ["--player", "--bot random", "--runs", "3"];
+    expect(play("here.jsonl", ...mine)).toMatchObject({ code: 0 });
+    expect(playIn(yard, "commit.jsonl", ["--commit", "HEAD", ...mine])).toMatchObject({ code: 0 });
+    expect(playIn(yard, "changed.jsonl", ["--tree", ...mine])).toMatchObject({ code: 0 });
+    const runs = (out: string) => same(rowsOf(out)).map(({ commit: _c, ...r }) => r);
+    expect(runs("commit.jsonl")).toEqual(runs("here.jsonl"));
+    expect(runs("changed.jsonl")).not.toEqual(runs("here.jsonl"));
+    const head = git("rev-parse", "HEAD").trim();
+    expect(rowsOf("commit.jsonl").map((r) => r.commit)).toEqual([head, head, head]);
+    expect(rowsOf("changed.jsonl")[0]!.commit).toMatch(new RegExp(`^${head}-dirty-`));
+  }, 120_000);
+
+  it("ends when its minutes are up, with the rows it has and how many of how many they are", () => {
+    const r = play("t.jsonl", "--player", "--bot random", "--runs", "10000", "--minutes", "0.1");
+    expect(r.code).toBe(0);
+    const n = rowsOf("t.jsonl").length;
+    expect(n).toBeLessThan(10_000);
+    expect(r.said).toContain(`stopped by --minutes 0.1: ${n} of 10000 runs played`);
+    expect(existsSync(join(dir, "t.jsonl.bad"))).toBe(false);
+  }, 120_000);
+
+  it("says in one line what is wrong with what it was asked for", () => {
+    const said = (...flags: string[]) => {
+      const r = play("w.jsonl", ...flags);
+      return [r.code, r.said.trim().split("\n").length, r.said.trim()];
+    };
+    const numbers = join(dir, "numbers.json");
+    writeFileSync(numbers, "{}");
+    expect(said("--player", "")).toEqual([1, 1, expect.stringContaining("--player names nobody")]);
+    expect(said("--player", "strongest", "--starts", join(dir, "no-such"))).toEqual([1, 1, expect.stringContaining("there is no folder")]);
+    expect(said("--player", "strongest", "--from", "9999", "--runs", "5")).toEqual([1, 1, expect.stringContaining("goes past them")]);
+    expect(said("--player", "strongest", "--route-numbers", numbers)).toEqual([1, 1, expect.stringContaining("goes with --route")]);
+    expect(said("--player", "strongest", "--route", "priced", "--route-numbers", join(dir, "no-such.json"))).toEqual([1, 1, expect.stringContaining("there is no file")]);
+    expect(said("--player", "strongest", "--minutes", "soon")).toEqual([1, 1, expect.stringContaining("--minutes needs a number")]);
+    expect(existsSync(join(dir, "w.jsonl"))).toBe(false);
   }, 120_000);
 });

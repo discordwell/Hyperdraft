@@ -170,8 +170,10 @@ button[data-selected="true"] { background: var(--paper); color: var(--on-paper);
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
 /* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
-   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls. */
-body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"] { display: none; }
+   stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls. So it does on a title page
+   with a Rules control of its own. */
+body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
+body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }

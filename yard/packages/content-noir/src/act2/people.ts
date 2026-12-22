@@ -40,7 +40,7 @@ export const MARKED_MAN = personId("marked_man");
 /** Story v2 C9 (the split's ruling 14): the black candle the County Recorder writes by, a thing staged as a bystander. */
 export const BLACK_CANDLE = personId("black_candle");
 
-export const laterPeople: readonly PersonDef[] = [
+export const act2People: readonly PersonDef[] = [
   { id: DOT, name: "Dot Pruitt" },
   // Story v3 7.4: Ida speaks on the ending's doorstep, never in a fight.
   { id: IDA, name: "Ida Pruitt" },
