@@ -34,13 +34,16 @@ A click or a tap on a card only lifts it; the next one on a lit place lays it th
 
 `mountTable` returns `{ begin(state, grid), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.
 
+`note` in what `see` returns stands over the hand this turn. A card of the hand may bring `as: { text, goes }`: what it is just now, under its own name. `options.ahead(table, future)` paints where she will be
+in the table's place, under everything else; `table.scene.cast(false)` takes the sun's shadow of her off the ice.
+
 For a toy with marks of its own: `options.marks(table, future)` is called at the end of every drawing (`future` is null while a turn plays) and draws with `table.tag(place, height, html, class)`,
 `table.outline` and `table.scene`; `table.seen`, `table.sides` and `table.over` (the key under the finger) say what stands. `options.land(what, data, table)` is told of every act as it begins
 (`'act'`) and of every hit, wreck and order as it lands; return true and the table does not show it itself. A `gun` event with `shot`, a strength, is one row of her side that fires alone; a side
 whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.
 
 `words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
-and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`).
+and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`). A fight with a `deck` picks that deck when it is chosen.
 
 **Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
 is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand

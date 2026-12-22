@@ -5,7 +5,7 @@ import { noiseTex, col } from '../../../../games/broadside/client/board/look/kit
 import { Form, K, many } from '../../awe/opus/form.js'
 const NF = 8, lin = (h, k = 1) => { const c = col(h); return new T.Vector3(c.r * k, c.g * k, c.b * k) }
 export const U = {
-  uTime: { value: 0 }, uNoise: { value: noiseTex() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: lin('#ffae70', 3.3) }, uSky: { value: lin('#6a86d8', 0.30) }, uLow: { value: lin('#4a5a9a', 0.34) },
+  uTime: { value: 0 }, uCast: { value: 1 }, uNoise: { value: noiseTex() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: lin('#ffae70', 3.3) }, uSky: { value: lin('#6a86d8', 0.30) }, uLow: { value: lin('#4a5a9a', 0.34) },
   uFlashP: { value: Array.from({ length: NF }, () => new T.Vector4(0, 0, 0, 1)) }, uFlashC: { value: Array.from({ length: NF }, () => new T.Vector3()) },
   uOut: { value: new Float32Array(12) }, uGun: { value: Array.from({ length: 48 }, () => new T.Vector4()) }, uHer: { value: new T.Vector4(0, 0, 1, 0) }, uClear: { value: new Float32Array(21) }, uDawn: { value: new T.Vector4(0, 1, 0, 0) }, uSluice: { value: new T.Vector3(0, -1e6, -1e5) }, uPush: { value: new T.Vector4() }, uDrive: { value: 0 }, uLag: { value: new T.Vector2() }, uWave: { value: -1e6 }, uPx: { value: 1 }, uTrack: { value: new T.DataTexture(new Uint8Array(4), 1, 1) }, uTrackS: { value: 1400 }, uTracks: { value: 0 }, uLit: { value: 0 },
 }
@@ -19,7 +19,7 @@ export const cellOf = (x, z) => Math.max(0, Math.min(6, Math.floor((3500 - x) / 
 export const districtOf = (x, z) => (Math.abs(z) < 500 ? 6 + Math.max(0, Math.min(5, Math.floor((2500 - x) / 1000))) : (z > 0 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((3450 - x) / 2300))))
 
 export const HEAD = /* glsl */`
-  uniform float uTime, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
+  uniform float uTime, uCast, uWave, uOut[12], uClear[21], uTrackS, uTracks; uniform int uLit; uniform sampler2D uNoise; uniform vec3 uSun, uSunC, uSky, uLow; uniform vec4 uGun[48], uHer, uDawn; uniform vec4 uFlashP[${NF}]; uniform vec3 uFlashC[${NF}];
   float hh(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
   int cellOf(vec2 o){ return int(clamp(floor((3500.0 - o.x)/1000.0), 0.0, 6.0)*3.0 + clamp(floor((o.y + 1500.0)/1000.0), 0.0, 2.0)); }
   int districtOf(vec2 o){ return abs(o.y) < 500.0 ? 6 + int(clamp(floor((2500.0 - o.x)/1000.0), 0.0, 5.0)) : (o.y > 0.0 ? 3 : 0) + int(clamp(floor((3450.0 - o.x)/2300.0), 0.0, 2.0)); }

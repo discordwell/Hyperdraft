@@ -23,6 +23,7 @@ export function make(kind, { square = 50, guns = 5 } = {}) {
   p.scale.setScalar(p.u); all.add(p); put(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
+export function cast(on) { U.uCast.value = on ? 1 : 0 }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent() }
 /** what her guns are: { starboard: ['shut' | 'open' | 'loaded' | 'ready', ...], port, bow, stern }, each from the bow. A list of four to six for a side gives her that many groups of three there; a shorter one is spread over what she has. A toy with six sides says 'port bow' and 'port stern', which are one row of hers */
 export function arm(p, said) { const both = (s) => said[s] ?? [...(said[`${s} bow`] ?? []), ...(said[`${s} stern`] ?? [])], sides = { bow: said.bow, port: both('port'), starboard: both('starboard'), stern: said.stern }, n = Math.max(sides.port?.length ?? 0, sides.starboard?.length ?? 0); if (n > 3 && n < 7 && n !== p.groups) build(p, n); for (const side in sides) { const l = sides[side], own = p.guns.filter((g) => g.side === side); if (l?.length) own.forEach((g, i) => { g.want = LOOKS[l[Math.floor(i / own.length * l.length)]] ?? LOOKS.shut }) } }
@@ -79,10 +80,10 @@ function follow(p, dt) {
   for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0; p.out[i] = Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); const v = p.out[i]; U.uOut.value[i] = to && v < 0.9 ? clamp(v + (Math.sin(clock * 41 + i) > 0.1 ? 0.45 : -0.1)) : v }
 }
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
-let cast = '', due = 0
+let drawn = '', due = 0
 function shadows() {
   const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.children.length)
-  const now = l.map(Math.round).join(); if (now === cast && clock < due) return; cast = now; due = clock + 0.5; sun.shadow.needsUpdate = true
+  const now = l.map(Math.round).join(); if (now === drawn && clock < due) return; drawn = now; due = clock + 0.5; sun.shadow.needsUpdate = true
 }
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {

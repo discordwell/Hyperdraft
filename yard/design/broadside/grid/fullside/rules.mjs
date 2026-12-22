@@ -9,8 +9,8 @@ export const LINEUPS = [
   { id: 'quay', name: 'Off the quay', about: 'Three foes, and one of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]] },
   { id: 'ice', name: 'Two Freighters', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
   { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]] },
-  { id: 'three', name: 'Three Freighters', about: 'Nine foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]] },
-  { id: 'behind', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]] },
+  { id: 'three', deck: 'great', name: 'Three Freighters', about: 'Nine foes, for a strong deck. A full side, and the other one full before the next Freighter.', foes: [[0, 'breaker', 0, -6], [0, 'fireboat', 0, 4], [1, 'toll', 1, -4], [2, 'pilot', -5, 1], [3, 'breaker', 0, 6], [4, 'torpedoer', 0, -6], [5, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [7, 'toll', 1, 4]] },
+  { id: 'behind', deck: 'great', name: 'Behind each other', about: 'Nine foes, for a strong deck. The small ones hide behind a Freighter: wait until the row is full, and shoot through both.', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [2, 'pilot', -5, -1], [3, 'breaker', 0, 6], [3, 'toll', 0, 4], [4, 'fireboat', 0, -4], [6, 'breaker', 0, -6], [6, 'torpedoer', 0, -6]] },
 ]
 const more = (...cards) => [...START.slice(1), ...cards]
 export const DECKS = {
@@ -24,7 +24,7 @@ const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: '
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
 
-export const start = (seed, lineup, difficulty = 'hard', deck = 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
+export const start = (seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
 export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul(seed, 2654435761) >>> 0; s.deck = shuffle(s, s.deck.sort()); return s }

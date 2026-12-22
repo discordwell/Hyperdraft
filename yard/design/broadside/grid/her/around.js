@@ -29,7 +29,7 @@ export function ice({ small = false } = {}) {
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
     fragmentShader: `${HEAD} uniform sampler2D uTrack, uHaze, uShade, uGlow, uLanes; varying vec3 vW;
     void main(){ vec2 p = vW.xz, q = p - uHer.xy, e = vec2(uHer.z*q.x + uHer.w*q.y, uHer.z*q.y - uHer.w*q.x)/${ROUND}.0 + 0.5; vec4 a = texture2D(uHaze, p/${WIDE}.0 + 0.5), tr = vec4(0.0); if(uTracks > 0.0) tr = texture2D(uTrack, p/uTrackS + 0.5);
-      float r = length(p - vec2(900.0, 4200.0)) + (a.r - 0.5)*7.0, sh = texture2D(uShade, e).r, thick = clamp(texture2D(uLanes, vec2((r - ${NEAR}.0)/${(STEP * ROW).toFixed(1)}, 0.5)).r + (a.g - 0.5)*0.3, 0.0, 1.0)*(1.0 - 0.85*tr.r);
+      float r = length(p - vec2(900.0, 4200.0)) + (a.r - 0.5)*7.0, sh = mix(1.0, texture2D(uShade, e).r, uCast), thick = clamp(texture2D(uLanes, vec2((r - ${NEAR}.0)/${(STEP * ROW).toFixed(1)}, 0.5)).r + (a.g - 0.5)*0.3, 0.0, 1.0)*(1.0 - 0.85*tr.r);
       vec3 deep = vec3(0.0085, 0.0085, 0.027), lit = mix(vec3(0.034, 0.036, 0.080), vec3(0.074, 0.056, 0.088), smoothstep(0.55, 1.0, thick)); vec3 col = mix(deep, lit, smoothstep(0.0, 1.0, thick))*(0.15 + 0.70*sh) + vec3(0.007, 0.011, 0.024)*a.b*(0.3 + 0.7*sh);
       if(uLit > 0) col += (0.35 + 0.65*thick)*vec3(0.11, 0.13, 0.18)*texture2D(uGlow, q/${GLOW}.0 + 0.5).rgb*1.6; if(tr.g > 0.004) col += tr.g*vec3(0.16, 0.18, 0.24)*smoothstep(0.50, 0.72, texture2D(uNoise, p*0.047).r*0.6 + texture2D(uNoise, p*0.13).g*0.4)*(0.30 + 0.70*sh);
       col += (hh(gl_FragCoord.xy) - 0.5)*0.0035; gl_FragColor = vec4(max(col, 0.0), 1.0); ${OUT} }` })

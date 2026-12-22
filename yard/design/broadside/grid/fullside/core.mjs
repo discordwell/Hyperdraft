@@ -136,7 +136,7 @@ export function lay(s, i, S, g, x) {
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
   if (card === 'tow') {
     if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
-    t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to[0] = t.f }
+    t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to = [t.f, t.to[1]] }
     say({ t: 'use', id: card }); say({ t: 'shove', id: name(t), at: at(s, t), by: 'tow' }); s.pile.push(card)
   } else if (card === 'fighters') {
     if (!t || t.side !== 'foe' || t.fighters) return false
@@ -239,7 +239,7 @@ function shoot(s, { p, z, hits, torpedo }) {
 const shotOf = (p) => FOES[p.kind].shot
 
 /** Behind a Freighter that comes on, in one of its three rows: there Toll Boats and Torpedo Boats of its side wait until it is gone, and hold their fire. So her shots have a row worth waiting for.
- *  Not in the design. Counted 2026-12-22 in Behind each other: a shot goes through two foes in 17 of 24 fights with One Great Side (6 of 12 before), in 11 of 24 with Hold Her Steady (2 of 12), in 3 of 24 with the boats. */
+ *  Not in the design. Counted 2026-12-22 in Behind each other: a shot goes through two foes in 17 of 24 fights with One Great Side (6 of 12 before), in 11 of 24 with Give It Back (2 of 12), in 3 of 24 with the boats. */
 function lee(s, p) {
   for (const b of foes(s)) if (b.kind === 'breaker' && beside(zone(b)) && ring(b) > NEAR && zone(b) === zone(p)) {
     const l = Math.sign(b.l) * ring(b), rows = [0, 1, -1].map((f) => [f, l]).filter(([f, k]) => !s.pieces.some((q) => q !== p && q !== b && q.to && q.to[0] === f && q.to[1] === k)).sort((x, y) => Math.abs(x[0] - p.f) - Math.abs(y[0] - p.f))

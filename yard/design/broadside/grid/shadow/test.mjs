@@ -1,0 +1,49 @@
+// node --test shadow/test.mjs: what the toy says and what it does are the same.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as rules from './rules.mjs'
+import { lessons, where } from './lessons.mjs'
+import { WORDS } from './words.mjs'
+import { future } from '../board/future.js'
+
+const has = (s, k) => rules.legal(s).some((q) => q.key === k)
+/** A fight played at random; `each` sees every state and the key pressed in it. */
+function play(seed, lineup, deck, each) {
+  let s = rules.start(seed, lineup, 'hard', deck), n = seed
+  for (let i = 0; i < 90 && !rules.over(s); i++) { const keys = rules.legal(s); n = (n * 48271) % 2147483647; const { key } = keys[n % 3 ? n % keys.length : 0], to = rules.step(s, key); each(s, key, to); s = to.state }
+}
+const everyFight = (f, seeds = 3) => { for (const { id } of rules.LINEUPS) for (const deck of Object.keys(rules.DECKS)) for (let seed = 1; seed <= seeds; seed++) play(seed, id, deck, f) }
+const run = (s, keys) => keys.reduce((q, k) => { assert.ok(has(q, k), k); return rules.step(q, k).state }, s)
+
+test('a lesson is solved by its right move and by no other', () => {
+  const unhurt = (s) => s.lights === 12, solved = [(s) => unhurt(s) && !s.foes.length, unhurt, (s) => !s.foes.length, unhurt, unhurt]
+  lessons.forEach((l, i) => {
+    const keys = rules.legal(l.state).map((k) => k.key).filter(l.open); assert.ok(keys.some(l.right) && keys.some((k) => !l.right(k)), l.over)
+    for (const key of keys) assert.equal(solved[i](run(l.state, [key, ...l.then(key)])), l.right(key), `${l.over} ${key}`)
+  })
+})
+test('every key of a moving picture can be pressed when its turn comes', () => { for (const p of where) for (const { state, keys } of p.scenes) run(state, keys) })
+test('an order changes the state it gives back and never the one it was given', () => {
+  everyFight((s, key) => { const was = JSON.stringify(s); future(rules, s); rules.guess(s, 3); rules.step(s, key); assert.equal(JSON.stringify(s), was, key) }, 1)
+})
+test('what End turn says is what comes: the lights, the crushed and the wrecked', () => {
+  everyFight((s, key, to) => {
+    if (key !== 'end') return
+    const f = future(rules, s), lost = (list) => list.filter((e) => e.why === 'crushed' || e.why === 'destroyed').map((e) => `${e.id} ${e.why}`).sort()
+    assert.equal(f.cost, rules.see(s).me.hull - rules.see(to.state).me.hull)
+    assert.deepEqual(lost(f.turns[0].gone), lost(to.events.filter((e) => e.t === 'gone')))
+  })
+})
+test('she ends the turn in the shadow she showed, and nobody is left in it', () => {
+  everyFight((s, key, to) => {
+    if (key !== 'end' || rules.over(to.state) === 'lost') return
+    const dark = new Set(rules.see(s).me.shadow.map(String)); assert.ok(rules.see(to.state).me.cells.every((c) => dark.has(String(c))))
+  })
+})
+test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
+  everyFight((s) => {
+    const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.filter((q) => !q.rides).flatMap((q) => q.cells)].map(String)
+    assert.equal(new Set(at).size, at.length); assert.ok([...v.me.cells, ...v.foes.flatMap((q) => q.cells)].every(([x, y]) => x >= 0 && y >= 0 && x < v.size[0] && y < v.size[1]))
+    for (const c of v.hand) assert.ok(WORDS.cards[c.id]?.text, c.id); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
+  })
+})
