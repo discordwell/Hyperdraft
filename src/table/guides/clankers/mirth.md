@@ -1,6 +1,6 @@
 ## The plan
 
-Two robots a turn from the start. Attack from turn 2 or 3 on with everything that is not needed at home: they have fewer bodies than you have attackers, and what is not blocked goes through whole. Hum-Swarm Alpha is the turn: before it, put a drone on every robot that has a mount, because it adds 2 only to robots that carry a part.
+Two robots a turn from the start. Attack from turn 2 or 3 on with everything that is not needed at home: they have fewer bodies than you have attackers, and what is not blocked goes through whole. Hum-Swarm Alpha is the turn: it adds 1 to every other robot, and 1 more to each that carries a part, so put a drone on every robot that has a mount before it.
 
 ## What to keep
 
@@ -8,9 +8,9 @@ One drone for each Alpha. Joybomb for the turn when four or more robots are read
 
 ## Lines
 
-A drone rides in the attack for its power, then climbs down and stands guard: it is ready even when its robot is exhausted.
+A drone rides in the attack for its power, then climbs down and stands guard: it is ready even when its robot is exhausted. It must have been on that robot since before this turn.
 
-Affection-Bot draws a card each time a part comes onto it. A drone that climbs onto it every turn is a card every turn.
+Affection-Bot draws a card each time a part comes onto it. A drone that climbs down one turn and up the next brings one each time.
 
 Joybomb breaks a robot of yours: choose one that is nearly gone, or one that has attacked. A Tinkerling climbs out, and each Joyful Walker takes 1 from their workshop.
 

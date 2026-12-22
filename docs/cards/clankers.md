@@ -22,7 +22,7 @@ The rules live in `src/engine/clankers_core.py`, the cards and decks in `src/car
 
 **The attack.** Send as many of your ready robots as you like. Each of them is exhausted by it, so it cannot block in the other side's turn. The other side puts at most one ready robot in the way of each. Every pair hits at the same moment.
 
-**Drones** are parts that can also be built alone. Alone, a drone is a small robot that may attack at once. Once a turn it may climb onto a robot of yours, or off it.
+**Drones** are parts that can also be built alone. Alone, a drone costs 1 more and is a small robot that may attack at once. Once a turn it may climb onto a robot of yours, or off one it was not put on this turn.
 
 **Overtime.** From turn 25 of the match, whoever starts a turn loses 3 workshop, 6 on the next turn of its own, then 9, and so on.
 
@@ -47,7 +47,7 @@ There is no limit to robots, and an empty deck costs nothing.
 - **Forge** (FORGE-Δ): one tall robot. From the third part on, each part costs it 1 less, so parts from the yard are free. Its guns are the biggest there are.
 - **Ethos** (ETHOS-7): programs that set each other off, each cheaper than the one before; a lance that goes past every part to the chassis; and hands that keep what they knock off.
 - **Mirth** (MIRTHBOT-1): a parade. Many small robots, drones that ride on them and hop off to stand guard, and a Tinkerling that climbs out of whatever breaks.
-- **Bulwark** (BULWARK-9): walls. What stays home repairs itself, and its mortars and lieutenants fire from where they stand.
+- **Bulwark** (BULWARK-9): walls. What stays home repairs itself or fires, and its mortars and lieutenants shoot from where they stand.
 
 The other cards and the older decks of the CLAN set are in the code and are not dealt.
 

@@ -168,7 +168,7 @@ def build() -> schema.WikiPayload:
     cards = [_card(d) for d in _served()]
     return schema.WikiPayload(
         game="hearthstone",
-        title="Hearthstone",
+        title="Nine Fires",  # The owner, 2026-12-22: "Nine Fires is a good name." Do not change it without them.
         rules_version=render.rules_version(numbers, cards),
         manual=[render.section(numbers, id, heading, paragraphs, _RULES + proof, questions)
                 for id, heading, paragraphs, questions, proof in MANUAL],
