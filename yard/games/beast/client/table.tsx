@@ -24,6 +24,7 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { ON_LAST_TURN } from "../content/act3/script.ts";
+import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
@@ -1555,6 +1556,8 @@ export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
 export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you end the turn: it's caught in a cell and never moves again.";
+/** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
+export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";
 
 /**
  * A thing's intent as chips, each with its own words (synthesis 2.7): a thing in the cage that every end of the turn
@@ -1569,7 +1572,7 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
 }
 
 function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
-  if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
+  if (caught) return { chips: [e.enemy === actThreeThingId("gate_one") ? { glyph: "key", n: null, times: 1, tip: UNLOCKS_TIP } : { glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
   if (i === null) return null;

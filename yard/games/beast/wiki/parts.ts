@@ -7,6 +7,7 @@
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
 import { orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
+import { pageRules } from "../content/act3/things.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
 import { ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
@@ -156,7 +157,7 @@ function hidesIn(game: Game, id: string): string[] {
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
-  const lines = [...ruleOf(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
+  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);

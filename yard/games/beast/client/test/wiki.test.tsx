@@ -359,7 +359,7 @@ describe("the signs the answers name, as the pages draw them", () => {
     for (const n of [0, 1, 5]) expect([watching(n + 1) > watching(n), likes(n + 1) > likes(n)]).toEqual([true, true]);
   });
 
-  it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the hits coming if the cage bursts", () => {
+  it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the health its hits take if the cage bursts", () => {
     // A moth pushing 8 on no bars: held, 16 health; burst, its Batter for 6.
     for (const [on, markup] of drawnOn(roomWith("tenant", ["surprise", "surprise", "duck", "duck", "duck"], [["surprise", 1], ["surprise", 1]]))) {
       const under = (payload: string): string => {
@@ -367,7 +367,7 @@ describe("the signs the answers name, as the pages draw them", () => {
         return from.slice(0, 4000).replace(/<svg[\s\S]*?<\/svg>/g, "");
       };
       expect(under("hold"), on).toMatch(/−(<[^>]*>)*16</);
-      expect(under("press"), on).toMatch(/data-hits-after="press"[^>]*>(<[^>]*>)*6</);
+      expect(under("press"), on).toMatch(/data-costs="press"[\s\S]*?−(<[^>]*>)*6</);
     }
   });
 
