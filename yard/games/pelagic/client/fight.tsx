@@ -550,7 +550,7 @@ export function Fight(props: Props) {
           ? {
               ghost: { w: 80, h: 104 },
               draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || t?.spend?.marked.includes(c.uid) === true} kindWord={false} brief tips={false} says={c.says} />,
-              look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} onPut={on.up ? close : null} />,
+              look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} up={on.up} close={close} />,
             }
           : spending
             ? { draw: (c, s, on) => (s.narrow ? <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone={ZONE.hand} playable={on.playable} selected={t.spend!.marked.includes(c.uid)} /> : <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={t.spend!.marked.includes(c.uid)} kindWord={false} />) }

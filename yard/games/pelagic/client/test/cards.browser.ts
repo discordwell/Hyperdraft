@@ -1,6 +1,6 @@
 // Every way to play a card that names something, by a real mouse at 1728 by 934: each card of the pack that asks, or that
 // may come young, is put in the hand of a turn with fish, kin, sources and a spent pile, and played by a drag onto what it
-// is for and by a press on it and then on that (client/play.ts `dropsFor`); while it is held the page's numbers are held
+// is for and by a press on it and then on that (client/play.ts `placesTo`); while it is held the page's numbers are held
 // to the engine's answer for the play, and once let go its observation to the engine's own step. On a page served by
 // `pnpm yard play --game pelagic --live --port 5301`, from yard/:
 //   node games/pelagic/client/test/cards.browser.ts [--url http://127.0.0.1:5301/] [--card nip] [--shots DIR]

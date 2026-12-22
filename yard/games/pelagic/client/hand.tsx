@@ -3,7 +3,7 @@
 // the engine while it is held (`useCardHeld`), and the water is told it, so every number there is that play's.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -254,13 +254,22 @@ export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<
 /**
  * The card read on a phone, whose row is too low for its words. The one picked up is the card in the hand: a tap on it puts
  * it back. Regression (Pelagic's screen, 2026-12-22): it stood over its slot, hid the squid behind it, and a tap on its
- * picture struck that squid.
+ * picture struck that squid. One that can go nowhere is only read (`up` is false) until the next press, which the shared hand
+ * leaves to a look of the game's own.
  */
-export function PhoneLook(props: { readonly card: OneCard; readonly view: HandView | null; readonly l: FightLayout; readonly playable: boolean; readonly onPut: (() => void) | null }) {
-  const { card, l, onPut } = props;
+export function PhoneLook(props: { readonly card: OneCard; readonly view: HandView | null; readonly l: FightLayout; readonly playable: boolean; readonly up: boolean; readonly close: () => void }) {
+  const { card, l, up, close } = props;
   const { w, h } = phonePeek(l);
+  useEffect(() => {
+    if (up) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || e.target.closest("[data-hand-card], [data-peek]") === null) close();
+    };
+    window.addEventListener("pointerdown", away, { capture: true });
+    return () => window.removeEventListener("pointerdown", away, { capture: true });
+  });
   return (
-    <div data-peek="" aria-hidden="true" onClick={onPut ?? undefined} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: 100, pointerEvents: onPut === null ? "none" : "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+    <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: 100, pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
       <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} />
       {card.why !== undefined && (
         <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
