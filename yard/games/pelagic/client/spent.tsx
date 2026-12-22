@@ -34,9 +34,9 @@ export function SpentRow(props: { readonly cards: readonly SpentCard[]; readonly
   const { rect, w } = props.row;
   return (
     <>
-      <div data-region="spent-open" style={{ ...at({ x: rect.x - 12, y: rect.y - 10, w: rect.w + 24, h: rect.h + 20 }), background: "var(--ink)", border: "2px solid var(--line)", borderRadius: 14, boxSizing: "border-box", zIndex: 14 }} />
+      <div data-region="spent-open" style={{ ...at({ x: rect.x - 12, y: rect.y - 10, w: rect.w + 24, h: rect.h + 20 }), background: "var(--ink)", border: "2px solid var(--line)", borderRadius: 14, boxSizing: "border-box", zIndex: "var(--z-live)" }} />
       {props.cards.map((c, i) => (
-        <div key={c.uid} style={{ ...at(spentAt(props.row, i)), zIndex: 14 }}>
+        <div key={c.uid} style={{ ...at(spentAt(props.row, i)), zIndex: "var(--z-live)" }}>
           <Card face={faceOf(c.face, c.uid)} w={w} h={rect.h} zone="spent-open" playable kindWord={false} brief={w < 92 ? "cut" : false} />
         </div>
       ))}
