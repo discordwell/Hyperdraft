@@ -16,7 +16,7 @@ import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { isLight, isLit, isOtherWall, lightsLit } from "./ops/counts.ts";
+import { isLight, isLit, isOtherWall, lightsLit, lightsOf } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
@@ -123,12 +123,20 @@ function shy(es: EncSim, c: CourseState, t: CourseTuning): void {
   }
 }
 
+/** The foes fallen so far, by the fight's own list (types.ts `fallen`): the Work adds the ones it fells, and Cracks fell others in the foes' turn. */
+function countFallen(es: EncSim, c: CourseState): void {
+  const n = es.enc.defeated.length;
+  if (n > 0) c.fallen = n;
+}
+
 /** The caves' dark (2.11): each unlit night thing is Ravenous with the tuning's stacks; a lit one settles and is not. */
 function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
   if (c.place !== "salt" || !statusTableOf(es.game).some((d) => d.id === RAVENOUS)) return;
   const all = lit(c, dataFn(es.game));
+  // Keepsake point `ravenous` (Hard Hat): the stacks the dark gives a night thing.
+  const stacks = atPoint("ravenous", { es, c, n: t.ravenous });
   for (const e of es.enc.enemies) {
-    const want = !all && isNight(es.game, e.enemy) ? t.ravenous : 0;
+    const want = !all && isNight(es.game, e.enemy) ? stacks : 0;
     const have = (e.statuses as Readonly<Record<string, number>>)[RAVENOUS] ?? 0;
     if (want !== have) changeStacks(es, { unit: "enemy", uid: e.uid }, RAVENOUS, want - have);
   }
@@ -459,7 +467,10 @@ function observe(es: EncSim, s: Json): Json {
     len: c.len,
     blocks,
     // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
-    beside: c.built.filter((b) => b.at < 0).map((b) => ({ uid: b.uid, name: name(b.card), n: b.n, grows: grows(b) })),
+    beside: c.built.filter((b) => b.at < 0).map((b) => {
+      const d = r.data(b.card);
+      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}) };
+    }),
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
@@ -705,6 +716,7 @@ export const course: Mechanic = {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
+      countFallen(es, c);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
       // took is counted for Crust of Bread.
@@ -713,6 +725,7 @@ export const course: Mechanic = {
       ravenous(es, c, t);
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.
       atPoint("turnStart", { es, c, n: 0 });
+      countFallen(es, c);
     },
     turnEnd: (es, s, end) => {
       const c = st(s);

@@ -225,6 +225,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Why won't my Pick dig?",
       ],
     },
+    {
+      id: "next-card-digs",
+      q: "Must the next card be on the seam's face for a Brace to give more?",
+      a: "No. A Brace asks only whether the card after it is one that digs, such as a Pick, wherever the two lie. A Pick that hits this Work counts too.",
+      also: [
+        "Does the Pick after my Brace have to dig?",
+        "Does a Brace work if the Pick only hits?",
+        "Does the Brace have to be next to the seam?",
+        "Does if the next card digs mean it must be on the face?",
+      ],
+    },
+  ],
+  "t:ore": [
+    {
+      id: "burst-this-work",
+      q: "Does Burst the Vein count ore I dig in the same Work?",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too. From earlier Works it counts only ore beyond the seam's own.",
+      also: [
+        "Does my Pick on the face feed Burst the Vein?",
+        "Does it matter if I lay Burst the Vein before my Pick?",
+        "Does Burst the Vein count the ore I just dug?",
+        "Can I dig and burst in one Work?",
+      ],
+    },
   ],
   "t:edge": [
     {
@@ -346,6 +370,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How does the forge's price work?",
         "Can I use old ore on a better card?",
       ],
+    },
+  ],
+  "t:gold": [
+    {
+      id: "skip-pays",
+      q: "What do I get for skipping a card?",
+      a: "Skipping the cards a fight offers pays some gold, and a little health if you have lost any. Skip says how much before you press it.",
+      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "Why did I get gold for skipping?", "What does Skip for mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+    },
+  ],
+  "u:course.first-hand": [
+    {
+      id: "first-pair",
+      q: "Why do I choose two cards at the start?",
+      a: "The first morning offers pairs: a strong card, and one that feeds it. You take both into your deck, and your first fight deals both into your first hand.",
+      also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
     },
   ],
 };

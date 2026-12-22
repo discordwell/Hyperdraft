@@ -18,6 +18,7 @@ import { lightsLit } from "./ops/counts.ts";
 import { guardKept } from "./ops/row.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
+import type { Count } from "../types.ts";
 import { COURSE } from "../types.ts";
 
 /**
@@ -49,9 +50,12 @@ export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
  * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
  * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Auger too soft, and the ore before
- * Dowsing, Hammer and Gad or Follow the Vein changed it.
+ * a Claim Cairn, Hammer and Gad or Follow the Vein changed it.
  */
 export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
+
+/** What a card read of each count it reads. */
+export type Counted = Readonly<Partial<Record<Count, number>>>;
 
 /**
  * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
@@ -68,6 +72,10 @@ export type Preview = {
    * Lamp Niche's lit walls left the foes drawn dark through the Work, and a dark foe's mark said nothing of the light.
    */
   readonly lit: readonly number[];
+  /** The Guard each fire of the Work gives Wren, by the fire's index, where it gives any (2026-12-22). */
+  readonly guards: readonly { readonly card: number; readonly fire: number; readonly n: number }[];
+  /** What each card's last fire read of each count, by its uid (2026-12-22): Burst the Vein's ore after this Work, Night Eyes' foes in the dark. */
+  readonly counts: Readonly<Record<number, Counted>>;
   readonly events: readonly EventBlock[];
   readonly after: GameState;
 };
@@ -102,6 +110,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const dug: Dug[] = [];
   let mark = c.dug;
   const lit: number[] = [];
+  const guards: { card: number; fire: number; n: number }[] = [];
+  const counts: Record<number, Partial<Record<Count, number>>> = {};
   const data = dataFn(es.game);
   const settle = (): void => {
     const fire = fires.length - 1;
@@ -128,6 +138,14 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
           striking = null;
         }
       },
+      guarded: (n) => {
+        const fire = fires.length - 1;
+        const last = guards.at(-1);
+        if (fire < 0 || n <= 0) return;
+        if (last?.fire === fire) last.n += n;
+        else guards.push({ card: fires[fire]!.uid, fire, n });
+      },
+      counts: (card, count, n) => void ((counts[card] ??= {})[count] = n),
     },
     () => {
       seen.open("endTurn", "Forecast of the Work");
@@ -136,7 +154,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, dug, lit, events: seen.take(), after: es.state };
+  return { fires, dealt, dug, lit, guards, counts, events: seen.take(), after: es.state };
 }
 
 /**

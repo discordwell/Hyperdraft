@@ -14,7 +14,9 @@ import { LIFT, LIFT_NEXT } from "../../mechanics/course/tiers.ts";
 const s = (m: number, plus = 0) => ({ m, plus });
 
 export const LAMPLIGHT_KINDS = {
-  dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1) }] } },
+  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, Gate Hurdle, a raised
+  // Lampstone, the Burnished Mallet).
+  dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1), perStatus: { status: "blinded", per: s(1) } }] } },
   // Cap 6 (synthesis 2; the skeleton): sized by M, 2M (10 at stone, as the flat 10 it was), so it keeps up a tier up.
   pail: { name: "False Dawn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", usedUp: true, ops: [{ op: "stone", who: "night", size: s(2) }] } },
   // LN92 (1) (2026-12-11, the maintainer; LN78, LN80): Light the Room is offered as a reward, rare.
@@ -45,7 +47,10 @@ export const LAMPLIGHT_KINDS = {
     course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }, LIFT_NEXT], spike: { grows: 0, ring: "ring" } },
   },
   // A Lampstone that draws: it goes beside the course after its Work, still shining, and its draw comes as it is built.
-  glowworm: { name: "Glowworm Jar", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "drawNext", n: 1 }] } },
+  // 2026-12-22: one light more for each foe that has fallen, so it starts as one and grows by winning. A light for each foe
+  // standing brought the whole light road by itself (the critic: 108 a Pick in Act 1). Its lift comes as it is laid too:
+  // beside the course "next" is block 1, and a lift there at every Work was more than its face says.
+  glowworm: { name: "Glowworm Jar", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light", fallen: true }], onBuild: [{ op: "drawNext", n: 1 }, LIFT_NEXT] } },
   // A light that keeps its block, and blinds the front foe at every Work. Blinded counts the foe's turns, so a flat stack
   // fired at every Work keeps the front foe blinded while it stands (types.ts PoolOp: Undermined and Blinded may be flat).
   // A3 r2 (bold R10; LN85, LN88, content.dud-census: -2.90 fights a run, a block held where a hit would stand): it
@@ -69,6 +74,7 @@ export const LAMPLIGHT_KINDS = {
   // S35: whatever the next card does to a foe, it does to every foe (a payload's partner: Lamp in the Eyes, Drive Home).
   cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }, LIFT_NEXT] } },
   // S39: every foe's next move shows for the rest of the fight, even in the dark (mechanics/course/ops/lights.ts says why
-  // not "this turn"): the dark's answer for a deck with no light.
-  eyes: { name: "Night Eyes", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "reveal" }] } },
+  // not "this turn"): the dark's answer for a deck with no light. 2026-12-22: and a lift that counts the foes in the dark,
+  // for a deck that sets no light, against a crowd; against one foe Shim lifts more.
+  eyes: { name: "Night Eyes", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "reveal" }, { op: "tier", at: "next", n: 1 }, { op: "tierPer", at: "next", count: "dark", per: LIFT }] } },
 } as const satisfies Record<string, Kind>;

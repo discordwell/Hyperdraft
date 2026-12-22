@@ -20,11 +20,14 @@ const NEXT = "→";
 
 export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
   status: (op, tier, t) => `${statusGlyph(op.status)}${typeof op.stacks === "number" ? op.stacks : sizeAt(t, op.stacks, tier)}${op.who === "self" ? "" : WHO[op.who]}`,
-  statusPer: (op, tier, t, counted) => (counted === undefined ? `${statusGlyph(op.status)}${sizeAt(t, op.per, tier)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${statusGlyph(op.status)}${counted}${WHO[op.who]}`),
+  statusPer: (op, tier, t, counted) => (counted === undefined ? `${statusGlyph(op.status)}${sizeAt(t, op.per, tier)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${statusGlyph(op.status)}${sizeAt(t, op.per, tier) * counted}${WHO[op.who]}`),
   tick: (op) => `${statusGlyph(op.status)}${g("hit")}${WHO[op.who]}`,
   double: (op) => `${statusGlyph(op.status)}×2${WHO[op.who]}`,
   copyStatus: (op) => `${g("front")}${statusGlyph(op.status)}→${WHO[op.to].trim() || "all"}`,
-  hitStatus: (op, tier, t, counted) => (counted === undefined ? `${g("hit")}${typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier)}×${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : ""),
+  hitStatus: (op, tier, t, counted) => {
+    const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
+    return (counted === undefined ? `${g("hit")}${per}×${statusGlyph(op.status)}${WHO[op.who]}` : `${g("hit")}${per * counted}${WHO[op.who]}`) + (op.clear ? ` ${statusGlyph(op.status)}0` : "");
+  },
   hitPerStatuses: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${g(countGlyph("statuses"))}${WHO[op.who]}`,
   strip: (op) => `${op.what === "guard" ? g("guard") : statusGlyph(op.what)}0${WHO[op.who]}${op.gain === true ? ` ${op.what === "guard" ? g("guard") : statusGlyph(op.what)}+` : ""}`,
   hitGuard: (op) => `${g("hit")}=${g("guard")}${WHO[op.who]}`,

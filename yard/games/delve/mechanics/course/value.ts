@@ -607,7 +607,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     if (thing.flat) continue;
     const d = data(thing.card);
     for (const kind of ["cairn", "wall"] as const) {
-      const counts = kind === "wall" ? isOtherWall(d) : feedWeight(d, kind, thing.tier) > 0;
+      const counts = kind === "wall" ? isOtherWall(d) : feedWeight(c, d, kind, thing.tier) > 0;
       if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
     }
     const fed = foldOf(d);

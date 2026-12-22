@@ -104,6 +104,11 @@ export type WorkScratch = {
    */
   readonly lampAt: ({ readonly card: number; readonly each: number } | null)[];
   /**
+   * What the count `oreBeyond` reads in this Work (2026-12-22, Burst the Vein): the ore beyond the seam's own from before
+   * it, and each ore dug in it, once each. Family `dig` adds to it as ore is dug.
+   */
+  ore: number;
+  /**
    * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
    * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
    */

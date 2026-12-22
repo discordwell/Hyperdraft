@@ -15,6 +15,7 @@ import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
 import { faceLine, windowGlyph } from "../table.tsx";
 
@@ -27,6 +28,17 @@ const widthOf = (card: string): number => {
   if (def.type === "junk") return 1;
   return cardData(game, def.id)?.kind === "spike" ? t.spikeWidth : Math.max(1, def.base.cost);
 };
+
+// The owner's fresh player, 2026-12-22: Raise the Fold's words said "Noise 1" and its face showed no noise.
+describe("a card that makes noise", () => {
+  it("shows the noise's mark on its face wherever its words say it makes some", () => {
+    const silent = kinds.filter((k) => {
+      const def = game.content.cards[kindId(k)]!;
+      return /\bNoise \d/.test(cardText(game, def, 0, []) ?? "") && !faceLine(cardData(game, def.id), 1, widthOf(def.id), t).includes("{glyph:noise}");
+    });
+    expect(silent).toEqual([]);
+  });
+});
 
 /** The rows of one to three hand cards laid side by side from block 0, in every order, that hold one of `mine`. */
 function rowsWith(hand: readonly { readonly uid: number; readonly card: string }[], mine: ReadonlySet<number>): string[] {

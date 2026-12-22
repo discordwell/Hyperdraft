@@ -401,11 +401,13 @@ function moth(l: FigureLook): Drawing {
 }
 
 /**
- * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the left, one arm flung out:
+ * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right (their
+ * legs lie behind the last thing of a full row, fallen.tsx `fallenLaid`), one arm flung out:
  * a D-class in a faded jumpsuit with a number on the chest, a scientist in a white coat with a clipboard dropped by the
  * hand, a soldier in the guards' slate blue with a helmet rolled off. Out cold in the comic way, two crosses for eyes;
  * nothing of a wound or of blood (packet "Caged, not killed": nothing shows a death). The box is tight round the body,
- * so its reach either side of its feet is its length over its height (`figureReach`).
+ * so its reach either side of its feet is its length over its height (`figureReach`); the stage takes the middle of its
+ * lowest part for its feet, so the lowest thing, the clipboard, lies by the middle of it.
  */
 function fallen(l: FigureLook, role: FallenRole): Drawing {
   const legs = inked("M92 36C112 34 136 34 160 36L160 46C136 48 112 48 92 46Z", l.second) + inked("M92 44C114 44 138 46 158 50L156 58C136 56 112 54 92 54Z", l.second);
@@ -420,10 +422,13 @@ function fallen(l: FigureLook, role: FallenRole): Drawing {
     role === "dclass"
       ? flat(box(60, 38, 16, 10), PALETTE.paper) + stroke("M64 40v6M68 40h4v3h-4v3h4", PALETTE.ink, 1.4)
       : role === "scientist"
-        ? inked(poly([[104, 62], [126, 58], [130, 70], [108, 74]]), PALETTE.cream, 2) + stroke("M110 64l14-3M111 68l14-3", PALETTE.steelDark, 1.4)
+        ? inked(poly([[80, 62], [102, 58], [106, 70], [84, 74]]), PALETTE.cream, 2) + stroke("M86 64l14-3M87 68l14-3", PALETTE.steelDark, 1.4)
         : inked("M2 58C2 46 18 44 26 50C28 56 26 62 22 64H2Z", l.accent, 2.4);
   const hair = role === "soldier" ? "" : inked("M12 34C14 26 30 24 36 34C30 30 18 30 12 34Z", role === "scientist" ? PALETTE.steelDark : PALETTE.plum, 1.6);
-  return { box: "0 -2 182 78", body: legs + shoes + coatTail + torso + armDown + armOut + mark + head + hair + out };
+  // Drawn from its head at 0, then turned about; the number on a chest reads the right way round.
+  const turned = (inner: string) => `<g transform="translate(182 0) scale(-1 1)">${inner}</g>`;
+  const number = role === "dclass" ? `<g transform="translate(46 0)">${mark}</g>` : "";
+  return { box: "0 -2 182 78", body: turned(legs + shoes + coatTail + torso + armDown + armOut + (role === "dclass" ? "" : mark) + head + hair + out) + number };
 }
 
 /** Each fallen role's inks: its coat or jumpsuit, its trousers, and the one thing by it (packet "Character colours"). */

@@ -432,6 +432,10 @@ describe("Rebuild", () => {
     const b = press([["brace", 7]], { standing: full });
     expect([b.events("cleared").length, b.events("rebuilt")]).toEqual([1, []]);
   });
+  it("a Tailings Heap that stands with nothing dug breaks after the Work, and comes back as any wall that breaks", () => {
+    const b = press([["tailings", 3]], { on: "fx_wolf", standing: [["rebuild", 0]] });
+    expect([b.then(3), b.events("rebuilt"), hand(b.next).filter((u) => u === b.uids[0])]).toEqual([null, [1], [b.uids[0]]]);
+  });
   it("Turf Wall lies flat and has not fallen off the course: it stays", () => {
     const b = press([], { on: "fx_wolf", standing: [["rebuild", 0], ["turf", 3, { health: 1, tier: 0 }]] });
     expect([b.events("flat"), b.events("rebuilt"), b.then(3)]).toEqual([[1], [], 0]);

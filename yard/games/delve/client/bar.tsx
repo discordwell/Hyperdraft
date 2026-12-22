@@ -100,7 +100,7 @@ function Ore(props: { readonly metal: number; readonly n: number; readonly dug: 
     <span {...tip} role="img" aria-label={`${props.n} ${name} ore${props.dug === 0 ? "" : `, and ${props.dug} dug in this fight`}`} data-ore={props.metal} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
       <OreCount metal={props.metal} n={props.n} field={VALUE.ore(props.metal)} />
       {props.dug > 0 && (
-        <span data-dug="" style={{ padding: "0 4px", border: "var(--stroke-hair) dashed var(--line)", borderRadius: 4, lineHeight: 1.1 }}>
+        <span data-dug="" style={{ display: "inline-flex", alignItems: "center", padding: "0 4px", border: "var(--stroke-hair) dashed var(--line)", borderRadius: 4, lineHeight: 1.1 }}>
           +<span data-value-of={VALUE.dug}>{props.dug}</span>
         </span>
       )}

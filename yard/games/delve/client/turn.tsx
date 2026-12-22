@@ -8,7 +8,7 @@
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, statusKit, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
-import type { Preview, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
@@ -265,11 +265,13 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
  * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Swing
  * Through and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
  * over in the Work first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
- * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it).
+ * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it). And
+ * each card that spends ore with too little in the pack at every fire (`short`; 2026-12-22, Pay Dirt).
  */
 export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
   const out: Idle[] = [];
+  const paid = new Set<number>();
   let k = 0;
   // ADDENDUM-16 item 1 (2026-12-20): the fight over in the Work, read off the fight after it. A Work Wren goes down in
   // says its unfired cards as the fight closes (course/port.ts), which the forecast's turn end does not reach.
@@ -278,48 +280,54 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
     if (e.e !== "mech" || e.by !== COURSE) continue;
     if (startsFire(e.ev)) k++;
     const fire = fires[k - 1];
-    if ((e.ev !== "nothing" && e.ev !== "alone") || fire === undefined || out.some((x) => x.at === fire.at && x.why === e.ev)) continue;
-    out.push(e.ev === "alone" ? { at: fire.at, uid: fire.uid, why: "alone", right: e.n } : { at: fire.at, uid: fire.uid, why: "nothing" });
+    if (e.ev === "spent" && fire !== undefined) paid.add(fire.uid);
+    if ((e.ev !== "nothing" && e.ev !== "alone" && e.ev !== "short") || fire === undefined || out.some((x) => x.at === fire.at && x.why === e.ev)) continue;
+    if (e.ev === "short" && paid.has(fire.uid)) continue;
+    const at = { at: fire.at, uid: fire.uid };
+    out.push(e.ev === "alone" ? { ...at, why: "alone", right: e.n } : e.ev === "short" ? { ...at, why: "short", held: e.n } : { ...at, why: "nothing" });
   }
   if (ended) for (const l of row) if (!fires.some((x) => x.uid === l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
 }
 
-/** Each fire's hits on the foes, by the fire's place in `fires`: the amount of each hit it deals. */
-export function struckBy(f: Forecast, fires: readonly Fire[]): number[][] {
-  const out = fires.map((): number[] => []);
-  if (f === null) return out;
-  let k = 0;
-  for (const e of flat(f.events)) {
-    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) k++;
-    else if (e.e === "hit" && e.target.unit === "enemy" && k > 0) out[k - 1]?.push(e.amount);
+/**
+ * Whether all a card does is by counts, and every one read 0: a wall's whole health may be by a count (Tailings Heap), and
+ * Clear the Rubble's junk is among the hand it counts.
+ */
+function countsNothing(data: CourseCardData, counted: Counted | undefined): boolean {
+  if (counted === undefined) return false;
+  const wall = data.wall;
+  if (wall !== undefined && (wall.healthPer === undefined || counted[wall.healthPer.count] !== 0 || wall.health.m + wall.health.plus > 0)) return false;
+  return data.ops.every((op) => op.op === "exhaustJunk" || ((op.op === "hitPer" || op.op === "guardPer" || op.op === "statusPer") && counted[op.count] === 0));
+}
+
+/**
+ * Each block whose card does only what it counts (Burst the Vein, Dowsing, Look for Flaws), and in the Work as laid
+ * counted nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4: Burst the Vein laid with no ore
+ * dug hit for nothing, and nothing on the course said so). It reads the count the Work itself read (`Preview.counts`),
+ * so a card that counts after this Work is not said to change nothing at its fire (2026-12-22). A wall whose whole health
+ * is a count of nothing (Tailings Heap with no ore dug) is one too: it breaks as the Work ends.
+ */
+function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
+  const out: Idle[] = [];
+  const lost = courseOf(encSim({ game, state: inner, log: createLog(false) })).lost ?? 0;
+  for (const x of p?.fires ?? []) {
+    const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
+    const data = id === undefined ? null : cardData(game, id);
+    if (data === null || out.some((i) => i.at === x.at)) continue;
+    // Crust of Bread with nothing to mend, and Bright as Day with nothing to throw (2026-12-22): laid, each does nothing.
+    const spent = data.ops.some((op) => op.op === "mend") && lost === 0;
+    const throws = data.ops.some((op) => op.op === "fireHand") && !p!.fires.some((y) => y.at === FROM_HAND);
+    if (spent || throws || countsNothing(data, p!.counts[x.uid])) out.push({ at: x.at, uid: x.uid, why: "empty" });
   }
   return out;
 }
 
-/**
- * The cards of the Work that hit for a count (`hitPer`): what each strikes a foe for at its fire, by uid; and each fire
- * of a card that only counts and strikes nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4:
- * Burst the Vein laid with no ore dug hit for nothing, and nothing on the course said so or counted the ore).
- */
-function countsOf(game: Game, inner: GameState, f: Forecast, fires: readonly Fire[]): { readonly counted: Record<number, number>; readonly empty: Idle[] } {
-  const struck = struckBy(f, fires);
-  const counted: Record<number, number> = {};
-  const empty: Idle[] = [];
-  const lost = courseOf(encSim({ game, state: inner, log: createLog(false) })).lost ?? 0;
-  fires.forEach((x, k) => {
-    const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
-    const ops = (id === undefined ? null : cardData(game, id))?.ops ?? [];
-    // Crust of Bread with nothing to mend, and Bright as Day with nothing to throw (2026-12-22): laid, each does nothing.
-    const spent = ops.some((op) => op.op === "mend") && lost === 0;
-    const throws = ops.some((op) => op.op === "fireHand") && !fires.some((y) => y.at === FROM_HAND);
-    if ((spent || throws) && !empty.some((i) => i.at === x.at)) empty.push({ at: x.at, uid: x.uid, why: "empty" });
-    if (!ops.some((op) => op.op === "hitPer")) return;
-    const hits = struck[k] ?? [];
-    counted[x.uid] = Math.max(counted[x.uid] ?? 0, 0, ...hits);
-    if (hits.length === 0 && ops.every((op) => op.op === "hitPer" || op.op === "exhaustJunk") && !empty.some((i) => i.at === x.at)) empty.push({ at: x.at, uid: x.uid, why: "empty" });
-  });
-  return { counted, empty };
+/** The Guard each fire of a card gives in the Work as laid, by the card's uid, in order, off the preview's own turn end (2026-12-22). */
+export function guardsOf(p: Preview | null): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  for (const x of p?.guards ?? []) (out[x.card] ??= []).push(x.n);
+  return out;
 }
 
 /** What a run of the Work does with the cards left in the hand (`LeftInHand`): its fires from the hand, and the cards the course keeps there after it. */
@@ -366,14 +374,14 @@ function gapsOf(f: Preview | null, widths: Readonly<Record<number, number>>): Re
 /**
  * What stands beside the course (the course view's `beside`, in its order), each with its card and its own fires in the
  * Work as laid (`Fire.at` -1), so two things beside the course are never one card firing twice (asks T4-beside,
- * T5-beside-marks). Its number is the view's for a thing that grows (Light the Room), 0 for any other.
+ * T5-beside-marks). Its number is the view's for a thing that grows (Light the Room) or is several lights (Glowworm Jar), 0 for any other.
  */
 function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]): Beside[] {
   return course.beside.map((b) => ({
     uid: b.uid,
     card: inner.run.deck[b.uid as keyof GameState["run"]["deck"]]?.card ?? "",
     name: b.name,
-    n: b.grows > 0 ? b.n : 0,
+    n: b.grows > 0 ? b.n : (b.lights ?? 0),
     grows: b.grows,
     fires: fires.filter((x) => x.at < 0 && x.uid === b.uid && x.after !== true),
   }));
@@ -514,7 +522,6 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
   // after (course/forecast.ts `preview`), so no number the page previews of the Work comes from a run of its own.
   const said = preview(game, inner, payload);
   const fires = said?.fires ?? [];
-  const counts = countsOf(game, inner, said, fires);
   const widths = widthsOf(game, inner, hand);
   return {
     course,
@@ -523,9 +530,10 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all") => {
     moves,
     widths,
     fires,
-    idle: [...idleOf(said, fires, row), ...counts.empty],
-    counted: counts.counted,
+    idle: [...idleOf(said, fires, row), ...emptyOf(game, inner, said)],
+    counted: said?.counts ?? {},
     dealt: dealtOf(said),
+    guards: guardsOf(said),
     dug: dugOf(said),
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),

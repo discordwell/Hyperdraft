@@ -47,8 +47,8 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
       ["walling", `Edge. Hit the front foe for ${M()}. Every wall standing gains ${M()} health. Width 1.`],
       ["shalewall", `Wall ${M() + 2}, +${M()} each fire. A foe that hits it gains ${M()} Cracks. At 0 health it breaks. Width 1.`],
       ["mallet", `Edge. Hit the front foe for ${M()}. Every lit foe gains 1 Blinded. Width 1.`],
-      ["prospector", "It is a light: every foe is lit. Leaves its block after its Work, still lit all fight. As you lay it, the seam gains 2 ore; ore dug past the seam's own counts as beyond it. Width 1."],
-      ["flaws", `Every lit foe gains ${M()} Cracks. Width 1.`],
+      ["prospector", "It is a light: every foe is lit. While it stands, every card that digs digs 2 more. Leaves its block after its Work, still lit all fight. Width 1."],
+      ["flaws", `Every foe gains ${M()} Cracks for each light lit. Width 1.`],
     ]);
   });
 
@@ -82,24 +82,6 @@ describe("P-trader: what each does in a Work", () => {
     const dark = workOnce([lay(1, "mallet" as KindKey, 0)], { place: "hall", foes: [{ hp: 999 }, { hp: 999 }] });
     const lit = workOnce([lay(2, "mallet" as KindKey, 0)], { place: "hall", foes: [{ hp: 999 }, { hp: 999 }], cards: [lamp], course: { built: [built(1, lamp, -1)] } });
     expect([callsOf(dark.f.calls, "hit").length, blinds(dark).length, blinds(lit).length]).toEqual([1, 0, 2]);
-  });
-
-  it("Prospector's Lamp lights every foe, puts D ore in the seam once as it is set, and stands beside the course", () => {
-    const first = workOnce([lay(1, "prospector" as KindKey, 0)], { place: "hall", foes: [{}] });
-    expect(first.c.seam.ore).toBe(first.c.seam.start + 2);
-    expect(first.c.built.map((b) => [b.uid, b.at])).toEqual([[1, -1]]);
-    const second = workOnce([], { place: "hall", course: { ...first.c, built: first.c.built.map((b) => ({ ...b })) }, foes: [{}] });
-    expect(second.c.seam.ore).toBe(first.c.seam.ore);
-  });
-
-  it("Look for Flaws cracks every lit foe by M, and no foe in the dark", () => {
-    const lamp = inline("lamp", { kind: "stands", beside: true, ops: [{ op: "light" }] });
-    const cracks = (r: ReturnType<typeof workOnce>) => callsOf(r.f.calls, "pool").filter((c) => c.verb === "status").map((c) => c.args);
-    const dark = workOnce([lay(1, "flaws" as KindKey, 0)], { place: "hall", foes: [{ hp: 999 }, { hp: 999 }] });
-    const lit = workOnce([lay(2, "flaws" as KindKey, 0)], { place: "hall", foes: [{ hp: 999 }, { hp: 999 }], cards: [lamp], course: { built: [built(1, lamp, -1)] } });
-    expect(cracks(dark)).toEqual([]);
-    expect(cracks(lit)).toHaveLength(2);
-    for (const args of cracks(lit)) expect(args).toContain(M());
   });
 
   it("Shale Wall: the foe whose hit it takes gains Cracks M, and none when no wall takes it", () => {

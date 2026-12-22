@@ -123,6 +123,7 @@ export type KeepsakePoint =
   | "snap"
   | "stay"
   | "foeHit"
+  | "ravenous"
   | "hit"
   | "reveal"
   | "status"
@@ -151,6 +152,7 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: half, rounded down)",
   stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Salt Pouch: 1)",
   foeHit: "a foe's hit on Wren, `c` the course: n is 1 when it passes Guard from the meadow's dark, given back 0 when it meets Guard (Hard Hat)",
+  ravenous: "a night thing in the caves' dark: n is the Ravenous it has, given back 0 (Hard Hat)",
   hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1 for each Cairn standing)",
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
   status: "a status put on a foe: n is 0, given back unchanged (Every Colour of Stone is core's statusApplied trigger, content/keepsakes/core.ts)",
@@ -184,6 +186,7 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   snap: "course/port.ts snap (P-rules)",
   stay: "course/index.ts turnEnd, after workEnd (P-rules)",
   foeHit: "course/index.ts beforeBlock (P-rules)",
+  ravenous: "course/index.ts ravenous (P-rules)",
   hit: "course/port.ts hit (P-rules)",
   reveal: "course/index.ts intentHidden (P-rules)",
   status: "none needed",
@@ -365,7 +368,8 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
     case "stay":
       return has("saltpouch") ? x.n + KEEP.saltpouch.cards : x.n;
     case "foeHit":
-      return has("hardhat") && x.c?.place === "fell" ? 0 : x.n;
+    case "ravenous":
+      return has("hardhat") ? 0 : x.n;
     case "hit":
       return x.n + (has("masongloves") && x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c, held) : 0);
     case "reveal":
@@ -586,7 +590,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
   colours: `Each time a foe gains Cracks or Blinded and holds both, it gains Undermined ${KEEP.colours.undermined}.`,
-  hardhat: "On the meadow, hits from foes in the dark meet your Guard.",
+  hardhat: "Hits from foes in the dark meet your Guard, and no night thing is Ravenous.",
   saltpouch: `After each Work, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
   strap: `Each dig on the face also shakes ${KEEP.strap.loose} ore loose, which makes 1 noise.`,

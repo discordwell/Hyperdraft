@@ -7,8 +7,8 @@
 // card's number is never written down either: a proof measures it in one fight and holds the other fight to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardUid, CaseDef, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, CaseDef, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Op, PassPay } from "../../../packages/core/src/index.ts";
+import { actionId, caseId, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -174,6 +174,19 @@ class Fight {
   }
   get ore(): CourseRun["ore"] {
     return (this.s.run.mech![COURSE] as unknown as CourseRun).ore;
+  }
+
+  // The cards the fight offers, once it is won and the forge is left.
+  /** What Skip says it pays, or null where it says nothing. */
+  get skipSays(): PassPay | null {
+    const { screen } = observe(this.game, this.s);
+    return screen.view === "reward" && screen.choice.choice === "card" ? (screen.choice.pass ?? null) : null;
+  }
+  skip(): this {
+    return this.act("skipCard");
+  }
+  get gold(): number {
+    return this.s.run.gold;
   }
 }
 
@@ -445,6 +458,32 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(dug("cairn@1 pick@4", 3)).toBeGreaterThan(0);
     },
   },
+  "next-card-digs": {
+    says: "no",
+    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    play: () => {
+      const deck: Card[] = ["brace", "pick", "chisel"];
+      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
+      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
+      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
+      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
+    },
+  },
+  "burst-this-work": {
+    says: "yes",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    play: () => {
+      const deck: Card[] = ["burst", "pick"];
+      const rich: Setup = { seam: seam(90) };
+      const f = fight(deck, rich).work("burst@1 pick@4");
+      expect(f.course.dug).toBeGreaterThan(0);
+      expect(f.hurt()).toBeGreaterThan(0);
+      expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
+      const once = f.hurt();
+      expect(f.work("burst@1").hurt()).toBe(once);
+    },
+  },
   "edge-on-the-face": {
     says: "no",
     shows: "a Pick on the face digs and hits nothing; a Chisel there hits as from block 1, and so does a stone Pick on a lake-iron seam",
@@ -572,6 +611,39 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       // The bluesilver Mattock: no bluesilver raises it, and lake-iron does.
       expect(won({ 2: 99 }).mayRaise("mattock")).toBe(false);
       expect(won({ 3: hard }).raise("mattock").tier("mattock")).toBe(3);
+    },
+  },
+  "skip-pays": {
+    says: "fact",
+    shows: "a fight won with Wren hurt: Skip says some health and some gold, and pays that; with Wren whole it says the gold alone, and pays that",
+    play: () => {
+      for (const hp of [HP - 40, HP]) {
+        const f = fight(["pick"], { foes: [FRAIL], hp }).work("pick@1");
+        const [health, gold, says] = [f.hp, f.gold, f.skipSays!];
+        expect([says.health > 0, says.gold > 0]).toEqual([hp < HP, true]);
+        f.skip();
+        expect([f.hp - health, f.gold - gold]).toEqual([says.health, says.gold]);
+      }
+    },
+  },
+  "first-pair": {
+    says: "fact",
+    shows: "on five runs' first mornings each pair taken puts both its cards in the deck and in the first fight's first hand; one passed over puts neither in",
+    play: () => {
+      for (let n = 1; n <= 5; n++) {
+        const s = newRun(game, { seed: seed(n), difficulty: "regular" });
+        const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
+        if (head?.choice !== "card") throw new Error("the run did not open on the first morning");
+        for (const o of head.options) {
+          const r = step(game, s, { t: "takeCard", card: o.card }, { events: false });
+          if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no first fight");
+          const { run } = r.state;
+          const deck = Object.values(run.deck).map((c) => c.card);
+          const hand = r.state.screen.enc.piles.hand.map((h) => run.deck[h.uid]!.card);
+          for (const card of [o.card, o.partner!.card]) expect([card, deck.includes(card), hand.includes(card)]).toEqual([card, true, true]);
+          for (const other of head.options.filter((x) => x !== o)) expect(deck).not.toContain(other.card);
+        }
+      }
     },
   },
 };

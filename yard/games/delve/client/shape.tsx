@@ -24,7 +24,7 @@
 
 import type { Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Fire, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
@@ -166,8 +166,6 @@ export type Next = {
    * rest the run comes to on the way, the bunk's row before a boss (A1 r2, 2026-12-12, LN162).
    */
   readonly heal?: number;
-  /** What a skip gets back there, where it is not `heal`: passing the card heals first (core `passPay`), and health stops at its most. */
-  readonly skipHeal?: number;
   /**
    * Set when it is a harder fight the run goes straight on to, with no run page to mark its way: what it pays beyond the
    * ore dug in it, or null when it pays none (LN117, 2026-12-11, the maintainer).
@@ -264,16 +262,17 @@ export type Outcome = {
  * `alone`: its word for the blocks to its right found no card it changes, and `right` counts the cards that are there
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
- * nothing at all.
+ * nothing at all. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
  */
 export type Idle =
   | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
-  | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number };
+  | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
+  | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number };
 
 /**
  * A thing that stands beside the course and holds no block (the course view's `beside`; standing.ts `goesBeside`: a
  * Lampstone, Temper and Light the Room after the Work each is set; asks T4-beside, T3-lamp-beside, T5-lightroom-leaves).
- * `n` is its own number now (Light the Room's, which grows at each fire; 0 for a thing that grows by nothing), `grows`
+ * `n` is its own number now (Light the Room's, which grows at each fire; the lights a Glowworm Jar is; 0 for any other), `grows`
  * what it grows by. `fires` are its fires in the Work as laid (`Fire.at` is -1: it fires as the Work starts, before
  * block 1), each its own, so two things beside the course are never drawn as one card firing twice (ask T5-beside-marks).
  */
@@ -340,16 +339,18 @@ export type CourseTurn = {
    */
   readonly idle: readonly Idle[];
   /**
-   * Each laid card that hits for a count (Burst the Vein: for each ore dug this fight), by uid: what its fire strikes each
-   * foe for in the Work as laid, the count as it stands when it fires (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
+   * What each card reads of each count in the Work as laid, by its uid, at its last fire or after this Work (T7 r6 fixer,
+   * 2026-12-09, looker-first-timer F4: Burst the Vein's ore; since 2026-12-22 every count, off the Work's own reading).
    */
-  readonly counted: Readonly<Record<number, number>>;
+  readonly counted: Readonly<Record<number, Counted>>;
   /**
    * Each hit the Work as laid deals a foe, by the uid of the card or thing that deals it, in order: the amount core deals,
    * every status, keepsake and later fire in it, read off the preview's own turn end (A4 r2, LN446, LN457; turn.tsx
    * `dealtOf`). A card absent deals no hit.
    */
   readonly dealt: Readonly<Record<number, readonly Struck[]>>;
+  /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
+  readonly guards: Readonly<Record<number, readonly number[]>>;
   /**
    * The seam's ore each fire of a card digs in the Work as laid, by the card's uid, one number a fire in its order (0 for
    * a fire that digs none): read off the preview's own turn end (course/forecast.ts `Preview.dug`; A4 r2 fixer,

@@ -6,6 +6,7 @@
 //   - hush (Hush): the noise it takes off, "−3{noise}";
 //   - braceDoor (Brace the Door): Guard for each foe standing and each told, "{guard}8×{fight}{arrive}".
 
+import { climbed } from "../../mechanics/course/ops/noise.ts";
 import { NOISE_TUNING, noiseNumber } from "../../mechanics/noise/tuning.ts";
 import { countGlyph } from "./counts.tsx";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
@@ -16,7 +17,7 @@ import { g } from "./line.tsx";
 const NEXT = "→";
 
 export const NOISE_LINES: Lines<"repeat" | "noise" | "hush" | "braceDoor"> = {
-  repeat: (op, _tier, _t, counted) => `${g("twice")}+${counted === undefined ? `1×${g(countGlyph(op.count))}` : counted} ${NEXT}`,
+  repeat: (op, _tier, _t, counted) => `${g("twice")}+${counted === undefined ? `1×${g(countGlyph(op.count))}` : op.climb === true ? climbed(counted) : counted} ${NEXT}`,
   noise: (op) => `+${noiseNumber((op.n * NOISE_TUNING.ring) / NOISE_TUNING.unit)}${g("noise")}`,
   hush: (op) => `−${op.n}${g("noise")}`,
   braceDoor: (op, tier, t) => `${g("guard")}${sizeAt(t, op.size, tier)}×${g("fight")}${g("arrive")}`,

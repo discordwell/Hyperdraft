@@ -44,7 +44,7 @@ export const STONE_OPS: Family<"cairnfall"> = {
     fields: { who: is.who, size: is.size },
     fire: (op, x) => {
       const thrown = x.c.built.filter((b) => onCourse(b) && x.r.data(b.card).feeds === "cairn");
-      const counted = thrown.reduce((n, b) => n + feedWeight(x.r.data(b.card), "cairn", b.tier), 0) * doubling(x.c, x.r.data, "cairn");
+      const counted = thrown.reduce((n, b) => n + feedWeight(x.c, x.r.data(b.card), "cairn", b.tier), 0) * doubling(x.c, x.r.data, "cairn");
       // The Work reads `slots` block by block; a Cairn thrown down to the right of this card leaves its block before
       // the Work reaches it, so it does not fire (the contract types the list read-only for the families that only read it).
       const slots = x.slots as (Slot | null)[];

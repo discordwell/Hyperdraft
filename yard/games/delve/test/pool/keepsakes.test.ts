@@ -270,10 +270,11 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect([atPoint("past", held(["oldapron"])), atPoint("past", held([]))]).toEqual([KEEP.oldapron.times, 0]);
   });
 
-  it("snap, stay, foeHit: Leather Apron halves a snap; Salt Pouch has one card stay; Hard Hat meets the meadow's dark with Guard", () => {
+  it("snap, stay, foeHit: Leather Apron halves a snap; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and leaves no night thing Ravenous", () => {
     expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([3, 0]);
     expect([atPoint("stay", held(["saltpouch"])), atPoint("stay", held([]))]).toEqual([KEEP.saltpouch.cards, 0]);
-    expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 1, 1]);
+    expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 0, 0]);
+    expect([held(["hardhat"], { n: 2 }), held([], { n: 2 })].map((x) => atPoint("ravenous", x))).toEqual([0, 2]);
     expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
 
