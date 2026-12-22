@@ -61,11 +61,11 @@ const SIGNS: Record<string, string> = { taunt: '⛨', divine_shield: '◎', stea
 
 function Face({ card, size }: FaceProps<Card>) {
   if (!card) return <CardBack className="hs-card">?</CardBack>;
-  const kind = card.attack === null ? 'spell' : card.damage === undefined && card.health !== null && !card.cost && card.health >= 30 ? 'hero' : 'unit';
+  const kind = size === 'unit' ? 'unit' : card.attack === null ? 'spell' : card.damage === undefined && card.health !== null && !card.cost && card.health >= 30 ? 'hero' : 'unit';
   return (
     <CardFace
       className="hs-card" name={card.name} art={card.art} width={size === 'large' ? 290 : 140} cost={card.cost}
-      left={kind === 'unit' ? card.attack : undefined} right={card.health ?? undefined}
+      left={size !== 'unit' && kind === 'unit' ? card.attack : undefined} right={size !== 'unit' ? card.health ?? undefined : undefined}
       style={{ '--t-frame': kind === 'spell' ? '#3f5f8f' : '#6d5138' } as React.CSSProperties}
     >
       <span className="hs-initial">{card.name.charAt(0)}</span>
@@ -78,7 +78,7 @@ function Minion({ id, ghost }: { id: string; ghost: boolean }) {
   if (!card) return null;
   return (
     <Thing id={id} ghost={ghost} className="hs-minion" data-taunt={card.keywords?.includes('taunt') ? '' : undefined} data-sick={card.sick ? '' : undefined}>
-      <Face id={id} card={{ ...card, cost: undefined, attack: null, health: null, name: '' }} size="unit" />
+      <Face id={id} card={{ ...card, cost: undefined, name: '' }} size="unit" />
       <span className="hs-name">{card.name}</span>
       <span className="hs-signs">{card.keywords?.map((k) => <i key={k} title={k}>{SIGNS[k] ?? ''}</i>)}{card.frozen && <i>❄</i>}</span>
       <Stat of={`${id}.attack`} className="hs-attack" label="Attack" />

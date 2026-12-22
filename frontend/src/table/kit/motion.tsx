@@ -104,17 +104,22 @@ class Mover extends Component<{ step: Step | null; play: Play }> {
       const fate = fates.get(key.slice(6));
       if (!was.copy || !fate || play.el(key) || !was.rect.width || typeof was.copy.animate !== 'function') continue;
       const rest = was.copy;
+      const at = landed && thing(landed.id) === key ? landed.rect : was.rect;
       Object.assign(rest.style, {
-        position: 'fixed', left: `${was.rect.left}px`, top: `${was.rect.top}px`, width: `${was.rect.width}px`,
-        height: `${was.rect.height}px`, margin: '0', transform: 'none', zIndex: '1',
+        position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`,
+        height: `${at.height}px`, margin: '0', transform: 'none', zIndex: '1',
       });
       this.over.append(rest);
       const dies = fate.kind === 'dies';
+      const pile = !dies && fate.to ? play.el(`zone:${fate.to}`)?.getBoundingClientRect() : undefined;
+      const away = pile ? { x: centre(pile).x - centre(at).x, y: centre(pile).y - centre(at).y } : null;
       const goes = rest.animate(
         dies
           ? [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.04', filter: 'grayscale(1) brightness(1.3)', offset: 0.35 }, { opacity: 0, scale: '.86', filter: 'grayscale(1)' }]
-          : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.8' }],
-        { duration: dies ? 620 : 240, easing: 'ease-in', fill: 'forwards' },
+          : away
+            ? [{ translate: '0 0', scale: '1' }, { translate: `${away.x}px ${away.y}px`, scale: String(pile!.width / at.width), opacity: 0.6 }]
+            : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.8' }],
+        { duration: dies ? 620 : away ? 380 : 240, easing: 'ease-in', fill: 'forwards' },
       );
       goes.onfinish = () => rest.remove();
       goes.oncancel = () => rest.remove();

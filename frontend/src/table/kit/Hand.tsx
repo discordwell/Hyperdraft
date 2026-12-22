@@ -33,14 +33,16 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   }, []);
   const cards = play.zone(zone);
   const n = cards.length;
-  const step = n > 1 ? Math.min(size.card * 0.93, (size.width - size.card) / (n - 1)) : 0;
+  const spread = n > 1 ? Math.min(fan, n * 3.2) : 0;
+  const lean = size.card * 1.4 * Math.sin((spread / 2) * (Math.PI / 180)); // how far the outer cards lean out of their own width
+  const step = n > 1 ? Math.min(size.card * 0.93, (size.width - size.card - 2 * lean) / (n - 1)) : 0;
   const { Face } = play.game;
   return (
     <div ref={box} className={`t-hand ${className}`} data-hand="" role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden />
       {cards.map((c, i) => {
         const off = i - (n - 1) / 2;
-        const turn = n > 1 ? (off / (n - 1)) * Math.min(fan, n * 3.2) : 0;
+        const turn = n > 1 ? (off / (n - 1)) * spread : 0;
         return (
           <Thing
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"

@@ -29,7 +29,10 @@ import {
   type DraftDifficulty,
   type HeroVariant,
 } from '../draft';
-import { DOOR } from '../routes';
+import { DOOR, doorOf, playOf } from '../routes';
+import { table } from '../table/api';
+import { leftMatches } from '../table/memory';
+import { hasModule } from '../table/module';
 import './home.css';
 
 /** A game's two deck picks. */
@@ -120,6 +123,13 @@ export function Home() {
     }
   }, []);
 
+  // A game on the table has a door of its own (src/table/); the others are still opened from here.
+  const [doors, setDoors] = useState<ReadonlySet<string>>(new Set());
+  const [left] = useState(() => Object.values(leftMatches()).sort((a, b) => b.at - a.at));
+  useEffect(() => {
+    table.games().then((all) => setDoors(new Set(all.map((g) => g.id).filter(hasModule)))).catch(() => {});
+  }, []);
+
   const game = DRAFT_GAMES[gameMode];
   usePageRulesSheet(game.rulesSheet);
   const labMode = getLabEngine(gameMode);
@@ -143,7 +153,8 @@ export function Home() {
     }
   };
 
-  const handleStartGame = () =>
+  const handleStartGame = () => (doors.has(gameMode) ? navigate(doorOf(gameMode)) : openMatch());
+  const openMatch = () =>
     launch('Failed to create game', async () => {
       const response = await matchAPI.create({
         mode: 'human_vs_bot',
@@ -366,11 +377,24 @@ export function Home() {
                 Watch an AI run
               </button>
             </div>
+            {left.length > 0 && (
+              <div data-testid="home-continue" style={{ display: 'grid', gap: 6, marginTop: 18 }}>
+                {left.map((m) => (
+                  <Link key={m.id} to={playOf(m.id)} style={{ color: 'var(--ink)', fontSize: 15 }}>
+                    <b>Continue {getMode(m.game as GameModeId)?.name ?? m.game}</b>: {m.you} v {m.foe}, turn {m.turn}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
 
           <EngineRack
             activeId={gameMode}
             onSelect={(id) => {
+              if (doors.has(id)) {
+                navigate(doorOf(id));
+                return;
+              }
               setGameMode(id);
               scrollToBuilder();
             }}

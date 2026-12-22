@@ -33,6 +33,11 @@ export function Inspect() {
       own.style.top = `${Math.max(8, (H - h) / 2)}px`;
       return;
     }
+    if (el(thing(id))?.closest('[data-hand]')) { // over the hand, not over the cards beside it
+      own.style.left = `${Math.min(Math.max(8, at.left + at.width / 2 - w / 2), W - w - 8)}px`;
+      own.style.top = `${Math.max(48, at.top - h - 12)}px`;
+      return;
+    }
     const right = at.right + 14 + w <= W - 8;
     const left = right ? at.right + 14 : Math.max(8, at.left - 14 - w);
     own.style.left = `${left}px`;

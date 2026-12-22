@@ -208,9 +208,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop[0])}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? (() => 'End turn'))(end, board)}</MoveButton>
-            : <button type="button" className="t-button t-end" disabled={!table.watching} onClick={table.next}>
-              {table.watching ? (table.thinking ? 'Thinking' : 'Next') : 'Your move'}
-            </button>}
+            : table.watching && (
+              <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
+            )}
     </div>
   );
 }

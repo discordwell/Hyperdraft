@@ -12,15 +12,13 @@ export function Held() {
   const play = usePlay();
   const { hold, by, aim, asked, sent, el, pointer, ways } = play;
   const card = useRef<HTMLDivElement>(null);
-  const [touch, setTouch] = useState(false);
   const source = hold?.source ?? null;
   const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
   const from = hold?.picked.length ? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
   const lines = !!source && (targets || hold!.picked.length > 0);
-  const carried = !!source && !lines && (by === 'drag' || !touch);
+  const carried = !!source && !lines && by !== 'tap';
 
   useLayoutEffect(() => {
-    setTouch(pointer.current?.touch ?? false);
     const box = card.current;
     if (!box) return;
     box.replaceChildren();
@@ -33,7 +31,7 @@ export function Held() {
     const h = el0.offsetHeight;
     Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
     box.append(copy);
-  }, [source, carried, el, pointer]);
+  }, [source, carried, el]);
 
   useEffect(() => {
     if (!carried || sent) return;

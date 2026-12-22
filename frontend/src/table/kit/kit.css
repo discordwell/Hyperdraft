@@ -11,8 +11,7 @@
 .t-thing[data-can=spot]::after, .t-place[data-can=spot]::after { box-shadow: 0 0 0 3px var(--t-aim); opacity: .75; }
 .t-thing[data-aimed]::after, .t-place[data-aimed]::after { opacity: 1; box-shadow: 0 0 0 4px var(--t-aim), 0 0 26px color-mix(in srgb, var(--t-aim) 60%, transparent); }
 .t-place { position: relative; }
-.t-thing[data-held=drag], .t-hand-card[data-held] { opacity: .28; }
-.t-hand-card[data-held=tap] { opacity: 1; }
+.t-hand-card:is([data-held=drag], [data-held=click]) { opacity: .28; }
 .t-thing[data-ghost] { opacity: .5; pointer-events: none; }
 .t-thing[data-acting] { z-index: 3; scale: 1.07; transition: scale .2s; }
 .t-thing[data-struck]::after, .t-place[data-struck]::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 4px var(--t-aim); pointer-events: none; }

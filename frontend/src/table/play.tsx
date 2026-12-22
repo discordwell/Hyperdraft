@@ -30,6 +30,8 @@ export interface Preview {
   fate: (id: string) => Fate | null;
 }
 
+export type Grip = 'drag' | 'click' | 'tap';
+
 export interface Look {
   id: string;
   /** It stays until sent away, and its words can be hovered. */
@@ -48,8 +50,8 @@ export interface Play<B extends Board = Board> {
   table: Table<B>;
   board: B;
   hold: Hold | null;
-  /** How it is held: under a pressed pointer, or picked up by a tap. */
-  by: 'drag' | 'tap' | null;
+  /** How it is held: under a pressed pointer; picked up by a click and following the mouse; or lifted by a finger or a key. */
+  by: Grip | null;
   /** It has been let go and the server has not answered yet. */
   sent: boolean;
   asked: Question;
@@ -101,6 +103,7 @@ export function useMaybePlay(): Play | null {
   return useContext(Here);
 }
 
+const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
 const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
 
@@ -116,7 +119,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const board = table.board!;
   const { moves } = table;
   const [hold, setHold] = useState<Hold | null>(null);
-  const [by, setBy] = useState<'drag' | 'tap' | null>(null);
+  const [by, setBy] = useState<Grip | null>(null);
   const [sent, setSent] = useState(false);
   const [aim, setAim] = useState<Spot | null>(null);
   const [rested, setRested] = useState<Move | null>(null);
@@ -198,11 +201,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
       make(got.move);
     } else if (got.kind === 'ways') {
       setAim(spot);
-      setBy('tap');
+      setBy(letGo);
       setWays(got.moves);
     } else {
       setHold(got.hold);
-      setBy('tap');
+      setBy(letGo);
       setAim(null);
     }
   }, [moves, hold, make]);
@@ -216,7 +219,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // Look at the aimed move once the pointer rests on it.
   const { look: ask } = table;
-  const quick = by === 'tap' && aim === TABLE;
+  const quick = by !== 'drag' && aim === TABLE;
   useEffect(() => {
     if (!aimed || sent) return;
     let live = true;
@@ -248,14 +251,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const live = useRef(now);
   live.current = now;
 
-  const pick = useCallback((id: string, how: 'drag' | 'tap') => {
+  const pick = useCallback((id: string, how: Grip) => {
     const next: Hold = { source: id, picked: [] };
     setHold(next);
     setBy(how);
     setWays(null);
     setLooking(null);
     setNotes(null);
-    setAim(how === 'tap' && question(live.current.moves, next).spots.has(TABLE) ? TABLE : null);
+    setAim(how !== 'drag' && question(live.current.moves, next).spots.has(TABLE) ? TABLE : null);
   }, []);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. */
@@ -314,7 +317,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       drop();
       return;
     }
-    if (id !== null && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, 'tap');
+    if (id !== null && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click');
     else {
       if (s.hold || s.aim) drop();
       const why = id === null ? null : refusalOf(s.moves, id);

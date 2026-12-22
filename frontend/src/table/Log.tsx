@@ -40,7 +40,8 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
     <Sheet title="What happened" onClose={onClose} side className="t-log">
       <ol ref={list}>
         {seen.map((s) => {
-          const head = s.board.turn !== turn && s.kind !== 'deal' ? (turn = s.board.turn, game.turnName?.(s.board) ?? `Turn ${s.board.turn}`) : null;
+          const at = steps[s.n - 1]?.board; // the turn it was made in
+          const head = at && at.turn !== turn ? (turn = at.turn, game.turnName?.(at) ?? `Turn ${at.turn}`) : null;
           return (
             <li key={s.n}>
               {head && <h3>{head}</h3>}
@@ -50,7 +51,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();
                 }}
-              >{tell(s, steps[s.n - 1]?.board ?? s.board)}</button>
+              >{tell(s, at ?? s.board)}</button>
             </li>
           );
         })}
