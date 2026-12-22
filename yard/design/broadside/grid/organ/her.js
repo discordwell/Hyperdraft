@@ -149,7 +149,7 @@ function live(p, dt) {
 function sway(p, rate, dt) {
   p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.085, -0.075, 0.075)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.gazeV += (15 * (p.look - p.gaze) - 4.2 * p.gazeV) * h; p.gaze += p.gazeV * h }
-  p.sway.rotation.x += p.heel; air.swing?.(p, p.spin, dt)
+  p.sway.rotation.x += p.heel;
 }
 /** While she swings her lamps draw lines: each as long as the way it has come in a third of a second */
 function trail(p, x, y, z, w, k) { if (Math.abs(p.spin) < 0.10 || p.dawn || phone) return; const a = -p.spin * 0.34, c = Math.cos(a), n = Math.sin(a), at = (u, v) => p.sway.localToWorld(V(u, y, v)); light.streak(at(x * c - z * n, x * n + z * c), at(x, z), w, WARM, k * clamp(Math.abs(p.spin)), 1) }

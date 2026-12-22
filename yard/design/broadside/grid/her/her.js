@@ -2,7 +2,7 @@
 // A motion only says how far it has come; heel, smoke, light, lamps and wake follow what she does with a weight of their own, and go on when the table drops the motion.
 import * as T from 'three'
 import { U, cellOf, districtOf } from './skin.js'
-import { body, half, STEM } from './body.js'
+import { body, FOOT, half, STEM } from './body.js'
 import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
 import { without } from '../board/without.js'
@@ -12,6 +12,8 @@ export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
 export const ground = () => below
 import { sound } from '../pieces/pieces.js'
+/** where the ice is that she breaks: it lies at her foot. ../board/sea.js */
+export const SEA = FOOT / 20 - 0.5
 const all = new Set(), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
 const LOOKS = { shut: [0, 0], open: [1, 0], loaded: [1, 0.5], ready: [1, 1] }, ROLL = 1.95, LEAD = 0.75, LIGHTS = 12, waits = []
 /** how long the table waits before it tells what her side does */
