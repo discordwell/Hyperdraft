@@ -33,8 +33,11 @@ export interface Move {
   blocks: [string, string][];
 }
 
-/** Something that happened inside one step, for the client to show in order; the kinds are the game's own. */
-export type Beat = { kind: string } & Record<string, unknown>;
+/**
+ * Something that happened inside one step, shown in order before the step's board is. The kinds are the game's own; the
+ * frame draws what these say of any of them: a line from `source` to each of `targets`, and `words` ("-3", "Countered") there.
+ */
+export type Beat = { kind: string; source?: string | null; targets?: string[]; words?: string; good?: boolean } & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {
   n: number;
@@ -60,6 +63,17 @@ export interface Deck {
 
 export type Level = 'regular' | 'hard';
 
+/** The seat of an AI from outside. `code` lets it in; `name` is null until it has sat down. */
+export interface Guest {
+  side: Who;
+  code: string;
+  name: string | null;
+  /** Heard from in the last two minutes. */
+  here: boolean;
+  /** Its last remark, made at that step. */
+  said: { at: number; text: string } | null;
+}
+
 export interface Page<B extends Board = Board> {
   id: string;
   game: string;
@@ -69,6 +83,11 @@ export interface Page<B extends Board = Board> {
   last: number;
   steps: Step<B>[];
   turn: Who | null;
+  /** Nobody at this page moves: it looks over the shoulder of the AI in `you`. `turn` stays `foe` until the end. */
+  watch: boolean;
+  /** Whose move it is, also in a watched match. */
+  moving: Who | null;
+  guest: Guest | null;
   /** The kind of decision you owe: `main`, `block`, `target`, `choice`, ... */
   ask: string | null;
   moves: Move[];
@@ -95,5 +114,7 @@ export interface OpenMatch {
   deck?: string;
   foe_deck?: string;
   level?: Level;
+  /** The side an AI from outside plays; with `you`, the page watches it. */
+  guest?: Who;
   options?: Record<string, unknown>;
 }

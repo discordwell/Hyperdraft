@@ -1,0 +1,142 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Move, Page, Step, Who } from './types';
+import { useTable } from './useTable';
+
+const step = (n: number, by: Who | null, more: Partial<Step> = {}): Step => ({
+  n, by, kind: 'play', label: `step ${n}`, source: `c${n}`, targets: [], placement: null, beats: [], undoes: null,
+  board: { turn: 1, you: {}, foe: {}, cards: {}, n } as unknown as Step['board'], ...more,
+});
+const move: Move = { id: 'm', label: 'm', kind: 'play', source: 'a', targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] };
+const page = (steps: Step[], turn: Who | null, more: Partial<Page> = {}): Page => ({
+  id: 'x', game: 'g', level: 'hard', decks: { you: { id: 'a', name: 'A' }, foe: { id: 'b', name: 'B' } }, last: steps[steps.length - 1]?.n ?? 0,
+  steps, turn, ask: turn === 'you' ? 'main' : null, moves: turn === 'you' ? [move] : [], undo: { can: false, why: null }, over: null, watch: false, moving: turn, guest: null, ...more,
+});
+
+/** Answers the requests in turn; one with no answer yet waits, as the server does. */
+let answers: (Page | { status: number; detail: string } | 'down')[];
+let asked: string[];
+beforeEach(() => {
+  vi.useFakeTimers();
+  answers = [];
+  asked = [];
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    asked.push(url.replace('/api/table/x', '') + (init?.method === 'POST' ? ` ${init.body as string}` : ''));
+    const next = answers.shift();
+    if (next === undefined) {
+      return new Promise((_ok, no) => { init?.signal?.addEventListener('abort', () => no(new DOMException('gone', 'AbortError'))); });
+    }
+    if (next === 'down') return Promise.reject(new TypeError('no network'));
+    return Promise.resolve('status' in next ? new Response(JSON.stringify(next), { status: next.status }) : new Response(JSON.stringify(next)));
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+/** In small steps: what React does after one timer may set the next. */
+const later = async (ms: number) => {
+  for (let left = ms; left >= 0; left -= 50) await act(() => vi.advanceTimersByTimeAsync(Math.min(50, left)));
+};
+
+describe('the match as the client holds it', () => {
+  it('announces each of the opponent\'s moves over the old board, then shows it, and gives the turn back last', async () => {
+    answers = [page([step(0, null)], 'foe'), page([step(1, 'foe'), step(2, 'foe')], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    expect([result.current.step?.n, result.current.coming?.n, result.current.yours]).toEqual([0, 1, false]);
+    await later(560);
+    expect([result.current.step?.n, result.current.coming]).toEqual([1, null]);
+    await later(460);
+    expect(result.current.coming?.n).toBe(2);
+    expect(result.current.moves).toEqual([]);
+    await later(560);
+    expect([result.current.step?.n, result.current.yours, result.current.moves.length]).toEqual([2, true, 1]);
+  });
+
+  it('shows the beats of a step one after another, the person\'s own too, and only then its board', async () => {
+    answers = [page([step(0, null)], 'you'), page([step(1, 'you', { beats: [{ kind: 'hit' }, { kind: 'fall' }] })], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await act(async () => { await result.current.act('m'); });
+    expect([result.current.step?.n, result.current.coming?.n, result.current.beat?.kind, result.current.yours]).toEqual([0, 1, 'hit', false]);
+    await later(430);
+    expect(result.current.beat?.kind).toBe('fall');
+    await later(430);
+    expect([result.current.step?.n, result.current.beat, result.current.yours]).toEqual([1, null, true]);
+  });
+
+  it('shows both sides at a pace when nobody at the page moves', async () => {
+    const others = { watch: true, moves: [] };
+    answers = [page([step(0, null)], 'foe', others), page([step(1, 'you'), step(2, 'foe')], 'foe', others)];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    await later(210);
+    expect([result.current.coming?.n, result.current.yours]).toEqual([1, false]);
+    await later(1700);
+    expect([result.current.step?.n, result.current.thinking]).toEqual([2, true]);
+  });
+
+  it('shows the next step at once when asked, and a reopened match as it stands', async () => {
+    answers = [page([step(0, null), step(1, 'you'), step(2, 'foe'), step(3, 'foe')], 'you')];
+    const { result } = renderHook(() => useTable('x', 1000));
+    await later(0);
+    expect([result.current.step?.n, result.current.yours]).toEqual([3, true]);
+    answers = [page([step(4, 'you'), step(5, 'foe'), step(6, 'foe')], 'you')];
+    act(() => void result.current.act('m'));
+    await later(1);
+    expect(result.current.step?.n).toBe(4);
+    act(() => result.current.next());
+    expect(result.current.step?.n).toBe(5);
+    act(() => result.current.skip());
+    expect([result.current.step?.n, result.current.yours]).toEqual([6, true]);
+  });
+
+  it('does not put an old answer over a newer board', async () => {
+    answers = [page([step(0, null), step(1, 'you')], 'you')];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    answers = [page([step(1, 'you'), step(2, 'you')], 'you'), page([], 'you', { last: 0 })];
+    await act(async () => { await result.current.act('m'); });
+    await act(async () => { await result.current.act('m'); });
+    expect(result.current.steps.map((s) => s.n)).toEqual([0, 1, 2]);
+    expect(result.current.page?.last).toBe(2);
+  });
+
+  it('returns why a move was refused, and lets the person go on', async () => {
+    answers = [page([step(0, null)], 'you'), page([], 'you', { last: 0, refused: 'Needs 3 mana' })];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    let why: string | null = '';
+    await act(async () => { why = await result.current.act('m'); });
+    expect([why, result.current.yours]).toEqual(['Needs 3 mana', true]);
+  });
+
+  it('asks again until the server answers, also when it was the person\'s move', async () => {
+    answers = [page([step(0, null)], 'you'), 'down', 'down', page([], 'you', { last: 0 })];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    await act(async () => { await result.current.act('m'); });
+    expect(result.current.offline).toBe(true);
+    await later(4000);
+    expect([result.current.offline, result.current.yours]).toEqual([false, true]);
+  });
+
+  it('asks once for a preview, and again after an answer that was none', async () => {
+    answers = [page([step(0, null)], 'you'), 'down'];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    await act(async () => { await result.current.look(move); });
+    answers = [{ ok: false, reason: 'No' } as unknown as Page];
+    await act(async () => { await result.current.look(move); await result.current.look(move); });
+    expect(asked.filter((a) => a.startsWith('/preview'))).toHaveLength(2);
+  });
+
+  it('says when a match is gone', async () => {
+    answers = [{ status: 410, detail: 'The rules have changed since this match began.' }];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    expect(result.current.gone).toBe('The rules have changed since this match began.');
+  });
+});
