@@ -1,4 +1,4 @@
-# Delve!: the build of 22 December 2026, 07:20 (ebfc43dcd), read by 07:47
+# Delve!: the build of 22 December 2026, 07:20 (ebfc43dcd), read by 07:45
 
 - **This build is much easier than the one of 06:14 (08fe50136), and it is the game, not the player.** With cards drawn at random a quick test player won 28 of 47 runs, and 12 of the same 47 before (sure). With its own picks the strongest won 53 of 58 and 36 of 51 before; the player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) 48 of 57 and 38 of 58.
 - **On Hard, two fights in three take no health at all** (985 of 1479), as many in Act 3 as in Act 1. The Shield-bearer asks most, 18 of 68 health, then the Mason, 13. No fight ended more than 4 runs of either player.
