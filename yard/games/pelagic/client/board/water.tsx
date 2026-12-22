@@ -36,6 +36,7 @@ import { putAt, sameOrder } from "../turn.tsx";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
+import { FALL } from "../../mechanics/types.ts";
 import { actKeyOn } from "./act.ts";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import { live, placed } from "./live.ts";
@@ -694,8 +695,8 @@ function HunterAnchor(props: AnchorProps) {
 }
 
 const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape" };
-/** What a mark beside a strike's number means: its rule's first sentence. */
-const flagSaid = (g: GlyphName): string => fallRules(fallTuning(game)).find((r) => r.id === g)!.text.replace(/(\.) .*$/, "$1");
+/** What a mark beside a strike's number means: its rule's first sentence, up to the first creature in the way. */
+const flagSaid = (g: GlyphName): string => fallRules(fallTuning(game)).find((r) => r.id === `${FALL}.${g}`)!.text.replace(/\. .*$/, ".").replace(/(?:, less \d+ more at the \w+)+/, "");
 /** The strike's own sentence with its number in it. */
 const strikeSaid = (n: number): string => termShort(TERM.strikeIntent).replace(/\bN\b/, String(n));
 
@@ -709,7 +710,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const after = b.outcome?.after ?? null;
   const kin = b.kin.find((x) => x.uid === lane.foe);
   const flags = lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
-  const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : [strikeSaid(lane.amount), after === null ? null : reachLine(after, lane.ref, props.name), ...flags.map(flagSaid)].filter((x) => x !== null).join(" ");
+  const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : [(after === null ? null : reachLine(after, lane.ref, props.name)) ?? strikeSaid(lane.amount), ...flags.map(flagSaid)].join(" ");
   const tip = useTip({ title: lane.hidden ? "A dark strike" : "Strike", line }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
   const from = along(w.way, byHunter(lane.ref) ? hunterTag(b, props.u) : 34);
   const end = along(w.way, w.way.len - 46);
