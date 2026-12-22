@@ -123,7 +123,8 @@ function districts(f, small) {
   f.cell = 1; pond(2690, 0, 96, 96, DECK, 20); f.turn([2690, DECK, 0], [[34, 0], [20, 170], [30, 174], [30, 210, glow('#ffe9bc', 4)], [0, 222]], 10, bronze(0)); f.cell = -1
   const towers = small ? [] : skyline(); for (const t of towers) if (t.foot) for (const l of [houses, trees]) for (let i = l.length; i--;) if (Math.hypot(l[i].x - t.x, l[i].z - t.z) < t.l * 0.5 + 16 && Math.abs(l[i].y - t.y) < 40) l.splice(i, 1)
   // the lamps of her roads, of her rim and of her quay
-  const step = small ? 96 : 52; for (const s of [-1, 1]) for (let x = -3100, q = 1; x < 2700; x += step, q = -q) if (half(x) > 540) lamp(x, DECK + 12, s * 500 + q * 12, { c: '#ffc98a', k: 1.2 }); for (let k = -2500; k <= 2500; k += 1000) for (let z = -half(k) + 60, q = 1; z < half(k) - 40; z += step, q = -q) if (Math.abs(z) > 520) lamp(k + q * 9, DECK + 12, z, { c: '#ffc98a', k: 0.8 })
+  const step = small ? 96 : 52; for (const s of [-1, 1]) for (let x = -3100, q = 1; x < 2700; x += small ? step : 88, q = -q) if (half(x) > 540) lamp(x, DECK + 12, s * 500 + q * 16, { c: '#ffb870', k: small ? 1.2 : 0.4 }) // no white line on the board: a train goes along it
+  for (let k = -2500; k <= 2500; k += 1000) for (let z = -half(k) + 60, q = 1; z < half(k) - 40; z += step, q = -q) if (Math.abs(z) > 520) lamp(k + q * 9, DECK + 12, z, { c: '#ffc98a', k: 0.8 })
   for (let i = 0; i < SIDE.n - 1; i++) for (let j = 0, n = small ? 3 : 6; j < n; j++) { const t = i + (j + 0.5) / n, a = onSide(t, 28), b = onSide(t, out(QUAY) + 92), c = onSide(t, out(FOOT) + 6), k = small ? 1 : 0.42; lamp(a[0], 396, a[1], { c: '#ffd9a0', k: 1.2 * k }); lamp(b[0], QUAY + 14, b[1], { c: '#ffb45e', k: 1.4 * k }); if (j === (n >> 1)) lamp(c[0], FOOT + 10, c[1], { c: '#9ad8d0', k: 0.9 }) }
   return { houses, trees, boxes, lamps, towers }
 }
