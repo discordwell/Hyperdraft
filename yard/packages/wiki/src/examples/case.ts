@@ -461,7 +461,7 @@ export const hardLargestStep: RunExample = {
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 6], [0, 3], [0, 2]] })],
+  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 3]] })],
 };
 
 export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];

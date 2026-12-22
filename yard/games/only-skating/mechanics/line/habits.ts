@@ -3,10 +3,11 @@
 // now (`managementNow`) are all here, so none says a number another does not use. Brother Many's own is the fight's: the
 // two Handfuls that crawl out of him are a wave of his case.
 
-import type { EncSim, EnemyId, EnemyState, EnemyUid, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { dealHit, defOf, emitMech, enemyByUid, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
+import { capitalize, dealHit, defOf, emitMech, enemyByUid, enemyDef, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
-import { KINDS, LINE } from "../types.ts";
+import { KINDS, LINE, kindsOn } from "../types.ts";
+import { barLanded } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -28,11 +29,48 @@ export function habitTrait(h: FoeHabit): TraitDef {
       return { id: "keeps", name: "Finders Keepers", says: `Each turn it eats the last card left in your hand, up to ${numberWord(h.n)}. It coughs them up when it falls.` };
     case "signs":
       return { id: "signs", name: "No", says: `Each turn he bans the kind of trick you played most in your last. Each one you play hits you for ${h.n}.` };
+    case "fat":
+      return { id: "fat", name: "Hot Fat", says: `Land on him and hot fat spits back: it hits you for 1 for each ${h.n} health the landing took.` };
+    case "seen":
+      return { id: "seen", name: "Seen Better", says: `A landing no bigger than the best you have put on him does ${h.n === 2 ? "half" : `one part in ${h.n}`}.` };
     case "interest": {
       const says = (n: number): string => `It hits ${n} harder every turn.`;
       return { id: "interest", name: "Interest", says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
     }
   }
+}
+
+/** The kinds of trick in a landing that keep down for good a foe that gets back up. */
+const KEEPS_DOWN = 3;
+
+/** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
+export const getsUpSays = (health: string): string => `When he falls he gets back up once, with ${health}. A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.`;
+
+/** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
+export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
+
+/** The same said over him as it happens, in as few words: he gets up, or he is kept down and she learns by what. */
+export const UP_SAYS = { up: getsUpTrait.name, down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
+
+/** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. */
+export const secondPart = (game: Game, enemy: EnemyId, maxHp: number): number => (foeLineOf(game, enemy)?.getsUp === true ? Math.ceil(maxHp / 2) : 0);
+
+/** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
+
+/** Whether what the line fells as it stands stays down. */
+export const keepsDown = (es: EncSim, s: LineState): boolean => kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+
+/** A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said to be. */
+export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
+  const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
+  if (hp === 0) return;
+  s.gotUp.push(uid);
+  raiseFallen(es, fallen, { hp, acts: true });
+  // What it lost before it fell counts against its aim.
+  s.aimers = s.aimers.map((a) => (a.uid === (uid as number) ? { ...a, hp: a.hp + hp } : a));
+  emitMech(es, LINE, FOE_EV.gotUp, hp, () => `${foeName(es, uid)} gets back up with ${hp} health.`, { foe: uid });
 }
 
 const habitOf = (game: Game, enemy: EnemyId): FoeHabit | null => foeLineOf(game, enemy)?.habit ?? null;
@@ -64,10 +102,30 @@ export function shrugsOff(es: EncSim, uid: EnemyUid, n: number): boolean {
   return h?.does === "unimpressed" && n < h.n;
 }
 
-/** She has landed on a foe: one that was kept up late starts its count again. */
-export function landedOnHabit(es: EncSim, uid: EnemyUid): void {
+/** How many times less a landing that reaches a foe with `n` left counts on it: 1, or more where it has seen as big a one. */
+export function seenShare(es: EncSim, s: LineState, uid: EnemyUid, n: number): number {
   const e = enemyByUid(es, uid);
-  if (e !== null && e.hp > 0 && habitOf(es.game, e.enemy)?.does === "upLate") setStacks(es, e, FOE_STATUS.upLate, 0);
+  const h = e === null ? null : habitOf(es.game, e.enemy);
+  return h?.does === "seen" && n <= (s.biggestOn[uid - 1] ?? 0) ? h.n : 1;
+}
+
+/** What spits back at her for a landing that takes `took` health off a foe. */
+export function spitsBack(es: EncSim, uid: EnemyUid, took: number): number {
+  const e = enemyByUid(es, uid);
+  const h = e === null ? null : habitOf(es.game, e.enemy);
+  return h?.does === "fat" ? Math.floor(took / h.n) : 0;
+}
+
+/**
+ * She has landed on a foe, which took `took` health off it: one that was kept up late starts its count again, and one in
+ * hot fat spits, if it still stands.
+ */
+export function landedOnHabit(es: EncSim, uid: EnemyUid, took: number): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.hp <= 0) return;
+  if (habitOf(es.game, e.enemy)?.does === "upLate") setStacks(es, e, FOE_STATUS.upLate, 0);
+  const n = spitsBack(es, uid, took);
+  if (n > 0) dealHit(es, { src: "enemy", enemy: uid }, { unit: "enemy", uid }, { unit: "player" }, n, true);
 }
 
 /** A trick has joined the line: one of the kind the sign forbids is a hit on her for each foe that holds the sign up. */
@@ -126,5 +184,8 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
     hush: nth === null ? null : { nth, next: hushedNow(es, s) },
     sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + h.n, 0) },
     eats: eaten(es, s)?.uid ?? null,
+    seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
+    fat: having(es, "fat").map(({ foe, n }) => ({ uid: foe.uid as number, per: n })),
+    getsUp: es.enc.enemies.flatMap((e) => (e.hp > 0 && getsUpWith(es, s, e) > 0 ? [{ uid: e.uid as number, with: getsUpWith(es, s, e) }] : [])),
   };
 }

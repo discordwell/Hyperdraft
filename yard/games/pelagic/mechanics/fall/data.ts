@@ -6,7 +6,7 @@
 
 import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, Rarity, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
-import type { AskOf, CardKind, Face, FallCard, FallCase, FallFoe, Keepsake, KeywordName } from "../types.ts";
+import type { AskOf, CardKind, Face, FallCard, FallCase, FallFoe, Keepsake, KeywordName, ManaCost } from "../types.ts";
 import { COLOURS, FALL, PLAY } from "../types.ts";
 import type { CardLine, Fn, LineWhen, Words } from "./lines.ts";
 import { exprOf, lineFaults, lineOf } from "./lines.ts";
@@ -92,6 +92,8 @@ export const owns = (run: RunState, key: string): boolean => {
 export const holds = (run: RunState, id: string): boolean => run.relics.includes(id as RelicId);
 
 /** Food it needs to grow up, 0 for one that is never young. */
+/** All of a cost, whatever its colours. */
+export const wholeCost = (c: ManaCost): number => c.generic + Object.values(c.pips).reduce((n, k) => n + k, 0);
 export const youngOf = (face: Face): number => face.keywords.reduce((n, k) => (k.kw === "young" ? k.n : n), 0);
 
 // ---- compiled: a face's lines by the event they wait for --------------------------------------------------------------

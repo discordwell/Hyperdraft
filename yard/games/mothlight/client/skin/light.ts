@@ -73,12 +73,15 @@ export function beaconAt(t: number): { readonly lamp: number; readonly beam: num
   };
 }
 
+/** 0 to 1: how far light `i` of `lights` is on its way to a beacon that takes them, `t` ms after its keeper fell. The lamp takes as the last comes in. */
+export const givenAt = (t: number, i: number, lights: number): number => ramp(t, (i / Math.max(1, lights)) * 260, BEACON.beam - 260);
+
 /** What a cue tells the stage beyond the shell's own beats, as the name of a pose. */
 export const say = {
   /** A Habit goes off, by its card (or a relic, by no card): `hits` blows of it follow. */
   again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
   /** What was set to come last turn comes: `hits` blows of it. */
   later: (hits: number) => `later::${hits}`,
-  /** The fight is won with the wick alight, or without; it is lost; its beacon is lit. */
-  kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon",
+  /** The fight is won with the wick alight, or without; it is lost; its beacon is lit, by itself or by the lantern's lights. */
+  kept: "lantern:kept", spent: "lantern:out", lost: "sky:dark", beacon: "sky:beacon", given: "sky:beacon:given",
 } as const;

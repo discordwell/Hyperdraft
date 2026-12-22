@@ -83,7 +83,7 @@ You stand behind Block and strike with it. Block is gone when your next turn sta
 | **Lightkeeper** `keeper` | 1 | uncommon | Gain 5 Block, 3 more for each light in your lantern. | Gain 5 Block, 4 more for each light in your lantern and 1 for each Flame. | The streak as Block | the Wick | 1 |
 | **Anchor Light** `anchor` (Power) | 2 | uncommon | Whenever you gain Flame, gain 7 Block. Gain 3 Flame now. | Whenever you gain Flame, gain 4 Block for each Flame gained. Gain 3 Flame now. | Flame as Block | the Wick | 12+ |
 | **Sea Glass** `glass` | 1 | uncommon | Gain 4 Block. Then double your Block. Burns. | Gain 4 Block. Then double your Block. | Doubles the Block you have |  |  |
-| **Breakers** `breakers` | 0 | uncommon | Lose all your Block. Deal 12 damage to every foe, 3 more for each Block lost. | Lose all your Block. Deal 12 damage to every foe, 3 more for each Block lost. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
+| **Breakers** `breakers` | 0 | uncommon | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
 | **Spray** `spray` (Power) | 1 | uncommon | Gain 5 Block. Whenever a card gives you Block, deal 4 damage to every foe. | Gain 5 Block. Whenever you gain Block, deal 4 damage to every foe. | Rewards many small Blocks | the Wings | 12 |
 | **Twin Stars** `twins` | 0 | uncommon | Your next card this turn happens twice. Burns. | Your next 2 cards this turn happen twice. Burns. | Doubles the best card you hold | the Tide | 10 |
 | **Sea Wall** `wall` (Power) | 2 | rare | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe. | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe, and again with 1 energy left. | All your Block strikes, every turn |  |  |
@@ -109,10 +109,10 @@ A burned card is out of the fight, and it raises every card that counts what has
 | **Tinderbox** `tinder` (Power) | 0 | uncommon | Whenever a card burns, draw a card. Burn a card now. | Whenever a card burns, draw a card. Burn up to 3 cards now. | Every burn draws a card back | the Wings | 5 |
 | **Salt Kiln** `kiln` | 1 | uncommon | Gain 6 Block. Burn up to 2 cards. Gain 1 Flame for each card burned this fight. Burns. | Gain 6 Block. Burn any number of cards. Gain 1 Flame for each card burned this fight. Burns. | The pile as Flame | the Wick |  |
 | **Flying Cinders** `cinders` | 1 | uncommon | Burn a card. Deal 6 damage, and again for each card burned this fight. | Burn a card. Deal 6 damage to every foe, and again for each card burned this fight. | Payoff: many small hits | the Wick |  |
-| **Letters Home** `letters` | 0 | uncommon | Stays. When this burns, gain 3 Flame and draw 2 cards. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw 2 cards. Burns. | Pays for a card that asks you to burn one | the Wick | 5, small |
+| **Letters Home** `letters` | 0 | uncommon | Stays. When this burns, gain 3 Flame and draw a card. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw a card. Burns. | Pays for a card that asks you to burn one | the Wick | 5, small |
 | **Ash Moths** `ashmoths` | 0 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn any number of cards. For each, put 2 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
-| **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 16 damage to every foe, 10 more for each card burned this fight. | Burn up to 2 cards. Deal 16 damage to every foe, 10 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
-| **Burn the Boats** `boats` (Power) | 2 | rare | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 8 damage to every foe. | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 12 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
+| **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 12 damage to every foe, 7 more for each card burned this fight. | Burn up to 2 cards. Deal 12 damage to every foe, 7 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
+| **Burn the Boats** `boats` (Power) | 2 | rare | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 5 damage to every foe. | Your cards cost nothing, and every card you play burns. Whenever a card burns, deal 8 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
 | **Beach Fire** `bonfire` | 0 | rare | Burn your hand. Draw as many cards and one more. Burns. | Burn your hand. Draw as many cards and one more. Gain 1 energy. Burns. | A second hand |  | 5 |
 
 ## The Brine
@@ -158,9 +158,9 @@ You give up part of this turn for a larger next one. What you have set stands in
 | **Long Swell** `swell` | 1 | common | Stays. Deal 12 damage, 8 more for each turn it stayed. | Stays. Deal 11 damage, doubled for each turn it stayed. | Grows while you hold it |  | 7 |
 | **Undertow** `under` | 1 | common | Deal 15 damage, 9 more for each thing set for next turn. | Deal 15 damage, 9 more for each thing set for next turn. Next turn, deal it again. | Payoff: counts what is coming |  | 8 |
 | **Low Water** `low` | 1 | common | Deal 13 damage, 1 more for each card in your draw pile. Costs nothing while that pile is empty. | Deal 13 damage, 1 more for each card in your draw pile. While it is empty, costs nothing and hits twice. | Reads the size of the deck | the Ash, the Wings | 6, 11 |
-| **Open the Sluice** `sluice` | 0 | uncommon | Spend all but 1 energy. For each, deal 12 damage to every foe. | Spend all but 1 energy. For each, deal 12 damage to every foe. Next turn, do it again. | Payoff: a turn of saved energy | the Wick | 3, 8+ |
+| **Open the Sluice** `sluice` | 0 | uncommon | Spend all your energy. Deal 12 damage to every foe for each energy spent. | Spend all your energy. Deal 12 damage to every foe for each energy spent. Next turn, deal it again. | Payoff: a turn of saved energy | the Wick | 3, 8+ |
 | **Moonrise** `tonight` | 1 | uncommon | Gain 6 Block. Next turn, gain 7 Flame. Burns. | Gain 6 Block. Each of your next 2 turns, gain 7 Flame. Burns. | Flame for a turn's wait | the Wick | 8+ |
-| **Comet Tail** `comet` | 1 | uncommon | Gain 9 Block. Next turn, deal 10 damage to every foe, once for each card you play this turn. Burns. | Stays. Gain 9 Block. Next turn, deal 10 damage to every foe, once for each card you play this turn. Burns. | This turn's plays strike next turn, once a fight | the Wings | 8 |
+| **Comet Tail** `comet` | 1 | uncommon | Gain 9 Block. Next turn, deal 7 damage to every foe for each card you play this turn. Burns. | Stays. Gain 9 Block. Next turn, deal 7 damage to every foe for each card you play this turn. Burns. | This turn's plays strike next turn, once a fight | the Wings | 8 |
 | **Groundswell** `groundswell` | 3 | uncommon | Stays. Costs 1 less for each turn it stayed. Deal 36 damage to every foe. | Stays. Costs 1 less for each turn it stayed. Deal 14 damage to every foe 3 times. | Free if you can wait |  | 6, 7 |
 | **Hush** `hush` | 2 | uncommon | A foe loses its next move. Costs 1 less for each thing set for next turn. Burns. | A foe loses its next move. Draw 2 cards. Costs 1 less for each thing set for next turn. Burns. | Stops one foe for a turn, cheap once you wait for something |  | 6, 8 |
 | **Dead Calm** `still` | 3, 2 upgraded | rare | Gain 9 Block. No foe moves this turn. Your hand and your Block stay for your next turn. Burns. | Gain 9 Block. No foe moves this turn. Your hand and your Block stay for your next turn. Burns. | A turn in which nothing is lost | the Wall | 9 |
@@ -282,6 +282,8 @@ Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper
 | You hold Lamplighter's Fee, have a light and have 10 gold | As many as you have now, and you pay the 10 gold |
 | None of these | None |
 
+A win at the beacon of Act 1 or 2 takes the lights that this table would have kept, and gives 2 max health for each. Every act begins dark.
+
 ### 2. The wick catches
 
 Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Wick Trimmer, Double Wick and Black Candle, and by the upgraded Lantern Spark.
@@ -298,12 +300,13 @@ Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Wick
 
 ### 3. Spend all but 1
 
-Used by Pour the Oil, Cupped Hands and Open the Sluice.
+Used by Pour the Oil and Cupped Hands. Open the Sluice spends the last energy too.
 
 - Your energy becomes 1, and "for each" counts what you spent. The wick catches once.
 - You cannot play the card with 1 energy or less.
 - The card costs 0, so it is also a card that costs nothing.
 - When the card happens twice, you spend once and both times count what you spent.
+- Open the Sluice needs 1 energy, leaves 0, and is one blow, so Flame counts once.
 
 ### 4. Cards made in a fight
 
@@ -437,4 +440,18 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 
 The test player drafts by `mechanics/measured.ts`: what each card and relic saves in the fights of Act 2, in a deck with no plan and in a deck of its own kind. `players/worth.ts` writes that table. Run it again after a change to a card, a relic or a foe.
 
-On 22 December the test player won 12 of 60 runs on Hard. An ordinary fight took 1.4 health in Act 1, 3.9 in Act 2 and 4.3 in Act 3, and 17 in 100 ended on turn 1.
+On 22 December, before beacons took the lights and with the old Open the Sluice, the test player won 49 of 60 runs on Hard, and about three in ten ordinary fights ended on turn 1. That is too easy. Three trials on the same day say why:
+
+| Trial | Runs won on Hard | Ordinary fights over on turn 1, Acts 2 and 3 |
+|---|---|---|
+| Foes of Acts 2 and 3 with about half more health | 16 of 19 | 16 and 17 in 100 |
+| The same, with Letters Home, Burn the Boats and Daybreak weaker | 21 of 30 | 11 and 15 in 100 |
+| Those three weaker, most lone foes with twice the health, hard fights with 30 to 40 in 100 more | 17 of 25 | 11 and 11 in 100 |
+| Beacons take the lights; Comet Tail, Breakers and Open the Sluice strike once; foes hit 1.2 and 1.25 times as hard | 18 of 30 | 6 and 11 in 100 |
+| **As it is now:** the same, foes hit 1.25 and 1.4 times as hard, and a lone one starts with 4 or 6 Flame | 13 of 30 | 7 and 15 in 100 |
+
+The last column counts fights that a card of the first turn ended. Counted by whether a foe got to move at all, it is 9 and 23 in 100 now.
+
+So more health makes a fight last, and does not make it cost more. Foes that stand alone cost 1 to 2 health however long they stand; pairs cost 7 to 9.
+
+The test player passes no card, and ends a run with about 39. The same fights without the third of its chosen cards that is worth least cost a little more, not less. A middling card neither costs nor gives much here.

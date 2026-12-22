@@ -4,8 +4,8 @@
 // from the engine's text functions; rule text is the player's (the game's
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
-import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
+import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
@@ -35,6 +35,8 @@ export type CardFacts = {
   /** In energy; null for Junk, and for every card of a game with no energy pool (X4c). */
   readonly cost: number | null;
   readonly upgradedCost: number | null;
+  /** What the upgraded face shows at its foot; most show what the card does. */
+  readonly upgradedSymbols: readonly CardSymbol[];
   /**
    * What its module heads it with at the starting tier and one up, in place of its type and its energy (core
    * `Mechanic.cardHead`: "1 Glow, 1/1 follower"); null for a card no module heads.
@@ -174,7 +176,8 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
     upgradedCost: pool ? def.upgraded.cost : null,
     head: mechCardHead(game, def, start),
     upgradedHead: up === null ? null : mechCardHead(game, def, up),
-    symbols: def.type === "junk" ? [] : inSymbolOrder(def.symbols),
+    symbols: faceSymbols(def, start),
+    upgradedSymbols: up === null ? [] : faceSymbols(def, up),
     text,
     name: named(start),
     upgraded,

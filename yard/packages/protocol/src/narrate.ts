@@ -441,8 +441,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     const k = uids.filter((u) => nameless.has(u)).length;
     return [...uids.filter((u) => !nameless.has(u)).map((u) => n.card(u as CardUid)), ...(k === 0 ? [] : [`${k} unseen ${k === 1 ? "card" : "cards"}`])].join(by);
   };
-  /** A module's sentence about a card nobody has seen, with no name in it. */
-  const unnamed = (told: string | undefined, card: CardUid): string => capital((told ?? "").replace(before.run.deck.find((c) => c.uid === card)?.name ?? "", "an unseen card"));
+  /** A module's sentence about a card nobody has seen, with no name, tier or number of it. */
+  const unnamed = (told: string, card: CardUid): string => {
+    const name = before.run.deck.find((c) => c.uid === card)?.name;
+    const at = name === undefined ? -1 : told.indexOf(name);
+    return at < 0 ? told : capital(`${told.slice(0, at)}an unseen card${told.slice(at + name!.length).replace(/^( \([a-z ]+\))?( #\d+)?/, "")}`);
+  };
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
@@ -519,6 +523,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           took = true;
           lines.push(`You take ${n.card(e.card)}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
+        else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
+        else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
         else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", e.card);
@@ -622,6 +628,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "defeated": {
         const how = defeatHow(e);
+        // Who has it now says so in its own words.
+        if (how === "taken") break;
         const down = e.up !== undefined;
         lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
         break;
@@ -715,6 +723,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
         lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
         break;
+      case "relicWorn":
+        lines.push(`${n.relic(e.relic)} is used up.`);
+        break;
       case "cardGained": {
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });
@@ -800,7 +811,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
         // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
-        if (e.told !== "") lines.push(nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
+        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's

@@ -4,7 +4,7 @@
 
 import type { CardDef, CardId, CardSymbol, Effect, FavorDef, FavorId, Op } from "@yard/core";
 import { cardId, favorId } from "@yard/core";
-import { allEnemies, block, chosen, damage, draw, face, fill, scry } from "./dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, face, fill, scry } from "./dsl.ts";
 
 export const KID_DONNELLY = favorId("kid_donnelly");
 export const MR_PLUMB = favorId("mr_plumb");
@@ -17,6 +17,9 @@ export const EMIL_OSTROW = favorId("emil_ostrow");
 export const JUDGE_BIRDSALL = favorId("judge_birdsall");
 export const MRS_SABO = favorId("mrs_sabo");
 export const LT_STRAND = favorId("lt_strand");
+export const OLD_TUESDAY = favorId("old_tuesday");
+export const CASPAR_LUND = favorId("caspar_lund");
+export const SAL_OWES = favorId("big_sal");
 
 /** What a case pays when somebody owes you one for it. */
 export const owes = (favor: FavorId): Op => ({ op: "reward", grant: { grant: "favor", favor } });
@@ -38,6 +41,9 @@ const owed: readonly Owed[] = [
   { id: JUDGE_BIRDSALL, name: "Judge Birdsall", says: "The court will allow it.", swears: "book", does: [[{ op: "anySymbol" }]] },
   { id: MRS_SABO, name: "Mrs. Sabo", says: "Sit. Eat. Then you can go and be stupid.", swears: "lips", does: [[{ op: "heal", amount: 20 }]] },
   { id: LT_STRAND, name: "Lt. Strand", says: "You. Hands where I can see them.", swears: "wild", does: [[takeAway(null)]] },
+  { id: OLD_TUESDAY, name: "Old Tuesday", says: "I know a way out the back of this.", swears: "key", does: [[scry(4), block(18)]] },
+  { id: SAL_OWES, name: "Big Sal", says: "Get behind me, Sloane. You can owe me.", swears: "boot", does: [[block(50)]] },
+  { id: CASPAR_LUND, name: "Caspar Lund", says: "No fuss, please.", swears: "lips", does: [[apply("exposed", 3, allEnemies), apply("shaken", 3, allEnemies)]] },
 ];
 
 const cardOf = (o: Owed, act: number): CardId => cardId(act === 1 ? `owed_${o.id}` : `owed_${o.id}_${act}`);

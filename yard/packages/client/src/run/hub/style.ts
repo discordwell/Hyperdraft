@@ -97,6 +97,9 @@ export const HUB_CSS = `
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
+/* The kind of lead, under its tag's symbols and inside the tag's own box. */
+.pin-tag[data-kind="true"] { padding-bottom: 17px; }
+.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 .pin-tag .day-pips { gap: 2px; }
 /* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
 [data-form="phone"] .pin-tag { pointer-events: auto; }
@@ -224,6 +227,28 @@ export const HUB_CSS = `
 [data-form="phone"] .margin-note[data-long="true"] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
 .margin-arrow path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
+
+/* Somebody in the office of a morning (Caller.tsx): him and what he says at the left, his answers at the right, each a slip of paper. */
+.caller-room { position: absolute; inset: 0; }
+.caller-room img { display: block; width: 100%; height: 100%; filter: brightness(0.42); }
+.caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
+.caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
+.caller-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.caller-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
+.caller-ways { flex: 0 1 520px; display: flex; flex-direction: column; gap: 14px; }
+.caller-way { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; text-align: left; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.35; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); }
+.caller-way b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-lg); letter-spacing: 0.04em; }
+.caller-way [data-side="pays"] { color: var(--mark); }
+.caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
+.caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+[data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
+[data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
+[data-form="phone"] .caller-face { width: 96px; height: 96px; }
+[data-form="phone"] .caller-who p { font-size: var(--fs-md); }
+[data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
+[data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }

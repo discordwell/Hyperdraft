@@ -344,7 +344,7 @@ export function weighTaking(game: Game, run: RunState, r: DebtRun, id: BlessingI
     return { worth: shareOf("codex", id, t) * all.cost + onceOf("codex", id, t), cost: t.codex.priceHp + t.codex.priceMaxHp + (1 - p) * toll, fights: all.fights };
   }
   const life = sessionLife(game, run, r, { god, heldBefore: r.blessings.length, ahead: r.owed.filter((d) => d.god === god).length }, road);
-  return { worth: shareOf("session", id, t) * life.awake + onceOf("session", id, t) * life.paid, cost: life.cost, fights: life.fights };
+  return { worth: shareOf("session", id, t) * aheadCost(t, road).cost + onceOf("session", id, t), cost: life.cost, fights: life.fights };
 }
 
 /** A blessing's worth less its debt's cost to this run, in health a fight; taken when above `weigh.margin`. */

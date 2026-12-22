@@ -2,7 +2,7 @@
 // wakes the next sleeper along the row, and so does a hit on one. Awake he makes his other move once, and lies down again.
 
 import type { ActionId, EncSim, EnemyId, EnemyUid } from "@yard/core";
-import { showMove } from "@yard/core";
+import { rouse } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -17,7 +17,7 @@ const sleepers = (es: EncSim): readonly EnemyUid[] => es.enc.enemies.filter((e) 
 
 function wake(es: EncSim, w: Ward, foe: EnemyUid): void {
   keep(es, { ...w, awake: [...w.awake, foe] });
-  showMove(es, foe, numbers(es).move);
+  rouse(es, foe, numbers(es).move);
 }
 
 export const sleepersRule: RoomRule = {
