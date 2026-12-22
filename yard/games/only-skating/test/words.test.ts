@@ -316,9 +316,9 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const d = cardDefOfKey(c.reader);
       const n = counts[d.reader!.count]!;
       const said = /^\+(\d+) to the line, plus ([\d.]+) for each /.exec(text);
-      const share = /^Add half the Block of your grind tricks to the line\./.test(text) ? 0.5 : null;
+      const leans = /^\+(\d+) to the line, plus the Block of your grind tricks\./.exec(text);
       const blockSaid = /Gain ([\d.]+) Block for each /.exec(text);
-      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : share !== null ? Math.floor(share * n) : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
+      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : leans !== null ? Number(leans[1]) + n : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
       const blockGot = read(g, s).enc.player.block - block;
       const ownBlock = sentences(text).reduce((sum, x) => sum + Number(/^Gain (\d+) Block\.$/.exec(x)?.[1] ?? 0), 0);
       expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + (blockSaid === null ? 0 : Number(blockSaid[1]) * n)]);

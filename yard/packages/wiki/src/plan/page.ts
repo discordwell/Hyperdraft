@@ -11,7 +11,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { changed } from "./changed.ts";
 import { DEEP, PLAN_CSS } from "./look.ts";
 import type { PlanLook } from "./look.ts";
-import { Odds, alike } from "./odds.ts";
+import { Odds, alike, laidAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
@@ -45,7 +45,10 @@ const mark = (as: Stop["as"]): string => `<svg class="pl-m" viewBox="0 0 16 16" 
 const SHUT = "pl-shut";
 /** A page's text without what stands behind a press on it. */
 export const openText = (html: string): string => html.replace(new RegExp(`<details class="${SHUT}">.*?</details>`, "gs"), "");
-const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
+const shut = (h: Hidden, rich: (s: string) => string, more = ""): string => {
+  const named = (h.named ?? []).map((n) => `<dt>${rich(n.name)}</dt><dd><ul>${n.lines.map((l) => `<li>${rich(l)}</li>`).join("")}</ul></dd>`).join("");
+  return `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}${more}${named === "" ? "" : `<dl>${named}</dl>`}</div></details>`;
+};
 
 // ---------------------------------------------------------------------------
 // The way
@@ -168,7 +171,7 @@ function carriersOf(plan: RunPlan, s: Stop, frame: PlanFrame): string {
 
 function givesView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): string {
   const opens = (plan.opens ?? []).length === 0 ? "" : `<article class="pl-stop"><h2>${mark("other")}As a run starts</h2>${plan.opens!.map((o) => offerHtml(plan, o, frame, rich)).join("")}</article>`;
-  const stops = plan.stops.map((s) => `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${(s.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join("")}${(s.gives ?? []).length === 0 ? "" : `<ul>${s.gives!.map((l) => `<li>${rich(l)}</li>`).join("")}</ul>`}${carriersOf(plan, s, frame)}${(s.hidden ?? []).map((h) => shut(h, rich)).join("")}</article>`);
+  const stops = plan.stops.map((s) => `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${(s.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join("")}${(s.gives ?? []).length === 0 ? "" : `<ul>${s.gives!.map((l) => `<li>${rich(l)}</li>`).join("")}</ul>`}${carriersOf(plan, s, frame)}${(s.hidden ?? []).map((h) => shut(h, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`);
   return `<div class="pl-stops">${opens}${stops.join("")}</div>`;
 }
 
@@ -261,7 +264,7 @@ function dataOf(plan: RunPlan): string {
   const bare = {
     ...plan,
     things: plan.things.map(({ id, kind, name, rarity, hidden }) => ({ id, kind, name: hidden === true ? "" : name, ...(rarity === undefined ? {} : { rarity }), ...(hidden === undefined ? {} : { hidden }), forms: [] })),
-    stops: plan.stops.map(({ hidden: _, gives: __, ...s }) => s),
+    stops: plan.stops.map(({ hidden: _, gives: __, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
     acts: plan.acts.map(({ hidden: _, where: __, ...a }) => a),
   };
   return JSON.stringify(bare).replace(/</g, "\\u003c");

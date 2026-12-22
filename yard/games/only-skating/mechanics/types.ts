@@ -122,7 +122,8 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `turn`: her turn starts, decay taken; - `gripSpent`: a Grip was spent, once for each;
  * - `third`: the turn's third, sixth, ninth trick was played;
  * - `wipeOut`: she wiped out, from a ride or a card, a fall that cost her nothing too;
- * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight);
+ * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight), once a turn: a deck small enough
+ *   to be shuffled by every card she draws would do it without end;
  * - `firstRide`: the first ride of a fight, just before its `ride`.
  */
 export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "firstRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
@@ -221,12 +222,13 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
 /**
  * A foe's line data, `mech.line` on its definition: its party (the story's), and what it is in the line's rules:
  * `velvet` stops at 1 (2.10, promise 30), `receiver` stands up out of her when she is hit at 1 (promise 31), `rails` is a
- * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss.
+ * rails' Bailiff on Velvet's account (LN633), `boss` an act's boss. `half`: no landing takes it from above half its health
+ * to below it, so a hard fight or a boss asks for a second landing whatever the first was (`line/habits.ts` `halfTrait`).
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly half?: true };
 
 /**
- * What one of the Management does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
+ * What one of the Management, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
  * It is no move, so no turn of its cycle is without it:
  * - `worms` (a Handful): in her bearings, `n` spins of each landing count for nothing;
  * - `upLate` (Bedtime): its hits are `n` more for each turn she rides on, until she lands on it;
@@ -234,12 +236,15 @@ export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velve
  * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
  * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
  * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`;
+ * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
+ * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
+ *   have to climb;
  * - `interest` (the Receiver): its hits are `n` more every turn, from its arm's first out of Velvet at 1 (`line/park.ts`).
  *
  * `hard`: its number on Hard, where that is another.
  */
-export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "interest";
-export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "interest"];
+export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "fat" | "seen" | "interest";
+export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "fat", "seen", "interest"];
 export type FoeHabit = { readonly does: HabitKey; readonly n: number; readonly hard?: number };
 /** A Bailiff's debt data, `mech.debt` on his definition: the god whose coin he collects in (2.8). */
 export type FoeDebt = { readonly god: Kind };
@@ -297,6 +302,8 @@ export type LineState = {
   printed: Bar;
   /** Tricks played this turn (the Sisters' penance, Shrine Nose; the screen shows it: ask T7-penance-sum). */
   tricksThisTurn: number;
+  /** Her deck has been shuffled this turn: what waits for a shuffle comes once a turn. */
+  shuffled: boolean;
   /** What cards add to this line's multiplier, until it is landed. */
   mult: number;
   /** Wind Ups waiting for this turn's next spin trick. */
@@ -334,6 +341,8 @@ export type LineState = {
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
   mostTaken: number[];
+  /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
+  biggestOn: number[];
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
   /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
@@ -413,6 +422,8 @@ export type Landing = {
   readonly items: readonly LandingItem[];
   /** The foes it fells, by uid, in the order it carries (promise 5); Velvet stops at 1 and nothing carries past her. */
   readonly fells: readonly number[];
+  /** The health and Block it takes off the foes in all: what is past a foe's last health, or past Velvet's 1, takes nothing. */
+  readonly takes: number;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
 };
@@ -598,6 +609,12 @@ export type ManagementView = {
   readonly hush: { readonly nth: number; readonly next: boolean } | null;
   readonly sign: { readonly kind: Kind; readonly hits: number } | null;
   readonly eats: number | null;
+  /** The foes a landing has to outdo, each by uid with the biggest she has put on it. */
+  readonly seen: readonly { readonly uid: number; readonly best: number }[];
+  /** The foes in hot fat, each by uid with the health of a landing that spits back 1. */
+  readonly fat: readonly { readonly uid: number; readonly per: number }[];
+  /** The foes the next landing takes to half their health and no further, each by uid with that half. */
+  readonly half: readonly { readonly uid: number; readonly at: number }[];
 };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
@@ -619,6 +636,8 @@ export type LineView = {
   readonly stale: Kind | null;
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
+  /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
+  readonly next: readonly { readonly name: string; readonly n: number }[];
   readonly tricksThisTurn: number;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;

@@ -28,8 +28,10 @@ import {
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
+import { layAct, layings } from "./core-acts.ts";
+import type { Tally } from "./core-acts.ts";
 import { followAny } from "./core-board.ts";
-import { BOSS, kindsBehind, stopGroups } from "./core-stops.ts";
+import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
 import type { StopId } from "./plan.ts";
 
@@ -162,18 +164,29 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
 
 /** Lays an act's road along the stops of a way: the kinds the game would put there, each fight one of its kind's pool, none twice until all have stood. */
 function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below: number) => number) => MapState {
-  const behind = new Map<string, ReturnType<typeof kindsBehind>>();
+  const known = new Map<string, ReturnType<typeof kindsBehind>>();
   const kindsAt = (act: ActNo, stop: StopId): ReturnType<typeof kindsBehind> => {
     const key = `${act} ${stop}`;
-    const known = behind.get(key);
-    if (known !== undefined) return known;
+    const had = known.get(key);
+    if (had !== undefined) return had;
     const rules = actRulesOf(game, act)!;
-    const group = stopGroups(rules).find((g) => g.id === stop);
+    const group = eachKind(stopGroups(rules)).find((g) => g.id === stop);
     if (group === undefined) throw new Error(`${stop} is no stop of ${game.content.name}'s map`);
     const kinds = kindsBehind(game, act, rules, group);
     if (kinds.length === 0) throw new Error(`no ${stop} stands in act ${act}`);
-    behind.set(key, kinds);
+    known.set(key, kinds);
     return kinds;
+  };
+  const maps = new Map<ActNo, readonly Tally[]>();
+  /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
+  const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
+    const rows = maps.get(act) ?? layAct(game, layings(game), act).behind ?? [];
+    maps.set(act, rows);
+    const here = Object.entries(rows[row] ?? {});
+    let at = pick(here.reduce((n, [, stood]) => n + stood, 0));
+    const [kind] = here.find(([, stood]) => (at -= stood) < 0) ?? [];
+    if (kind === undefined) throw new Error(`no hidden stop stands at row ${row + 1} of act ${act}`);
+    return kind;
   };
   return (act, way, pick) => {
     const rules = actRulesOf(game, act)!;
@@ -183,7 +196,7 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
       const to = row + 1 < way.length ? [stopId(row + 1, 0)] : [];
       const at = { id: stopId(row, 0), row, col: 0, to };
       if (stop === BOSS) return { ...at, kind: LAST_STOP, case: null };
-      const kinds = kindsAt(act, stop);
+      const kinds = kindsAt(act, stop === HIDDEN ? turnsOut(act, row, pick) : stop);
       const drawn = kinds.filter((k) => k.def.weight > 0);
       const kind = kinds.find((k) => k.kind === (through[row] as StopKind | undefined)) ?? drawn[pick(drawn.length)] ?? kinds[0]!;
       if (kind.cases.length === 0 || kind.def.dealt === "entered") return { ...at, kind: kind.kind, case: null };

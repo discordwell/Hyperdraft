@@ -205,6 +205,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.keepBlock = false;
   s.printed = emptyBar();
   s.tricksThisTurn = 0;
+  s.shuffled = false;
   s.windUps = 0;
   s.landedOn = [];
   // Wire Pads: Block as a fight opens; Toe Caps: Block every turn.

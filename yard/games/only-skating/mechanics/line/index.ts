@@ -10,7 +10,7 @@ import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { fire, lineHandChoice } from "./effects.ts";
+import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
@@ -48,7 +48,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
       fire(es, s, "blockGained", { gained: n });
       weigh(es, s);
     },
-    shuffled: (es, s) => fire(es, s, "shuffle", { now: true }),
+    shuffled: lineShuffled,
     turnEnd: lineTurnEnd,
   },
   canPlay: lineCanPlay,

@@ -24,7 +24,7 @@ import { barLanded, holds } from "./bar.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
-import { managementNow, shrugsOff } from "./habits.ts";
+import { managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
@@ -136,7 +136,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
   if (brings) words.push(`What's in her comes out${mechKeptBlock(es) > 0 ? ", and takes the Block you keep" : ""}.`);
-  else if (target !== undefined && !landing.fells.includes(foe)) words.push(shrugsOff(es, target.uid, landing.deals) ? `${capitalize(foeName(es, target))} is not impressed.` : `${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
+  else if (target !== undefined && !landing.fells.includes(foe)) words.push(...stillStands(es, s, target, landing.deals));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
@@ -147,6 +147,22 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
+}
+
+/** What a landing of `deals` leaves of the foe it is on, one it does not fell: what the foe makes of it, and what comes back. */
+function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): string[] {
+  const name = capitalize(foeName(es, foe));
+  if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
+  const left = standsAt(es, s, foe.uid, deals);
+  const back = spitsBack(es, foe.uid, foe.hp - left);
+  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
+}
+
+/** The wave a cleared room brings, each kind of foe once with its count, or nobody. */
+function nextIn(es: EncSim): LineView["next"] {
+  const i = es.enc.waves.findIndex((w) => w.came === 0);
+  const names = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).map((x) => es.game.content.enemies[x.enemy]?.name ?? String(x.enemy));
+  return [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length }));
 }
 
 /** A foe by uid as the screen names it, or "a foe" once it is off the board. */
@@ -301,6 +317,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
     stale: open ? staleKind(es, s) : null,
     management: managementNow(es, s),
+    next: nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
     lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),

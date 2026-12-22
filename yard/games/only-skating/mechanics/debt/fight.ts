@@ -25,7 +25,7 @@ import { featName, settle } from "../feats.ts";
 import { armOf, blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, unpackBar } from "../types.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, walkIn } from "./bailiff.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, walkIn } from "./bailiff.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { OWNER_LINE } from "./observe.ts";
 import { debtTuning } from "./tuning.ts";
@@ -81,6 +81,7 @@ export function debtInit(es: EncSim): DebtState {
     said: [],
   };
   // Promise 44: a debt's Bailiff is in every fight until it goes, oldest first. Promise 28 follows: none outlives the run.
+  sizePlaced(es);
   if (armOf(es.game) === "session") for (const debt of s.owed) bringBailiff(es, s, debt);
   seatRails(es, s);
   s.arrived = true;
