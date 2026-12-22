@@ -5,7 +5,7 @@ import type { ActOf, Listen, Tally } from "../../types.ts";
 import { SCALE_COUNTS, hearsOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { ask, stay } from "../acts.ts";
-import { counted, inner, plain, withCows } from "../face.ts";
+import { counted, inner, plain, shareSaid, withCows } from "../face.ts";
 import type { Family, Part, Saying } from "../rows.ts";
 import { LASTS, aCarriage, alone, clause, numberWord, often, opening, times } from "../say.ts";
 import { hit } from "../strike.ts";
@@ -18,22 +18,13 @@ const TO: Readonly<Record<NonNullable<ActOf<"hit">["to"]>, string>> = { all: " t
 /** How many foes that is in a typical fight. */
 const FOES: Readonly<Record<NonNullable<ActOf<"hit">["to"]>, number>> = { all: MEANS.foes, aboard: 0.4, heard: 1 };
 
-/** A share of what you have, as a hit says it: "half of your Block". */
-function share(of: Tally, bps: number): string {
-  const whole = tallyRow(of).whole ?? of;
-  if (bps === 10000) return whole;
-  if (bps === 5000) return `half of ${whole}`;
-  if (bps === 15000) return `one and a half times ${whole}`;
-  return bps % 10000 === 0 ? `${times(bps / 10000)} ${whole}` : `${bps / 100}% of ${whole}`;
-}
-
 function hitSays(a: ActOf<"hit">, w: Saying, prev: Parameters<Family<"hit", never, never, never>["acts"]["hit"]["says"]>[2]): Part {
   const c = withCows(a, w);
   const deal = (n: number): string => `deal ${n} damage${a.to === undefined ? "" : TO[a.to]}${often(a.times)}`;
   const parts: string[] = [];
   let joins = false;
   if (a.equal !== undefined) {
-    parts.push(`deal damage equal to ${share(a.equal.of, a.equal.bps)}${a.to === undefined ? "" : TO[a.to]}${c.n === 0 ? "" : `, and ${c.n} more`}`);
+    parts.push(`deal damage equal to ${shareSaid(a.equal)}${a.to === undefined ? "" : TO[a.to]}${c.n === 0 ? "" : `, and ${c.n} more`}`);
     joins = true;
   } else if (c.per === "took" && prev?.do === "spend" && prev.upTo === true) {
     // The Heat it asks for is said in the hit itself: "for each Heat you spend, up to 5".

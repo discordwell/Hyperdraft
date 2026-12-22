@@ -508,6 +508,7 @@ export const LOAD: Family<
       reads: (ctx) => coupledFlatcars(ctx).filter((f) => cowsAboard(ctx, ctx.s.cars[at(f)]!) > 0).length,
       each: "carriage with a cow aboard",
       many: "carriages with a cow aboard",
+      whole: "the number of carriages with a cow aboard",
       asks: (least) => `if ${least === 1 ? "a carriage has" : `${numberWord(least)} carriages have`} a cow aboard`,
       mean: 1.5,
       grows: SCALE_COUNTS.cows,

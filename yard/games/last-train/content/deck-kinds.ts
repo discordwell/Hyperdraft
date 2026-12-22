@@ -12,7 +12,7 @@ export const DECK_KINDS: readonly DeckKind[] = [
   kind("works", "the Works", ["double_shift", "coupling_rod", "trip_hammer", "flywheel", "rivet_gun", "open_her_up", "kerosene", "cut_loose", "dead_mans_switch"]),
   kind("dining", "the Dining Car", ["mail_car", "salvage_crew", "dining_car", "whistle_stop", "kitchen_car", "pressure_valve", "rivet_gun"]),
   kind("ash", "Ash", ["ash_hopper", "spark_shower", "ash_blanket", "blowdown", "clinkers_rake", "open_her_up"]),
-  kind("bullbar", "the Bull Bar", ["cowcatcher", "armour_plate", "cow_tipping", "hot_box", "ash_blanket", "ram"]),
-  kind("wreckers", "the Wreckers", ["powder_car", "kerosene", "cut_loose", "dead_mans_switch"]),
-  kind("herd", "the Herd", ["cowhand", "buckshot", "cowcatcher", "cow_tipping", "trip_hammer", "kitchen_car"]),
+  kind("bullbar", "the Bull Bar", ["cowcatcher", "bull_bar", "buffer_stop", "pressure_cooker", "armour_plate", "cow_tipping", "beef_up", "barbed_wire", "circle_the_wagons", "emergency_brake", "ram", "iron_hide", "holy_cow", "cowlossus", "hot_box", "ash_blanket", "stock_pen", "straw_cow", "loose_coupling"]),
+  kind("wreckers", "the Wreckers", ["powder_car", "kerosene", "cut_loose", "dead_mans_switch", "straw_cow", "loose_coupling", "insurance_job", "scrap_heap", "wrecking_crane", "spare_parts", "ghost_car", "rolling_blaze", "udder_destruction", "nobody_left_behind"]),
+  kind("herd", "the Herd", ["cowhand", "buckshot", "cattle_car", "stock_pen", "hay_wagon", "round_up", "stampede", "barn_dance", "sacred_cow", "nobody_left_behind", "herd_instinct", "calving_season", "mad_cow", "cowcatcher", "trip_hammer", "double_shift"]),
 ];

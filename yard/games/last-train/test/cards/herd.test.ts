@@ -20,8 +20,8 @@ describe("the Herd's cards", () => {
     buckshot: { says: "Play: Deal # damage five times. Couple: Deal # damage three times.", plus: "Play: Deal # damage seven times. Couple: Deal # damage four times." },
     cattle_car: { says: "Play: Put # cows aboard your front carriage. Couple: Put a cow aboard the carriage ahead.", plus: "Play: Put # cows aboard your front carriage. Couple: Put # cows aboard the carriage ahead.", grows: COWS },
     stock_pen: {
-      says: "Play: Gain # Block. Put a cow aboard your back carriage. Couple: Gain # Block for each carriage with a cow aboard.",
-      plus: "Play: Gain # Block. Put # cows aboard your back carriage. Couple: Gain # Block for each carriage with a cow aboard.",
+      says: "Play: Gain # Block. Put a cow aboard your back carriage. Couple: Gain Block equal to three times the number of carriages with a cow aboard.",
+      plus: "Play: Gain # Block. Put # cows aboard your back carriage. Couple: Gain Block equal to four times the number of carriages with a cow aboard.",
       grows: COWS,
     },
     hay_wagon: {
@@ -86,11 +86,16 @@ describe("the Herd, played and coupled", () => {
     });
   });
 
-  it("Stock Pen: Block and cows at the back; coupled, for each carriage with a cow, not for each cow", () => {
+  // A cow aboard it is 1 more Block, not 1 for each carriage that has a cow: with every cow piled on it, two commons made
+  // 140 Block on turn 5.
+  it("Stock Pen: Block and cows at the back; coupled, for each carriage with a cow, whatever is aboard them", () => {
+    for (const [k, each] of [["stock_pen", 3], ["stock_pen+", 4]] as const) {
+      const got = (cows: Readonly<Record<number, number>>): number => scene({ cars: ["headbutt", "headbutt", "headbutt", k], cows }).end().block;
+      expect([got({}), got({ 1: 9, 2: 1 }), got({ 1: 9, 4: 5 })]).toEqual([0, 2 * each, 2 * each + 5]);
+    }
     bothTiers("stock_pen", (k, n) => {
       const s = scene({ hand: [k], cars: ["headbutt", "headbutt"] }).play(k);
       expect([s.block, s.cows]).toEqual([n("played", "block"), [0, n("played", "cows")]]);
-      expect(scene({ cars: ["headbutt", "headbutt", "headbutt", k], cows: { 1: 9, 2: 1 } }).end().block).toBe(2 * n("coupled", "block"));
     });
   });
 

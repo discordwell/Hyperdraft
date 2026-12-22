@@ -3,13 +3,14 @@
 import type { Act, ActOf, Foes, HoldOf, Till, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, at, carsNamed, flatActs } from "../../types.ts";
 import type { Doing } from "../acts.ts";
-import { amount, cowsOf } from "../acts.ts";
-import { counted, withCows } from "../face.ts";
+import { amount, cowsOf, shareOf } from "../acts.ts";
+import { counted, shareSaid, withCows } from "../face.ts";
 import type { Family, Part, Saying } from "../rows.ts";
 import { giveBlock } from "../run.ts";
 import { sideOf } from "../side.ts";
 import { LASTS, SIDE, aCarriage, alone, carriagesOf, clause, isCarName, numberWord, reach } from "../say.ts";
 import { foesOf, targetOf } from "../strike.ts";
+import { tallyRow } from "../table.ts";
 import { FLAGGED, MEANS, PRICE, RATTLED, STRENGTH } from "../worth.ts";
 import { coupledFlatcars } from "../who.ts";
 
@@ -80,9 +81,12 @@ export const GUARD: Family<
 > = {
   acts: {
     block: {
-      does: (ctx, a, d) => giveBlock(ctx, amount(ctx, d, a, cowsOf(ctx, d)), d.at.face === "coupled" ? d.at.card : null),
-      says: (a, w) => counted(withCows(a, w), w, (n) => `gain ${n} Block`),
-      worth: (a, v) => v.count(a) * PRICE.block,
+      does: (ctx, a, d) => giveBlock(ctx, amount(ctx, d, a, cowsOf(ctx, d)) + shareOf(ctx, d, a.equal), d.at.face === "coupled" ? d.at.card : null),
+      says: (a, w) => {
+        const c = withCows(a, w);
+        return a.equal === undefined ? counted(c, w, (n) => `gain ${n} Block`) : clause(`gain Block equal to ${shareSaid(a.equal)}${c.n === 0 ? "" : `, and ${c.n} more`}`);
+      },
+      worth: (a, v) => (v.count(a) + (a.equal === undefined ? 0 : (tallyRow(a.equal.of).mean * a.equal.bps) / 10000)) * PRICE.block,
     },
     flag: {
       does: (ctx, a, d) => {

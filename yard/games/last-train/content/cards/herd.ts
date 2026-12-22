@@ -23,8 +23,8 @@ export const HERD_CARDS = {
       [{ do: "block", n: 7 }, { do: "cows", who: "rear", n: 2 }],
     ],
     coupled: [
-      [{ do: "block", n: 2, per: "cowCars" }],
-      [{ do: "block", n: 3, per: "cowCars" }],
+      [{ do: "block", n: 0, equal: { of: "cowCars", bps: 30000 } }],
+      [{ do: "block", n: 0, equal: { of: "cowCars", bps: 40000 } }],
     ],
   },
   hay_wagon: {

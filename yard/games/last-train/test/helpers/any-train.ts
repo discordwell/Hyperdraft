@@ -87,7 +87,7 @@ const ACTS: Readonly<Record<ActKind, (y: By) => Fields>> = {
   rattle: (y) => ({ n: some(y.roll, 2), ...foes(y) }),
   strength: (y) => ({ n: signed(y), ...foes(y) }),
   throwOff: foes,
-  block: (y) => count(y, 6),
+  block: (y) => ({ ...count(y, 6), ...may(y.roll, 10, () => ({ equal: { of: tally(y), bps: 5000 * some(y.roll, 3) } })) }),
   draw: (y) => count(y, 2),
   energy: (y) => count(y, 2),
   loseHealth: (y) => count(y, 2),

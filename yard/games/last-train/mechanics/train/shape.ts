@@ -100,7 +100,7 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   rattle: { n: SOME, to: opt(FOES) },
   strength: { n: SIGNED, to: opt(FOES) },
   throwOff: { to: opt(FOES) },
-  block: COUNT,
+  block: { ...COUNT, equal: opt(EQUAL) },
   draw: COUNT,
   energy: COUNT,
   loseHealth: COUNT,
