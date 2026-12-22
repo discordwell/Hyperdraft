@@ -34,7 +34,7 @@ import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
-import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
+import { DROP, FIG, KEY, VALUE, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
 import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
 
@@ -496,6 +496,17 @@ describe("where everyone stands", () => {
     }
     expect(read).toBeGreaterThan(500);
     expect(faults).toEqual([]);
+  });
+
+  it("says of one that eats on a phone only what it comes to: both would lie over the food's own number", () => {
+    // Regression (Act 3's hunts on the page, 2026-12-22): "2/2 → 4/4" covered the end of "20 → 21".
+    const { state } = new Water({ hunt: "a3-phantom", floor: ["rockfish"], food: 20 });
+    const { id } = mechOf(engine.observe({ inner: state, draft: NO_DRAFT, spending: false }))!.fall.followers[0]!;
+    const store = storeOf({ inner: state, draft: { orders: [{ follower: id, kind: "e" }], spend: [] }, spending: false });
+    const [phone, desk] = [boxOf(844, 390, "phone"), DESK].map((box) => htmlOf(store.getSnapshot().model, store, box)) as [string, string];
+    for (const html of [phone, desk]) expect(html).toContain(`data-value-of="${VALUE.powerThen(id)}"`);
+    expect(desk).toContain(`data-value-of="${VALUE.power(id)}"`);
+    expect(phone).not.toContain(`data-value-of="${VALUE.power(id)}"`);
   });
 });
 
