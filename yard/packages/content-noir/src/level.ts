@@ -56,11 +56,15 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   // What they gather up as they go, or who comes to them, does the rest.
   soldier_dace: { hp: 1.1, hit: 1, meanwhile: 0 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.15 }, amos_crale: { hp: 1.3 },
   // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
-  ezra_lott: { hp: 1.9 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.6 },
+  ezra_lott: { hp: 1.9 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
+  // Six asleep, and she is the seventh.
+  matron_pruce: { hit: 1.15 },
   // Alone at the end, or slow to start: a deck has time for them.
   benny_lusk: { hp: 1.5, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.25 }, graves: { hit: 1.3 },
+  // Each piece you carried in turns one of his moves into a small one, so the small ones have to count, and so does what he does behind the glass.
+  ashworth: { hit: 1.7, meanwhile: 10 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
   ashworth_in_court: { hp: 1.1, hit: 1.5 }, ashworth_at_the_top: { hit: 1.4 },
 };
