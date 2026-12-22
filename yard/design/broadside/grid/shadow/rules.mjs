@@ -14,7 +14,7 @@ export const DECKS = {
   first: [...n(4, 'charge'), 'double', 'shutter', 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
   under: [...n(3, 'double'), ...n(4, 'hook'), ...n(2, 'gust'), 'shutter', 'tug'],
-  weight: [...n(2, 'anchor'), ...n(4, 'winch'), ...n(2, 'shutter'), 'fighters', ...n(2, 'bombers')],
+  weight: [...n(2, 'anchor'), ...n(3, 'winch'), 'shutter', ...n(2, 'torpedo'), ...n(2, 'bombers')],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
@@ -66,4 +66,6 @@ export function see(s) {
     comes: s.late.map((q) => ({ kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   }
 }
+/** What her bays bring once the cards on `lost` are shot out: they fire before she does. */
+export function left(s, lost) { const c = clone(s); for (const b of lost) c.bays[b] = null; return { n: c.bays.map((q, b) => (q && CARDS[q.card].count && !c.tugs[b] ? count(c, b) : 0)), full: { port: fullSide(c, 0), starboard: fullSide(c, 3) } } }
 const look = (s, b) => (s.steam ? 'shut' : !s.bays[b] ? 'open' : s.fire ? 'ready' : 'loaded')
