@@ -467,7 +467,7 @@ function observe(es: EncSim, s: Json): Json {
     at: i,
     stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
-    ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, held: holder(i)! }),
+    ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
     ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),

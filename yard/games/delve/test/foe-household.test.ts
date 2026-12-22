@@ -10,6 +10,7 @@ import { RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
 import { rowView } from "../mechanics/course/data.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
+import type { CourseView } from "../mechanics/course/words.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -30,6 +31,13 @@ describe("the King's Miner lays his pick on her course", () => {
       expect([picks(t), t.lost]).toEqual([[[block, 18]], 18]);
       f = { ...f, s: t.next, payload: "" };
     }
+  });
+
+  // Regression (2026-12-22): the block was drawn in ice and called frozen, as any block no card could be laid on was.
+  it("the block his pick lies in is shut, not frozen", () => {
+    const v = observe(game, fight([]).s).screen;
+    const { blocks } = (v.view === "encounter" ? v.mech!["course"] : null) as unknown as CourseView;
+    expect(blocks.map((b) => [b.shut, b.rime])).toEqual([0, 1, 2, 3, 4, 5].map((i) => [i === 3 ? "King's Miner" : undefined, false]));
   });
 
   it.each([

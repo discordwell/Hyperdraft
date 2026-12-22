@@ -11,7 +11,7 @@ import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
-import { blowsOf, figure, figureAspect, modelOf } from "./cast.ts";
+import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { Foes, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
@@ -31,6 +31,12 @@ const anchors = cached(6, key => {
 const footing = cached(24, name => {
   const [key, k] = name.split(":"), s = modelOf(key!, "idle").stand(false, Number(k));
   return { x: s.x-s.raster.w/2, up: s.y, wide: s.raster.w };
+});
+
+/** A foe that does a thing of its own (its art key's `+`), in a pose. */
+const posed = cached(24, name => {
+  const [key, pose, k] = name.split(":");
+  return modelOf(key!, pose!).stand(false, Number(k));
 });
 
 export class FightStage {
@@ -177,9 +183,9 @@ export class FightStage {
         return { id: rig.who, pose: act === null || act.at === 1 ? "idle" : act.at < .5 ? "attack" : "contact", x: at, y, skew: 0, rotation: 0, rise: 0, flash: s.flash, alpha: s.alpha, box };
       }
       const blow = reduced || rig === hero || pose === "defeat" ? null
-        : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/figure(rig.art).h));
-      const box = blow === null ? drawFigure(stamp, rig.art, pose, x, y, rig.height, unit, light, s.alpha, rise, s.ground)
-        : this.blow(stamp, rig, blow, x, y-rise, unit, light, s.alpha, s.ground);
+        : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
+      const box = blow === null && rig.art === plain(rig.art) ? drawFigure(stamp, rig.art, pose, x, y, rig.height, unit, light, s.alpha, rise, s.ground)
+        : this.blow(stamp, rig, pose, blow, x, y-rise, unit, light, s.alpha, s.ground);
       // Poses move the joints on the model lattice. The canvas itself
       // remains upright through a strike or recoil.
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
@@ -199,10 +205,10 @@ export class FightStage {
     };
   }
 
-  /** A foe in the midst of its blow, stood where its idle picture would be. */
-  private blow(stamp: Stamp, rig: Rig, body: Blow, x: number, y: number, unit: number, light: Lighting, alpha: number, ground: number) {
-    const k = Math.max(1, Math.round(rig.height/unit))/figure(rig.art).h, a = footing(`${rig.art}:${k}`);
-    const s = modelOf(rig.art, "idle", body).stand(false, k), { w: wide, h: high } = s.raster;
+  /** A foe in the midst of its blow, or one that does a thing of its own, stood where its idle picture would be. */
+  private blow(stamp: Stamp, rig: Rig, pose: string, body: Blow | null, x: number, y: number, unit: number, light: Lighting, alpha: number, ground: number) {
+    const k = Math.max(1, Math.round(rig.height/unit))/tallOf(rig.art), a = footing(`${plain(rig.art)}:${k}`);
+    const s = body === null ? posed(`${rig.art}:${pose}:${k}`) : modelOf(rig.art, "idle", body).stand(false, k), { w: wide, h: high } = s.raster;
     const box = { x: Math.round(x/unit+a.x-s.x)*unit, y: Math.round(y/unit-a.up+s.y-high)*unit, w: wide*unit, h: high*unit };
     const floor = shadow(String(Math.round(a.wide*.64)));
     stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);

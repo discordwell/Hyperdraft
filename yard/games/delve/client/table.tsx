@@ -31,6 +31,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
+import { doingArt, doingOf } from "./foe-looks.ts";
 import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
@@ -696,15 +697,22 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const foes = standing(m);
   const lamp = lightFired(m);
   const unlitOnFell = (uid: number) => place === "fell" && !lamp && course?.foes.find((f) => f.uid === uid)?.lit === false;
+  const told = { will: o.turn?.after.signs ?? [], done: m.view?.signs ?? [] };
+  // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
+  const artOf = (e: (typeof foes)[number]): string => {
+    const uid = e.uid as unknown as number;
+    const move = o.turn?.after.foes.find((x) => x.uid === uid)?.counted ?? e.intent;
+    return doingArt(look.figureArt(e.enemy), doingOf(course?.foes.find((x) => x.uid === uid), { ...told, reaches: move?.parts.some((x) => x.part === "hit" && x.flags?.includes("reach")) === true }));
+  };
   const figures: StageFigure[] = l.figures.flatMap((f): StageFigure[] => {
     if (f.id === HERO) return [{ id: f.id, art: "hero", faces: "right", feet: local(f.feet), height: f.height, weight: "medium", kind: "fighter", dark: false }];
     // A foe the replay has not brought in yet keeps its place and is not drawn.
     const e = foes.find((x) => foeFigure(x.uid as unknown as number) === f.id);
-    return e === undefined ? [] : [{ id: f.id, art: look.figureArt(e.enemy), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
+    return e === undefined ? [] : [{ id: f.id, art: artOf(e), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
   });
-  const told = waitingOf(m);
+  const coming = waitingOf(m);
   const waiting: StageFigure[] = l.told.flatMap((f, i) => {
-    const t = told[i];
+    const t = coming[i];
     return t === undefined ? [] : [{ id: t.id, art: look.figureArt(t.enemy), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(t.enemy), kind: "waiting", dark: true }];
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
