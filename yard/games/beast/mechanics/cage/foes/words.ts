@@ -10,6 +10,8 @@ export const SIGN = "sign";
 export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
   const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "";
   switch (s.kind) {
+    case "cuts":
+      return `${thing(s.foe)} cuts you for ${s.n ?? 0}: ${on} is out of order.`;
     case "slips":
       return `${on} slips out between the bars as the door shuts.`;
     case "stepsOver":

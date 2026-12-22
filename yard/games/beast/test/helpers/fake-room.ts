@@ -219,6 +219,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.block -= stopped;
       hero.health -= n - stopped;
     },
+    blowOf: (_by, n: number) => n,
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
     firstCard: () => turn.first,

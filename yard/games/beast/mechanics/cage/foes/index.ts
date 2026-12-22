@@ -8,11 +8,13 @@ import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
 import type { CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
+import { clerk } from "./clerk.ts";
 import { specimen } from "./specimen.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   specimen,
+  clerk,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -72,13 +74,15 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
     },
     sign: (kind, on, n) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }) }),
     strike: (amount) => port.strike(uid, amount),
+    blowOf: (amount) => port.blowOf(uid, amount),
   };
 }
 
-/** Asks the hook `k` of every thing still on the board that has it, front to back, each read as its turn in the line comes. */
+/** Asks the hook `k` of every thing still on the board that has it, front to back, each read as its turn in the line comes. Once he is down none does more. */
 function each<K extends keyof Foe>(p: PointCtx, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void): void {
   for (const a of asking(p.s)) {
     const hook = a.foe[k];
+    if (p.port.health() <= 0) return;
     if (hook === undefined || p.s.foes?.[a.uid] === undefined || !p.port.things().some((th) => th.uid === a.uid)) continue;
     ask(hook as NonNullable<Foe[K]>, ctxOf(p, a));
   }

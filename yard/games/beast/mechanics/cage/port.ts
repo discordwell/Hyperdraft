@@ -110,10 +110,10 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
 export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (card === null) return null;
   const def = defOf(es.game, es.run, card);
-  if (def.type === "junk") return { uid: card, kind: def.id, usedUp: false, aimed: false };
+  if (def.type === "junk") return { uid: card, kind: def.id, name: def.name, usedUp: false, aimed: false };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
-  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack", words: cageOps(face.effect).map((o) => o.ev) };
+  return { uid: card, kind: def.id, name: def.name, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack", words: cageOps(face.effect).map((o) => o.ev) };
 }
 
 /**
@@ -194,6 +194,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     emit: () => undefined,
     sign: () => touch(true),
     strike: (_by, n) => touch(n > 0),
+    blowOf: real.blowOf,
     card: real.card,
     firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
@@ -311,6 +312,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     strike: (uid, amount) => {
       if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, true);
+    },
+    blowOf: (uid, amount) => {
+      const e = find(uid);
+      return e === undefined || amount <= 0 ? 0 : computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),

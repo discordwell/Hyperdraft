@@ -651,6 +651,8 @@ export type CageState = {
   whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number | null; readonly landed: number; readonly rough: number };
+  /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
+  last?: string;
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
@@ -732,7 +734,7 @@ export type ThingView = {
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
  * Megaphone's Fright lands before the card's own). Absent: none that do.
  */
-export type CardInfo = { readonly uid: number; readonly kind: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[] };
+export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[] };
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
@@ -775,6 +777,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
   readonly strike: (by: number, amount: number) => void;
+  /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
+  readonly blowOf: (by: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -890,6 +894,11 @@ export type FoeState = {
 /** The ways a thing gets out of the cage with no burst (rules.ts `getOut`), each a sign: the thing it is on is loose again. */
 export const OUT_KINDS = ["slips", "stepsOver"] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
+/** Everything a thing's own rule does that is said and drawn: how it gets out, and one kind a line for the rest. */
+export type SignKind =
+  | OutKind
+  /** It hits him for a card played out of order (the Clerk); on the card. */
+  | "cuts";
 
 /**
  * What a thing does by a rule of its own, said once, as it does it: the event `sign` carries it whole, the log words it
@@ -898,7 +907,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export type FoeSign = {
   /** Who does it. */
   readonly foe: number;
-  readonly kind: OutKind;
+  readonly kind: SignKind;
   /** What it does it to: a thing or a card by its uid, the cage's bars, or a cell by its place among this fight's. */
   readonly on: { readonly thing: number } | { readonly card: number } | { readonly bars: number } | { readonly cell: number };
   /** The number that will happen. */

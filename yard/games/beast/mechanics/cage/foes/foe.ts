@@ -28,6 +28,8 @@ export type FoeCtx = PointCtx &
     readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
     /** It hits him now, a hit as its moves land one: Block stops it. */
     readonly strike: (amount: number) => void;
+    /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
+    readonly blowOf: (amount: number) => number;
   };
 
 /** A door on the whole cage as it is judged: the bars up, the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
@@ -37,7 +39,7 @@ export type DoorAt = { readonly bars: number; readonly push: number; readonly he
  * A card of his that is done, taken whole: the noise it made, who was in the cage before it, and the Fright it gave each
  * thing itself, by uid: its act, its hits, what its aim set off and its noise together (types.ts `CageState.whole`).
  */
-export type CardDone = NonNullable<CageState["whole"]> & { readonly card: CardInfo | null; readonly landed: number };
+export type CardDone = NonNullable<CageState["whole"]> & { readonly card: CardInfo | null; readonly landed: number; /** The name of the card he played before it this turn; null for his first. */ readonly before: string | null };
 
 /** Why a thing loses what it holds: it was shut in, it got out by a burst or by a thing's rule (`out`; it stays, and its rule goes on), the fight closed, or it went some other way. */
 export type Fall = "shut" | "burst" | "out" | "close" | "gone";
