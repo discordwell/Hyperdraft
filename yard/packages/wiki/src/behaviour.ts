@@ -267,23 +267,25 @@ export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = 
   return intent === actionText(tcOf(game), def, actor) ? null : { intent, name: def.name };
 }
 
-/** The least and the most health a foe has as it comes in, over every case that holds it and every day; null where it is always the same. */
-export function healthByDay(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] | null {
+/** The least and the most health a foe has as it comes in, over every case that holds it and every day; its own where no case does. */
+export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): readonly [number, number] {
   const cases = Object.values(game.content.cases).filter((c) => enemiesOfCase(game.content, c).has(enemy.id));
   const all = cases.flatMap((c) => (c.grows?.days ?? [1]).map((day) => enemyMaxHp(game, { difficulty, day }, enemy, c)));
-  const [least, most] = [Math.min(...all), Math.max(...all)];
-  return all.length === 0 || least === most ? null : [least, most];
+  if (all.length === 0) all.push(enemyMaxHp(game, { difficulty }, enemy));
+  return [Math.min(...all), Math.max(...all)];
 }
 
+/** Said after a health that is a range. */
+export const BY_DAY = "How much depends on the case and the day you go in.";
+
 /**
- * What a foe's page says where its health is not one number (content `CaseDef.grows`). Regression (2026-12-22): the page
- * said "HP 22" of a Torpedo whose plate in the fight said 33, since Act 2's people have more each day.
+ * A foe's health as its page gives it, Hard's where it is another: one number, or from the least to the most a fight
+ * gives it where the day changes it (content `CaseDef.grows`), and then `byDay`. Regression (2026-12-22): the page said
+ * "HP 22" of a Torpedo whose plate in the fight said 33, since Act 2's people have more each day.
  */
-export function foeHealthByDay(game: Game, enemy: EnemyDef): string | null {
-  const regular = healthByDay(game, enemy, "regular");
-  const hard = healthByDay(game, enemy, "hard");
-  if (regular === null) return null;
-  return `How much depends on the case and the day you go in: ${regular.join(" to ")}${hard === null || hard.join() === regular.join() ? "" : `, or ${hard.join(" to ")} on Hard`}.`;
+export function foeHealth(game: Game, enemy: EnemyDef): { readonly regular: string; readonly hard: string | null; readonly byDay: boolean } {
+  const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => [...new Set(healthMet(game, enemy, difficulty))].join(" to ")) as [string, string];
+  return { regular, hard: hard === regular ? null : hard, byDay: regular.includes(" to ") };
 }
 
 /**

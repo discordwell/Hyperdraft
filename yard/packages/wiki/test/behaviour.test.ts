@@ -5,7 +5,7 @@ import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
 import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, foeHealthByDay, foeOrder, healthByDay, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -36,19 +36,18 @@ describe("enemy sentences", () => {
 
   // Regression (2026-12-22): a page said "HP 22" of an enemy whose plate in the fight said 33: Act 2's people have more
   // each day, and an elite of Act 1 has less on an early one.
-  it("say what health a foe has by the day, where the day changes it, and nothing where it does not", () => {
+  it("say what health a foe has, from the least to the most where the day changes it, and never a number no fight gives", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       for (const e of Object.values(noir.content.enemies)) {
         const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(e.id));
         const met = new Set(cases.flatMap((c) => Array.from({ length: 12 }, (_, i) => enemyMaxHp(noir, { difficulty, day: i + 1 }, e, c))));
-        expect(healthByDay(noir, e, difficulty), e.id).toEqual(met.size < 2 ? null : [Math.min(...met), Math.max(...met)]);
+        expect(healthMet(noir, e, difficulty), e.id).toEqual([Math.min(...met), Math.max(...met)]);
       }
     }
     const torpedo = noir.content.enemies[enemyId("torpedo")]!;
-    const [least, most] = healthByDay(noir, torpedo, "regular")!;
-    expect(foeHealthByDay(noir, torpedo)).toBe(`How much depends on the case and the day you go in: ${least} to ${most}.`);
-    expect(foeHealthByDay(noir, noir.content.enemies[BIG_SAL]!)).toMatch(/^How much depends on the case and the day you go in: \d+ to \d+, or \d+ to \d+ on Hard\.$/);
-    expect(foeHealthByDay(noir, noir.content.enemies[RAGMAN]!)).toBeNull();
+    expect(foeHealth(noir, torpedo)).toEqual({ regular: healthMet(noir, torpedo, "regular").join(" to "), hard: null, byDay: true });
+    expect(foeHealth(noir, noir.content.enemies[BIG_SAL]!)).toEqual({ regular: expect.stringMatching(/^\d+ to \d+$/), hard: expect.stringMatching(/^\d+ to \d+$/), byDay: true });
+    expect(foeHealth(noir, noir.content.enemies[RAGMAN]!)).toEqual({ regular: "220", hard: "242", byDay: false });
   });
 
   // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.

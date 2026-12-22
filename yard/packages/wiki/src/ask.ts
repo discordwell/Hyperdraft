@@ -9,8 +9,8 @@
 // say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { enemyMaxHp, initialRun, mechFoeBody, modulesOf, relicText, rulesOf, seed } from "@yard/core";
-import { foeHealthByDay, foeOrder, foeRules } from "./behaviour.ts";
+import { mechFoeBody, modulesOf, relicText, rulesOf } from "@yard/core";
+import { BY_DAY, foeHealth, foeOrder, foeRules } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -56,14 +56,14 @@ export function spoilerFoe(game: Game, def: EnemyDef, from: number = foldsFrom(g
  * hosted page did.
  */
 function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
-  const hardHp = enemyMaxHp(game, initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} }), d);
   const move = (m: ReturnType<typeof foeMoves>[number]): string => `${m.name}: ${moveDoes(m.name, m.text)}.${m.hard === null ? "" : ` On Hard: ${moveDoes(m.name, m.hard)}.`}`;
   const { first, moves, after } = placed(own.parts?.(d.id) ?? []);
   const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
-  const byDay = mechFoeBody(game, d.id) === null ? foeHealthByDay(game, d) : null;
+  const body = mechFoeBody(game, d.id);
+  const { regular, hard, byDay } = foeHealth(game, d);
   return [
-    `${mechFoeBody(game, d.id) ?? `${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}`}.`,
-    ...(byDay === null ? [] : [byDay]),
+    `${body ?? `${health} ${regular}${hard === null ? "" : `, ${hard} on Hard`}`}.`,
+    ...(body === null && byDay ? [BY_DAY] : []),
     ...lines(first),
     ...(moves.length > 0 ? lines(moves) : [foeOrder(game, d, own.called), ...foeMoves(game, d).map(move)]),
     ...foeRules(game, d),
