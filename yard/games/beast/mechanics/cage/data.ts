@@ -197,7 +197,7 @@ export function queueOf(game: Game, flags: readonly string[]): readonly string[]
 }
 
 /** The enemy ids of a case's room: its first wave's, every written wave's, and what its boss can call in. */
-function roomOf(game: Game, c: CaseDef): readonly string[] {
+export function roomOf(game: Game, c: CaseDef): readonly string[] {
   return [...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []);
 }
 
