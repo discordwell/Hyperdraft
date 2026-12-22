@@ -283,12 +283,11 @@ describe("the fight page", () => {
         }
         const bare = els.filter((e) => isControl(e) && !anchorsTip(e)).map((e) => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.tag);
         expect(bare).toEqual([]);
-        // The money, the steam, and END TURN on the whistle's disc with its plain words.
+        // The money, the steam, and End turn on the lever with its plain words.
         expect(select(els, `[data-value-of="${VALUE.gold}"]`).length).toBe(1);
         const end = select(els, `[data-control="${CONTROL.endTurn}"]`);
         expect(end.length).toBe(1);
-        expect(end[0]!.text).toContain("END TURN");
-        expect(select(els, `[data-glyph="whistle"]`).length).toBeGreaterThan(0);
+        expect(end[0]!.text.replace(/\s/g, "")).toContain("ENDTURN");
       });
 
   it("draws each coupled card on its carriage and each marked card on its carriage as the lift's button, never in the hand", () => {
@@ -610,7 +609,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     const end = select(elements(drawn(storeOf(coupledAndMarked), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
     expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
-    expect(line).toMatch(/whole train runs as your next turn starts/);
+    expect(line).toMatch(/whole train activates as your next turn starts/);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });

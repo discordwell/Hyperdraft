@@ -17,7 +17,7 @@ import { fight } from "../../content/keys.ts";
 import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
 import { aspectOf } from "../art.tsx";
-import { CAR, COUPLING, leverPress } from "../layout.tsx";
+import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
@@ -90,7 +90,9 @@ describe("the fight on a phone", () => {
           if (least(q.r) < TAP - EPS) faults.push(`${at}: ${q.id} is ${Math.round(q.r.w)} by ${Math.round(q.r.h)}`);
           if (meets(q.r, l.bar)) faults.push(`${at}: ${q.id} stands over the bar`);
         }
-        for (let i = 0; i < pressed.length; i++) for (const q of pressed.slice(i + 1)) if (meets(pressed[i]!.r, q.r)) faults.push(`${at}: ${pressed[i]!.id} meets ${q.id}`);
+        const parts = pressed.filter((q) => q.id !== "the lever");
+        for (let i = 0; i < parts.length; i++) for (const q of parts.slice(i + 1)) if (meets(parts[i]!.r, q.r)) faults.push(`${at}: ${parts[i]!.id} meets ${q.id}`);
+        for (const q of parts) if (leverRows(p.lever).some((r) => meets(q.r, r))) faults.push(`${at}: ${q.id} meets the lever`);
         for (const v of [l.engine, l.caboose, ...l.cars, l.hero, ...l.foes]) if (!inside(v.box, size)) faults.push(`${at}: ${v.id} leaves the box ${JSON.stringify(v.box)}`);
         for (const f of l.foes) if (f.box.y < BAR_H - EPS) faults.push(`${at}: ${f.id} stands under the bar`);
         for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.box.y + v.box.h - l.rail) > EPS) faults.push(`${at}: ${v.id}'s wheels are off the rail`);
@@ -229,7 +231,7 @@ describe("the line said as a fight opens, on a phone", () => {
   });
 
   // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.
-  it("stands a lone foe alongside clear of the plate of one aboard, where the ground has the room", () => {
+  it("stands a lone foe alongside with its head clear of the plate and the card of one aboard, and all of it where the ground has the room", () => {
     // His own: five carriages, the Rustler on the third.
     let roomy = 0;
     for (const size of PHONE_SIZES)
@@ -237,13 +239,16 @@ describe("the line said as a fight opens, on a phone", () => {
         const l = phoneTrainLayout(box(size), { flatcars: 5, cars: { [String(flatcar)]: ART.car("brace") }, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
         const dog = l.foes.find((f) => f.uid === 2)!;
         const his = [l.foes.find((f) => f.uid === 1)!.plate, l.cars[flatcar - 1]!.chip];
+        // The foes run the way the train does, to the left: the head is at the box's left.
+        const head = { ...dog.box, w: dog.box.w / 2 };
+        for (const r of his) expect(meets(head, r), `${size.w}x${size.h}, carriage ${flatcar}: its head`).toBe(false);
         const left = Math.min(...his.map((r) => r.x)) - (l.hero.plate.x + l.hero.plate.w);
-        const right = l.stage.w - Math.max(...his.map((r) => r.x + r.w));
+        const right = leverPress(l.phone.lever).x - Math.max(...his.map((r) => r.x + r.w));
         if (Math.max(left, right) < dog.box.w + 16) continue;
         roomy++;
         for (const r of his) expect(meets(dog.box, r), `${size.w}x${size.h}, carriage ${flatcar}`).toBe(false);
       }
-    expect(roomy).toBeGreaterThan(5);
+    expect(roomy).toBeGreaterThan(3);
   });
 });
 

@@ -578,8 +578,8 @@ export function intentRect(at: Point): Rect {
  */
 export type LeverPlace = { readonly hub: Point; readonly k: number };
 
-/** How far the lever's casting reaches from its hub, in its units, and where its rim steps up over the band (left of the hub); `press`: how far over the hub a press on its last notch reaches. */
-export const LEVER = { left: 201, top: 215, press: 218, right: 26, foot: 24, step: 116 } as const;
+/** How far the lever's casting reaches from its hub, in its units, and where its rim steps up over the band (left of the hub); `press`: how far from the hub a press on a notch over End turn's reaches; `shoulder`: how high over the hub End turn's notch ends. */
+export const LEVER = { left: 201, top: 215, press: 218, right: 26, foot: 24, step: 116, shoulder: 128 } as const;
 
 /** The lever on a desk: in the box's bottom right corner, its rim over the band's edge at the right end alone. */
 export function leverPlace(size: { readonly w: number; readonly h: number }): LeverPlace {
@@ -596,6 +596,19 @@ export const endColumn = (size: { readonly w: number; readonly h: number }): num
 
 /** What the lever fills with every notch's press room, for what must keep clear of it on a phone. */
 export const leverPress = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.left * p.k, y: p.hub.y - LEVER.press * p.k, w: (LEVER.left + LEVER.right) * p.k, h: (LEVER.press + LEVER.foot) * p.k });
+
+/**
+ * The lever's press room as it curves: rows of it from its top down, each as wide as the lever is at that row's foot, so
+ * a plate or an intent may stand in the corner over its shoulder. lever.tsx `hitOf` is the shape: End turn's notch reaches
+ * `left` from the hub up to `shoulder` over it, the other two `press`.
+ */
+export function leverRows(p: LeverPlace): readonly Rect[] {
+  const rows = 6;
+  const from = (up: number): number => (up >= LEVER.shoulder ? Math.sqrt(LEVER.press ** 2 - up ** 2) : LEVER.left);
+  const rect = (top: number, foot: number): Rect => ({ x: p.hub.x - from(foot) * p.k, y: p.hub.y - top * p.k, w: (from(foot) + LEVER.right) * p.k, h: (top - foot) * p.k });
+  const high = (LEVER.press - LEVER.shoulder) / rows;
+  return [...Array.from({ length: rows }, (_, i) => rect(LEVER.press - i * high, LEVER.press - (i + 1) * high)), rect(LEVER.shoulder, -LEVER.foot)];
+}
 
 /** The part of the lever that stands over the band's edge: its rim, from where it steps up to its right end. */
 export const leverRim = (p: LeverPlace): Rect => ({ x: p.hub.x - LEVER.step * p.k, y: p.hub.y - LEVER.top * p.k, w: (LEVER.step + LEVER.right) * p.k, h: LEVER.top * p.k });

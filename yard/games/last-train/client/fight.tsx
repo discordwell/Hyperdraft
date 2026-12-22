@@ -166,21 +166,23 @@ function Gauge(props: { readonly n: number | null; readonly full: number }) {
   const arc = (d: number) => `${c + Math.cos((d * Math.PI) / 180) * DIAL.r} ${c - Math.sin((d * Math.PI) / 180) * DIAL.r}`;
   return (
     <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: form === "phone" ? 22 : "var(--fs-xl)" }}>
-      {/* On a phone the whole dial stands inside its plate. */}
-      <span style={{ position: "relative", flex: "none", width: 56, height: 44, ...(form === "phone" ? { height: 56, margin: -8, transform: "scale(0.71)" } : {}) }}>
-        <svg width={56} height={44} viewBox="0 0 56 44" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <circle cx={c} cy={c} r={DIAL.r + 3} style={{ fill: "var(--game-gauge)", stroke: "var(--game-gauge-rim)", strokeWidth: 3 }} />
-          <path d={`M ${arc(DIAL.from)} A ${DIAL.r} ${DIAL.r} 0 1 1 ${arc(DIAL.to)}`} style={{ fill: "none", stroke: "var(--game-needle)", strokeWidth: 2, opacity: 0.45 }} />
-        </svg>
-        {phoneNamed && (
-          <span data-dial-name="" style={DIAL_NAME}>
-            <NameUnder of="energy" name="Energy" />
-          </span>
-        )}
-        <svg data-needle="" width={56} height={56} viewBox="0 0 56 56" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${c}px ${c}px`, transform: `rotate(${-deg}deg)`, willChange: "transform" }}>
-          <line x1={c} y1={c} x2={c + DIAL.r - 6} y2={c} style={{ stroke: "var(--game-needle)", strokeWidth: 3, strokeLinecap: "round" }} />
-          <circle cx={c} cy={c} r={3.5} style={{ fill: "var(--game-needle)" }} />
-        </svg>
+      <span style={{ position: "relative", flex: "none", width: 56, height: 44 }}>
+        {/* On a phone the whole dial stands inside its plate; with its name on it, as large as the name needs. */}
+        <span style={{ position: "absolute", left: 0, top: 0, width: 56, height: 56, ...(form === "phone" && !phoneNamed ? { transformOrigin: `${c}px ${c}px`, transform: "translateY(-6px) scale(0.71)" } : {}) }}>
+          <svg width={56} height={44} viewBox="0 0 56 44" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+            <circle cx={c} cy={c} r={DIAL.r + 3} style={{ fill: "var(--game-gauge)", stroke: "var(--game-gauge-rim)", strokeWidth: 3 }} />
+            <path d={`M ${arc(DIAL.from)} A ${DIAL.r} ${DIAL.r} 0 1 1 ${arc(DIAL.to)}`} style={{ fill: "none", stroke: "var(--game-needle)", strokeWidth: 2, opacity: 0.45 }} />
+          </svg>
+          {phoneNamed && (
+            <span data-dial-name="" style={DIAL_NAME}>
+              <NameUnder of="energy" name="Energy" />
+            </span>
+          )}
+          <svg data-needle="" width={56} height={56} viewBox="0 0 56 56" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${c}px ${c}px`, transform: `rotate(${-deg}deg)`, willChange: "transform" }}>
+            <line x1={c} y1={c} x2={c + DIAL.r - 6} y2={c} style={{ stroke: "var(--game-needle)", strokeWidth: 3, strokeLinecap: "round" }} />
+            <circle cx={c} cy={c} r={3.5} style={{ fill: "var(--game-needle)" }} />
+          </svg>
+        </span>
       </span>
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.energy}>{props.n}</span>}
       {!phoneNamed && <NameUnder of="energy" name="Energy" />}
@@ -865,7 +867,7 @@ export function Fight(props: Props) {
         }
         right={
           <>
-            {phone !== null && turn !== null && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13 }} />}
+            {phone !== null && turn !== null && !(captionAt !== null && captionAt.y < l.bar.h) && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13 }} />}
             {phone !== null && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap }} />}
             <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
             <Held o={o.inner} />
