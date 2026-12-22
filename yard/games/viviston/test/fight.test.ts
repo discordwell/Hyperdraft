@@ -1,0 +1,216 @@
+// The fight, over random fights with every part in all its faces, everybody aboard, every kind of place and every foe:
+// what holds for any of them, whoever wrote it. What one part does is in the tests of its file.
+
+import { beforeAll, describe, expect, it } from "vitest";
+import { door } from "../fight/door.ts";
+import { forecast, type FightBook, heldBy, keys, know, start, step } from "../fight/engine.ts";
+import { roller } from "../fight/players.ts";
+import type { FoeKind, Part, Rule, State } from "../fight/types.ts";
+import { actText, tellAll, textOf } from "../fight/words.ts";
+import type { Json } from "../rules/types.ts";
+import { BOOK, allowed, board, end, press } from "./board.ts";
+
+const FIGHTS = 700;
+const FACES = [null, "own", "metal", "both"] as const;
+
+/** Hooks that have run, and numbers a rule has read, by "part way hook" and "part way number". */
+const ran = new Set<string>();
+const read = new Set<string>();
+type Hook = (c: unknown, a: unknown, n: Record<string, number>, ...rest: unknown[]) => unknown;
+const watched = (who: string, on: object | undefined): object => Object.fromEntries(Object.entries(on ?? {}).map(([name, hook]) => [name, (c: unknown, a: unknown, n: Record<string, number>, ...rest: unknown[]) => {
+  ran.add(`${who} ${name}`);
+  return (hook as Hook)(c, a, new Proxy(n, { get: (of, key) => { read.add(`${who.split(" ")[0]} ${String(key)}`); return of[String(key)]; } }), ...rest);
+}]));
+const watchedPart = (p: Part): Part => ({
+  ...p, on: watched(`${p.id} -`, p.on), ...(p.own ? { own: { ...p.own, on: watched(`${p.id} own`, p.own.on) } } : {}), ...(p.metal ? { metal: { ...p.metal, on: watched(`${p.id} metal`, p.metal.on) } } : {}),
+});
+const watchedRule = (id: string, r: Rule<any>): Rule<any> => ({ ...r, on: watched(`${id} -`, r.on), ...(r.asks ? { asks: { ...r.asks, on: watched(`${id} asks`, r.asks.on) } } : {}) });
+const each = <T, U>(of: Readonly<Record<string, T | undefined>>, f: (id: string, x: T) => U): Record<string, U> => Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x === undefined ? [] : [[id, f(id, x)]])));
+const { post: _, ...KINDS } = BOOK.foes;
+const watchedBook: FightBook = { ...BOOK, parts: each(BOOK.parts, (_id, p) => watchedPart(p)), people: each(BOOK.people, watchedRule), places: each(BOOK.places, watchedRule) };
+const K = know(watchedBook);
+const DOOR = door(watchedBook);
+
+const frozen = <T>(x: T): T => {
+  if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    Object.values(x).forEach(frozen);
+  }
+  return x;
+};
+const text = (x: unknown): string => JSON.stringify(x);
+const events = (all: readonly Json[], t: string): boolean => all.some((e) => (e as { t: string }).t === t);
+/** The first few of each kind of fault, with how to come to it. */
+const faults: Record<string, string[]> = {};
+const fault = (kind: string, how: string): void => { const had = (faults[kind] ??= []); if (had.length < 5) had.push(how); };
+
+/** What must hold of any state. */
+function sound(s: State): string | null {
+  const ids = [...s.arms, ...s.deck, ...s.gone, ...s.later].map((c) => c.id).concat(s.things.flatMap((x) => (x.card ? [x.card.id] : [])), s.things.map((x) => x.id), s.foes.map((f) => f.id));
+  if (new Set(ids).size !== ids.length) return "something is there twice";
+  if (s.blood > s.max) return "more blood than she can have";
+  if (s.over === null && s.foes.some((f) => f.hull <= 0)) return "a foe with no hull";
+  if (s.things.some((x) => x.n <= 0 || !Number.isInteger(x.n))) return "a thing with no number";
+  if (s.wounds.some((w) => w.n < 0 || !Number.isInteger(w.n))) return "a wound with no number";
+  const here = new Set([...ids, ...s.wounds.flatMap((w, r) => (w.n > 0 ? [`w${r}`] : [])), ...s.people.map((p) => `q${p.id}`), "o", "d"]);
+  for (const a of s.arms) for (const id of heldBy(a)) if (!here.has(id)) return `${a.card} holds ${id}, which is not there`;
+  const seats = s.arms.flatMap((a) => (a.at < 0 ? [] : [a.at]));
+  if (new Set(seats).size !== seats.length) return "two hands in one place";
+  return null;
+}
+
+const partIds = Object.values(BOOK.parts).filter((p) => !p.brief).map((p) => p.id).sort();
+const personIds = Object.keys(BOOK.people).sort();
+const placeIds = ["plain", ...Object.keys(BOOK.places).sort()];
+const foeIds = Object.keys(KINDS).sort();
+const deckOf = (seed: number): { uid: string; id: string; way: (typeof FACES)[number] }[] => {
+  const d = roller(seed);
+  // Every part comes round in every face; beside it, whatever comes.
+  return Array.from({ length: 12 }, (_, i) => {
+    const at = seed * 7 + i;
+    const id = (i < 7 ? partIds[at % partIds.length] : partIds[Math.floor(d() * partIds.length)]) as string;
+    const p = BOOK.parts[id] as Part;
+    return { uid: `c${i}`, id, way: p.own && p.metal ? (FACES[Math.floor(d() * 4)] ?? null) : null };
+  });
+};
+function begin(seed: number, deck = deckOf(seed)): State {
+  const d = roller(seed * 31);
+  const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
+  return start(K, {
+    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: some(personIds, 3).map((id) => ({ id, counts: {} })),
+    places: [...Array.from({ length: 5 }, () => "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.2 ? ["unseen"] : [], carry: {},
+  });
+}
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, end: 1.6 };
+
+/** One random fight. `look` is told of each step before it is done. */
+function romp(seed: number, look: (s: State, key: string, how: () => string) => void, deck = deckOf(seed)): void {
+  const d = roller(seed * 77);
+  let s = begin(seed, deck);
+  const pressed: string[] = [];
+  const how = (): string => `seed ${seed}: ${pressed.slice(-6).join(" ")}`;
+  for (let i = 0; i < 150 && s.over === null && s.turn < 14; i++) {
+    const by = new Map<string, string[]>();
+    for (const key of keys(K, s)) { const v = key.split(":")[0] as string; by.set(v, [...(by.get(v) ?? []), key]); }
+    let x = d() * [...by.keys()].reduce((n, v) => n + (OFTEN[v] ?? 1), 0);
+    const kind = [...by.keys()].find((v) => (x -= OFTEN[v] ?? 1) <= 0) ?? "end";
+    const of = by.get(kind) as string[];
+    const key = of[Math.floor(d() * of.length)] as string;
+    pressed.push(key);
+    try {
+      look(s, key, how);
+      s = step(K, s, key).state;
+    } catch (e) {
+      return fault("it throws", `${how()}: ${String(e)}`);
+    }
+    const wrong = sound(s);
+    if (wrong !== null) return fault("it is not sound", `${how()}: ${wrong}`);
+  }
+}
+
+const hooksOf = (who: string, on: object | undefined): string[] => Object.keys(on ?? {}).map((h) => `${who} ${h}`);
+/** A part's hook that both its ways replace never runs in the part itself but as it is. */
+const partHooks = (p: Part): string[] => [...hooksOf(`${p.id} -`, p.on), ...hooksOf(`${p.id} own`, p.own?.on), ...hooksOf(`${p.id} metal`, p.metal?.on)];
+const TIME = 180_000;
+/** How often each comparison was made, so that none stands on nothing. */
+const compared = { acts: 0, ends: 0, wins: 0 };
+beforeAll(() => {
+  for (let seed = 1; seed <= FIGHTS; seed++) romp(seed, (s, key, how) => {
+    frozen(s);
+    const r = step(K, s, key);
+    if (events(r.events, "fuse")) fault("a turn that does not end", how());
+    if (text(step(K, s, key)) !== text(r)) fault("the same act does something else", how());
+    // What the page tries on what it was shown is what happens, unless the act says that it shows something.
+    const seen = frozen(DOOR.see(s) as State);
+    const a = DOOR.read(seen, key);
+    if (a === null) fault("what she sees cannot be done", how());
+    else if (key !== "end") {
+      const real = DOOR.step(s, a);
+      if (!real.reveals) compared.acts++;
+      if (!real.reveals && text(DOOR.see(real.state)) !== text(DOOR.see(DOOR.step(seen, a).state))) fault("what she sees comes out differently", how());
+    } else {
+      const f = forecast(K, seen);
+      if (!f.showed && !events(f.events, "unknown")) compared.ends++;
+      if (f.state.over !== null) compared.wins++;
+      if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
+      if (!f.showed && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
+      const other = step(K, { ...s, dice: 12345 }, "end");
+      if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
+    }
+  });
+  // What needs a rare moment gets a deck of its own.
+  const rare = Object.values(BOOK.parts).filter((p) => !p.brief).flatMap((p) => FACES.slice(0, 3).filter((way) => partHooks(p).some((h) => h.startsWith(`${p.id} ${way ?? "-"} `) && !ran.has(h))).map((way) => ({ id: p.id, way })));
+  for (const { id, way } of rare) for (let seed = 1; seed <= 60; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id, way })), ...deckOf(seed).slice(0, 7)]);
+}, TIME);
+
+describe("any fight", () => {
+  for (const [kind, what] of Object.entries({
+    "it throws": "no act that is offered throws, whoever plays it", "it is not sound": "nothing is there twice, held and not there, or less than nothing", "a turn that does not end": "no act sets off hooks without end",
+    "the same act does something else": "the same state and act give the same fight", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
+    "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
+  })) it(what, () => expect(faults[kind] ?? []).toEqual([]));
+
+  it("was looked at often enough", () => {
+    expect(compared.acts).toBeGreaterThan(5000);
+    expect(compared.ends).toBeGreaterThan(1500);
+    expect(compared.wins).toBeGreaterThan(100);
+  });
+  it("looks the same to her whatever the order of the deck and the dice", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = begin(seed);
+      expect(DOOR.see({ ...s, dice: s.dice ^ 0x5bd1e995, deck: [...s.deck].reverse() })).toEqual(DOOR.see(s));
+      expect(DOOR.see(DOOR.guess(s, 7))).toEqual(DOOR.see(s));
+    }
+  });
+  it("every act has a line, and everything on the board has its words", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = begin(seed);
+      for (const a of DOOR.legal(s)) expect(a.text, a.key).not.toMatch(/undefined|\{|^$/);
+      for (const [id, t] of Object.entries(tellAll(K, s))) expect(`${t.title} ${t.words} ${t.now ?? ""} ${t.next ?? ""}`, id).not.toMatch(/undefined|NaN|\{/);
+      expect(actText(K, s, "end")).toBe("End the turn");
+    }
+  });
+});
+
+describe("every rule", () => {
+  it("of a part, a person and a place has run in these fights", () => {
+    const all = [...Object.values(BOOK.parts).flatMap(partHooks), ...Object.entries({ ...BOOK.people, ...BOOK.places }).flatMap(([id, r]) => [...hooksOf(`${id} -`, r?.on), ...hooksOf(`${id} asks`, r?.asks?.on)])];
+    expect(all.filter((h) => !ran.has(h))).toEqual([]);
+  });
+  const typed = /\d|\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twice)\b/i;
+  const bare = (t: string): string => t.replace(/\{[^}]*\}/g, "");
+  it("prints its numbers and types none", () => {
+    const texts: [string, string][] = [
+      ...Object.values(BOOK.parts).flatMap((p): [string, string][] => [[p.id, p.text], [p.id, p.now?.text ?? ""], ...[p.own, p.metal].flatMap((w): [string, string][] => (w ? [[`${p.id} ${w.name}`, w.text], [`${p.id} ${w.name}`, w.now?.text ?? ""]] : []))]),
+      ...Object.entries({ ...BOOK.people, ...BOOK.places }).flatMap(([id, r]): [string, string][] => (r ? [[id, r.text], [id, r.asks?.text ?? ""]] : [])),
+      ...Object.entries(KINDS as Record<string, FoeKind>).map(([id, f]): [string, string] => [id, f.text]),
+    ];
+    expect(texts.filter(([, t]) => typed.test(bare(t))).map(([id, t]) => `${id}: ${t}`)).toEqual([]);
+    for (const p of Object.values(BOOK.parts)) for (const way of FACES) expect(() => textOf(p, way), p.id).not.toThrow();
+  });
+  it("reads every number that a part prints", () => {
+    const printed = (t: string): string[] => [...t.matchAll(/\{(\w+)/g)].map((m) => m[1] as string).filter((x) => x !== "grip" && x !== "places");
+    const all = Object.values(BOOK.parts).flatMap((p) => [p.text, p.own?.text ?? "", p.metal?.text ?? ""].flatMap(printed).map((x) => `${p.id} ${x}`));
+    expect([...new Set(all)].filter((x) => !read.has(x))).toEqual([]);
+  });
+});
+
+describe("found in play", () => {
+  // 2026-12-22: a hand whose throw was put off slipped, and stayed in play with no grip.
+  it("a hand that loses what it was to throw next turn is spent like any other", () => {
+    const s = end(board({ hand: ["sling"], foes: ["usualChannels"], crates: 1, on: { a0: "c0" }, blood: 70 }));
+    const t = press(s, "throw:c0:f1");
+    expect(t.arms.find((a) => a.id === "a0")?.waits).toBe("throw:c0:f1");
+    expect(end(t).arms.every((a) => a.grip > 0)).toBe(true);
+  });
+  // 2026-12-22: Hug made a foe that had been let go easy to hold, and it stood before its own shot.
+  it("a foe that is loose as the turn ends stands in front of nothing", () => {
+    const s = press(board({ hand: ["hug", "palm"], foes: [{ hull: 50, pull: 5, acts: [{ t: "shot", rib: 2, n: 9 }] }] }), "grab:a0:f1", "grab:a1:f1", "put:f1:2", "drop:a1");
+    expect(end(s).wounds[2]?.n).toBe(9);
+  });
+  it("what cannot be done is not offered and not taken", () => {
+    const s = board({ hand: ["palm", "palm"], foes: [{ hull: 20, pull: 3 }], on: { a0: "f1" } });
+    expect(allowed(s, "throw:f1:f1")).toBe(false);
+    expect(DOOR.read(s, "grab:a0:c9")).toBeNull();
+  });
+});

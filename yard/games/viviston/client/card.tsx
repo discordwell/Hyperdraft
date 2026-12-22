@@ -54,7 +54,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size }}>
         <Hide family={face.family} id={card.id} w={w} h={h} />
-        <PartPicture card={card} w={w * 0.36} h={h * 0.84} />
+        <PartPicture card={card} w={w * 0.34} h={h * 0.84} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.13)} />
         <span className="hf-words"><Name face={face} /><span><Does face={face} /></span>{foot}</span>
       </span>

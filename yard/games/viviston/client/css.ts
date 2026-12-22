@@ -159,7 +159,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-card[data-family="taken"] .hf-grain > i { background: #7c8fa1; } .hf-card[data-family="taken"] .hf-grain[data-rarity="uncommon"] > i { background: #8fd0c2; } .hf-card[data-family="taken"] .hf-grain[data-rarity="rare"] > i { background: #e79aa9; }
 .hf-tile .hf-words { left: 7%; right: 5%; } .hf-tile .hf-words > b { font-size: 1em; text-align: center; }
 .hf-tile-at { display: inline-block; }
-.hf-wide .hf-pic { left: 2.5%; top: 10%; }
+.hf-wide .hf-pic { left: 5%; top: 8%; }
 .hf-wide .hf-words { left: 40%; right: 4%; top: 7%; bottom: 5%; justify-content: center; }
 .hf-wide .hf-grip-of { left: .22em; top: .1em; }
 .hf-onher { position: absolute; z-index: 40; pointer-events: none; animation: hf-in .16s; }
@@ -236,7 +236,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-slip-head { display: flex; align-items: center; gap: 12px; } .hf-slip-head b { display: block; font-family: var(--font-display); font-size: 19px; line-height: 1.08; } .hf-slip-head small { color: var(--game-faded); font-size: 15px; }
 .hf-goods { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .hf-price { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; } .hf-price > span { display: flex; flex-direction: column; gap: 5px; } .hf-price > b { font-size: 13.5px; text-align: center; line-height: 1.1; } .hf-price[data-poor="true"] { color: var(--game-hurt); } .hf-price[data-poor="true"] > span { opacity: .45; }
-.hf-deed-pic { position: absolute; left: 2.5%; top: 8%; bottom: 8%; display: grid; place-items: center; color: var(--game-wine); }
+.hf-deed-pic { position: absolute; left: 4%; top: 8%; bottom: 8%; display: grid; place-items: center; color: var(--game-wine); }
 .hf-days { font-family: var(--font-display); font-weight: 400; }
 .hf-still { gap: 34px; } .hf .hf-deed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: 292px; height: 268px; padding: 18px 28px; text-align: center; color: var(--game-ink); font-family: var(--font-body); font-weight: 400; font-size: 17px; background: radial-gradient(90% 90% at 34% 18%, #fdf3ea, #efd8cb 52%, #cd9f98); border-radius: 48% 52% 46% 54% / 44% 48% 52% 56%; box-shadow: inset 0 -16px 30px ${T("wine", 26)}, inset 0 3px 2px ${T("white", 80)}, 0 16px 30px ${T("abyss", 45)}; transition: transform .2s, border-radius .6s; }
 .hf-deed:hover:not(:disabled) { transform: translateY(-5px); border-radius: 52% 48% 52% 48% / 50% 46% 54% 50%; } .hf-deed .hf-mark { color: var(--game-wine); } .hf-deed b { font-family: var(--font-display); font-size: 27px; } .hf-deed .hf-good { font-weight: 700; font-size: 21px; } .hf-deed:disabled { filter: saturate(.12) brightness(.72); } .hf-deed .hf-takes { font-family: var(--font-display); font-style: italic; font-size: 17px; color: var(--game-faded); } .hf-still .hf-why { font-size: 16px; margin-top: 10px; } .hf-under-row { position: absolute; left: 0; right: 0; bottom: 84px; text-align: center; font-size: 17px; text-shadow: 0 1px 8px ${T("abyss", 90)}; }

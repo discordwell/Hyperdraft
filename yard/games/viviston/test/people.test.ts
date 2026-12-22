@@ -44,8 +44,8 @@ describe("what everybody says", () => {
       const asks = tongue.personAsks(id);
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
-    expect(tongue.personGives("tam")).toBe("As the third turn ends, every foe is hurt by 12.");
-    expect(tongue.personAsks("tam")).toBe("Every hand on one lets go.");
+    expect(tongue.personGives("tam")).toBe("The third turn ends: every foe is hurt by 12.");
+    expect(tongue.personAsks("tam")).toBe("Hands on foes let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
 });
@@ -179,6 +179,11 @@ describe("colin", () => {
     const s = night(board({ ...o, people: ["colin"] }));
     expect([wounds(s), s.blood]).toEqual([[0, 0, 6, 0, 0], 64]);
     expect(wounds(night(lap(o, "colin")))).toEqual([0, 0, 2, 0, 0]);
+  });
+  it("closes one that a hand holds, but leaves a corked one as it is", () => {
+    const o: Board = { hand: ["palm", "cork"], foes: [POST], wounds: { 1: 20, 2: 20 }, on: { a0: "w1", a1: "w2" }, turn: 4 };
+    const [without, colin] = [night(board(o)), night(board({ ...o, people: ["colin"] }))].map(wounds);
+    expect([(without?.[1] ?? 0) - (colin?.[1] ?? 0), colin?.[2]]).toEqual([4, 20]);
   });
 });
 

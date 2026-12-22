@@ -40,10 +40,10 @@ export const PEOPLE = {
   tam: {
     tier: "ship", looks: "horn",
     fight: rule({
-      n: { turn: 3, x: 12 }, text: "As the {turn:nth} turn ends, every foe is hurt by {x}.",
+      n: { turn: 3, x: 12 }, text: "The {turn:nth} turn ends: every foe is hurt by {x}.",
       on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) c.hurt(f, n.x, "qtam"); } },
       asks: {
-        text: "Every hand on one lets go.",
+        text: "Hands on foes let go.",
         on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)) c.letGo(a, "made", id); } },
       },
     }),
@@ -51,10 +51,10 @@ export const PEOPLE = {
   pim: {
     tier: "ship", looks: "nerve",
     fight: rule({
-      n: { turns: 2 }, text: "Any hand can throw a thing the turn it grabs it.",
+      n: { turns: 2 }, text: "Hands can throw a thing the turn they grab it.",
       on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
       asks: {
-        text: "None is held longer than {turns:word} turns.",
+        text: "None is held past {turns:word} turns.",
         on: { foesDone: (c, _a, n) => { for (const x of inHands(c)) if (x.held + 1 >= n.turns) for (const a of c.holders(x.id)) c.letGo(a, "made", x.id); } },
       },
     }),
@@ -62,7 +62,7 @@ export const PEOPLE = {
   ulla: {
     tier: "ship", looks: "clamp",
     fight: rule({
-      n: {}, text: "The first hand to slip in a fight does not, and never tires again.",
+      n: {}, text: "The first hand that would slip in a fight never tires again.",
       on: {
         slip: (c, a) => {
           if (!kept(a) && !isFirst(c, "ulla", 0, a.id)) return;
@@ -72,7 +72,7 @@ export const PEOPLE = {
         tire: (_c, a, _n, t) => (kept(a) ? Math.min(0, t) : t),
         letGo: (c, a) => { if (kept(a) && a.on === null) c.memo(a, "ulla", 0); },
       },
-      asks: { text: "Nor does it let go.", on: { canDrop: (_c, a) => !kept(a), throws: (_c, a) => !kept(a) } },
+      asks: { text: "Nor lets go.", on: { canDrop: (_c, a) => !kept(a), throws: (_c, a) => !kept(a) } },
     }),
   },
   keepDry: {
@@ -90,7 +90,7 @@ export const PEOPLE = {
           if (both && !c.held(a).includes(both.id)) c.give(a, both.id);
         },
       },
-      asks: { text: "They are lost as one.", on: {} },
+      asks: { text: "Lost as one.", on: {} },
     }),
   },
   sixtieth: {
@@ -126,7 +126,7 @@ export const PEOPLE = {
     fight: rule({
       n: {}, text: "As each turn ends, every wound closes by the number of the turn.",
       on: { after: (c) => c.s.wounds.forEach((w, rib) => { if (w.n > 0) c.close(rib, c.s.turn); }) },
-      asks: { text: "The ones she wants open as well.", on: {} },
+      asks: { text: "Held ones too.", on: {} },
     }),
   },
   esperanza: {
@@ -170,15 +170,15 @@ export const PEOPLE = {
   agnieszka: {
     tier: "plain", looks: "eye",
     fight: rule({
-      n: { x: 2 }, text: "While a hand is on the largest wound, no other bleeds.",
+      n: { x: 2 }, text: "A hand on the largest wound: no other bleeds.",
       on: { bleeds: (c, _a, _n, b, rib) => { const at = nursed(c); return at === null || at === rib ? b : 0; } },
-      asks: { text: "While none is, each bleeds {x} more.", on: { bleeds: (c, _a, n, b) => (b > 0 && nursed(c) === null ? b + n.x : b) } },
+      asks: { text: "None on it: each bleeds {x} more.", on: { bleeds: (c, _a, n, b) => (b > 0 && nursed(c) === null ? b + n.x : b) } },
     }),
   },
   abernathys: {
     tier: "plain", looks: "sail",
     fight: rule({
-      n: { x: 7 }, text: "As each turn ends, the smallest container or wreck adrift is on her back again.",
+      n: { x: 7 }, text: "The smallest container or wreck adrift each turn is back on her stacks.",
       on: {
         foesDone: (c, _a, n) => {
           const [x] = c.adrift().filter((y) => y.kind === "crate" || y.kind === "wreck").sort((p, q) => p.n - q.n);
@@ -197,7 +197,7 @@ export const PEOPLE = {
   ngaire: {
     tier: "plain", looks: "net",
     fight: rule({
-      n: {}, text: "A hand that holds a thing can grab another: they are one thing.",
+      n: {}, text: "A hand that holds a thing can grab another: they are one.",
       on: {
         canAlso: (c, a, _n, id) => c.thing(a.on)?.card === null && c.thing(id)?.card === null,
         grab: (c, a) => {
@@ -255,7 +255,7 @@ export const PEOPLE = {
           return asked < often * often;
         },
       },
-      asks: { text: "Nothing of hers can stand there.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
+      asks: { text: "Nothing can stand there.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
     }),
   },
   sunny: {
@@ -301,7 +301,7 @@ export const PEOPLE = {
         },
       },
       asks: {
-        text: "Each is half as large.",
+        text: "Half as large.",
         on: {
           broke: (c, _a, n, what) => {
             for (const x of c.s.things) {
@@ -318,7 +318,7 @@ export const PEOPLE = {
     tier: "plain", looks: "engine",
     // The second sentence asks for nothing, so it is no `asks`.
     fight: rule({
-      n: { turns: 1 }, text: "A foe hit by a thrown foe does nothing this turn. Nor does the one that was thrown.",
+      n: { turns: 1 }, text: "A foe hit by a thrown foe does nothing this turn. Nor does the thrown one.",
       on: { threw: (c, _a, n, t) => { if (t.kind === "foe") for (const id of [...t.hit, t.id]) { const f = c.foe(id); if (f) c.still(f, n.turns); } } },
     }),
   },
@@ -327,7 +327,7 @@ export const PEOPLE = {
   bernadette: {
     tier: "ship", looks: "mast", great: true,
     fight: rule({
-      n: { less: 1 }, text: "The first foe grabbed in a fight is caught that turn, whatever its pull.",
+      n: { less: 1 }, text: "The first foe grabbed in a fight is caught that turn.",
       on: {
         grab: (c, _a, _n, id) => { const f = c.foe(id); if (f && isFirst(c, "bernadette", 0, id)) c.memo(f, "lifted", c.s.turn); },
         catches: (c, _a, _n, f) => f.memo["lifted"] === c.s.turn,
@@ -347,12 +347,12 @@ export const PEOPLE = {
   },
   obuya: {
     tier: "ship", looks: "gland", great: true,
-    run: { n: { days: 2 }, text: "A part that has grown further can grow the other way as well.", asks: { text: "It takes {days:word} days." }, always: [{ v: "bothWays", n: 2 }] },
+    run: { n: { days: 2 }, text: "A part that has grown further can grow the other way too.", asks: { text: "It takes {days:word} days." }, always: [{ v: "bothWays", n: 2 }] },
   },
   usher: {
     tier: "signal", looks: "bell", great: true,
     fight: rule({
-      n: {}, text: "The first hand to let go each turn is there again next turn, rested.",
+      n: {}, text: "The first hand to let go each turn is there again next turn.",
       on: {
         letGo: (c, a) => void isFirst(c, "usher", c.s.turn, a.id),
         stays: (c, a) => served(c, "usher", c.s.turn).includes(a.id),
@@ -386,7 +386,7 @@ export const PEOPLE = {
   ifeoma: {
     tier: "signal", looks: "eye", great: true,
     fight: rule({
-      n: { x: 20 }, text: "Once a fight, when her blood falls under {x}: no foe acts, and every hand is rested.",
+      n: { x: 20 }, text: "Once a fight, her blood falls under {x}: no foe acts, and every hand is rested.",
       on: {
         bled: (c, _a, n) => {
           if (c.s.blood >= n.x || c.noted("ifeoma", "up") === 1) return;

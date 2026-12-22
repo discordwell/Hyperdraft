@@ -21,7 +21,7 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
     if (place === "quiet") return some(230, (i) => { const slow = 4 + r() * 7; return <circle key={i} cx={r() * 1600} cy={r() * 900} r={0.5 + r() ** 4 * 2.3} className="star" style={{ opacity: 0.3 + r() * 0.7, animationDuration: `${slow}s`, animationDelay: `${-slow * r()}s` }} />; });
     if (place === "port") {
       // A quay on both sides of her, its lamps over the water's edge of the page.
-      const base = 330;
+      const base = 262;
       const roofs = `M0 900V${base}${some(40, (i) => { const y = base - 6 - r() * 58 * (0.35 + Math.abs(i - 20) / 20); return `L${i * 40 + 3} ${y}L${i * 40 + 34} ${y}`; }).join("")}L1600 ${base}V900Z`;
       return (
         <>

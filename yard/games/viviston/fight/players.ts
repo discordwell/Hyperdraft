@@ -6,7 +6,7 @@
 // best of them two turns on, on two different deals.
 
 import type { Known } from "./engine.ts";
-import { can, copy, Fight, forecast, guess, heldBy, keys, step } from "./engine.ts";
+import { can, Fight, forecast, guess, heldBy, step } from "./engine.ts";
 import type { Arm, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -87,12 +87,9 @@ export const roller = (seed: number): Roll => {
 type Turn = { readonly keys: readonly string[]; readonly s: State; readonly v: number; readonly shows: boolean };
 
 const dusk = (k: Known, s: State): number => value(k, s.over === null ? forecast(k, s).state : s);
-/** Taking an act back is never worth a look, and there are many ways to stand a thing somewhere. */
-const idle = (s: State, key: string): boolean => {
-  if (!key.startsWith("drop:")) return false;
-  const id = key.slice(5);
-  return s.arms.some((a) => a.id === id && a.acted);
-};
+/** Taking an act back is worth no look, unless some hand has words for letting go. */
+const idle = (f: Fight, key: string): boolean =>
+  key.startsWith("drop:") && f.hand(key.slice(5))?.acted === true && !f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
 
 /** Hands that are alike in all that matters now. */
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
@@ -118,7 +115,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   const crated = new Set<string>();
   for (const key of f.keys()) {
     const [verb, who = "", to = ""] = key.split(":");
-    if (key === "end" || twins.has(who) || (verb === "drop" && f.hand(who)?.acted)) continue;
+    if (key === "end" || twins.has(who) || idle(f, key)) continue;
     if (verb === "put" && !bare.includes(Number(to))) continue;
     const x = verb === "grab" ? f.thing(to) : undefined;
     // Off her back one container is like another, but for the rib it lay on.
@@ -176,9 +173,10 @@ function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   const pressed = [...from.keys];
   for (let i = 0; i < long && !shows && s.over === null; i++) {
     const by = new Map<string, string[]>();
-    for (const key of keys(k, s)) {
+    const f = new Fight(k, s);
+    for (const key of f.keys()) {
       const verb = key.slice(0, key.indexOf(":"));
-      if (key === "end" || idle(s, key)) continue;
+      if (key === "end" || idle(f, key)) continue;
       const had = by.get(verb);
       if (had) had.push(key);
       else by.set(verb, [key]);
@@ -237,7 +235,7 @@ export const strong: Player = (k, s, d) => {
   add(at);
   add(greedy(k, at));
   // Other ways to begin: every first act that is not hopeless.
-  const first = keys(k, seen).filter((key) => key !== "end" && !idle(seen, key)).map((key) => { const r = step(k, seen, key); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
+  const first = moves(k, seen).filter((move) => move.length === 1).map(([key = "end"]) => { const r = step(k, seen, key); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
   for (const t of first.slice(0, 7)) add(greedy(k, t));
   for (let i = 0; i < 6; i++) add(greedy(k, wander(k, at, 2, d)));
   // The best of them without one of their acts.
@@ -287,5 +285,3 @@ export function playOut(k: Known, from: State, who: Player, seed: number, turns 
   for (let i = 0; i < 4000 && s.over === null && s.turn < turns; i++) s = step(k, s, next(s)).state;
   return s;
 }
-/** For whoever wants to look at a fight without changing it. */
-export { copy };

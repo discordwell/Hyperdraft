@@ -2,13 +2,13 @@
  "ship/body-0": {
   "w": 2048,
   "h": 1024,
-  "top": 0.1122,
+  "top": 0.1121,
   "stand": true
  },
  "ship/body-4": {
   "w": 2048,
   "h": 1024,
-  "top": 0.0791,
+  "top": 0.0785,
   "stand": true
  },
  "ship/box-moss": {
@@ -50,7 +50,7 @@
  "ship/body-2": {
   "w": 2048,
   "h": 1024,
-  "top": 0.1138,
+  "top": 0.1136,
   "stand": true
  },
  "part/stand-heart": {

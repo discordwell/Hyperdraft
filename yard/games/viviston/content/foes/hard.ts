@@ -6,7 +6,7 @@ import { dropsWhenCaught } from "./common.ts";
 
 /** What is it worth to know? */
 export const seenAndNotHeard = foe({
-  act: 1, hull: 60, pull: 15, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 10, small: 5 },
+  act: 1, hull: 54, pull: 14, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 10, small: 5 },
   text: "We can't tell where it will fire until a hand is on it.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x });
