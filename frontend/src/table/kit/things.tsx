@@ -169,6 +169,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
     <button
       type="button"
       ref={bind(`move:${move.id}`)}
+      data-move={move.id}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
