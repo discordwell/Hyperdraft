@@ -38,7 +38,7 @@ export const content: Content = {
  * of the two tunings it had before, or of the build hosted before the doubled pool, continues on this one
  * (retired.ts).
  */
-export const noir: Game = { content, rules, retired, statuses: noirStatuses, words: noirWords };
+export const noir: Game = { content, rules, retired, anyBuild: true, statuses: noirStatuses, words: noirWords };
 
 /**
  * The game with Act 1 as its only act (its boss then wins the run, rule 102), for the tests and tools that measure Act 1

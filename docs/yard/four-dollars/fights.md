@@ -1661,7 +1661,7 @@ The game is split by act, so three can build at once. An act's builder adds a fi
 
 Two files belong to all three, and git keeps both sides' lines in them without asking (`.gitattributes`):
 
-- `content-noir/src/retired.ts`. A landing that changes the content adds the hash the content had before it, so that the owner's run goes on.
+- `content-noir/src/retired.ts`, which needs no line any more: a run of any earlier build goes on where the content can still show it (`anyBuild`).
 - `client/src/shared/assets/catalog.gen.ts`, which is generated. After a merge, `node packages/client/scripts/sync-art.ts` writes it again.
 
 Some lints state the old design (1, 8, 14, 16 to 21, 25). They are advice: when a fight here breaks one, change what it says or drop it.
