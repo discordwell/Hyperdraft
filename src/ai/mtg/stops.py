@@ -44,7 +44,7 @@ _PUMP = re.compile(r"gets? [+x]|double|can't be blocked|gains? ", re.I)
 _ANSWERS = re.compile(r"\b(counter|copy) target|new targets|phases? out|hexproof|indestructible|protection from", re.I)
 _WOUNDS = re.compile(r"\bdamage\b|gets? -", re.I)
 _GROWS = re.compile(r"counters? on|gets? \+|double", re.I)
-_SWEEPS = re.compile(r"\b(destroy|exile|return|sacrifice)s? (all|each)|to each|each (opponent|player|creature)|all creatures|discard", re.I)
+_SWEEPS = re.compile(r"\b(destroy|exile|return|sacrifice)s? (all|each)|(to )?each creature|(?<!to )each (opponent|player)(?! (loses?|gains?) \w+ life)|all creatures|discard", re.I)
 
 
 def new_person(seat: str) -> dict[str, Any]:

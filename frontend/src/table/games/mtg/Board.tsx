@@ -137,7 +137,7 @@ function useStands(l: Layout, fight: Combat | null, mode: 'calm' | 'short' | 'fu
   for (const who of SIDES) {
     const all = [...zone(`${who}.creatures`), ...zone(`${who}.others`).filter((c) => isWalker(card(c.id)))].filter((c) => !out.has(c.id));
     const home = bodies(board, all.filter((c) => !c.ghost).map((c) => c.id), l, who === 'you'), row = mode === 'full' ? l.aside[who] : l.row[who];
-    const placed = rows(home, mode === 'short' && who === 'you' ? { ...row, k: row.k * 0.78 } : row, mode === 'full' ? 0 : l.phone ? 2 : 5), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
+    const placed = rows(home, mode === 'short' && who === 'you' ? { ...row, k: l.phone ? row.k * 0.78 : l.aside.you.k } : row, mode === 'full' ? 0 : l.phone ? 2 : 5), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
     for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: many.get(id) ?? 0, fights: false });
     // What a card in the hand would bring stands at the end of the row, and nothing moves for it yet.
     const half = (id: string, k: number) => (sizeOf(card(id)).w * k) / 2, mid = (row.x0 + row.x1) / 2, k = Math.min(row.k, placed[0]?.[1].k ?? 1);
