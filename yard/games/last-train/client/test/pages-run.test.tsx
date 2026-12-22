@@ -477,7 +477,7 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
     }
   });
 
-  it("then asks which carriage the card picked rides, the card once for each, with a way back to the cards", () => {
+  it("then asks which carriage the card picked rides: the card once, each carriage of her train a control, and a way back to the cards", () => {
     const picked = after(withBerth, actsOf(modelOf(withBerth), "berth")[0]!);
     const m = modelOf(picked);
     const keys = actsOf(m, "berth_[1-3]");
@@ -487,7 +487,7 @@ describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
       const html = draw(m, Reward, w, h);
       expectPage(m, html);
       expect(bare(html)).toContain(`Which carriage does ${name} ride on?`);
-      expect([...html.matchAll(/data-card-zone="berth"/g)]).toHaveLength(3);
+      expect([...html.matchAll(/data-card-zone="berth"/g)]).toHaveLength(1);
       for (const n of [1, 2, 3]) expect(html).toContain(`data-tip="Put ${name} on carriage ${n}"`);
       expect(bare(html)).toContain("Pick another card");
     }

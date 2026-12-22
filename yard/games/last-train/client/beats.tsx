@@ -33,6 +33,7 @@ import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
+import { RUN } from "./sheet/layout.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -407,6 +408,14 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
   return told[told.indexOf(e) - 1]?.e === "soak";
 }
 
+/** When her steam beats as she runs to a stop, ms from the press: quicker and quicker, then she brakes. */
+const STEAM_MS = [90, 270, 410, 530] as const;
+/** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam. With less motion asked for she is there at once. */
+function leavesBeats(at: At): readonly Beat[] {
+  if (at.level === "off") return [heard("lever.notch")];
+  return [{ beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
+}
+
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
@@ -417,6 +426,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null }, { beat: "hold", ms: 260 }];
     case "through":
       return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null }];
+    case "leaves":
+      return leavesBeats(at);
   }
   const g = e as GameEvent;
   switch (g.e) {

@@ -26,11 +26,11 @@ import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/Take
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
+import type { Drink } from "./chart.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
@@ -488,37 +488,18 @@ export function Reward(props: Props) {
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
-/** The rest's note over the chart: what the water tower healed, and Clinker's line. */
-const NOTE_H = 84;
-
-/** A drink just taken at Water: what it healed and Clinker's line, over the chart, whose ways go on from it. */
+/** A drink just taken at Water, on the chart whose ways go on from it: what it healed and Clinker's line stand on the board beside her. */
 export function Rest(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <RunBody model={props.model} box={props.box} top={BAR_H + NOTE_H} />
-      <div style={{ position: "absolute", left: 16, right: 16, top: BAR_H + 6, height: NOTE_H - 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
-        <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
-          {/* The water tower's own sign and what it poured, in the brimstone blue of the chart's creek. */}
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--game-chart-creek, currentColor)" }}>
-            <Glyph name="water" size={40} />
-            <span>+{heal}</span>
-          </span>
-        </span>
-        {/* Clinker, who swings the spout across, beside his line (the kept style's home: the stoker in the cab). */}
-        <span data-region="rest-stoker" style={{ display: "block", width: STOKER.w, height: STOKER.h, flex: "none" }}>
-          <Art artKey="char/stoker/idle" w={STOKER.w} h={STOKER.h} fit="contain" alt="" />
-        </span>
-        <Lines lines={breaths(castName("stoker"), bible("water/line"))} />
-      </div>
+      <RunBody model={props.model} box={props.box} drink={drinkOf(props.model)} />
       <TrainBar model={props.model} send={props.send} />
     </div>
   );
 }
 
-/** Clinker's picture beside his line over the water tower's chart: as tall as the note lets him stand. */
-export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
+/** The drink the last step took, as the board says it. */
+export const drinkOf = (m: Model): Drink => ({ heal: m.rest?.heal ?? 0, says: breaths(castName("stoker"), bible("water/line")) });
 
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 

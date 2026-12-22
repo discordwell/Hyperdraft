@@ -68,7 +68,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -410,6 +410,12 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   return walked(entries);
 }
 
+/** Her leaving for the stop of the chart this step takes her to (shape.tsx `LeavesEvent`); none where it takes her nowhere on this act's chart. */
+function leaves(before: Observation, after: Observation): readonly LeavesEvent[] {
+  const to = after.run.map?.at ?? null;
+  return to === null || before.run.act !== after.run.act || before.run.map === undefined || before.run.map.at === to ? [] : [{ e: "leaves", to }];
+}
+
 /** A step's log with the lines of the scenes it plays left out. */
 const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b) => ({ ...b, children: b.children.map((x) => ("block" in x ? sceneless([x])[0]! : x.e === "actEnded" || x.e === "actStarted" ? { ...x, panels: [] } : x)) }));
 
@@ -622,7 +628,7 @@ export const engine: Engine<Shape> = {
   },
   present: (s) => ({ inner: playerView(s.inner), ...trainOn(s.inner) }),
   fold: (v, e) => {
-    if (e.e === "words" || e.e === "soak" || e.e === "through") return v;
+    if (e.e === "words" || e.e === "soak" || e.e === "through" || e.e === "leaves") return v;
     const g = e as GameEvent;
     return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), riding: foldRiding(v, g) };
   },
@@ -631,7 +637,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner) as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner)] as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.

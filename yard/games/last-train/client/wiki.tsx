@@ -84,9 +84,6 @@ export function foePage(kind: string): string | null {
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
 export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
 
-/** The attribute that names a thing's wiki page on its anchor (ui/Tip.tsx `pageOfOpen`), or none. */
-export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
-
 /** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
 export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:map");
 

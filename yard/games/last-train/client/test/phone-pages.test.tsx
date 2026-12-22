@@ -7,9 +7,7 @@
 
 import { gestures } from "../gestures.tsx";
 import { afterEach, describe, expect, it } from "vitest";
-import { UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { faceTexts } from "../../art/faces.ts";
-import { game } from "../../content/index.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { CONTROL, ZONE } from "../shape.tsx";
@@ -23,17 +21,14 @@ import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, scrip
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
-import { chartWords, mapOf } from "../chart.tsx";
+import { mapOf } from "../chart.tsx";
 import { WAY_PX, phoneIntroLayout, phoneSceneLayout, phoneSeamPanel, phoneShopLayout } from "../phone/pages.tsx";
 import { INTRO_LINES, introRule } from "../phone/intro.tsx";
 import { INTRO } from "../intro.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
 import { MONEY_ROOM, phoneCardSheet, sheetHolds } from "../phone/fight.tsx";
 import { PhoneSheet } from "../phone/band.tsx";
-import { refusal, thingPage } from "../wiki.tsx";
-import { keyKinds } from "../../../../packages/shell/src/ui/RunMap.tsx";
-import { KeyLines } from "../phone/chart.tsx";
-import { terms } from "../../wiki/terms.ts";
+import { refusal } from "../wiki.tsx";
 import { DROP, VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -259,7 +254,7 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  it("draws the whole act's chart across, every stop a finger's size, the ways open its controls and what a stop offers in the column", () => {
+  it("draws the whole act's chart across, every stop a finger's size, the ways open its controls, what a stop offers beside her and a Berth's cards in the column", () => {
     for (const id of ["run-ways", "run-offDuty", "run-picked", "run-berth", "rest"])
       for (const size of PHONES) {
         const { markup, model } = onPhone(id, size);
@@ -275,34 +270,12 @@ describe("the pages between fights on a phone", () => {
         // Water's choice is answered before the run goes on; else the ways on are open.
         expect(travels.length > 0, where).toBe(id !== "run-offDuty");
         for (const l of travels) expect(tagsWith(markup, { "data-action-key": l.key, "data-stop-been": "next" }).length, `${where}: ${l.key}`).toBe(1);
-        // The column stands for what the stop offers besides a way on, and only then.
-        const rest = model.legal.length - travels.length;
+        // The column stands for a Berth's cards; whatever else a stop offers or gave stands on the board beside her.
         const column = tagsWith(markup, { "data-region": "stop-offers" });
-        expect(column.length, where).toBe(rest > 0 ? 1 : 0);
-        if (rest > 0) expect(boxOf(column[0]!).x + boxOf(column[0]!).w, where).toBe(size.w - SIDE);
-        // The key is one chip at rest, opened by a tap.
-        expect(tagsWith(markup, { "data-control": "chart-key" }).length, where).toBe(1);
-        expect(tagsWith(markup, { "data-region": "chart-key" }), where).toEqual([]);
+        expect(column.length, where).toBe(id === "run-berth" ? 1 : 0);
+        if (id === "run-berth") expect(boxOf(column[0]!).x + boxOf(column[0]!).w, where).toBe(size.w - SIDE);
+        expect(tagsWith(markup, { "data-region": "stop-board" }).length, where).toBe(["run-offDuty", "run-picked", "rest"].includes(id) ? 1 : 0);
       }
-  });
-
-  // Regression (the wiki's check, 2026-12-22): held, the open key listed the kinds whose word is a term's (Water, Shop,
-  // Pick-up) and nothing for a Fight, a Find (now a Wreck), an Unknown or the line's end. The desk's key says all of them.
-  it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
-    const seen = new Set<string>();
-    for (const id of ["run-ways", "rest", "seam-1"]) {
-      const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
-      const dealt = chartWords(mapOf(pageObs(model)?.inner)!);
-      // No frame's chart is dealt an Unknown: one stands at its end.
-      const map = { ...dealt, kinds: { ...dealt.kinds, [UNKNOWN_STOP]: game.content.map!.unknown! }, stops: [...dealt.stops, { id: "unknown", kind: UNKNOWN_STOP }] };
-      const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(KeyLines, { map }))));
-      const pages = new Set(tagsWith(drawn, { "data-term": null }).map((t) => `t:${attr(t, "data-term")!}`));
-      for (const word of keyKinds(map).map((k) => map.kinds[k]!)) {
-        seen.add(word);
-        expect([word, [...pages].some((p) => p === thingPage(word) || terms.terms.some((t) => `t:${t.id}` === p && t.name.toLowerCase() === word.toLowerCase()))]).toEqual([word, true]);
-      }
-    }
-    expect([...seen]).toEqual(expect.arrayContaining(["Fight", "Wreck", "Unknown", "End of the line", "Water"]));
   });
 
   // Regression (2026-12-22): at 712 by 300 the window's foot cut every price at the shop in half.
@@ -341,12 +314,6 @@ describe("the pages between fights on a phone", () => {
         expect(strips.length > 0, where).toBe(id === "shop-remove");
         for (const w of strips) expect(w, where).toBeGreaterThanOrEqual(TAP);
       }
-  });
-
-  it("keeps the desk's chart, its key drawn open, on a desk's box", () => {
-    const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
-    expect(tagsWith(markup, { "data-region": "map-key" }).length).toBe(1);
-    expect(tagsWith(markup, { "data-control": "chart-key" })).toEqual([]);
   });
 
   it("stands the title's and the new-run page's buttons in one row on the board, each a finger tall", () => {

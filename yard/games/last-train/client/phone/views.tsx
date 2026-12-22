@@ -14,9 +14,7 @@ import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../../packages/shell/src/ui/Credits.tsx";
-import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { BeatBy, EndLine, GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
@@ -30,18 +28,18 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BerthAnother, BerthCards, BerthHead, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
+import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import { trainNow } from "../road.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { START_LINK, StartLink } from "../start.tsx";
-import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
+import { CONTROL, ZONE, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
 import { KINDS } from "../words.tsx";
-import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
+import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
 import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout } from "../find.tsx";
@@ -279,6 +277,8 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
         <BerthAnother berth={props.berth} style={{ minHeight: TAP }} />
       </div>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
+        <BerthTrain berth={props.berth} o={props.o} />
+        <BerthPicked berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
         <BerthCards berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
       </div>
     </div>
@@ -603,31 +603,12 @@ export function PhoneEnding(props: Props) {
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
-/** A drink just taken at Water, on a phone: what it healed, Clinker and his line, in the row over the chart whose ways go on. */
+/** A drink just taken at Water, on a phone: the chart whose ways go on, and the board beside her (pages.tsx `Rest`). */
 export function PhoneRest(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
-  const note = (
-    <>
-      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 22, color: "var(--game-chart-creek, currentColor)" }}>
-        <Glyph name="water" size={28} />
-        <span>+{heal}</span>
-      </span>
-      <span data-region="rest-stoker" style={{ display: "block", width: TAP, height: TAP, flex: "none" }}>
-        <Art artKey="char/stoker/idle" w={TAP} h={TAP} fit="contain" alt="" />
-      </span>
-      <p data-said="rest" style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3 }}>
-        <span className="display" data-words="screen" style={{ marginRight: 6 }}>
-          {castName("stoker")}
-        </span>
-        <span data-words="story">{bible("water/line")}</span>
-      </p>
-    </>
-  );
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <PhoneRunBody model={props.model} size={props.box.size} note={note} />
-      <TrainBar model={props.model} send={props.send} />
+      <PhoneRunBody model={props.model} size={props.box.size} drink={drinkOf(props.model)} />
+      <TrainBar model={props.model} send={props.send} train />
     </div>
   );
 }

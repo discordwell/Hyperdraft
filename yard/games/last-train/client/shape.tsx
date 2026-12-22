@@ -98,7 +98,9 @@ export type WordsEvent = { readonly e: "words"; readonly enemy: number; readonly
 export type SoakEvent = { readonly e: "soak"; readonly flatcar: number; readonly n: number };
 /** What is left of that hit for Daisy, told last. */
 export type ThroughEvent = { readonly e: "through"; readonly n: number };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent;
+/** She leaves for a stop of the chart, told before all else of the step that takes her there: the page shows her run to it (sheet/Sheet.tsx). */
+export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
