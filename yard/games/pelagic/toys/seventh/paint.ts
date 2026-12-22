@@ -208,6 +208,11 @@ export function cardPlace(g: G, at: Pt & { readonly h: number }, k: { readonly h
   picture({ x: at.x, y: at.y + y + h * 0.06 }, h * (phone ? 0.27 : 0.36), (0.5 + 0.4 * k.lit) * show);
 }
 
+/** How wide that number is, near enough to keep clear of it. */
+export const strikesW = (parts: readonly number[], size: number): number => {
+  const more = parts.slice(1).reduce((a, n) => a + n, 0);
+  return size * (parts.length > 1 ? 2.35 + 0.6 * `${parts[0]}${more}`.length : 0.8 + 0.6 * `${parts[0] ?? 0}`.length);
+};
 /** What a strike of hers lands: her follower's power, and with it what the others that strike put to it, a small fish after it. */
 export function strikes(g: G, parts: readonly number[], at: Pt, size: number, alpha: number): void {
   if (alpha < 0.02) return;

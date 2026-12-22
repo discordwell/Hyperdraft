@@ -29,7 +29,7 @@ import type { Cue, G, Pose, Table, Toy, Way } from "../base/table.ts";
 import { withOrder } from "../base/table.ts";
 import { Read, reads } from "../ink/read.tsx";
 import { opening, start } from "./fight.ts";
-import { beads, cardBack, cardPlace, nest, ready, shape, snap, strikes, track, words, wouldFall, wouldLie } from "./paint.ts";
+import { beads, cardBack, cardPlace, nest, ready, shape, snap, strikes, strikesW, track, words, wouldFall, wouldLie } from "./paint.ts";
 import { OFF, arc, edgeAt, hangAt, lays, passAt, placeAt, wayOut } from "./places.ts";
 import type { Flood, Flow, Seventh, Step } from "./rule.ts";
 import { canRise, comes, ending, lineOf, overOf, play, riseOf } from "./rule.ts";
@@ -390,7 +390,7 @@ const sum = (r: Flood) => ({
 });
 
 /** Where what one of hers drops is counted. */
-const tally = (a: Actor, m: Measure): Pt => ({ x: a.x + a.w * 0.5 + (m.phone ? 30 : 14), y: a.y - a.h * 0.5 + 4 });
+const tally = (a: Actor, m: Measure): Pt => (a.y > m.marenBar.y + 20 ? { x: m.food.x + (m.phone ? 150 : 124), y: m.food.y - 8 } : { x: a.x + a.w * 0.5 + (m.phone ? 30 : 14), y: a.y - a.h * 0.5 + 4 });
 
 function over_(g: G, s: Scene, t: T): void {
   const { m, clock } = s;
@@ -452,18 +452,42 @@ function over_(g: G, s: Scene, t: T): void {
   }
 }
 
-/** What each strike of hers lands, where it sets out, as the hunter's own has its number: her follower's power, and what its shoal puts to it. */
+/** How far along its strike each of hers has its number, and how far it is on the way there. */
+const reach = new Map<number, { to: number; is: number }>();
+/** What each strike of hers lands, by where it sets out, as the hunter's own has its number: her follower's power, and what its shoal puts to it. Clear of each plate and of each other. */
 function struck(g: G, s: Scene): void {
   const { m } = s;
   const size = Math.max(20, 13 / m.k);
-  let pins: ReturnType<typeof livePins> | null = null;
-  for (const f of s.board.fish) {
-    if (f.strike === null || f.strike.n <= 0 || s.past.dead.has(f.fig)) continue;
+  const hers = s.board.fish.filter((f) => f.strike !== null && f.strike.n > 0 && !s.past.dead.has(f.fig));
+  for (const id of reach.keys()) if (!hers.some((f) => f.id === id)) reach.delete(id);
+  if (hers.length === 0) return;
+  const pins = livePins(s);
+  const taken = s.board.fish.flatMap((f) => {
+    const q = pins.get(`plate:${f.fig}`);
+    return q === undefined ? [] : [{ x: q.x, y: q.y, w: size * (1.2 + 0.6 * `${f.plate.power}/${f.plate.toughness}`.length), h: size * 1.6 }];
+  });
+  for (const f of hers) {
     const r = s.runs.get(f.id);
     const parts = f.parts.map((x) => x.n);
-    if (r !== undefined && r.way !== null && r.free) strikes(g, parts, along(r.way, 58), size, clamp(r.open * 1.6 - 0.6));
-    else if (parts.length > 1 && !s.past.attack && s.board.kin.some((k) => k.holds?.fish === f.id)) {
-      const q = (pins ??= livePins(s)).get(`run:${f.id}`);
+    if (r !== undefined && r.way !== null && r.free) {
+      const [w, h] = [strikesW(parts, size), size * 1.5];
+      const { way } = r;
+      const meets = (d: number, room: number): boolean => {
+        const q = along(way, d);
+        return taken.some((o) => Math.abs(o.x - q.x) < (o.w + w) / 2 + room && Math.abs(o.y - q.y) < (o.h + h) / 2 + room);
+      };
+      let d = 58;
+      while (d < way.len - 120 && meets(d, 8)) d += 12;
+      // They bob: a number stays where it is until something covers it, or there is room nearer.
+      const p = reach.get(f.id) ?? { to: d, is: d };
+      if (d < p.to || meets(p.to, 0)) p.to = d;
+      p.is += (p.to - p.is) * 0.25;
+      reach.set(f.id, p);
+      taken.push({ ...along(way, p.to), w, h });
+      const q = along(way, p.is);
+      strikes(g, parts, q, size, clamp(r.open * 1.6 - 0.6));
+    } else if (parts.length > 1 && !s.past.attack && s.board.kin.some((k) => k.holds?.fish === f.id)) {
+      const q = pins.get(`run:${f.id}`);
       if (q !== undefined && r === undefined) strikes(g, parts, q, size, 1);
     }
   }

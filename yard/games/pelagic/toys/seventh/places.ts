@@ -20,11 +20,13 @@ export function lays(m: Measure): Measure {
 
 /** The first past the end of the six: off it. */
 export const OFF = 6;
-const [LEFT, RIGHT] = [66, 199];
+const RIGHT = 199;
+/** Further in on a phone, where the numbers are wide. */
+const left = (m: Measure): number => (m.phone ? 72 : 66);
 /** The `i`th of her six places, two abreast and there and back, so that each is beside the next. */
 export function placeAt(i: number, m: Measure): Pt {
   const row = i >> 1;
-  return { x: (i % 2 === 1) === (row % 2 === 0) ? RIGHT : LEFT, y: m.y([290, 408, 526][row]!) };
+  return { x: (i % 2 === 1) === (row % 2 === 0) ? RIGHT : left(m), y: m.y([290, 408, 526][row]!) };
 }
 /** Where the one that makes room waits to sink, beside the heap; the next, should there be one, behind it. */
 export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 142 - i * 74, y: m.y(m.phone ? 604 : 598) });
