@@ -61,7 +61,7 @@ function Cost(props: { readonly n: number; readonly on: readonly ActionKey[] }) 
 }
 
 /** The practice, closed: its price, and shut where she has not the catch for it. None once every card is practised. */
-export function PractiseButton(props: ViewProps<Shape>) {
+export function PractiseButton(props: ViewProps<Shape> & { /** The page says already that any one thing ends the visit. */ readonly quiet?: boolean }) {
   const o = pageObs(props.model)!;
   const cards = practices(o);
   const price = o.deck?.practice ?? 0;
@@ -76,7 +76,7 @@ export function PractiseButton(props: ViewProps<Shape>) {
         <Cost n={price} on={cards.map((c) => c.key)} />
       </UiButton>
       {!can && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.poor(price)}</span>}
-      {can && practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
+      {can && props.quiet !== true && practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
     </div>
   );
 }

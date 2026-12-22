@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { type TouchPage, touchPage } from "../packages/shell/gfx/touch-page.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
+import { openUp } from "./page-up.ts";
 import type { Browser, Page, Win } from "./whole.ts";
 
 export type Frame = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
@@ -152,21 +153,18 @@ export async function framesOf(game: string, url: string, page: Page): Promise<r
 export const SIZE = { width: 1728, height: 934 };
 
 /** A page of the build at `url`, its hooks on, read by `touchPage`. `held`: its clock stands still until it is moved. */
-export async function openPage(browser: Browser, url: string, o: { readonly held: boolean; readonly flat: boolean; readonly plant?: (() => void) | null }): Promise<Page> {
+export async function openPage(browser: Browser, url: string, o: { readonly held: boolean; readonly flat: boolean; readonly plant?: (() => void) | null; /** Given the page before anything is loaded in it. */ readonly made?: (page: Page) => void }): Promise<Page> {
   const ctx = await browser.newContext({ viewport: SIZE });
   const page = await ctx.newPage();
+  o.made?.(page);
   await page.addInitScript(touchPage);
   if (o.plant) await page.addInitScript(o.plant);
   if (o.flat) await page.addInitScript(no3d);
-  await page.goto(`${url.replace(/[^/]*$/, "")}index.html?hooks=1${o.held ? "&frozen=1" : ""}`);
-  await hooked(page);
+  await openUp(page, `${url.replace(/[^/]*$/, "")}index.html?hooks=1${o.held ? "&frozen=1" : ""}`, UP_MS);
   return page;
 }
-/** Waits for a page's hooks, and until it answers them: with other work on the machine, one page took over a minute to come up. */
-export async function hooked(page: Page): Promise<void> {
-  await page.waitForFunction(() => "__yard" in window, null, { timeout: 240_000 });
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
-}
+/** How long a page is waited for: with other work on the machine, one took over a minute to come up. */
+export const UP_MS = 240_000;
 export { drawsSlowly };
 
 /**
