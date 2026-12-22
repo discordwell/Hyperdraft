@@ -266,7 +266,9 @@ def test_a_game_with_a_search_of_its_own_is_asked_for_its_odds():
     fared = best(match.rules, match.game, chair.seat, chair.deck, 1.0, 1, [own])
     assert {w.line[0].id for w in fared} == {m.id for m in moves_of(match)} and len(fared) == len(moves_of(match))
     assert fared[0].tries == max(w.tries for w in fared) and all(0 <= w.mean <= 1 for w in fared)
-    assert think(chair, 1.0, [own]).count("YOUR LINE") == 1
+    # With the time all gone (a busy machine), the line asked about is still told, wherever it stands (2026-12-22).
+    for seconds in (1.0, 0.01):
+        assert think(chair, seconds, [own]).count("YOUR LINE") == 1
 
 
 def test_a_guest_is_not_asked_again_only_to_end_its_turn():

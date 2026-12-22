@@ -40,7 +40,8 @@ function about(card: Card, id: string, board: DuelBoard) {
   if (out.length) said.push(`It does not answer ${out.map((k) => (k === 'neither' ? 'neither' : MOMENTS[k]?.words ?? k)).join(' or ')}.`);
   if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your guess this turn.' : `Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   else if (card.hidden && card.kind === 'back') said.push('Once it lets an attack or a summon pass, you may guess what it answers.');
-  if (card.why_not && card.yours) said.push(`${card.why_not}.`);
+  if (card.frozen) said.push('Frozen: it can neither attack nor change how it stands through its side’s next turn.');
+  else if (card.why_not && card.yours) said.push(`${card.why_not}.`);
   const [atk, def] = card.printed ?? [], now = card.atk !== atk || card.def !== def;
   return {
     text: said.filter(Boolean).join('\n'),

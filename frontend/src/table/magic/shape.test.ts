@@ -28,8 +28,8 @@ describe('the fight in the middle of the table', () => {
 
 describe('a step in words', () => {
   it('calls what belongs to whoever acts their own', () => {
-    expect(tell({ label: 'Cast Giant Growth → their Goblin', by: 'foe' })).toBe('casts Giant Growth on their own Goblin');
-    expect(tell({ label: 'Cast Doom Blade → your Goblin', by: 'foe' })).toBe('casts Doom Blade on your Goblin');
-    expect(tell({ label: 'Cast Doom Blade → their Goblin', by: 'you' })).toMatch(/Doom Blade on their Goblin$/);
+    expect(tell({ label: 'Cast Giant Growth → their Goblin', by: 'foe', kind: 'cast' })).toBe('casts Giant Growth on their own Goblin');
+    expect(tell({ label: 'Cast Doom Blade → your Goblin', by: 'foe', kind: 'cast' })).toBe('casts Doom Blade on your Goblin');
+    expect(tell({ label: 'Cast Doom Blade → their Goblin', by: 'you', kind: 'cast' })).toMatch(/Doom Blade on their Goblin$/);
   });
 });

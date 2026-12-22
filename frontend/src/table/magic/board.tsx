@@ -291,7 +291,7 @@ export function Asked() {
     <div className="mx-asked" data-kind={ask.kind}>
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
-        {ask.kind !== 'mulligan' && <p>{withSigns(asking(ask.prompt, source?.text))}</p>}
+        {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}</p>}
         {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''}>{answerOf(m, source?.name)}</MoveButton>)}</div>}
       </div>
     </div>
