@@ -202,7 +202,7 @@ describe("a field's price of the next card", () => {
 });
 
 // Regression (the fresh player, 2026-12-22, on the build of 018a6b393): with a card held over SCP-173 its hit for 14
-// stood as it was, and the play then made it "Skips its move"; SCP-096's hits went up with the look and nothing said so.
+// stood as it was, and the play then made it "Skips its move"; what SCP-096 does once it is looked at went unsaid too.
 describe("the sign over a thing while a card is held", () => {
   // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
   const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "free_samples", "selfie"];

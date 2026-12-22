@@ -31,7 +31,7 @@ import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
-import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
+import { DROP, DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
@@ -290,6 +290,12 @@ describe("every page of a run on a phone", () => {
           // What is paid for or cannot be taken back is lifted before it is taken: its control brings it up large.
           if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || readHub(l.key as string)?.t === "take") {
             if (!drawn(html, { "data-control": CLOSER.at(l.key as string) })) missing.push(`${f.id}: ${l.key} (its closer look)`);
+            continue;
+          }
+          // The Wood Chipper is fed a card that is held: the card and the machine it goes into (hand.test.tsx holds one).
+          const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string)?.[1];
+          if (fed !== undefined) {
+            if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
             continue;
           }
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);

@@ -146,6 +146,12 @@ export type Stop = {
 export type Hidden = {
   readonly title: string;
   readonly lines: readonly string[];
+  /**
+   * How often each of those the lines name stands there: the page then gives every name once, with its chance and the way
+   * to its page, in the place of the lines that are one. Regression (2026-12-22): a stop he could see said "SCP-173 38%",
+   * and the same rooms behind a press were nine names alone.
+   */
+  readonly who?: readonly Who[];
   /** What has a name of its own behind it, after the lines: a choice with its answers, a boss's next form with its moves. */
   readonly named?: readonly { readonly name: string; readonly lines: readonly string[] }[];
 };
@@ -208,8 +214,12 @@ export type RunPlan = {
   /** Every kind of stop, in the page's order. */
   readonly stops: readonly Stop[];
   readonly acts: readonly Act[];
+  /** What every run sets out with, a line each: his health, his money, his deck. */
+  readonly starts?: readonly string[];
   /** What a run is given before its first stop. */
   readonly opens?: readonly Offer[];
+  /** What the setting Hard changes of all this, a line each. Every number of the plan is Regular's. */
+  readonly hard?: readonly string[];
   /** What the odds take for granted beside "one thing taken wherever one may be, nothing bought", in one line. */
   readonly taken?: string;
 };
@@ -274,16 +284,22 @@ export function planFaults(plan: RunPlan): string[] {
     const most = Math.max(0, ...plan.things.filter((t) => t.kind === k.id).map((t) => t.forms.length));
     if (k.steps !== undefined && most > k.steps.length) out.push(`a ${k.one} has ${most} forms and the plan names ${k.steps.length} steps`);
   }
+  const crew = (at: string, all: readonly Who[]): void => {
+    const whole = all.reduce((x, w) => x + w.chance, 0);
+    if (all.some((w) => !share(w.chance)) || Math.abs(whole - 1) > 0.001) out.push(`the chances of ${at} add up to ${whole.toFixed(3)}, not 1`);
+    if (new Set(all.map((w) => w.name)).size !== all.length) out.push(`two of ${at} have one name`);
+  };
+  const shut = (at: string, all: readonly Hidden[]): void => all.forEach((h) => h.who !== undefined && crew(`"${h.title}" of ${at}`, h.who));
+  for (const s of plan.stops) shut(s.name, s.hidden ?? []);
   plan.acts.forEach((a) => {
+    shut(a.name, a.hidden ?? []);
     for (const [k, n] of Object.entries(a.holds)) {
       if (!stops.has(k)) out.push(`${a.name} holds a ${k}, which is no stop of the plan`);
       if (!(n.least >= 0 && n.least <= n.mean && n.mean <= n.most)) out.push(`${a.name} holds ${n.least} to ${n.most} of ${k}, ${n.mean} on the whole`);
     }
     for (const [k, all] of Object.entries(a.who ?? {})) {
       if (!stops.has(k)) out.push(`${a.name} says who stands at a ${k}, which is no stop of the plan`);
-      const whole = all.reduce((x, w) => x + w.chance, 0);
-      if (all.some((w) => !share(w.chance)) || Math.abs(whole - 1) > 0.001) out.push(`the chances of who stands at a ${k} of ${a.name} add up to ${whole.toFixed(3)}, not 1`);
-      if (new Set(all.map((w) => w.name)).size !== all.length) out.push(`two who stand at a ${k} of ${a.name} have one name`);
+      crew(`who stands at a ${k} of ${a.name}`, all);
       for (const w of all) for (const o of w.offers ?? []) offer(w.name, o);
     }
     a.rows?.forEach((row, i) => {

@@ -49,12 +49,11 @@ describe("Horn-blower", () => {
   });
 
   // 2026-12-22: with one of these held the page said, in the dark, that he would sound his horn, and he struck for 12.
-  it.each(["everlit", "doublehook", "frostwedge", "mallet"])("shows the Jab as the Horn Hall opens, in the dark too, where the %s she holds rings at every Work", (key) => {
-    const s = opening("delve_fight_302" as never, { deck: [], relics: [`delve_${key}`], flags: [] }, 1);
+  it.each(["everlit", "doublehook", "frostwedge", "mallet"])("shows the Jab as his room in the caves opens, in the dark too, where the %s she holds rings at every Work", (key) => {
+    const s = opening("delve_a2_horn" as never, { deck: [], relics: [`delve_${key}`], flags: [] }, 1);
     const head = endTurnPlan(game, s, "")!.actors.find((a) => a.uid === read(s, game).enc.enemies[1]!.uid)!;
     expect(head.intent?.text).toBe("Jab 12");
-    const pick = key === "mallet" ? 24 : 18;
-    expect(s.run.hp - bareTurn(s).run.hp, "the Miner's pick and the Jab").toBe(pick + 12);
+    expect(s.run.hp - bareTurn(s).run.hp, "the Watch only lowers his spear").toBe(12);
   });
 
   it("calls nobody when he has lost his move", () => {

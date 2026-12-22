@@ -87,10 +87,10 @@ export const bridgeCards: readonly CardDef[] = [
   },
   // The doubled pool (plan 2026-12-19, section 4, Bridges): 10 more, again one for each pair of decks by their symbols.
   {
-    // Form F0: every card in the window is a hit, and a hit aimed at an enemy that is gone lands on the next one.
+    // Called now, sunk next turn: it lands where he will be, on what you put on him meanwhile (engine/later.ts runLines: with him gone, on whoever has the most health).
     id: cardId("called_shot"), name: "Called Shot", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "lens"],
-    base: face(1, [scry(2), damage(3, { times: { base: 0, per: 1, of: window } })]),
-    upgraded: face(1, [scry(2), damage(3, { times: { base: 1, per: 1, of: window } })]),
+    base: face(1, nextTurn(damage(18))),
+    upgraded: face(1, [{ op: "delay", effect: [damage(18)], turns: 2 }]),
   },
   {
     id: cardId("mean_streak"), name: "Mean Streak", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],

@@ -129,7 +129,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "jet-away": "Followers with something to do as they join, such as Wreckfish and Kitefin Shark, for you can cast them again. The strike that misses needs no guard.",
   "bloody-belly": "A dear trick, such as The Bones Rise or Follow the Light, and a way to make it leave, such as Undertow or Sea Spider. The trick then costs nothing.",
   "change-colour": "Followers that wait for a trick, such as Snapping Shrimp and Turncoat Octopus, for it costs nothing. Light Up counts it as well.",
-  grab: "Wreckfish or another big follower, which sinks most kin with it and takes no harm. When Handsaw Fish does it, that kin comes to your hand.",
+  grab: "Wreckfish or another big follower. It sinks most kin and takes no harm, or it hits the hunter past every guard. When Handsaw Fish does it to a kin, that kin comes to your hand.",
   coffinfish: "A turn with little to do before a turn with much. With three sources and what it holds you can cast Coelacanth.",
   "carry-stones": "Sources that do something as you lay them. Reef Edge, Drop-off and Hot Seep do it again, and Trench Amphipod doubles for each.",
   "turncoat-octopus": "Tricks that cost little. After Change Colour, Nip and Scraps it strikes for 8.",

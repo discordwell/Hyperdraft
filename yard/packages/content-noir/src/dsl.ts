@@ -166,6 +166,9 @@ export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, a
 /** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
 export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
 
+/** A move that turns at a hit on anybody, but for one on these. */
+export const butNot = (but: NonEmpty<EnemyId>, a: ActionDef): ActionDef => ({ ...a, second: { ...a.second!, but } });
+
 /** A pattern that does its first action until the room's rule, or the action's own second move, picks another of these for him (PatternDef `ruled`). */
 export const untilRuled = (first: ActionDef, ...others: readonly ActionDef[]): PatternDef => ({ actions: [first, ...others], opener: [], then: { kind: "cycle", order: [first.id] }, swaps: [], ruled: true });
 
