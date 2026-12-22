@@ -1,0 +1,333 @@
+/* Kindling. A child's room at night: cut paper on a cloth, candles, and shadows on the wall. One unit of the plan is --u. */
+@property --u { syntax: '<length>'; inherits: true; initial-value: 1px; }
+
+.t-table[data-game=kindling] .t-strip { background: linear-gradient(#4b615d, #3d5350 62%, #6d837b 66%, #475d59 74%, #2f4341); box-shadow: 0 3px 9px #1c26304d; }
+
+.kin { position: absolute; inset: 0; overflow: hidden; container-type: size; font-family: var(--t-font); color: #2b2f4a; background: linear-gradient(#54807f 60%, #6c86a8 60%); }
+.kin img { -webkit-user-drag: none; user-select: none; }
+.kin-walls, .kin-glow { position: absolute; inset: 0; pointer-events: none; }
+.kin-walls img { position: absolute; left: 0; top: -4.47%; width: 100%; height: 104.47%; }
+.kin:not([data-wide]) .kin-walls img { top: -4.975%; height: 104.975%; }
+.kin-glow { mix-blend-mode: plus-lighter; animation: kin-flicker 4.3s steps(1) infinite; }
+.kin-glow[data-who=foe] { animation-duration: 3.1s; }
+.kin-glow img { transition: opacity 1.4s; }
+@keyframes kin-flicker { 0%, 100% { opacity: 1; } 12% { opacity: .965; } 19% { opacity: .99; } 43% { opacity: .975; } 61% { opacity: 1; } 70% { opacity: .98; } 78% { opacity: .96; } 88% { opacity: .985; } }
+
+.t-table[data-game=kindling] .t-inspect-words p { white-space: pre-line; }
+
+/* ---- signs */
+.kin-light, .kin-cup, .kin-num, .kin-bead, .kin-haunt, .kin-state { display: block; position: relative; }
+.kin-light { width: 1em; height: 1em; overflow: visible; }
+.kin-cup { width: var(--c); height: calc(var(--c) * 1.12); }
+.kin-cup svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kin-cup i { position: absolute; left: 50%; top: 58%; width: calc(var(--c) * 3); height: calc(var(--c) * 2.1); transform: translate(-50%, -50%); border-radius: 50%; mix-blend-mode: plus-lighter; background: radial-gradient(closest-side, color-mix(in srgb, currentColor 55%, transparent), color-mix(in srgb, currentColor 20%, transparent) 45%, transparent); }
+.kin-cup[data-state=comes] { animation: kin-beat .8s infinite; }
+.kin-cup[data-state=goes] { opacity: .35; }
+@keyframes kin-beat { 50% { scale: 1.17; } }
+.kin-num { width: var(--s); height: var(--s); }
+.kin-num > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px #221c3266); }
+.kin-num > b { position: absolute; inset: 0; display: grid; place-items: center; color: #fbf1d9; font: 400 calc(var(--s) * .54)/1 var(--t-display); letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.kin-heart > b { padding-bottom: 9%; }
+.kin-paw > b { padding-top: 36%; font-size: calc(var(--s) * .45); }
+.kin-paw[data-short] > svg, .kin-paw[data-short] > b { opacity: .5; }
+.kin-pips { position: absolute; left: 50%; top: 99%; transform: translateX(-50%); display: flex; gap: calc(var(--s) * .045); }
+.kin-pips i { width: calc(var(--s) * .13); height: calc(var(--s) * .13); border-radius: 50%; background: #24304f; box-shadow: 0 0 0 calc(var(--s) * .022) #fbf1d9; }
+.kin-pips i[data-on] { background: #ffd873; }
+.kin-bead { width: var(--b); height: var(--b); border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 78%, color-mix(in srgb, var(--l) 55%, #fff5cf), var(--l) 48%, color-mix(in srgb, var(--l) 68%, #2b1830)); box-shadow: 0 1px 2px #2a224088, 0 0 0 calc(var(--b) * .06) #fbf1d9; }
+.kin-bead svg { width: 66%; height: 66%; }
+.kin-haunt, .kin-state { width: var(--s); height: var(--s); }
+.kin-haunt svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 2px #2a224066); }
+.kin-state { border-radius: 50%; display: grid; place-items: center; background: #4a4f86; box-shadow: 0 0 0 calc(var(--s) * .07) #fbf1d9, 0 2px 4px #2a224066; }
+.kin-state svg { width: 64%; height: 64%; }
+.kin-state[data-of=burns] { background: #a33a1e; }
+.kin-state[data-of=guard] { background: #3d7046; }
+.kin-state[data-of=damage_up] { background: #b8323f; }
+.kin-state[data-of=held] { background: #5d6470; }
+.kin-state[data-of=power] { background: #c78a2a; }
+.kin-state b { position: absolute; right: -28%; bottom: -24%; min-width: 1.5em; padding: 0 .3em; border-radius: 1em; background: #fbf1d9; color: #2b2f4a; font: 400 calc(var(--s) * .5)/1.45 var(--t-display); text-align: center; }
+
+/* ---- the wall */
+.kin-wall { position: absolute; inset: 0; pointer-events: none; }
+.t-place.kin-form { position: absolute; transform: translate(-50%, -100%); animation: kin-comes .5s both; pointer-events: none; }
+.kin-form > *, .kin-step-in > * { pointer-events: none; }
+.kin-form[data-can=spot], .kin-form[data-look] { pointer-events: auto; }
+.kin-step-in.t-button { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 0; background: none; cursor: pointer; transform: none !important; filter: none !important; }
+@keyframes kin-comes { from { opacity: 0; } }
+.kin-shade { position: absolute; inset: 0; background: var(--tint); mix-blend-mode: multiply; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: calc(.44 + .4 * var(--share)); filter: blur(calc((1 - var(--share)) * 4 * var(--u))); transition: opacity .5s, filter .5s, background .5s; transform-origin: 50% 100%; animation: kin-sway 5.3s ease-in-out infinite; }
+.kin-shade[data-turned], .kin-eyes[data-turned] { transform: scaleX(-1); }
+.kin-form[data-full] .kin-shade { opacity: .96; filter: none; }
+.kin-form[data-open] .kin-shade { background: color-mix(in srgb, var(--tint) 82%, #101028); animation-duration: 2.6s; }
+@keyframes kin-sway { 0%, 100% { translate: 0 0; scale: 1; } 30% { translate: -1.5px 0; scale: 1.006 1.01; } 55% { translate: 1px 0; scale: .998 1.002; } 80% { translate: 2px 0; scale: 1.004 .996; } }
+.kin-eyes { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+.kin-eyes img { position: absolute; max-width: none; filter: saturate(1.3) brightness(1.15);
+  -webkit-mask-image: radial-gradient(circle at var(--fx) var(--fy), #000 calc(var(--fr) * .5), #000c calc(var(--fr) * .85), #0004 calc(var(--fr) * 1.3), transparent calc(var(--fr) * 1.8)); mask-image: radial-gradient(circle at var(--fx) var(--fy), #000 calc(var(--fr) * .5), #000c calc(var(--fr) * .85), #0004 calc(var(--fr) * 1.3), transparent calc(var(--fr) * 1.8)); }
+.kin-form[data-full] .kin-eyes { opacity: .75; }
+.kin-form[data-open] .kin-eyes { opacity: 1; }
+.kin-form[data-grows] .kin-eyes img { -webkit-mask-image: none; mask-image: none; opacity: .72; }
+.kin-wants { position: absolute; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(3 * var(--u)); }
+.kin-row { display: flex; gap: calc(var(--c) * .1); }
+.kin-wants > b { font: 400 calc(var(--c) * .46)/1.1 var(--t-display); color: #fff6e0; text-shadow: 0 1px 3px #1b1430cc, 0 0 12px #1b143099; white-space: nowrap; }
+.kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
+.kin-brings { display: flex; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); height: 0; opacity: 0; transition: opacity .15s; }
+.kin-form:is(:hover, [data-aimed], [data-grows]) .kin-brings { opacity: 1; }
+.kin-form[data-can=spot]::after { box-shadow: none; }
+.kin-form:is([data-aimed], [data-grows]) .kin-shade { opacity: 1; filter: drop-shadow(0 0 12px #fff2c0); }
+
+.t-place.kin-frame { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: conic-gradient(from 210deg, #8a5f2a, #ffe9a8, #b98a43, #7d5520, #dda84a, #8a5f2a); box-shadow: 0 6px 14px #1c26304d; padding: calc(9 * var(--u)); }
+.kin-frame[data-empty] { background: none; box-shadow: none; }
+.kin-frame[data-empty] .kin-cord { display: none; }
+.kin-frame[data-empty][data-can=spot] { box-shadow: inset 0 0 0 calc(4 * var(--u)) #fff6e0aa; }
+.kin-cord { position: absolute; left: 50%; bottom: 92%; width: 62%; height: calc(60 * var(--u)); transform: translateX(-50%); background: linear-gradient(to top right, transparent 49%, #3a2f28 49.2%, #3a2f28 50.6%, transparent 51%) left / 50% 100% no-repeat, linear-gradient(to top left, transparent 49%, #3a2f28 49.2%, #3a2f28 50.6%, transparent 51%) right / 50% 100% no-repeat; }
+.t-thing.kin-picture { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 2px #3a2a18; }
+
+/* ---- candles */
+.kin-candles { position: absolute; inset: 0; pointer-events: none; }
+.kin-candle { position: absolute; transform: translate(-50%, -100%); }
+.kin-candle .kin-wax { display: block; width: 100%; height: 100%; overflow: visible; }
+.kin-flame { position: absolute; left: 50%; bottom: 92%; width: 54%; overflow: visible; transform-origin: 50% 92%; animation: kin-lick 1.6s calc(var(--i) * -.37s) infinite; transition: opacity .5s; }
+@keyframes kin-lick { 0%, 100% { transform: translateX(-50%) rotate(-.6deg); } 20% { transform: translateX(-50%) scale(.95, 1.05) rotate(1.4deg); } 45% { transform: translateX(-50%) scale(1.03, .96) rotate(-1.8deg); } 70% { transform: translateX(-50%) scale(.97, 1.04) rotate(.8deg); } }
+.kin-halo { position: absolute; left: 50%; top: 0; width: 620%; aspect-ratio: 1; transform: translate(-50%, -52%); border-radius: 50%; mix-blend-mode: plus-lighter; background: radial-gradient(closest-side, #ffe7a0b0, #ffcf744d 30%, #ffd38a18 62%, transparent); transition: opacity .5s; }
+.kin-candle[data-state=out] :is(.kin-flame, .kin-halo, .kin-wax-glow) { opacity: 0; }
+.kin-candle[data-state=goes] .kin-flame { animation: kin-gutter .5s infinite; }
+.kin-candle[data-state=goes] .kin-halo { opacity: .25; }
+.kin-candle[data-state=comes] :is(.kin-flame, .kin-halo) { opacity: .5; }
+@keyframes kin-gutter { 0%, 100% { transform: translateX(-50%) scale(.62, .5) rotate(10deg); opacity: .9; } 50% { transform: translateX(-50%) scale(.42, .34) rotate(-14deg); opacity: .55; } }
+.kin-wisp { position: absolute; left: 50%; bottom: 96%; width: 150%; transform: translateX(-50%); overflow: visible; filter: blur(calc(1.2 * var(--u))); opacity: .8; animation: kin-drift 5s ease-in-out infinite; }
+
+/* ---- ghosts */
+.kin-ghost-at { position: absolute; }
+.kin .t-thing.kin-ghost { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); animation: none; }
+.kin-ghost img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 5px #3a4c6e8c); animation: kin-drift 6s calc(var(--i, 0) * -1.7s) ease-in-out infinite; }
+.kin-ghost img[data-turned] { scale: -1 1; }
+@keyframes kin-drift { 0%, 100% { translate: 0 0; } 50% { translate: 3px -7px; } }
+.kin-ghost-gives { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(3 * var(--u)); --b: calc(23 * var(--u)); --s: calc(26 * var(--u)); }
+.kin .kin-ghost::after { display: none; }
+.kin-ghost[data-can=use]:hover img, .kin-ghost[data-held] img { filter: drop-shadow(0 0 8px #fffbe8) drop-shadow(0 2px 5px #3a4c6e8c); }
+
+/* ---- creatures */
+.kin-ring { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: calc(3 * var(--u)) dashed #a8363c; opacity: .55; pointer-events: none; }
+.kin-ring[data-who=foe] { border-color: #3b5a8c; }
+.kin-ring[data-empty] { opacity: .28; }
+.t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
+.kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
+.kin-front { transform: translate(-50%, -88%); border-radius: 50%; z-index: 8; }
+.kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
+.kin-bench[data-can=spot]::after, .kin-front[data-can=spot]::after { box-shadow: none; inset: auto 4% 0; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, #fff3c0, #fff3c055 60%, transparent); opacity: .7; }
+.kin-bench[data-aimed]::after, .kin-front[data-aimed]::after { opacity: 1; box-shadow: none; background: radial-gradient(closest-side, #fffbe4, #fff0b0aa 60%, transparent); }
+.t-place.kin-spot { position: absolute; width: 0; height: 0; }
+.kin-spot::after { display: none; }
+.kin-spot[data-front] { z-index: 3; }
+.kin-spot[data-front][data-size=vast] { z-index: 1; }
+.kin-spot:not([data-front]) { z-index: 4; }
+.kin .t-thing.kin-being { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
+.kin-being::after { display: none; }
+.kin-body { position: absolute; left: 0; width: 100%; display: block; transform-origin: 50% 100%; }
+.kin-paper { position: absolute; inset: 0; animation: kin-breath 3.8s ease-in-out infinite; transform-origin: 50% 100%; isolation: isolate; transition: filter .25s; }
+.kin-paper[data-turned] { scale: -1 1; }
+@keyframes kin-breath { 50% { transform: scale(1.012, .988); } }
+.kin-paper img { display: block; width: 100%; height: 100%; }
+.kin-paper i { position: absolute; inset: 0; mix-blend-mode: soft-light; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
+.kin-being[data-who=foe] .kin-paper:not([data-turned]) i, .kin-being[data-who=you] .kin-paper[data-turned] i { background: radial-gradient(90% 46% at 50% 104%, var(--lit), transparent), linear-gradient(to left, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
+.kin-foot { position: absolute; left: 7%; right: 7%; bottom: 0; height: calc(26 * var(--u)); transform: translateY(50%); border-radius: 50%; background: radial-gradient(closest-side, #2a2742b0, #2a274255 55%, #2a274200); mix-blend-mode: multiply; }
+.kin-being[data-size=vast][data-front] .kin-foot { display: none; }
+.kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .5; mix-blend-mode: multiply; animation: kin-sway 2.4s infinite; }
+.kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
+.kin-being[data-can=use] .kin-paper { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
+.kin-being:is([data-can=spot], [data-held]) .kin-paper, .kin-spot[data-can=spot] .kin-paper { filter: drop-shadow(0 0 2px #fff7dc) drop-shadow(0 0 calc(9 * var(--u)) #fff0b0); }
+.kin-being[data-aimed] .kin-paper, .kin-spot[data-aimed] .kin-paper { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(18 * var(--u)) #ffe98a); }
+.kin-being[data-behind] { pointer-events: none; }
+.kin-being[data-behind] .kin-body { opacity: .3; }
+.kin-body { transition: opacity .3s; }
+.kin-being[data-asleep] .kin-paper { animation-duration: 6.5s; filter: brightness(.72) saturate(.7); }
+.kin-being[data-hit] .kin-body { animation: kin-hurt .5s; }
+@keyframes kin-hurt { 12% { filter: brightness(2.2); } 20% { transform: translateX(3%) rotate(3deg); } 50% { transform: translateX(-2.4%); filter: none; } 80% { transform: translateX(1%); } }
+.kin-being[data-falls] .kin-paper { filter: grayscale(1) brightness(.6); }
+.kin-being .t-fate { display: none; }
+.kin-cups { position: absolute; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--c) * .08); }
+.kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
+.kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
+.kin-being[data-falls] .kin-heart > svg { filter: grayscale(.8) brightness(.7); }
+.kin-blow { position: absolute; left: 50%; top: 12%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); z-index: 4; }
+.kin-blow .kin-burst { position: absolute; inset: 0; width: 100%; height: 100%; animation: kin-turn 9s linear infinite; }
+.kin-blow b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--s) * .44)/1 var(--t-display); color: #a92a3b; }
+@keyframes kin-turn { to { rotate: 360deg; } }
+.kin .t-thing[data-acting] { scale: none; }
+
+/* ---- paper */
+.kin-slip { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.34; container-type: size; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; color: #2b2f4a; --b: 24cqw; --s: 27cqw; }
+.kin-photo { position: absolute; left: 5.5%; right: 5.5%; top: 4.2%; height: 77%; overflow: hidden; box-shadow: 0 0 0 1px #5b3a2a33; }
+.kin-photo .t-painting { object-position: 50% 28%; }
+.kin-beads { position: absolute; left: 5.5%; bottom: 3.4%; display: flex; gap: 3cqw; } /* at the left: that is what a full hand still shows */
+.kin-slip-paw, .kin-slip-heart { position: absolute; bottom: 1.5%; }
+.kin-slip-paw { right: 30%; }
+.kin-slip-heart { right: 1%; }
+.kin-slip-paw .kin-pips { top: auto; bottom: 100%; }
+.kin-slip[data-back] { background: repeating-linear-gradient(45deg, #8d3b44 0 3px, #9b4850 3px 6px); box-shadow: 0 0 0 2px #f3e5c6 inset, 0 2px 5px #2a224055; }
+.kin-slip[data-size=tiny] { --b: 30cqw; }
+.kin-slip[data-size=large] { aspect-ratio: 1 / 1.36; height: auto; --b: 13cqw; --s: 17cqw; container-type: inline-size; }
+.kin-slip[data-size=large] .kin-photo { height: 72%; }
+.kin-slip-name { position: absolute; left: 0; right: 0; top: 77.5%; text-align: center; font: 400 8.4cqw/1 var(--t-display); }
+.kin-slip-text { display: none; }
+
+.kin .t-hand.kin-hand { --t-card-w: calc(136 * var(--u)); position: absolute; left: 24.5%; right: 25%; bottom: calc(14 * var(--u)); height: calc(182 * var(--u)); z-index: 9; }
+.kin-hand .t-hand-card { aspect-ratio: 1 / 1.34; }
+.kin-hand .t-hand-card::after { display: none; }
+.kin-hand .t-hand-card[data-can=use] .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066, 0 0 calc(12 * var(--u)) #fff2bcaa; }
+.kin-hand .t-hand-card:not([data-can]) .kin-slip, .kin-hand .t-hand-card[data-can=no] .kin-slip { filter: brightness(.9) saturate(.85); }
+.kin-hand .t-fate { display: none; }
+@media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
+/* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
+.t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
+.t-table[data-game=kindling]:has(.kin-spot[data-aimed]) .t-held .kin-slip::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 3px #ff9b3a inset, 0 0 34px 10px #ff7a1fcc, 0 0 30px 8px #ff8a2f99 inset; animation: kin-flicker .5s infinite; }
+
+/* ---- what lies about */
+.kin-pins { position: absolute; width: 0; height: 0; }
+.kin-pins > span { position: absolute; width: calc(44 * var(--u)); height: calc(59 * var(--u)); transform: translateX(-50%); transform-origin: 50% 8%; }
+.kin-pins > span::after { content: ''; position: absolute; left: 50%; top: calc(4 * var(--u)); width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; transform: translateX(-50%); background: radial-gradient(circle at 35% 30%, #fff3cf, #c99a45 45%, #7d5520); box-shadow: 1px 3px 3px #2a224077; }
+.kin-pins > span[data-goes] { opacity: .4; }
+.kin-pins { top: calc(12 * var(--u)) !important; }
+.kin-piles { position: absolute; display: flex; gap: calc(18 * var(--u)); align-items: end; }
+.kin-piles[data-who=you] { left: calc(30 * var(--u)); bottom: calc(26 * var(--u)); }
+.kin-piles[data-who=foe] { right: calc(22 * var(--u)); top: calc(14 * var(--u)); flex-direction: row-reverse; }
+.kin-piles .t-pile { width: calc(70 * var(--u)); height: calc(94 * var(--u)); border-radius: 3px; }
+.kin-piles[data-who=foe] .t-pile { width: calc(44 * var(--u)); height: calc(59 * var(--u)); }
+.kin-piles .kin-used { filter: sepia(.75) brightness(.62); }
+.kin-piles .kin-used .kin-beads, .kin-piles .kin-used .kin-slip > span:not(.kin-photo) { display: none; }
+.kin-piles .kin-used[data-empty] { visibility: hidden; }
+.kin-stack > * { position: absolute; inset: 0; }
+.kin-stack > :nth-child(2) { rotate: -1.4deg; translate: 1px -3px; }
+.kin-stack > :nth-child(3) { rotate: 1.2deg; translate: 2px -6px; }
+.kin-piles .t-pile-count { background: #fbf1d9; color: #2b2f4a; font: 400 calc(18 * var(--u))/1.3 var(--t-display); min-width: calc(28 * var(--u)); }
+.kin-piles[data-who=foe] .t-pile-count { font-size: calc(14 * var(--u)); min-width: calc(22 * var(--u)); padding: 0 4px; }
+.kin-matches { position: absolute; left: calc(246 * var(--u)); bottom: calc(52 * var(--u)); width: calc(128 * var(--u)); height: calc(60 * var(--u)); }
+.kin-matches > span { position: absolute; left: calc(var(--i) * 5 * var(--u)); top: calc(var(--i) * 17 * var(--u)); width: 100%; rotate: calc(-13deg + var(--i) * 7deg); filter: drop-shadow(0 3px 2px #2a224066); transition: opacity .3s; }
+.kin-matches > span[data-goes] { opacity: .35; }
+.kin-matches > span[data-comes] { opacity: .6; }
+.kin-match { display: block; width: 100%; overflow: visible; }
+
+.kin-tools { position: absolute; right: calc(36 * var(--u)); bottom: calc(18 * var(--u)); width: calc(270 * var(--u)); height: calc(150 * var(--u)); z-index: 10; }
+.kin-tools .t-controls { position: absolute; inset: 0; flex-direction: row; gap: 0; z-index: 2; }
+.kin-tools .t-controls .t-button { flex: 1; align-items: flex-end; padding: 0 0 calc(4 * var(--u)); background: none; color: #2b2f4a; box-shadow: none; font: 400 calc(20 * var(--u))/1.1 var(--t-display); filter: none; }
+.kin-tools .t-undo span { display: none; }
+.kin-tools .t-undo small { display: none; }
+.kin-tools .t-controls .t-button:hover { transform: translateY(-2px); }
+.kin-tool-pictures { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-items: end; padding-bottom: calc(30 * var(--u)); pointer-events: none; filter: drop-shadow(0 5px 5px #2a224055); }
+.kin-spool { width: calc(78 * var(--u)); overflow: visible; }
+.kin-bell { width: calc(112 * var(--u)); overflow: visible; }
+.kin-tools:has(.t-undo[aria-disabled=true]) .kin-spool { opacity: .4; }
+.kin-tools:has(.t-end[data-quiet]) .kin-bell, .kin-tools:not(:has(.t-end)) .kin-bell { opacity: .4; }
+.kin-tools:has(.t-end:not([data-quiet]):hover) .kin-bell { animation: kin-ring .6s; transform-origin: 50% 0; }
+@keyframes kin-ring { 20% { rotate: 7deg; } 50% { rotate: -6deg; } 80% { rotate: 3deg; } }
+
+.kin-asks { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(18 * var(--u)); z-index: 12; }
+.kin-asks > b { padding: .3em 1.1em .38em; border-radius: 4px; background: #fbf3df; color: #2b2f4a; font: 400 calc(28 * var(--u))/1.1 var(--t-display); box-shadow: 0 6px 18px #2a224055; white-space: nowrap; }
+.kin-asks[data-holding] { opacity: .5; pointer-events: none; }
+.kin-spread { display: flex; gap: calc(16 * var(--u)); }
+.kin-take.t-button { display: block; width: calc(170 * var(--u)); height: calc(228 * var(--u)); padding: 0; background: none; }
+.kin-take[data-aimed] { transform: translateY(-3%) scale(1.05); }
+.kin-take span[data-look] { display: block; width: 100%; height: 100%; }
+
+/* ---- what happens */
+.kin-fx { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: visible; }
+.kin-fx > span { display: contents; }
+.kin-sprite { display: block; width: 100%; height: 100%; overflow: visible; }
+.kin-sprite g { stroke: #fff8e6; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
+.kin-sprite:is([data-of=web], [data-of=ring], [data-of=lash]) g { stroke: none; filter: drop-shadow(0 1px 2px #2a224099); }
+.kin-sprite[data-of=puff] g { stroke: none; opacity: .82; filter: blur(2px); }
+.kin-thrown { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); opacity: 0; animation: kin-fly .33s both linear; }
+@keyframes kin-fly { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) rotate(var(--r0)) scale(.4); } 12% { opacity: 1; } 50% { transform: translate(var(--xm), var(--ym)) rotate(calc((var(--r0) + var(--r1)) / 2)) scale(1); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) rotate(var(--r1)) scale(1); } }
+.kin-thrown[data-act=at] { animation: kin-stamp .42s both cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes kin-stamp { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1.7) rotate(-8deg); } 35% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--flip)) scale(1.04); } }
+.kin-thrown[data-act=burst]:has([data-of=ring]) { animation-name: kin-wide; }
+@keyframes kin-wide { 0% { opacity: .95; transform: translate(var(--x0), var(--y0)) scale(.2); } 100% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(1.25); } }
+.kin-thrown[data-act=sweep] { animation: kin-sweep .44s both cubic-bezier(.5, 0, .3, 1); }
+@keyframes kin-sweep { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(-105deg); } 20% { opacity: 1; } 70% { opacity: 1; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(26deg); } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) rotate(34deg); } }
+.kin-thrown[data-act=close] { animation: kin-close .42s both cubic-bezier(.5, 0, .3, 1); --o: -1; transform-origin: 50% 50%; }
+.kin-thrown[data-half='1'] { --o: 1; }
+@keyframes kin-close { 0% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .75)) scaleY(calc(var(--o) * -1)); } 25% { opacity: 1; } 55%, 75% { opacity: 1; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .26)) scaleY(calc(var(--o) * -1)); } 100% { opacity: 0; transform: translate(var(--x1), calc(var(--y1) + var(--o) * var(--s) * .4)) scaleY(calc(var(--o) * -1)); } }
+.kin-thrown[data-act=wash] { animation-name: kin-wash; }
+@keyframes kin-wash { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scaleX(var(--d)) scale(.6); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scaleX(var(--d)) scale(1.1); } }
+.kin-bolt { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: kin-bolt .36s both; }
+.kin-bolt path { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: kin-draws .14s both linear; animation-delay: inherit; }
+@keyframes kin-bolt { 0%, 80% { opacity: 1; } 50% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes kin-draws { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.kin-pow { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #fffbe4e6, #ffe6a05c 45%, transparent); animation: kin-pow .4s both ease-out; }
+@keyframes kin-pow { from { scale: .3; opacity: 1; } to { scale: 1.2; opacity: 0; } }
+.kin-burning { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); margin: calc(var(--w) * -.67) 0 0 calc(var(--w) / -2); animation: kin-to-mouth .22s both ease-in; }
+@keyframes kin-to-mouth { from { translate: var(--dx) var(--dy); scale: 1.25; } }
+.kin-burning-sheet { position: absolute; inset: 0; -webkit-mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; mask: linear-gradient(to top, transparent 36%, #000 50%) 0 0 / 100% 250%; animation: kin-burns .7s .16s both linear; }
+@keyframes kin-burns { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
+.kin-burning i { position: absolute; left: -12%; right: -12%; bottom: -12%; height: 44%; background: radial-gradient(60% 90% at 50% 100%, #fff6c0, #ffb13a 40%, #ff6b2c99 62%, transparent 78%); mix-blend-mode: plus-lighter; border-radius: 50%; animation: kin-front .7s .16s both linear; }
+@keyframes kin-front { 0% { opacity: 0; bottom: -20%; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { bottom: 82%; opacity: 0; } }
+.kin-flying-light { position: absolute; left: 0; top: 0; font-size: var(--s); margin: -.5em 0 0 -.5em; opacity: 0; filter: drop-shadow(0 0 8px var(--l)); animation: kin-comes-home .55s both cubic-bezier(.5, 0, .4, 1); }
+@keyframes kin-comes-home { 0% { opacity: 0; transform: translate(var(--x0), var(--y0)) scale(.4); } 25% { opacity: 1; transform: translate(var(--x0), calc(var(--y0) - .5em)) scale(1.1); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x1), var(--y1)) scale(.6); } }
+.kin-flying-light[data-goes] { animation-timing-function: ease-out; }
+.kin-soul { position: absolute; left: 0; top: 0; height: var(--s); transform-origin: 0 0; animation: kin-soul .6s both ease-in; }
+@keyframes kin-soul { from { transform: translate(var(--x0), var(--y0)) translate(-50%, -50%); opacity: 1; } to { transform: translate(var(--x1), var(--y1)) scale(.2) translate(-50%, -50%); opacity: .2; } }
+.kin-bloom, .kin-rises, .kin-snuff { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%; }
+.kin-bloom { background: radial-gradient(closest-side, #fff6cce0, #ffdf8a66 50%, transparent); mix-blend-mode: plus-lighter; animation: kin-pow .8s both; }
+.kin-rises { background: radial-gradient(closest-side, #f1f5fae0, #c9d3e8a0 45%, transparent); animation: kin-rise .85s both; }
+@keyframes kin-rise { from { scale: .4; opacity: .95; } to { scale: 1.1; translate: 0 -40%; opacity: 0; } }
+.kin-snuff { background: radial-gradient(closest-side, #f3f5fae0, #c9d3e88c 50%, transparent); animation: kin-rise .9s both; }
+.kin-snuff[data-of=relight] { background: radial-gradient(closest-side, #fff6cc, #ffd070a0 45%, transparent); mix-blend-mode: plus-lighter; animation-name: kin-pow; }
+.kin-charm { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); translate: -50% -50%; animation: kin-charm .85s both; }
+.kin-charm i { position: absolute; inset: -60%; background: radial-gradient(closest-side, #fff8d8, #ffe08a80 45%, transparent); mix-blend-mode: plus-lighter; animation: kin-charm-light .85s both; }
+@keyframes kin-charm { 0% { scale: .9; } 30% { scale: 1.12; opacity: 1; } 100% { scale: 1.3; opacity: 0; } }
+@keyframes kin-charm-light { 0% { opacity: 0; scale: .3; } 45% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
+.kin-hangs { position: absolute; width: var(--w); height: var(--w); translate: -50% -50%; border-radius: 50%; overflow: hidden; animation: kin-hangs .5s both ease-in; }
+@keyframes kin-hangs { from { scale: 5; opacity: 0; } 60% { opacity: 1; } to { scale: 1; opacity: 1; } }
+.kin-becomes { position: absolute; translate: -50% -50%; animation: kin-becomes .9s both; }
+@keyframes kin-becomes { 0% { scale: .3; opacity: 0; } 22% { scale: 1.2; opacity: 1; } 70% { scale: 1; opacity: 1; } 100% { scale: .5; translate: -50% -20%; opacity: 0; } }
+.t-moving [data-gone]:has(> .kin-slip) { visibility: hidden; } /* it burns instead */
+.t-table[data-game=kindling] .t-line path { fill: #a8363c; stroke: #fff8e8; stroke-width: 3; }
+
+/* ---- the introduction */
+.kin-screen { position: relative; width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2%; padding: 0 3%; --c: 34px; --b: 40px; --u: .8px; background: linear-gradient(#5f8f8d, #d8cda2 78%, #8f94ad 78%); font-family: var(--t-font); }
+.kin-s-shadow { position: relative; height: 84%; margin-bottom: 9%; }
+.kin-s-shadow i { position: absolute; inset: 0; background: currentColor; opacity: .85; mix-blend-mode: multiply; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.kin-s-shadow span { position: absolute; left: 50%; top: 52%; transform: translateX(-50%); display: flex; gap: 4px; }
+.kin-s-kin { height: 48%; margin-bottom: 3%; z-index: 1; }
+.kin-s-card { position: absolute; left: 50%; top: 14%; padding: 6px 14px 12px; }
+.kin-s-candles { display: flex; align-items: flex-end; gap: 22px; margin-bottom: 7%; }
+.kin-s-candles .kin-candle { position: relative; transform: none; }
+.kin-s-ghost { height: 62%; margin-bottom: 26%; }
+
+@media (max-width: 700px) {
+  .kin .t-hand.kin-hand { --t-card-w: calc(78 * var(--u)); left: 2%; right: 2%; bottom: calc(10 * var(--u)); height: calc(106 * var(--u)); }
+  .kin-pins > span { width: calc(17 * var(--u)); height: calc(23 * var(--u)); }
+  .kin-pins > span::after { width: 5px; height: 5px; top: 1px; }
+  .kin-piles[data-who=you] { left: calc(8 * var(--u)); bottom: calc(126 * var(--u)); gap: calc(8 * var(--u)); }
+  .kin-piles[data-who=foe] { right: calc(6 * var(--u)); top: calc(100 * var(--u)); gap: calc(6 * var(--u)); }
+  .kin-piles .t-pile { width: calc(30 * var(--u)); height: calc(40 * var(--u)); }
+  .kin-piles[data-who=foe] .t-pile { width: calc(20 * var(--u)); height: calc(27 * var(--u)); }
+  .kin-piles .t-pile-count, .kin-piles[data-who=foe] .t-pile-count { font-size: calc(12 * var(--u)); min-width: calc(18 * var(--u)); padding: 0 3px; }
+  .kin-matches { left: calc(96 * var(--u)); bottom: calc(130 * var(--u)); width: calc(74 * var(--u)); height: calc(34 * var(--u)); }
+  .kin-matches > span { left: calc(var(--i) * 3 * var(--u)); top: calc(var(--i) * 9 * var(--u)); }
+  .kin-tools { right: calc(8 * var(--u)); bottom: calc(118 * var(--u)); width: calc(172 * var(--u)); height: calc(66 * var(--u)); }
+  .kin-tools .t-controls .t-button { min-height: 0; font-size: calc(14 * var(--u)); padding: 0 0 1px; }
+  .kin-tool-pictures { padding-bottom: calc(17 * var(--u)); }
+  .kin-spool { width: calc(38 * var(--u)); }
+  .kin-bell { width: calc(50 * var(--u)); }
+  .kin-asks { top: 37%; }
+  .kin-asks > b { font-size: calc(18 * var(--u)); }
+  .kin-take.t-button { width: calc(84 * var(--u)); height: calc(113 * var(--u)); }
+  .kin-spread { gap: calc(8 * var(--u)); }
+  .kin-ghost-gives { --b: calc(12 * var(--u)); --s: calc(14 * var(--u)); gap: 2px; }
+  .kin-foot { height: calc(12 * var(--u)); }
+  .kin-ring { border-width: calc(1.6 * var(--u)); }
+  .kin-screen { --c: 22px; --b: 26px; --u: .4px; }
+  .kin-s-candles { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .kin *, .kin *::before { animation-duration: 0s !important; transition-duration: .01s !important; } }
+
+/* The shadow comes off the wall and stands on the table. */
+.kin-walks { position: absolute; transform-origin: 50% 100%; background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; animation: kin-walks .42s cubic-bezier(.5, .05, .6, 1) forwards; }
+.kin-walks[data-turned] { rotate: y 180deg; }
+@keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .75; } 80% { opacity: .95; } to { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
+/* How much a heart or a paw changed is said above it, not over its number. */
+.t-table[data-game=kindling] .t-float { margin-top: -46px; font-size: 30px; }
+/* A card that is fed burns at the mouth: your own is not held up as well, theirs only small, beside whoever gets it. */
+.t-table[data-game=kindling]:has(.kin[data-does='you feed']) .t-announce-card { display: none; }
+.t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-card { left: 62%; top: 34%; width: calc(120 * var(--u, 1px)); translate: -50% -50%; }
+.t-table[data-game=kindling]:has(.kin[data-does='foe feed']) .t-announce-words { display: none; }
+.t-table[data-game=kindling]:has(.kin[data-does='foe feed'][data-beats]) .t-announce-card { visibility: hidden; }

@@ -11,7 +11,7 @@
  * wherever a text first names it, and says itself on hover.
  */
 
-import { Component, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Component, Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DRAFT } from '../routes';
 import { getMode, type GameModeId } from '../components/brand/modes';
@@ -108,9 +108,11 @@ interface Named {
 interface Links {
   go: (anchor: string) => void;
   named: (text: string) => { text: string; to: Named | null }[];
+  /** How the game draws the signs in a text. */
+  signs: (text: string) => ReactNode;
 }
 
-const Linked = createContext<Links>({ go: () => {}, named: (text) => [{ text, to: null }] });
+const Linked = createContext<Links>({ go: () => {}, named: (text) => [{ text, to: null }], signs: (text) => text });
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -172,9 +174,9 @@ function TermLink({ text, to }: { text: string; to: Named }) {
 }
 
 function Text({ children }: { children: string }) {
-  const { named } = useContext(Linked);
+  const { named, signs } = useContext(Linked);
   const parts = useMemo(() => named(children), [named, children]);
-  return <>{parts.map((p, i) => (p.to ? <TermLink key={i} text={p.text} to={p.to} /> : p.text))}</>;
+  return <>{parts.map((p, i) => (p.to ? <TermLink key={i} text={p.text} to={p.to} /> : <Fragment key={i}>{signs(p.text)}</Fragment>))}</>;
 }
 
 /** How the game draws its own pictures, if it does. */
@@ -192,13 +194,13 @@ function Art({ art, width }: { art: string; width: number }) {
 
 function CardEntry({ card, decks, makers }: { card: WikiCard; decks: string[]; makers: WikiCard[] }) {
   const { face } = card;
-  const { named } = useContext(Linked);
+  const { named, signs } = useContext(Linked);
   return (
     <article id={cardAnchor(card.key)} aria-label={face.name} className="wiki-card">
       {card.art && <div className="wiki-card-art"><Art art={card.art} width={300} /></div>}
       <header>
         <h4>{face.name}</h4>
-        {face.cost && <span className="wiki-cost" title="Cost">{face.cost}</span>}
+        {face.cost && <span className="wiki-cost" title="Cost">{signs(face.cost)}</span>}
       </header>
       <p className="wiki-line">
         <span>{face.type_line}</span>
@@ -217,7 +219,7 @@ function CardEntry({ card, decks, makers }: { card: WikiCard; decks: string[]; m
       )}
       {(decks.length > 0 || makers.length > 0) && (
         <p className="wiki-in">
-          {makers.length > 0 ? 'From ' : 'In '}
+          {makers.length > 0 ? 'See ' : 'In '}
           {makers.length > 0
             ? makers.map((m, i) => <span key={m.face.name}>{i > 0 && ', '}<To anchor={cardAnchor(m.key)}>{m.face.name}</To></span>)
             : decks.map((d, i) => <span key={d}>{i > 0 && ', '}<To anchor={deckAnchor(d)}>{d}</To></span>)}
@@ -267,7 +269,7 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
     setGoal({ anchor });
     if (page) window.history.replaceState(window.history.state, '', `#${anchor}`);
   }, [page]);
-  const links = useMemo(() => ({ go, named }), [go, named]);
+  const links = useMemo(() => ({ go, named, signs: game?.signs ?? String }), [go, named, game]);
 
   // A link from a card on the table opens the page at its word; the game's own fonts and colours are on by then.
   useEffect(() => {
@@ -382,7 +384,7 @@ function Wiki({ wiki, game, page }: { wiki: WikiPayload; game?: GameModule; page
                             <span className="wiki-count">{e.count} ×</span>
                             {card?.art && <Art art={card.art} width={80} />}
                             <To anchor={anchor}>{card?.face.name ?? e.key.name}</To>
-                            {card?.face.cost && <span className="wiki-deck-cost" title="Cost">{card.face.cost}</span>}
+                            {card?.face.cost && <span className="wiki-deck-cost" title="Cost">{links.signs(card.face.cost)}</span>}
                           </li>
                         );
                       })}
