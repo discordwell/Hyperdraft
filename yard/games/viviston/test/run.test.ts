@@ -291,14 +291,10 @@ describe("what a fight pays", () => {
     });
   });
 
-  test("a hard fight brings somebody aboard, and a boss another hand", () => {
-    const hard = press(find((x, p) => isAt("fight")(x, p) && x.place.at === "fight" && x.place.rank === "hard"), "f:slip");
-    const page = pageOf(hard);
-    if (!("ask" in page) || page.ask !== "aboard") return expect.fail("nobody came");
-    expect(press(hard, "on").people.map((p) => p.id)).toContain(page.who);
+  test("a boss frees somebody, and brings another hand", () => {
     const freed = press(find((x, p) => isAt("fight")(x, p) && x.place.at === "fight" && x.place.rank === "boss" && x.act === 1), "f:slip");
-    expect(pageOf(freed)).toMatchObject({ ask: "aboard", who: "bernadette" });
-    const boss = press(freed, "on");
+    expect(pageOf(freed)).toMatchObject({ ask: "aboard", who: ["bernadette"] });
+    const boss = press(freed, "yes:bernadette");
     const arms = quick.legal(boss).filter((a) => a.do === "arm");
     expect(arms.map((a) => (a.do === "arm" ? book.arms[a.kind]?.boss : 0))).toEqual([1, 1, 1]);
     const after = press(boss, arms[1]?.key as string);
@@ -322,19 +318,6 @@ describe("the stops", () => {
     const shown = press(grown, "grow");
     expect(shown.day - day).toBe(6);
     expect(quick.legal(shown).filter((a) => a.do === "take")).toHaveLength(quick.observe(shown).rules.grown);
-  });
-
-  test("a lifeboat: three ask, one at a time, nobody twice, and the last may be refused", () => {
-    let s = find(isAt("lifeboat"));
-    const asked: string[] = [];
-    while (s.place.at === "lifeboat") {
-      asked.push(at(s, "lifeboat").who);
-      expect(at(s, "lifeboat").behind).toBe(3 - asked.length);
-      expect(press(s, "yes").people.at(-1)?.id).toBe(asked.at(-1));
-      s = press(s, "next");
-    }
-    expect(new Set(asked).size).toBe(3);
-    wander(1, (x) => void (x.place.at === "lifeboat" && expect(asked).not.toContain(x.place.who)), s);
   });
 
   test("a port: a deal is made once, for what it says it costs, and somebody goes home once", () => {
@@ -487,8 +470,8 @@ describe("what an offer says before the press is what comes of it", () => {
       const port = stand(find((s, p) => isAt("port")(s, p) && s.place.at === "port" && s.place.deals.some((d) => d.goods.kind === "blood")), free, missing, dark);
       const deals = pageOf(port);
       if (!("at" in deals) || deals.at !== "port") return expect.fail("no port");
-      // A part grown further is paid once its way is chosen.
-      for (const d of deals.deals.filter((x) => x.open && x.goods.kind !== "surgery")) expect(came(port, d.key).got).toMatchObject({ blood: d.gets, containers: -d.price, over: 0 });
+      // A part grown further is paid once its way is chosen, and a passage once somebody has had their yes (test/aboard.test.ts).
+      for (const d of deals.deals.filter((x) => x.open && x.goods.kind !== "surgery" && x.goods.kind !== "person")) expect(came(port, d.key).got).toMatchObject({ blood: d.gets, containers: -d.price, over: 0 });
 
       const quiet = stand(find(isAt("quiet")), free, missing, dark);
       const water = pageOf(quiet);

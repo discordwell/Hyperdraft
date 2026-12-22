@@ -8,7 +8,7 @@ import { memoryStore, readSlot, writeSlot } from "../../../packages/shell/src/se
 import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { type Shape, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
-import { run } from "../content/index.ts";
+import { book, run } from "../content/index.ts";
 import type { RunState } from "../rules/types.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
@@ -24,7 +24,7 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
   expect(old.hash).not.toBe(engine.contentHash(null));
   const slot = opened(state);
   if (slot.kind !== "ok") throw new Error(slot.kind);
-  expect(slot.envelope.state).toEqual(state);
+  if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(state);
   let s: RunState = slot.envelope.state, dice = 7;
   for (let i = 0; i < 60 && run.ended(s) === null; i++) {
     const { legal } = run.observe(s);
@@ -33,6 +33,34 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
     if (!r.ok) throw new Error(r.why);
     s = r.state;
   }
+});
+
+/** What a state was made of until 2026-12-22, where people asked one at a time. */
+type Old = Omit<RunState, "place" | "asks"> & { place: unknown; asks: unknown[] };
+const old3 = old.saves["3 lifeboat"] as unknown as Old & { place: { readonly who: string; readonly behind: number } };
+const inTheSlot = (s: Old): RunState => { const slot = opened(s as RunState); if (slot.kind !== "ok") throw new Error(slot.kind); return slot.envelope.state; };
+
+test("a run saved in a lifeboat finds everybody there who was left", () => {
+  const { who, behind } = old3.place, s = inTheSlot(old3), [ask] = s.asks;
+  expect(behind).toBe(2);
+  if (ask?.ask !== "aboard") return expect.fail("nobody asks");
+  expect(ask).toMatchObject({ who: [who, expect.any(String), expect.any(String)], from: "lifeboat" });
+  expect(new Set(ask.who).size).toBe(3);
+  for (const id of ask.who) expect(old3.people.map((p) => p.id)).not.toContain(id);
+  expect({ at: s.at, been: s.been, deck: s.deck, people: s.people, blood: s.blood, place: s.place }).toEqual({ at: old3.at, been: old3.been, deck: old3.deck, people: old3.people, blood: old3.blood, place: { at: "chart" } });
+});
+
+test("whom she had been told of is still there, and nobody who had gone by comes back", () => {
+  const [one, two] = Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && !old3.shown.people.includes(id)) as [string, string];
+  const place = { ...old3.place, behind: 1, known: [one] };
+  expect(inTheSlot({ ...old3, place, shown: { ...old3.shown, people: [...old3.shown.people, one, two] } }).asks).toEqual([{ ask: "aboard", who: [old3.place.who, one], from: "lifeboat", deal: null }]);
+  expect(inTheSlot({ ...old3, place: { ...old3.place, behind: 0 } }).asks).toEqual([{ ask: "aboard", who: [old3.place.who], from: "lifeboat", deal: null }]);
+});
+
+test("a run saved while somebody was coming aboard asks first", () => {
+  const seam = old.saves["2 seam"] as unknown as Old, s = inTheSlot({ ...seam, people: [], asks: [{ ask: "aboard", who: "obuya", from: "boss" }] });
+  expect(s.asks).toEqual([{ ask: "aboard", who: ["obuya"], from: "boss", deal: null }]);
+  expect(s.people).toEqual([]);
 });
 
 test("one that names what is no longer there is refused, whatever it is", () => {

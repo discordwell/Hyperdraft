@@ -556,12 +556,10 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
   },
   "ask-twice": () => {
     const { s, id } = before("lifeboat");
-    let now = go(s, `go:${id}`);
-    const met: string[] = [];
-    while (now.place.at === "lifeboat") { met.push(now.place.who); now = go(now, "next"); }
-    expect(met.length).toBe(book.numbers.lifeboat);
-    expect(new Set(met).size).toBe(met.length);
-    for (const who of met) expect(now.shown.people).toContain(who);
+    const there = go(s, `go:${id}`), [ask] = there.asks;
+    if (ask?.ask !== "aboard") return expect.fail("nobody asks");
+    expect(new Set(ask.who).size).toBe(book.numbers.lifeboat);
+    for (const key of ["nobody", `yes:${ask.who[0]}`]) for (const who of ask.who) expect(go(there, key).shown.people).toContain(who);
   },
 };
 

@@ -9,6 +9,10 @@ import serif400 from "./fonts/averia-serif-libre-latin-400-normal.woff2";
 import serif400i from "./fonts/averia-serif-libre-latin-400-italic.woff2";
 import serif700 from "./fonts/averia-serif-libre-latin-700-normal.woff2";
 import order600 from "./fonts/bodoni-moda-latin-600-normal.woff2";
+import rule400 from "./fonts/barlow-latin-400-normal.woff2";
+import rule600 from "./fonts/barlow-latin-600-normal.woff2";
+import voice400i from "./fonts/spectral-latin-400-italic.woff2";
+import voice600 from "./fonts/spectral-latin-600-normal.woff2";
 
 const INK = {
   // The water she lies in, from the deepest.
@@ -50,6 +54,8 @@ const FACES = [
   ["Averia Serif", "400", "normal", serif400], ["Averia Serif", "400", "italic", serif400i], ["Averia Serif", "700", "normal", serif700],
   ["Averia Sans", "400", "normal", sans400], ["Averia Sans", "700", "normal", sans700],
   ["Bodoni", "600", "normal", order600],
+  // The new dress: names and voices, and what is a rule. So far only the page where people ask to come aboard is set in them.
+  ["Spectral", "600", "normal", voice600], ["Spectral", "400", "italic", voice400i], ["Barlow", "400", "normal", rule400], ["Barlow", "600", "normal", rule600],
 ] as const;
 
 const skin: Skin = {

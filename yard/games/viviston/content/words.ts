@@ -17,12 +17,14 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
 };
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
-  lifeboat: "We know who is in the next lifeboat",
+  lifeboat: "We know who is in the next escape pod",
   ports: "We know what the ports ahead want",
   graveyard: "We know what lies in the next graveyard",
   weak: BEGIN_WORDS.weak,
 };
 
+/** Somebody a choice brings only asks, and the choice is paid by then. (Asked for by the lead, 2026-12-22.) */
+const asks = (who: string): string => `${who} asks to come aboard. If we say no, the price stays paid`;
 const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${one} is` : `${n} ${more} are`);
 /** What goes overboard for it, once she is asked. */
 const goes = (n: number): string => `${n === 1 ? "one thing goes" : `${n} things go`} overboard, and we say what`;
@@ -60,10 +62,10 @@ export const RUN_WORDS: RunWords = {
   parts: (family, rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of our own"}`,
   person: (came) => {
     const it = now(came);
-    if (it === null || it.people > 0) return "Somebody comes aboard";
+    if (it === null || it.people > 0) return asks("Somebody");
     return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no rack is free: nothing";
   },
-  gain: (name) => `${name} comes aboard`,
+  gain: (name) => asks(name),
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
   next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
   know: (what) => KNOW_WORDS[what],

@@ -67,6 +67,8 @@ export function somebody(book: Book, s: RunState): string | null {
   s.shown.people.push(id);
   return id;
 }
+/** All who sit in a lifeboat; nobody, once the run has met everybody. */
+export const layLifeboat = (book: Book, s: RunState): string[] => Array.from({ length: book.numbers.lifeboat }, () => somebody(book, s)).filter((id) => id !== null);
 export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && !s.shown.people.includes(id));
 
 /** A signal this run has not shown, of those for the act she is in and those that `wait` their turn among them; null when none is left. */

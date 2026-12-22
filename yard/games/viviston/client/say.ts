@@ -138,8 +138,8 @@ function moments(events: readonly PageEvent[], act: Act, now: Observation): Give
     ],
     small: [
       ...parts.flatMap((p): Moment[] => (p.what === "furthered" ? ["partFurther"] : p.what === "joined" ? [tongue.card(p.id, p.way).family === "taken" ? "partTaken" : "partGrown"] : [])),
-      ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : act.do === "heal" ? ["healed" as const] : act.do === "deal" ? ["bought" as const] : []),
-      ...(of("person").some((p) => p.what === "refused") ? ["lifeboatRefused" as const] : []),
+      ...(act.do === "eat" ? ["wreckEaten" as const] : act.do === "strip" ? ["wreckStripped" as const] : act.do === "heal" ? ["healed" as const] : act.do === "deal" && boxes.some((b) => b.why === "paid") ? ["bought" as const] : []),
+      ...(act.do === "nobody" && of("person").length > 0 ? ["lifeboatRefused" as const] : []),
       ...(of("fightWon").length > 0 ? ["fightWon" as const] : []),
       ...(fights ? ["fightBegins" as const, ...(wilf ? ["wilfFightBegins" as const] : [])] : []),
       ...(at === undefined ? [] : [at]),

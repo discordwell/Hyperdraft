@@ -153,9 +153,3 @@ export function Face({ id, size }: { readonly id: string; readonly size: number 
   const from = (at: number, all: number): number => -Math.max(0, Math.min(all - size, at * all - size / 2));
   return <span className="hf-photo" style={{ width: size, height: size, backgroundImage: `url("${url}")`, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${from(x, w)}px ${from(y, h)}px` }} />;
 }
-/** The whole photograph, out of their papers. */
-export function Portrait({ id, w }: { readonly id: string; readonly w: number }) {
-  const url = painted(`face/${id}`);
-  const size = { width: w, height: w * 1.25 };
-  return url === null ? <span className="hf-portrait hf-photo-back" style={{ ...size, fontSize: w * 0.1 }}><b>{nameOf(id)}</b></span> : <span className="hf-portrait" style={{ ...size, backgroundImage: `url("${url}")` }} />;
-}
