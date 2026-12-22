@@ -94,8 +94,9 @@ class Facts:
             self.held2[card.n] = self.add(f"held2:{card.name}")
         for name in ("hurt1", "hurt2", "asleep", "paralyzed", "confused", "poisoned", "burned", "bench0", "bench1",
                      "bench2", "hand", "hand_low", "deck_low", "grow1", "grow2", "candy", "fuel_deep", "discard_psychic",
-                     "ko_now", "ko_next", "bite_now", "bite_next", "stuck", "resting", "counters_own", "water_in_play",
-                     "to_move", "dusk", "stadium", "win_now", "win_next", "ko_bench_now", "ko_bench_next"):
+                     "ko_now", "ko_next", "bite_now", "bite_next", "stuck", "resting", "water_in_play",
+                     "to_move", "stadium", "win_now", "win_next", "doomed",
+                     "burst_water", "burst_psychic"):
             self.add(name)
 
     def add(self, name: str) -> int:
@@ -174,6 +175,8 @@ class Known:
                 facts.append((FACTS.near[n], 1.0))
         if len(have) > useful:
             facts.append((F["fuel_deep"], float(len(have) - useful)))
+        if m.damage >= top:
+            facts.append((F["doomed"], float(card.prizes)))
         if m.damage:
             facts.append((F["hurt2" if card.prizes == 2 else "hurt1"], min(1.0, m.damage / top)))
         if m.tool:
@@ -209,6 +212,7 @@ def around(g: Game, me: int, out: list[tuple[int, float]]) -> None:
 _PRIZES = [F[f"prizes:{k}"] for k in range(PRIZES + 1)]
 _BENCH = [F[f"bench{k}"] for k in range(3)]
 _CANDY = CARDS["Rare Candy"].n
+_WATER = CARDS["Water Energy"].n
 _PSYCHIC = CARDS["Psychic Energy"].n
 _BATTERY = {CARDS[name].n for name in ("Ralts", "Kirlia", "Gardevoir ex")}
 
@@ -283,6 +287,13 @@ def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float
                 add((F["grow2"], sign))
             elif _CANDY in once and card.root in names:
                 add((F["candy"], sign))
+    if "Baxcalibur" in names and "Chien-Pao ex" in names:
+        water = 0
+        for c in s.hand:
+            if cards[c].n == _WATER:
+                water += 1
+        if water:
+            add((F["burst_water"], sign * min(water, 7)))
     if battery:
         psychic = 0
         for c in s.discard:
@@ -290,6 +301,8 @@ def _side(g: Game, i: int, sign: float, moving: bool, out: list[tuple[int, float
                 psychic += 1
         if psychic:
             add((F["discard_psychic"], sign * min(psychic, 6)))
+            if "Gardevoir ex" in names:
+                add((F["burst_psychic"], sign * min(psychic, 7)))
     if waters:
         add((F["water_in_play"], sign * min(waters, 7)))
     if len(s.deck) < 6:
@@ -325,7 +338,8 @@ def first_weights() -> dict[str, float]:
           "burned": -0.15, "bench0": -1.0, "bench1": -0.25, "bench2": -0.05, "hand": 0.05, "hand_low": -0.12,
           "deck_low": -0.15, "grow1": 0.2, "grow2": 0.5, "candy": 0.6, "fuel_deep": 0.05, "discard_psychic": 0.06,
           "ko_now": 0.6, "ko_next": 0.35, "bite_now": 0.35, "bite_next": 0.2, "stuck": -0.25, "resting": -0.2,
-          "water_in_play": 0.05, "to_move": 0.2, "stadium": 0.03, "win_now": 2.0, "win_next": 1.0}
+          "water_in_play": 0.05, "to_move": 0.2, "stadium": 0.03, "win_now": 2.0, "win_next": 1.0, "doomed": -1.2, "burst_water": 0.2,
+          "burst_psychic": 0.12}
     better = {"Charizard ex": 1.6, "Pidgeot ex": 1.4, "Dusknoir": 1.0, "Dusclops": 0.6, "Baxcalibur": 1.6,
               "Chien-Pao ex": 0.5, "Radiant Greninja": 0.45, "Mew ex": 0.25, "Miraidon ex": 0.5, "Iron Hands ex": 0.4,
               "Latias ex": 0.3, "Gardevoir ex": 1.8, "Kirlia": 0.6, "Drakloak": 0.7, "Dragapult ex": 1.7,

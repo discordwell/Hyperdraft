@@ -18,8 +18,8 @@ from src.ai.pokemon.value import Value
 from src.engine.pokemon_core import Game
 
 EFFORTS = {
-    "regular": Effort(worlds=1, width=5, nodes=150),
-    "hard": Effort(worlds=4, width=20, nodes=900, ends=4, reply_width=4, reply_nodes=120),
+    "regular": Effort(worlds=1, width=4, nodes=150, inner=1),
+    "hard": Effort(worlds=4, width=8, nodes=900, ends=4, reply_width=3, reply_nodes=120),
 }
 CEILING_S = {"regular": 1.0, "hard": 3.0}  # with a clock only: a person is waiting
 # Who begins, best first. A Pokémon with an Ability for the Active Spot, then one that gives little away.
@@ -46,10 +46,7 @@ class Bot:
         return self
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
-        listed = [a for a in PORT.legal(game, decision) if not a.disabled_reason]
-        move = self.move(game)
-        wanted = "|".join(move)
-        return next(a for a in listed if a.id == wanted)
+        return PORT.action(game, self.me, self.move(game))
 
     def move(self, game: Game) -> Move:
         moves = options(game)
@@ -84,9 +81,8 @@ class Bot:
                 totals[move] += found.best.get(move, floor)
         lines = []
         for move in sorted(moves, key=lambda m: -totals[m]):  # of moves worth the same, the first listed
-            line, sure = max(((*found.line[move], found.best[move]) for found in looks if move in found.line),
-                             key=lambda x: x[2], default=((move,), 1, 0.0))[:2]
-            lines.append(line[:sure])
+            lines.append(max(((found.line[move], found.best[move]) for found in looks if move in found.line),
+                             key=lambda x: x[1], default=((move,), 0.0))[0])
         return lines
 
     def _opening(self, game: Game, moves: list[Move]) -> Move:

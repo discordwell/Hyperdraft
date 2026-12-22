@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from src.ai.pokemon.port import PORT, Move
-from src.ai.pokemon.value import LORE, known, lack
+from src.ai.pokemon.value import FACTS, LORE, Value, known, lack
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Game, Mon
 
@@ -25,26 +25,10 @@ class Effort:
     worlds: int
     width: int  # positions kept at each step
     nodes: int  # positions looked at in one world
+    inner: int = 2  # ways to answer a card's questions that are kept
     ends: int = 0  # how many ends are met with the other seat's turn
     reply_width: int = 0
     reply_nodes: int = 0
-
-
-class Node:
-    __slots__ = ("g", "line", "roots", "score", "sure")
-
-    def __init__(self, g: Game, line: tuple[Move, ...], roots: set[Move], score: float, sure: int):
-        self.g, self.line, self.roots, self.score = g, line, roots, score
-        self.sure = sure  # how many moves of the line come before the seat is shown something, that one included
-
-
-@dataclass
-class Look:
-    """What one world said: for each first move its best end, and the line there."""
-
-    best: dict[Move, float] = field(default_factory=dict)
-    line: dict[Move, tuple[tuple[Move, ...], int]] = field(default_factory=dict)
-    nodes: int = 0
 
 
 # ---------------------------------------------------------------- positions that are the same
@@ -85,11 +69,33 @@ def wanted(g: Game, me: int, m: Mon, letter: str) -> bool:
     return m is g.seats[me].active and len(have) < g.retreat_cost(m)
 
 
-def options(g: Game) -> list[Move]:
+def throwing(g: Game, listed: list[Move]) -> list[Move]:
+    """Hail Blade's Energy: as many as it takes to Knock Out and no more, those that are missed least first."""
+    me = g.asked.seat
+    mons, target = g.seats[me].mons(), g.seats[1 - me].active
+    thrown = g.asked.data[0]
+    left = g.left(target)
+    enough = thrown and g.dealt(me, mons[0], target, 60 * thrown) >= left
+    if enough:
+        return [("stop",)]
+    least = max((m for m in listed if m[0] == "pick"),
+                key=lambda m: next(len(x.energy) - 3 * (x is mons[0]) for x in mons if m[1] in x.energy))
+    if thrown and g.dealt(me, mons[0], target, 60 * (thrown + sum(g.letters(x).count("W") for x in mons))) < left:
+        return [least, ("stop",)]
+    return [least]
+
+
+def options(g: Game, value: Optional[Value] = None) -> list[Move]:
     """The moves that may matter: of targets that are alike only the first, and no Energy where it does nothing."""
+    a = g.asked
+    if a is not None and a.source == "Hail Blade":
+        return throwing(g, C.moves(g))
     listed = PORT.moves(g)
-    if g.asked is not None:
-        if g.asked.where != "play" or len(listed) < 3:
+    if a is not None:
+        if a.kind == "discard" and value is not None and len(listed) > 4:  # what is held least dear
+            w, cards = value.w, g.cards
+            return sorted(listed, key=lambda m: w[FACTS.held[cards[m[1]].n]] if m[0] == "pick" else 9.0)[:4]
+        if a.where != "play" or len(listed) < 3:
             return listed
         seen: set = set()
         out = []
@@ -148,7 +154,7 @@ def turn_passed(g: Game, me: int) -> bool:
     return g.mover != me and g.asked is None
 
 
-def settle(g: Game, me: int, value: Callable[[Game, int], float]) -> None:
+def settle(g: Game, me: int, value: Value) -> None:
     """The other seat's answers inside ``me``'s search: the one that looks best to it."""
     while not g.over and g.asked is not None and g.asked.seat != me:
         moves = PORT.moves(g)
@@ -159,77 +165,114 @@ def settle(g: Game, me: int, value: Callable[[Game, int], float]) -> None:
         for move in moves:
             child = g.copied()
             C.make(child, move)
-            v = WON if child.over and child.winner == 1 - me else -WON if child.over else value(child, 1 - me)
+            v = score(child, 1 - me, value)
             if best is None or v > best[0]:
                 best = v, move
         C.make(g, best[1])
 
 
-def score(g: Game, me: int, value: Callable[[Game, int], float]) -> float:
+def score(g: Game, me: int, value: Value) -> float:
     if g.over:
         return 0.0 if g.winner is None else WON - g.turn * 0.01 if g.winner == me else -WON + g.turn * 0.01
     return value(g, me)
 
 
-def look(world: Game, me: int, value: Callable[[Game, int], float], effort: Effort,
-         late: Optional[Callable[[], bool]] = None) -> Look:
-    """Search ``me``'s turn from here in one world."""
-    found = Look()
-    ends: list[Node] = []
-    roots = options(world)
-    frontier = [Node(world, (), set(), 0.0, 0)]
-    seen: dict[tuple, Node] = {}
-    for depth in range(60):
-        children: list[Node] = []
-        for node in frontier:
-            for move in roots if depth == 0 else options(node.g):
-                if found.nodes >= effort.nodes and depth > 0 or late is not None and late():
-                    break
-                found.nodes += 1
-                g = node.g.copied()
-                C.make(g, move)
-                shown = g.shown >> me & 1
-                if g.asked is not None and g.asked.seat != me:
-                    settle(g, me, value)
-                line = (*node.line, move)
-                sure = node.sure if node.sure else len(line) if shown else 0
-                done = g.over or turn_passed(g, me)
-                k = key(g)
-                twin = seen.get(k)
-                mine = {move} if depth == 0 else node.roots
-                if twin is not None:
-                    twin.roots |= mine
-                    continue
-                child = Node(g, line, set(mine), score(g, me, value), sure)
-                seen[k] = child
-                (ends if done else children).append(child)
-        if not children:
-            break
-        children.sort(key=lambda n: -n.score)
-        frontier = _keep(children, effort.width)
-        if found.nodes >= effort.nodes:
-            break
-    ends.sort(key=lambda n: -n.score)
-    if not ends:  # out of room before any turn was over: judge by where it stood
-        ends = frontier
-    if effort.ends:
-        met: set[Move] = set()
-        chosen = []
-        for end in ends:  # the best ends, and the best end of every first move that is close
-            if len(chosen) < effort.ends or (not end.roots <= met and len(chosen) < 2 * effort.ends):
-                chosen.append(end)
-                met |= end.roots
-        for end in chosen:
-            if not end.g.over and turn_passed(end.g, me):
-                end.score = replied(end.g, me, value, effort, found)
-        ends = chosen
-    for end in ends:
-        for root in end.roots:
-            if root not in found.best or end.score > found.best[root]:
-                found.best[root] = end.score
-                line = (root, *end.line[1:]) if end.line[0] == root else (root,)
-                found.line[root] = (line, end.sure or len(line))
-    return found
+class Node:
+    __slots__ = ("g", "line", "sure", "roots", "score", "over", "skip")
+
+    def __init__(self, g: Game, line: tuple[Move, ...], sure: int, roots: set[Move], score: float, over: bool,
+                 skip: frozenset = frozenset()):
+        self.g, self.line, self.roots, self.score, self.over = g, line, roots, score, over
+        self.sure = sure  # how many moves of the line come before the seat is shown something, that one included
+        self.skip = skip  # moves whose place is before the last one taken: that order is looked at elsewhere
+
+
+class Search:
+    """One turn of one seat in one world."""
+
+    def __init__(self, me: int, value: Value, nodes: int, inner: int, late: Optional[Callable[[], bool]] = None):
+        self.me, self.value, self.nodes, self.inner, self.late = me, value, nodes, inner, late
+        self.spent = 0
+        self.seen: dict[tuple, Node] = {}
+
+    def full(self) -> bool:
+        return self.spent >= self.nodes or (self.late is not None and self.late())
+
+    def step(self, node: Node, move: Move) -> Node:
+        """One move further, the other seat's answers to it included."""
+        self.spent += 1
+        me = self.me
+        g = node.g.copied()
+        C.make(g, move)
+        shown = g.shown >> me & 1
+        if g.asked is not None and g.asked.seat != me:
+            settle(g, me, self.value)
+        line = (*node.line, move)
+        return Node(g, line, node.sure or (len(line) if shown else 0), node.roots or {move}, score(g, me, self.value),
+                    g.over or turn_passed(g, me))
+
+    def whole(self, node: Node, move: Move, inner: int) -> list[Node]:
+        """The move with every choice it asks for, by the few answers that look best at each: positions in the middle of
+        a card are only compared with each other."""
+        open_, done = [self.step(node, move)], []
+        while open_:
+            asked = []
+            for n in open_:
+                (asked if n.g.asked is not None and not n.over else done).append(n)
+            if not asked:
+                break
+            further: dict[tuple, Node] = {}
+            for n in asked:
+                for answer in options(n.g, self.value):
+                    child = self.step(n, answer)
+                    further.setdefault(key(child.g), child)
+            open_ = sorted(further.values(), key=_by_score)[:inner]
+        return sorted(done, key=_by_score)[:inner]
+
+    def beam(self, root: Game, width: int) -> list[Node]:
+        """The ends of the turn it found, best first."""
+        ends: list[Node] = []
+        frontier = [Node(root, (), 0, set(), 0.0, False)]
+        first = True
+        while frontier:
+            full = self.full() and not first  # what is still open is brought to its end from where it is
+            children: list[Node] = []
+            for node in frontier:
+                moves = [m for m in options(node.g, self.value) if m not in node.skip]
+                if full:
+                    moves = [m for m in moves if m[0] in ("attack", "end")]
+                found: list[tuple[float, Move, list[Node]]] = []
+                for move in moves:
+                    got = self.whole(node, move, self.inner * 2 if first else self.inner)
+                    if got:
+                        found.append((-got[0].score, move, got))
+                found.sort(key=lambda f: f[0])
+                before: list[Move] = []
+                for _, move, got in found:
+                    free = move[0] in _FREE and len(got) == 1 and not got[0].sure
+                    for child in got:
+                        twin = self.seen.get(k := key(child.g))
+                        if twin is not None:
+                            twin.roots |= child.roots
+                            continue
+                        self.seen[k] = child
+                        if free:
+                            child.skip = frozenset(before)
+                        (ends if child.over else children).append(child)
+                    if free:
+                        before.append(move)
+            children.sort(key=_by_score)
+            frontier = _keep(children, width) if not full else children[:4]
+            first = False
+        ends.sort(key=_by_score)
+        return ends
+
+
+_FREE = {"bench", "energy", "evolve"}  # these come out the same in any order
+
+
+def _by_score(n: Node) -> float:
+    return -n.score
 
 
 def _keep(children: list[Node], width: int) -> list[Node]:
@@ -245,35 +288,42 @@ def _keep(children: list[Node], width: int) -> list[Node]:
     return kept
 
 
-def replied(g: Game, me: int, value: Callable[[Game, int], float], effort: Effort, found: Look) -> float:
+@dataclass
+class Look:
+    """What one world said: for each first move its best end, and the line there up to the first thing turned up."""
+
+    best: dict[Move, float] = field(default_factory=dict)
+    line: dict[Move, tuple[Move, ...]] = field(default_factory=dict)
+    nodes: int = 0
+
+
+def look(world: Game, me: int, value: Value, effort: Effort, late: Optional[Callable[[], bool]] = None) -> Look:
+    """Search ``me``'s turn from here in one world."""
+    search = Search(me, value, effort.nodes, effort.inner, late)
+    ends = search.beam(world, effort.width)
+    found = Look(nodes=search.spent)
+    if effort.ends:
+        met: set[Move] = set()
+        chosen = []
+        for end in ends:  # the best ends, and the best end of a few other first moves
+            if len(chosen) < effort.ends or (not end.roots <= met and len(chosen) < 2 * effort.ends):
+                chosen.append(end)
+                met |= end.roots
+        for end in chosen:
+            if not end.g.over:
+                end.score = replied(end.g, me, value, effort, found)
+        ends = chosen
+    for end in ends:
+        for root in end.roots:
+            if root not in found.best or end.score > found.best[root]:
+                found.best[root] = end.score
+                found.line[root] = end.line[:end.sure or len(end.line)] if end.line[0] == root else (root,)
+    return found
+
+
+def replied(g: Game, me: int, value: Value, effort: Effort, found: Look) -> float:
     """What the position is worth to ``me`` after the other seat's best turn, as far as a quick look finds it."""
-    foe = 1 - me
-    best = None
-    frontier = [g]
-    seen: set[tuple] = set()
-    nodes = 0
-    while frontier and nodes < effort.reply_nodes:
-        children = []
-        for node in frontier:
-            for move in options(node):
-                nodes += 1
-                child = node.copied()
-                C.make(child, move)
-                if child.asked is not None and child.asked.seat != foe:
-                    settle(child, foe, value)
-                k = key(child)
-                if k in seen:
-                    continue
-                seen.add(k)
-                v = score(child, foe, value)
-                if child.over or turn_passed(child, foe):
-                    if best is None or v > best[0]:
-                        best = v, child
-                else:
-                    children.append((v, len(children), child))
-        children.sort(key=lambda c: -c[0])
-        frontier = [c for _, _, c in children[:effort.reply_width]]
-    found.nodes += nodes
-    if best is None:
-        return score(g, me, value)
-    return score(best[1], me, value)
+    search = Search(1 - me, value, effort.reply_nodes, 1)
+    ends = search.beam(g, effort.reply_width)
+    found.nodes += search.spent
+    return score(ends[0].g, me, value) if ends else score(g, me, value)

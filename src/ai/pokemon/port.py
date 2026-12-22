@@ -154,7 +154,10 @@ class Port:
 
     def legal(self, game: Game, d: Decision) -> list[Action]:
         me = SEATS.index(d.seat)
-        return [_action(game, me, move, chance=may_show(game, me, move)) for move in self.moves(game)]
+        return [self.action(game, me, move) for move in self.moves(game)]
+
+    def action(self, game: Game, me: int, move: Move) -> Action:
+        return _action(game, me, move, chance=may_show(game, me, move))
 
     def apply(self, game: Game, a: Action) -> Result:
         move = tuple(a.id.split("|"))

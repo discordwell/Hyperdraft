@@ -34,7 +34,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     from src.ai.pokemon.search import Effort
     from src.ai.pokemon.value import FACTS, WEIGHTS, Value, features, first_weights
 
-EFFORT = Effort(worlds=1, width=5, nodes=150)
+EFFORT = Effort(worlds=1, width=4, nodes=150, inner=1)
 SHAKE = 0.35
 
 
@@ -95,8 +95,21 @@ def play(games: int, cores: int, gate: Optional[str], weights: dict[str, float],
     return found
 
 
+def _loss(matches: list[dict[str, Any]], w: list[float]) -> float:
+    total = n = 0.0
+    for m in matches[::5]:
+        for row in m["rows"]:
+            z = max(-30.0, min(30.0, sum(w[k] * v for k, v in row)))
+            total += math.log1p(math.exp(-z)) if m["won"] == 1 else math.log1p(math.exp(z))
+            n += 1
+    return total / n
+
+
 def fit(matches: list[dict[str, Any]], start: list[float], hold: float, passes: int) -> tuple[list[float], dict[str, float]]:
     """Logistic regression by stochastic steps, each weight with its own pace; ``hold`` ties it to ``start``."""
+    scale = min((0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0, 1.2), key=lambda x: _loss(matches, [x * v for v in start]))
+    print(f"  a unit of the weights it starts from is {scale} here")
+    start = [scale * v for v in start]
     w = start[:]
     bias: dict[str, float] = defaultdict(float)
     pace, bias_pace = [1e-3] * len(w), defaultdict(lambda: 1e-3)
