@@ -21,6 +21,8 @@
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
 //   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
+//   --habits bold               a strong person's habits on top of the player the other flags name (habits.ts): at a rest it makes
+//                               cards better, it takes a hard fight over an easier way, it takes every gift with a catch
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
@@ -53,6 +55,8 @@ import type { PoolName } from "./seeds.ts";
 import { isPoolName } from "./seeds.ts";
 import { defaultWorkers } from "./pool.ts";
 import { BENCH } from "./bench.ts";
+import type { HabitsName } from "./habits.ts";
+import { HABITS, isHabits } from "./habits.ts";
 import { resolve } from "node:path";
 import type { DraftSpec } from "./drafter.ts";
 import type { RunKind } from "./lookahead.ts";
@@ -168,6 +172,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
   let route: "random" | undefined;
+  let habits: HabitsName | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
   const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number } = {};
@@ -269,6 +274,12 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         const v = next();
         if (v !== "random") throw new Error("--route takes random");
         route = v;
+        break;
+      }
+      case "--habits": {
+        const v = next();
+        if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}`);
+        habits = v;
         break;
       }
       case "--salt":
@@ -392,6 +403,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(route === undefined ? {} : { route: { salt } }),
+    ...(habits === undefined ? {} : { habits }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(bossC3 === undefined ? {} : { bossC3 }),
@@ -465,6 +477,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   if (s.route !== undefined) parts.push("route=random");
+  if (s.habits !== undefined) parts.push(`habits=${s.habits}`);
   if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);

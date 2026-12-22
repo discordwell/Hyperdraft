@@ -31,6 +31,9 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+  // Passing a card pays a little of each (the owner, 2026-12-22, BRIEF 5.95): a third of a case's gold, and less health than
+  // a case costs.
+  passPays: { health: 2, gold: 5 },
   // The decks' powers, each deck's Demon Form (the maintainer's ruling, 2026-12-07, teeth-check: the elite's take always
   // offers one of them first; act1/cases.ts eliteTake's tier is "power").
   powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case"), cardId("short_fuse"), cardId("casing_the_joint"), cardId("word_gets_around"), cardId("connections"), cardId("the_big_picture")],
