@@ -141,7 +141,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "guard-reach",
       q: "Does Guard stop a hit that reaches past my walls?",
-      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light.",
+      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light. Get Behind the Wall or a Gatepost has your walls meet it.",
       also: [
         "Does my Guard work against reach?",
         "Can I block a hit that reaches?",
@@ -169,7 +169,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "wall-again",
       q: "Does a wall that falls keep the health it gained?",
-      a: "No. Laid again, it stands with only the health its card says. A wall that lies flat loses it too, and stands again with only what it gains as it next fires.",
+      a: "No. Laid again, it stands with only the health its card says. A wall that lies flat loses it too, and stands again with only what it gains as it next fires. Rebuild gives the card back a tier higher, not its health.",
       also: [
         "Does a broken wall come back with its health?",
         "What happens to the health my wall gained when it breaks?",
@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop something that is already coming?",
-      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you.",
+      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
@@ -376,8 +376,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "skip-pays",
       q: "What do I get for skipping a card?",
-      a: "Skipping the cards a fight offers pays some gold, and a little health if you have lost any. Skip says how much before you press it.",
-      also: ["What happens if I skip the cards?", "Why did I get health for skipping?", "Why did I get gold for skipping?", "What does Skip for mean?", "What do I get if I take no card?", "Why would I skip a card?"],
+      a: "Skipping pays nothing, and your deck stays as it is. Skip when none of the cards helps it: a card you don't want still takes a place in your hand.",
+      also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
   "u:course.first-hand": [

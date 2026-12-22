@@ -284,7 +284,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     const r = room([{ nerve: 30, push: 3 }]);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
     playOn(r, "steel_bars", null);
-    expect(r.s.bars).toBe(9);
+    expect(r.s.bars).toBe(6);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(0);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
@@ -298,9 +298,10 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     s = edit(s, (es) => toHand(es, bars));
     s = play(s, bars).state;
     const up = cageIn(s).bars;
-    expect(up).toBe(9);
+    expect(up).toBe(6);
     s = endTurn(s, "press").state;
-    expect(cageIn(s).bars).toBe(up);
+    // None of the first six is cut, and six more go up as the turn starts.
+    expect(cageIn(s).bars).toBe(up + 6);
   });
 
   it("Quiet on Set!: the next card lands quiet and the card after it is loud again; the hush ends with the turn", () => {
@@ -439,9 +440,9 @@ describe("words, worth and growth", () => {
     expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
     expect(textAt("tally_marks", 0)).toBe("Put up 5 bars, and 1 more for every 5 things you have shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, and 6 more as your next turn starts. Nothing can cut your bars until then. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next card you play this turn is quiet. Draw a card, and 1 more for every 8 panic calmed. Gain 5 Block. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, and 4 more for each turn before this one. Find every hiding thing: each shows its intent. Loud 2.");
     expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
     expect(textAt("lose_count", 0)).toBe("Take a thing's Cornered and its whole count off. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck: its hits are a quarter softer until it is caged. Used up. Quiet.");

@@ -133,7 +133,9 @@ function countKey(c: Count): string {
     case "differentSymbols":
       return `differentSymbols.${c.in}`;
     case "statusStacks":
-      return "statusStacks";
+      // Keep the aggregate key as a fallback for older fitted tables, while
+      // allowing deckPolicy to distinguish player Grit from enemy marks.
+      return `statusStacks.${c.status}.${c.target.sel}`;
     case "playedThisTurn":
       return c.only === "drink" ? "playedThisTurn.drink" : "playedThisTurn";
     default:
@@ -143,11 +145,13 @@ function countKey(c: Count): string {
 
 /** A count's mean where a card is played (rates.counts), or 1 when the census never saw it. */
 export function countMean(c: Count, rates: PlayRates): number {
-  return rates.counts[countKey(c)] ?? 1;
+  return rates.counts[countKey(c)] ?? rates.counts[c.count] ?? 1;
 }
 
-function amountOf(a: Amount, rates: PlayRates): number {
-  return typeof a === "number" ? a : a.base + a.per * countMean(a.of, rates);
+function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
+  if (typeof a === "number") return a;
+  const count = a.of.count === "block" ? countMean(a.of, rates) + localBlock : countMean(a.of, rates);
+  return a.base + a.per * count;
 }
 
 const logistic = (z: number): number => 1 / (1 + Math.exp(-z));
@@ -177,6 +181,11 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond[`spent.${c.has}`] ?? (c.has === "drink" ? 0.1 : 0.35);
     case "compare": {
       const m = countMean(c.of, rates);
+      if ("exactly" in c) {
+        // The census stores a mean, not the distribution. A narrow logistic
+        // difference made deliberate one-energy and opener cards look dead.
+        return Math.max(0.1, Math.exp(-Math.abs(m - c.exactly) / 1.25));
+      }
       // A smooth step around the threshold: the mean is a mean, so a threshold at it holds about half the time.
       return "atLeast" in c ? logistic((m - c.atLeast + 0.5) * 1.5) : logistic((c.atMost - m + 0.5) * 1.5);
     }
@@ -199,13 +208,19 @@ function withCount(rates: PlayRates, key: string, mean: number): PlayRates {
   return { ...rates, counts: { ...rates.counts, [key]: Math.max(0, mean) } };
 }
 
+/** What a card has already given by the operation being read: Block its later words may count, Grit its later hits carry. */
+type Given = { block: number; grit: number };
+
 /**
  * Adds what `effect` does, times `mult`, to `x`. Read in order: a scry, or a card put on top of the draw pile, adds to
  * the window the operations after it read (Eyes Open's own Scry 3 opens its "If your window holds 2 or more"), and a
  * draw takes from it. Each operation that sets a hook off adds what the deck being read pays for it (PlayRates.pays).
  */
-export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play"): void {
+export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play", before: Readonly<Given> = { block: 0, grit: 0 }): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
+  const given: Given = { ...before };
+  // Grit adds to every hit. Only a reading that projects how much the deck holds (deckPolicy) prices it into the hits.
+  const held = rates.counts["statusStacks.grit.player"];
   // Read in a deck (deckRates), an operation is priced by what it does; a table fitted on faces alone keeps the
   // features it was fitted on (an unnamed operation as `misc`, no window of the card's own).
   const taught = rates.pays !== undefined;
@@ -222,15 +237,18 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
   for (const op of effect) {
     switch (op.op) {
       case "damage": {
-        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r);
-        const n = amountOf(op.amount, r) * hits * mult;
+        const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r, given.block);
+        const n = (amountOf(op.amount, r, given.block) + (held === undefined ? 0 : held + given.grit)) * hits * mult;
         if (op.target.sel === "player") add(x, "selfDmg", n);
         else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : n);
         break;
       }
-      case "block":
-        add(x, "block", amountOf(op.amount, r) * mult);
+      case "block": {
+        const n = amountOf(op.amount, r, given.block);
+        add(x, "block", n * mult);
+        given.block += n;
         break;
+      }
       case "draw": {
         const n = amountOf(op.n, r);
         add(x, "draw", n * mult);
@@ -254,19 +272,25 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         add(x, "drink", op.n * mult);
         break;
       case "applyStatus": {
-        const stacks = amountOf(op.stacks, r);
+        const stacks = amountOf(op.stacks, r, given.block);
         const n = stacks * mult;
         const targets = op.target.sel === "allEnemies" ? enemies : 1;
-        if (SELF.has(op.target.sel)) add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
+        if (SELF.has(op.target.sel)) {
+          add(x, op.status === "grit" ? "grit" : "selfDebuff", n);
+          if (op.status === "grit") given.grit += stacks;
+        }
         // Bleeding on an enemy is damage: n stacks tick n, n-1, ... 1 (rule 77). As a "debuff" beside Exposed and Shaken
         // its weight fitted to 0 and the expert took The Long Con on 0 of 57 offers (tune-cards, 2026-12-06).
         else if (op.status === "bleeding") add(x, "dmg", ((stacks * (stacks + 1)) / 2) * mult * targets);
         else add(x, op.status === "grit" ? "enemyGrit" : "debuff", n * targets);
         break;
       }
-      case "gainGrit":
-        add(x, "grit", amountOf(op.n, r) * mult);
+      case "gainGrit": {
+        const n = amountOf(op.n, r, given.block);
+        add(x, "grit", n * mult);
+        given.grit += n;
         break;
+      }
       case "changeIntent":
         add(x, "intent", (op.target.sel === "allEnemies" ? enemies : 1) * mult);
         break;
@@ -295,8 +319,8 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         break;
       case "if": {
         const p = condShare(op.cond, r);
-        effectFeatures(op.then, mult * p, r, x, at);
-        effectFeatures(op.else, mult * (1 - p), r, x, at);
+        effectFeatures(op.then, mult * p, r, x, at, given);
+        effectFeatures(op.else, mult * (1 - p), r, x, at, given);
         break;
       }
       case "delay":
@@ -1572,7 +1596,7 @@ function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
 }
 
 /**
- * What passing a card pays (core rewards.ts `passPay`; the owner, 2026-12-22, BRIEF 5.95), by the features that price
+ * What passing a card pays (core rewards.ts `passPay`; in a game whose deck is chosen from a collection: BRIEF 5.101), by the features that price
  * health and money elsewhere: the health as a rest's, a share of the most she can have, and the money as money gained.
  */
 export function passFeatures(pay: PassPay | undefined, maxHp: number): Features {
