@@ -121,6 +121,18 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
   return lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
 }
 
+/** It goes up to her hand by its Rise. */
+export function rises(es: EncSim, s: FallState, f: Follower): void {
+  tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
+  if (fallTuning(es.game).likes.rise !== 0) s.flags[ROSE] = (s.flags[ROSE] ?? 0) + 1;
+  if (f.card !== null) {
+    const memo = (s.memo[String(f.card)] ??= {});
+    memo.rose = (memo.rose ?? 0) + 1;
+    s.flags[`turn.rose ${f.card}`] = 1;
+  }
+  oneThing(es, s, () => lift(es, s, f, ruleCause("rise")));
+}
+
 // ---- the round ---------------------------------------------------------------------------------------------------------------
 
 const STRIKE = ruleCause("strike");
@@ -190,9 +202,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const stood = s.followers.map((f) => f.card);
   for (const f of ordered(s, "r")) {
     if (!fit(es, s, f)) continue;
-    tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
-    if (fallTuning(es.game).likes.rise !== 0) s.flags[ROSE] = (s.flags[ROSE] ?? 0) + 1;
-    oneThing(es, s, () => lift(es, s, f, ruleCause("rise")));
+    rises(es, s, f);
   }
   if (es.enc.outcome !== null) return;
 

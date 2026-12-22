@@ -4,6 +4,10 @@
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { FallTuning, PelagicTuning } from "../types.ts";
 
+// TRIAL: RISE=end0 (as it was), end1, mine0, mine1
+const way = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["RISE"] ?? "end0";
+const TRIAL = { mine: way.startsWith("mine"), off: Number(way.at(-1)) };
+
 export const FALL_TUNING: FallTuning = {
   floor: 6,
   // Six on turn one, that turn's draw in it; eight kept as a turn ends, seven from Act 3.
@@ -30,6 +34,7 @@ export const FALL_TUNING: FallTuning = {
   catch: { normal: 15, elite: 30, boss: 100 },
   deedPays: 10,
   likes: { rise: 0 },
+  rise: TRIAL,
   unknown: { littleHealth: 4, someHealth: 8, littleCatch: 15, someCatch: 30, littleHeal: 8 },
 };
 

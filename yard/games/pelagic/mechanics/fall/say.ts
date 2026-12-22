@@ -77,6 +77,7 @@ export function actWords(es: EncSim, s: FallState, payload: string): string {
   if (isRefused(a)) return payload;
   if (a.act === "stones") return `stones: ${andList(a.colours.map((c) => COLOUR_WORD[c]))}`;
   if (a.act === "ink") return `ink with ${andList(a.cards.map((c) => `${cardSaid(es, c.card)}${c.colour === undefined ? "" : ` (${COLOUR_WORD[c.colour]})`}`))}`;
+  if (a.act === "rise") return `${followerSaid(es, s, a.follower)} rises`;
   const at = [...(a.target === null ? [] : [`on ${foeSaid(es, a.target)}`]), thingsSaid(es, s, a.things)].filter((x) => x !== "");
   return `${followerSaid(es, s, a.follower)} acts${at.length === 0 ? "" : ` ${at.join(" ")}`}`;
 }
@@ -208,6 +209,13 @@ export function readAct(typed: string, at: TypedAt): string | Refused | null {
     return actText({ act: "ink", cards });
   }
 
+  const up = /^(.+) rises?$/i.exec(said);
+  if (up !== null && !/^end\b/i.test(said)) {
+    const named = scan(up[1]!, at);
+    if (isRefused(named)) return named;
+    const [who] = named;
+    return who?.t === "thing" && who.thing.t === "f" ? actText({ act: "rise", follower: who.thing.id }) : { refused: "one of your followers rises: \"Lanternfish 3 rises\"" };
+  }
   if (!/\bacts?\b/i.test(said)) return null;
   const named = scan(said, at);
   if (isRefused(named)) return named;

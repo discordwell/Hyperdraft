@@ -96,6 +96,7 @@ export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
 export type How = { readonly way: Way; readonly things: readonly Thing[] };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
+  | { readonly act: "rise"; readonly follower: number }
   | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[] }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
@@ -199,7 +200,7 @@ export type Kept = { readonly card: number; readonly key: string; readonly tier:
 /** Mana off a card, from this turn of the fight to that one, both counted; `until` null: until it is cast. */
 export type Off = { readonly n: number; readonly from: number; readonly until: number | null };
 /** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it. */
-export type Memo = { growth?: number; off?: Off[] };
+export type Memo = { growth?: number; off?: Off[]; rose?: number };
 /** A look at the top of the deck that waits for its turn to be asked: the queue is empty first. */
 export type Look = { readonly n: number; readonly spend: boolean; readonly grow: number | null; readonly cause: Cause };
 
@@ -504,6 +505,8 @@ export type FallTuning = {
   readonly deedPays: number;
   /** What the searching bot likes beyond what its value sees, in health for each follower that rises. 0 in the game; a measure sets it (`--tuning mech.fall.likes.rise=3`). */
   readonly likes: { readonly rise: number };
+  /** TRIAL: when one rises, and how much less it costs from then on. */
+  readonly rise: { readonly mine: boolean; readonly off: number };
   readonly unknown: { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 };
 export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning } };

@@ -52,7 +52,8 @@ export const CAST = { follower: "cast a follower", trick: "cast a trick" } as co
 /** What was taken off this card for a time, as far as it holds this turn. */
 export function offNow(es: EncSim, s: FallState, uid: number): number {
   const { turn } = es.enc;
-  return (s.memo[String(uid)]?.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), 0);
+  const memo = s.memo[String(uid)];
+  return (memo?.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), (memo?.rose ?? 0) * fallTuning(es.game).rise.off);
 }
 /** Which trick alone costs nothing: the next she plays (`any`), or the next that costs mana (`paid`); null for none. */
 export type NextFree = "any" | "paid" | null;
