@@ -50,10 +50,16 @@ export const PLATE_UNDER = 4;
  * drawn `h` tall with a tap's press room round them; `gap` between its press room and the head under it.
  */
 export const INTENT = { w: 3 * TAP + 8, h: 24, gap: 2 } as const;
+/**
+ * The room of an intent drawn as one joined plate (the shell's `IntentRow`), two marks with a two-digit number. Foes ahead
+ * stand closer than two rows of chips are wide: as rows, one stood over both heads and the other at both feet, and
+ * neither said whose it was.
+ */
+export const JOINED_W = 66;
 /** An intent's press room over its point (the bottom middle of its drawn chips): a tap tall, about the drawn row. */
-export function intentPress(at: Point): Rect {
-  const pad = (TAP - INTENT.h) / 2;
-  return { x: at.x - INTENT.w / 2, y: at.y - INTENT.h - pad, w: INTENT.w, h: TAP };
+export function intentPress(at: Point & { readonly w?: number }): Rect {
+  const [w, pad] = [at.w ?? INTENT.w, (TAP - INTENT.h) / 2];
+  return { x: at.x - w / 2, y: at.y - INTENT.h - pad, w, h: TAP };
 }
 /** A car's chip: a finger tall, as wide as a share of the car's length held between a finger's and `most`. */
 export const CHIP = { share: 0.72, least: TAP, most: 56, h: TAP, gap: 4 } as const;
@@ -362,13 +368,18 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   // What an intent stands clear of: everything else a finger presses at rest, and the band.
   const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...leverAll, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
   const pad = (TAP - INTENT.h) / 2;
-  const at = (x: number, y: number): Point => ({ x: inBox(x, INTENT.w), y });
+  type Meant = FoeSpot["intent"];
+  /** Foes ahead side by side draw their intents joined, each over its own head. */
+  const joined = (f: Placed): boolean => f.place.at === "ahead" && ahead.length > 1;
+  const at = (f: Placed, y: number): Meant => (joined(f) ? { x: inBox(f.feet.x, JOINED_W), y, w: JOINED_W } : { x: inBox(f.feet.x, INTENT.w), y });
   /**
    * Where a foe's intent stands: in the first of its rows (over its head, over its plate, beside its plate, and for a foe
    * of the rail's row under its plate) with a place near the foe, clear of every pressed part and of the intents placed
    * before it; where no row has one near, the nearest place of any row; null where no row has room.
    */
-  const intentOf = (f: Placed, taken: Rect[]): Point | null => {
+  const intentOf = (f: Placed, taken: Rect[]): Meant | null => {
+    const own = joined(f) ? { w: JOINED_W } : {};
+    const w = own.w ?? INTENT.w;
     const top = f.feet.y - f.height;
     const p = f.plate;
     // The rows an intent may stand in, best first (each its point's y): over the head; over its plate; beside its plate,
@@ -381,8 +392,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     // In each row, the place nearest over the foe's middle in the stretches clear of everything pressed there.
     const mid = f.feet.x;
     const vehicles = [engine, caboose, ...carSpots.map((c) => c.spot)].map((v) => v.box);
-    const placeIn = (y: number): Point | null => {
-      const band = intentPress({ x: mid, y });
+    const placeIn = (y: number): Meant | null => {
+      const band = intentPress({ x: mid, y, ...own });
       if (band.y < BAR_H || band.y + band.h > groundFoot) return null;
       // A foe alongside's intent never stands over the train (layout.tsx: it read as the train's).
       if (!f.row && band.y < rail + DROP_UNDER) return null;
@@ -390,34 +401,37 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
       let best: number | null = null;
       let from: number = SIDE;
       for (const [x0, x1] of [...blocks, [W - SIDE, W - SIDE] as const]) {
-        if (x0 - from >= INTENT.w) {
-          const x = Math.max(from + INTENT.w / 2, Math.min(x0 - INTENT.w / 2, mid));
+        if (x0 - from >= w) {
+          const x = Math.max(from + w / 2, Math.min(x0 - w / 2, mid));
           if (best === null || Math.abs(x - mid) < Math.abs(best - mid)) best = x;
         }
         from = Math.max(from, x1);
       }
-      return best === null ? null : { x: best, y };
+      return best === null ? null : { x: best, y, ...own };
     };
     // Near: over the foe's plate or figure, so the eye takes it as the foe's and not a neighbour's.
-    const near = Math.max(p.w, f.box.w) / 2 + INTENT.w / 2;
+    const near = Math.max(p.w, f.box.w) / 2 + w / 2;
     const places = ys.flatMap((y) => placeIn(y) ?? []);
-    const got = places.find((q) => Math.abs(q.x - mid) <= near) ?? places.reduce<Point | null>((a, q) => (a === null || Math.abs(q.x - mid) < Math.abs(a.x - mid) ? q : a), null);
+    const got = places.find((q) => Math.abs(q.x - mid) <= near) ?? places.reduce<Meant | null>((a, q) => (a === null || Math.abs(q.x - mid) < Math.abs(a.x - mid) ? q : a), null);
     if (got !== null) taken.push(intentPress(got));
     return got;
   };
   // The foes alongside first, their intents having the fewest places clear of the train; where that leaves one with no
   // place, the foes of the rail's row first; where neither does, the order that places more, the rest over their heads.
-  const placeAll = (order: readonly Placed[]): Map<number, Point | null> => {
+  const placeAll = (order: readonly Placed[]): Map<number, Meant | null> => {
     const room = [...taken];
     return new Map(order.map((f) => [f.uid, intentOf(f, room)] as const));
   };
   const along = placed.filter((x) => !x.row);
   const rowed = placed.filter((x) => x.row);
   const tries = [placeAll([...along, ...rowed]), placeAll([...rowed, ...along])];
-  const unplaced = (m: Map<number, Point | null>): number => [...m.values()].filter((x) => x === null).length;
+  const unplaced = (m: Map<number, Meant | null>): number => [...m.values()].filter((x) => x === null).length;
   const intents = tries.reduce((a, b) => (unplaced(b) < unplaced(a) ? b : a));
   const unplacedNow = unplaced(intents);
-  const foeSpots: FoeSpot[] = placed.map(({ row: _row, ...f }) => ({ ...f, intent: intents.get(f.uid) ?? at(f.feet.x, f.feet.y - f.height - INTENT.gap) }));
+  const foeSpots: FoeSpot[] = placed.map((f) => {
+    const { row: _row, ...spot } = f;
+    return { ...spot, intent: intents.get(f.uid) ?? at(f, f.feet.y - f.height - INTENT.gap) };
+  });
   const gone = new Set(input.foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
   const sheet: Rect = { x: MONEY_ROOM, y: 0, w: W - MONEY_ROOM, h: rows.chipRow };
   const l: PhoneTrainLayout = {

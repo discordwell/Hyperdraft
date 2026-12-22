@@ -18,7 +18,7 @@ import { card, fight as fightId, fitting } from "../../content/keys.ts";
 import { startState } from "../../content/starts.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { SIGHT, chipsAt, shownAhead, sightX, workOf } from "../ahead.tsx";
+import { CHIP_W, chipsAt, shownAhead, workOf } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -28,6 +28,7 @@ import type { LayoutInput, Lever, LtState, Model, Shape, TurnAhead } from "../sh
 import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, presentedHand } from "../table.tsx";
 import { readTaught } from "../taught.tsx";
+import { sightOver } from "./sight.ts";
 
 const placeOf = (kind: string) => (game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at;
 const NOTCHES: readonly Lever[] = ["end", "highball", "wide"];
@@ -242,18 +243,15 @@ describe("the sight", () => {
   });
 
   // Regression: at 1024 by 768 two dogs' intents stand over their plates' right half, and the sight lay on "1".
-  it("stands clear of what the foe means to do, on every plate of every fight", () => {
+  it("stands clear of what every foe means to do, on every plate of every fight", () => {
     const faults: string[] = [];
     const kinds = [...Object.values(ROOMS), ["heeler", "heeler", "heeler"], ["company_town", "town_model", "town_model"]] as readonly (readonly string[])[];
     for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const)
       for (const room of kinds)
         for (const chips of [1, 2]) {
           const l = trainLayout(boxOf(w, h), { flatcars: 5, cars: {}, foes: room.map((kind, i) => ({ uid: i + 1, kind, place: placeOf(kind) === "aboard" ? ({ at: "aboard", flatcar: 5 - i } as const) : ({ at: placeOf(kind) } as { at: "ahead" | "alongside" }) })) } as LayoutInput, aspectOf);
-          for (const f of l.foes) {
-            const at = chipsAt(f.intent, chips, 52);
-            const x = sightX(f.plate, at, f.art.includes("town_model"));
-            if (at.y + at.h > f.plate.y - 9 - SIGHT / 2 && at.y < f.plate.y && x + SIGHT / 2 > at.x + 0.5 && x - SIGHT / 2 < at.x + at.w - 0.5) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
-          }
+          const meant = l.foes.map((f) => chipsAt(f.intent, chips, CHIP_W));
+          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
         }
     expect(faults).toEqual([]);
   });

@@ -16,7 +16,9 @@ import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
 import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
+import { chipsAt } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
+import { sightOver } from "./sight.ts";
 import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
@@ -108,6 +110,40 @@ describe("the fight on a phone", () => {
       console.log([...by.entries()].sort().map(([k, n]) => `${n}\t${k}`).join("\n"));
     }
     expect(faults.slice(0, 40)).toEqual([]);
+  });
+
+  // Regression: on the Slag Run at 844 by 390 what one ladle meant to do stood over both their heads and what the other
+  // meant at both their feet, so a player could not tell whose was whose.
+  it("says what each foe ahead means to do over its own head, side by side", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const ahead = l.foes.filter((f) => f.place.at === "ahead");
+        if (ahead.length < 2) continue;
+        const rooms = ahead.map((f) => intentPress(f.intent));
+        ahead.forEach((f, i) => {
+          const r = rooms[i]!;
+          const nearest = [...ahead].sort((a, b) => Math.abs(a.feet.x - f.intent.x) - Math.abs(b.feet.x - f.intent.x))[0]!;
+          if (nearest !== f || f.intent.y > f.feet.y - f.height) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands off its head`);
+          if (i > 0 && r.x < rooms[i - 1]!.x + rooms[i - 1]!.w - EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands on its neighbour's`);
+        });
+      }
+    expect(faults).toEqual([]);
+  });
+
+  // Regression: on the Slag Run at 844 by 390 the sight on the first ladle stood on what the second meant to do, whose
+  // intent has its place at that plate's end; only the foe's own intent was looked at.
+  it("stands the sight on every foe clear of what each foe means to do", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights())
+        for (const chips of [1, 2]) {
+          const l = phoneTrainLayout(box(size), input, aspectOf);
+          const meant = l.foes.map((f) => (f.intent.w === undefined ? chipsAt(f.intent, chips, TAP) : chipsAt(f.intent, 1, f.intent.w)));
+          for (const f of l.foes) if (sightOver(f.plate, meant, f.art.includes("town_model"))) faults.push(`${size.w}x${size.h} ${name}: ${f.id} with ${chips} chips`);
+        }
+    expect(faults).toEqual([]);
   });
 
   it("drops every card where a finger lets it go: each drop's middle on it alone", () => {
