@@ -54,11 +54,21 @@ describe("the Office Chair", () => {
     expect(creeped).toEqual([8, 9]);
   });
 
-  it("a card that sends its spare Fright somewhere goes first", () => {
-    // Surprise!+ gives what is past a nerve to the thing furthest from its own.
+  it("rolls before a card that sends its spare Fright somewhere, and it lands once", () => {
+    // Surprise!+ gives what is past a nerve to the thing furthest from its own, the monitor at the back.
     const row: readonly ThingPut[] = [{ key: "chair", fright: 7 }, { key: "monitor", fright: 20 }, "monitor"];
     const g = playIn(foeFight(row, [["surprise", 1]]), 0, 0);
-    expect([fright(g), g.signs]).toEqual([[8, 21, 8], []]);
+    expect([fright(g), g.signs]).toEqual([[8, 28, 1], [{ foe: g.things[0], kind: "rolls", on: { thing: g.things[1] }, n: 7 }]]);
+    // Two chairs do not send it to and fro.
+    expect(after([{ key: "chair", fright: 7 }, { key: "chair", fright: 8, in: true }, { key: "chair", fright: 7 }], [["surprise", 1]], 0)).toEqual([8, 8, 8]);
+  });
+
+  it("under Found Footage its roll goes first too, and Night Light has nothing of it", () => {
+    for (const trophy of ["found_footage", "night_light"] as const) {
+      const f = foeFight([{ key: "monitor", fright: 33 }, { key: "chair", fright: 7 }, "monitor"], ["duck"], { trophies: [trophy], before: (es, c) => void (famOf(c, "dread").creep = { [String(es.enc.enemies[1]!.uid)]: { none: 4 } }) });
+      const g = playIn(f, 0);
+      expect([trophy, fright(g), g.signs.map((x) => x.n)]).toEqual([trophy, [33, 8, 3], [3]]);
+    }
   });
 
   it("a noise that makes no panic does not roll", () => {

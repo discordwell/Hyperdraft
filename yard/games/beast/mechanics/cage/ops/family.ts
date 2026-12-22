@@ -63,6 +63,10 @@ export type RuleKit = {
   readonly takes: (th: ThingView, n: number, own?: boolean) => number;
   /** The card being played has itself given a thing n Fright, where a family lands it without `frighten` (`CageState.whole`). */
   readonly gave: (uid: number, n: number) => void;
+  /** How much of n Fright the thing's own rule lets land on it (cage/foes `room`): what is over that is lost, and nothing sends it on. `own`: as `takes`. */
+  readonly meets: (th: ThingView, n: number, own?: boolean) => number;
+  /** Fright of the card's own past a thing's nerve goes on by the thing's own rule, before the card sends it anywhere (`passes`, landed). False where it has none. */
+  readonly sendsOn: (uid: number, n: number, by: readonly number[]) => boolean;
   /**
    * Where `past`, Fright that would be panic on a thing, goes by its own rule (cage/foes `passes`): the thing it goes to, by
    * uid, null where it is gone, undefined where it stays and is panic. `by`: who has passed it on already. The one who asks
@@ -208,9 +212,9 @@ export type Points = {
   readonly noisePanic?: (p: FoldCtx & { readonly card: CardInfo | null; readonly landed: number; readonly big: boolean; readonly rough: number }) => number;
   /**
    * Fright reached a thing (its nerve and panic written; `th` as it stood before): On Camera. `n` what reached it, `over` what
-   * of it the thing could not take (`room`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
+   * of it was past its nerve and the card let go no further (`room`). `by`: who has sent it on already (`RuleKit.passes`). `creeped`: Creeped Out landed it with his first card, which is no card's own Fright.
    */
-  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly creeped?: true }) => void;
+  readonly frightened?: (p: PointCtx & { readonly th: ThingView; readonly n: number; readonly over: number; readonly by?: readonly number[]; readonly creeped?: true }) => void;
   /**
    * Everybody Back In's echo of a thing that ran in has landed `n` on every loose thing (rules.ts `runIn`, after that
    * Fright, before the next pass): Name Tags (a thing that runs in on another's echo; P-crowd's report).

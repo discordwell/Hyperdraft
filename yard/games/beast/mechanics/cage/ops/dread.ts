@@ -186,27 +186,34 @@ function spill(p: PointCtx, from: number, past: number, card: number | null, cre
 function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true, by: readonly number[] = []): void {
   const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
-  const fits = p.kit.takes(th, fright, creeped === undefined);
+  const own = creeped === undefined;
+  const fits = p.kit.takes(th, fright, own);
   const lands = withinPart(p.s, p.port, th, fits);
-  // What a part of its nerve keeps off is gone (cage/parts.ts); what its nerve cannot take is `over`.
-  const n = fright - (fits - lands);
+  // What a part of its nerve keeps off is gone (cage/parts.ts), and what its own rule does; what its nerve cannot take is `over`.
+  const n = p.kit.meets(th, fright, own) - (fits - lands);
   if (n <= 0) return;
   const card = cardOfSrc(src);
   const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
+  // A thing's own rule first, before Found Footage or Night Light has any of it.
+  const spare = p.ctx.r.found_footage ? n - took : lands - took;
+  const on = spare > 0 ? p.kit.passes(uid, spare, by) : undefined;
+  if (own) p.kit.gave(uid, on === undefined ? lands : took);
+  if (on !== undefined) {
+    heard(p, th, n, n - took - spare, creeped);
+    if (on !== null) land(p, on, spare, src, creeped, [...by, uid]);
+    return;
+  }
   const rest = p.ctx.r.found_footage && n > took ? spill(p, uid, n - took, card, creeped) : n - took;
   let past = Math.min(rest, lands - took);
   if (past > 0 && p.ctx.r.night_light) {
     p.port.emit("dread:nightLight", past, uid);
     past = 0;
   }
-  const on = past > 0 ? p.kit.passes(uid, past, by) : undefined;
-  if (creeped === undefined) p.kit.gave(uid, on === undefined ? lands : lands - past);
-  if (past > 0 && on === undefined) {
+  if (past > 0) {
     p.s.panic[key(uid)] = (p.s.panic[key(uid)] ?? 0) + past;
     p.port.emit("panicked", past, uid);
   }
   heard(p, th, n, rest - past, creeped);
-  if (on != null) land(p, on, past, src, creeped, [...by, uid]);
 }
 
 /**

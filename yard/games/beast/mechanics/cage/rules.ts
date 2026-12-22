@@ -213,15 +213,21 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
+/** What `room` is asked with, of a thing (`own`: of the card's own Fright). */
+const roomAt = (s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, own: boolean) => ({ s, ctx, th, card: port.card(), ...(own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {}) });
+
+/** How much of n Fright the thing's own rule lets land on it (cage/foes): what is over that is lost, and nothing sends it on. */
+function meets(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
+  return acts("room") ? Math.max(0, Math.min(n, foes.at.room!({ ...roomAt(s, port, ctx, th, own), room: Infinity }))) : n;
+}
+
 /**
  * How much of n Fright a thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. In
  * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own.
  */
 function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
-  if (!acts("room")) return n;
-  const given = own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {};
-  const p = { s, ctx, th, card: port.card(), ...given };
-  return Math.max(0, Math.min(n, inCage(s, th.uid) ? foes.at.room!({ ...p, room: Infinity }) : at.room(p, Infinity)));
+  const met = meets(s, port, ctx, th, n, own);
+  return acts("room") && !inCage(s, th.uid) ? Math.max(0, Math.min(met, at.room(roomAt(s, port, ctx, th, own), Infinity))) : met;
 }
 
 /** The card being played has itself given a thing n Fright (types.ts `CageState.whole`). */
@@ -231,7 +237,8 @@ function gave(s: CageState, uid: number, n: number): void {
 
 /**
  * Frighten one thing: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
- * the families' `frightened`, with what of it the thing could not take (`takes`). `most` is the most of a noise it takes:
+ * the families' `frightened`, with what of it is past the thing's nerve and the card lets go no further (`over`): what a
+ * card may send on. What the thing's own rule keeps off is lost (`meets`). `most` is the most of a noise it takes:
  * what is past that is gone, and no card sends it on. A thing whose nerve is in parts takes at most one a turn of his
  * cards' (`whole`: a door's), and what a part keeps off reaches nothing. `stray`: Fright that lands as a card is played
  * and is not its own (the Chalk's, the echo's, a noise typed again). A thing's own rule may send on what would be panic on
@@ -243,7 +250,8 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const own = how.stray !== true && how.whole !== true;
   const fits = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own);
   const lands = how.whole ? fits : withinPart(s, port, th, fits);
-  const n = fright - (fits - lands);
+  const met = meets(s, port, ctx, th, fright, own);
+  const n = met - (fits - lands);
   if (n <= 0) return;
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
   const past = lands - took;
@@ -254,7 +262,7 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? n - lands : 0 });
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? Math.max(0, met - Math.max(fits, th.left)) : 0, by });
   if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
 
@@ -749,6 +757,12 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     frighten: (uid, n) => frighten(s, port, ctx, uid, n),
     takes: (th, n, own) => takes(s, port, ctx, th, n, own),
     gave: (uid, n) => gave(s, uid, n),
+    meets: (th, n, own) => meets(s, port, ctx, th, n, own),
+    sendsOn: (uid, n, by) => {
+      const on = s.foes === undefined ? undefined : foesPass(pointCtx(s, port, ctx), uid, n, by);
+      if (on != null) frighten(s, port, ctx, on, n, { by: [...by, uid] });
+      return on !== undefined;
+    },
     passes: (uid, past, by) => (s.foes === undefined ? undefined : foesPass(pointCtx(s, port, ctx), uid, past, by)),
     toNerve: (uid) => toNerve(s, port, ctx, uid),
     frightenLoose: (n) => frightenLoose(s, port, ctx, n),
