@@ -421,7 +421,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, and a Masked Man, who makes one of his once, when a cell is shut.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but the Masked Man, whose own rule has him burn a cell open once, and one of the last act that the fight sets a move for.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {

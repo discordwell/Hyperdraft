@@ -680,7 +680,7 @@ export function burstRounding(t: CageTuning): string {
 
 /** One rule an entry, as section 2 says it (13.1 `rules`), at the cage's draft numbers. */
 export const CAGE_RULES: readonly MechRule[] = [
-  { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a card lets a thing out, or a thing's own rule or move takes it off." },
+  { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, when a thing gets out some other way, or when a thing's own rule or move takes it off." },
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
   { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest. A thing pushes half as hard once a turn, however many cards say so." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms." },
@@ -703,7 +703,9 @@ export const CAGE_RULES: readonly MechRule[] = [
     id: "cage.short",
     text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.`,
   },
-  { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each time it got out of the cage, until it is caged.` },
+  { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each burst it got out in, until it is caged.` },
+  // cage/foes (2026-12-22): rules.ts `getOut`.
+  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted." },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
@@ -722,7 +724,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // A4 r3, the fixer (2026-12-21; LN746): a cell holds whichever shut it, A Hundred Days's too, and a thing that gets out
   // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
   // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
-  { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then." },
+  { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then." },
 ];
 
 /** The share of its panic, in percent, that Duck leaves each thing. */

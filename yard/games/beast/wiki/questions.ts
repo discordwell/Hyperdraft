@@ -113,7 +113,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "caged-hurt",
       q: "Can a thing in the cage still hurt me?",
-      a: "A thing in the cage can hurt you only if the cage bursts. Then it gets out and makes its move that same turn. Once the door shuts on it, it is out of the fight.",
+      a: "A thing in the cage can hurt you only if it gets out. When the cage bursts, everything in it gets out and makes its move that same turn. A few things get out in other ways, and each says how on it. Once the door shuts on it, it is out of the fight.",
       also: ["Do things in the cage attack?", "Why did the thing in my cage hit me?", "Does a caged thing still get its move?"],
     },
     {
@@ -221,7 +221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "move-order",
       q: "How does a thing choose its next move?",
-      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and a Masked Man burns open a cell once a fight. Its hover and its page say the order, and the sign over it shows the next one.",
+      a: "Each thing goes through its own moves in order, then starts again. A few open with moves of their own first, and one whose own rule gives it another move says so on it. Its hover and its page say the order, and the sign over it shows the next one.",
       also: ["Do they attack at random?", "What will it do after this?", "Is there a pattern to their moves?"],
     },
     {
@@ -287,7 +287,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out of the cage is Cornered. It hits ${share(cage.cornerBps)} again as hard for each time it got out, until a door shuts on it.`,
+      a: `A thing that got out in a burst is Cornered. It hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],
