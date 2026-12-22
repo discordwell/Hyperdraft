@@ -32,7 +32,7 @@ import { PROVOST } from "../../story/seams.ts";
 const LASTS: ReadonlySet<string> = new Set([...THEY_SAY.departments, ...THEY_SAY.provost, ...SHE_SAYS.brokenOpen]);
 /** What is told when the last ship is gone: the first line of its own scene. */
 const SKY = PROVOST.says.find((x): x is string => typeof x === "string") ?? "";
-import { RIBS, caughtIn, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
+import { RIBS, benched, caughtIn, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
 import { does } from "./foretell.ts";
 
 /** Whether a hand was ever taken up by its number: until then the numbers beside the hands say nothing to anybody (asked for so by the lead, 2026-12-22). */
@@ -399,7 +399,7 @@ export class Stage {
       }
       // The longest fingers end 3.8 sizes below the palm: a great hand hangs higher, clear of its name.
       const hangs = Math.min(slot.y, this.label(a, slot).top - 6 * this.z - 3.8 * this.palm(a.id));
-      if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin(this.now * 1.5 + slot.x)) + (a.limp ? 16 * this.k : 0) });
+      if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin(this.now * 1.5 + slot.x)) + (benched(a) ? 16 * this.k : 0) });
       const all = handsOn(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
       if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; const open = v.wounds.flatMap((w, rib) => (w.n > 0 ? [this.rib(rib)] : [])); return void at.set(a.id, clearest([[58, 44], [-58, 44], [76, 6], [-76, 6]].map(([x = 0, y = 0]) => ({ x: p.x + x * this.z, y: p.y + (y + 40 * i) * this.z })), open, 46 * this.z)); }
       const p = at.get(a.on);
@@ -942,11 +942,13 @@ export class Stage {
           const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           // One that will not be fired is only shown paling while it is being stopped; a pale number that stays has no meaning.
           if (off && !waits && (come === null || !does(f, a, come, held))) return;
+          // One that somebody aboard makes harmless was as red as one that wounds (player ten, 2026-12-22).
+          const came = end?.events.filter((e) => e.by === f.id && e.rib === rib) ?? [], harmless = !off && came.some((e) => e.t === "blank") && !came.some((e) => e.t === "wound" || e.t === "block");
           // Those of the great hull's windows run over it.
-          this.shot(f.kind === "station" ? t : g, muzzle, to, a.n, off, dim, about?.has(id) === true, a.t === "lob");
+          this.shot(f.kind === "station" ? t : g, muzzle, to, a.n, off || harmless, dim, about?.has(id) === true, a.t === "lob");
           // Under her arms it is still one line: a thread of it runs over them, so that two never read as one that bends.
-          if (!off && a.t !== "lob" && f.kind !== "station") { t.save(); t.globalAlpha = 0.6 * dim; t.strokeStyle = "#ff8b78"; t.lineWidth = 2 * z; t.beginPath(); t.moveTo(muzzle.x, muzzle.y); t.lineTo(to.x, to.y); t.stroke(); t.restore(); }
-          numbers.push({ id, text: `${a.n}`, ...(waits ? { note: when(a.in ?? 1) } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : 24) * z }, to: muzzle, color: off ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, dim) });
+          if (!off && !harmless && a.t !== "lob" && f.kind !== "station") { t.save(); t.globalAlpha = 0.6 * dim; t.strokeStyle = "#ff8b78"; t.lineWidth = 2 * z; t.beginPath(); t.moveTo(muzzle.x, muzzle.y); t.lineTo(to.x, to.y); t.stroke(); t.restore(); }
+          numbers.push({ id, text: `${a.n}`, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
         });
       }
       // A shot she has made somebody fire at a ship is seen like theirs, in the light of her own guns (player five had it only in the sum, 2026-12-22).
@@ -1323,7 +1325,7 @@ export class Stage {
       const was = this.roots.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       this.roots.set(a.id, near);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
-      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : 0, tired: a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), limp: a.limp ? 1 : 0, lit: this.onto === a.id || dragged ? 1 : 0 };
+      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : 0, tired: a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), limp: benched(a) ? 1 : 0, lit: this.onto === a.id || dragged ? 1 : 0 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
     // Between two bodies of hers there is nothing they could grow out of.
@@ -1343,7 +1345,7 @@ export class Stage {
     v.arms.forEach((a, i) => {
       const p = this.p(a.id), slot = this.home.get(`slot${a.id}`) as Spot, s = this.palm(a.id);
       // Never pale because something else is pointed at: that reads as a hand that is out of use (asked for so by the lead, 2026-12-22).
-      t.save(); t.globalAlpha = a.limp ? 0.45 : a.waits != null ? 0.6 : 1;
+      t.save(); t.globalAlpha = benched(a) ? 0.45 : a.waits != null ? 0.6 : 1;
       const along = this.grab !== null && !this.drags(a.id) && a.on !== null && this.drags(a.on) && [...this.incoming.values()].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44 * z);
       // The hands that come along with what is dragged pass under the numbers that stay where they were.
       if (!this.shares(v, a) && !along) { const at = this.drags(a.id) ? this.apart(p, read) : p; if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; write(t, rules.power(v, a), at.x, at.y, s * 1.12); }

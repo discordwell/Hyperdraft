@@ -7,7 +7,7 @@ import { rules } from "../client/fight/rules.ts";
 import { known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
 import type { Ev, Fight, Hand, Move } from "../client/fight/seam.ts";
-import { moveOf } from "../client/fight/seam.ts";
+import { benched, moveOf } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
@@ -227,4 +227,13 @@ test("a hand on a ship brought to a wound is told of the hand, and which one can
   const at = (hand: string[]) => board({ hand, foes: ["picket"], wounds: { 3: 9 }, on: { a0: "f1" }, turn: 2 }) as unknown as Fight;
   expect(rules.refuses(at(["palm", "seam"]), "f1", "w3")).toEqual({ text: "That hand is busy with the ship. Use an empty one.", light: ["a1"] });
   expect(rules.refuses(at(["palm"]), "f1", "w3")?.text).toBe("That hand is busy with the ship, and no other is free.");
+});
+
+// It lay there as bright as the others, would not be taken up, and no word said why (player nine, 2026-12-22).
+test("a hand that was cut says that it is no use, and is not drawn as one that is ready", () => {
+  const s = step(K, board({ hand: ["palm:7", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: ["cutter", "picket"], on: { a0: "f2" }, blood: 900 }), "end").state, f = s as unknown as Fight, cut = f.arms.find((a) => a.id === "a0") as Hand;
+  expect(cut.out).toBe(1);
+  expect([benched(cut), f.arms.filter((a) => a.id !== "a0").some(benched)]).toEqual([true, false]);
+  for (const to of ["f1", "a0"]) expect(rules.refuses(f, "a0", to)?.text).toContain("is no use this turn.");
+  expect(rules.tell(f, "a0")?.now).toContain("It is no use this turn.");
 });

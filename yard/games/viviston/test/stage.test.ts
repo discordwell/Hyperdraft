@@ -160,6 +160,16 @@ test("while her body is still being made none of her hands is there, and then th
   stage.dispose();
 });
 
+// Player ten, 2026-12-22: of two red arrows one did nothing, and only a number that was not there said so.
+test("a shot that somebody aboard makes harmless says so at its number, and one that wounds does not", async () => {
+  for (const people of [["warden"], []]) {
+    const stage = up();
+    await lies(stage, board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "shot", rib: 2, n: 9 }] }], people, turn: 2 }));
+    expect(written.filter((q) => q.s === "does nothing").length, String(people)).toBe(people.length);
+    stage.dispose();
+  }
+});
+
 test("a turn that brings fewer hands than she has places says who took them, for that turn", async () => {
   const stage = up(), before = board({ hand: ["palm:2", "palm"], deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm", "palm"], foes: ["picket", "monitor"], people: ["bernadette"] });
   const at = (s: typeof before): Fight => s as unknown as Fight, page = (s: typeof before, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });

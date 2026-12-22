@@ -11,7 +11,7 @@ import type { Arm, Did, State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Tried } from "./seam.ts";
-import { foeOf, handOf, isWound, thingOf } from "./seam.ts";
+import { foeOf, handOf, isWound, outFor, thingOf } from "./seam.ts";
 
 const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
@@ -89,6 +89,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     // By name: of two that lie over each other it must be plain which is meant (asked for so by the lead, 2026-12-22).
     const it = called(a.card);
     if (a.limp) return else_(`${it} is limp until the turn ends.`);
+    if ((a.out ?? 0) > 0) return else_(`${it} is ${outFor(a as unknown as Hand)}.`);
     if (a.acted && a.on === null) return else_(`${it} has had its act this turn.`);
     if (a.on !== null) {
       // What it took this turn it throws from the next on: that is why, and not that it is full (asked for so by the lead, 2026-12-22: a player let the turn end and thought the throw was laid on).
@@ -103,7 +104,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   }
   const taker = a === undefined ? e.hand(to) : undefined;
   if (taker !== undefined) {
-    const takers = [...new Set(can.flatMap(([verb, by = "", on]) => (verb === "pass" && on === who ? [by] : [])))], why = taker.limp ? "That hand is limp until the turn ends." : taker.acted ? "That hand has had its act this turn." : taker.on !== null ? "That hand is full." : null;
+    const takers = [...new Set(can.flatMap(([verb, by = "", on]) => (verb === "pass" && on === who ? [by] : [])))], why = taker.limp ? "That hand is limp until the turn ends." : (taker.out ?? 0) > 0 ? `That hand is ${outFor(taker as unknown as Hand)}.` : taker.acted ? "That hand has had its act this turn." : taker.on !== null ? "That hand is full." : null;
     return taker.stuck !== null ? stuck(taker.stuck, "that hand") : why === null ? null : no(takers.length > 0 ? `${why} Use an empty one.` : why, takers);
   }
   const by = a ?? s.arms.find((q) => q.on === who || q.also.includes(who));
@@ -252,7 +253,7 @@ export const rules: Rules = {
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : ""].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };
-      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : hand.acted && hand.on === null ? "It has had its act." : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
+      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.acted && hand.on === null ? "It has had its act." : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
       return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();

@@ -4,7 +4,7 @@
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { caughtIn, handsOn } from "./seam.ts";
+import { benched, caughtIn, handsOn } from "./seam.ts";
 
 const KEY = "yard.viviston.fight.seen";
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
@@ -52,13 +52,14 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
   say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);
   say("box", box?.rib == null ? undefined : box, "It stops shots at this rib.");
-  say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id)), "Held at the end, it's ours.");
+  // Not of one that is marked "not paid" (player nine, 2026-12-22).
+  say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id) && rules.keeps(rules.paid(f)).includes(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
   // When this end of the turn wins it, what she holds is hers, whatever slips (player six, 2026-12-22).
   say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // Said beside the end of the turn, once one hand has done something and another has not (asked for so by the lead, 2026-12-22).
-  const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !a.limp && a.waits == null && spent(a.id));
+  const spent = (id: string): boolean => rules.ends(f).events.some((e) => e.t === "spent" && e.arm === id), idle = f.arms.some((a) => a.acted) && f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null && spent(a.id));
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.
   say("idle", idle ? END : undefined, "A hand that does nothing goes with the rest. Another comes.");
   return all[0] ?? null;
