@@ -3,17 +3,17 @@
 
 import { readManifest } from "../../../core/node/manifest.ts";
 import { noir } from "@yard/content-noir";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelAnswer } from "../../../shell/src/wiki/ask.ts";
 import { parseAskFile } from "../../../shell/src/wiki/ask.ts";
 import { askFor } from "../../../wiki/bin/ask.ts";
 import { onLook } from "../../src/shared/app/looks.ts";
-import { saidOf, wikiSays } from "../../src/shared/wiki/ask.ts";
+import { modelSays, saidOf, wikiSays } from "../../src/shared/wiki/ask.ts";
 import { pagesNamed } from "../../src/shared/wiki/Panel.tsx";
 import { hasPage, pageAt, pagesNow, printedCard, setPagesFile } from "../../src/shared/wiki/pages.ts";
 import { followActs } from "../../src/shared/wiki/reached.ts";
 import type { Store } from "../../src/shared/app/store.ts";
-import { forgetPages } from "../../../shell/src/wiki/pages.ts";
+import { forgetPages, reachAct } from "../../../shell/src/wiki/pages.ts";
 import { WikiStore, questionOf } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -104,6 +104,27 @@ describe("the ask box", () => {
     expect(grit.head).toBe("Grit");
     expect(grit.answer).toContain(pageAt("t:grit")!.short);
     expect(grit.pages[0]).toBe("t:grit");
+  });
+
+  // Regression (2026-12-22): the box asked the model with no word of the act, so of an Act 3 enemy the player had met it
+  // said the wiki held nothing, beside the enemy's own page.
+  it("tells the model how far the player's runs have come, and asks again once they have come further", async () => {
+    const acts: unknown[] = [];
+    vi.stubGlobal("fetch", (_: string, init: { readonly body: string }) => {
+      acts.push((JSON.parse(init.body) as { readonly act?: number }).act);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, ...model(true) }), { status: 200, headers: { "content-type": "application/json" } }));
+    });
+    try {
+      reachAct(2);
+      await modelSays("who is the warden of the pit");
+      await modelSays("who is the warden of the pit");
+      reachAct(3);
+      await modelSays("who is the warden of the pit");
+      expect(acts).toEqual([2, 3]);
+    } finally {
+      vi.unstubAllGlobals();
+      forgetPages();
+    }
   });
 
   it("answers from the game's own words before the wiki's file is in", () => {

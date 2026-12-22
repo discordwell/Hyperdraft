@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ModelAnswer } from "../../../../shell/src/wiki/ask.ts";
 import { askModel, hostedPage } from "../../../../shell/src/wiki/ask.ts";
 import type { Answer } from "../../../../shell/src/wiki/search.ts";
+import { actReached } from "../../../../shell/src/wiki/pages.ts";
 import { answerLinks, answerLocal } from "../../../../shell/src/wiki/search.ts";
 import { skin } from "../theme/skin.ts";
 import type { WikiPages } from "./pages.ts";
@@ -30,16 +31,21 @@ export function saidOf(own: Answer, model: ModelAnswer | null, pages: WikiPages)
   return { from, head: from === "model" ? null : (own.term ?? own.asked ?? null), answer: said.answer, pages: answerLinks(said, [...pages.byId.values()], TERMS, skin.title.name), held: from === "model" ? null : (own.held ?? null) };
 }
 
-/** The model's answers by question, so the way back to one asks for it once; one lost on the way is asked again. */
+/**
+ * The model's answers by question and by how far the player's runs have come, so the way back to one asks for it once;
+ * one lost on the way is asked again. The model is told the act, since the pages held back are held back from it too.
+ */
 const answers = new Map<string, Promise<ModelAnswer | null>>();
-function modelSays(q: string): Promise<ModelAnswer | null> {
-  const had = answers.get(q);
+export function modelSays(q: string): Promise<ModelAnswer | null> {
+  const act = actReached();
+  const key = `${act} ${q}`;
+  const had = answers.get(key);
   if (had !== undefined) return had;
-  const asked = askModel(q).then((m) => {
-    if (m === null) answers.delete(q);
+  const asked = askModel(q, { act }).then((m) => {
+    if (m === null) answers.delete(key);
     return m;
   });
-  answers.set(q, asked);
+  answers.set(key, asked);
   return asked;
 }
 
