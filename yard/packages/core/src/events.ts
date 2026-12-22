@@ -89,8 +89,9 @@ export type GameEvent =
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
    * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge. `at`: its place in the row
    * from 0, for a fallen one that got up where it lay (engine/encounter.ts `raiseFallen`) and one called to stand in front of its caller (SummonOp `before`); absent, the right end.
+   * `was`: its uid when a module caged it this fight, of one the module lets out again: it is among the caged no more.
    */
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number }
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid }
   /**
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is

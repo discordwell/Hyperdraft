@@ -12,6 +12,7 @@ import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
 import { actionDef } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
+import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
 import { foldEvents, projectView } from "../../src/view.ts";
 import { A, E, K, capture, caseModule, drinkModule, labels, sim } from "./harness.ts";
@@ -132,6 +133,21 @@ describe("a module's rules for its foes", () => {
     const line = es.enc.enemies.map((e) => e.uid);
     expect([line.length, line[0], line[2], line[3]]).toEqual([4, first, second, third]);
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual(line);
+  });
+
+  // Regression (2026-12-22): the Beast's Masked Man burned a cell open, and the page still held who had been in it among
+  // the caged, for the list was taken from with no event to say so.
+  it("one a module lets out of its cage comes in as new, and is among the caged no more, in the view too", () => {
+    const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid);
+    const start = projectView(es.state);
+    const folded = (blocks: ReturnType<typeof capture>) => foldEvents(start, [{ block: "play", label: "", children: blocks.filter((e) => "e" in e) }]).encounter!;
+    const out = (uid: EnemyUid) => addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null, was: uid });
+    const one = capture(es, () => (defeatEnemies(es, [first!, second!], "caged"), out(second!)));
+    expect([folded(one).caged, projectView(es.state).encounter!.caged]).toEqual([[first], [first]]);
+    const both = [...one, ...capture(es, () => out(first!))];
+    expect([folded(both).caged, projectView(es.state).encounter!.caged]).toEqual([undefined, undefined]);
+    expect(folded(both).enemies.map((e) => e.uid)).toEqual([third, 4, 5]);
   });
 
   it("a module changes the move a foe shows, and a turn lost stays lost", () => {

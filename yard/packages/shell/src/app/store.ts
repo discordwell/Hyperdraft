@@ -15,6 +15,7 @@ import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
+import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -170,6 +171,8 @@ export class Store<G extends GameShape> {
   private readonly stoodAt = new Map<FigureId, number>();
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
+  /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
+  settling: Settling | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;

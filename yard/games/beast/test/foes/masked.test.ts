@@ -1,6 +1,7 @@
 // The Masked Man (mechanics/cage/foes/masked.ts): once a fight he burns the last cell open.
 
 import { describe, expect, it } from "vitest";
+import { projectView } from "../../../../packages/core/src/index.ts";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
@@ -19,6 +20,7 @@ describe("the Masked Man", () => {
     const turn = asShown(foeFight(["masked", small], [], { bars: 20 }));
     expect([kinds(turn), turn.said, turn.lost]).toEqual([[["burns", { cell: 0 }]], ["Masked Man burns open the last cell you shut."], 6]);
     expect(cage(turn.after).cells).toEqual([]);
+    expect(projectView(turn.after.s).encounter!.caged, "nobody is shut in now").toBeUndefined();
     const back = read(turn.after.s, turn.after.game).enc.enemies[1]!;
     expect([back.enemy, back.maxHp - back.hp]).toEqual(["beast_a2_specimen", 4]);
   });

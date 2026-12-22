@@ -111,7 +111,8 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     exposedFresh: false,
   };
   es.enc.enemies.splice(arrival.at ?? es.enc.enemies.length, 0, state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }) });
+  if (arrival.was !== undefined) es.enc.defeated = es.enc.defeated.filter((d) => d.caged !== arrival.was);
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }), ...(arrival.was === undefined ? {} : { was: arrival.was }) });
   return state;
 }
 
@@ -545,9 +546,10 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
  * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
- * (delve's body that gets up, 2026-12-22); absent, all of it.
+ * (delve's body that gets up, 2026-12-22); absent, all of it. `was`: the uid a module caged it under this fight, of one
+ * the module lets out again (the Beast's burned cell, 2026-12-22): it is among the caged no more.
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly at?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly at?: number; readonly was?: EnemyUid };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment

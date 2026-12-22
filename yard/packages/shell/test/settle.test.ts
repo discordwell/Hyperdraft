@@ -18,6 +18,18 @@ describe("a control that has just come up", () => {
     expect(s.takes(end, null, 1500), "once it has stood there").toBe(true);
   });
 
+  it("and says so to who asks first, without a press: a test's press waits for it", () => {
+    const s = new Settling(MS);
+    const page = inside(null);
+    const take = inside(page);
+    s.came(page, 1000);
+    expect(s.settled(take, 1499), "the page has just come").toBe(false);
+    expect(s.settled(take, 1500)).toBe(true);
+    s.came(take, 2000);
+    expect(s.settled(take, 2100), "asked").toBe(false);
+    expect(s.takes(take, null, 2100), "and pressed").toBe(false);
+  });
+
   it("nor while the page it stands on has just come out from under a panel", () => {
     const s = new Settling(MS);
     const page = inside(null);
