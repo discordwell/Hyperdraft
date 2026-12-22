@@ -29,11 +29,16 @@ import type { HabitsName } from "./habits.ts";
 import { HabitBot } from "./habits.ts";
 import type { DraftSpec } from "./drafter.ts";
 import { makeDrafter } from "./drafter.ts";
+import type { RunSearchParams } from "./run-search.ts";
+import { RUN_SEARCH_DEFAULTS, RunSearchBot } from "./run-search.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
-/** `first`: the first-time player (first-timer.ts), every card it can play, its turn's end and run as G1's. */
-export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first";
+/**
+ * `first`: the first-time player (first-timer.ts), every card it can play, its turn's end and run as G1's. `rs`: T2
+ * (with `bossC3` where given) whose route is the route chain's on trials (run-search.ts).
+ */
+export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first" | "rs";
 
 /** A bot as data. */
 export type BotSpec = {
@@ -64,6 +69,8 @@ export type BotSpec = {
   readonly policy?: string;
   /** P4's lookahead numbers. */
   readonly lookahead?: Partial<LookaheadParams>;
+  /** The run search's numbers (`rs`). */
+  readonly runSearch?: Partial<RunSearchParams>;
   /** On a map, goes on along a path at random (route-gain.ts `RandomRoute`), everything else as the bot would. */
   readonly route?: { readonly salt: number };
   /**
@@ -174,6 +181,8 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
       return new LookaheadBot(game, o, lookaheadParams(spec.lookahead));
     case "first":
       return new FirstTimer(game, new SearchBot(game, o, true));
+    case "rs":
+      return new RunSearchBot(game, withBossSearch(game, o, spec, new SearchBot(game, o)), o, { ...RUN_SEARCH_DEFAULTS, ...spec.runSearch });
   }
 }
 
