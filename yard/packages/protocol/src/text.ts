@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
+import { UNKNOWN_STOP, andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -52,7 +52,7 @@ function stacks(s: object, id: StatusKey): number {
  * ticks. Players read "Exposed 3" as three times the damage and could not see why a number moved (tier 2 pilot 1,
  * missing information 7 and 17).
  */
-export function statusNote(d: StatusDef, w: Pick<Words, "health"> = {}): string {
+export function statusNote(d: StatusDef, w: Pick<Words, "health" | "encounter"> = {}): string {
   if (d.note !== undefined) return d.note;
   const does: Readonly<Record<StatusDef["behaviour"], string>> = {
     hitBonus: "adds 1 damage per stack to each hit of its owner's attacks",
@@ -61,7 +61,7 @@ export function statusNote(d: StatusDef, w: Pick<Words, "health"> = {}): string 
     overTime: `makes its owner lose ${healthWord(w)} equal to its stacks as its turn starts`,
   };
   const ticks: Readonly<Record<StatusDef["ticks"], string>> = {
-    never: ", until the encounter ends",
+    never: `, until the ${w.encounter ?? "encounter"} ends`,
     sideEnd: `, and loses 1 stack at the end of its owner's side's turn${d.sparesFresh === true ? `, though an enemy keeps its ${d.name} the first time after you put ${d.name} on it` : ""}`,
     afterHurt: ", and then loses 1 stack",
   };
@@ -182,18 +182,21 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.open ? "" : ", and you cannot now"})`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
-  const mark = s.filled ? "[done]" : open ? "[now] " : "      ";
+  const life = "life" in s ? s.life : undefined;
+  const mark = life?.lost === true ? "[lost]" : s.filled ? "[done]" : open ? "[now] " : "      ";
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.
   const piece = "piece" in s && s.piece !== undefined ? `, with ${s.piece.name} (${s.piece.kind})` : "";
   const started = "startedBy" in s && s.startedBy !== undefined ? `. Started by: ${s.startedBy.join("; ")}` : "";
-  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${onFill}`;
+  // Whose life the step is: what filling it takes off him, and how near he is to spending it.
+  const lives = life === undefined || s.filled ? "" : `. Filled, ${life.name} loses ${life.each} health for good${life.left === null ? "" : `; the next ${life.left} dealt him first, and ${life.risen} gets up as his`}`;
+  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${lives}${onFill}`;
 }
 
 /**
@@ -375,7 +378,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
-  if (v.rack !== undefined) lines.push("Owes you one (ask any time on your turn, once, for nothing):", ...v.rack.map(({ card: f }) => `  ${f.name}: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
+  if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
@@ -611,10 +614,13 @@ function reward(v: RewardView, w: Words): string[] {
 
 function fence(v: FenceView, w: Words): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
-  const card = (c: FenceCardView, only: string) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
+  // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
+  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
+  const { trade } = v;
   return [
     `${w.dayOffName.fence}:`,
-    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "")),
+    ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${trade.starter} ${moneyWord(w)} pay for a common. What you get is as well made as the card you give.`]),
+    ...cardsForSale(v).map((c) => card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first")),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).

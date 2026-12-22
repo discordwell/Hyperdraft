@@ -498,25 +498,44 @@ const SEEN = 5;
 export type Hint = { readonly id: string; readonly took: number; readonly left: number; readonly z: number };
 
 /**
- * Every card the drawn runs were offered, the best looking first. At each offer the chance of drawing the card is known
- * (the chance of taking any, shared among those offered), so what the runs that drew it did, against what its chance
- * alone would give, is a fair test of it. A run's worth is its place among all the drawn runs by how far it got, less
- * the usual place of runs offered cards in that act.
+ * What one answer to an offer did for the drawn runs. `gain`: how many places it moved a run among all the drawn runs, by
+ * how far they got, as a share of them, against the usual answer to the same offers. `se`: its standard error.
  */
-export function hints(played: readonly Played[]): Hint[] {
+export type Drawn = { readonly took: number; readonly left: number; readonly gain: number; readonly se: number };
+
+/** The answer that takes no card, among the card ids. */
+export const TOOK_NONE = "";
+
+/**
+ * Every answer the drawn runs could give, by card id, and `TOOK_NONE`. At each offer the chance of drawing an answer is
+ * known (the chance of taking any, shared among those offered), so what the runs that drew it did, against what its
+ * chance alone would give, is a fair test of it. A run's worth is its place among all the drawn runs by how far it got,
+ * less the usual place of runs offered cards in that act.
+ */
+export function drawnOf(played: readonly Played[]): Map<string, Drawn> {
   const drawn = played.flatMap((p) => (p.arm.arm === "drawn" && ended(p.row) ? [{ take: p.arm.take, row: p.row }] : []));
   const place = midranks(drawn.map((d) => far(d.row)));
-  const offers = drawn.flatMap(({ take, row }) => row.cards.filter((c) => c.from === "reward" && c.offered.length > 0).map((c) => ({ ...c, chance: take / c.offered.length, worth: place(far(row)) / drawn.length })));
+  const offers = drawn.flatMap(({ take, row }) => row.cards.filter((c) => c.from === "reward" && c.offered.length > 0).map((c) => ({ ...c, take, worth: place(far(row)) / drawn.length })));
   const usual = new Map([...groupBy(offers, (o) => o.act)].map(([act, os]) => [act, os.reduce((s, o) => s + o.worth, 0) / os.length]));
-  const sums = new Map<string, { took: number; left: number; sum: number; spread: number }>();
+  const sums = new Map<string, { took: number; left: number; sum: number; spread: number; weight: number }>();
   for (const o of offers)
-    for (const id of new Set(o.offered)) {
-      const s = sums.get(id) ?? { took: 0, left: 0, sum: 0, spread: 0 };
+    for (const id of new Set([...o.offered, TOOK_NONE])) {
+      const s = sums.get(id) ?? { took: 0, left: 0, sum: 0, spread: 0, weight: 0 };
+      const chance = id === TOOK_NONE ? 1 - o.take : o.take / o.offered.length;
       const y = o.worth - usual.get(o.act)!;
-      const it = o.took === id;
-      sums.set(id, { took: s.took + (it ? 1 : 0), left: s.left + (it ? 0 : 1), sum: s.sum + ((it ? 1 : 0) - o.chance) * y, spread: s.spread + o.chance * (1 - o.chance) * y * y });
+      const it = (o.took ?? TOOK_NONE) === id;
+      const even = chance * (1 - chance);
+      sums.set(id, { took: s.took + (it ? 1 : 0), left: s.left + (it ? 0 : 1), sum: s.sum + ((it ? 1 : 0) - chance) * y, spread: s.spread + even * y * y, weight: s.weight + even });
     }
-  return [...sums].map(([id, s]) => ({ id, took: s.took, left: s.left, z: s.spread === 0 ? 0 : s.sum / Math.sqrt(s.spread) })).sort((a, b) => b.z - a.z || a.id.localeCompare(b.id));
+  return new Map([...sums].map(([id, s]) => [id, { took: s.took, left: s.left, gain: s.weight === 0 ? 0 : s.sum / s.weight, se: s.weight === 0 ? 0 : Math.sqrt(s.spread) / s.weight }]));
+}
+
+/** Every card the drawn runs were offered, the best looking first. */
+export function hints(played: readonly Played[]): Hint[] {
+  return [...drawnOf(played)]
+    .filter(([id]) => id !== TOOK_NONE)
+    .map(([id, d]) => ({ id, took: d.took, left: d.left, z: d.se === 0 ? 0 : d.gain / d.se }))
+    .sort((a, b) => b.z - a.z || a.id.localeCompare(b.id));
 }
 
 /** The few cards worth trying on other seeds: up to `each` of the best looking, and of the worst. */

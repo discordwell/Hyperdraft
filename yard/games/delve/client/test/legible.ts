@@ -104,7 +104,8 @@ function simple(src: string): Simple | null {
     else if ((m = /^:(not|has)\(/.exec(rest)) !== null) {
       let depth = 1;
       let i = m[0].length;
-      for (; depth > 0; i++) depth += rest[i] === "(" ? 1 : rest[i] === ")" ? -1 : 0;
+      for (; depth > 0 && i < rest.length; i++) depth += rest[i] === "(" ? 1 : rest[i] === ")" ? -1 : 0;
+      if (depth > 0) throw new Error(`the selector ${src} leaves a bracket open`);
       const inner = complex(rest.slice(m[0].length, i - 1));
       if (inner === null) return null;
       (m[1] === "not" ? s.not : s.has).push(inner);
@@ -117,7 +118,8 @@ function simple(src: string): Simple | null {
 }
 
 function complex(src: string): Complex | null {
-  const parts = src.trim().replace(/\s*>\s*/g, " > ").split(/\s+/);
+  // Outside brackets: `:not([data-x] *)` is one compound, its space its own.
+  const parts = split(src.replace(/\s*>\s*/g, " > ").replace(/\s+/g, " "), " ");
   const out: { s: Simple; by: " " | ">" }[] = [];
   let by: " " | ">" = " ";
   for (const p of parts) {
@@ -210,8 +212,8 @@ function colour(v: string): Rgba | null {
     const n = m[1]!.split(/[\s,/]+/).filter((x) => x !== "").map(Number);
     return [n[0]!, n[1]!, n[2]!, n[3] ?? 1];
   }
-  // An ink let through to what is under it (views.tsx `thin`).
-  m = /^color-mix\(in srgb, (.+) (\d+)%, transparent\)$/.exec(s);
+  // An ink or a ground let through to what is under it (views.tsx `thin`; the shell's opened deck, ui/TakeOut.tsx).
+  m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*transparent\)$/.exec(s);
   const of = m === null ? null : colour(m[1]!);
   if (of !== null) return [of[0], of[1], of[2], (of[3] * Number(m![2])) / 100];
   return null;

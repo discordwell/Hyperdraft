@@ -4,6 +4,7 @@
 // proved on it first"). A thing's Fright reads as the real port reads it: its nerve less the nerve it has left, plus
 // its panic in the cage's state.
 
+import type { CardUid } from "../../../../packages/core/src/index.ts";
 import { applyCardEv, emptyCage } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
@@ -217,9 +218,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     sign: (sign) => {
       signs.push(sign);
     },
-    strike: strikeHim,
     strikeFlat: strikeHim,
-    blowOf: (_by, n: number) => n,
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
     firstCard: () => turn.first,
@@ -260,6 +259,10 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     // He answers at once: as many as he may.
     askHand: (_ev, n: number) => {
       hero.hand -= Math.min(n, hero.hand);
+    },
+    handToBox: (box) => {
+      box.push(...Array.from({ length: hero.hand }, (_, i) => (900 + i) as unknown as CardUid));
+      hero.hand = 0;
     },
     fromBox: (uids) => {
       hero.hand += uids.length;

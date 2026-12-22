@@ -125,6 +125,13 @@ describe("the chance of having met a thing, by hand", () => {
     near(along(p, "card:common0").free, [0, 0.3]);
   });
 
+  it("a thing to be had for a card of his own is seen and not his, as one for sale", () => {
+    const cards = things("card", "common", 10);
+    const p = plan({ things: cards, pools: { all: all(cards) }, stops: [{ id: "shop", name: "Shop", as: "shop", offers: [{ how: "trade", draws: [{ pool: "all", times: 5 }] }] }, { id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["shop", "fight"])] });
+    near(along(p, "card:common0").seen, [0.5, 1 - 0.5 * 0.7]);
+    near(along(p, "card:common0").free, [0, 0.3]);
+  });
+
   it("a part one foe carries comes when that foe stands there, and no foe stands in an act twice", () => {
     const parts = things("part", "", 8);
     const who = parts.map((t, i) => ({ name: `Foe ${i}`, chance: 1 / 8, offers: [{ how: "choose" as const, draws: [{ pool: `foe${i}` }], chance: 0.5 }] }));
@@ -292,6 +299,16 @@ describe("the chance of having met a thing, against runs rolled out of the same 
   it("shows a plan that says a rule wrongly", () => {
     const wrong = { ...full, luck: { rare: { ...full.luck!["rare"]!, adds: { common: 10 } } } };
     expect(held(wrong, dealt(full), { runs: 4000 }).apart.join("\n")).toMatch(/alike with card:rare/);
+  });
+
+  it("a thing listed for no act never comes, and lends none of the chance of the others of its rarity", () => {
+    // Two of Last Train's fittings are listed so; they were drawn alike with the rares of every act (2026-12-22).
+    const cards = things("card", "rare", 3);
+    const some: Pool = { holds: [{ id: "card:rare0", acts: [] }, { id: "card:rare1" }, { id: "card:rare2" }] };
+    const p = plan({ things: cards, pools: { all: some }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all" }] }] }], acts: [act(["fight", "fight"])] });
+    near(along(p, "card:rare0").free, [0, 0]);
+    near(along(p, "card:rare1").free, [1 / 2, 3 / 4]);
+    expect(alike(p, "card").map((g) => g.ids)).toEqual([["card:rare0"], ["card:rare1", "card:rare2"]]);
   });
 
   it("holds things together that no draw tells apart", () => {

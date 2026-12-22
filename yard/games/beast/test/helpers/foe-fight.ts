@@ -53,6 +53,14 @@ export function thingId(key: string, game: Game = pack): EnemyId {
   return id;
 }
 
+/** A fight whose things ask nothing of their own, for a test of the cage's plain numbers on the pack's rooms (2026-12-22). Those that come in later still ask. */
+export function plain<S extends GameState>(state: S): S {
+  const s = structuredClone(state);
+  const c = cageIn(s);
+  c.foes = Object.fromEntries(Object.keys(c.foes ?? {}).map((uid) => [uid, { ask: "nothing" }]));
+  return s;
+}
+
 /** The fight on his first turn, his hand dealt, with nothing played yet. */
 export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], opts: FoeFightOpts = {}): FoeFight {
   const game = opts.game ?? pack;

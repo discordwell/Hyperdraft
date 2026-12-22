@@ -9,7 +9,8 @@ import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { swallowAgain } from "../src/ui/click.ts";
 import { tagsWith } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -46,6 +47,20 @@ describe("a finger on a tooltip's anchor", () => {
     expect(open(tips)).toBe("Weak");
     expect(tips.get()?.pinned).toBe(true);
     expect(chip.took.n).toBe(1);
+  });
+
+  // Regression (the Beast's shop on a phone, 2026-12-22): BACK tapped twice shut the opened deck, and the second tap opened
+  // the words of the count that stood under it; the next tap, on the offer that opens the deck, only closed them.
+  it("opens no words with the second of two quick taps whose first put another page under it, and does with a later one", () => {
+    const { tips } = page();
+    const count = anchor(tips, "Your deck", false);
+    const tap = (when: number) => (tips.touchDown(count.press, { ...at(), timeStamp: when }), tips.touchUp({ ...at(), timeStamp: when + 5 }));
+    swallowAgain({ x: 100, y: 100, at: 5_000 }, new EventTarget());
+    tap(5_070);
+    expect(open(tips)).toBeNull();
+    expect(count.took.n).toBe(0);
+    tap(5_600);
+    expect(open(tips)).toBe("Your deck");
   });
 
   it("leaves a control's tap its own, and opens its words on a hold of 400 ms", () => {
@@ -247,6 +262,14 @@ describe("which anchors act when tapped", () => {
     // In a place that waits for a thing picked up, whatever stands there takes the click for the place.
     expect(actsOf(el(false, {}, false, true))).toBe(true);
     expect(actsOf(el(true, {}, true, true))).toBe(false);
+  });
+
+  // Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the deck opened for a card to take out
+  // opened the card's words, and the card was not picked.
+  it("a mark or a face with words of its own acts where the control round it is pressed whole", () => {
+    const on = (within: string) => Object.assign(el(false), { closest: (sel: string) => (sel === `[${within}]` ? {} : null) }) as unknown as Element;
+    expect(actsOf(on(TAP_WHOLE))).toBe(true);
+    expect(actsOf(on("data-card"))).toBe(false);
   });
 });
 

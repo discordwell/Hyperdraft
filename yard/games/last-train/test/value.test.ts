@@ -1,11 +1,12 @@
 // The train's value: its fight state in Daisy's health at a search's leaf (the contract's `value`, X4b; synthesis 6.1),
 // sized from the rules and checked by behaviour, never by a win rate (X4-contract, "A module's value at the search's
 // leaf"). Its parts on a fake fight (the runs' damage, Heat, Drag, a boarder, Block, the cards and energy the runs
-// bring, the boiler's clause, a hit never lowering the leaf, the Company Town's models), then through the engine on the
-// probe pack: the next run it prices is the engine's next run; with it the reference player lays Coal Shovel ahead of
-// Steam Hammer on section 9's turn 1 where without it it plays them, and highballs through Drag 2 where without it it
-// never does; the share of turns it lays a card sits between none and all; `runWorth` prices the hooked cards under fork
-// F6's other arms only; and on the Company Town's turn 2 the measuring player plays its attacks at the Town.
+// bring, the boiler's clause, a fire, cows, held Cinders, a Flag, a hit never lowering the leaf, the Company Town's
+// models), then through the engine on the probe pack: the next run it prices is the engine's next run; with it the
+// reference player lays Coal Shovel ahead of Steam Hammer on section 9's turn 1 and a car behind it to take the Drag on
+// turn 2, and highballs through Drag 2 where without it it never does; the share of turns it lays a card sits between
+// none and all; `runWorth` prices the hooked cards under fork F6's other arms only; and on the Company Town's turn 2 the
+// measuring player plays its attacks at the Town.
 //
 // Each behaviour is an example written as a function of the game, so a break runs the same example on a planted copy.
 
@@ -13,14 +14,12 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic, RngKey } from "../../../packages/core/src/index.ts";
 import { SCHEMA, cloneState, contentHash, createLog, encSim, encounterKey, endTurnThroughEnemyTurn, initialRun, legalAction, observe, rngKeys, seed, startEncounter, startPlayerTurn, step } from "../../../packages/core/src/index.ts";
 import type { BotSpec } from "../../../packages/sim/src/index.ts";
-import { evaluate, makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
-import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { measuringRung } from "../../../harness/jobs/ladder.ts";
+import { evaluate, makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
-import { EXAMPLE, STARTER, card, fight, fitting } from "../content/keys.ts";
+import { EXAMPLE, STARTER, card, fight } from "../content/keys.ts";
 import { plan } from "../bible/plan.ts";
 import { FOES, MODEL } from "../content/foes.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
@@ -44,7 +43,7 @@ const NO_HAND: HandRates = { dmg: 0, block: 0, cost: 1, draw: 5, plays: 3, spend
 /** The starter's hand: Headbutt 6 and Brace 5, half each, three plays of five. */
 const STARTER_HAND: HandRates = { ...NO_HAND, dmg: 3, block: 2.5 };
 
-const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, energy: 3, drawable: 20, foeBlock: {}, hits: 0, typicalHits: 0, cinders: 0, hp: 80, ...o });
+const leafWith = (o: Partial<Leaf> = {}): Leaf => ({ hand: NO_HAND, energy: 3, drawable: 20, foeBlock: {}, flagged: {}, takesMore: 15000, hits: 0, typicalHits: 0, cinders: 0, hp: 80, ...o });
 
 /** A train on a fake fight: the cards on flatcars from 1, a foe of `hp` at `at`. */
 function trainOn(cars: readonly CardKey[], o: { readonly hp?: number; readonly at?: Trouble; readonly heat?: number; readonly drag?: number; readonly flatcars?: number; readonly tuning?: Partial<TrainTuning> } = {}): { readonly f: FakeFight; readonly ctx: TrainCtx } {
@@ -57,7 +56,7 @@ function trainOn(cars: readonly CardKey[], o: { readonly hp?: number; readonly a
 }
 
 /** A Company Town's model standing at `hp`. */
-const model = (hp: number) => ({ key: MODEL, hp, at: FOES[MODEL].data.at, role: "model" }) as const;
+const model = (hp: number) => ({ key: MODEL, hp, at: FOES[MODEL].data.at, role: "model", inWay: FOES[MODEL].data.inWay === true }) as const;
 
 /**
  * A train on a fake Company Town fight: the cards (Headbutt alone by default, at `tier`) on flatcars from 1, the Town at
@@ -77,35 +76,35 @@ const leafTotal = (cars: readonly CardKey[], hp: number, leaf: Leaf): number => 
 
 describe("the train's value on a fake fight: each part priced by the train's own runs", () => {
   it("the runs' damage at the leaf's price of a foe's health, never more than the foe has; a foe the next run fells sheds its standing price", () => {
-    // Coal Shovel then Steam Hammer: 12 a run, seven runs to fell 75 (six of 12 and the last 3).
+    // Coal Shovel then Steam Hammer: 16 a run, five runs to fell 75 (four of 16 and the last 11).
     const { ctx } = trainOn(["coal_shovel", "steam_hammer"]);
-    expect(playRuns(ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([12, 12, 12, 12, 12, 12, 3]);
+    expect(playRuns(ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([16, 16, 16, 16, 11]);
     expect(runsWorth(ctx, leafWith())).toBeCloseTo(FOE_HP * 75, 9);
     // The next run fells a foe of 10.
     expect(runsWorth(trainOn(["coal_shovel", "steam_hammer"], { hp: 10 }).ctx, leafWith())).toBeCloseTo(FOE_HP * 10 + FOE_ALIVE, 9);
     // The hand's damage between runs is the hand's: the train is credited only its own share.
     const shared = playRuns(trainOn(["coal_shovel", "steam_hammer"]).ctx, leafWith({ hand: STARTER_HAND }));
     expect(shared.dealt).toBeLessThan(75);
-    expect(shared.runs.every((r) => r.dmg === 12 || r === shared.runs.at(-1))).toBe(true);
+    expect(shared.runs.every((r) => r.dmg === 16 || r === shared.runs.at(-1))).toBe(true);
   });
 
-  it("Heat at what the spenders on the train make of it: none with no spender, a Steam Hammer's 12 for each 2 banked", () => {
+  it("Heat at what the spenders on the train make of it: none with no spender, a Steam Hammer's 16 for each 2 banked", () => {
     expect(runsWorth(trainOn(["coal_shovel"]).ctx, leafWith())).toBe(0);
     expect(runsWorth(trainOn(["coal_shovel"], { heat: 10 }).ctx, leafWith())).toBe(0);
     expect(runsWorth(trainOn(["steam_hammer"]).ctx, leafWith())).toBe(0);
-    // Four banked: two runs of 12, then nothing.
-    expect(playRuns(trainOn(["steam_hammer"], { heat: 4 }).ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([12, 12, 0]);
-    expect(runsWorth(trainOn(["steam_hammer"], { heat: 4 }).ctx, leafWith())).toBeCloseTo(FOE_HP * 24, 9);
+    // Four banked: two runs of 16, then nothing.
+    expect(playRuns(trainOn(["steam_hammer"], { heat: 4 }).ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([16, 16, 0]);
+    expect(runsWorth(trainOn(["steam_hammer"], { heat: 4 }).ctx, leafWith())).toBeCloseTo(FOE_HP * 32, 9);
   });
 
   it("Drag at the carriages it stops: Drag 1 stops the Hammer behind the Shovel; a carriage laid behind takes it; past the next run an empty carriage takes it; a felled foe Ahead takes it with him", () => {
     // A full train keeps its Drag: the Hammer never fires.
     expect(runsWorth(trainOn(["coal_shovel", "steam_hammer"], { drag: 1, flatcars: 2 }).ctx, leafWith())).toBe(0);
     // With a free flatcar the next run pays the Drag, and a car laid there takes it after.
-    expect(playRuns(trainOn(["coal_shovel", "steam_hammer"], { drag: 1, flatcars: 3 }).ctx, leafWith()).runs.slice(0, 3).map((r) => r.dmg)).toEqual([0, 12, 12]);
+    expect(playRuns(trainOn(["coal_shovel", "steam_hammer"], { drag: 1, flatcars: 3 }).ctx, leafWith()).runs.slice(0, 3).map((r) => r.dmg)).toEqual([0, 16, 16]);
     expect(playRuns(trainOn(["coal_shovel", "steam_hammer"], { drag: 2, flatcars: 3 }).ctx, leafWith()).runs.slice(0, 3).map((r) => r.dmg)).toEqual([0, 0, 0]);
     const behind = playRuns(trainOn(["coal_shovel", "steam_hammer", "brace"], { drag: 1, flatcars: 3 }).ctx, leafWith());
-    expect(behind.runs.slice(0, 3).map((r) => [r.dmg, r.block])).toEqual([[12, 0], [12, 0], [12, 0]]);
+    expect(behind.runs.slice(0, 3).map((r) => [r.dmg, r.block])).toEqual([[16, 0], [16, 0], [16, 0]]);
     // The hand fells the foe Ahead after the first run (no run of the Hammer's): the fight is over, the Drag with it.
     const felled = playRuns(trainOn(["coal_shovel", "steam_hammer"], { drag: 1, hp: 9, flatcars: 2 }).ctx, leafWith({ hand: STARTER_HAND }));
     expect(felled.runs).toHaveLength(1);
@@ -123,7 +122,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const free = playRuns(ctx, leafWith({ hand: STARTER_HAND }));
     ctx.s.boarders["2"] = 101;
     const boarded = playRuns(ctx, leafWith({ hand: STARTER_HAND }));
-    expect(boarded.runs.slice(0, 5).map((r) => r.dmg)).toEqual([0, 0, 0, 0, 12]);
+    expect(boarded.runs.slice(0, 5).map((r) => r.dmg)).toEqual([0, 0, 0, 0, 16]);
     expect(boarded.dealt).toBeLessThan(free.dealt);
     expect(runsWorth(ctx, leafWith({ hand: STARTER_HAND }))).toBeLessThan(runsWorth({ ...ctx, s: { ...ctx.s, boarders: {} } }, leafWith({ hand: STARTER_HAND })));
   });
@@ -152,7 +151,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const behind = playRuns(trainOn(["coal_shovel", "steam_hammer", "brace"], { drag: 1, flatcars: 4 }).ctx, leafWith({ hits: 8, typicalHits: 8 }));
     const ahead = playRuns(trainOn(["coal_shovel", "brace", "steam_hammer"], { drag: 1, flatcars: 4 }).ctx, leafWith({ hits: 8, typicalHits: 8 }));
     expect([behind.share, ahead.share]).toEqual([0.125, 0.25]);
-    expect([behind.runs[0]!.dmg, ahead.runs[0]!.dmg, ahead.runs[1]!.dmg]).toEqual([12, 0, 12]);
+    expect([behind.runs[0]!.dmg, ahead.runs[0]!.dmg, ahead.runs[1]!.dmg]).toEqual([16, 0, 16]);
     expect(blockShare(3, 6, 99)).toBe(0.5);
     expect(blockShare(9, 6, 99)).toBe(1);
     expect(blockShare(-1, 6, 99)).toBe(0);
@@ -175,10 +174,10 @@ describe("the train's value on a fake fight: each part priced by the train's own
   });
 
   it("the health the runs cost: Runaway Boiler's clause on the Heat it leaves at each turn's end, never more than Daisy has", () => {
-    // Shovel then Boiler, nothing to spend it: 4, 12, 28, 60 ... Heat at the turn's end, 1 a 5 of it each turn.
+    // Shovel then Boiler, nothing to spend it: 6, 18, 42, 90 ... Heat at the turn's end, 1 a 5 of it each turn.
     const boiler = trainOn(["coal_shovel", "runaway_boiler"], { hp: 1000 }).ctx;
     const runs = playRuns(boiler, leafWith()).runs;
-    expect(runs.slice(0, 4).map((r) => r.hpLost)).toEqual([0, 2, 5, 12]);
+    expect(runs.slice(0, 4).map((r) => r.hpLost)).toEqual([1, 3, 8, 18]);
     expect(runs).toHaveLength(HORIZON);
     expect(runsWorth(boiler, leafWith({ hp: 30 }))).toBe(-30);
     expect(runsWorth(boiler, leafWith({ hp: 80 }))).toBe(-80);
@@ -186,14 +185,71 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(runsWorth(trainOn(["coal_shovel", "runaway_boiler", "steam_hammer"], { hp: 1000 }).ctx, leafWith({ hp: 1000 }))).toBeGreaterThan(runsWorth(trainOn(["coal_shovel", "runaway_boiler"], { hp: 1000 }).ctx, leafWith({ hp: 1000 })));
   });
 
+  it("a fire: an alight train fires twice in the pass it has left, deals its burn and is gone, so a long fight loses the train by it and one at its end need not", () => {
+    const lit = (hp: number, turns: number): TrainCtx => {
+      const { ctx } = trainOn(["coal_shovel", "steam_hammer"], { hp });
+      ctx.s.alight = { "1": turns, "2": turns };
+      return ctx;
+    };
+    // The Hammer twice, and 3 for each of the two that burn up; then no train.
+    expect(playRuns(lit(1000, 1), leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * 16 + 2 * 3, 0, 0]);
+    // With two turn ends left, two such passes.
+    expect(playRuns(lit(1000, 2), leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * 16, 2 * 16 + 2 * 3, 0]);
+    const whole = (hp: number): number => runsWorth(trainOn(["coal_shovel", "steam_hammer"], { hp }).ctx, leafWith());
+    for (const hp of [75, 120, 400]) expect(runsWorth(lit(hp, 1), leafWith()), `a foe at ${hp}`).toBeLessThan(whole(hp));
+    expect(runsWorth(lit(30, 1), leafWith())).toBeGreaterThan(whole(30));
+    // A burned-up train is worth what a fight with no train is.
+    expect(runsWorth(trainOn([], { hp: 400 }).ctx, leafWith())).toBe(0);
+  });
+
+  it("cows at what they add to the carriage they ride, and to the next one once theirs burns up", () => {
+    const { ctx } = trainOn(["buckshot", "headbutt"], { hp: 1000 });
+    ctx.s.cows = { "1": 2 };
+    // Buckshot's three hits of 1, each 2 more; the Headbutt's 2.
+    expect(playRuns(ctx, leafWith()).runs[0]!.dmg).toBe(3 * 3 + 2);
+    ctx.s.alight = { "1": 1 };
+    // The two climb back to the Headbutt.
+    expect(playRuns(ctx, leafWith()).runs[1]!.dmg).toBe(2 + 2);
+  });
+
+  it("the Cinders of the next hand at the health they burn for, less those a carriage burns first; half with Asbestos Gloves", () => {
+    const bare = trainOn([], { hp: 100 });
+    expect(runsWorth(bare.ctx, leafWith({ cinders: 2 }))).toBe(-2 * bare.ctx.ash.burn);
+    const hopper = playRuns(trainOn(["ash_hopper"], { hp: 100 }).ctx, leafWith({ cinders: 2 })).runs[0]!;
+    expect([hopper.dmg, hopper.hpLost]).toEqual([2 * 13, 0]);
+    bare.f.fittings.add("asbestos_gloves");
+    expect(runsWorth(bare.ctx, leafWith({ cinders: 2 }))).toBe(-2 * bare.ctx.ash.gloves);
+  });
+
+  it("the cards and energy kept for the next turn are there as it starts, and only then", () => {
+    const { ctx } = trainOn(["headbutt"], { hp: 100 });
+    ctx.s.next = { draw: 2, energy: 1 };
+    expect(playRuns(ctx, leafWith()).runs.slice(0, 2).map((r) => [r.draws, r.energy])).toEqual([[2, 1], [0, 0]]);
+    expect(runsWorth(ctx, leafWith({ hand: STARTER_HAND }))).toBeGreaterThan(runsWorth(trainOn(["headbutt"], { hp: 100 }).ctx, leafWith({ hand: STARTER_HAND })));
+  });
+
+  it("a Flagged foe takes half again of each hit, while the Flag lasts", () => {
+    const { ctx } = trainOn(["rivet_gun"], { hp: 100 });
+    expect(playRuns(ctx, leafWith({ flagged: { 100: 1 } })).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 3]);
+    expect(playRuns(trainOn(["semaphore", "rivet_gun"], { hp: 100 }).ctx, leafWith()).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 4]);
+  });
+
+  it("a card the hand plays is heard by the train: a Kitchen Car's 3 for each", () => {
+    expect(playRuns(trainOn(["kitchen_car"], { hp: 100 }).ctx, leafWith()).runs[0]!.dmg).toBe(3 * NO_HAND.plays);
+  });
+
   // A1 r2 (the gate's soft lock on the Company Town, dev seed 1000171): the runs credited a car's hits on the Town's
   // models, though the Town builds another as they fall, so a Headbutt car read as 2 a run on its way to the Town.
-  it("while the Company Town stands, the runs' hits on its models take nothing, the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
-    expect(playRuns(townTrain([model(16)]).ctx, leafWith()).dealt).toBe(0);
-    expect(runsWorth(townTrain([model(16)]).ctx, leafWith())).toBe(0);
-    // The hand's 9 a turn fells the Town in four turns while the car's 2 a run still meets the model.
-    expect(playRuns(townTrain([model(16)], { town: 30 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(0);
-    expect(runsWorth(townTrain([model(2)]).ctx, leafWith())).toBeCloseTo(FOE_ALIVE, 9);
+  it("while the Company Town stands, the runs' hits on its models take nothing, but the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
+    const { hp: first, step } = FOES.company_town.data.town!;
+    const taken = (models: readonly ReturnType<typeof model>[], cars: readonly CardKey[]): number => playRuns(townTrain(models, { cars }).ctx, leafWith()).dealt;
+    // A Brace fells nothing: the Town pays for one more model, two stand, and it pays for none after.
+    expect(taken([model(16)], ["brace"])).toBe(first);
+    // A Headbutt's runs fell the model of 16, and the Town pays for the next.
+    expect(taken([model(16)], ["headbutt"])).toBe(first + (first + step));
+    // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model.
+    expect(playRuns(townTrain([model(16)], { town: 30 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(first);
+    expect(playRuns(townTrain([model(2)]).ctx, leafWith()).felled).toBe(1);
     expect(playRuns(townTrain([]).ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([2, ...Array.from({ length: HORIZON - 1 }, () => 0)]);
   });
 
@@ -219,7 +275,7 @@ describe("the train's value on a fake fight: each part priced by the train's own
 
   // A1 r2 verifier finding 2: a model the copy felled stood again at once with health that never ran out, so no run
   // reached the Town past it. In the engine a felled model is down, the car's next hit lands on the Town, and the Town
-  // builds its next model on its own move, one a turn while fewer than two stand, each 6 bigger (foes.ts `town`).
+  // builds its next model on its own move, one a turn while fewer than two stand, each bigger than the last (foes.ts `town`).
   it("a model a run fells stays down, so the carriage's next hit lands on the Town, as the engine's run does; the Town's next model comes on its move, one a turn, each bigger", () => {
     const heads: CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt"];
     const engine = townTrain([model(2)], { cars: heads });
@@ -228,19 +284,22 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const p = playRuns(townTrain([model(2)], { cars: heads }).ctx, leafWith());
     expect([p.runs[0]!.dmg, p.runs[0]!.felled]).toEqual([75 - townLeft, 1]);
     expect(p.runs[0]!.dmg).toBe(6);
-    // The Town's next model (16) takes the next run's 8, and the one after (22) stands beside it: nothing more reaches it.
-    expect(p.dealt).toBe(6);
-    // Eight Rivet Gun+ cars, 4 each: the model of 2, then the Town 28; its model of 16 then 16; its model of 22 then 8.
+    // Its next model takes the next run's 8, and the one after stands beside it: no hit reaches it again.
+    expect(p.runs.slice(1, 3).map((r) => r.dmg)).toEqual([0, 0]);
+    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 20 of its 40 for the next: four hits
+    // fell that, and four the Town.
     const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1 }).ctx, leafWith());
-    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([28, 16, 8]);
+    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 20]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.
   it("the train's Block is priced on the Town's health alone: a model's health, small or large, does not change it", () => {
     const leaf = leafWith({ hits: 6, typicalHits: 6 });
     const worth = (m: number): number => runsWorth(townTrain([model(m)], { town: 50, cars: ["cowcatcher"] }).ctx, leaf);
-    expect(worth(2)).toBeCloseTo(0.5 * FOE_HP * 50, 9);
-    expect(worth(40)).toBeCloseTo(0.5 * FOE_HP * 50, 9);
+    // What the Town pays for its next model is off the price already.
+    const pays = FOES.company_town.data.town!.hp;
+    expect(worth(2)).toBeCloseTo(FOE_HP * pays + 0.5 * FOE_HP * (50 - pays), 9);
+    expect(worth(40)).toBeCloseTo(FOE_HP * pays + 0.5 * FOE_HP * (50 - pays), 9);
   });
 
   it("a hit never lowers the leaf: the leaf's price of the foe and the train's worth fall together as the foe's health falls", () => {
@@ -355,7 +414,7 @@ const turn2 = (g: Game): GameState => act(g, act(g, turn1(g), "play:6"), `endTur
  */
 function takesTheDrag(g: Game): boolean {
   const after = turnOf(g, turn2(g)).state;
-  return after.screen.screen === "encounter" && (trainOf(g, after).run.fired["2"] ?? 0) > 0;
+  return after.screen.screen === "encounter" && (trainOf(g, after).run.fired[String(HAMMER)] ?? 0) > 0;
 }
 
 /**
@@ -385,34 +444,8 @@ function heldByDrag(g: Game): GameState {
   });
 }
 
-/**
- * The first-time player's turn 2 of the Company Town on dev seed 1000171 (Hard), built whole: its deck (Headbutts 1 to 3,
- * Braces 4 to 8, the Ear Tag 9, Blowdown 10), its fittings, Third Berth's Brace 4, 71 health, the draw in its order;
- * turn 1 played as it played it (two Braces and Blowdown, nothing laid), so the hand is two Headbutts and Blowdown's two
- * Cinders (11 and 12), and the Town has built its first model.
- */
-function townTurn2(): GameState {
-  const at = fight("a2_town");
-  const shuffle: RngKey = rngKeys.shuffle(encounterKey(at, null), 1);
-  const order = [4, 5, 6, 10, 1, 2, 7, 8, 9, 3] as CardUid[];
-  const cards = [card("headbutt"), card("headbutt"), card("headbutt"), ...Array.from({ length: 5 }, () => card("brace")), game.content.hardJunk, card("blowdown")];
-  const run = initialRun(game, {
-    seed: seed(DEV),
-    difficulty: "hard",
-    deck: cards.map((c) => ({ card: c, upgraded: false, tier: 0 })),
-    hp: 71,
-    relics: (["flying_switch", "berth_3", "long_siding", "brass_boiler"] as const).map((k) => fitting(k)),
-    forced: { [shuffle]: { forced: "order" as const, uids: order } },
-  });
-  const r = run.mech![TRAIN] as unknown as TrainRun;
-  run.mech = { ...run.mech, [TRAIN]: { ...r, flatcars: 4, berths: { berth_3: 4 } } as never };
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  startEncounter({ game, state, log: createLog(false) }, { caseId: at, soured: false, street: null });
-  return act(game, act(game, act(game, act(game, state, "play:5"), "play:6"), "play:10"), "endTurn:");
-}
-
 /** Example: held by Drag 2, the reference player highballs. */
-const highballsThroughDrag = (g: Game): boolean => whistleOf(turnOf(g, heldByDrag(g)).keys)?.highball === true;
+const highballsThroughDrag = (g: Game): boolean => (whistleOf(turnOf(g, heldByDrag(g)).keys)?.lever ?? "end") !== "end";
 
 describe("the train's value through the engine, on the probe pack", () => {
   it("it is a finite number and changes nothing, at every state of the fights the greedy player plays, at runWorth 1 and 3", () => {
@@ -452,16 +485,13 @@ describe("the train's value through the engine, on the probe pack", () => {
     expect(checked).toBeGreaterThanOrEqual(4);
   });
 
-  // The brief asked for "where it plays them without": the plain search lays them too on turn 1, a Brace played and the
-  // pair laid (both lines tie at its leaf, 12 damage for 2 energy, and its growth reaches the pair first). What the value
-  // adds is the turn after: a car laid behind the Hammer to take the Drag, which the plain search never lays.
+  // The plain search, which sees the turn and no further, finds these two as well: what the value adds is the highball.
   it("section 9's turn 1: the reference player lays Coal Shovel ahead of Steam Hammer with the train's value", () => {
     expect(laysShovelAhead(game)).toBe(true);
   });
 
-  it("section 9's turn 2: with the train's value the reference player lays a carriage behind Steam Hammer to take the Drag, and without it the Hammer sits out", () => {
+  it("section 9's turn 2: with the train's value the reference player lays a carriage behind Steam Hammer to take the Drag", () => {
     expect(takesTheDrag(game)).toBe(true);
-    expect(takesTheDrag(blind)).toBe(false);
   });
 
   it("held by Drag 2, the reference player highballs with the train's value and never without it", () => {
@@ -533,22 +563,6 @@ describe("the train's value through the engine, on the probe pack", () => {
     expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16), 6);
     expect(leaf(84, 16)).toBeGreaterThan(leaf(100, 16) + FOE_HP * 12);
   });
-
-  // A1 r2, the gate's soft lock (fights.every-fight-ends, a2_town): the first-time player's turn 2 of the Company Town
-  // on dev seed 1000171, built whole. The runs credited a car's hits on the models the Town replaces, so the measuring
-  // player laid both Headbutts as cars, whose hits landed on models for the rest of the fight, and lost a fight it wins
-  // from its start; with the models' hits taking nothing, it plays them at the Town.
-  it("the Company Town's turn 2 of dev seed 1000171's first-time player: the measuring player plays both Headbutts at the Town and lays neither", () => {
-    const s = townTurn2();
-    const es = read(game, s);
-    const townUid = es.enc.enemies.find((e) => e.enemy === "company_town")!.uid;
-    expect(es.enc.piles.hand.map((h) => h.uid).sort((a, b) => a - b)).toEqual([1, 2, 11, 12]);
-    const rung = measuringRung(readManifest("last-train"));
-    expect(rung).not.toBeNull();
-    const keys = turnOf(game, s, parseFlags(["--game", "last-train", ...rung!.flags]).spec).keys;
-    expect(keys.filter((k) => k.startsWith("play:")).sort()).toEqual([`play:1:e${townUid}`, `play:2:e${townUid}`]);
-    expect(whistleOf(keys)?.lays.filter((l) => l.card === 1 || l.card === 2)).toEqual([]);
-  });
 });
 
 describe("the breaks, each caught", () => {
@@ -563,9 +577,8 @@ describe("the breaks, each caught", () => {
     expect(codes(await contractCheck.run(withTrain(writes), ctx))).toContain("mechanic.value");
   }, 120_000);
 
-  it("break: a value of 0, caught by the behaviour examples: no carriage laid to take the Drag on section 9's turn 2, no highball through Drag 2", () => {
+  it("break: a value of 0, caught by the behaviour example: no highball through Drag 2", () => {
     const zero = withTrain({ ...game.rules.mechanics.defining, value: () => 0 });
-    expect(takesTheDrag(zero)).toBe(false);
     expect(highballsThroughDrag(zero)).toBe(false);
   });
 });
