@@ -565,6 +565,27 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/**
+ * The pages behind the ways on from here that offer cards as they open, each stepped only when it is called: their
+ * pictures are drawn before the player goes (offered.tsx). Of the map's stops only Tansy's does, and a reward's choice
+ * may go straight on to hers. Nothing is saved or recorded.
+ */
+export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+  const s = seen.get(o)?.state;
+  if (s === undefined) return [];
+  const kinds = gameOf(s).content.map?.kinds, stops = s.inner.run.map?.stops ?? [];
+  const offers = ({ action: a }: Legal<Shape>): boolean => {
+    if (a.t !== "inner") return false;
+    if (a.action.t === "skipCard") return (o.next ?? null) === null;
+    const { action } = a, stop = action.t === "travel" ? stops.find((x) => x.id === action.stop) : undefined;
+    return stop !== undefined && kinds?.[stop.kind]?.does.does === "fence";
+  };
+  return o.legal.filter(offers).map((l) => () => {
+    const r = stepOf(s, l.action);
+    return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
 /** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
   if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
@@ -607,7 +628,7 @@ export const engine: Engine<Shape> = {
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
     const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...faceOf(g, s.inner) };
-    if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
+    seen.set(o, { state: s, ifs: new Map() });
     return o;
   },
   legal: (o) => o.legal,
