@@ -103,15 +103,15 @@ const V = (rim) => `varying vec3 vN, vP, vC; varying float vS, vY; void main(){ 
     vC *= instanceColor;
   #endif
   vN = normalize(mat3(modelMatrix)*n); vec4 w = modelMatrix*vec4(p, 1.0); vY = w.y; gl_Position = projectionMatrix*viewMatrix*w; }`
-const F = `varying vec3 vN, vP, vC; varying float vS, vY; uniform vec3 uSun, uWarm, uTo; uniform float uDark, uCut, uGone, uSnow, uRim; uniform vec2 uFrom;
+const F = `varying vec3 vN, vP, vC; varying float vS, vY; uniform vec3 uSun, uWarm, uTo; uniform float uDark, uCut, uGone, uSnow, uRim, uFloor; uniform vec2 uFrom;
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
-  void main(){ if(vY < -4.0 || uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // under the ice, or on the other side of the break
+  void main(){ if(vY < uFloor || uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // under the ice, or on the other side of the break
     vec3 edge = vec3(0.0);
     if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; edge = vec3(1.0, 0.80, 0.48)*3.0*smoothstep(0.22, 0.0, g - k); }
     vec3 N = normalize(vN), al = mix(vC, vec3(0.80, 0.87, 0.95), uSnow*smoothstep(0.35, 0.8, N.y)*0.6); float l = max(dot(N, uSun), 0.0);
     vec3 c = al*(vec3(1.0, 0.90, 0.80)*1.05*l + vec3(0.17, 0.23, 0.34)*(0.7 + 0.3*N.y)) + al*vS*(1.0 - uDark)*0.62; c += (al*0.8 + 0.25)*uWarm*(0.45 + 0.55*max(dot(N, uTo), 0.0)) + edge;
     c *= uRim; c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }`
-const skin = (rim) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from her */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards her */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
+const skin = (rim) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFloor: { value: -4 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from her */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards her */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
 const geo = (name) => shape(`boat ${name}`, SHAPES[name], 5)
 /** One ship: its hull twice, the second a little wider and black, so that it stands off the light it lies in. */
 export function body(name) {
