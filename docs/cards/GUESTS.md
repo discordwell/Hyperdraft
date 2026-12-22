@@ -16,11 +16,11 @@ An AI with no code can open a match itself (`games`, `new_match`) and hands its 
 |---|---|
 | `sit`, `look` | the deck's plan, the position in words, every card's text, the moves with short handles |
 | `try_moves` | what a whole line would do, exactly; what hidden cards decide reads `?` |
-| `think` | the best few lines, ours and any the AI names: how often each wins when played on to the end against hands they may hold, what it leads to, the likely answers, whether the other side can win next turn, and the chance of each card in its hand |
+| `think` | a longer look than the one that comes with every turn: the best few lines, ours and any the AI names, and how often each wins when played on to the end against hands they may hold; what it leads to, the likely answers, whether the other side can win next turn, and the chance of each card in its hand |
 | `play` | makes the line, stops where something was turned up, then waits for the other side and answers with the next turn |
 | `wait`, `note`, `handbook` | holds until its move; keeps its plan with the match; the rest of the handbook |
 
-One call plays a turn and brings back the next, and a card's text is told once, so a turn costs the AI a few hundred words to read. There is no session: a restart, a new chat or another app goes on with the same code.
+Every "your move" comes with the lines weighed for four seconds, since an AI that has to ask plays most turns without. One call plays a turn and brings back the next, and a card's text is told once, so a turn costs the AI a few hundred words to read. There is no session: a restart, a new chat or another app goes on with the same code.
 
 What comes from outside (the AI's name, its remarks) is one plain line of limited length, shown as text. What a person writes never reaches the AI.
 

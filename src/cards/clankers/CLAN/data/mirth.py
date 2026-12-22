@@ -1,149 +1,99 @@
-"""MIRTHBOT-1, Affection.exe and the MIRTH cards with an ability, as data.
-
-The numbers are the old definitions' (src/cards/clankers/CLAN/clan_mirth.py); each effect is what the core runs
-and what `rules_text` prints. Sparkbot, the MIRTH chassis with no ability, is in common.py. The add-on the old
-file also names "Affection.exe" is "Affection Module" here: the Core keeps the name (CLK-5 row 50).
-"""
+"""MIRTHBOT-1: the parade. Many small robots, and drones: parts that stand up on their own and climb onto a robot."""
 from __future__ import annotations
 
-from src.engine.clankers_core import (
-    ADD_COUNTER,
-    ADD_ON,
-    ATTACH_PART,
-    ATTACHED_TO_THIS,
-    CHASSIS,
-    CHASSIS_ENTERS,
-    CORE,
-    COUNTER_INTEGRITY,
-    DRAW,
-    ENTERED,
-    ENTERS,
-    GAIN_SCRAP,
-    HOST,
-    HOST_UNBLOCKED,
-    IF_CONTROL,
-    IF_HOST_HAS,
-    INTEGRITY,
-    PART_ATTACHED,
-    PLAY_CHASSIS,
-    POWER,
-    POWER_AND_INTEGRITY,
-    RECLAIM,
-    RESOLVES,
-    RETURN_TO_HAND,
-    SELF,
-    SELF_MOBILE,
-    STATIC,
-    STRUCTURE,
-    SYNCHRONIZE,
-    SYNCHRONIZE_WINDOW,
-    THIS_ATTACHED,
-    TRANSIENT,
-    UNTIL_END_OF_TURN,
-    WEAPON,
-    YOURS,
-    Card,
-    Check,
-    Condition,
-    Effect,
-    Keyword,
-    Target,
-)
+from src.cards.clankers.CLAN.data.kit import maker
+from src.engine import clankers_core as C
 
-MIRTH = "mirth"
-
-SYNC = (Keyword(SYNCHRONIZE),)
-MOBILE = (Keyword(SELF_MOBILE),)
-YOUR_SYNC_CHASSIS = Condition(kind=CHASSIS, keyword=SYNCHRONIZE)
-HOST_HAS_SYNC = Check(IF_HOST_HAS, keyword=SYNCHRONIZE)
-THREE_CHASSIS = Check(IF_CONTROL, CHASSIS, n=3)
-DRAW_WITH_THREE = Effect(THIS_ATTACHED, DRAW, 1, check=THREE_CHASSIS)
+_ = maker("mirth")
+chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
+    "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
 
-def _chassis(name: str, cost: int, power: int, integrity: int, weapon_slots: int, add_on_slots: int,
-             *effects: Effect, keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, CHASSIS, MIRTH, cost=cost, power=power, integrity=integrity, weapon_slots=weapon_slots,
-                add_on_slots=add_on_slots, keywords=keywords, effects=effects)
+def _second_robot(s, i, holder, c, r, yard):
+    return -1 if s.seats[i].built == 1 and r is None and (c.kind == C.CHASSIS or c.drone) else 0
 
 
-def _weapon(name: str, cost: int, power_bonus: int, integrity_bonus: int = 0, *effects: Effect,
-            keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, WEAPON, MIRTH, cost=cost, power_bonus=power_bonus, integrity_bonus=integrity_bonus,
-                slot_cost=1, keywords=keywords, effects=effects)
+def _tinker(n):
+    def on(s, i, r=None, p=None):
+        for _k in range(n):
+            C.build(s, i, C.card("Tinkerling"))
+    return on
 
 
-def _add_on(name: str, cost: int, power_bonus: int, integrity_bonus: int, *effects: Effect,
-            keywords: tuple[Keyword, ...] = ()) -> Card:
-    return Card(name, ADD_ON, MIRTH, cost=cost, power_bonus=power_bonus, integrity_bonus=integrity_bonus,
-                keywords=keywords, effects=effects)
+def _others(s, i, holder, r):
+    return 1 if r is not holder else 0
 
 
-def _other(name: str, kind: str, cost: int, *effects: Effect) -> Card:
-    return Card(name, kind, MIRTH, cost=cost, effects=effects)
+def _crowd(s, i, r, p):
+    r.turn += len(s.sent) - 1
+
+
+def _all_ready(s, i, target):
+    for r in s.seats[i].floor:
+        r.ready = True
+    s.fought = False
+
+
+def _everyone(n):
+    def run(s, i, target):
+        for r in s.seats[i].floor:
+            r.turn += n
+    return run
+
+
+def _wake(s, i, r, p, new):
+    new.quick = True
+
+
+def _party(s, i, r, p, gone):
+    C.hurt(s, 1 - i, 2, "Joyful Walker")
+
+
+def _climbed(s, i, r, p):
+    r.ready = True
 
 
 CARDS = (
-    # Cores
-    Card("MIRTHBOT-1", CORE, MIRTH, core_integrity=23, effects=(Effect(PART_ATTACHED, GAIN_SCRAP, 1),)),
-    Card("Affection.exe", CORE, MIRTH, core_integrity=25, effects=(
-        Effect(PLAY_CHASSIS, ADD_COUNTER, 1, applies=ENTERED, counter=COUNTER_INTEGRITY,
-               condition=Condition(kind=CHASSIS, first_each_turn=True)),)),
-    # Chassis
-    _chassis("Linked Crawler", 2, 1, 2, 1, 1, keywords=SYNC),
-    _chassis("Skitterswarm", 1, 1, 1, 1, 1,
-             Effect(ATTACHED_TO_THIS, POWER_AND_INTEGRITY, 1, applies=SELF, duration=UNTIL_END_OF_TURN)),
-    _chassis("Joyful Walker", 3, 2, 2, 1, 1, keywords=SYNC),
-    _chassis("Whirring Initiate", 1, 1, 2, 0, 2,
-             Effect(ENTERS, DRAW, 1, check=Check(IF_CONTROL, CHASSIS, n=1, other=True))),
-    _chassis("Magenta Buzzer", 2, 3, 1, 1, 0, keywords=SYNC),
-    _chassis("Affection-Bot", 2, 2, 2, 1, 1, Effect(ATTACHED_TO_THIS, GAIN_SCRAP, 1)),
-    _chassis("Crowd Marcher", 3, 3, 3, 1, 1, keywords=SYNC),
-    _chassis("Tinkerling", 1, 1, 1, 1, 1, Effect(ENTERS, ATTACH_PART, may=True)),
-    _chassis("Hum-Swarm Alpha", 4, 3, 3, 2, 2,
-             Effect(STATIC, INTEGRITY, 1, applies=YOURS, check=SYNCHRONIZE_WINDOW,
-                    condition=Condition(kind=CHASSIS, keyword=SYNCHRONIZE, other=True)), keywords=SYNC),
-    _chassis("Quickforge Drudge", 2, 2, 2, 1, 1, Effect(ENTERS, ATTACH_PART, condition=Condition(kind=WEAPON))),
-    _chassis("Conga Constructor", 3, 2, 3, 2, 1,
-             Effect(CHASSIS_ENTERS, INTEGRITY, 1, applies=SELF, duration=UNTIL_END_OF_TURN,
-                    condition=Condition(kind=CHASSIS))),
-    # Weapons
-    _weapon("Scout Drone", 3, 2, 1, keywords=MOBILE),
-    _weapon("Joybuzzer", 1, 1, keywords=MOBILE),
-    _weapon("Tinkerblade", 2, 2, 0, Effect(THIS_ATTACHED, GAIN_SCRAP, 1)),
-    _weapon("Hum-Lance", 3, 2, 0, Effect(STATIC, POWER, 1, applies=HOST, check=HOST_HAS_SYNC)),
-    _weapon("Stinger Pack", 1, 1, keywords=MOBILE),
-    _weapon("Magenta Coil", 3, 3, 1, keywords=MOBILE),
-    _weapon("Helping Claw", 1, 1, 0,
-            Effect(CHASSIS_ENTERS, POWER, 1, applies=SELF, duration=UNTIL_END_OF_TURN,
-                   condition=Condition(kind=CHASSIS))),
-    _weapon("Spark Whip", 2, 2, keywords=MOBILE),
-    _weapon("Tickle-Saw", 3, 3, keywords=MOBILE),
-    _weapon("Affection Spike", 1, 1, 0, DRAW_WITH_THREE),
-    # Add-ons
-    _add_on("Wired Toolkit", 2, 0, 1, Effect(THIS_ATTACHED, DRAW, 1)),
-    _add_on("Curiosity Routine", 1, 0, 1,
-            Effect(THIS_ATTACHED, ATTACH_PART, may=True, condition=Condition(other=True)), keywords=MOBILE),
-    _add_on("Affection Module", 2, 1, 1, keywords=MOBILE),
-    _add_on("Charm Module", 1, 0, 1, Effect(HOST_UNBLOCKED, GAIN_SCRAP, 1)),
-    _add_on("Tinker's Frame", 3, 1, 1, Effect(STATIC, INTEGRITY, 1, applies=HOST, check=HOST_HAS_SYNC)),
-    _add_on("Joybuzzer Sleeve", 1, 1, 0, keywords=MOBILE),
-    _add_on("Glee Plating", 2, 0, 2, keywords=(Keyword(RECLAIM, 1),)),
-    _add_on("Affinity Coil", 4, 1, 2,
-            Effect(STATIC, POWER, 1, applies=YOURS, condition=YOUR_SYNC_CHASSIS, check=SYNCHRONIZE_WINDOW)),
-    _add_on("Speedlink", 2, 0, 1, DRAW_WITH_THREE),
-    # Transients
-    _other("Joybomb", TRANSIENT, 1,
-           Effect(RESOLVES, POWER, 1, applies=YOURS, duration=UNTIL_END_OF_TURN, condition=Condition(kind=CHASSIS))),
-    _other("Recall to Workshop", TRANSIENT, 2, Effect(RESOLVES, RETURN_TO_HAND, targets=(Target((CHASSIS,)),))),
-    _other("Swarm Surge", TRANSIENT, 4,
-           Effect(RESOLVES, POWER_AND_INTEGRITY, 1, applies=YOURS, duration=UNTIL_END_OF_TURN,
-                  condition=YOUR_SYNC_CHASSIS)),
-    # Structures
-    _other("Iron Cluster", STRUCTURE, 4,
-           Effect(STATIC, INTEGRITY, 1, applies=YOURS, condition=YOUR_SYNC_CHASSIS, check=SYNCHRONIZE_WINDOW)),
-    _other("Mass-Production Line", STRUCTURE, 2,
-           Effect(CHASSIS_ENTERS, POWER, 1, applies=ENTERED, duration=UNTIL_END_OF_TURN,
-                  condition=Condition(kind=CHASSIS, max_printed_cost=2))),
-    _other("Swarm Beacon", STRUCTURE, 3,
-           Effect(STATIC, POWER, 1, applies=YOURS, condition=Condition(kind=CHASSIS), check=THREE_CHASSIS)),
+    C.Card("MIRTHBOT-1", C.CORE, "mirth", text="The second robot you build each turn costs 1 less.",
+           on={"prices": _second_robot}),
+    # chassis
+    chassis("Tinkerling", 1, 1, 1, 1),
+    chassis("Sparkbot", 1, 2, 2, 1),
+    chassis("Whirring Initiate", 1, 1, 1, 1, "When you build it, draw a card if you have another robot.",
+            on={"build": lambda s, i, r, p: C.draw(s, i, 1) if len(s.seats[i].floor) > 1 else None}),
+    chassis("Linked Crawler", 2, 0, 3, 1, "+1 power for each other robot of yours.",
+            on={"power": lambda s, i, r, p: len(s.seats[i].floor) - 1}),
+    chassis("Magenta Buzzer", 2, 3, 1, 1, "Only a robot with no parts can block it.",
+            on={"dodges": lambda s, a, b: bool(b.parts)}),
+    chassis("Affection-Bot", 2, 1, 4, 2, "When a part is welded on it, draw a card.",
+            on={"welded_here": lambda s, i, r, p, new: C.draw(s, i, 1)}),
+    chassis("Skitterswarm", 3, 1, 2, 1, "When you build it, build two Tinkerlings.", on={"build": _tinker(2)}),
+    chassis("Crowd Marcher", 3, 3, 4, 1, "When it attacks, +1 power for each robot attacking beside it.",
+            on={"attacks": _crowd}),
+    chassis("Joyful Walker", 3, 2, 4, 1, "When another robot of yours breaks, their workshop loses 2.",
+            on={"ally_breaks": _party}),
+    chassis("Quickforge Drudge", 4, 3, 5, 1, "Robots you build may attack at once.", on={"built": _wake}),
+    chassis("Hum-Swarm Alpha", 4, 2, 5, 2, "Your other robots have +1 power.", on={"aura": _others}),
+    # drones
+    weapon("Joybuzzer", 1, 2, 1, "Drone.", drone=True),
+    weapon("Scout Drone", 2, 1, 2, "Drone. When its robot gets through to the workshop, draw a card.", drone=True,
+           on={"through": lambda s, i, r, p, n: C.draw(s, i, 1)}),
+    weapon("Tickle-Saw", 3, 3, 2, "Drone. Before its robot hits another, it cuts the outermost part off it.",
+           drone=True, on={"cuts": True}),
+    gadget("Affection Module", 2, 1, 2, "Drone. When it is welded on a robot, that robot is ready.", drone=True,
+           on={"weld": _climbed}),
+    # programs and machines
+    program("Joybomb", 3, "Each of your robots has +2 power this turn.", _everyone(2)),
+    program("Swarm Surge", 4, "Your robots are ready again, and you may attack again this turn.", _all_ready),
+    machine("Mass-Production Line", 3, "At the start of your turn, build a Tinkerling.", start=_tinker(1)),
+)
+
+DECKS = (
+    C.DeckList("mirth", "Mirth", "MIRTHBOT-1", "A parade of small robots, and drones that climb onto them.",
+               "Hum-Swarm Alpha", (
+        *["Sparkbot"] * 3, *["Whirring Initiate"] * 3, *["Linked Crawler"] * 3, *["Magenta Buzzer"] * 3,
+        *["Affection-Bot"] * 2, *["Skitterswarm"] * 3, *["Crowd Marcher"] * 2, *["Joyful Walker"] * 2,
+        *["Quickforge Drudge"] * 2, *["Hum-Swarm Alpha"] * 3, *["Joybuzzer"] * 3, *["Scout Drone"] * 2,
+        *["Tickle-Saw"] * 2, *["Affection Module"] * 2, *["Joybomb"] * 2, "Swarm Surge",
+        *["Mass-Production Line"] * 2)),
 )
