@@ -37,7 +37,7 @@ import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
-import { poolWords, receiptRows } from "./plan.ts";
+import { lostWhy, poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { PaysNow, SaysShort } from "./Says.tsx";
 import { currentModel } from "./model.ts";
@@ -304,6 +304,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
   const lost: SymbolPool | null = s !== null && spending && s.lost.symbols.length + s.lost.wilds > 0 ? s.lost : null;
+  const lostSays = s === null || lost === null ? "" : lostWhy(s, enc, poolWords(lost));
   const sym = Math.max(16, 22 * u);
   // Rule 29: the Floor's wilds a step takes are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
@@ -364,7 +365,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {lost !== null && (
-          <Part tip={{ page: "t:spend", title: "Lost", line: `No step left in this case takes ${poolWords(lost)}.` }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+          <Part tip={{ page: "t:spend", title: "Lost", line: lostSays }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}

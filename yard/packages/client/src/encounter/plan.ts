@@ -133,6 +133,20 @@ export function poolWords(pool: SymbolPool): string {
 }
 
 /**
+ * Why a spend's lost symbols go on no step. Only an open step takes a symbol, so one that a step still waiting asks for
+ * is lost too (rule 28), and then it is not said that no step is left. Regression (two whole runs on Hard, 2026-12-22):
+ * "No step left in this case takes key" stood under a step that asked for three keys next.
+ */
+export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: string): string {
+  const reached = new Set(l.steps.map((p) => p.step));
+  const waits = enc.beats
+    .filter((b) => b.state === "locked" && !b.steps.some((s) => reached.has(s.key)))
+    .flatMap((b) => b.steps)
+    .some((s) => !s.filled && !s.goals.some((g) => g.goal === "defeat" && g.done) && s.goals.some((g) => g.goal === "symbols" && (l.lost.wilds > 0 || l.lost.symbols.some((x) => g.accepts.includes(x)))));
+  return waits ? `No open step takes ${what}, and a step that waits takes nothing yet.` : `No step left in this case takes ${what}.`;
+}
+
+/**
  * The forecast's rows, head and words, in order, for END TURN's hover (SPEC §5.8; ui-v2 D19 keeps every row). Each
  * head appears once: closing the case is said in the CASE row. Regression (2026-12-03, VERIFY-client-b): a closing
  * turn labelled two rows CASE.
@@ -148,7 +162,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
   else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
-  if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}: no step left takes ${l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them"}`]);
+  if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes) return rows;
   const h = hand(plan, enc, staged);
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} to the discard pile`]);
