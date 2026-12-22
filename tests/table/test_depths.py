@@ -683,7 +683,7 @@ def test_a_line_is_weighed_to_its_end_though_somebody_may_guard_its_first_shot(m
     for boat in s.boats.values():
         boat.found = boat.known = True
     game, ends = DepthsGame(s), []
-    monkeypatch.setattr("src.table.games.depths.carry_on", lambda sea, me, turns, last: ends.append(sea) or 0.5)
+    monkeypatch.setattr("src.table.games.depths.carry_on", lambda sea, me, turns: ends.append(sea) or 0.5)
     line = [next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("fire:Hammerhead:f1", "fire:Long Hunter:f1", "end")]
     GAME.try_line(game, "p1", line, 1)
     assert ends[0].active == 1 and not ends[0].boats["Hammerhead"].loaded and not ends[0].boats["Long Hunter"].loaded

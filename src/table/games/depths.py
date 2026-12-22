@@ -10,7 +10,6 @@ from src.ai.core.fork import as_world
 from src.ai.core.port import Action, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
-from src.ai.depths.net import NET
 from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
 from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, redeal, shapes_of
 from src.ai.depths.win import doomed
@@ -320,7 +319,7 @@ class Depths(TableGame):
             if move is None:
                 break
             C.do(sea, move)
-        return carry_on(sea, me, until - sea.turn, NET.value)
+        return carry_on(sea, me, until - sea.turn)
 
     def sure(self, game: DepthsGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         """Up to the first card that it turns up, and as if nobody stepped in: where somebody does, the win goes another way, and is
