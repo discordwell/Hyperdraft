@@ -173,7 +173,8 @@ type Seen = "board" | "card" | "opening" | "eliteRelic" | "prizeRelic" | "fence"
 
 /**
  * Seeds' runs played by the sim's expert on Regular, taking each kind of stop it has not taken yet where the plan
- * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each.
+ * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each. A
+ * page a one-hand room paid is not hers: it makes one card better and has no way back.
  */
 function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
   const found = new Map<Seen, GameState>();
@@ -189,7 +190,7 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
       const v = o.screen.view;
       const choosing = v === "board" && o.legal.some((l) => l.action.t === "offDuty");
       const seen: Seen | null =
-        v === "reward" ? (o.screen.opening === true ? "opening" : o.screen.choice.choice === "card" ? "card" : o.screen.choice.choice === "prizeRelic" ? "prizeRelic" : "eliteRelic") : choosing ? "choice" : v === "board" || v === "fence" || v === "study" ? v : null;
+        v === "reward" ? (o.screen.opening === true ? "opening" : o.screen.choice.choice === "card" ? "card" : o.screen.choice.choice === "prizeRelic" ? "prizeRelic" : "eliteRelic") : choosing ? "choice" : v === "board" || v === "fence" || (v === "study" && o.screen.paid !== true) ? v : null;
       if (seen !== null && !found.has(seen)) found.set(seen, s);
       if (v === "board" && !found.has("walkedHard") && o.run.map?.stops.some((x) => x.kind === "hard" && x.been === "passed")) found.set("walkedHard", s);
       if (v === "board" && !found.has("cells") && !choosing && ((s.run.mech?.[CAGE] as { cells?: unknown[] } | undefined)?.cells?.length ?? 0) >= 3) found.set("cells", s);
