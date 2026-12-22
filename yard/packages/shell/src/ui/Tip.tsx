@@ -986,6 +986,8 @@ const termOf = (el: HTMLElement | undefined): string | undefined => (typeof el?.
 /** The gap between a tooltip and its anchor, and its widest. */
 const GAP = 8;
 const WIDTH = 300;
+/** How far from its anchor a tooltip may move to keep off a part of the page: farther, it would not read as its anchor's. */
+const ASIDE = 160;
 /** The least side of a control in a finger's popout (DESIGN 1.1 sizes: 44 CSS px, a design px on the phone form). */
 const TOUCH_MIN = 44;
 
@@ -996,8 +998,11 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
- * it fits neither above nor below, or is asked to (`beside`), it stands beside the anchor where a side has room.
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change), and
+ * where every such place covers one, it moves past that part by the least that shows it, no farther than `ASIDE` from its
+ * anchor (a player's notes, 2026-12-22: the tooltip over delve's first two blocks stood on the hero's health and what the
+ * foes would leave of it, as she chose where to lay). Where it fits neither above nor below, or is asked to (`beside`), it
+ * stands beside the anchor where a side has room.
  *
  * Never on its own anchor for the sake of what is kept clear. Regression (the Beast's first player, shot 0100, 2026-12-22):
  * with the plates kept clear over the hand, the tooltip that says how to play a card stood on that card's words.
@@ -1019,16 +1024,20 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
   const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
   if (clear.length === 0) return first;
-  // Next to the anchor where the box has the room; then past what is kept clear, the nearest first, over it or under it;
-  // then against the box's edge, beside the anchor.
+  const kept = [anchor, ...clear];
+  /** The places on those rows and columns that cover neither the anchor nor a part kept clear, in order. */
+  const open = (rows: readonly number[], cols: readonly number[]) =>
+    rows.flatMap((y) => cols.map((x) => ({ x: inX(x), y: inY(y) }))).filter((at) => !kept.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c)));
+  const away = (at: { readonly x: number; readonly y: number }): number =>
+    Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
+  // Next to the anchor where the box has the room; then past what is kept clear, the nearest; then against the box's edge.
   const fits = (y: number): boolean => inY(y) === y;
-  const over = clear.map((c) => c.y - GAP - tip.h).filter((y) => y >= GAP && y < above).sort((a, b) => b - a);
-  const under = clear.map((c) => c.y + c.h + GAP).filter((y) => y > below && y + tip.h <= room.h - GAP).sort((a, b) => a - b);
-  for (const y of [...ys.filter(fits), ...over, ...under, ...ys.filter((y) => !fits(y))]) for (const x of xs) {
-    const at = { x: inX(x), y: inY(y) };
-    if (![anchor, ...clear].some((c) => meets({ ...at, w: tip.w, h: tip.h }, c))) return at;
-  }
-  return first;
+  const rows = ys.filter(fits);
+  // Past a part is farther than the anchor's own rows: a row between them lies over the anchor's neighbours (the hand).
+  const pastRows = clear.flatMap((c) => [c.y - GAP - tip.h, c.y + c.h + GAP]).filter((y) => fits(y) && (y < above || y > below));
+  const pastCols = clear.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w]);
+  const past = open([...rows, ...pastRows], [...xs, ...pastCols]).filter((at) => away(at) <= ASIDE);
+  return open(rows, xs)[0] ?? past.sort((a, b) => away(a) - away(b))[0] ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? first;
 }
 
 /**
