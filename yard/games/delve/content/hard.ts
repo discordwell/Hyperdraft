@@ -90,7 +90,6 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   hornblower: { hits: 1.5, health: 1.12 },
   hallminer: { hits: 1.5, health: 1.12 },
   thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
-  bearer: { hits: 1.5, health: 1.12 },
   stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },
 };
 

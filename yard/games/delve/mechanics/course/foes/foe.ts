@@ -44,6 +44,10 @@ export type WorkDone = {
  * asked while it has none (`FoeCtx.move` null). The rest are what it is, and are asked always.
  */
 export type Foe = {
+  /** Its question in one sentence with its number, as the foe's tip and its wiki page say it. */
+  readonly says?: (hard: boolean) => string;
+  /** The rest of its rule, for its wiki page: what counts and what does not. */
+  readonly more?: readonly string[];
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */
