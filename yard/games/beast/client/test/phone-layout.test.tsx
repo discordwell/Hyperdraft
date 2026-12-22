@@ -66,8 +66,9 @@ const NANS = NAN_TEN.map((k) => played.content.relics[trophyId(k)]!)
 const CLOSE = [...FIGHT_CLOSES.values()].map((n) => `${n[0]?.by ?? ""}: ${n.map((x) => x.text).join(" ")}`).reduce((a, b) => (b.length > a.length ? b : a), "");
 
 it("reads the pool's longest words (the measures the phone is held to)", () => {
-  // A card's words run near two hundred letters (Lights Flicker); a trophy's past a hundred and fifty (Clearance Sale).
-  expect(LONGEST.text.length).toBeGreaterThan(180);
+  // A card's words run to a hundred and seventy-six letters (Mosh Pit made better; Lights Flicker was longer until the
+  // lane cut the cards that ran past their box, 2026-12-21); a trophy's past a hundred and fifty (Clearance Sale).
+  expect(LONGEST.text.length).toBeGreaterThan(165);
   expect(TROPHY_CHARS).toBeGreaterThan(150);
   expect(NAMES[0]!.length).toBeGreaterThanOrEqual(22);
 });
