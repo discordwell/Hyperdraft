@@ -218,7 +218,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
 
 /** Its Ability under the red tag its card has: the Active's in its place on the card, a Benched Pokémon's when there is something to say. */
 function AbilityTag({ id, card, active }: { id: string; card: Card; active: boolean }) {
-  const { table, standing } = usePlay<PokemonBoard>();
+  const { table, standing, bind } = usePlay<PokemonBoard>();
   const source = active ? `${id}:ability` : id;
   const move = table.moves.find((m) => m.kind === 'ability' && m.source === source);
   const doing = table.coming?.kind === 'ability' && (table.coming.source === id || table.coming.source === `${id}:ability`);
@@ -230,7 +230,7 @@ function AbilityTag({ id, card, active }: { id: string; card: Card; active: bool
   };
   return active && standing(source) !== null
     ? <Thing id={source} label={card.ability.name} {...state}>{words}</Thing>
-    : <span {...state} data-can={move && !move.why_not ? 'use' : undefined}>{words}</span>;
+    : <span ref={active ? bind(`thing:${source}`) : undefined} {...state} data-can={move && !move.why_not ? 'use' : undefined}>{words}</span>;
 }
 
 /** The moment a card becomes another: the figure goes white, and what it has become stands there. */
@@ -263,7 +263,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const notes = card.notes ?? [];
   return (
     <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={card.fallen ? '' : undefined}
-      data-grown={grown ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
+      data-grown={grown ? '' : undefined} data-leaves={comes ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
       style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       {grown && <i className="pk-rays" aria-hidden />}
       <div className="pk-stand">
