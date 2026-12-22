@@ -125,6 +125,10 @@ export type Fight = {
   /** What the bumpers stopped, kept for the next honk. */
   saved: number;
   top: number;
+  /** How much farther she can go next turn, as cards at the wheel would let her. */
+  gas: number;
+  /** The cards in the hand stay there this once. */
+  holds?: 1;
   /** Cards more next turn. */
   more: number;
   readonly cards: Readonly<Record<string, CardInDeck>>;

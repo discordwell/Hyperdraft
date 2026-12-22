@@ -73,3 +73,10 @@ The pool, third batch (thirteen), and the tune-ups
 - Cut Them Off was Merge with a bigger number. It now shoves the way you drive: you choose by your course what the ship is driven into.
 - Twelve tune-ups were only a number. Each now does or multiplies something else; Foghorn needs less room and Insurance Claim pays more, and that is all they need.
 - The order in which drivers go has no card: the page does not show it, so a player could not aim at it.
+
+Souvenirs that change how you drive (twelve), and the sea names
+- Each makes another drive the good one: slow (Cup Holder), the same again (Cruise Control), into a ship (Bobblehead), up to a ship (Parking Sensor), past at some distance (Side Mirrors), to the examiner's item (Gold Star), after a wreck (Siphon Hose), over your own cones (Hole in the Trunk), end facing where you like (Bald Tires).
+- Three come from bosses and cut both ways: Stop Sign on an Arm (all pay for every space, each third turn), Porch Light (all come early, and near ones make you loud), Stuck Turn Signal (all aim at your hard left and hit harder).
+- A Parking Sensor does not work right before a ship: she stood there for ever, wedged between two wrecks.
+- The same 60 runs with and without these twelve came out the same (39 and 36 through Act 1, 7 and 6 through Act 2).
+- The souvenirs and odd things of the old sea game have names from this road now; their ids stay.

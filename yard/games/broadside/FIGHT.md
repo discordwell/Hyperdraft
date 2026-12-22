@@ -62,3 +62,11 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 - After Ditch It a `crash` is followed by a `stop` and a `mute` on all sides for each ship that misses its turn.
 - School Zone changes every `plan` in the middle of a turn, as Fake Left does.
 - Cut Them Off pushes along the way you drive, not away from you.
+
+## Souvenirs that change a drive
+
+- `fight.close(s)` is how near door to door is now (Side Mirrors make it wider); use it in place of `K.CLOSE` where the page draws or says it.
+- With a Parking Sensor a drive can end before a ship with no `ram`. With Cruise Control a `drill` comes at the start of the drive.
+- The stop sign: every third turn (`s.turn % K.SIGN === 0`) a `hurt` with `card: "sign"` at the end of your drive and a `hit` with `card: "sign"` in each driver's turn. Worth a sign on the turn before.
+- A `mine` with `by: "me"` in the middle of your drive is the cone from the Hole in the Trunk.
+- Bald Tires set `helm.skid` when every third turn begins; the hand on the nose works as after Parking Brake.
