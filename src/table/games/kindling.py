@@ -220,7 +220,7 @@ class Kindling(TableGame):
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "orchard", "tent"
+        return "dawn", "storm"  # the evenest of the short pairings, and the lead changes hands in two of three
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

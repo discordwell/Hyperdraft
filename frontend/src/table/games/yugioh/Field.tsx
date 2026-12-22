@@ -120,6 +120,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
         <Stone of={s}><Top card={card} width={s.size[0]} faded={down} />{!ghost && <Breaks id={id} />}</Stone>
         <span className="yg-edge">
           <Strength id={id} card={card} />
+          {card.frozen && <Chip className="yg-sleeps"><Sign name="waits" /></Chip>}
           {!!card.charge && <Chip className="yg-charge"><Sign name="charge" />{card.charge > 1 && <b>{card.charge}</b>}</Chip>}
         </span>
       </div>

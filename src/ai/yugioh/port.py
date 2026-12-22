@@ -44,7 +44,9 @@ PICK_WORDS = {"hurt": "they take 800", "heal": "gain 1200", ATK: "in attack", DE
 GUESS_WORDS = {"attack": "an attack", "summon": "a summon", "neither": "neither attack nor summon"}
 CHOICE_WORDS = {"discard": "Discard", "limit": "Discard", "take": "Take", "summon": "Summon", "destroy": "Destroy",
                 "banish": "Banish", "send back": "Send back", "turn down": "Turn down", "tribute": "Tribute",
-                "banish both": "Banish both:", "grow": "Grow:", "steal": "Two cards" }
+                "banish both": "Banish both:", "grow": "Grow:", "lay": "Lay face-down:", "hero": "With Stratos:", "steal": "Two cards" }
+
+NONE_WORDS = {"banish both": "Banish neither", "lay": "Lay none", "hero": "Take none"}
 
 
 NTH = ("1st", "2nd", "3rd", "4th", "5th", "6th")
@@ -120,7 +122,7 @@ class _Words:
         if verb == "pick":
             what = d.ask.about[1]
             if not picks:
-                return "Banish neither" if what == "banish both" else f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
+                return NONE_WORDS.get(what) or f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
             if what == "banish both":
                 return f"Banish both, {d.name[cid]} and {self.name(picks[0])}"
             if what == "grow":

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.cards.minecraft.world import DECKS, KEYWORDS
+from src.cards.minecraft.world import DECKS, KEYWORDS, SPOKEN
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BESIDE, CAVE, FOREST, GROUND, HEALTH, HILLS, OIL
 from src.wiki import minecraft as wiki
@@ -329,6 +329,7 @@ def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
-    assert dict(KEYWORDS.values()) == json.loads((root / "src/table/games/minecraft/words.json").read_text(encoding="utf-8"))
+    words = json.loads((root / "src/table/games/minecraft/words.json").read_text(encoding="utf-8"))
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art

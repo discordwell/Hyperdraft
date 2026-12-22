@@ -170,3 +170,13 @@ def test_a_ghost_a_creature_may_eat_is_brought_to_it_as_food_is():
         assert len(brought) == ways and {a.placement for a in brought} == {"mouth_x0"}
     PORT.apply(game, brought[0])
     assert st.sides[0].front.gifts and not st.sides[1].ghosts
+
+
+def test_the_opponent_does_not_change_its_front_and_change_it_back():
+    st = scene("flitter", "acornguard", bench=["capelet"])
+    there = next(m for m in C.moves(st) if m.kind == "power")
+    after = st.copy()
+    C.do(after, there)
+    back = next(m for m in C.moves(after) if m.kind == "step")
+    attack = next(m for m in C.moves(st) if m.kind == "attack")
+    assert Bot("p1", HARD, random.Random(1)).tidied(st, (there, back, attack)) == (attack,)

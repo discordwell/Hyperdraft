@@ -99,6 +99,7 @@
 .hs-large .hs-cost { left: -2cqw; top: -2cqw; }
 .hs-large .hs-attack { left: -1cqw; top: calc(116cqw - 15cqw); }
 .hs-large .hs-health { right: -1cqw; top: calc(116cqw - 15cqw); }
+.hs-large .hs-armor { right: 22cqw; top: calc(116cqw - 14cqw); }
 .hs-scroll { display: block; padding: 10px 12px 12px; background: #f1e8d6; color: #2b2224; font-size: 15px; line-height: 1.3; text-align: center; border-radius: 5px; }
 .hs-scroll b { display: block; font-size: 1.2em; line-height: 1.1; margin-bottom: 3px; }
 .t-inspect .hs-scroll { display: none; }

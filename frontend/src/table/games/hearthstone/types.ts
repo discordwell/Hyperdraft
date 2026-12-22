@@ -18,6 +18,8 @@ export interface Card {
   attack?: number;
   health?: number;
   max_health?: number;
+  /** A hero's. */
+  armor?: number;
   printed_attack?: number;
   printed_health?: number;
   keywords?: string[];

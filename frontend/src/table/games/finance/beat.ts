@@ -46,7 +46,7 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
       return { kind: 'hurt', source: raw.by && raw.by !== id ? raw.by : null, targets: [id], set: more(id, 'health', -n), says: line(`${named(id)} takes ${n} damage`) };
     }
     case 'capital': {
-      const set = { [`${seat}.capital`]: board[seat].capital + n, ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : {}) };
+      const set = { [`${seat}.capital`]: Math.max(0, board[seat].capital + n), ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : {}) };
       if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
       const it = board.cards[raw.by ?? ''] as Card | undefined;
       const card = raw.why && !/^(rate|due|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
