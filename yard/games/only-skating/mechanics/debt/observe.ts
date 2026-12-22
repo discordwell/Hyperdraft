@@ -198,7 +198,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
   return [
     {
       id: "debt.offer",
-      text: `At Act 1's stash, at every Rest and at the pump room the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
+      text: `After your first fight and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
     },
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {

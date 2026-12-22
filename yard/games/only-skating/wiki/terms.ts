@@ -20,7 +20,7 @@
 // no .tsx: the ids the client anchors by are written here as plain strings, and the client's test holds them to `TERM`.
 
 import type { CardDef, EnemyDef, Game, MechRule, RelicDef } from "../../../packages/core/src/index.ts";
-import { capitalize, modulesOf, rulesOf, wordsOf } from "../../../packages/core/src/index.ts";
+import { capitalize, goldRange, modulesOf, rulesOf, wordsOf } from "../../../packages/core/src/index.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import type { GameTerm, GameTerms, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
@@ -29,6 +29,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
+import { STASH } from "../content/map.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
@@ -285,10 +286,10 @@ export function termsFor(g: Game): GameTerms {
     const name = godName(k);
     const bare = gods[k].name.replace(/^the /i, "");
     const blessings = blessingsByGod(k);
-    // Its page: the rules' sentences that name it, its blessings and its Bailiff's manner (debt.blessings, debt.manners).
-    const named = only("debt.blessings", "debt.manners").flatMap((id) => sentencesOf(rules.get(id)!).filter((s) => new RegExp(`\\b${bare}\\b`).test(s)));
+    // Its page: what it is, with its blessings, and its Bailiff's manner after the sentence that says whose hits these are.
+    const named = only("debt.manners").flatMap((id) => sentencesOf(rules.get(id)!).filter((s, i) => i === 0 || new RegExp(`\\b${bare}\\b`).test(s)));
     const short = `${capitalize(gods[k].is)}. ${capitalize(KIND_WORD[k].many)} are ${gods[k].name}'s${blessings.length > 0 ? `, and so are the blessings ${list(blessings)}` : ""}.`;
-    return { id: IDS.god[k], name, kind: "term", forms: [gods[k].name], short, rules: only("debt.blessings", "debt.manners"), page: [short, ...named], glyph: `god-${k}` };
+    return { id: IDS.god[k], name, kind: "term", forms: [gods[k].name], short, rules: only("debt.blessings", "debt.manners"), page: [short, `At an offer you see ${gods[k].shape}. Take its gift and it shows on you: ${gods[k].change}.`.replace(/\bher\b/g, "your").replace(/\bshe\b/g, "you"), ...named], glyph: `god-${k}` };
   });
 
   /** The feats each act asks, act by act as the feats' function has them, said with their names ("an Ultimate or a Hat Trick in Act 1"). */
@@ -308,11 +309,27 @@ export function termsFor(g: Game): GameTerms {
   const riding = (["grind", "hands", "flip"] as const).filter((k) => has(GOD_TRICK_RULE[k]));
   const ridingWords = riding.length === 0 ? "" : ` A ride gets ${list(riding.map((k) => GOD_TRICK_OF[k])).replace(/ and /, " or ")} when ${list(riding.map((k) => KIND_WORD[k].many)).replace(/ and /, " or ")} lead the bar.`;
 
-  /** A mark of the line's rules (`line.marks`): its sentence, after its own name. */
+  /** A mark of the line's rules (`line.marks`): all it says after the mark's own name, up to the next mark. */
   const mark = (id: string, name: string): Draft => {
-    const sentence = about("line.marks", name)[0] ?? "";
-    const said = sentence.startsWith(`${name}: `) ? capitalize(sentence.slice(name.length + 2)) : sentence;
-    return { id, name, kind: "term", forms: [name], short: said, rules: only("line.marks"), page: [sentence], glyph: id };
+    const all = sentencesOf(rules.get("line.marks") ?? "");
+    const from = all.findIndex((s) => s.startsWith(`${name}: `));
+    const to = all.findIndex((s, i) => i > from && /^[A-Z][a-z]+(: | takes )/.test(s));
+    const own = from < 0 ? [] : all.slice(from, to < 0 ? undefined : to);
+    const said = own.map((s, i) => (i === 0 ? capitalize(s.slice(name.length + 2)) : s));
+    return { id, name, kind: "term", forms: [name], short: said.slice(0, 2).join(" "), rules: only("line.marks"), page: said, glyph: id };
+  };
+
+  // What the map's stops hold, read from the run's own numbers (content/index.ts `economy`, content/map.ts `STASH`).
+  const eco = g.content.economy;
+  const coinOf = (tier: "normal" | "elite" | "boss"): string => {
+    const { lo, hi } = goldRange(eco, tier);
+    return `${lo} to ${hi}`;
+  };
+  const stashThing = (x: (typeof STASH.of)[number]): string => {
+    if (x.gives === "gold") return `${x.n} coin`;
+    if (x.gives !== "deck") return "a rare card";
+    const cards = x.n === 1 ? "a card" : `${numberWord(x.n)} cards`;
+    return x.does === "remove" ? `${cards} out of your deck` : x.does === "upgrade" ? `${cards} fixed` : `a copy of ${x.n === 1 ? "a card you have" : `${cards} you have`}`;
   };
 
   const drafts: Draft[] = [
@@ -530,11 +547,11 @@ export function termsFor(g: Game): GameTerms {
     { id: "draw-pile", name: "Draw pile", kind: "term", forms: ["draw pile"], short: "The cards still to draw this fight. When it runs out, your discard pile is shuffled in.", rules: [], page: ["The cards still to draw this fight.", "When it runs out, your discard pile is shuffled in."] },
     { id: "discard-pile", name: "Discard pile", kind: "term", forms: ["discard pile"], short: "Played cards go here, and your hand at the end of each turn. It is shuffled into the draw pile when that runs out.", rules: [], page: ["Played cards go here, and your hand at the end of each turn.", "It is shuffled into the draw pile when that runs out."] },
     { id: "dues", name: "Dues", kind: "term", forms: ["Dues"], short: "What a Bailiff collects: his hit doubles each turn he stands. Land the feat the gods ask while he stands to pay him off.", rules: only("debt.bailiff", "debt.pay", "debt.manners") },
-    { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map with a fight. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", "Win it for coin and a choice of cards."] },
-    { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a choice of board parts, and a choice of cards.", rules: [], page: ["A harder fight, drawn bigger on the map.", "It pays more coin, a choice of board parts, and a choice of cards."] },
-    { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with a choice hidden in it: a rare card, coin, or work on your deck.", rules: [], page: ["A stop on the map with a choice hidden in it.", "Take a rare card, coin, or work on your deck."] },
-    { id: "shop", name: bibleWord("page/key/shop", "Shop"), kind: "term", forms: [bibleWord("page/key/shop", "Shop")], short: "A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck.", rules: [], page: ["A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck."] },
-    { id: "boss", name: bibleWord("page/key/boss", "Boss"), kind: "term", forms: [bibleWord("page/key/boss", "Boss")], short: "The last fight of an act. Beat it to go on to the next act.", rules: [], page: ["The last fight of an act.", "Beat it to go on to the next act."] },
+    { id: "fight", name: bibleWord("page/key/fight", "Fight"), kind: "term", forms: [bibleWord("page/key/fight", "Fight")], short: "A stop on the map with a fight. Win it for coin and a choice of cards.", rules: [], page: ["A stop on the map with a fight.", `Win it for ${coinOf("normal")} coin and a choice of ${numberWord(eco.offerSize)} cards. You may leave them all.`, "The first fight of a run gives you a choice of board parts too."] },
+    { id: "hard-fight", name: bibleWord("page/key/hard-fight", "Hard fight"), kind: "term", forms: [bibleWord("page/key/hard-fight", "Hard fight")], short: "A harder fight, drawn bigger on the map. It pays more coin, a choice of board parts, and a choice of cards.", rules: [], page: ["A harder fight, drawn bigger on the map.", `Win it for ${coinOf("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts, and a choice of ${numberWord(eco.offerSize)} cards, where rare ones come up more often.`] },
+    { id: "stash", name: bibleWord("page/key/stash", "Stash"), kind: "term", forms: [bibleWord("page/key/stash", "Stash")], short: "A stop on the map with a choice hidden in it: a rare card, coin, or work on your deck.", rules: [], page: ["A stop on the map with a choice hidden in it.", `It shows ${numberWord(STASH.shows)} of these, and you take one: ${list(STASH.of.map(stashThing)).replace(/ and (?=[^,]*$)/, " or ")}.`] },
+    { id: "shop", name: bibleWord("page/key/shop", "Shop"), kind: "term", forms: [bibleWord("page/key/shop", "Shop")], short: "A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck.", rules: [], page: ["A stop on the map where coin buys cards and board parts, or pays to take a card out of your deck.", `It has ${numberWord(eco.fence.cards)} cards, one of them at half price and ${numberWord(eco.fence.fixed ?? 0)} fixed already, and ${numberWord(eco.fence.relics)} board parts.`, `Taking a card out costs ${eco.removal.base} coin, and ${eco.removal.step} more each time.`] },
+    { id: "boss", name: bibleWord("page/key/boss", "Boss"), kind: "term", forms: [bibleWord("page/key/boss", "Boss")], short: "The last fight of an act. Beat it to go on to the next act.", rules: [], page: ["The last fight of an act. Beat it to go on to the next act.", `It pays ${coinOf("boss")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and a choice of rare cards, and you take a card out of your deck.`, "You heal before the next act, too."] },
 
     // Core's words the cards say (core text/render.ts), in the game's own words to the player.
     { id: "block", name: "Block", kind: "keyword", forms: ["Block"], short: "A hit takes Block before it takes health. Yours falls when your next turn starts.", rules: only("line.last-rail", "line.receiver"), page: ["A hit takes Block before it takes health.", "What is left of it falls when your next turn starts.", ...only("line.last-rail", "line.receiver").map((id) => rules.get(id)!)] },
