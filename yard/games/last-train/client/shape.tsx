@@ -154,8 +154,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
-  /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts); absent where the rules keep none. */
-  readonly riding?: Riding;
+  /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
+  readonly riding: Riding;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------

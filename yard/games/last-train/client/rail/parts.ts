@@ -30,6 +30,9 @@ export const NOBODY: Aboard = { loads: [], cab: 0 };
 /** What rides the train as its rules keep it (mechanics `TrainState`): by card uid as text, and the cows in the cab. */
 export type Riding = { readonly alight: Readonly<Record<string, number>>; readonly cows: Readonly<Record<string, number>>; readonly cab: number };
 
+/** An empty train's. */
+export const NO_RIDING: Riding = { alight: {}, cows: {}, cab: 0 };
+
 const less = (r: Readonly<Record<string, number>>, card: string): Readonly<Record<string, number>> => (r[card] === undefined ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== card)));
 
 /** What rides it after the train tells `ev` of a card, `n` with it: the page plays a step event by event (engine.tsx `fold`). */

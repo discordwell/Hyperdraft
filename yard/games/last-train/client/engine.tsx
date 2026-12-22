@@ -49,7 +49,7 @@ import type { Lever, TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
-import { ridingAfter, ridingNext } from "./rail/parts.ts";
+import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
@@ -377,13 +377,12 @@ const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b
 
 /** The cars and boarders of the fight on `s` (empty off a fight); a boarder felled stands nowhere (run.ts `sitsOut`). */
 function trainOn(s: GameState): Pick<LtView, "cars" | "boarders" | "riding"> {
-  if (s.screen.screen !== "encounter") return { cars: {}, boarders: {} };
+  if (s.screen.screen !== "encounter") return { cars: {}, boarders: {}, riding: NO_RIDING };
   const ts = trainIn(quiet(played(s), s));
-  if (ts === null) return { cars: {}, boarders: {} };
+  if (ts === null) return { cars: {}, boarders: {}, riding: NO_RIDING };
   const standing = new Set(s.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
   const boarders = Object.fromEntries(Object.entries(ts.boarders).filter(([, foe]) => standing.has(foe)));
-  const { alight, cows, cab } = ts as Partial<Riding>;
-  return { cars: { ...ts.cars }, boarders, ...(alight === undefined || cows === undefined || cab === undefined ? {} : { riding: { alight, cows, cab } }) };
+  return { cars: { ...ts.cars }, boarders, riding: { alight: ts.alight, cows: ts.cows, cab: ts.cab } };
 }
 
 const without = (r: Readonly<Record<string, number>>, drop: (k: string, v: number) => boolean): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop(k, v)));
@@ -432,11 +431,11 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
   }
 }
 
-/** What rides the train after an event (rail/parts.ts): nothing where a fight starts or ends, or where the rules keep none. */
-function foldRiding(v: LtView, e: GameEvent): Pick<LtView, "riding"> {
-  if (v.riding === undefined || e.e === "encounterStarted" || e.e === "encounterEnded") return {};
-  if (e.e === "turnStarted") return { riding: ridingNext(v.riding) };
-  return { riding: trainEvent(e) ? ridingAfter(v.riding, e.ev, e.about?.card as number | undefined, e.n) : v.riding };
+/** What rides the train after an event (rail/parts.ts): nothing where a fight starts or ends. */
+function foldRiding(v: LtView, e: GameEvent): Riding {
+  if (e.e === "encounterStarted" || e.e === "encounterEnded") return NO_RIDING;
+  if (e.e === "turnStarted") return ridingNext(v.riding);
+  return trainEvent(e) ? ridingAfter(v.riding, e.ev, e.about?.card as number | undefined, e.n) : v.riding;
 }
 
 // ---- names ---------------------------------------------------------------------------------------------------------
@@ -547,7 +546,7 @@ export const engine: Engine<Shape> = {
     if (e.e === "lifted") return { ...v, lays: v.lays.filter((l) => l.card !== e.card) };
     if (e.e === "words" || e.e === "soak" || e.e === "through") return v;
     const g = e as GameEvent;
-    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), ...foldRiding(v, g) };
+    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), riding: foldRiding(v, g) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
