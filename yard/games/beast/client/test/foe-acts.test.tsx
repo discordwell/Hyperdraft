@@ -175,13 +175,34 @@ describe("how a thing stands while its rule holds it so", () => {
     const key = "enemy/beast_a3_gate_two";
     const [goes, built] = [makeCast(stanced(key, "opens")), makeCast(stanced(key, "winds"))];
     at(goes, 1);
-    at(built, 1);
     const last = at(goes, 3);
+    // Both wind up from the same moment, so they tremble together.
+    at(built, 3);
     expect(goes.becomes!(stanced(key, "winds"))).toBe(true);
     expect(far(at(goes, 3), last)).toBeLessThan(0.02);
     expect(far(at(goes, 5), last)).toBeGreaterThan(0.1);
     expect(far(at(goes, 5), at(built, 5))).toBeLessThan(0.001);
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
+  });
+
+  it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {
+    const key = "enemy/beast_a2_scp_914";
+    const knob = (f: ReturnType<typeof makeCast>, time: number): number => {
+      f.animate(time, 0, 0);
+      const dial: THREE.Object3D[] = [];
+      f.root.traverse((x) => void (x.position.y === -14 && x.position.z === 21 && dial.push(x)));
+      return dial[0]!.rotation.z;
+    };
+    const f = makeCast(stanced(key, "rough"));
+    knob(f, 1);
+    const rough = knob(f, 3);
+    expect(f.becomes!(stanced(key, "coarse"))).toBe(true);
+    const [first, half, coarse] = [knob(f, 3), knob(f, 3.175), knob(f, 5)];
+    expect(first).toBeCloseTo(rough, 5);
+    expect(half).toBeCloseTo(rough * 0.75, 5);
+    expect(coarse).toBeCloseTo(rough / 2, 5);
+    const free = makeCast(key);
+    expect(new Set([1, 2, 3, 4].map((t) => knob(free, t).toFixed(3))).size).toBeGreaterThan(1);
   });
 });
 
