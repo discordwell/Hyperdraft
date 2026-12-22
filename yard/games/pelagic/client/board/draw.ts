@@ -12,10 +12,13 @@ import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { G } from "./skin-paint.ts";
-import { LOOKS, WATER, armOf, bowWave, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { homes, postOf, width } from "./stand.ts";
+
+/** A hunter's own loss, as its bar is coloured. */
+const FOE_LOSS = "#a6e6d6";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -62,13 +65,20 @@ export function order(s: Scene): Actor[] {
 const shifted = (way: Way, d: number): Way => ({ len: way.len, pts: way.pts.map((q) => ({ ...q, x: q.x - q.dy * d, y: q.y + q.dx * d })) });
 
 /** A lane's current, one hit wide or a stream for each of its hits. */
-function stream(g: G, s: Scene, way: Way, hits: number, w: number, act: Act, kind: "strike" | "dark", s0: number, s1: number, o: Parameters<typeof current>[8]): void {
+function stream(g: G, s: Scene, way: Way, hits: number, w: number, act: Act, kind: "strike", s0: number, s1: number, o: Parameters<typeof current>[8]): void {
   const n = Math.min(3, Math.max(1, hits));
   for (let i = 0; i < n; i++) {
     const off = n === 1 ? 0 : (i - (n - 1) / 2) * w * 0.62;
     const wide = n === 1 ? w : w * 0.56;
     current(g, n === 1 ? way : shifted(way, off), s0, s1, wide * 0.5, wide, LOOKS[act][kind], s.clock + i * 0.21, o);
   }
+}
+
+/** Her ink in a strike's way: it goes out from her and opens there. `k`: how far it is on, 0 to 1. */
+function inked(g: G, s: Scene, at: Pt, r: number, k: number, alpha: number, seed: number): void {
+  const u = late(clamp(k * 1.15));
+  const from = { x: s.m.maren.x + 60, y: s.m.maren.y + 20 };
+  inkCloud(g, lerp(from.x, at.x, u), lerp(from.y, at.y, u), r * (0.35 + 0.65 * smooth(0.55, 1, k)), s.clock, clamp(k * 3) * alpha, seed);
 }
 
 export function paintUnder(g: G, s: Scene, act: Act): void {
@@ -115,32 +125,40 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   for (const l of rows) {
     const { way, lane, wide } = l.way;
     const L = LOOKS[act][lane.hidden ? "dark" : "strike"];
-    const kind = lane.hidden ? "dark" : "strike";
+    const kind = "strike";
     const open = clamp(l.open);
     const stop = clamp(l.stop, 20, way.len);
     const blunt = l.guarded && stop < way.len - 12;
+    // Nobody can tell what comes in the dark: no edge, no one width, only that something does (promise 24).
+    if (lane.hidden) {
+      murk(g, way, stop, wide * 1.15, L, clock, open, l.way.row);
+      if (blunt) bowWave(g, way, stop + 4, wide, L, clock, open);
+      continue;
+    }
+    // The rehearsal's swells on it now (rehearse.ts).
+    const swells = s.swells(lane.ref).map((u) => u * way.len);
     const spent = s.past.struck.has(lane.foe);
-    const before = lane.hidden ? wide : width(lane.amount * lane.times, l.way.rows);
+    const before = width(lane.amount * lane.times, l.way.rows);
     if (b.ink === "stops") {
       // Her ink fills the water before her: every strike goes into it and does not come out.
       stillWater(g, way, stop + 60, way.len - 6, wide * 0.92, L, open);
-      stream(g, s, way, lane.times, before, act, kind, 0, stop, { blunt: true, alpha: open, surge: l.surge });
-      inkCloud(g, along(way, stop).x, along(way, stop).y, 54 + before * 0.5, clock, clamp(l.ink) * open, l.way.row);
+      stream(g, s, way, lane.times, before, act, kind, 0, stop, { blunt: true, alpha: open, surge: l.surge, swells });
+      inked(g, s, along(way, stop), 54 + before * 0.5, l.ink, open, l.way.row);
       continue;
     }
     stillWater(g, way, blunt ? stop + 60 : 20, way.len - 6, wide * 0.92, L, blunt ? open : clamp(1 - l.open) * (spent ? 0 : 0.8));
     const quiet = lane.reaches > 0 && !blunt ? 34 : 0;
     const thin = way.len * 0.46;
-    if (b.ink === "halves" && !lane.hidden && clamp(l.ink) > 0.03) {
+    if (b.ink === "halves" && clamp(l.ink) > 0.03) {
       const at = Math.min(thin, stop);
-      stream(g, s, way, lane.times, before, act, kind, 0, at, { blunt: true, alpha: open, surge: l.surge >= 0 && l.surge < at ? l.surge : -1 });
-      if (stop > at + 20) stream(g, s, way, lane.times, lane.lands > 0 ? width(lane.lands, l.way.rows) : 0, act, kind, at, stop, { blunt, alpha: lane.lands > 0 ? open : 0, surge: l.surge > at ? l.surge : -1, quiet });
-      inkCloud(g, along(way, at).x, along(way, at).y, 34 + before * 0.4, clock, clamp(l.ink) * open * 0.9, l.way.row);
-    } else stream(g, s, way, lane.times, wide, act, kind, 0, stop, { blunt, alpha: open * (lane.hidden ? 0.9 : 1), surge: l.surge, quiet });
+      stream(g, s, way, lane.times, before, act, kind, 0, at, { blunt: true, alpha: open, surge: l.surge >= 0 && l.surge < at ? l.surge : -1, swells });
+      if (stop > at + 20) stream(g, s, way, lane.times, lane.lands > 0 ? width(lane.lands, l.way.rows) : 0, act, kind, at, stop, { blunt, alpha: lane.lands > 0 ? open : 0, surge: l.surge > at ? l.surge : -1, swells, quiet });
+      inked(g, s, along(way, at), 34 + before * 0.4, l.ink, open * 0.9, l.way.row);
+    } else stream(g, s, way, lane.times, wide, act, kind, 0, stop, { blunt, alpha: open, surge: l.surge, swells, quiet });
     if (blunt) {
       bowWave(g, way, stop + 4, wide, L, clock, open);
       // Through: what the guards do not stop runs on to her.
-      if (l.past > 0.03) current(g, way, Math.min(way.len - 40, stop + 90), way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34 });
+      if (l.past > 0.03) current(g, way, Math.min(way.len - 40, stop + 90), way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34, swells });
     }
   }
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
@@ -156,15 +174,27 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
   }
 
+  // Those of hers a kin stops: each breaks on the kin that holds the fish it comes from, and the water behind lies still.
+  for (const x of s.stops.values()) {
+    const f = b.fish.find((q) => q.id === x.fish);
+    if (f === undefined || f.strike === null || x.way === null) continue;
+    const w = width(f.strike.n, 1) * 0.94;
+    const len = x.way.len;
+    if (x.rest !== null && f.past === 0) stillWater(g, x.rest, 0, x.rest.len, w, LOOKS[act].run, 0.7 * clamp(x.open));
+    current(g, x.way, 0, len * smooth(0, 0.7, x.open), w * 0.5, w, LOOKS[act].run, clock + x.fish, { blunt: true, alpha: clamp(x.open * 1.2) * (f.dies === null ? 1 : 0.82), swells: s.runSwells(x.fish).map((u) => u * len) });
+    bowWave(g, x.way, len + 4, w, LOOKS[act].run, clock + x.fish * 0.3, clamp(x.open));
+  }
+
   // Her clear runs at the hunter.
   for (const [id, r] of s.runs) {
     if (r.way === null || r.n <= 0) continue;
     const w = width(r.n, 1) * 0.94;
-    current(g, r.way, 0, r.way.len * smooth(0, 0.8, r.open), w * 0.5, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0 });
+    const { len } = r.way;
+    current(g, r.way, 0, len * smooth(0, 0.8, r.open), w * 0.5, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
   }
 
-  // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and its echo keeps
-  // going back there: so it is seen to do both.
+  // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
+  // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
   if (!b.playing) {
     const at = homes(b.kin, m);
     for (const l of rows) {
@@ -174,7 +204,9 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       const far = smooth(70, 170, Math.hypot(c.x - h.x, c.y - h.y)) * clamp(l.open);
       if (far < 0.02) continue;
       const shape = { art: c.art, h: c.size.h, rot: 0, f: -1, sy: 1 };
+      const home = s.goingHome(l.way.lane.foe);
       drawFlat(g, { ...shape, x: h.x, y: h.y }, act, 0.42 * far, C.ink);
+      if (home !== null && home >= 1) drawFlat(g, { ...shape, x: h.x, y: h.y }, act, 0.8 * far);
       const way = (t: number): Pt => {
         const u = 1 - t;
         const q = { x: lerp(c.x, h.x, 0.5) + 90, y: lerp(c.y, h.y, 0.5) };
@@ -195,10 +227,9 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       }
       g.stroke();
       g.restore();
-      if (!s.calm) {
-        const t = (clock * 0.42 + l.way.row * 0.3) % 1;
-        const q = way(smooth(0.1, 0.8, t));
-        drawFlat(g, { ...shape, x: q.x, y: q.y, h: c.size.h * 0.92 }, act, 0.5 * far * Math.sin(Math.PI * t), C.opal);
+      if (home !== null && home < 1) {
+        const q = way(smooth(0, 1, home));
+        drawFlat(g, { ...shape, x: q.x, y: q.y, h: c.size.h * 0.96 }, act, 0.72 * far * smooth(0, 0.2, home));
       }
     }
   }
@@ -237,7 +268,7 @@ function turn(g: G, s: Scene, r: Rope, before: boolean): void {
   const k = s.actor(FIG.foe(r.kin));
   if (c === undefined || k === undefined) return;
   const q = s.collar(c);
-  noose(g, q.x, q.y, q.rx, q.ry * (1 + 0.55 * (1 - r.ring)), c.rot, r.w * 0.86, before, armOf(k.art), clamp(r.ring * 1.4));
+  noose(g, q.x, q.y, q.rx, q.ry * (1 + 0.55 * (1 - r.ring)), c.rot, r.w * 0.86, before, armOf(k.art), clamp(r.ring * 1.4), k.goal.dead > 0);
 }
 
 /** A kin she has Grabbed: her own arm round it. */
@@ -245,10 +276,26 @@ function grab(g: G, s: Scene, id: FigureId, before: boolean): void {
   const c = s.actor(id);
   if (c === undefined || c.gone) return;
   const q = s.collar(c);
-  noose(g, q.x, q.y, q.rx * 1.3, q.ry * 1.05, c.rot, 10, before, "arm", 1, true);
+  noose(g, q.x, q.y, q.rx * 1.3, q.ry * 1.05, c.rot, 10, before, "hers", 1);
 }
 
 // ---- over them ----------------------------------------------------------------------------------------------------------------
+
+/** Maren's own arm across the water: out to what it is thrown at, held there, and back. */
+function whips(g: G, s: Scene): void {
+  const M = s.actor(FIG.hero);
+  if (M === undefined) return;
+  for (const q of s.whips) {
+    const a = s.actor(q.to);
+    const t = s.clock - q.at;
+    if (a === undefined || t < 0) continue;
+    const back = clamp((t - q.out - q.hold) / 0.2);
+    const u = t < q.out ? late(t / q.out) : 1 - back ** 2;
+    const A = { x: M.x + M.w * 0.34, y: M.y - M.h * 0.06 };
+    const tip = { x: lerp(A.x, a.x - a.w * 0.34, u), y: lerp(A.y, a.y, u) - 70 * Math.sin(Math.PI * u) };
+    tentacle(g, strand(A, tip, { sag: -26 * u, wave: 16 * (1 - u) + 5, phase: s.clock * 16, loops: 1.2 }), 30, 9, "hers", smooth(0, 0.12, u));
+  }
+}
 
 /** The arm a kin throws at its catch. */
 function cast(g: G, s: Scene, r: Rope): void {
@@ -259,7 +306,8 @@ function cast(g: G, s: Scene, r: Rope): void {
   const thin = clamp(Math.sqrt(340 / Math.max(140, d)), 0.62, 1.15);
   const kind = armOf(k.art);
   r.w = 8.6 * thin;
-  tentacle(g, strand(A, r.tip, { sag: lerp(20, clamp(d / 60, 3, 9), r.taut), wave: r.wave, phase: r.phase, loops: r.on ? 2 : 1.4, bend: r.bend, at: r.at }), 14 * thin, 7.4 * thin, kind, 1, r.snap);
+  const held = { x: r.tip.x, y: r.tip.y + 13 * r.taut };
+  tentacle(g, strand(A, held, { sag: lerp(20, clamp(d / 44, 5, 14), r.taut), wave: r.wave, phase: r.phase, loops: r.on ? 2 : 1.4, bend: r.bend, at: r.at }), 17 * thin, 7 * thin, kind, 1, r.snap, k.goal.dead > 0);
   if (!r.on) noose(g, r.tip.x, r.tip.y, 5, 12, 0.3, r.w * 0.7, true, kind);
 }
 
@@ -282,6 +330,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     turn(g, s, r, true);
   }
   for (const k of b.kin) if (k.grabbed) grab(g, s, k.fig, true);
+  whips(g, s);
 
   for (const a of s.actors.values()) {
     if (a.fade < 0.1) continue;
@@ -291,7 +340,9 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     // A doomed creature's eye is crossed out; a tapped one's is shut.
     const gone = clamp(a.dead * 1.15) * clamp(a.fade);
     const slept = clamp(a.sleep) * (1 - gone);
-    if (gone < 0.05 && slept < 0.05) continue;
+    const dozes = clamp(a.doze) * (1 - gone) * (1 - slept);
+    if (dozes > 0.3 && !s.calm) breath(g, a.x + a.f * a.w * 0.46, a.y - a.h * 0.1, (clock * 0.24 + a.seed) % 1, dozes);
+    if (gone < 0.05 && slept < 0.05 && dozes < 0.05) continue;
     const e = eyeAt(a.art);
     if (e === null) continue;
     const ex = a.f * e.x * a.w;
@@ -299,7 +350,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     const x = a.x + ex * Math.cos(a.rot) - ey * Math.sin(a.rot);
     const y = a.y + ex * Math.sin(a.rot) + ey * Math.cos(a.rot);
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
-    else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, slept);
+    else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
   }
 
   s.pearls.forEach((p) => pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha)));
@@ -341,6 +392,12 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       g.beginPath();
       g.arc(q.x, q.y, q.r * (1 + t * 0.6), 0, TAU);
       g.stroke();
+    } else if (q.kind === "mend" || q.kind === "ember") {
+      g.fillStyle = q.kind === "mend" ? WATER.mend : WATER.hot;
+      g.globalAlpha = q.kind === "mend" ? Math.sin(Math.PI * t) : 1;
+      g.beginPath();
+      g.arc(q.x, q.y, q.r, 0, TAU);
+      g.fill();
     } else if (q.kind === "ring") {
       g.strokeStyle = C.foam;
       g.lineWidth = 3.4 * (1 - t);
@@ -358,6 +415,13 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     }
     g.restore();
   }
+  losses(g, s);
+}
+
+/** What each blow takes, as it lands: over everything. */
+function losses(g: G, s: Scene): void {
+  const px = Math.max(34, 22 / s.m.k);
+  for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? FOE_LOSS : LOSS, d.age / 1.1);
 }
 
 /** Where a green button of the seabed stands now: it comes up to meet the fish. */

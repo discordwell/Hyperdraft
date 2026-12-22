@@ -41,6 +41,9 @@ export const WATER = {
   flash: "#fffbe0",
   hers: "#ffd9ea",
   theirs: "#d8fff4",
+  /** Food that burns as it is vented, and light that mends. */
+  hot: "#ffb36b",
+  mend: "#ffe3ee",
   /** The flat drawings' own: one dying, one in shadow. */
   pale: "#e2e8d0",
   shaded: "#1b4135",
@@ -59,10 +62,11 @@ export const PLATE = {
 
 /**
  * A current from `s0` to `s1` along a way, its darts flying the way it goes. `blunt`: something stands in it. `surge`: how
- * far along the blow itself has come, while it is struck. `quiet`: how much of its end carries no darts, for a number.
+ * far along the blow itself has come, while it is struck. `swells`: how far along each softer swell is, while the turn is
+ * only planned (rehearse.ts). `quiet`: how much of its end carries no darts, for a number.
  */
-export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly quiet?: number; readonly pace?: number } = {}): void {
-  const { blunt = false, alpha = 1, surge = -1, quiet = 0, pace = 78 } = o;
+export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly swells?: readonly number[]; readonly quiet?: number; readonly pace?: number } = {}): void {
+  const { blunt = false, alpha = 1, surge = -1, swells = [], quiet = 0, pace = 78 } = o;
   const len = s1 - s0;
   if (len < 6 || alpha < 0.02) return;
   const n = Math.max(8, Math.ceil(len / 11));
@@ -75,6 +79,7 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
     const q = along(way, s);
     let w = lerp(w0, w1, i / n) * smooth(-14, 60, s - s0) * (1 + 0.045 * Math.sin(s / 34 - clock * 5));
     if (surge >= 0) w *= 1 + 0.55 * Math.exp(-(((s - surge) / 70) ** 2));
+    for (const at of swells) w += (5 + 0.3 * w1) * Math.exp(-(((s - at) / 44) ** 2));
     if (tip > 0 && s > s1 - tip) w *= Math.max(0, (s1 - s) / tip) ** 0.72;
     if (blunt && s > s1 - cap) w *= Math.sqrt(Math.max(0, 1 - ((s - s1 + cap) / cap) ** 2));
     left.push({ x: q.x - (q.dy * w) / 2, y: q.y + (q.dx * w) / 2 });
@@ -114,6 +119,19 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   for (let i = n; i >= 0; i--) g.lineTo(lerp(top[i]!.x, low[i]!.x, 0.2), lerp(top[i]!.y, low[i]!.y, 0.2));
   g.fill();
   g.restore();
+  // A swell carries its own light with it.
+  for (const at of swells) if (at > s0 && at < s1) {
+    const q = along(way, at);
+    g.save();
+    g.clip(body);
+    const lit = g.createRadialGradient(q.x, q.y, 2, q.x, q.y, 62);
+    lit.addColorStop(0, L.edge);
+    lit.addColorStop(1, "rgba(255,255,255,0)");
+    g.globalAlpha *= 0.62;
+    g.fillStyle = lit;
+    g.fillRect(q.x - 62, q.y - 62, 124, 124);
+    g.restore();
+  }
   const gap = 44;
   const from = s0 + 34;
   const to = s1 - (blunt ? 14 : tip * 0.72) - quiet;
@@ -176,6 +194,36 @@ export function bowWave(g: G, way: Way, s: number, w: number, L: Look, clock: nu
   g.restore();
 }
 
+/**
+ * A strike that cannot be read (a dark hunter): water that rolls along its way with no edge and no one width, now narrow
+ * and now broad, so what comes in it is plainly not known.
+ */
+export function murk(g: G, way: Way, s1: number, w: number, L: Look, clock: number, alpha: number, seed: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  const n = Math.ceil(way.len / 30);
+  for (let i = 0; i < n; i++) {
+    const u = ((i + clock * 0.9) / n) % 1;
+    const s = u * s1;
+    const q = along(way, s);
+    const wide = w * (0.62 + 0.55 * u) * (1 + 0.5 * Math.sin(clock * 1.1 + u * 7 + seed) * smooth(0, 0.3, u));
+    const off = wide * 0.34 * Math.sin(i * 2.4 + clock * 0.7 + seed);
+    const r = Math.max(26, wide * (0.66 + 0.2 * Math.sin(i * 1.7 + clock)));
+    const x = q.x - q.dy * off;
+    const y = q.y + q.dx * off;
+    const f = g.createRadialGradient(x, y, r * 0.12, x, y, r);
+    f.addColorStop(0, L.head);
+    f.addColorStop(0.55, L.mid);
+    f.addColorStop(1, L.tail);
+    g.globalAlpha = alpha * smooth(0, 0.14, u) * smooth(1, 0.9, u) * 0.8;
+    g.fillStyle = f;
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+
 /** Where a blow lands on a life. */
 export function sting(g: G, x: number, y: number, a: number, r: number, col: string, clock: number, alpha: number): void {
   if (alpha < 0.02) return;
@@ -222,12 +270,13 @@ export function inkCloud(g: G, x: number, y: number, r: number, clock: number, a
 
 // ---- a defender's line -------------------------------------------------------------------------------------------------
 
-/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights. */
-export type Arm = "arm" | "feeler" | "thread";
+/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights; and Maren's own arm. */
+export type Arm = "arm" | "feeler" | "thread" | "hers";
 const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string; readonly dot: string; readonly thick: number }>> = {
   arm: { skin: "#f3ebf1", shade: "#cbb9d3", dot: "#c06f9b", thick: 1 },
   feeler: { skin: "#d5cedd", shade: "#a79fb1", dot: "#8d839c", thick: 0.86 },
   thread: { skin: "#efe6f2", shade: "#c7b5cf", dot: "#dff09a", thick: 0.66 },
+  hers: { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 },
 };
 export const armOf = (art: string): Arm => (/thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
 
@@ -248,17 +297,20 @@ export function strand(A: Pt, B: Pt, o: { readonly sag?: number; readonly wave?:
   return pts;
 }
 
-/** The line itself, cased in the animals' own ink; what is on it draws apart as it stretches. */
-export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind: Arm, alpha = 1, bright = 0): void {
+/** The arm of one that will die holding on: gone as pale as it is. */
+const LIMP = { skin: "#dfe4cd", shade: "#b3bba4", dot: "#a8a59a" } as const;
+
+/** The line itself, cased in the animals' own ink; what is on it draws apart as it stretches. `limp`: its thrower dies of this. */
+export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind: Arm, alpha = 1, bright = 0, limp = false): void {
   if (alpha < 0.02) return;
-  const K = ARMS[kind];
+  const K = limp ? { ...ARMS[kind], ...LIMP } : ARMS[kind];
   const n = pts.length;
   const way = pts.map((q, i) => {
     const a = pts[Math.max(0, i - 1)]!;
     const b = pts[Math.min(n - 1, i + 1)]!;
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const u = i / (n - 1);
-    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.55, u)) + (kind === "feeler" ? 0 : 3.2 * smooth(0.8, 0.97, u))) * K.thick) / 2 };
+    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.7, u)) * lerp(0.42, 1, smooth(0, 0.1, u)) + (kind === "feeler" ? 0 : 3.2 * smooth(0.8, 0.97, u))) * K.thick) / 2 };
   });
   const body = new Path2D();
   way.forEach(({ q, nx, ny, w }, i) => (i > 0 ? body.lineTo(q.x + nx * w, q.y + ny * w) : body.moveTo(q.x + nx * w, q.y + ny * w)));
@@ -340,10 +392,10 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
   g.restore();
 }
 
-/** The turn of a line round its catch: the half behind the body, or the half before it. `own`: Maren's own arm, a kin she has Grabbed. */
-export function noose(g: G, x: number, y: number, rx: number, ry: number, rot: number, w: number, before: boolean, kind: Arm, alpha = 1, own = false): void {
+/** The turn of a line round its catch: the half behind the body, or the half before it. */
+export function noose(g: G, x: number, y: number, rx: number, ry: number, rot: number, w: number, before: boolean, kind: Arm, alpha = 1, limp = false): void {
   if (alpha < 0.02 || ry < 1) return;
-  const K = own ? { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 } : ARMS[kind];
+  const K = limp ? { ...ARMS[kind], ...LIMP } : ARMS[kind];
   const lw = w * K.thick;
   g.save();
   g.translate(x, y);
@@ -655,6 +707,42 @@ export function shut(g: G, x: number, y: number, r: number, rot: number, alpha: 
   g.moveTo(-r * 0.8, 0);
   g.quadraticCurveTo(0, r * 0.85, r * 0.8, 0);
   g.stroke();
+  g.restore();
+}
+
+/** The slow breath of one that sleeps: a bubble at its mouth that fills, lets go and rises. `t`: 0 to 1 of a breath. */
+export function breath(g: G, x: number, y: number, t: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  const r = 7.5 * smooth(0, 0.5, t);
+  const up = smooth(0.5, 1, t);
+  g.save();
+  g.globalAlpha *= alpha * (1 - smooth(0.78, 1, t));
+  g.beginPath();
+  g.arc(x + 6 * Math.sin(up * 5), y - 46 * up, Math.max(0.5, r), 0, TAU);
+  g.fillStyle = "rgba(252,255,245,.2)";
+  g.fill();
+  g.strokeStyle = C.foam;
+  g.lineWidth = 2;
+  g.stroke();
+  g.restore();
+}
+
+/** A loss as it lands: its number leaves the one who takes it, and is gone. `t`: 0 to 1 of its flight; `px` its size. */
+export function loss(g: G, x: number, y: number, says: string, px: number, col: string, t: number): void {
+  const k = 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
+  g.save();
+  g.globalAlpha *= 1 - smooth(0.68, 1, t);
+  g.translate(x, y - 58 * late(clamp(t * 1.2)));
+  g.scale(k, k);
+  g.font = `800 ${px}px ui-rounded, system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  g.strokeStyle = C.ink;
+  g.lineWidth = px * 0.3;
+  g.strokeText(says, 0, 0);
+  g.fillStyle = col;
+  g.fillText(says, 0, 0);
   g.restore();
 }
 
