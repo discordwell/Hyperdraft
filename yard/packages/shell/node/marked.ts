@@ -20,6 +20,28 @@ export function readsStores(): void {
   react.useSyncExternalStore = (sub, get, server) => own(sub, get, server ?? get);
 }
 
+/** The props of each button that has been drawn since the list was last emptied, its press among them. */
+export type Buttons = Record<string, unknown>[];
+
+/** Keeps the buttons a page draws where a caller finds them (`globalThis.__yardButtons`): the page is a string, which nobody can press. */
+export function presses(): void {
+  const buttons: Buttons = [];
+  (globalThis as { __yardButtons?: Buttons }).__yardButtons = buttons;
+  const require = createRequire(import.meta.url);
+  type Make = (type: unknown, props: Record<string, unknown> | null, ...rest: readonly unknown[]) => unknown;
+  for (const [module, names] of [["react/jsx-runtime", ["jsx", "jsxs"]], ["react/jsx-dev-runtime", ["jsxDEV"]], ["react", ["createElement"]]] as const) {
+    const made = require(module) as Record<string, Make | undefined>;
+    for (const name of names) {
+      const own = made[name];
+      if (own === undefined) continue;
+      made[name] = (type, props, ...rest) => {
+        if (type === "button" && typeof props?.["onClick"] === "function") buttons.push(props);
+        return own(type, props, ...rest);
+      };
+    }
+  }
+}
+
 /** What is drawn into another place of the page is drawn where it is asked for: Node's drawing has no other place. */
 export function portals(): Plugin {
   const ID = "virtual:yard-react-dom";

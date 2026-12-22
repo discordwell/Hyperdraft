@@ -20,6 +20,8 @@ type Game = GameClient<GameShape>;
 type State = GameShape["state"];
 
 const DESK = { w: 1440, h: 900, form: "desk", by: "mouse" } as const;
+/** No scene has more pictures than this. */
+const SCENE = 24;
 const PHONE = { w: 750, h: 340, form: "phone", by: "touch" } as const;
 
 /** What a page may ask the browser for as it is drawn, put in only once it does: a module that finds a window as it loads takes this for a browser. */
@@ -76,6 +78,45 @@ export class Drawing implements Drawer {
     return store;
   }
 
+  /**
+   * What stands over the page and is gone on from, a scene's pictures one after another: each is drawn, and its button
+   * pressed where the press is the page's own affair (its local state), never one that takes an action of the game.
+   */
+  private through(store: Store<GameShape>, box: DesignBox): string[] {
+    const buttons = (globalThis as { __yardButtons?: Record<string, unknown>[] }).__yardButtons;
+    const over = (): ReturnType<Game["views"]["over"]> => (store.getSnapshot().shell.screen === "game" ? (this.game.views.over?.(store.getSnapshot().model) ?? null) : null);
+    if (buttons === undefined) return [];
+    buttons.length = 0;
+    if (over() === null) return [];
+    const texts: string[] = [];
+    const kept = store as unknown as { local: GameShape["local"] };
+    const local = kept.local;
+    const own = { send: store.send, press: store.press };
+    Object.assign(store, { send: (input: Parameters<typeof store.send>[0]) => (input.kind === "local" ? own.send.call(store, input) : "not here"), press: () => "not here" });
+    try {
+      for (let stands = over(); stands !== null && texts.length < SCENE; ) {
+        buttons.length = 0;
+        const { model } = store.getSnapshot();
+        texts.push(this.render(store, box, createElement(stands.view, { box, model, send: sendOf(store) })));
+        const { name } = stands;
+        for (const b of [...buttons]) {
+          if (b["disabled"] !== true && b["data-action-key"] === undefined) (b["onClick"] as (e: unknown) => void)(nothing());
+          if (over()?.name !== name) break;
+        }
+        stands = over();
+        if (stands?.name === name) break;
+      }
+    } finally {
+      Object.assign(store, own);
+      kept.local = local;
+    }
+    return texts.slice(1);
+  }
+
+  private render(store: Store<GameShape>, box: DesignBox, ...layers: Parameters<typeof renderToStaticMarkup>[0][]): string {
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(BoxContext.Provider, { value: box }, ...layers)));
+  }
+
   private markup(store: Store<GameShape>, box: DesignBox): string {
     const { model, shell } = store.getSnapshot();
     const send = sendOf(store);
@@ -86,20 +127,19 @@ export class Drawing implements Drawer {
       drawer !== undefined
         ? [createElement(drawer, { key: "drawer", box, model, send })]
         : [createElement(Page, { key: "page", box }), over === null ? null : createElement(over.view, { key: "over", box, model, send })];
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(BoxContext.Provider, { value: box }, ...layers)));
+    return this.render(store, box, ...layers);
   }
 
-  /** Draws the page now, on a desk, and on a phone too the first time a kind of page comes. */
+  /** Draws the page now, on a desk, and on a phone too the first time a kind of page comes: one page, whatever it is drawn on. */
   private draw(store: Store<GameShape>, kind: string, see: See): boolean {
-    let drew = false;
+    const texts: string[] = [];
     for (const { w, h, form, by } of this.phoned.has(kind) ? [DESK] : [DESK, PHONE]) {
       const fit = boxOf({ w, h }, this.game.forms ?? ["desk"], undefined, this.game.fillsWindow === true);
       if (!fit.ok || (fit.box.form ?? "desk") !== form) continue;
       setInputKind(by, undefined);
       for (let tries = 0; ; tries++) {
         try {
-          see(this.markup(store, fit.box), kind);
-          drew = true;
+          texts.push(this.markup(store, fit.box), ...this.through(store, fit.box));
         } catch (e) {
           const why = e instanceof Error ? e.message.split("\n")[0]! : String(e);
           const missing = /^(\w+) is not defined$/.exec(why)?.[1];
@@ -113,7 +153,8 @@ export class Drawing implements Drawer {
       }
     }
     this.phoned.add(kind);
-    return drew;
+    if (texts.length > 0) see(texts.join(" \n "), kind);
+    return texts.length > 0;
   }
 
   private kindOf(store: Store<GameShape>): string {
