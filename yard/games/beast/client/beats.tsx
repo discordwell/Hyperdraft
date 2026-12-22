@@ -33,13 +33,13 @@
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
-import { CORNERED, BAG, COUNTED, trophyId } from "../content/keys.ts";
-import { cardDataOf } from "../mechanics/cage/data.ts";
+import { CORNERED, BAG, COUNTED } from "../content/keys.ts";
+import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
-import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
+import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
@@ -285,19 +285,15 @@ function faceOf(play: Block<BeastEvent>, at: At): { readonly card: string; reado
 }
 
 /**
- * A card's Loud number as written on it (its `mech.cage` data, the `n` of its last operation), none under Indoor Voice
- * for a Loud 1 (3.1). Louder!, Make Some Noise! and The Bullhorn change what lands; the volley's own landings say it
- * (`loudVolley`), and this is read only where a volley has one landing to read.
+ * A card's Loud number as its words say it under the run's trophies (words.ts `loudSaid`). Louder! and Make Some Noise!
+ * change what lands; the volley's own landings say it (`loudVolley`), and this is read only where a volley has one
+ * landing to read.
  */
 function loudWritten(play: Block<BeastEvent>, at: At): number {
   const face = faceOf(play, at);
   const g = gameAt(at.before ?? at.obs ?? null);
   const def = face === null ? undefined : (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[face.card as string];
-  const data = def === undefined ? null : cardDataOf(g, def);
-  if (face === null || data === null) return 0;
-  const n = face.tier > 0 ? data.loud.upgraded : data.loud.base;
-  const run = at.before?.run ?? at.obs?.run;
-  return n === 1 && run?.relics.some((r) => r.relic === trophyId("indoor")) === true ? 0 : n;
+  return face === null || def === undefined ? 0 : (loudSaid(g, def, face.tier, (at.before?.run ?? at.obs?.run)?.relics.map((r) => r.relic as string)) ?? 0);
 }
 
 /**
@@ -602,6 +598,12 @@ function burstBeats(cue: EventCue, at: At): readonly Beat[] {
 /** A number of the cage's: a moment for the page to show it; a change of nothing holds nothing. */
 const numberHold = (ms: number) => (e: Mech, _cue: EventCue, at: At): readonly Beat[] => (e.n === 0 ? [] : [hold(ms, at, e.n)]);
 
+/** A key on the Doorman's ring, hung or turned (mechanics/cage/ring.ts): its stamp on him. */
+const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
+  const foe = foeOf(e);
+  return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.keys, at);
+};
+
 /**
  * What each of the cage's public events shows. Every event the module tells is named, so an event it adds is a type
  * error here until the screen says what it means.
@@ -667,16 +669,14 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (_e, _cue, at) => [hold(HOLD.power, at)],
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
-  // The Hard tuning (2026-12-22): the Doorman's door swings back on him, and a part of his nerve is gone, each its stamp.
-  // Their Fright pops as it lands, as what a cell gives him does.
+  // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
+  // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
   swung: (e, _cue, at) => {
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "swing", at);
   },
-  part: (e, _cue, at) => {
-    const foe = foeOf(e);
-    return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.parts, at);
-  },
+  keyHung: keyOn,
+  keyTurned: keyOn,
   allOne: () => [],
   // The deals' (cage/deals.ts): the cards' own flights show a hand that comes back; a card gone for good holds a moment.
   back: () => [],
@@ -779,7 +779,10 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue): { readonly from: string |
     while (list[j]?.e === "cardMoved") j += step;
     return list[j] === undefined ? null : signIn(list[j]!);
   };
-  if ((e.to === "exhausted" && beside(1)?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
+  // What a machine worked on comes out of its booth (signs.tsx `ComesOut`), wherever it goes.
+  const by = beside(1);
+  if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
+  if ((e.to === "exhausted" && by?.kind === "takes") || (e.from === "exhausted" && beside(-1)?.kind === "givesBack")) return { from: undefined, to: undefined };
   const next = list[i + 1];
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
   return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
@@ -799,7 +802,9 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue): readonly Beat[] {
 function turnEndBeats(at: At): readonly Beat[] {
   const before = at.before;
   const pile = before?.screen.view === "encounter" ? new Set(before.screen.discard.map((c) => c.uid as number)) : new Set<number>();
-  return (before?.turn?.played ?? []).filter((uid) => pile.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
+  // The one in a machine comes out of its right booth instead (signs.tsx `ComesOut`), whatever becomes of it.
+  const inside = new Set((before?.turn?.signs ?? []).flatMap((s) => (isMade(s.kind) && "card" in s.on ? [s.on.card] : [])));
+  return (before?.turn?.played ?? []).filter((uid) => pile.has(uid) && !inside.has(uid)).map((uid): Beat => ({ beat: "card", uid, from: ZONE.played, to: ZONE.discard }));
 }
 
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
