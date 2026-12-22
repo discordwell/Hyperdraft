@@ -66,11 +66,14 @@ export function corePlayer(e: E, pack: Game): Player {
   const bridge = e.pack;
   const inner = (s: S): GameState => (bridge === undefined ? s : bridge.state(s)) as GameState;
   const outer = (s: GameState): S => (bridge?.enter === undefined ? s : bridge.enter(s));
+  const boss = (s: GameState): boolean => s.screen.screen === "encounter" && caseDef(gameForRun(pack, s.run).content, s.screen.enc.caseId).tier === "boss";
   const armed = (s: GameState, who: Who): GameState => {
     if (who === "plain") return s;
     const run = { ...s.run, hp: s.run.maxHp };
     if (who === "fights" || s.screen.screen !== "encounter") return { ...s, run };
     const { enc } = s.screen;
+    // A boss has something to say as it comes down, so its first turn is fought at its own health.
+    if (boss(s) && enc.turn <= 1) return { ...s, run, screen: { ...s.screen, enc: { ...enc, player: { ...enc.player, block: 999 } } } };
     return { ...s, run, screen: { ...s.screen, enc: { ...enc, player: { ...enc.player, block: 999 }, enemies: (enc.turn > LONG ? enc.enemies.slice(0, 1) : enc.enemies).map((f) => ({ ...f, hp: Math.min(f.hp, 1) })) } } };
   };
   return {
@@ -80,7 +83,6 @@ export function corePlayer(e: E, pack: Game): Player {
       const r = rand(seed);
       const any = anyPick(e, seed);
       const fights = (s: S): boolean => inner(s).screen.screen === "encounter";
-      const boss = (p: GameState): boolean => p.screen.screen === "encounter" && caseDef(gameForRun(pack, p.run).content, p.screen.enc.caseId).tier === "boss";
       return {
         next(s) {
           if (!fights(s)) return any(s);
