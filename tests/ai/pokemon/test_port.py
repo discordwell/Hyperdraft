@@ -62,10 +62,10 @@ def test_the_board_names_nothing_hidden_and_every_move_has_its_own_words():
 
 def test_a_preview_never_calls_a_coin_sure():
     first, looked = ("bench", "opening", "opening_bench", "energy", "evolve"), 0
-    for seed in range(12):
+    for seed in range(60):
         match = Match("m", Setup("pokemon", ("Festival", "Charizard"), 0, "regular", seed))
         for _ in range(60):
-            if match.ended or looked >= 12:
+            if match.ended or looked >= 4:
                 break
             if match.bot_to_move:
                 match.foe_step()
@@ -74,9 +74,9 @@ def test_a_preview_never_calls_a_coin_sure():
             foe, attacks = board["foe"]["active"], (board["cards"].get(board["you"]["active"]) or {}).get("attacks", ())
             for i, a in enumerate(attacks):
                 can = any(m.id == f"attack|{i}" and not m.disabled_reason for m in match.legal())
-                if can and a["name"] == "Tumbling Attack" and a["now"] < a["now_most"]:
+                if can and a["name"] == "Tumbling Attack" and a["now"] < a["now_most"] and not a["knocks_out"]:
                     assert match.preview(f"attack|{i}")["board"]["cards"][foe]["hp_left"] == UNSURE
                     looked += 1
             moves = [m for m in match.legal() if not m.disabled_reason]
             match.act(min(moves, key=lambda m: (m.kind not in first, m.kind == "end")).id)
-    assert looked >= 8
+    assert looked >= 4

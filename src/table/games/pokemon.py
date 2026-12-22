@@ -141,6 +141,7 @@ class Pokemon(TableGame):
                 "energy_attached_this_turn": s.attached if to_move else False,
                 "supporter_played_this_turn": s.supporter if to_move else False,
                 "stadium_played_this_turn": s.stadium if to_move else False,
+                "no_stadium_on_its_turn": s.barred >= g.turn > 0,
                 "retreated_this_turn": s.retreated if to_move else False,
                 "extra_damage_to_ex_this_turn": s.boost,
                 "knocked_out_last_turn": bool(s.fell and s.fell == g.turn - 1),
@@ -188,7 +189,7 @@ class Pokemon(TableGame):
                 most = g.dealt(whose, m, target, known["most"]) if a.most is not None else n
                 known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - n),
                           "knocks_out": 0 < g.left(target) <= n,
-                          "weakness": bool(g.face(target).weak == card.type and n)}
+                          "weakness": bool(g.weakness(1 - whose, g.face(target)) == card.type and n)}
             return known
 
         ability = g.ability(m)
@@ -269,6 +270,8 @@ class Pokemon(TableGame):
                                          ("retreated_this_turn", "retreated")) if you[key] is True]
         if done:
             lines.append(f"This turn you have {', '.join(done)}.")
+        lines += [f"{words} next Stadium has to wait a turn: Scorching Earth." for words, s in (("Your", you), ("Their", foe))
+                  if s["no_stadium_on_its_turn"] is True]
         if isinstance(you["prize_cards_known"], list):
             lines.append(f"Your Prize cards, as you know from looking through your deck: {', '.join(map(value, you['prize_cards_known']))}.")
         for words, s in (("Your", you), ("Their", foe)):
