@@ -23,6 +23,7 @@ from src.table.games._ladder import deal_from
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
 SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
+WIDE, DEEP = 4, 300  # each of these turns is a small search: with as many tries Hard won 58 of 100 (319) against itself without it, at 2.7 times the time
 BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
 REPLY = 1500  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
@@ -314,11 +315,11 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if hidden(x))]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        return carried_on(game.core, SEATS.index(seat), judge(GUIDE), AHEAD)
+        return carried_on(game.core, SEATS.index(seat), judge(GUIDE), AHEAD, WIDE, DEEP)
 
     def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [m for a in line for m in HAND.moves(a)]
-        return tried(game.core, SEATS.index(seat), tuple(moves), judge(GUIDE), AHEAD, seed)
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(GUIDE), AHEAD, seed, WIDE, DEEP)
 
     def glance(self, game: Hearth, seat: str) -> float:
         """A long turn has many ways to go: with other matches beside it, the best line was tried fewer than a hundred times in one
@@ -331,7 +332,7 @@ class Hearthstone(TableGame):
 
     def refuted(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
         """Whether the other side kills right after ``line``, in a deal where playing on did not see it."""
-        return slain(game.core, SEATS.index(seat), tuple(m for a in line for m in HAND.moves(a)), judge(GUIDE), REPLY, seed)
+        return slain(game.core, SEATS.index(seat), tuple(m for a in line for m in HAND.moves(a)), judge(GUIDE), REPLY, seed, WIDE, DEEP)
 
     def sure(self, game: Hearth, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         until = time.monotonic() + seconds
