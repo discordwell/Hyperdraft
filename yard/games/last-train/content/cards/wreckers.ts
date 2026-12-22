@@ -16,4 +16,111 @@ export const WRECKERS_CARDS = {
     played: [[{ do: "destroy", who: "rear" }, { do: "activate", who: "others" }], [{ do: "destroy", who: "rear" }, { do: "activate", who: "others", times: 2 }]],
     coupled: [[{ do: "on", hears: "lost", who: "self", then: [{ do: "activate", who: "others" }] }], [{ do: "on", hears: "lost", who: "self", then: [{ do: "activate", who: "others", times: 2 }] }]],
   },
+  straw_cow: {
+    name: "Straw Cow", rarity: "common", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "if", when: { count: "lostLately" }, then: [{ do: "block", n: 13 }], else: [{ do: "block", n: 7 }] }],
+      [{ do: "if", when: { count: "lostLately" }, then: [{ do: "block", n: 18 }], else: [{ do: "block", n: 9 }] }],
+    ],
+    coupled: [
+      [{ do: "while", what: "takesAll" }],
+      [{ do: "while", what: "takesAll", to: "hand" }],
+    ],
+  },
+  loose_coupling: {
+    name: "Loose Coupling", rarity: "common", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "destroy", who: "rear", then: [{ do: "block", n: 16 }] }],
+      [{ do: "destroy", who: "rear", then: [{ do: "block", n: 22 }] }],
+    ],
+    coupled: [
+      [{ do: "block", n: 2 }, { do: "on", hears: "lost", who: "self", then: [{ do: "draw", n: 2 }] }],
+      [{ do: "block", n: 2 }, { do: "on", hears: "lost", who: "self", then: [{ do: "draw", n: 4 }] }],
+    ],
+    own: { played: "Destroy your back carriage to gain {block} Block." },
+  },
+  insurance_job: {
+    name: "Insurance Job", rarity: "uncommon", cost: [1, 1], paint: "jade",
+    played: [
+      [{ do: "destroy", who: "rear", then: [{ do: "energy", n: 2 }, { do: "draw", n: 2 }] }],
+      [{ do: "destroy", who: "rear", then: [{ do: "energy", n: 3 }, { do: "draw", n: 2 }] }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "lost", who: "others", then: [{ do: "next", what: "energy", n: 1 }, { do: "next", what: "draw", n: 1 }] }],
+      [{ do: "on", hears: "lost", who: "others", then: [{ do: "next", what: "energy", n: 1 }, { do: "next", what: "draw", n: 2 }] }],
+    ],
+    own: { coupled: "Whenever another carriage is destroyed, gain {next} energy and draw {next#2|cards} next turn." },
+  },
+  scrap_heap: {
+    name: "Scrap Heap", rarity: "uncommon", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "hit", n: 5, per: "lostFight", plus: 5 }],
+      [{ do: "hit", n: 7, per: "lostFight", plus: 5 }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 2, per: "lostFight" }],
+      [{ do: "hit", n: 3, per: "lostFight" }],
+    ],
+  },
+  wrecking_crane: {
+    name: "Wrecking Crane", rarity: "uncommon", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "hit", n: 6 }, { do: "destroy", who: "rear", then: [{ do: "hit", n: 12 }] }],
+      [{ do: "hit", n: 6 }, { do: "destroy", who: "rear", then: [{ do: "hit", n: 18 }] }],
+    ],
+    coupled: [
+      [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 14 }] }],
+      [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 21 }] }],
+    ],
+    own: { played: "Deal {hit} damage. Destroy your back carriage to deal {hit#2} more." },
+  },
+  spare_parts: {
+    name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "couple", from: "discard", n: 2 }],
+      [{ do: "couple", from: "discard", n: 3 }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "lost", who: "others", first: 1, then: [{ do: "return", who: "heard", to: "train" }] }],
+      [{ do: "on", hears: "lost", who: "others", then: [{ do: "return", who: "heard", to: "train" }] }],
+    ],
+    own: { coupled: ["The first other carriage destroyed each turn couples again as your next turn starts.", "Whenever another carriage is destroyed, it couples again as your next turn starts."] },
+  },
+  ghost_car: {
+    name: "Ghost Car", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "couple", from: "lost", n: 2 }],
+      [{ do: "couple", from: "lost", n: 3 }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 5, per: "lostSelf", plus: 5 }, { do: "on", hears: "lost", who: "self", then: [{ do: "return", who: "self", to: "train" }] }],
+      [{ do: "hit", n: 8, per: "lostSelf", plus: 5 }, { do: "on", hears: "lost", who: "self", then: [{ do: "return", who: "self", to: "train" }] }],
+    ],
+    own: {
+      played: "Your last {couple} destroyed carriages couple again on empty ones.",
+      coupled: "Deal {hit.plus} damage, and {hit} more for each time it has been destroyed this fight. When it's destroyed, it couples again as your next turn starts.",
+    },
+  },
+  rolling_blaze: {
+    name: "Rolling Blaze", rarity: "rare", cost: [2, 1], paint: "ash",
+    played: [
+      [{ do: "light", who: "all" }, { do: "activate", who: "all" }],
+      [{ do: "light", who: "all" }, { do: "activate", who: "all" }],
+    ],
+    coupled: [
+      [{ do: "while", what: "alightTimes", n: 3 }],
+      [{ do: "while", what: "alightTimes", n: 3 }],
+    ],
+  },
+  udder_destruction: {
+    name: "Udder Destruction", rarity: "rare", cost: [2, 2], paint: "azure",
+    played: [
+      [{ do: "destroy", who: "all" }, { do: "hit", n: 10, per: "took", to: "all" }],
+      [{ do: "destroy", who: "all" }, { do: "hit", n: 15, per: "took", to: "all" }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "lost", who: "self", then: [{ do: "destroy", who: "others" }, { do: "hit", n: 10, per: "took", to: "all" }] }],
+      [{ do: "on", hears: "lost", who: "self", then: [{ do: "destroy", who: "others" }, { do: "hit", n: 15, per: "took", to: "all" }] }],
+    ],
+  },
 } satisfies CardRows;
