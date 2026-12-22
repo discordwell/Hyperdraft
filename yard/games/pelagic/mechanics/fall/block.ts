@@ -13,10 +13,10 @@ import { cloneState, computeHit, createLog, encSim, enemyByUid, evalAmount, hitF
 import { fallOf } from "../state.ts";
 import type { BlockWhy, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeState, foeTakes, showMarks, shownAction, tell } from "./foes.ts";
-import { anyStatic, byId, canBlock, has, isKin, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeTakes, showMarks, shownAction } from "./foes.ts";
+import { anyStatic, byId, canBlock, causeOf, foeMark, foeRead, has, isKin, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { ordersTaken } from "./payload.ts";
-import { happen, oneThing } from "./queue.ts";
+import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { sting } from "./verbs/mark.ts";
@@ -176,7 +176,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
   let misses = s.flags["turn.miss"] ?? 0;
   for (const e of es.enc.enemies) {
     const kin = isKin(es, e);
-    const marks = foeState(s, e.uid);
+    const marks = foeRead(s, e.uid);
     const action = shownAction(es, e);
     if (action === null || e.hp <= 0 || e.justIn || e.intent?.hesitate === true || (kin && marks.dazzled > 0)) continue;
     if (fallIntentHidden(es, s, e.uid)) {
@@ -229,8 +229,9 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
   const back = powerOf(es, s, g);
   const takes = Math.max(0, n - shell);
   oneThing(es, s, () => {
-    tell(es, s, FALL_EV.guard, Math.min(takes, room), { who, foe, cause });
+    tell(es, FALL_EV.guard, Math.min(takes, room), { who, foe, cause });
     g.damage += takes;
+    hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
     if (kin) hitsKin(es, s, g, e, back, true);
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
@@ -242,11 +243,12 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
 
 /** A follower's blow lands on a kin: it is told, and heard as a hurt and, where it sinks it, as a kill. */
 export function hitsKin(es: EncSim, s: FallState, f: Follower, kin: EnemyState, n: number, blocked: boolean): void {
-  const cause = { by: "follower", key: f.key, id: f.id } as const;
+  const cause = causeOf(f);
   const own = { who: { f: f.id }, foe: { e: kin.uid }, cause } as const;
+  hurtFrom(kin, cause);
   const lost = foeTakes(es, s, kin.uid, n, FALL_SOURCE);
   if (lost <= 0) return;
-  tell(es, s, FALL_EV.blow, lost, own);
+  tell(es, FALL_EV.blow, lost, own);
   happen(es, s, { what: "hurts", n: lost, ...own, ...(blocked ? { blocked: true } : {}) });
   if (kin.hp <= 0) happen(es, s, { what: "kills", n: lost, ...own });
 }
@@ -256,7 +258,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   if (hit.source.src !== "enemy") return { pass: hit.amount, block: true };
   const e = enemyByUid(es, hit.source.enemy);
   if (e === null) return { pass: 0, block: true };
-  const marks = foeState(s, e.uid);
+  const marks = foeMark(s, e.uid);
   let ref: StrikeRef = e.uid as number;
   let n = hit.amount;
   if (isKin(es, e)) marks.tapped = true;
@@ -294,5 +296,5 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
-  if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy) });
+  if (hit.source.src === "enemy") tell(es, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy) });
 }

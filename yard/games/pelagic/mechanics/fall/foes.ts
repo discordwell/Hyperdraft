@@ -11,36 +11,23 @@
 
 import type { ActionDef, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
 import {
-  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
+  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallEv, FallFoe, FallState, Foe, FoeEv, HitFlag, ToldOf } from "../types.ts";
+import type { Cause, FallFoe, FallState, FoeEv, HitFlag } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { cardOf, caseOf, foeOf, idOf } from "./data.ts";
-import { allMine, anyStatic, isKin, kinPower, staticOf, theHunter } from "./floor.ts";
-import { happen, oneThing } from "./queue.ts";
+import { allMine, anyStatic, foeMark, foeRead, isKin, kinPower, staticOf, theHunter } from "./floor.ts";
+import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 
-// ---- telling -----------------------------------------------------------------------------------------------------------
-
-/** Tells the log something of the fall's that no line hears, with who it is about and what caused it. */
-export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldOf): void {
-  const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
-  const e = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
-  void s;
-  emitMech(es, FALL, ev, n, undefined, { ...(f === undefined ? {} : { block: f }), ...(e === undefined ? {} : { foe: e as EnemyUid }), own });
-}
+// ---- reading a foe -----------------------------------------------------------------------------------------------------
 
 export const ruleCause = (key: string): Cause => ({ by: "rule", key });
 export const foeCause = (es: EncSim, uid: EnemyUid): Cause => ({ by: "foe", key: enemyByUid(es, uid)?.enemy ?? "", id: uid as number });
 
-// ---- reading a foe -----------------------------------------------------------------------------------------------------
-
-/** What the module keeps of a foe, made as it is first asked for. */
-export function foeState(s: FallState, uid: EnemyUid): Foe {
-  return (s.foes[String(uid)] ??= { growth: 0, tapped: false, blocked: false, stung: 0, dazzled: 0 });
-}
+export { foeMark as foeState };
 
 export const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.enemy);
 
@@ -61,7 +48,7 @@ export const glowing = (es: EncSim, s: FallState): boolean => allMine(s).some((f
 export function showMarks(es: EncSim, s: FallState, uid: EnemyUid): void {
   const e = enemyByUid(es, uid);
   if (e === null) return;
-  const now = foeState(s, uid);
+  const now = foeRead(s, uid);
   const stacks: Readonly<Record<string, number>> = e.statuses;
   for (const [id, n] of [[STATUS.grown, now.growth], [STATUS.stung, now.stung], [STATUS.dazzled, now.dazzled]] as const) changeStacks(es, { unit: "enemy", uid }, id, n - (stacks[id] ?? 0));
 }
@@ -70,7 +57,7 @@ export function showMarks(es: EncSim, s: FallState, uid: EnemyUid): void {
 export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): void {
   const e = enemyByUid(es, uid);
   if (e === null || n <= 0) return;
-  foeState(s, uid).growth += n;
+  foeMark(s, uid).growth += n;
   showMarks(es, s, uid);
   if (!isKin(es, e)) return;
   // Core has no verb for a foe's most health; its health rises by core's own, so the event the screen folds is the rise.
@@ -107,12 +94,12 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
     const health = second.health + second.each * kin.length;
     (e as { maxHp: number }).maxHp = health;
     healEnemy(es, uid, health);
-    Object.assign(foeState(s, uid), { stung: 0, dazzled: 0 });
+    Object.assign(foeMark(s, uid), { stung: 0, dazzled: 0 });
     showMarks(es, s, uid);
-    tell(es, s, FALL_EV.second, health, { who: { e: uid }, cause });
+    tell(es, FALL_EV.second, health, { who: { e: uid }, cause });
     return;
   }
-  if (kin.length > 0) tell(es, s, FALL_EV.flee, kin.length, { cause });
+  if (kin.length > 0) tell(es, FALL_EV.flee, kin.length, { cause });
   defeatEnemies(es, [uid], "killed");
   defeatEnemies(es, es.enc.enemies.map((k) => k.uid), "fled");
 }
@@ -124,12 +111,12 @@ const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 &
 
 function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
-  if (isKin(es, e)) foeState(s, e.uid).tapped = true;
+  if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
   const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
   if (took <= 0) return;
   s.fall -= took;
   foeGrows(es, s, e.uid, took);
-  tell(es, s, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
+  tell(es, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
 }
 
 /** Every follower takes `n`, all of them at once. */
@@ -139,8 +126,9 @@ function rakes(es: EncSim, s: FallState, e: EnemyState, n: number): void {
     for (const f of [...s.followers]) {
       const takes = Math.max(0, n - staticOf(es, s, f, "shell"));
       f.damage += takes;
+      hurtFrom(f, cause);
       happen(es, s, { what: "struck", who: { f: f.id }, n: takes, foe: { e: e.uid }, cause });
-      tell(es, s, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
+      tell(es, FALL_EV.hurt, takes, { who: { f: f.id }, foe: { e: e.uid }, cause });
     }
   });
 }
@@ -157,8 +145,8 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "grow") {
       foeGrows(es, s, e.uid, n);
-      tell(es, s, FALL_EV.huntGrows, n, own);
-    } else tell(es, s, FALL_EV.stays, 0, own);
+      tell(es, FALL_EV.huntGrows, n, own);
+    } else tell(es, FALL_EV.stays, 0, own);
   },
   text: (ev, n) => {
     if (ev === "eat") return `eats up to ${n} from the fall`;
@@ -182,8 +170,8 @@ export function arrive(es: EncSim, s: FallState): void {
     const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
     const e = enemyByUid(es, uid);
     if (e !== null) e.justIn = false;
-    foeState(s, uid);
-    tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, cause: ruleCause("arrives") });
+    foeMark(s, uid);
+    tell(es, FALL_EV.arrives, 1, { who: { e: uid }, cause: ruleCause("arrives") });
   }
 }
 
@@ -202,10 +190,10 @@ export function stageTurns(es: EncSim, s: FallState): void {
   const { turn } = es.enc;
   const own = { who: { e: uid }, cause: ruleCause("stage") } as const;
   const stage = stageOf(foe, turn);
-  if (turn === 1 || stageOf(foe, turn - 1) !== stage) tell(es, s, FALL_EV.stage, stage, own);
+  if (turn === 1 || stageOf(foe, turn - 1) !== stage) tell(es, FALL_EV.stage, stage, own);
   else if (stage === 3) {
     foeGrows(es, s, uid, foe.stages.grow);
-    tell(es, s, FALL_EV.huntGrows, foe.stages.grow, own);
+    tell(es, FALL_EV.huntGrows, foe.stages.grow, own);
   }
 }
 
@@ -245,21 +233,24 @@ export function drawHunt(es: EncSim, s: FallState): void {
  */
 export function huntBegins(es: EncSim, s: FallState): void {
   const foes = es.enc.enemies.map((e) => e.uid);
-  for (const uid of foes) foeState(s, uid).tapped = false;
+  for (const uid of foes) foeMark(s, uid).tapped = false;
+  const cause = ruleCause("sting");
   oneThing(es, s, () => {
     for (const uid of foes) {
-      const now = foeState(s, uid);
+      const now = foeMark(s, uid);
       const n = now.stung;
-      if (n <= 0 || enemyByUid(es, uid) === null) continue;
+      const e = enemyByUid(es, uid);
+      if (n <= 0 || e === null) continue;
       now.stung -= 1;
       showMarks(es, s, uid);
+      hurtFrom(e, cause);
       const lost = foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false });
-      tell(es, s, FALL_EV.stung, lost, { who: { e: uid }, cause: ruleCause("sting") });
+      tell(es, FALL_EV.stung, lost, { who: { e: uid }, cause });
     }
   });
   if (es.enc.outcome !== null) return;
   for (const e of es.enc.enemies) {
-    if (!isKin(es, e) || foeState(s, e.uid).dazzled <= 0 || e.intent === null) continue;
+    if (!isKin(es, e) || foeRead(s, e.uid).dazzled <= 0 || e.intent === null) continue;
     e.intent.hesitate = true;
     e.cursor.taken = Math.max(0, e.cursor.taken - 1);
   }
@@ -268,7 +259,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
 /** The round is over: what was Dazzled no longer is, the kin's wounds close, and each may block again. */
 export function huntRests(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
-    const now = foeState(s, e.uid);
+    const now = foeMark(s, e.uid);
     now.dazzled = 0;
     now.blocked = false;
     showMarks(es, s, e.uid);
