@@ -150,6 +150,30 @@ describe("a room one hand long", () => {
     });
   });
 
+  // The page offers one more under each thing left out (client/one-hand.tsx `Mores`): what it says has to be what comes.
+  it.each(ROOMS)("%s: says under each thing left out what shutting it in would win him, and what its door would cost", (id) => {
+    const costs = new Set<string>();
+    for (let seed = 1; seed <= 4; seed++) {
+      let s = enter(id, seed);
+      for (const inside of [0, 1, 2]) {
+        const room = cageOf(s).oneHand!;
+        for (const { uid, wins, costs: said } of room.more) {
+          const shut = cloneState(s);
+          stateOf(shut).inCage.push(uid);
+          const { door, oneHand } = cageOf(shut);
+          expect(oneHand!.rungs.flatMap((r, i) => (r.now !== undefined && room.rungs[i]!.now === undefined ? [i] : []))).toEqual(wins);
+          expect(door.press === "shut" ? 0 : door.hold).toBe(said);
+          costs.add(said === 0 ? "nothing" : "health");
+        }
+        const [next] = room.more;
+        if (next === undefined || inside === 2) break;
+        s = cloneState(s);
+        stateOf(s).inCage.push(next.uid);
+      }
+    }
+    expect([...costs].sort()).toEqual(["health", "nothing"]);
+  });
+
   it("is over with its one hand though the cage burst: what got out hits once, what slept does not", () => {
     for (const id of ROOMS) {
       const s = enter(id);
@@ -157,6 +181,7 @@ describe("a room one hand long", () => {
       const cage = stateOf(s);
       const uid = e.enc.enemies[0]!.uid as number;
       cage.inCage.push(uid);
+      cage.bars = 0;
       const hits = cageOf(s).door.press;
       const after = end(s);
       const { screen } = after;
