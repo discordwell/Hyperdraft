@@ -2,8 +2,8 @@
 // Pick-up, what a Wreck holds, what an Unknown can be, and what happens on the way in Act 1. The words and the numbers are
 // the road's own (mechanics/road/), read for a new run.
 
-import type { GameState } from "../../../packages/core/src/index.ts";
-import { moneyWord, stopAt, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardDef, Game, GameState, RelicDef } from "../../../packages/core/src/index.ts";
+import { moneyWord, orList, stopAt, wordsOf } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { Draw, Pool } from "../../../packages/wiki/src/plan/plan.ts";
 import type { StepOf } from "../content/events/rows.ts";
@@ -12,6 +12,8 @@ import { game } from "../content/index.ts";
 import { fittingsOf } from "../mechanics/road/steps.ts";
 import { trainRunOf } from "../mechanics/road/state.ts";
 import { ROAD_ACT, stopNow } from "../mechanics/road/stops.ts";
+import { relicNeeds, relicRules } from "../mechanics/train/bolted.ts";
+import { meetsNeed } from "../mechanics/train/offers.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { offersSaid, ridersSaid, unknownsSaid, wreckSaid } from "./road.ts";
@@ -20,22 +22,55 @@ import { runParts } from "./parts.ts";
 const t = trainTuning(game);
 const money = moneyWord(wordsOf(game));
 
+const fittings = Object.values(game.content.relics).filter((d) => d.place === undefined);
+/** The cards that do what a fitting needs: a run is offered it only while its deck has one. */
+const meeting = (d: RelicDef): readonly CardDef[] => Object.values(game.content.cards).filter((c) => c.type !== "junk" && meetsNeed(c, 0, relicNeeds(d)!));
+/**
+ * A boss's fitting that needs a card weighs nothing in the plan until he has taken one that does what it needs. One of the
+ * others that does is told of in a line of its own (`from`) and stands in no pool: its odds would hang on his cards and his
+ * fittings at once, and take the page seconds to work out.
+ */
+const needy = fittings.filter((d) => relicNeeds(d) !== undefined);
+const apart = new Set<RelicDef>(needy.filter((d) => d.rarity !== "boss"));
+const sets = Object.fromEntries(needy.filter((d) => !apart.has(d)).map((d) => [`needs:${d.id}`, meeting(d).map((c) => `c:${c.id}`)]));
+const poolOf = (rarities: readonly string[]): Pool => ({
+  leaves: "owned",
+  holds: fittings.filter((d) => rarities.includes(d.rarity) && !apart.has(d)).map((d) => ({ id: `r:${d.id}`, ...(d.acts === undefined ? {} : { acts: d.acts }), ...(sets[`needs:${d.id}`] === undefined ? {} : { weight: 0, leans: { once: `needs:${d.id}`, weight: 1 } }) })),
+});
+
 /** What a Wreck lays before him: every fitting of its choices, drawn alike from those of its rarities. */
 const wreck = WRECK.flatMap((c) => c.steps.flatMap((s) => (s.do === "fitting" && s.n !== "any" ? [{ choice: c.key, step: s as StepOf<"fitting"> & { readonly n: number } }] : [])));
-const pools: Record<string, Pool> = Object.fromEntries(
-  wreck.map(({ choice, step }) => [`wreck:${choice}`, { leaves: "owned", holds: Object.values(game.content.relics).flatMap((d) => (step.of.some((x) => x === d.rarity) && d.place === undefined ? [{ id: `r:${d.id}`, ...(d.acts === undefined ? {} : { acts: d.acts }) }] : [])) }]),
-);
+const ANY = ["common", "uncommon", "rare"];
+const pools: Record<string, Pool> = {
+  found: poolOf(ANY),
+  sold: poolOf([...ANY, "fence"]),
+  boss: poolOf(["boss"]),
+  ...Object.fromEntries(wreck.map(({ choice, step }) => [`wreck:${choice}`, poolOf(step.of)])),
+};
 const draws = wreck.map(({ choice, step }): Draw => ({ pool: `wreck:${choice}`, times: step.n }));
+
+/** The fittings that change how many cards a fight shows: the plan's pages are those of a run without one. */
+const widens = fittings.filter((d) => relicRules(d).some((r) => r.do === "while" && r.what === "pickMore"));
+/** The game a run is dealt by to hold the plan against: with what the page says it does not count left out of it. */
+const counted: Game = {
+  ...game,
+  content: {
+    ...game.content,
+    relics: Object.fromEntries(Object.entries(game.content.relics).map(([id, d]) => [id, apart.has(d) ? { ...d, place: { at: "none" } } : widens.includes(d) ? { ...d, mech: { rules: [] } } : d])) as typeof game.content.relics,
+  },
+};
 
 /** The fittings of the Wreck a dealt run stands at, before it answers. */
 function atWreck({ run }: GameState): readonly string[] | null {
   const [r, stop] = [trainRunOf(run), run.map === undefined ? null : stopAt(run.map)];
   if (r === null || stop === null || stopNow(game, run)?.kind !== "wreck") return null;
-  return wreck.flatMap(({ choice, step }) => fittingsOf({ game, run, r, stop: stop.id, choice }, step));
+  return wreck.flatMap(({ choice, step }) => fittingsOf({ game: counted, run, r, stop: stop.id, choice }, step));
 }
 
 export const own: OwnPlan = {
   pools,
+  sets,
+  from: Object.fromEntries([...apart].map((d) => [d.id, `A hard fight, a Wreck or the shop, while your deck has ${meeting(d).map((c) => c.name).join(" or ")}.`])),
   stops: {
     pickup: {
       gives: ["Two riders, and you stop for one of them. She brings one more carriage and her help, for the rest of the run.", "The one you leave stands at the act's next Pick-up.", `With ${numberWord(t.cap)} carriages you get ${t.pickUpAtCap} ${money} in place of the carriage.`],
@@ -51,8 +86,9 @@ export const own: OwnPlan = {
     },
   },
   hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On row ")).map((l) => l.replace("On row ", "At stop ")) }] },
-  taken: "What an Unknown can give is not counted.",
+  taken: `What an Unknown can give is not counted, nor ${orList([...apart].map((d) => d.name))}, nor what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
   deal: {
+    game: counted,
     lays: (state) => {
       const fittings = atWreck(state);
       return fittings === null ? null : { free: fittings.map((id) => `r:${id}`), sale: [] };

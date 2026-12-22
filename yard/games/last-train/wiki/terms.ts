@@ -718,7 +718,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ff]ittings?"],
       short: "A part for your train that works by itself for the rest of the run.",
-      page: [`A hard fight offers you ${numberWord(eco.eliteRelicOffer)}. You can take one or leave them.`, "A Wreck has one there for the taking, or a better one if you go under for it.", `The shop sells ${numberWord(eco.fence.relics)}.`],
+      page: [`A hard fight offers you ${numberWord(eco.eliteRelicOffer)}. You can take one or leave them.`, `A boss offers you ${numberWord(eco.offerSize)} of its own, bigger than the others, and most of them take something too. No shop sells one.`, "A Wreck has one there for the taking, or a better one if you go under for it.", `The shop sells ${numberWord(eco.fence.relics)}.`],
       rules: [],
     }),
     row({
