@@ -138,8 +138,8 @@ function picksLine(p: Picks): string {
 /** At most this many fights won a run, either way, is a card that costs nothing. */
 const NOTHING = 0.75;
 
-/** What it costs a deck to add a card nobody chose. */
-function blindLine(b: Blinds): string {
+/** What it costs a deck to add a card nobody chose. Null: too few runs to tell. */
+function blindLine(b: Blinds): string | null {
   const paid = b.paid ? " Passing pays something in this build, and that is counted in." : "";
   const how = `in ${runs(b.runs)} where taking a random card or passing was a roll`;
   const [helps, costs] = [1, -1].map((sign) => b.acts.filter((a) => sureOf(a.p) !== "close" && a.more * sign > 0).map((a) => `Act ${a.act} (${Math.abs(a.more)} fights won a run ${sign > 0 ? "more" : "fewer"} than passing, ${sureOf(a.p)})`)) as [string[], string[]];
@@ -149,7 +149,7 @@ function blindLine(b: Blinds): string {
     return `A card nobody chose ${list(parts)}, ${how}.${costs.length === 0 ? " So passing saves the deck nothing here." : ""}${paid}`;
   }
   const most = Math.max(...b.acts.flatMap((a) => [Math.abs(a.low), Math.abs(a.high)]));
-  if (most > NOTHING) return `Whether a card nobody chose costs the deck anything is too close to call, ${how}.${paid}`;
+  if (most > NOTHING) return null;
   return `Adding a card nobody chose costs nothing: ${how}, it changed the fights won by ${tenths(most)} a run at most, in any act. So passing saves the deck nothing here.${paid}`;
 }
 const tenths = (x: number): string => (Math.ceil(x * 10) / 10).toString();
@@ -401,10 +401,12 @@ function dearestLine(f: Fights): string | null {
   const others = moved.flatMap(({ x }) => (dear.includes(x) ? [] : [x]));
   const ease = (x: Took): number => Math.max(x.free, x.short);
   const soft = f.foes.filter((x) => TIER[x.tier] !== undefined && x.runs >= MET_SORT && ease(x) >= SOFT).sort((a, b) => ease(b) - ease(a)).slice(0, SOFTEST);
+  /** The first that ended a run says what the numbers are of. */
+  const names = [...dear, ...others].find((x) => x.ended > 0);
   const told = (x: Beside<Foe>, first: boolean): string => {
     const m = moved.find((y) => y.x === x);
     const now = `${fightAt(x)} takes ${health(x)}${first ? " health" : ""}`;
-    const ends = ` and ended ${x.ended === 0 ? "none" : x.ended} of ${first ? `the ${x.runs} runs that met it` : x.runs}`;
+    const ends = ` and ended ${x.ended === 0 ? "none" : x.ended} of ${x === names || (names === undefined && first) ? `the ${x.runs} runs that met it` : x.runs}`;
     if (m === undefined || x.then === null) return `${now}${x.ended === 0 ? "" : ends}`;
     const none = x.ended + x.then.ended === 0;
     return `${now}${none ? "" : ends} (was ${health(x.then)}${none ? "" : ` and ${x.then.ended} of ${x.then.runs}`}, ${sureOf(m.p)})`;
@@ -501,7 +503,8 @@ export function lines(f: Facts): string[] {
   // Every page has the kinds of deck where they were played: asked for on 2026-12-22.
   if (decks !== null) say(9, `${deckLine(decks)}${readOn(f, "decks")}`);
   say(4, held);
-  const choosing = [f.picks === null ? "" : `${picksLine(f.picks)}${readOn(f, "picks")}`, f.blind === null ? "" : `${blindLine(f.blind)}${readOn(f, "blind")}`].filter((x) => x !== "");
+  const blind = f.blind === null ? null : blindLine(f.blind);
+  const choosing = [f.picks === null ? "" : `${picksLine(f.picks)}${readOn(f, "picks")}`, blind === null ? "" : `${blind}${readOn(f, "blind")}`].filter((x) => x !== "");
   if (choosing.length > 0) say(5, choosing.join(" "));
   if (cards !== null) say(8, ...cardLines(cards).map((l) => `${l}${readOn(f, "cards")}`));
   const foot = [howLine(f, { decks, cards }), ...(f.stated ? [] : [askLine(decks !== null)])];

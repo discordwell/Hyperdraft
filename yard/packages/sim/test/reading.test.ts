@@ -548,6 +548,9 @@ describe("what the fights take", () => {
   it("the four fights that take the most, with the runs each ended; a cheaper one is named too where it surely changed", () => {
     const build = (rat: number): Played[] => all((i) => met(i, [{ act: 1, case: "Rat", takes: rat + wide(i) }, { act: 1, case: "Owl", takes: 9 }, { act: 2, case: "Bear", tier: "elite", takes: 12 }, { act: 2, case: "Wolf", takes: 11 }, { act: 2, case: "King", tier: "boss", takes: 20 }], i < 10));
     const line = with_(build(8), build(3)).find((x) => x.startsWith("The dearest"));
+    // What the count is of stands at the first that ended a run, be it not the dearest.
+    const later = all((i) => met(i, [{ act: 1, case: "Bear", tier: "elite", takes: 30 }, { act: 1, case: "Wolf", takes: i < 4 ? 20 : 11 }], i < 4));
+    expect(with_(later, null).find((x) => x.startsWith("The dearest"))).toContain("takes 30 health; The Wolf (Act 1) takes 16 and ended 4 of the 40 runs that met it.");
     // A boss that ended runs and no longer does.
     const boss = (takes: number, lost: number): Played[] => all((i) => met(i, [{ act: 1, case: "King", tier: "boss", takes: takes + wide(i) }], i < lost));
     expect(with_(boss(6, 0), boss(20, 20)).join("\n")).toContain("The King (Act 1's boss) takes 6 health and ended none of the 40 runs that met it (was 40 and 20 of 40, sure).");
@@ -740,7 +743,8 @@ describe("what choosing cards is worth", () => {
     expect(line([1, -1], 300)).toMatch(/^A card nobody chose helps in Act 1 \((0\.[89]\d?|1(\.[01]\d?)?) fights won a run more than passing, sure\) and costs in Act 2 \((0\.[89]\d?|1(\.[01]\d?)?) fights won a run fewer than passing, sure\), in 300 runs where/);
     expect(line([0, 0], 300)).toMatch(/^Adding a card nobody chose costs nothing: in 300 runs where taking a random card or passing was a roll, it changed the fights won by 0\.\d a run at most, in any act\. So passing saves the deck nothing here\.$/);
     expect(line([0, 0], 300, { paid: true })).toContain("Passing pays something in this build, and that is counted in.");
-    expect(lines(read(rolled(45, [0, 0], 0, 12))).join("\n")).toContain("Whether a card nobody chose costs the deck anything is too close to call, in 45 runs");
+    // Too close to call is no news, and has no line.
+    expect(lines(read(rolled(45, [0, 0], 0, 12))).join("\n")).not.toContain("nobody chose");
     expect(line([0, 0], 20)).toBeUndefined();
   });
 
