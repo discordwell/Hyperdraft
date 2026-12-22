@@ -366,8 +366,22 @@ export class Fight implements C {
     return undefined;
   }
   private mayStand(id: string, rib: number): boolean {
-    for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.canStand?.(this, a, d.n, id, rib) === false) return false;
-    return this.crew.every((m) => m.d.on.canStand?.(this, null, m.d.n, id, rib) !== false);
+    return this.keepsOff(id, rib) === null;
+  }
+  /** Where no hand that holds this may ever throw it: one of those hands, and whoever aboard says so, or null where the hand's own words do. */
+  neverThrown(id: string): { readonly hand: Arm; readonly who: string | null } | null {
+    let first: { readonly hand: Arm; readonly who: string | null } | null = null;
+    for (const a of this.holders(id)) {
+      const own = this.defs(a).some((d) => d.on.throws?.(this, a, d.n, id) === false), who = this.crew.find((m) => m.d.on.throws?.(this, a, m.d.n, id) === false)?.id ?? null;
+      if (!own && who === null) return null;
+      first ??= { hand: a, who: own ? null : who };
+    }
+    return first;
+  }
+  /** Whose words keep this from standing before that rib: a hand's (its id; what it holds) or somebody's aboard. Null: nobody's. */
+  keepsOff(id: string, rib: number): string | null {
+    for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.canStand?.(this, a, d.n, id, rib) === false) return a.id;
+    return this.crew.find((m) => m.d.on.canStand?.(this, null, m.d.n, id, rib) === false)?.id ?? null;
   }
   openWounds(): readonly number[] {
     const out: number[] = [];

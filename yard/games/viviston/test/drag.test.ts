@@ -205,3 +205,19 @@ test("a hand that grabs a bare rib says what comes of it there", () => {
     expect(effect(moveOf("grab:a0:r1") as Move, s, it, rules.ends(it.state), rules)).toMatch(words);
   }
 });
+
+test("what cannot stand before a rib is told why, and never that it stands there already", () => {
+  // Player seven (2026-12-22): the Fourth Warden's rib answered "It stands here already.", and two shots came in.
+  const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "shot", rib: 2, n: 9 }] }], crates: 1, on: { a0: "c0" }, people: ["warden"], turn: 2 }) as unknown as Fight;
+  expect(rules.refuses(s, "c0", "r2")?.text).toBe("The Fourth Warden lets nothing stand here.");
+  expect(rules.refuses(s, "c0", "xf1.0")?.text).toBe("The Fourth Warden lets nothing stand here.");
+  const there = step(K, s as unknown as State, "put:c0:1").state as unknown as Fight;
+  expect(rules.refuses(there, "c0", "r1")?.text).toBe("It stands here already.");
+});
+
+test("Cold Hands say that they can't throw, on the card and to whoever tries", () => {
+  // Player six (2026-12-22): "The Cold Hands holds a container already. Use an empty hand.", after two turns planned on that throw.
+  const s = board({ hand: ["coldHands"], foes: ["picket"], crates: 1, on: { a0: "c0" }, turn: 3 }) as unknown as Fight;
+  for (const who of ["a0", "c0"]) expect(rules.refuses(s, who, "f1")?.text, who).toBe("The Cold Hands can't throw what it holds.");
+  expect(PARTS["coldHands"]?.text).toContain("Can't throw.");
+});

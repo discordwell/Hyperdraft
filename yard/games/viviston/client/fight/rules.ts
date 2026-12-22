@@ -75,16 +75,19 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = legal(door.known, s).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
   const said = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
-  const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light });
+  const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (card: string): string => { const name = tongue.name(card); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
   /** The hands that can do what this one cannot: take hold of the thing, or do anything at all. */
   const others = [...new Set(can.flatMap(([verb, by = "", on]) => ((who === to || a === undefined ? verb === "grab" || verb === "strike" : verb === "grab" && on === to) && by !== who && by !== to ? [by] : [])))];
+  // Two turns were planned on a throw of Cold Hands (player six, 2026-12-22).
+  const load = a === undefined ? who : a.on, never = foe === undefined || load === null || isWound(load) || (foe.id === load) ? null : e.neverThrown(load);
+  if (never !== null) return no(never.who === null ? `${called(never.hand.card)} can't throw what it holds.` : `${tongue.name(never.who)} never lets that hand let go.`);
   if (a !== undefined) {
     const else_ = (why: string): Refusal => no(others.length > 0 ? `${why} Use another hand.` : can.some(([verb]) => verb !== "end" && verb !== "drop") ? why : `${why} End the turn.`, others);
     if (a.waits !== null) return else_("It does that next turn.");
     if (a.stuck !== null) return stuck(a.stuck, "it");
     // By name: of two that lie over each other it must be plain which is meant (asked for so by the lead, 2026-12-22).
-    const named = tongue.name(a.card), it = /^The /.test(named) ? named : `The ${named}`;
+    const it = called(a.card);
     if (a.limp) return else_(`${it} is limp until the turn ends.`);
     if (a.acted && a.on === null) return else_(`${it} has had its act this turn.`);
     if (a.on !== null) {
@@ -122,7 +125,13 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
     if (a !== undefined && a.on === null) return no("There is nothing to hold here.");
     if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a rib.");
-    return no(to === "" ? "Bring it to a ship, or to a rib." : can.some(([verb, what]) => verb === "put" && what === who) ? "It stands here already." : "It can't stand before a rib.");
+    if (to === "") return no("Bring it to a ship, or to a rib.");
+    // "It stands here already." was said of a rib where the Fourth Warden lets nothing stand, and cost 30 blood (player seven, 2026-12-22): it is said only where the thing does stand, and otherwise whose words are in the way.
+    const shot = to[0] === "x" ? /^x(.+)\.(\d+)$/.exec(to) : null, at = shot === null ? Number(to[1]) : (foeOf(f, shot[1])?.acts[Number(shot[2])]?.rib ?? null);
+    if (at !== null && (e.thing(who) ?? flies)?.rib === at) return no("It stands here already.");
+    const off = at === null ? null : e.keepsOff(who, at), hand = off === null ? undefined : e.hand(off), place = hand === undefined ? undefined : s.places[hand.at];
+    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${tongue.name(place ?? hand.card)} holds stands before no rib.`);
+    return no("It can't stand before a rib.");
   }
   return null;
 }

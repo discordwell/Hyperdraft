@@ -349,7 +349,7 @@ const COLD = 4;
 const noted = (c: C, a: Hand, id: string): void => { const f = c.foe(id); c.memo(a, "slot", f ? f.slot : -1); };
 export const coldHands = part({
   id: "coldHands", name: "Cold Hands", family: "taken", rarity: "common", looks: "clamp", grip: COLD, places: 1, n: {},
-  text: "Never tires. Never lets go until what it holds is gone.",
+  text: "Never tires. Can't throw. Never lets go until what it holds is gone.",
   job: "a promise; the place is gone until the thing is",
   on: { tire: () => 0, slip: () => true, canDrop: () => false, throws: () => false },
   own: { name: "Frozen Solid", grip: 4, text: "No hand on the same thing tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },

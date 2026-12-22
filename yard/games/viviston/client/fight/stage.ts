@@ -987,9 +987,11 @@ export class Stage {
     const read = this.figures(v), had = new Map(this.incoming);
     this.incoming.clear();
     // Those that keep their place come first: what is new finds one beside them.
-    for (const { id } of numbers) { const p = this.stays(id); if (p !== undefined) read.push({ ...p, r: 25 * z }); }
+    // A shot that is drawn to another rib by what is dragged takes its number along.
+    const drawn = new Set(this.grab === null ? [] : v.foes.flatMap((f) => f.acts.flatMap((a, i) => (rules.aims(v, f, a) === this.aim(f, a) ? [] : [`x${f.id}.${i}`])))), stays = (id: string): Spot | undefined => (drawn.has(id) ? undefined : this.stays(id));
+    for (const { id } of numbers) { const p = stays(id); if (p !== undefined) read.push({ ...p, r: 25 * z }); }
     for (const { id, text, at, to, color, alpha, note, px = 31 } of numbers) {
-      const p = this.stays(id) ?? aside(at, to, read, had.get(id), z, seen.filter((f) => this.loose(f) && !id.startsWith(`x${f.id}.`)).map((f) => ({ ...this.p(f.id), r: this.radius(f.id) })));
+      const p = stays(id) ?? aside(at, to, read, had.get(id), z, seen.filter((f) => this.loose(f) && !id.startsWith(`x${f.id}.`)).map((f) => ({ ...this.p(f.id), r: this.radius(f.id) })));
       this.incoming.set(id, p); read.push({ ...p, r: 25 * z });
       t.globalAlpha = note === undefined || px < 31 ? alpha : 0.75; write(t, text, p.x, p.y, px * z, color); if (note !== undefined) write(t, note, p.x, p.y + (px - 8) * z, this.phone ? 10 : 14 * z, C.bone, "center", "sans"); t.globalAlpha = 1;
     }

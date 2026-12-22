@@ -1130,6 +1130,9 @@ test("under a Reading Lamp every line, number and lit rib is where the shots com
     stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to);
     frame?.(500); frame?.(516);
     expect(["xf1.0", "xf2.0", "xf3.0"].map(on), "held over it").toEqual([3, 3, 3]);
+    // The numbers go with their lines.
+    for (const id of ["xf1.0", "xf2.0", "xf3.0"]) expect(Math.abs((seen.incoming.get(id) as Spot).x - stage.rib(3).x), `${id} held over it`).toBeLessThan(130 * seen.k * (phone ? 1.42 : 1));
+    expect(clashes()).toEqual([]);
     stage.cancel();
     const it = step(K, s, "grab:a0:w3").state, v = it as unknown as Fight;
     await lies(stage, it);
