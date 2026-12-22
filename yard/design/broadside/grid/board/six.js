@@ -79,7 +79,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       for (const h of t.bumps) if (h.to === 'me' && h.cell) { over.add(String(h.cell)); tag(beyond(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit') }
       if (!still) {
         const lights = new Map(); for (const s of t.shots) for (const h of s.hits) if (h.to === 'me' && (h.dmg || h.guard)) lights.set(h.side, { dmg: (lights.get(h.side)?.dmg ?? 0) + h.dmg, guard: h.guard || lights.get(h.side)?.guard })
-        for (const [side, h] of lights) { const s = me.sides.find((q) => q.side === side); const tug = !h.dmg && sc.where('guard'); tag(tug || sc.flat(s.cells[1]), tug ? 6 : sc.UP, h.dmg ? `−${h.dmg}` : words.guard ?? 'held', `hit${h.dmg ? '' : ' held'}${tug ? ' tug' : ''}`) }
+        for (const [side, h] of lights) { const s = me.sides.find((q) => q.side === side); tag(sc.flat(s.cells[1]), sc.UP, h.dmg ? `−${h.dmg}` : words.guard ?? 'held', `hit${h.dmg ? '' : ' held'}`) } // on the side it is about: the Tug is still on its way there when this is drawn
         // where everybody goes, and where she will be
         for (const b of [...foes, ...V.small]) {
           const path = t.paths.get(b.id), to = ends.get(b.id), color = b.mine ? YOU : THEM; if (!path || path.length < 2) continue
@@ -134,20 +134,22 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
   }
   const side = (n) => `<u data-side="${n}">${n}</u>`
   const beside = (on) => (on.length === 2 && on.every((n) => n.includes(' ')) && on[0].split(' ')[0] === on[1].split(' ')[0] ? `<u data-side="${on.join()}">${on[0].split(' ')[0]}, both sides</u>` : on.map(side).join(' + '))
+  const dark = (d) => d.over === 'lost' && d.V.me.hull <= 0, doomed = (D, is = dark) => D?.length > 1 && D.slice(1).every(is)
   /** most: so many lines, and how many more there are. */
   function says(d, most = 99, D = null) {
     if (d.over === 'won') return '<li class="end">The fight is won</li>'
-    // When she stops before the turn after, whatever the wheel does, that is said once, in the row of the turn she stops in; the three rows go on showing who would stand where (the lead, 2026-12-22).
-    const f = facts(d, D), ends = D?.length > 1 && D.slice(1).every((q) => q.over === 'lost')
-    if (d.over ? d.wheel === null || !ends : ends && d.wheel === null) f.first.unshift(`<li class="end">${d.over ? words.lost ?? 'She is lost' : words.stops ?? 'As things stand, she is lost then'}</li>`)
+    // When she is lost whatever the wheel does, that is said once and straight, in the first row; the three below go on showing what comes if she lives (the lead, 2026-12-22: "she stops then" took a player two turns to read).
+    const f = facts(d, D), all3 = doomed(D, (q) => q.over === 'lost'), end = dark(d.over ? d : D?.[1] ?? d) ? 'She is lost' : 'The watch ends'
+    if (d.over ? d.wheel === null || !all3 : all3 && d.wheel === null) f.first.unshift(`<li class="end">${d.wheel !== null ? end : d.over ? `${end} this turn` : `As things stand, ${end[0].toLowerCase()}${end.slice(1)} next turn`}</li>`)
     const all = most === 99 ? [...f.first, ...f.rest] : f.first, more = f.first.length - most
     return all.slice(0, most).join('') + (more > 0 ? `<li class="none">and ${more} more</li>` : '') || '<li class="none">Nobody before her sides</li>'
   }
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }
   /** What comes for certain is told whole without pointing at it: next turn, and the future the wheel is set for now. The two others keep to two lines until they are looked at. */
   function rows(D, { chosen, can, gaze, helm, card }) {
-    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel !== null ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && (d.wheel || card) ? `<span>${card ? esc(card) : 'ordered'}</span>` : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone && !d.over && facts(d, D).harm ? `<em>−${facts(d, D).harm}</em>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, d.wheel === null || chosen === d.wheel ? 98 : 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
-    return `<section class="deals">${phone ? '' : '<h3>Who will stand before her sides</h3>'}${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>${phone ? 'The turn after' : 'The turn after: a card to the wheel turns her'}</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
+    const small = (d, D) => { const { harm } = facts(d, D), lost = d.wheel === null ? dark(d) || doomed(D) : dark(d) && !doomed(D); return harm || lost ? `<em>${[harm && `−${harm}`, lost && 'lost'].filter(Boolean).join(' ')}</em>` : '' }
+    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel !== null ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && (d.wheel || card) ? `<span>${card ? esc(card) : 'ordered'}</span>` : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone ? small(d, D) : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, d.wheel === null || chosen === d.wheel ? 98 : 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
+    return `<section class="deals">${phone ? '' : '<h3>Who will stand before her sides</h3>'}${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>${phone ? (doomed(D) ? 'If she lives' : 'The turn after') : doomed(D) ? 'If she lives, the turn after' : 'The turn after: a card to the wheel turns her'}</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
   }
   return { slots, paint, rows, says, lane, NAMES }
 }

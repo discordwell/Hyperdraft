@@ -418,10 +418,17 @@ export function see(s) {
 export const before = (s) => Object.fromEntries(live(s).map((f) => { const m = lanes(s, f.q, f.r); return [f.id, SIDES.filter((_, i) => m >> i & 1)] }))
 /** The sides that cannot hurt a foe though it stands before them: { f3: ['port bow'] }. */
 export const shut = (s) => Object.fromEntries(live(s).filter((f) => KINDS[f.kind].gate).map((f) => { const m = lanes(s, f.q, f.r); return [f.id, SIDES.filter((_, i) => m >> i & 1 && mod(s.h + i + 3) === f.h)] }))
-/** The next turn, which is settled, and the three the wheel can still choose from: [{ wheel: null | -1 | 0 | 1, state, events }]. */
+/** The next turn, which is settled, and the three the wheel can still choose from: [{ wheel: null | -1 | 0 | 1, state, events, lived }]. `lived` is that state if her lights had lasted: after a turn that is the end of her
+ *  the rows go on and say what comes if he saves her. (Without it "Starboard looks free, but is -4 as soon as you survive": a player who was told nothing, 2026-12-22.) */
 export function deals(s) {
-  const first = step(s, 'end'), out = [{ wheel: null, ...first }]
+  const SPARE = 1000, from = { ...copy(s), hull: s.hull + SPARE }, deal = (wheel, { state, events }) => ({ wheel, events, lived: state, state: { ...state, hull: Math.max(0, state.hull - SPARE) } }), first = step(from, 'end'), out = [deal(null, first)]
   if (over(first.state) !== null) return out
-  for (const w of [-1, 0, 1]) { const a = copy(s); a.wheel = -w; if (w !== -s.wheel) { a.wheelBy = null; a.reply &= ~1 } out.push({ wheel: w, ...step(step(a, 'end').state, 'end') }) }
+  for (const w of [-1, 0, 1]) { const a = copy(from); a.wheel = -w; if (w !== -s.wheel) { a.wheelBy = null; a.reply &= ~1 } out.push(deal(w, step(step(a, 'end').state, 'end'))) }
   return out
+}
+/** Why the Fighters cannot go to a foe. (A player laid them on a Freighter, and they went back without a word, 2026-12-22.) */
+export function refuses(s, uid) {
+  if (uid !== 'fighter' || !s.fighter) return []
+  const to = new Set(legal(s).filter((k) => k.kind === 'send').map((k) => k.to.id))
+  return live(s).filter((f) => !to.has(f.id)).map((f) => ({ to: { cell: [f.q, f.r] }, why: KINDS[f.kind].size > 1 ? 'No loaded side reaches it' : 'One card wrecks it already' }))
 }
