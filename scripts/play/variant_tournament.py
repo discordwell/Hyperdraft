@@ -14,12 +14,6 @@ Usage:
         --decks builder,miner,raider --games 6 \
         --out logs/mc_variants.json
 
-    # MTG (uses existing aggro/control/midrange/ultra strategies)
-    python scripts/play/variant_tournament.py --engine mtg \
-        --variants aggro,control,midrange,ultra \
-        --decks MONO_RED_AGGRO,MONO_BLUE_CONTROL,MONO_GREEN_RAMP \
-        --games 6 --out logs/mtg_variants.json
-
     # Pokemon TCG (local two-pilot substitute for LLM-vs-LLM)
     python scripts/play/variant_tournament.py --engine pokemon \
         --variants medium,hard,ultra \
@@ -120,47 +114,6 @@ async def _mc_run_one(
         p1_deck_label=p1_label,
         p2_deck_label=p2_label,
         winner_variant=r.winner_label,
-        turns=r.turns,
-        duration_s=r.duration_s,
-        error=r.error,
-    )
-
-
-def _mtg_decks(deck_names: list[str]) -> dict[str, list]:
-    from src.decks import standard_decks as sd
-    from src.decks.deck import load_deck
-    from src.cards import ALL_CARDS
-    out = {}
-    for name in deck_names:
-        deck_obj = getattr(sd, name, None)
-        if deck_obj is None:
-            available = [n for n in dir(sd) if not n.startswith("_") and n.isupper()]
-            raise ValueError(f"Unknown MTG deck: {name!r}. Available: {available[:10]}...")
-        out[name] = load_deck(ALL_CARDS, deck_obj)
-    return out
-
-
-async def _mtg_run_one(
-    deck1: list, deck2: list,
-    p1_variant: str, p2_variant: str,
-    p1_label: str, p2_label: str,
-    max_turns: int,
-) -> GameOutcome:
-    from scripts.play.custom_set_tournament import play_one_game, make_ai
-    ai1 = make_ai(p1_variant)
-    ai2 = make_ai(p2_variant)
-    start = time.perf_counter()
-    r = await play_one_game(
-        deck1, deck2, ai1, ai2,
-        p1_label=p1_variant, p2_label=p2_variant,
-        max_turns=max_turns,
-    )
-    return GameOutcome(
-        p1_variant=p1_variant,
-        p2_variant=p2_variant,
-        p1_deck_label=p1_label,
-        p2_deck_label=p2_label,
-        winner_variant=r.winner_domain,
         turns=r.turns,
         duration_s=r.duration_s,
         error=r.error,
@@ -784,13 +737,6 @@ ENGINES: dict[str, dict] = {
             "random", "largest",
         ],
         "default_max_turns": 30,
-    },
-    "mtg": {
-        "deck_resolver": _mtg_decks,
-        "run_one": _mtg_run_one,
-        "default_decks": ["MONO_RED_AGGRO", "DIMIR_CONTROL", "MONO_GREEN_RAMP", "BOROS_AGGRO"],
-        "default_variants": ["aggro", "control", "midrange"],
-        "default_max_turns": 20,
     },
     "pokemon": {
         "deck_resolver": _pkm_decks,

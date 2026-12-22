@@ -59,28 +59,6 @@ def _make_basic_creature(game, owner_id, name="Test Creature", power=3, toughnes
     return obj
 
 
-def _put_card_on_battlefield(game, owner_id, card_def):
-    """Put a CardDefinition onto the battlefield via ZONE_CHANGE so setup_interceptors fires."""
-    obj = game.create_object(
-        name=card_def.name,
-        owner_id=owner_id,
-        zone=ZoneType.HAND,
-        characteristics=card_def.characteristics,
-        card_def=None,
-    )
-    obj.card_def = card_def
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': obj.id,
-            'from_zone': f'hand_{owner_id}',
-            'to_zone': 'battlefield',
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-    ))
-    return obj
-
-
 def _make_station_target(game, owner_id, name="TestStation"):
     """Create a Station-style permanent on the battlefield (artifact, no creature)."""
     char = Characteristics(
@@ -320,133 +298,6 @@ def test_void_marker_clears_on_turn_rollover():
 # Per-card tests
 # ---------------------------------------------------------------------------
 
-def test_evendo_waking_haven_card_setup():
-    """Evendo Waking Haven registers a station ability + threshold mana ability."""
-    print("\n=== Test: Evendo Waking Haven (Planet) ===")
-    from src.cards.edge_of_eternities import EVENDO_WAKING_HAVEN
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    obj = _put_card_on_battlefield(game, p1.id, EVENDO_WAKING_HAVEN)
-    abs_ = obj.state.activated_abilities or []
-    assert len(abs_) >= 2, f"Expected at least 2 activated abilities (station + 12+); got {len(abs_)}"
-    descs = [a.description for a in abs_]
-    print(f"  abilities: {descs}")
-    # Station ability is sorcery-speed.
-    assert any(a.sorcery_speed and a.targets_required == 1 for a in abs_), \
-        "Station ability missing sorcery-speed donor activation"
-    # 12+ mana ability description should embed the threshold marker.
-    assert any("12+" in (a.description or "") for a in abs_), \
-        "12+ threshold ability description missing"
-    print("PASS")
-
-
-def test_kavaron_memorial_world_card_setup():
-    """Kavaron Memorial World registers station + 12+ Robot/pump ability."""
-    print("\n=== Test: Kavaron Memorial World (Planet) ===")
-    from src.cards.edge_of_eternities import KAVARON_MEMORIAL_WORLD
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    obj = _put_card_on_battlefield(game, p1.id, KAVARON_MEMORIAL_WORLD)
-    abs_ = obj.state.activated_abilities or []
-    assert len(abs_) >= 2
-    assert any("12+" in (a.description or "") and "Robot" in (a.description or "") for a in abs_), \
-        "12+ Robot-deploy ability not registered"
-    print(f"  abilities: {[a.description for a in abs_]}")
-    print("PASS")
-
-
-def test_susur_secundi_void_altar_card_setup():
-    """Susur Secundi registers station + 12+ draw-cards-equal-to-power ability."""
-    print("\n=== Test: Susur Secundi, Void Altar (Planet) ===")
-    from src.cards.edge_of_eternities import SUSUR_SECUNDI_VOID_ALTAR
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    obj = _put_card_on_battlefield(game, p1.id, SUSUR_SECUNDI_VOID_ALTAR)
-    abs_ = obj.state.activated_abilities or []
-    assert len(abs_) >= 2
-    assert any("12+" in (a.description or "") and "Draw" in (a.description or "") for a in abs_), \
-        "12+ draw ability not registered"
-    print(f"  abilities: {[a.description for a in abs_]}")
-    print("PASS")
-
-
-def test_uthros_titanic_godcore_card_setup():
-    """Uthros registers station + 12+ U-per-artifact mana ability."""
-    print("\n=== Test: Uthros, Titanic Godcore (Planet) ===")
-    from src.cards.edge_of_eternities import UTHROS_TITANIC_GODCORE
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    obj = _put_card_on_battlefield(game, p1.id, UTHROS_TITANIC_GODCORE)
-    abs_ = obj.state.activated_abilities or []
-    assert len(abs_) >= 2
-    assert any("12+" in (a.description or "") and "artifact" in (a.description or "").lower() for a in abs_), \
-        "12+ artifact mana ability not registered"
-    print(f"  abilities: {[a.description for a in abs_]}")
-    print("PASS")
-
-
-def test_voidforged_titan_void_trigger():
-    """Voidforged Titan: end step + exile-this-turn -> draw + lose 1 life."""
-    print("\n=== Test: Voidforged Titan (Void) ===")
-    from src.cards.edge_of_eternities import VOIDFORGED_TITAN
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    obj = _put_card_on_battlefield(game, p1.id, VOIDFORGED_TITAN)
-    # Pre-condition: trigger interceptor registered.
-    assert obj.interceptor_ids, "Voidforged Titan should register interceptors"
-
-    # Exile a dummy to enable Void.
-    dummy = _make_basic_creature(game, p1.id, name="Bait")
-    game.emit(Event(type=EventType.EXILE,
-                    payload={'object_id': dummy.id, 'controller': p1.id},
-                    source=obj.id, controller=p1.id))
-    assert card_was_exiled_this_turn(game.state)
-    life_before = p1.life
-    # End step trigger.
-    game.emit(Event(type=EventType.PHASE_START,
-                    payload={'phase': 'end'}, controller=p1.id))
-    # Net delta: +1 draw (no life change) and -1 life.
-    assert p1.life == life_before - 1, \
-        f"Voidforged Titan should cost 1 life; before={life_before}, after={p1.life}"
-    print(f"  life {life_before} -> {p1.life}")
-    print("PASS")
-
-
-def test_kavaron_skywarden_void_trigger():
-    """Kavaron Skywarden: end step + exile-this-turn -> +1/+1 counter."""
-    print("\n=== Test: Kavaron Skywarden (Void) ===")
-    from src.cards.edge_of_eternities import KAVARON_SKYWARDEN
-    game = Game()
-    p1 = game.add_player("Alice")
-    game.state.active_player = p1.id
-
-    obj = _put_card_on_battlefield(game, p1.id, KAVARON_SKYWARDEN)
-    counters_before = obj.state.counters.get('+1/+1', 0)
-
-    # Exile a dummy to enable Void.
-    dummy = _make_basic_creature(game, p1.id, name="Bait")
-    game.emit(Event(type=EventType.EXILE,
-                    payload={'object_id': dummy.id, 'controller': p1.id},
-                    source=obj.id, controller=p1.id))
-
-    game.emit(Event(type=EventType.PHASE_START,
-                    payload={'phase': 'end'}, controller=p1.id))
-    counters_after = obj.state.counters.get('+1/+1', 0)
-    assert counters_after == counters_before + 1, \
-        f"Skywarden should add a +1/+1 counter; got {counters_after} (was {counters_before})"
-    print(f"  +1/+1 counters: {counters_before} -> {counters_after}")
-    print("PASS")
-
 
 # ---------------------------------------------------------------------------
 # Runner
@@ -465,12 +316,6 @@ def run_all_tests():
     test_void_trigger_fires_when_card_exiled()
     test_void_marker_clears_on_turn_rollover()
     # Per-card
-    test_evendo_waking_haven_card_setup()
-    test_kavaron_memorial_world_card_setup()
-    test_susur_secundi_void_altar_card_setup()
-    test_uthros_titanic_godcore_card_setup()
-    test_voidforged_titan_void_trigger()
-    test_kavaron_skywarden_void_trigger()
     print("\n" + "=" * 60)
     print("ALL EOE MECHANIC TESTS PASSED!")
     print("=" * 60)

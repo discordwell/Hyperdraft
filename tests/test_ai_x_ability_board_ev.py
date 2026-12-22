@@ -380,12 +380,12 @@ def test_copy_ability_scored_modest_at_max_x():
 # Integration: scorer overrides x_value + records the score
 # --------------------------------------------------------------------------- #
 def test_scorer_overrides_x_value_and_records_breakdown():
-    from src.cards.custom.fae_but_mid import FAE_BUT_MID_CARDS
+    from mtg_small_cards import CARDS
     game = Game(); p1 = game.add_player("A"); p2 = game.add_player("B")
     p2.life = 3
     game.turn_manager.turn_state.active_player_id = p1.id
     game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
-    me_def = FAE_BUT_MID_CARDS["Mirror Entity"]
+    me_def = CARDS["Mirror Entity"]
     me = game.create_object(name=me_def.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
                             characteristics=me_def.characteristics, card_def=me_def)
     me.card_def = me_def

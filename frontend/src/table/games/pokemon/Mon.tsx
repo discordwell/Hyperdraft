@@ -67,7 +67,7 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
  * a move would add or take shows as such. While an Energy card may still be attached this turn, its place lies waiting.
  */
 function Beads({ id, card }: { id: string; card: Card }) {
-  const { preview, asked, card: find, table: { moves }, hold, board, make, rest, aimed, pointer } = usePlay<PokemonBoard>();
+  const { preview, asked, card: find, table: { moves }, hold, board } = usePlay<PokemonBoard>();
   const now = card.energy ?? [];
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
@@ -81,12 +81,7 @@ function Beads({ id, card }: { id: string; card: Card }) {
         const bead = <Bead type={e.type} className={later.some((l) => l.id === e.id) ? '' : 'pk-bead-goes'} />;
         if (wanted(e.id)) return <Thing key={e.id} id={e.id} className="pk-bead-thing" label={find(e.id)?.name ?? e.type}>{bead}</Thing>;
         const like = now.find((o) => o.type === e.type && wanted(o.id));
-        const move = like && moves.find((m) => m.targets[0] === like.id);
-        if (!move) return <span key={e.id}>{bead}</span>;
-        return (
-          <span key={e.id} className="pk-bead-thing" data-own-touch="" data-can="spot" onPointerEnter={(p) => p.pointerType === 'mouse' && rest(move)} onPointerLeave={() => rest(null)}
-            onClick={() => (pointer.current.touch && aimed !== move ? rest(move) : make(move))}>{bead}</span>
-        );
+        return like ? <span key={e.id} className="pk-bead-thing" data-thing={like.id} data-can="spot">{bead}</span> : <span key={e.id}>{bead}</span>;
       })}
       {coming.map((e) => <span key={e.id}><Bead type={e.type} className="pk-bead-comes" /></span>)}
       {waits && <i className="pk-bead-waits" aria-hidden />}
@@ -126,12 +121,12 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
   const play = usePlay<PokemonBoard>();
   const { rest, make, bind, aimed, el, note } = play;
   const own = useRef<HTMLDivElement | null>(null);
-  const [set, setSet] = useState(false); // aimed by a click: it stays so when the pointer leaves
+  const [set, setSet] = useState(0); // when it was aimed by a click: it stays so when the pointer leaves
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<{ x: number; y: number; touch: boolean } | null>(null);
   const off = move.why_not !== null;
   useEffect(() => () => rest(null), [rest]);
-  useEffect(() => { if (aimed !== move) setSet(false); }, [aimed, move]);
+  useEffect(() => { if (aimed !== move) setSet(0); }, [aimed, move]);
   const at = (key: string, e: ReactPointerEvent, near: number) => {
     const r = el(key)?.getBoundingClientRect();
     return !!r && e.clientX > r.left - near && e.clientX < r.right + near && e.clientY > r.top - near && e.clientY < r.bottom + near;
@@ -180,10 +175,11 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
           if (over(e)) make(move);
           else rest(null);
         } else if (off) refuse();
-        else if (set) make(move);
-        else {
+        else if (set) {
+          if (performance.now() - set > 350) make(move); // a double click is one press
+        } else {
           rest(move);
-          setSet(true);
+          setSet(performance.now());
         }
       }}
       onPointerCancel={() => { from.current = null; setPulled(null); rest(null); }}
@@ -199,7 +195,7 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
     >
       <StrikeFace a={a} was={was} />
       {a.text && <p>{a.text}</p>}
-      {set && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
+      {set > 0 && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }

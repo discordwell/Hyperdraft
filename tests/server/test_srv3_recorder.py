@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from src.cards.tarkir_dragonstorm import WINTERNIGHT_STORIES
-from src.cards.test_cards import TEST_CARDS
+from src.cards.mtg.blue import WINTERNIGHT_STORIES
+from mtg_small_cards import CARDS
 from src.engine.game import Game
 from src.engine.types import ZoneType
 from src.server.models import CardData
@@ -27,11 +27,11 @@ def _winternight_discard():
     me = game.add_player("Me")
     game.add_player("Other")
     for name in ("Forest", "Lightning Bolt"):
-        card = TEST_CARDS[name]
+        card = CARDS[name]
         game.create_object(name=name, owner_id=me.id, zone=ZoneType.HAND,
                            characteristics=card.characteristics, card_def=card)
     for _ in range(3):
-        card = TEST_CARDS["Grizzly Bears"]
+        card = CARDS["Grizzly Bears"]
         game.create_object(name=card.name, owner_id=me.id, zone=ZoneType.LIBRARY,
                            characteristics=card.characteristics, card_def=card)
     game.create_object(name=WINTERNIGHT_STORIES.name, owner_id=me.id, zone=ZoneType.STACK,

@@ -15,6 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -22,6 +23,7 @@ from src.cards.kindling import BOOK  # noqa: E402
 
 OUT = ROOT / "frontend/src/table/games/kindling/figures"
 N = 1254
+FAR = 300
 TALL = {1: 500, 2: 660, 3: 940}
 RIM = (255, 244, 218)
 
@@ -52,17 +54,63 @@ def biggest(a, keep):
     return a * cv2.dilate(np.isin(label, order).astype(np.uint8), np.ones((7, 7)))
 
 
-def soft_edges(a):
-    """Where the painting's border cuts the figure (not at its foot), it fades instead of ending in a line."""
-    out, w = a.copy(), 70
-    fade = np.linspace(0, 1, w) ** 0.8
-    if (a[:, :6].max(1) > 0.5).mean() > 0.04:
-        out[:, :w] *= fade
-    if (a[:, -6:].max(1) > 0.5).mean() > 0.04:
-        out[:, -w:] *= fade[::-1]
-    if (a[:6].max(0) > 0.5).mean() > 0.04:
-        out[:w] *= fade[:, None]
+def smooth(points):
+    """A drawn outline: rounded everywhere but at the points marked as tips."""
+    pts = [(p[0], p[1], len(p) > 2) for p in points]
+    for _ in range(3):
+        out = []
+        for i, (x, y, tip) in enumerate(pts):
+            (px, py, _), (nx, ny, _) = pts[i - 1], pts[(i + 1) % len(pts)]
+            out += [(x, y, True)] if tip else [(x * .75 + px * .25, y * .75 + py * .25, False), (x * .75 + nx * .25, y * .75 + ny * .25, False)]
+        pts = out
+    return [(x, y) for x, y, _ in pts]
+
+
+def bulges(a):
+    """Where the painting's border cuts the figure (not at its foot), a round piece of paper instead of a straight line."""
+    out = []
+    for line, at in ((a[:, :6].max(1), lambda t, d: (-d, t)), (a[:, -6:].max(1), lambda t, d: (N + d, t)), (a[:6].max(0), lambda t, d: (t, -d))):
+        n, label, stats, _ = cv2.connectedComponentsWithStats((line > 0.5).astype(np.uint8)[None])
+        for x, _, w, _, _ in stats[1:n]:
+            if w > 24:
+                t = np.linspace(0, np.pi, 24)
+                out.append([at(x + w / 2 - np.cos(v) * w / 2, np.sin(v) * min(0.2 * w, 90)) for v in t] + [at(x + w * f, -14) for f in (0.9, 0.5, 0.1)])
     return out
+
+
+def way(points):
+    x, y = np.mean(points[:24], axis=0)
+    return (-1, 0) if x < 0 else (1, 0) if x > N - 1 else (0, -1)
+
+
+def reach(rgb, a, beyond):
+    """The painting with ``FAR`` round it, and the figure as far into it as its drawn outlines say. What the painter did not
+    paint goes on in the direction given, as the figure's own colours the other way round."""
+    big = N + 2 * FAR
+    far_a = np.zeros((big, big))
+    far_a[FAR:FAR + N, FAR:FAR + N] = a
+    far = np.zeros((big, big, 3), np.uint8)
+    far[FAR:FAR + N, FAR:FAR + N] = rgb
+    yy, xx = np.mgrid[0:big, 0:big].astype(np.float32)
+    xx, yy = xx - FAR, yy - FAR
+    outside = (xx < 0) | (yy < 0) | (xx > N - 1)
+    full = rgb
+    if beyond:  # Where the painting shows what is behind the figure, the figure's nearest colour stands instead.
+        near = ndimage.distance_transform_edt(cv2.erode((a > 0.9).astype(np.uint8), np.ones((9, 9))) == 0, return_distances=False, return_indices=True)
+        full = rgb[near[0], near[1]]
+    for piece in beyond:
+        points, (dx, dy) = piece["points"], piece.get("along", (0, 0))
+        m = poly(points if piece.get("round") else smooth(points), FAR, 1.4) * outside
+        # Over the top edge of a wing that spreads sideways it goes on upwards, and only then along the wing.
+        y0 = np.where((yy < 0) & (abs(dy) < 0.5), -yy, yy)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = np.maximum.reduce([np.where(xx < 0, xx / dx if dx < 0 else -xx, 0), np.where(xx > N - 1, (xx - N + 1) / dx if dx > 0 else xx - N + 1, 0),
+                                   np.where(y0 < 0, y0 / dy if dy < 0 else -y0, 0)])
+        colour = cv2.remap(full, (xx - 2 * t * dx).astype(np.float32), (y0 - 2 * t * dy).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+        take = m > far_a
+        far[take] = colour[take]
+        far_a = np.maximum(far_a, m)
+    return far, far_a
 
 
 def resized(rgb, a, h):
@@ -99,7 +147,7 @@ def shadow(a, more, box):
     pad = 620 if more else 130
     m = cv2.copyMakeBorder(a, pad, pad, pad, pad, cv2.BORDER_CONSTANT)
     for points in more:
-        m = np.maximum(m, poly(points, pad, 5))
+        m = np.maximum(m, poly(points, pad + FAR, 5))
     u = 3.4
     m = cv2.resize(m.astype(np.float32), None, fx=1 / u, fy=1 / u, interpolation=cv2.INTER_AREA)
     ys, xs = np.where(m > 0.2)
@@ -164,7 +212,9 @@ def bake(card, paintings: Path, alphas: Path) -> dict:
         whole = np.maximum(whole, a)
     else:
         whole = a
-    a = soft_edges(a)
+    beyond = hand.get("beyond", [])
+    rgb, a = reach(rgb, a, beyond if beyond else [{"points": p, "round": True, "along": way(p)} for p in bulges(a)])
+    whole = np.maximum(cv2.copyMakeBorder(whole, FAR, FAR, FAR, FAR, cv2.BORDER_CONSTANT), a)
     ys, xs = np.where(a > 0.2)
     box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
     x0, y0, x1, y1 = box
@@ -180,7 +230,7 @@ def bake(card, paintings: Path, alphas: Path) -> dict:
     info["ghost"] = round(g.width / g.height, 4)
     x, y, r, *looks = FACES.get(card.id, (0, 0, 0))
     if r:
-        info["face"] = [round((x * N / 10 - x0) / (x1 - x0), 3), round((y * N / 10 - y0) / (y1 - y0), 3), round(r * N / 10 / (y1 - y0), 3)]
+        info["face"] = [round((x * N / 10 + FAR - x0) / (x1 - x0), 3), round((y * N / 10 + FAR - y0) / (y1 - y0), 3), round(r * N / 10 / (y1 - y0), 3)]
     if looks:
         info["looks"] = looks[0]
     del info["box"]
