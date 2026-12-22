@@ -37,6 +37,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
   const planning = stack.at(-1) === PLAN_PAGE;
   const name = planning ? LAYER_WORDS.plan : LAYER_WORDS.title;
   const root = useRef<HTMLDivElement>(null);
+  const [head, setHead] = useState<HTMLDivElement | null>(null);
   const panel = useLater(PANEL);
   useEffect(() => {
     void PANEL.want();
@@ -84,7 +85,10 @@ function WikiPanel(props: { readonly state: WikiState }) {
               ‹
             </button>
           )}
-          <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontSize: "var(--fs-lg)" }}>{name.toUpperCase()}</h2>
+          {/* On a phone the ask box takes the name's place once it is here (Panel.tsx): a row of its own is a sixth of the sheet. */}
+          <div ref={phone && !planning ? setHead : undefined} data-wiki-head="" style={{ flex: 1, minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: "var(--fs-lg)" }}>{name.toUpperCase()}</h2>
+          </div>
           {planned && !planning && (
             <button type="button" data-wiki-link={PLAN_PAGE} onClick={() => wiki.open(PLAN_PAGE)} style={{ minHeight: tap, padding: "0 12px" }}>
               {LAYER_WORDS.plan.toUpperCase()}
@@ -96,7 +100,7 @@ function WikiPanel(props: { readonly state: WikiState }) {
         </div>
         {planning && <PlanFrame />}
         {/* Under the plan's page the rules stand unseen, so the way back finds what he asked and read there. */}
-        {stack.some((p) => p !== PLAN_PAGE) && <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} /> : <Coming lost={panel.lost} tap={tap} />}</div>}
+        {stack.some((p) => p !== PLAN_PAGE) && <div style={{ display: planning ? "none" : "contents" }}>{panel.it !== null ? <panel.it.WikiBody tap={tap} head={phone && !planning ? head : null} /> : <Coming lost={panel.lost} tap={tap} />}</div>}
       </div>
     </div>
   );

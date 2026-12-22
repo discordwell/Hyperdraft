@@ -39,7 +39,7 @@ describe("a page the wiki holds back until its act", () => {
   it("is told by its act and no more to a question that names it, with a press that opens it", () => {
     const before = answerLocal("what does the drowned queen do", openPages(FILE), null);
     expect(before).toMatchObject({ answer: "The Drowned Queen waits in Act 2. The page opens when you get there.", pages: [], held: "e:queen" });
-    const m = render(testStore().store, createElement(AnswerView, { answer: { ...before, from: "wiki", seq: 1 }, byId: new Map(), tap: 44 }));
+    const m = render(testStore().store, createElement(AnswerView, { answer: { ...before, from: "wiki" }, byId: new Map(), tap: 44 }));
     expect(tagsWith(m, { "data-wiki-held": "e:queen" })).toHaveLength(1);
     setPagesFile(FILE);
     showHeld("e:queen");
