@@ -102,7 +102,8 @@ describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
     expect(of("Counting Stones")).toBe("stands");
   });
 
-  // 2026-12-22: on a phone a laid card shows its sign alone. Two of these wore the spike and three a plain card.
+  // 2026-12-22: on a phone a laid card shows its sign alone. Crust of Bread and Clear the Rubble both wore the spike, and
+  // Set Aside and Bright as Day a plain card.
   it("the eight cards of the hand wear eight signs, none a spike's, a light's or a plain card's", () => {
     const signs = (["grain", "gap", "clear", "aside", "wind", "salt", "crust", "noon"] as const).map((k) => windowGlyph(cardData(game, kindId(k))));
     expect(new Set(signs).size, signs.join(" ")).toBe(8);
