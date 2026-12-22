@@ -6,7 +6,6 @@
 // Every figure faces left, so each walks in from the right, but a foe ahead, on the line past the cowcatcher, which
 // faces right, toward the train it strikes. The stage moves by beats alone (beats.tsx); this says only where each
 // stands at rest.
-
 //
 // The stage stands on the title, the map and the fight, one stage across the three (StageTable.pages), so the train
 // never stops between them (the owner's pitch, BRIEF 5.37: "tearing through the underworld"). What the land and the

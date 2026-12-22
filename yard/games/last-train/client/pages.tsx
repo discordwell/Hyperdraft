@@ -317,10 +317,17 @@ export function rewardStrip(m: Props["model"]): number {
   return berthOf(m).length > 0 || m.berthed !== undefined ? 0 : STRIP.high;
 }
 
-/** The page's own ground under the strip, out to the window's sides. */
-function UnderStrip(props: { readonly box: Props["box"]; readonly top: number }) {
+/** The page's own ground from `top` down, out to the window's sides; `ends`: and beside the bar over it. */
+function UnderStrip(props: { readonly box: Props["box"]; readonly top: number; readonly ends?: true }) {
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
-  return <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: props.top, bottom: 0, background: "var(--ground)" }} />;
+  const ground: CSSProperties = { position: "absolute", bottom: 0, background: "var(--ground)" };
+  return (
+    <>
+      <div aria-hidden="true" style={{ ...ground, left: -left, right: -right, top: props.top }} />
+      {props.ends === true && <div aria-hidden="true" style={{ ...ground, left: -left, width: left, top: 0 }} />}
+      {props.ends === true && <div aria-hidden="true" style={{ ...ground, right: -right, width: right, top: 0 }} />}
+    </>
+  );
 }
 
 export function Reward(props: Props) {
@@ -813,7 +820,13 @@ export function SeamOver(props: Props) {
   // On a phone the game's own panel (phone/scene.tsx): the picture beside words a finger scrolls, CONTINUE under them.
   if (props.box.form === "phone") return <PhoneScenePanel rect={phoneSeamPanel(props.box.size)} pictures={pictures} n={n} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
   const rect = { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
-  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />;
+  return (
+    <>
+      {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
+      <UnderStrip box={props.box} top={BAR_H} ends />
+      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+    </>
+  );
 }
 
 /** The rest's note over a page: its name as the page says it (`data-page-over`). */
