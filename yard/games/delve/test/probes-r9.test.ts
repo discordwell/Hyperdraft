@@ -188,6 +188,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     beside: [],
     seam: { metal: 2, ore: 2, start: 4 },
     lost: 0,
+    wallsLost: 0,
     dug: 2,
     loose: 0,
     reach: [],

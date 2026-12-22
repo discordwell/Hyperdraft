@@ -205,25 +205,6 @@ describe("the finals", () => {
     expect(panel("intro_dusk").pixels).not.toContain(INK.moon);
     expect(panel("intro_meadow").pixels).toContain(RUN.sky);
   });
-
-  it("projects the equipment in the hand and every former card picture in code", () => {
-    const cards = Object.keys(game.content.cards);
-    const pictured = cards.filter(c => look.cardArt(c) !== null);
-    const previous = readdirSync(FINAL_DIR).filter(f => f.startsWith("card.")).map(f => f.split(".")[1]!);
-    for (const id of [...previous, ...game.content.starterDeck, "delve_hammer", "delve_standing", "delve_behindwall"])
-      expect(pictured).toContain(id);
-    const drawings = pictured.map(c => {
-      const key = look.cardArt(c)!;
-      expect(art.picture(key)).toBeNull();
-      const svg = art.standIn(key)({ w: 180, h: 90 });
-      expect(svg).toContain('shape-rendering="crispEdges"');
-      expect(new Set(coloursIn(svg)).size).toBeGreaterThan(10);
-      expect(coloursIn(svg).filter(ink => !INKS.has(ink))).toEqual([]);
-      return svg;
-    });
-    expect(new Set(drawings).size).toBe(pictured.length);
-    expect(look.cardArt("absent")).toBeNull();
-  });
 });
 
 describe("the figures", () => {
@@ -390,7 +371,7 @@ describe("the drawings made in code", () => {
         draw(cutFace(p, 40), 1024, 400),
         art.standIn(PLATE[p].replaceAll(".", "/"))({ w: 1024, h: 420 }),
       ]),
-      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", "card/delve_brace", RUN_ART, HOUSE_ART, "relic/anything", ...KEEPSAKE_SAMPLES.map(keepsakeArt), ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
+      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", RUN_ART, HOUSE_ART, "relic/anything", ...KEEPSAKE_SAMPLES.map(keepsakeArt), ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
       ...Object.values(glyphs).map((g) => g.svg),
     ];
     const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));

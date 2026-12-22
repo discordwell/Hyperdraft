@@ -16,7 +16,7 @@ import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../.
 import { courseOf, dataFn, rowView } from "./data.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { guardKept } from "./ops/row.ts";
-import { watchingWork } from "./port.ts";
+import { strikeFromBehind, watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 import type { Count, FoeSign } from "../types.ts";
 import { COURSE } from "../types.ts";
@@ -215,11 +215,11 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order; each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Buttress) or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
-  readonly hits: readonly { readonly foe: number; readonly amount: number }[];
+  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
   /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
@@ -232,7 +232,8 @@ export type FoesTurn = {
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
-  const hits: { foe: number; amount: number }[] = [];
+  const hits: { foe: number; amount: number; by: "wall" | "guard" }[] = [];
+  let by: "wall" | "guard" = "wall";
   const left = encSim({ game, state: after, log: createLog(false) });
   const signs: FoeSign[] = [];
   if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, signs };
@@ -245,12 +246,17 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (!enemyTurn) return;
       const sign = signIn(e);
       if (sign !== null) signs.push(sign);
-      if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount });
+      if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount, by });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
       if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
       walls.set(wall.uid, e.ev === "walled" ? { ...wall, health: wall.health - e.n } : { ...wall, back: e.n });
       struck.add(wall.uid);
+    },
+    after: (es) => {
+      if (es.enc.outcome !== null) return;
+      by = "guard";
+      strikeFromBehind(es, courseOf(es));
     },
   });
   return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), signs };

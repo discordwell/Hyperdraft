@@ -17,6 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { KIT_DOES, pieceOf } from "../content/kit.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
@@ -74,30 +75,31 @@ export function oreShown(o: DelveObs): readonly { readonly metal: number; readon
 }
 
 /**
- * The ore dug in the fight on now, by the seam's metal (the seam's and any shaken loose), or null outside a fight and
- * before a dig: it is paid when the fight is won (T7 r7 fixer, 2026-12-10, looker-first-timer F3: the seam's chip counted
- * only the ore left, and the bar stayed at 0 until the reward, so nothing showed what a dig had earned).
+ * The ore won in the fight on now (ops/dig.ts `oreWonOf`), by the seam's metal, or null outside a fight and before any:
+ * it is paid when the fight is won (T7 r7 fixer, 2026-12-10, looker-first-timer F3: the seam's chip counted only the ore
+ * left, and the bar stayed at 0 until the reward, so nothing showed what a dig had earned). `landed`: that ore as the Work
+ * being replayed has it (shape.tsx `DelveView.ore`). 2026-12-22, played: what Lucky Find found showed only on the win page.
  */
-export function dugNow(o: DelveObs): { readonly metal: number; readonly n: number } | null {
-  const c = o.turn?.course ?? (o.inner.screen.view === "encounter" ? ((o.inner.screen.mech?.["course"] ?? null) as { readonly seam: { readonly metal: number }; readonly dug: number; readonly loose: number } | null) : null);
+export function dugNow(o: DelveObs, landed?: number): { readonly metal: number; readonly n: number } | null {
+  const c = o.turn?.course ?? (o.inner.screen.view === "encounter" ? ((o.inner.screen.mech?.["course"] ?? null) as { readonly seam: { readonly metal: number }; readonly dug: number; readonly loose: number; readonly extra?: number } | null) : null);
   if (c === null || c === undefined) return null;
-  const n = c.dug + c.loose;
+  const n = landed ?? oreWonOf(c);
   return n > 0 ? { metal: c.seam.metal, n } : null;
 }
 
-/** The words of one metal's ore on the bar, and of what this fight has dug of it so far. */
+/** The words of one metal's ore on the bar, and of what this fight has won of it so far. */
 export function oreWords(metal: number, n: number, dug: number): { readonly title: string; readonly line: string } {
   const name = metalName(metal);
   const held = n === 0 ? "Dig the seam in a fight, and you keep what you dig when you win." : "The forge spends it to raise a card a tier.";
-  return { title: `${n} ${name} ore`, line: dug === 0 ? held : `${held} You have dug ${dug} more in this fight, and it's yours when you win.` };
+  return { title: `${n} ${name} ore`, line: dug === 0 ? held : `${held} This fight has given ${dug} more so far, yours when you win.` };
 }
 
-/** One metal's ore on the bar, and the ore of it dug in this fight, dashed until the fight is won. */
+/** One metal's ore on the bar, and the ore of it won in this fight, dashed until the fight is won. */
 function Ore(props: { readonly metal: number; readonly n: number; readonly dug: number }) {
   const name = metalName(props.metal);
   const tip = useTip(oreWords(props.metal, props.n, props.dug), { page: "t:ore" });
   return (
-    <span {...tip} role="img" aria-label={`${props.n} ${name} ore${props.dug === 0 ? "" : `, and ${props.dug} dug in this fight`}`} data-ore={props.metal} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+    <span {...tip} role="img" aria-label={`${props.n} ${name} ore${props.dug === 0 ? "" : `, and ${props.dug} more from this fight`}`} data-ore={props.metal} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
       <OreCount metal={props.metal} n={props.n} field={VALUE.ore(props.metal)} />
       {props.dug > 0 && (
         <span data-dug="" style={{ display: "inline-flex", alignItems: "center", padding: "0 4px", border: "var(--stroke-hair) dashed var(--line)", borderRadius: 4, lineHeight: 1.1 }}>
@@ -109,8 +111,8 @@ function Ore(props: { readonly metal: number; readonly n: number; readonly dug: 
 }
 
 /** The bar's ore: each metal held, and the metal this fight digs while it has dug any, with what it has dug. */
-export function oreItems(o: DelveObs): readonly { readonly metal: number; readonly n: number; readonly dug: number }[] {
-  const dug = dugNow(o);
+export function oreItems(o: DelveObs, landed?: number): readonly { readonly metal: number; readonly n: number; readonly dug: number }[] {
+  const dug = dugNow(o, landed);
   const shown = oreShown(o);
   const all = dug === null || shown.some((x) => x.metal === dug.metal) ? shown : [...shown, { metal: dug.metal, n: o.ore[String(dug.metal)] ?? 0 }].sort((a, b) => a.metal - b.metal);
   return all.map((x) => ({ ...x, dug: dug !== null && dug.metal === x.metal ? dug.n : 0 }));
@@ -242,6 +244,7 @@ export function TopBar(props: TopBarProps): ReactNode {
   const run = o.inner.run;
   const hp = model.view?.inner.hp ?? run.hp;
   const deck = run.deck.length;
+  const ore = oreItems(o, model.view?.ore);
   const kit = keepersHeld(o);
   const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
@@ -264,10 +267,10 @@ export function TopBar(props: TopBarProps): ReactNode {
       right={
         <>
           <Depth o={o} />
-          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: oreItems(o).length }).oreFolded ? (
-            <PhoneOre items={oreItems(o)} words={oreWords} />
+          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length }).oreFolded ? (
+            <PhoneOre items={ore} words={oreWords} />
           ) : (
-            oreItems(o).map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
+            ore.map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
           )}
           {phone && <style>{PHONE_BAR_CSS}</style>}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />

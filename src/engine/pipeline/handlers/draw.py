@@ -230,10 +230,14 @@ def _handle_discard(event: Event, state: GameState):
     Payload:
         object_id: str - specific card to discard
         OR
-        player: str + amount: int - player discards N cards (requires choice)
+        player: str + amount (or count): int - in a Magic game the player
+        discards that many cards, chosen (``_discard_chosen``)
     """
     player_id = event.payload.get('player')
     object_id = event.payload.get('object_id')
+
+    if not object_id and state.game_mode == "mtg" and player_id in state.players:
+        return _discard_chosen(event, state)
 
     if object_id:
         # Discard a specific card
@@ -276,3 +280,126 @@ def _handle_discard(event: Event, state: GameState):
         # Remember who discarded it and when (for "discarded this turn" mechanics).
         obj.state.last_discarded_turn = state.turn_number
         obj.state.last_discarded_by = discarding_player
+
+
+# The permanent card types besides land (CR 110.4), for "nonland permanent".
+_NONLAND_PERMANENT_TYPES = frozenset({CardType.ARTIFACT, CardType.CREATURE, CardType.ENCHANTMENT, CardType.PLANESWALKER})
+
+
+def _discard_chosen(event: Event, state: GameState) -> list[Event]:
+    """A Magic DISCARD with a player and an ``amount`` (or ``count``) and no
+    card: that many cards leave the player's hand, as the payload says.
+
+    - ``chosen_by``: that player chooses (Duress); otherwise the discarding
+      player does.
+    - ``random``: picked with the game's RNG (``turn_state._get_rng``), and
+      nobody chooses.
+    - ``nonland`` or ``nonland_only``: only nonland cards. ``nonland_permanent``:
+      only nonland permanent cards. ``card_filter``: a function of
+      ``(card, state)``, or card types joined by "_or_" ("artifact_or_creature").
+    - ``optional``: the chooser may discard fewer, down to none.
+
+    A hand with no more eligible cards than asked discards them all without
+    asking, unless the discard is optional. Otherwise the chooser gets a
+    ``discard`` choice of the eligible cards, each by id with its name, and
+    each pick becomes a DISCARD of that card; a bot seat is answered at once
+    (``_bot_discard_picks``). Any other key is not read.
+    """
+    from ...types import EventType
+
+    payload = event.payload
+    player_id = payload['player']
+    try:
+        amount = int(payload.get('amount', payload.get('count')))
+    except (TypeError, ValueError):
+        return []
+    eligible = _discard_filter(payload)
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])
+             if oid in state.objects and eligible(state.objects[oid], state)]
+    if amount <= 0 or not cards:
+        return []
+
+    def discard(card_ids) -> list[Event]:
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card_id},
+                      source=event.source, controller=event.controller)
+                for card_id in card_ids]
+
+    ids = [card.id for card in cards]
+    optional = bool(payload.get('optional'))
+    if payload.get('random'):
+        from ...turn_state import _get_rng
+        return discard(ids if len(ids) <= amount else _get_rng(state).sample(ids, amount))
+    if len(ids) <= amount and not optional:
+        return discard(ids)
+
+    from ...pending_choice_helpers import create_choice_and_resolve
+
+    def chosen(choice, selected, st) -> list[Event]:
+        return discard(s.get('id') if isinstance(s, dict) else s for s in selected or [])
+
+    chooser = payload.get('chosen_by') or player_id
+    needed = min(amount, len(ids))
+    cards_word = "a card" if needed == 1 else f"{needed} cards"
+    source = state.objects.get(event.source)
+    prefix = f"{source.name}: " if source else ""
+    if chooser == player_id:
+        prompt = f"{prefix}discard {'up to ' if optional else ''}{cards_word}"
+    else:
+        prompt = f"{prefix}choose {cards_word} {state.players[player_id].name} discards"
+    return create_choice_and_resolve(
+        state,
+        choice_type="discard",
+        player_id=chooser,
+        prompt=prompt,
+        options=[{"id": card.id, "label": card.name} for card in cards],
+        source_id=event.source or player_id,
+        min_choices=0 if optional else needed,
+        max_choices=needed,
+        handler=chosen,
+        heuristic_pick=_bot_discard_picks(state, player_id, chooser, cards, needed),
+    )
+
+
+def _discard_filter(payload: dict):
+    """The cards a DISCARD payload lets go, as a function of ``(card, state)``."""
+    tests = []
+    if payload.get('nonland') or payload.get('nonland_only'):
+        tests.append(lambda card, st: CardType.LAND not in card.characteristics.types)
+    if payload.get('nonland_permanent'):
+        tests.append(lambda card, st: CardType.LAND not in card.characteristics.types
+                     and bool(card.characteristics.types & _NONLAND_PERMANENT_TYPES))
+    card_filter = payload.get('card_filter')
+    if callable(card_filter):
+        tests.append(card_filter)
+    elif isinstance(card_filter, str):
+        types = {CardType[word.upper()] for word in card_filter.split('_or_') if word.upper() in CardType.__members__}
+        tests.append(lambda card, st: bool(card.characteristics.types & types))
+    return lambda card, st: all(test(card, st) for test in tests)
+
+
+def _bot_discard_picks(state: GameState, player_id: str, chooser: str, cards: list, needed: int) -> list[str]:
+    """What a bot picks for a discard. From its own hand: a land first while
+    it has four or more lands on the battlefield, then the card with the
+    highest mana value. From an opponent's hand (``chosen_by``): the highest
+    mana value first, lands last. Ties keep the hand's order."""
+    from ...mana import ManaCost
+
+    def is_land(card) -> bool:
+        return CardType.LAND in card.characteristics.types
+
+    def mana_value(card) -> int:
+        return ManaCost.parse(card.characteristics.mana_cost or "").mana_value
+
+    battlefield = state.zones.get('battlefield')
+    lands_in_play = sum(
+        1 for oid in (battlefield.objects if battlefield else [])
+        if (obj := state.objects.get(oid)) is not None and obj.controller == player_id and is_land(obj)
+    )
+    if chooser == player_id:
+        def order(card):
+            return (not (is_land(card) and lands_in_play >= 4), -mana_value(card))
+    else:
+        def order(card):
+            return (is_land(card), -mana_value(card))
+    return [card.id for card in sorted(cards, key=order)[:needed]]
