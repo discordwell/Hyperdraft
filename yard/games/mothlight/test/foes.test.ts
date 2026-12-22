@@ -468,8 +468,9 @@ describe("a boss in its shapes", () => {
 });
 
 // The Shoal was a room of every act, and a guest took three fights for the same one met again (2026-12-22).
-it("no two rooms go by one name", () => {
-  const names = Object.values(game.content.cases).map((c) => c.name);
+it("no room goes by the name of another, or of a card, a relic or a foe", () => {
+  const { cases, cards, relics, enemies } = game.content;
+  const names = [cases, cards, relics, enemies].flatMap((all) => Object.values(all).map((d: { readonly name: string }) => d.name));
   expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
 });
 

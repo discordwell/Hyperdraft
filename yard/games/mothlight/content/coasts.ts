@@ -74,7 +74,7 @@ export const acts = [
     plain("dock", "Dry Dock", [a.bollard, a.bellows]),
     plain("beds", "Oyster Beds", [a.clam, a.sprat]),
     plain("gate", "Tide Gate", [a.bottlecap, a.dewbell]),
-    plain("wall", "Sea Wall", [a.seal, a.sprat]),
+    plain("rocks", "Seal Rocks", [a.seal, a.sprat]),
     hard("deep", "Deep Channel", [a.ray]),
     hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
     hard("cellar", "Lamp Store", [a.snuffer]),
