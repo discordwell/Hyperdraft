@@ -187,8 +187,8 @@ function glide(root: HTMLElement, over: HTMLElement, was: Stood): void {
   }
 }
 
-/** Calls `lift` once a finger's press goes up or down more than along: along, the browser slides the row. */
-function onceUpright(e: PointerEvent, lift: () => void): void {
+/** Calls `lift` once a finger's press moves; in a row that slides, only if it goes up or down more than along, which slides it. */
+function onceMoved(e: PointerEvent, slides: boolean, lift: () => void): void {
   const done = (): void => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", done);
@@ -199,7 +199,7 @@ function onceUpright(e: PointerEvent, lift: () => void): void {
     const [dx, dy] = [Math.abs(ev.clientX - e.clientX), Math.abs(ev.clientY - e.clientY)];
     if (Math.max(dx, dy) < 8) return;
     done();
-    if (dy > dx) lift();
+    if (!slides || dy > dx) lift();
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", done);
@@ -299,6 +299,9 @@ function Rows(props: Page) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  /** Whether a phone's row is longer than the page, so a finger along it slides it. */
+  const slides = (which: Row): boolean => l.strip && rows[which].length * (l.card.w + l.gap) - l.gap + 2 * l.pad > box.size.w - 24;
+
   const press = (c: Entry) => (e: ReactPointerEvent<HTMLElement>): void => {
     if (o.gang === null || fight) return;
     const card = designRect(e.currentTarget);
@@ -324,7 +327,7 @@ function Rows(props: Page) {
         },
       });
     if (event.pointerType === "mouse") lift();
-    else onceUpright(event, lift);
+    else onceMoved(event, slides(row), lift);
   };
 
   const first = key !== null && cards.some((c) => c.uid === key) ? key : ([...rows.home, ...rows.down][0]?.uid ?? null);
@@ -343,7 +346,7 @@ function Rows(props: Page) {
         style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + l.label + 2 * l.pad, borderRadius: "var(--radius)", background: GROUND[which], ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : {}) }}
       >
         {rows[which].map((c) => (
-          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => refuse(c.uid)} />
+          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => refuse(c.uid)} />
         ))}
         {rows[which].length === 0 && empty !== null && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{empty}</span>}
       </div>
@@ -374,7 +377,7 @@ function Rows(props: Page) {
         null,
       )}
       <div ref={over} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, zIndex: "var(--z-flight)", pointerEvents: "none" }} />
-      <DragLayer faceOf={(uid) => faceFor(cards, uid)} />
+      <DragLayer faceOf={(uid) => faceFor(cards, uid)} brief={phone} />
     </div>
   );
 }
@@ -393,6 +396,7 @@ function Mine(props: {
   readonly k: ActionKey | null;
   readonly lay: Lay;
   readonly phone: boolean;
+  readonly slides: boolean;
   readonly zone: Row;
   readonly tab: boolean;
   readonly lifted: boolean;
@@ -409,15 +413,14 @@ function Mine(props: {
   // The face's words are whole on a desk; a phone's are too small to read, and a hold shows them.
   const tip = useTip({ title: says, line: phone ? c.face.text : k === null ? props.why : "" }, { page: THING.card(c.face.card) });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
-  // A phone's face says a practised card's name with the frame's own "+", and no word more.
-  const face = <Card face={phone ? { ...faceOf(c.face, c.uid), title: name } : faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} />;
+  const face = <Card face={faceOf(c.face, c.uid)} w={lay.card.w} h={lay.card.h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} />;
   return (
     <span
       data-deck-card={c.uid}
       data-moves={k === null ? undefined : ""}
       onPointerDown={props.onDown}
       onFocus={props.onFocus}
-      style={{ width: lay.card.w, opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "pan-x" : undefined }}
+      style={{ width: lay.card.w, opacity: props.lifted ? 0.3 : 1, touchAction: phone ? (props.slides ? "pan-x" : "none") : undefined }}
     >
       <span key={no?.n ?? 0} style={{ display: "block", ...(no === null ? {} : { animation: "pg-no .35s" }) }}>
         {k === null ? (
