@@ -20,6 +20,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
+import { Settling, pressSettled, watchSettling } from "../ui/settle.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
@@ -347,6 +348,10 @@ export function App() {
   /** The thing a finger's tap during a replay landed on, once its tap ended the replay: its click may press it. */
   const replayTap = useRef<{ readonly thing: string; readonly step: string | null } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // When each control came into the open, for a game that has them settle before they take a press (ui/settle.ts).
+  const settleMs = store.game.settleMs;
+  const settling = useMemo(() => (settleMs === undefined ? null : new Settling(settleMs)), [settleMs]);
+  useEffect(() => (settling === null || box.current === null ? undefined : watchSettling(box.current, settling)), [settling, f === null]);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
   const heldFocus = useRef<HTMLElement | null>(null);
@@ -491,6 +496,12 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
+        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp)) {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;

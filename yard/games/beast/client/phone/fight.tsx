@@ -366,9 +366,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     ends,
     undo: slots.undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
-    // the hand is its choices; DONE is the whole ends' column, where END TURN was.
+    // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,
-    done: ends,
+    done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: slots.discard,
     piles: { draw: slots.draw, discard: slots.discard, played: slots.discard },
     refusal,
@@ -521,8 +521,8 @@ export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
 export const SHEET_TITLE_PX = 16;
 export const SHEET_RULES_PX = 13;
-/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face. */
-export const ACT_W = 132;
+/** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
+export const ACT_W = 180;
 
 /** A raised face's size in a sheet's room: as tall as the room lets it be, at the card's 1.4, up to the desk's card. */
 export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly h: number } {

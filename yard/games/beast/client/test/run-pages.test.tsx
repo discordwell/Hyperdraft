@@ -108,6 +108,7 @@ import {
   studyHeading,
   studyLabel,
   studyParts,
+  studyPlaces,
   takeOutKey,
   takeOutOffer,
   takeOutOfferTip,
@@ -1382,6 +1383,22 @@ describe("the pages between fights", () => {
     const parts = studyParts(m);
     expect(parts.cards.length).toBeGreaterThan(0);
     each(parts.cards.map((c) => c.k), parts.plain, m);
+  });
+
+  // Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, and the cards after
+  // it slid along, so a second press at the same spot made another card better.
+  it("keeps every card's place on Ruth's page while cards are made better, the made one marked and no longer a control", () => {
+    const state = PAGES.get("study")!;
+    const before = studyParts(modelOf(obsOf(state)));
+    const first = before.cards.map((c) => c.uid);
+    const picked = before.cards[1]!;
+    const r = step(gameForRun(game, state.run), state, { t: "upgrade", card: picked.uid } as never);
+    expect(r.ok).toBe(true);
+    const o = obsOf((r as { state: GameState }).state);
+    const after = studyPlaces(first, studyParts(modelOf(o)).cards, o);
+    expect(after.map((c) => c.uid)).toEqual(first);
+    expect(after.filter((c) => c.made).map((c) => [c.uid, c.k, c.card.name])).toEqual([[picked.uid, null, picked.card.name]]);
+    expect(after.filter((c) => !c.made).every((c) => c.k !== null)).toBe(true);
   });
 
   // Regression (the lookers, T7 r2, 2026-12-11): Ruth's page drew each card only as it would be, with no heading and no

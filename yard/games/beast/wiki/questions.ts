@@ -15,7 +15,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -99,6 +99,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "How do I get rid of the cage's own panic?",
       a: "Calm the cage, or shut the door. Duck takes half of it, any other calm takes it all, and a door that shuts leaves none. If the cage bursts, it stays.",
       also: ["What is the cage's own panic?", "Why does my empty cage have panic?", "Does the cage's panic last until next turn?"],
+    },
+  ],
+  "t:bag": [
+    {
+      id: "bag-size",
+      q: "How many cards should my deck have?",
+      a: `Up to ${bagFree} cards cost you nothing. The last boss counts your deck, and for each card over ${bagFree} each of its hits lands 1 harder, so take one more only if it is worth that.`,
+      also: ["Is a big deck bad?", "Can I have too many cards?", `What does 22/${bagFree} on my deck mean?`, `What does ${bagFree + 3} +3 on my deck mean?`, "Does the size of my deck matter?"],
+    },
+    {
+      id: "bag-lower",
+      q: "How do I make my deck smaller before the last boss?",
+      a: "The Shop takes a card out of your deck for prize money, and skipping a card keeps the deck as it is. Once the last boss has counted your deck, no card takes that off it.",
+      also: ["How do I bring the count of my deck down?", "Can I undo the bag check?", "How do I get under the free cards?"],
     },
   ],
   "t:jittery": [

@@ -13,7 +13,7 @@ import { describeEnemy, movesOf } from "./behaviour.ts";
 import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
-import { caseFacts, flagFacts } from "./cases.ts";
+import { caseFacts, flagFacts, heldThing } from "./cases.ts";
 import type { Term } from "./glossary.ts";
 import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
@@ -296,15 +296,6 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-/**
- * The thing a flag says you hold, as a sentence names it: "the King's horn" of "You have the King's horn."; null for a
- * flag that records no held thing. A move's words name it ("unless you have the King's horn"), so it links to the
- * flags page with its tooltip (W1 r1 p1, looker-screen 6: the King's moves named his keepers' items as plain text).
- */
-export function heldThing(meaning: string): string | null {
-  return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
-}
-
 export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out" }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { wiki, art } = source;
   const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
@@ -326,7 +317,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const enemies = Object.values(game.content.enemies).map((e) => enemyFacts(game, art, terms, tiers.get(e.id) ?? new Set(), e));
   const cases = caseFacts(game);
   const people = peopleFacts(game, wiki, art);
-  const flags = flagFacts(game);
+  const flags = flagFacts(game, own);
   const shades: Record<string, string> = {};
   for (const e of enemies) if (e.look.shade !== null) shades[`shade-${e.slug}`] = shadeFilter(`shade-${e.slug}`, e.look.shade.color, e.look.shade.k);
   // Longer names first, so "Little Black Book" wins over a shorter name inside it.

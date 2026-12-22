@@ -29,7 +29,7 @@ function closed(game: Game, caseId: string): GameState {
 }
 
 function fightToReward(game: Game, caseId: string, soured = false): GameState {
-  const bot = makeBot(game, parseFlags(["--skill", "careless"]).spec);
+  const bot = makeBot(game, parseFlags(["--skill", "greedy"]).spec);
   const build = { deck: game.content.starterDeck.map((card) => ({ card, upgraded: true })), relics: [] };
   let state = fightState(game, { seed: 7, difficulty: "regular", build, hp: 999, day: 6, flags: ["word_out"], caseId });
   if (soured && state.screen.screen === "encounter") state = { ...state, screen: { ...state.screen, enc: { ...state.screen.enc, soured: true } } };
