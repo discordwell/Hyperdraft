@@ -19,7 +19,7 @@ function Waiting({ id }: { id: string }) {
         <span className="fi-row"><span className="fi-pin"><Fitted name="pin" /><b>{card.attack}</b></span><span className="fi-patch"><b>{card.health}</b></span></span>
       )}
       <Coin><Stat of={`${id}.cost`} floats={false} good="down" label="Costs" /></Coin>
-      <span className="fi-waiting-name">{card.name}</span>
+      <span className="fi-waiting-name" data-long={card.name.length > 13 ? '' : undefined}>{card.name}</span>
     </div>
   );
 }

@@ -69,7 +69,7 @@ export function Trader({ id, ghost, spot, lay, z }: { id: string; ghost: boolean
     <Thing
       id={id} ghost={ghost} className="fi-trader" data-who={who} data-lined={lined ? '' : undefined} data-rest={rest ? '' : undefined}
       label={`${card.called ?? card.name}, ${card.attack} Attack, ${card.health} Health, ${debt} Debt`}
-      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, zIndex: z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
+      style={{ left: spot.x - wide / 2, top: spot.y + step - h, width: wide, height: h + foot, '--z': z, '--h': `${h}px`, '--rope': `${who === 'you' ? lay.ledge - spot.y - step + h * 0.2 : 230 * u}px` } as CSSProperties}
     >
       <i className="fi-rope" />
       <span className="fi-body" style={{ '--sway': `${(z * 0.73) % 4}s` } as CSSProperties}>
