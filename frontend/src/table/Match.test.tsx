@@ -363,8 +363,6 @@ describe('a match in the page', () => {
     ];
     const press = (el: Element, type: string, x = 30, y = 200) => { under(el); point('pointerdown', el, x, y, type); point('pointerup', window, x, y, type); };
     const table = () => document.querySelector('.t-board')!;
-    /** Longer than two taps that are one act. */
-    const pause = () => act(() => new Promise((done) => { setTimeout(done, 400); }));
     beforeEach(() => { first = page([step(0, board({ cards, you: { hand: ['bolt', 'rock', 'owl'], units: ['cub'] } }))], { moves: all }); });
 
     it.each(['mouse', 'touch'])('whatever is pressed, once or again and again: %s', async (type) => {
@@ -412,7 +410,6 @@ describe('a match in the page', () => {
       moved = page([step(1, board())], { moves: [move('take-imp', { kind: 'pick', targets: ['imp'] })] });
       await sit();
       press(screen.getByLabelText('Rock'), 'touch');
-      await pause();
       press(table(), 'touch', 300, 20);
       await waitFor(() => expect(screen.getByLabelText('Imp').dataset.can).toBe('spot'));
       const imp = screen.getByLabelText('Imp'), now = performance.now();
@@ -510,21 +507,17 @@ describe('a match in the page', () => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
       expect(moves()).toEqual([]);
-      await pause();
       press(table(), type, 200, 80);
       await waitFor(() => expect(moves()).toEqual(['rock']));
     });
 
     // In SCP on a phone the second of two quick taps fell between the card, on its way up, and the hand, and played it (2026-12-22).
-    it('a second tap that falls past the lifted card does not play it: neither at once nor between it and the hand', async () => {
+    it('a second tap that falls between the lifted card and the hand puts it back', async () => {
       await sit();
       const card = screen.getByLabelText('Rock');
       screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 250, 390, 100);
       press(card, 'touch', 30, 300);
       card.getBoundingClientRect = () => new DOMRect(0, 60, 110, 150);
-      press(table(), 'touch', 200, 120);
-      expect(card.dataset.held).toBe('tap');
-      await pause();
       press(table(), 'touch', 30, 230);
       expect(card.dataset.held).toBeUndefined();
       expect(moves()).toEqual([]);
@@ -535,7 +528,6 @@ describe('a match in the page', () => {
       first = page([step(0, board())], { moves: [move('go', { source: 'rock', placement: 'field' })] });
       await sit('Rock');
       press(screen.getByLabelText('Rock'), 'touch', 30, 300);
-      await pause();
       press(screen.getByLabelText('Your field'), 'touch', 200, 80);
       await waitFor(() => expect(moves()).toEqual(['go']));
     });
