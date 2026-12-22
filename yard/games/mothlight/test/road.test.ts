@@ -74,10 +74,10 @@ it("starts an ambush's foes with the Flame its stop says", () => {
     const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
-    // On top of what a foe that stands alone starts with anyway.
-    const alone = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { flame: number } | undefined)?.flame ?? 0;
+    // On top of what the dark gives it.
+    const dark = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { dark: number } | undefined)?.dark ?? 0;
     expect(says).toContain(`each foe starts with ${AMBUSH_FLAME[on]} more Flame`);
-    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + alone]));
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + dark]));
   }
 });
 

@@ -3,7 +3,7 @@
 // - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c), with
 //   what it names so far. A step lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
 // - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last. They stay over the
-//   turn's other steps;
+//   turn's other steps; `laid`: how many of them were given since the last step, each one press of UNDO;
 // - `act`: the follower whose Act waits for what it names;
 // - `scene`: how many pictures of the scenes the run plays now the player has gone on from, none again after a step;
 // - `removal`: the shop's clean-out shows the deck, opened by a click, and left by the way back or Escape with nothing
@@ -21,7 +21,7 @@ import { wentAfter } from "./deck.tsx";
 import { keptBy } from "./engine.tsx";
 import type { Kept, Local, Model, Shape } from "./shape.tsx";
 
-const NONE: Local = { hand: null, arms: [], act: null, pick: null, scene: 0, removal: false, kept: null, went: null };
+const NONE: Local = { hand: null, arms: [], laid: 0, act: null, pick: null, scene: 0, removal: false, kept: null, went: null };
 
 /** Why the newest step of this turn undo cannot take back was kept, after a step that showed `shown` (`Local.kept`). */
 export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
@@ -33,7 +33,7 @@ export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
 const LET_GO = { hand: null, act: null, pick: null } as const;
 
 /** Escape (`Slice.cancel`): what is picked up goes, then the cards in her arms, else the clean-out's list closes; null when nothing is held. */
-export const cancel = (l: Local): Local | null => (l.hand !== null || l.act !== null || l.pick !== null ? { ...l, ...LET_GO } : l.arms.length > 0 ? { ...l, arms: [] } : l.removal ? { ...l, removal: false } : null);
+export const cancel = (l: Local): Local | null => (l.hand !== null || l.act !== null || l.pick !== null ? { ...l, ...LET_GO } : l.arms.length > 0 ? { ...l, arms: [], laid: 0 } : l.removal ? { ...l, removal: false } : null);
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
@@ -49,7 +49,7 @@ export const slice: Slice<Shape> = {
       case "act":
         return { ...local, ...LET_GO, act: msg.follower };
       case "arms":
-        return { ...local, ...LET_GO, arms: msg.arms };
+        return { ...local, ...LET_GO, arms: msg.arms, laid: msg.arms.length > local.arms.length ? local.laid + 1 : Math.min(local.laid, msg.arms.length) };
       case "scene":
         return { ...local, scene: local.scene + 1 };
       case "removal":
@@ -64,7 +64,10 @@ export const slice: Slice<Shape> = {
   },
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
-    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms: local.arms.filter((x) => held.includes(x.card)) };
+    const arms = local.arms.filter((x) => held.includes(x.card));
+    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
   },
   cancel,
+  // The card given to her arms last comes back first. Regression (the player of 2026-12-22): UNDO was grey with two cards in them.
+  undo: (local) => (local.laid === 0 ? null : { ...local, ...LET_GO, arms: local.arms.slice(0, -1), laid: local.laid - 1 }),
 };

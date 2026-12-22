@@ -11,6 +11,7 @@ import { DECKS } from "../players/decks.ts";
 import { playFight } from "../players/record.ts";
 import { flagsOf, searcher } from "../players/search.ts";
 import { packWith } from "./helpers/fight.ts";
+import { tuned } from "./helpers/run.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
@@ -48,6 +49,15 @@ describe("a position's worth", () => {
   it("a trick held in an arm that pays each turn is worth something", () => {
     const held = (w: Water): void => void w.s.kept.push({ card: 1, key: idOf("false-bottom"), tier: 0, num: 0 });
     expect(worth({ hand: ["little-fry", "krill"] }, held)).toBeGreaterThan(worth({ hand: ["little-fry", "krill"] }));
+  });
+
+  it("one that rises is worth more by just what a measure says the bot is to like it, and by nothing in the game itself", () => {
+    const after = (rise: number, kind: "r" | "g>h"): number => {
+      const w = new Water({ ...BASE, floor: ["snipe-eel", "rockfish"] }, tuned({ likes: { rise } }, every)).end([["snipe-eel", kind]]);
+      return fallValue(w.es, w.s, 1);
+    };
+    expect(after(3, "r") - after(0, "r")).toBeCloseTo(3);
+    expect(after(3, "g>h")).toBeCloseTo(after(0, "g>h"));
   });
 
   it("a hunter that will rise again is not nearly dead at 1 health: its second body is still to be felled", () => {

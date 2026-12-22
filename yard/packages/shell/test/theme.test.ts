@@ -78,6 +78,12 @@ describe("the skins' tokens", () => {
     for (const owner of Object.keys(tinySkin.tokens.plate.health)) expect(css).toContain(`--hp-${owner}:`);
     expect(() => skinVars({ ...tinySkin, game: { "Not A Name": "x" } })).toThrow(/lower-case/);
   });
+
+  it("prints a card's rules in one face wherever the card stands, for a skin that names it, and says nothing for one that does not", () => {
+    const fonts = { ...tinySkin.fonts, faces: { ...tinySkin.fonts.faces, card: '"A Face", serif' } };
+    expect(skinCss({ ...tinySkin, fonts })).toContain('.card-text { font-family: "A Face", serif; letter-spacing: normal; }');
+    expect(skinCss(tinySkin)).not.toContain(".card-text");
+  });
 });
 
 // Regression (ask T7-undo-look, the third game's slice, T7 r1): a disabled Undo kept its fill, its words and opacity 1

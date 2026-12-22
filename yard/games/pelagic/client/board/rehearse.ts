@@ -31,7 +31,7 @@ export function scoreOf(b: Board): Score {
   const runs = hers.map((c, i): Run => ({ fish: c.fish, at: i * Math.min(STEP, ALL / hers.length) }));
   const turn = b.outcome?.after.hunt.map((h) => h.ref) ?? [];
   const nth = (ref: StrikeRef): number => (turn.includes(ref) ? turn.indexOf(ref) : turn.length);
-  const lanes = b.verdict === "wins" ? [] : b.lanes.filter((l) => l.comes && !l.hidden).sort((a, z) => nth(a.ref) - nth(z.ref));
+  const lanes = b.lanes.filter((l) => l.comes && !l.hidden).sort((a, z) => nth(a.ref) - nth(z.ref));
   let t = runs.length > 0 ? runs.at(-1)!.at + RUN + 0.45 : 0;
   const strikes: Strike[] = [];
   for (const l of lanes) {

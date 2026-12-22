@@ -12,10 +12,13 @@ import { progressSteps } from "../query.ts";
 import { noStatuses, statusTableOf } from "../statuses.ts";
 import { enemyDef } from "./lookup.ts";
 import { runPushed } from "./interpreter.ts";
-import { fireHook } from "./triggers.ts";
+import { fireHook, hasStatic } from "./triggers.ts";
 
 /** The most times one person goes down in a fight before he stays there. */
 export const FALLS_MOST = 12;
+
+/** Whether anybody beaten here gets up at all: his own `getsUp`, unless something you carry keeps them all down. */
+export const mayGetUp = (es: EncSim, enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).getsUp !== undefined && !hasStatic(es, "staysDown");
 
 /** The health he stands up with. */
 export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp">): number {
@@ -27,7 +30,7 @@ export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp"
  * his fall fills it; an elite or a boss is down for good only once nothing but beating people is left to do.
  */
 export function staysDown(es: EncSim, e: Pick<EnemyState, "enemy" | "cast" | "falls">): boolean {
-  if (enemyDef(es.game.content, e.enemy).getsUp === undefined || (e.falls ?? 0) >= FALLS_MOST) return true;
+  if (!mayGetUp(es, e.enemy) || (e.falls ?? 0) >= FALLS_MOST) return true;
   const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
   const named = open.some((s) => s.def.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === e.cast : g.enemy === e.enemy)));
   if (!named) return false;
@@ -78,15 +81,17 @@ export function lyingLeave(es: EncSim, on: "anyStepFilled"): void {
 
 /** At the end of the enemy turn: whoever's turn is the next one stands, at his old place in the row (uids rise as people arrive). */
 export function standUp(es: EncSim): void {
-  for (const d of [...lying(es)]) {
-    if (d.up > es.enc.turn + 1 || es.enc.outcome !== null) continue;
-    es.enc.down!.splice(es.enc.down!.indexOf(d), 1);
-    const e = d.enemy;
-    e.hp = standingHealth(es, e);
-    const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
-    es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
-    es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
-    // What a relic gives everyone who comes in, it gives him again.
-    runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
-  }
+  for (const d of [...lying(es)]) if (d.up <= es.enc.turn + 1 && es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
+}
+
+/** One of those lying stands, with this much health. */
+export function stand(es: EncSim, d: DownState, hp: number): void {
+  es.enc.down!.splice(es.enc.down!.indexOf(d), 1);
+  const e = d.enemy;
+  e.hp = hp;
+  const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
+  es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
+  es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
+  // What a relic gives everyone who comes in, it gives him again.
+  runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
 }

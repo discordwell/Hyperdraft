@@ -31,7 +31,8 @@ function checkAll(s: GameState): number {
     if (card.upgrade === null) continue;
     expect(card.upgrade.from, `${where} ${card.card} before`).toEqual({ cost: card.cost, text: card.text });
     const up = upgradedView(s, where, card.uid);
-    expect(card.upgrade.to, `${where} ${card.card} after`).toEqual({ cost: up.cost, text: up.text });
+    const foot = up.symbols.join() === card.symbols.join() ? {} : { symbols: up.symbols };
+    expect(card.upgrade.to, `${where} ${card.card} after`).toEqual({ cost: up.cost, text: up.text, ...foot });
     n++;
   }
   return n;
@@ -42,9 +43,9 @@ describe("a card's upgrade in an encounter reads as the card reads now", () => {
   it("Theory in hand counts the other cards' symbols: its upgrade's before is its own 'Deal 4 damage 4 times.'", () => {
     const s = start(noir, { case: "ninth_street_shakedown", deck: ["theory", "jab", "snoop", "duck", "jab"] });
     const theory = screen(noir, s).hand.find((h) => h.uid === 1)!;
-    expect(theory.text).toBe("Deal 4 damage 4 times.");
-    expect(theory.upgrade!.from.text).toBe("Deal 4 damage 4 times.");
-    expect(theory.upgrade!.to.text).toBe("Deal 5 damage 4 times.");
+    expect(theory.text).toBe("Deal 4 damage 4 times (once, and again for each different symbol among the other cards in your hand).");
+    expect(theory.upgrade!.from.text).toBe("Deal 4 damage 4 times (once, and again for each different symbol among the other cards in your hand).");
+    expect(theory.upgrade!.to.text).toBe("Deal 4 damage 4 times (once, and again for each different symbol among the other cards in your hand). If this defeats the target, get a Hunch.");
     expect(checkAll(s)).toBeGreaterThan(0);
   });
 

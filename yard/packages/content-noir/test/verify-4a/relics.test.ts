@@ -31,7 +31,7 @@ describe("rare relics", () => {
   });
 
   // "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile."
-  // tune-fights (2026-12-06): "At the start of your turn, if it is turn 1, draw 2 cards."
+  // tune-fights (2026-12-06): "At the start of each case, draw 2 cards."
   it("Bellboy's Tip: turn 1's hand is 7 cards, turn 2's is 5", () => {
     let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens", "f_lips", "f_key", "f_book", "f_boot", "f_lens"], { relics: ["bellboys_tip"] });
     expect(hand(s)).toHaveLength(7);
@@ -39,7 +39,7 @@ describe("rare relics", () => {
     expect(hand(s)).toHaveLength(5);
   });
 
-  // "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."
+  // "At the start of each case, make every enemy Hesitate."
   it("Forged Warrant: turn 1 every enemy hesitates; turn 2 they bite", () => {
     let s = begin("v4_biters", [], { relics: ["forged_warrant"], hp: 70 });
     expect(enc(s).enemies.every((e) => e.intent?.hesitate)).toBe(true);
@@ -305,7 +305,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "Whenever you apply Bleeding to an enemy, deal 3 damage to it."
+  // "Each time you apply any Bleeding to an enemy, deal 3 damage to it."
   it("Switchblade: A Little Pressure's Bleeding deals 3", () => {
     const s = play(begin("v4_post", ["a_little_pressure"], { relics: ["switchblade"] }), 1, 1);
     expect(hp(s, 1)).toBe(197);
@@ -337,7 +337,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(67);
   });
 
-  // "Whenever the Floor gives you a wild, next turn, draw 1 card."
+  // "Whenever you spend 2 or more cards and none fits, next turn, draw 1 card."
   it("Fountain Pen: a Floor turn draws 6 next turn", () => {
     const s = end(begin("v4_boot3_floor", ["f_lens", "f_lips"], { relics: ["fountain_pen"] }), [1, 2]);
     expect(placed(s)).toEqual([1, 0]);
@@ -348,7 +348,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(5);
   });
 
-  // "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both."
+  // "Each turn, after you draw your hand, if it shows all 5 symbols, the first card you play has Both."
   it("Index Box: a five-symbol hand gives Both to the first card played", () => {
     let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["index_box"] });
     expect(view(s).nextPlayHasBoth).toBe(true);
@@ -409,14 +409,14 @@ describe("relics with part 4 vocabulary", () => {
     expect(placed(r.state)).toEqual(["done", 0, 0]);
   });
 
-  // "At the start of your turn, if it is turn 1, gain 1 energy." (tune-fights, 2026-12-06)
+  // "At the start of each case, gain 1 energy." (tune-fights, 2026-12-06)
   it("Pawn Ticket: 1 more energy on turn 1 and none on turn 2", () => {
     const a = begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] });
     expect(enc(a).player.energy).toBe(4);
     expect(enc(end(a)).player.energy).toBe(3);
   });
 
-  // "Whenever the Floor gives you a wild, gain 5 Block."
+  // "Whenever you spend 2 or more cards and none fits, gain 5 Block."
   it("Rabbit's Foot: a Floor turn gives 5 Block against the Biter's 3", () => {
     const s = end(begin("v4_biter", ["f_none", "f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1, 2]);
     expect(s.run.hp).toBe(70);
@@ -467,7 +467,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(s.run.hp).toBe(50);
   });
 
-  // "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards."
+  // "When you spend 2 or more cards and none fits, you get 2 wilds, not 1."
   it("Rubber Stamp: a two-card Floor places 2 wilds", () => {
     const s = end(begin("v4_boot3_floor", ["f_lens", "f_lips"], { relics: ["rubber_stamp"] }), [1, 2]);
     expect(placed(s)).toEqual([2, 0]);
@@ -487,7 +487,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(st(s, 1, "shaken")).toBe(0);
   });
 
-  // "At the start of your turn, if 3 or more enemies are on the board, draw 1 card."
+  // "At the start of your turn, if there are 3 or more enemies, draw 1 card."
   it("Union Card: 4 enemies on the board, 6 cards", () => {
     expect(hand(begin("v4_dummies", [], { relics: ["union_card"] })).length).toBe(6);
   });
@@ -495,7 +495,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(begin("v4_two", [], { relics: ["union_card"] })).length).toBe(5);
   });
 
-  // "The Floor needs only 1 spent card."
+  // "Spend just 1 card that doesn't fit, and you get 1 wild anyway."
   it("Loaded Dice: one wrong card places a wild", () => {
     const s = end(begin("v4_boot3_floor", ["f_lens"], { relics: ["loaded_dice"] }), [1]);
     expect(placed(s)).toEqual([1, 0]);

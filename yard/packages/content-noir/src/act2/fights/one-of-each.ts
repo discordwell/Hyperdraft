@@ -27,25 +27,25 @@ const people: readonly EnemyDef[] = [
 ];
 
 /** The five at the door, each a step of its own that one symbol fills. */
-const voter = (key: string, name: string, sym: "boot" | "lens" | "lips" | "key" | "book", at: number) => step(key, name, [symbols(1, sym)], { at, pose: sym === "boot" ? "boot" : sym });
+const voter = (key: string, name: string, sym: "boot" | "lens" | "lips" | "key" | "book", at: number) => step(key, name, [symbols(1, sym)], { at, pose: sym === "key" ? "look" : sym, faces: "left", subject: { person: VOTERS } });
 
 export const oneOfEach: Fight = {
   kase: {
     id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false,
     mech: says("Five voters, five different symbols.", "Five voters, five symbols"),
-    place: { plate: "bg/case/the_school_on_cable_street", mirror: false, ways: [] },
+    place: { plate: "bg/case/one_of_each", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ZUCKER }, says: "He's voted here since he died." },
-    people: [{ who: VOTERS, at: { x: 0.08, lift: 0.07 } }],
+    people: [{ who: VOTERS, at: { x: 0.125, lift: 0.07 } }],
     enemies: [slot(ZUCKER), slot(REPEATER), slot(REPEATER)],
     waves: [wave([slot(FLATFOOT)], 3), wave([slot(FLATFOOT), slot(REPEATER)], [5, 6])],
     scene: { name: "The Polling Place", pattern: null },
     beats: [
       together(
-        voter("the_stevedore", "The stevedore", "boot", 0.3),
-        voter("the_schoolteacher", "The schoolteacher", "lens", 0.26),
-        voter("the_widow", "The widow", "lips", 0.22),
-        voter("the_locksmith", "The locksmith", "key", 0.18),
-        voter("the_printer", "The printer", "book", 0.14),
+        voter("the_stevedore", "The stevedore", "boot", 0.33),
+        voter("the_schoolteacher", "The schoolteacher", "lens", 0.32),
+        voter("the_widow", "The widow", "lips", 0.31),
+        voter("the_locksmith", "The locksmith", "key", 0.3),
+        voter("the_printer", "The printer", "book", 0.29),
       ),
       together(
         step("strike_the_dead", "Strike the dead from the list", [symbols(3, "lens", "book")], { at: 0.3, pose: "book" }),

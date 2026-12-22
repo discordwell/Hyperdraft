@@ -22,7 +22,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, tierName, timesWord } from "../mechanics/course/words.ts";
+import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
@@ -1141,11 +1141,13 @@ export function reachingMoves(o: Observation, enemy: string): readonly Reaching[
   const g = playedGame(o);
   const p = g.content.enemies[enemy as keyof typeof g.content.enemies]?.pattern;
   if (p === undefined) return [];
-  return p.actions.flatMap((a) => {
+  const moves = p.actions.flatMap((a) => {
     const hits = attacksIn(actionDef(p, a.id, o.run.difficulty).effect);
     const past = hits.filter((h) => h.flags?.includes("reach") === true).length;
     return past === 0 ? [] : [{ name: a.name.replace(/^The /, ""), whole: past === hits.length }];
   });
+  // The King's first Stand in the Dark is a move of its own, for the shield that takes its blow: a name is said once.
+  return moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i);
 }
 
 const attacksIn = (ops: readonly Op[]): readonly Extract<Op, { op: "attack" }>[] => ops.flatMap((op) => (op.op === "attack" ? [op] : op.op === "if" ? [...attacksIn(op.then), ...attacksIn(op.else ?? [])] : []));
@@ -2195,7 +2197,7 @@ export function movesLine(m: MovesView | undefined, sayNext = true): string | nu
  * is done, the newest page's of the same fight, so a thing the Work moves beside the course stands there as it lands
  * (ask T4-beside), not only once the step settles.
  */
-export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly (CourseView["beside"][number] & { readonly card: string | null })[] {
+export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly (CourseView["beside"][number] & { readonly card: string | null; readonly tier: number })[] {
   const o = pageObs(m);
   if (o === null) return [];
   const fired = m.view?.fired ?? 0;
@@ -2215,11 +2217,14 @@ export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly 
     return b === undefined ? [] : [b];
   });
   const items = [...here.flatMap((b) => next.find((x) => x.uid === b.uid) ?? taken.find((x) => x.uid === b.uid) ?? []), ...[...next, ...taken].filter((b) => !here.some((x) => x.uid === b.uid))];
-  return items.map((b) => ({ ...b, card: newest.inner.run.deck.find((c) => (c.uid as unknown as number) === b.uid)?.card ?? null }));
+  return items.map((b) => {
+    const held = newest.inner.run.deck.find((c) => (c.uid as unknown as number) === b.uid);
+    return { ...b, card: held?.card ?? null, tier: held?.tier ?? 1 };
+  });
 }
 
-/** A thing beside the course as the page reads it: its look, its number when it grows, and its count when it reads one. */
-export type BesideShown = { readonly uid: number; readonly name: string; readonly card: string | null; readonly look: BuiltLook; readonly n: number | null; readonly scale: Scale | null; readonly fires: number };
+/** A thing beside the course as the page reads it: its look, its number when it grows, its count when it reads one, and what its card says it does. */
+export type BesideShown = { readonly uid: number; readonly name: string; readonly card: string | null; readonly look: BuiltLook; readonly n: number | null; readonly scale: Scale | null; readonly fires: number; readonly does: string };
 
 /** Each thing beside the course on a page, with what the turn's forecast says of it (`CourseTurn.beside`, `scales`). */
 export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly BesideShown[] {
@@ -2230,13 +2235,13 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
   return besideShown(m).map((b) => {
     const said: Beside | undefined = turn?.beside.find((x) => x.uid === b.uid);
     const data = b.card === null ? null : cardData(played, b.card);
-    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0 };
+    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier, courseTuning(played)) };
   });
 }
 
 /**
  * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), Temper, Struck Lode,
- * Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
+ * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
 export function lookOfData(data: CourseCardData | null): BuiltLook {
@@ -2246,6 +2251,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
+  if (has("carryStatus")) return "fault";
   if (readsLights(data)) return "light-room";
   if (has("light")) return "lamp";
   return data.kind === "spike" ? "spike" : "stands";

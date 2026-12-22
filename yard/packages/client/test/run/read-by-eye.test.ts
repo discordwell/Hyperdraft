@@ -377,10 +377,17 @@ describe("a day off looked at first", () => {
       const html = unescape(render(store));
       const dialog = html.slice(html.indexOf('data-region="remove-dialog"'));
       expect(tagsWith(dialog, { disabled: "" }).filter((t) => t.includes("data-card-uid")), "every card can be pressed").toEqual([]);
+      // Regression (2026-12-22): marked `aria-disabled`, a mouse's press on it opened the wiki over the page and said no reason.
+      expect(tagsWith(dialog, { "aria-disabled": "true" }).filter((t) => t.includes("data-card-uid")), "a press on a card is the page's own").toEqual([]);
       return dialog.replace(/<[^>]+>/g, " ");
     };
     expect(said("Hangover")).toContain("Hangover can't be taken out of your deck.");
     expect(said("Jab")).toContain("The shop won't take your last Attack.");
     expect(said("Duck")).toContain("Duck leaves your deck.");
+    // Regression (2026-12-22): only the look at the shop could be left by Escape; on a visit the page held you in till BACK.
+    expect(tagsWith(render(store), { "data-dialog-outside": "true" })).toHaveLength(1);
+    store.cancel();
+    expect(store.getSnapshot().removal).toBeNull();
+    expect(store.getSnapshot().screen).toBe("fence");
   });
 });
