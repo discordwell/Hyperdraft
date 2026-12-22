@@ -187,14 +187,18 @@ _add("Enchanting Table", BUILDING, "2s1r", hp=4, keys="enchants", text="Your own
 
 
 def _spawner(w: World, m: Piece) -> None:
-    lane = m.sq % 3
-    if not C.lane_lit(w, lane) and C.room(w, m.owner, lane):
+    lane, base = m.sq % 3, 1 - m.owner
+    dark = [q for q in (lane, lane + 3, lane + 6) if not w.grid[base][q] and not C.square_lit(w, base, q)]
+    if dark:
+        C.raise_token(w, m.owner, "Zombie Child", f"foe{dark[-1]}")
+    elif not C.lane_lit(w, lane) and C.room(w, m.owner, lane):
         C.raise_token(w, m.owner, "Zombie Child", f"lane{lane}")
 
 
 _add("Zombie Child", MONSTER, "", 2, 1, "burns", token=True)
-# Behind the cave it pays every evening; elsewhere it waits for the night.
-_add("Monster Spawner", BUILDING, "2s", hp=3, text="Each evening, if its lane is dark, a {Zombie Child} comes into it.", evening=_spawner)
+# Behind the cave it pays by day as well; at night they must light the column it looks at.
+_add("Monster Spawner", BUILDING, "2s", hp=3,
+     text="Each evening a {Zombie Child} comes onto a dark square in that column of the other base, or else into its lane, if that is dark.", evening=_spawner)
 
 # ── digging and gear ────────────────────────────────────────────────────────
 _add("Explore Map", EVENT, "1w", text="Dig one lane one deeper. Draw a card.",
@@ -262,7 +266,17 @@ def _dragon(w: World, m: Piece) -> None:
 
 # For the turn their walls hold you up.
 _add("Ender Dragon", MONSTER, "1i1r2d", 7, 7, "flies both", "Comes in light or dark. As it comes, it destroys every block in the other base.", come=_dragon)
-_add("Shulker Sentry", FOLK, "1r1d", 2, 4, "both reach floats", "Comes in light or dark. A mob that strikes it floats back to its owner's hand.")
+
+
+def _lift(w: World, m: Piece, target: str, n: int) -> None:
+    e = w.pieces.get(target)
+    if e and e.card.mob:
+        C.send_home(w, e)
+
+
+# Takes their dearest mob off the table for a turn, and nobody dies of it: it may well come back with something new.
+_add("Shulker Sentry", FOLK, "1r1d", 2, 4, "both reach floats", "Comes in light or dark. A mob that strikes it, or that it strikes, floats back to its owner's hand.",
+     struck=_lift)
 
 # ── the raid ────────────────────────────────────────────────────────────────
 # The raiders' and the horrors' worker: no torch needed.
@@ -292,17 +306,18 @@ def _burst(w: World, m: Piece, target: str, n: int) -> None:
 _add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in its lane takes {n}.", n=2, struck=_burst)
 _add("Spider", MONSTER, "1w1s", 2, 3, "climbs strides", "May strike after a step.")
 # Every night again, and worse for those who have nowhere to sleep.
-_add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to your hand.", n=2,
+_add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the other player has no Bed. At daybreak, if it stands in the light, it flies back to the cave.", n=2,
      own=lambda w, m: 0 if C.bed(w, 1 - m.owner) else m.card.n)
 
 
 def _loot(w: World, m: Piece) -> None:
-    if any(o.inside for o in C.mobs(w, m.owner)):
-        C.draw(w, m.owner)
+    inside = sum(o.inside for o in C.mobs(w, m.owner))
+    if inside:
+        C.rob(w, m.owner, inside)
 
 
 # Pays for holding ground in their base.
-_add("Pillager Patrol", MONSTER, "1w1s", 2, 3, "", "Each evening, if a mob of yours stands inside the other base, you draw a card.", evening=_loot)
+_add("Pillager Patrol", MONSTER, "1w1s", 2, 3, "", "Each evening, for each mob of yours inside the other base, you take 1 of what the other player has most of.", evening=_loot)
 
 
 def _ravager(w: World, m: Piece, what: str, **f) -> None:
@@ -383,8 +398,8 @@ _add("Compleated Steve", MONSTER, "1w1s", 2, 3, "oil", "+1 attack for every {n} 
 _add("Phyrexian Walker", MONSTER, "1s", 1, 4, "both stops", "Comes in light or dark. A strike at it goes no further.")
 _add("Carnophage", MONSTER, "1w", 3, 2, "", "Each morning you lose {n} health.", n=1,
      morning=lambda w, m: C.hurt(w, m.owner, m.card.n, straight=True))
-# Walks through a village.
-_add("Phyrexian Crusader", MONSTER, "1w1i", 2, 3, "oil scorns", "Folk cannot guard against it.")
+# Walks through a village, and only a blow in the open stops it.
+_add("Phyrexian Crusader", MONSTER, "1w1i", 2, 3, "oil scorns", "Folk cannot guard against it. The other player's events cannot be aimed at it.")
 
 
 def _sangro(w: World, m: Piece, what: str, **f) -> None:
@@ -405,8 +420,15 @@ _add("Disfigure", EVENT, "1w1s", text="A mob takes {n} damage and has {n} less a
 _add("Putrefy", EVENT, "1i1r", text="Destroy a mob or a building. A Bed takes {n} instead.", n=2,
      aim=lambda w, seat: _foe_mobs(w, seat) + _foe_base(w, seat, BUILDING),
      does=lambda w, seat, t: C.damage(w, t, _n("Putrefy"), seat) if "bed" in w.pieces[t].card.keys else C.destroy(w, w.pieces[t]))
-_add("Phyrexian Arena", BUILDING, "1w1i", hp=4, text="Each morning you draw a card and lose {n} health.", n=1,
-     morning=lambda w, m: (C.draw(w, m.owner), C.hurt(w, m.owner, m.card.n, straight=True)))
+
+
+def _arena(w: World, m: Piece) -> None:
+    C.gain(w, m.owner, tuple(int(not n) for n in w.seats[m.owner].mats))
+    C.hurt(w, m.owner, m.card.n, straight=True)
+
+
+# Blood for goods: it fills what you ran out of, so what you spend first is the question.
+_add("Phyrexian Arena", BUILDING, "1w1i", hp=4, text="Each morning you lose {n} health and get 1 of every material you have none of.", n=2, morning=_arena)
 
 
 def _garden(w: World, m: Piece, what: str, **f) -> None:

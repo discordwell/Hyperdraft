@@ -332,6 +332,11 @@ def hidden(w: World, m: Piece) -> bool:
     return "hides" in m.card.keys and not piece_lit(w, m)
 
 
+def shuns(w: World, m: Piece, seat: int) -> bool:
+    """Whether an event of ``seat`` cannot be aimed at it."""
+    return m.owner != seat and ("scorns" in m.card.keys or hidden(w, m))
+
+
 def lane_targets(w: World, seat: int, lane: int, keys: frozenset = frozenset(), free: bool = False) -> list[str]:
     """What a strike of ``seat`` down ``lane`` may be aimed at: a guard while one stands (unless it is ``free`` to
     pass them), else any mob there, the base ("base": its column, then the player), the player if they stand in this
@@ -447,7 +452,7 @@ def legal(w: World, every: bool = False) -> list[tuple]:
             continue
         seen.add(spec.name)
         if spec.kind == EVENT:
-            out += [("play", cid, t) for t in (spec.aim(w, seat) if spec.aim else (None,))]
+            out += [("play", cid, t) for t in (spec.aim(w, seat) if spec.aim else (None,)) if not (t in w.pieces and shuns(w, w.pieces[t], seat))]
         elif spec.kind == GEAR:
             out.append(("play", cid, None))
         else:
@@ -663,6 +668,15 @@ def send_home(w: World, m: Piece) -> None:
         (s.hand if len(s.hand) < HAND_LIMIT else s.grave).append(m.id)
         s.shown |= {m.id}
     note(w, "home", id=m.id, name=m.card.name, seat=m.owner)
+
+
+def to_cave(w: World, m: Piece) -> None:
+    """A mob flies to its side's end of the cave, if there is room."""
+    if room(w, m.owner, CAVE):
+        if m.sq is not None:
+            w.grid[1 - m.owner][m.sq] = None
+        note(w, "step", id=m.id, lane=CAVE, was=m.lane)
+        m.lane, m.sq = CAVE, None
 
 
 def turncoat(w: World, m: Piece) -> None:
@@ -939,7 +953,7 @@ def _end(w: World) -> None:
             if m.id not in w.pieces or not piece_lit(w, m):
                 continue
             if "roosts" in m.card.keys:
-                send_home(w, m)
+                to_cave(w, m)
             elif "burns" in m.card.keys:
                 note(w, "burn", id=m.id)
                 count(w, "burned")

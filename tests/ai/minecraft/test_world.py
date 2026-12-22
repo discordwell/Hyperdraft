@@ -176,3 +176,14 @@ def test_armor_keeps_the_oil_off_as_well_as_the_blow():
     w.seats[1].gear[C.SLOTS.index(C.ARMOR)] = "armor"
     C.apply(w, ("strike", crusader.id, "you"))
     assert (w.seats[1].hp, w.seats[1].oil) == (C.HEALTH, 0)
+
+
+@pytest.mark.parametrize("turn, name, aimed", [(NIGHT, "The Man from the Fog", False), (DAY, "The Man from the Fog", True),
+                                               (DAY, "Phyrexian Crusader", False), (DAY, "Zombie", True)])
+def test_events_cannot_be_aimed_at_what_says_so(turn, name, aimed):
+    """The Man from the Fog says that nothing can aim at it in the dark. Strikes kept to it, events did not."""
+    w = world(turn)
+    m = put(w, 1, name, "lane0")
+    putrefy = hold(w, "Putrefy")
+    w.seats[0].mats[:] = [9] * 5
+    assert (("play", putrefy, m.id) in C.legal(w)) == aimed
