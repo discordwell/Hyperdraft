@@ -37,3 +37,13 @@
 - The two halves of a boss's page say that each is a choice of its own.
 - Mending that would mend nothing cannot be chosen or bought.
 - What every way meets (a dock, a shop, an unknown) stands in at least two rows of the chart, so that ways differ in when they meet it.
+
+# The handbook (wiki/, client/handbook/), one line each
+
+- One book in two places: a page of its own beside the game (`node games/broadside/wiki/build.ts` writes `wiki/index.html` into the client's build, one file, opens from a disk too) and `<Handbook />` inside the game, which opens wherever the shell would open its Rules panel.
+- A page is made from the data the rules read (`wiki/pages.ts`); a new card, souvenir or stop has its page the day it is written. The handbook's own sentences are in `wiki/words.ts`, and their numbers come from `content/numbers.ts`.
+- What goes well with what is read from what verbs make and want. The rarer the thing two cards share, the closer they stand; where more than twelve share it, it names none.
+- A stop only met after a choice at another stands behind a button, answers to its own name alone, is left out of `ask.json`, and no page names it.
+- What people ask is answered by playing it: `test/wiki.test.ts` has a proof for each answer, and TypeScript asks for one when a question is added.
+- It holds nothing on the helm but the eight words the cards already used: the board is changing.
+- `packages/wiki` can only build a static page from core's content, so this game brings its own.
