@@ -467,6 +467,12 @@ describe("a boss in its shapes", () => {
   });
 });
 
+// The Shoal was a room of every act, and a guest took three fights for the same one met again (2026-12-22).
+it("no two rooms go by one name", () => {
+  const names = Object.values(game.content.cases).map((c) => c.name);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+});
+
 it("no foe stands in more than a third of a coast's fights", () => {
   for (const act of [1, 2, 3]) {
     const fights = Object.values(game.content.cases).filter((c) => c.act === act);
