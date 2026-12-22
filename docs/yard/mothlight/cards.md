@@ -85,11 +85,11 @@ You stand behind Block and strike with it. Block is gone when your next turn sta
 | **Lightkeeper** `keeper` | 1 | uncommon | Gain 6 Block, 4 more for each light in your lantern. | Gain 6 Block, 4 more for each light in your lantern and 1 for each Flame. | The streak as Block | the Wick | 1 |
 | **Anchor Light** `anchor` (Power) | 2 | uncommon | Whenever you gain Flame, gain 7 Block. Gain 3 Flame now. | Whenever you gain Flame, gain 4 Block for each Flame gained. Gain 3 Flame now. | Flame as Block | the Wick | 12+ |
 | **Sea Glass** `glass` | 1 | uncommon | Gain 4 Block. Then double your Block. Burns. | Gain 4 Block. Then double your Block. | Doubles the Block you have |  |  |
-| **Breakers** `breakers` | 0 | uncommon | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
+| **Breakers** `breakers` | 1 | uncommon | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
 | **Spray** `spray` (Power) | 1 | uncommon | Gain 5 Block. Whenever a card gives you Block, deal 4 damage to every foe. | Gain 5 Block. Whenever you gain Block, deal 4 damage to every foe. | Rewards many small Blocks | the Wings | 12 |
 | **Twin Stars** `twins` | 0 | uncommon | Your next card this turn happens twice. Burns. | Your next 2 cards this turn happen twice. Burns. | Doubles the best card you hold | the Tide | 10 |
 | **Sea Wall** `wall` (Power) | 2 | rare | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe. | Gain 6 Block. When your turn ends, deal damage equal to your Block to every foe, and again with 1 energy left. | All your Block strikes, every turn |  |  |
-| **Mirror Bay** `mirror` | 2 | rare | Stays. Deal 7 damage plus your Block 3 times. | Stays. Deal 7 damage plus your Block 3 times. Costs 1 less for each turn it stayed. | Payoff: Block and Flame in the same blow | the Wick | 6+, 7+ |
+| **Mirror Bay** `mirror` | 2 | rare | Stays. Deal 7 damage plus your Block twice. | Stays. Deal 7 damage plus your Block twice. Costs 1 less for each turn it stayed. | Payoff: Block and Flame in the same blow | the Wick | 6+, 7+ |
 
 ## The Ash
 
@@ -253,7 +253,7 @@ Coral Crown gives its Flame and asks for nothing. The others give something ever
 | **North Star** `star` | 1 more energy each turn. Your lantern holds no more than 3 lights. | Energy for the long streak | the Wall, the Brine, the Tide | 1 |
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
-| **Black Candle** `candle` | The card that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
+| **Black Candle** `candle` | The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
 | **Coral Crown** `crown` | On turn 1, gain 4 Flame. | Nothing | all six |  |
 | **Drowned Bell** `bell` | On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade. | Every mark stays | the Brine | 13 |
 | **Storm Glass** `coat` | Your hand stays when your turn ends. | Build the turn you want | the Tide, the Wick |  |
@@ -310,7 +310,7 @@ Used by Pour the Oil and Cupped Hands. Open the Sluice spends the last energy to
 - Your energy becomes 1, and "for each" counts what you spent. The wick catches once.
 - You cannot play the card with 1 energy or less.
 - The card costs 0, so it is also a card that costs nothing.
-- When the card happens twice, you spend once and both times count what you spent.
+- When the card happens twice, there is nothing left to spend the second time, so the second time gives nothing. The Black Candle leaves such a card alone and waits for the next.
 - Open the Sluice needs 1 energy, leaves 0, and is one blow, so Flame counts once.
 
 ### 4. Cards made in a fight
