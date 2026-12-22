@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import * as C from './core.mjs'
 import * as R from './rules.mjs'
 import * as V from '../board/voyage.js'
-const { CARDS, FOES, RULES, clone } = C, D = C.B.dirs
+const { CARDS, FOES, PARTS, RULES, clone } = C, D = C.B.dirs
 
 // ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way; h: fire
 const COST = [0, 1, 2, 1], steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring][Math.abs(w)](c, Math.sign(w))
@@ -120,7 +120,7 @@ const DOES = {
   telegraph: (e) => e.t === 'order' && e.is === 'given' && e.what === 'speed', bowTugs: (e) => e.t === 'order' && e.tugs, breech: (e) => e.t === 'gun' && e.bay % 3 === 1, grapnels: (e, n, next) => e.t === 'gun' && e.bay % 3 === 1 && next.some((q) => q.is === 'held'), davits: (e) => e.t === 'gun' && e.past,
 }
 const till = (list) => { const i = list.findIndex((q) => q.t === 'gun'); return i < 0 ? list : list.slice(0, i) }
-const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? (e.shot - (e.bay % 3 === 1 && parts.includes('breech') ? 1 : 0)) / (e.full ? 2 : 1) : 0, till(seen.slice(i + 1, i + 9)))).length }
+const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? (e.shot - (e.bay % 3 === 1 && parts.includes('breech') ? PARTS.breech.more : 0)) / (e.full ? 2 : 1) : 0, till(seen.slice(i + 1, i + 9)))).length }
 /** Turns from the end of the last big ship to the end of the fight. */
 const tail = (seen) => { const turns = seen.filter((e) => e.t === 'tick'), i = turns.findIndex((e) => !e.big); return i < 0 ? 0 : turns.length - 1 - i }
 const JOBS = {

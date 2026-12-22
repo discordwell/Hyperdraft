@@ -46,7 +46,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
 export const PARTS = {
   telegraph: { slow: 1, fast: 3 }, // an order changes how far she goes by one space, one turn late like the wheel
   bowTugs: { orders: 2 }, // the wheel answers this turn, for all her orders: a wheel that answers at once for less brings the dull plans back
-  breech: { more: 1 }, // the middle bays count so much more, once a full side has doubled them. Double, with nothing to cover them, it was the best part for every deck
+  breech: { more: 2 }, // the middle bays count so much more, once a full side has doubled them. Double, with nothing to cover them, it was the best part for every deck
   grapnels: { holds: 2 }, // what a middle bay hits and does not break is held. Of every bay, even for one turn, it was the best part for every deck by far
   davits: {}, // a Tug is not in the way of the bay it lies beside. A Tug that takes three hits won no more than none (22 December), and neither did Iron Doors: the first hit on a full side, or all ice, stopped
 }

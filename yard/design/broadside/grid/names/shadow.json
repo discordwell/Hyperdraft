@@ -60,7 +60,7 @@
   "parts": {
     "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered next turn: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
     "bowTugs": { "was": "Tugs at the Bow", "name": "Bow Tugs", "text": "The wheel can answer this turn. That takes both orders.", "piece": "claw" },
-    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count 1 more.", "piece": "twin" },
+    "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count 2 more.", "piece": "twin" },
     "grapnels": { "was": "new", "name": "Grapnels", "text": "What her middle bays hit and do not break cannot move for two turns.", "piece": "anchor" },
     "davits": { "was": "new", "name": "Davits", "text": "A bay with a Tug beside it can still fire.", "piece": "hangar" }
   },
@@ -86,7 +86,7 @@
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
     { "id": "side", "name": "One Long Breath", "text": "Fill a side, let it wait, then say Fire." },
     { "id": "under", "name": "Under Her", "text": "Hook them where she is about to be, then swing. With a Deep Note one crushing holds all the others." },
-    { "id": "weight", "name": "Dead Weight", "text": "No guns at all. Winch them into her shadow, or drop the Anchor and come round on top of them. Each Anchor falls once." }
+    { "id": "boats", "name": "All Boats Out", "text": "Send the small ships first. Each one that is out makes every Escort count 1 more." }
   ],
   "lessons": [
     { "over": "A Freighter is hooked. Where will she be?", "asks": "It cannot move for two turns. The wheel answers one turn late. Which way?", "answer": "To port. What cannot leave her shadow is crushed, whatever its size.", "wrong": "She swings away from it, and it fires into her." },
