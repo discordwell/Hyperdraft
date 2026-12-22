@@ -112,6 +112,8 @@ export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.c
 
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
+/** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
+export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
 /** The mark a thing wears for why it loses its next move (mechanics/cage/words.ts `MARKS`): a prize, or that it stopped one short of its nerve (Cut to Black). Null for one that wears neither. */
 export type LostBy = "prize" | "stopped" | null;
@@ -559,6 +561,8 @@ export const GLYPHS = [
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
+  // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
+  "mend",
   // a thing that holds some of his cards
   "net",
   // 2026-12-22: a thing that winds up, with what its next move hits for
