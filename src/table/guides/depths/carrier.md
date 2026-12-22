@@ -30,7 +30,7 @@ Aurora should hide at Mid or Deep. The Surface is no place for a Flagship.
 
 ## Against Wolfpack
 
-Hold until round 6: up to then it is even, after it you win three in four. Guard with Frigates, spend everything on boats, and race only when Fleet Admiral or Fleet Carrier has come.
+Hold until round 6: up to then it is even, after it you win three in four. Guard with Frigates, spend everything on boats, and race only when Fleet Admiral or Fleet Carrier has come. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
 
 ## Against Deep Strike
 

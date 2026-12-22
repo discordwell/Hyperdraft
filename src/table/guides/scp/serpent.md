@@ -1,6 +1,6 @@
 ## The plan
 
-Once a turn, for 1 money, look at a laid card. You know what you open, so lies cost you little: go where the monsters are, with your money kept for the doors.
+Once a turn, for 1 money, look at a laid card. Look, take money, then go in: a cell worth 3 points is worth a whole turn. You know what you open, so lies cost you little: go where the monsters are, with your money kept for the doors.
 
 ## First cards
 

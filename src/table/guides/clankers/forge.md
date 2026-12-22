@@ -4,7 +4,7 @@ Turns 1 to 3: two cheap chassis with mounts, then guns. The third part on a robo
 
 ## What to keep
 
-In the first hand: Lugnut Cradle, Anvil Drone, Salvager-7, Ironclad Foreman, Smelter Frame, Sacrificial Plating. Back go Apex Hulk, Tungsten Walker, Big Swing, Hammer-On, Tungsten Carapace.
+In the first hand: Lugnut Cradle, Smelter Frame, Ironclad Foreman, Buzzsaw Arm. Anvil Drone is the best card there against Forge and Mirth, Sacrificial Plating is worth its place against Ethos and Bulwark, Salvager-7 against Mirth. Back go Apex Hulk, Tungsten Walker, Big Swing, Hammer-On, Tungsten Carapace.
 
 Later: a robot with a free mount on the floor, always. A gun without a mount is dead.
 
@@ -26,7 +26,7 @@ While Foundryman stands, what they knock off your robots does not fall into the 
 
 ## Against each deck
 
-Ethos takes the outermost part with a program, hits the chassis past every part, and wins with your own Anvil Drone when you let it lie in the yard. Behind a Tungsten Carapace no program of theirs does anything to the robot: it is the best card you have there. What comes off a Carbon-Steel Drudge comes back to your hand, whoever took it.
+A Modular Railgun by your fourth turn wins seven of ten against Ethos, no Railgun three of ten. Ethos takes the outermost part with a program, hits the chassis past every part, and wins with your own Anvil Drone when you let it lie in the yard. Behind a Tungsten Carapace no program of theirs does anything to the robot: it is the best card you have there. What comes off a Carbon-Steel Drudge comes back to your hand, whoever took it.
 
 Mirth is a race. Joybomb is how they win it, so keep count from twenty points down.
 

@@ -241,7 +241,7 @@ class Seat:
                 here, world = self.match.next_moves(ids[-1], self.seat, world)
             move = telling.find(here, said)
             if move is None:
-                return ids, f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
+                return ids, f"\"{clean(said, 60)}\" {telling.no_move(here, said)}. There one could: " + "; ".join(
                     telling.short(m.id) for m in here if not m.disabled_reason)[:600]
             ids.append(move.id)
         return ids, None
