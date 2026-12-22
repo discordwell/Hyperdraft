@@ -89,7 +89,8 @@ export function TakeOut(props: {
   const outside = (e: MouseEvent<HTMLDivElement>) => {
     if (e.target instanceof Element && e.target.closest(INSIDE) === null) onBack();
   };
-  // Nor does the second of two that took a card, or shut the deck, press what of the page stood under it.
+  // Nor does the second of two that took a card, or shut the deck, press what of the page stood under it; and the second
+  // on a card leaves it picked.
   const once = (e: MouseEvent<HTMLElement>) => {
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
   };
@@ -129,7 +130,7 @@ export function TakeOut(props: {
           ask
         )}
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
-          <div ref={list} data-region="take-out-deck" className="row" style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: 4, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
+          <div ref={list} data-region="take-out-deck" className="row" onClickCapture={once} style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: 4, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
             {props.cards.map((c) =>
               c.key === null ? (
                 <Stays key={c.uid} card={c}>
