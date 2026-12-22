@@ -34,6 +34,7 @@ import { ART, pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
 import { Rest, Reward, Treasure, Unknown } from "./stops.tsx";
 import { sceneOf } from "./table.tsx";
+import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page drawn as the game's dress says (dress.tsx), or plain with none. */
@@ -291,6 +292,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the pictures' panel, made once, so a picture is not drawn again at every change of the page.
   const pictures = dressed(Pictures);
   return {
+    title: Title,
     run: dressed(Run),
     layer: layerOf,
     fight: Fight,
