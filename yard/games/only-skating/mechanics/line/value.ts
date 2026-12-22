@@ -18,23 +18,23 @@
 // counts whole; one on it counts the most it has been down, so a mend gives nothing back, and a foe that came in later is
 // none of the case's, so an arrival does not lower it.
 //
-// `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
+// `cardWorth` and `relicWorth`: what one play of a card and a part a fight are worth, from each one's own numbers and a
+// fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
 import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
-import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
+import type { PartKey } from "../../content/keys.ts";
+import { PART_KEYS } from "../../content/keys.ts";
+import type { Bar, BarRead, Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
-import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
-import { lineDeckWorth } from "./deck.ts";
+import { ACTS, COUNTS, fxWorth } from "./effects.ts";
 import { landingOf } from "./landing.ts";
-import type { UsualFight } from "./parts.ts";
-import { PART_ROWS, partKey } from "./parts.ts";
 import { landable } from "./payload.ts";
-import { closingHit, fallTakes, lineKeepsBlock } from "./ride.ts";
+import { closingHit, lineKeepsBlock } from "./ride.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -45,8 +45,6 @@ export const BLOCK_HP = 0.5;
 export const RIDE_SHARE = 0.37;
 /** A card drawn, in health. */
 export const CARD_HP = 3;
-/** A coin, in health: the price the player's own policy puts on it (packages/sim/src/eval.ts `optionalGold`). */
-export const COIN_HP = 0.1;
 
 // ---- the next hand ---------------------------------------------------------------------------------------------------
 
@@ -54,13 +52,13 @@ export const COIN_HP = 0.1;
 export type NextHand = { readonly tricks: number; readonly plain: number; readonly bar: BarRead };
 
 /**
- * The next hand, likely, on `energy`, `more` cards past the turn's own draw: the cards she draws from (the draw pile, and the discard pile when the draw pile
+ * The next hand, likely, on `energy`: the cards she draws from (the draw pile, and the discard pile when the draw pile
  * holds fewer than a hand), each drawn at the hand's share of them; of those drawn she plays as many as the energy pays
  * for at their average cost.
  */
-export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
+export function nextHand(es: EncSim, energy: number): NextHand {
   const p = es.enc.piles;
-  const draw = es.game.content.tuning.draw + more;
+  const draw = es.game.content.tuning.draw;
   const top = [...p.window, ...p.unseen];
   const pool = top.length >= draw ? top : [...top, ...p.discard];
   const bar = emptyBar();
@@ -137,7 +135,7 @@ export function dueAtStart(s: LineState): { readonly grip: boolean; readonly wip
 
 /** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, paidRides: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, windUps: 0, paidRides: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -148,12 +146,10 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const t = lineTuning(es.game);
   const energy = es.game.content.economy.energy;
   const due = dueAtStart(s);
-  const wipe = due.wipeOut && !due.free ? { hp: fallTakes(es, s), energy: t.wipeOut.energy } : { hp: 0, energy: 0 };
+  const wipe = due.wipeOut && !due.free ? t.wipeOut : { hp: 0, energy: 0 };
   const fresh = freshOf(s, t);
   const handFresh = nextHand(es, energy);
-  // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
-  const owed = s.next.energy - wipe.energy;
-  const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
+  const handOpen = wipe.energy > 0 ? nextHand(es, energy - wipe.energy) : handFresh;
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, emptyBar(), handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
@@ -167,29 +163,12 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // The codex arm: Grip lasts until she lands, so an open line keeps the Grip a landing would lose.
   if (t.bargain === "codex") v += grip * Math.max(0, s.grip - (due.grip ? 1 : 0));
   v += BLOCK_HP * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
-  // What waits for the wipe-out her next turn starts with, and the coin her cards took.
-  if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
-  v += takenOut(es, s);
   return Number.isFinite(v) ? v : 0;
 }
 
-/** What one card's clauses for a moment are worth as it comes, in foe health. */
-const saysAt = (es: EncSim, uid: CardUid, on: Moment, p: Prices): number => clausesOf(es, uid).reduce((n, c) => n + (c.on === on ? c.do.reduce((m, d) => m + ACTS[d.act].worth(d.n * (d.per === undefined ? 1 : COUNTS[d.per].usual), p, d), 0) : 0), 0);
-
-/** What `value` is at a won leaf (core `wonValue`): what her cards took of the run's coin; the line ends with the fight and carries nothing else out. */
-export function lineWonValue(es: EncSim, s: LineState): number {
-  return takenOut(es, s);
-}
-
-/** The fights a card taken out of the deck would still have been in. */
-const FIGHTS_AHEAD = 7;
-
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the card the Wood Chipper did, by what it was to her deck: a gain where the deck is better without it. */
-function takenOut(es: EncSim, s: LineState): number {
-  const coin = s.paid === 0 ? 0 : -COIN_HP * s.paid;
-  if (s.chipped == null) return coin;
-  const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, s.chipped]));
+/** What `value` is at a won leaf (core `wonValue`): nothing, since the line ends with the fight and carries nothing out. */
+export function lineWonValue(): number {
+  return 0;
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------
@@ -242,8 +221,6 @@ export const A_FIGHT = {
   block: 6,
   /** A fight's chance of a wipe-out (Death Grip). */
   wipeOuts: 0.5,
-  /** What the foes hit her for in a turn. */
-  hits: 11,
 } as const;
 
 /** The line's multiplier at a fight's usual landing, as it reads trick points: spin's figure and the additions (LN665). */
@@ -285,8 +262,35 @@ const pricesOf = (t: LineTuning): Prices => ({
   wipeOut: (A_FIGHT.wipeOuts * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP)) / FOE_HP,
   blockHeld: (A_FIGHT.block * BLOCK_HP) / FOE_HP,
   windUp: 0.5 * spinWorth(t),
-  coin: COIN_HP / FOE_HP,
 });
+
+/**
+ * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
+ * `misc` weight is `dmg`'s), since what a trick adds the landing deals. A trick's points at a landing's usual spin, a
+ * plain card's after it; each symbol it prints at its kind's worth; a reader at its count in its route's landing; its
+ * clauses and acts as the registry prices them (`effects.ts` `fxWorth`), a Style's over a fight. Block, draws and energy
+ * on its face are core's, which the policy weighs as any face's.
+ */
+export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
+  const def = game.content.cards[card];
+  if (def === undefined) return 0;
+  const t = lineTuning(game);
+  const tier = upgraded ? 1 : 0;
+  const prices = pricesOf(t);
+  let worth = fxWorth(cardFxOf(def)?.fx[tier] ?? [], def.type === "habit", prices);
+  const d = cardLineOf(game, def);
+  if (d === null) return worth;
+  const times = usualTimes(t);
+  worth += isPlain(d, tier) ? d.points[tier] : d.points[tier] * times;
+  const s = symbolsAt(d, tier);
+  for (const k of KINDS) worth += s[k] * symbolWorth(t, k);
+  if (d.reader !== undefined) {
+    const read = d.reader.per[tier] * COUNTS[d.reader.count].usual;
+    worth += d.reader.pays === "points" ? read * times : (read * BLOCK_HP) / FOE_HP;
+  }
+  for (const act of d.acts ?? []) worth += ACTS[act].worth(1, prices, { act, n: 1 });
+  return worth;
+}
 
 /**
  * How much of a Style's worth over a fight the player counts on. Fitted on the engines' decks (players/engines.ts, Act 1 on
@@ -314,12 +318,34 @@ export function lineHabitWorth(es: EncSim, card: CardUid): number {
 
 // ---- the parts ---------------------------------------------------------------------------------------------------------
 
-/** A fight of the probe pack as the parts price themselves by it (`parts.ts` `PartRow.worth`), everything in her health. */
-const usualFight = (t: LineTuning): UsualFight => ({ ...A_FIGHT, times: usualTimes(t), foe: FOE_HP, block: BLOCK_HP, card: CARD_HP, energy: CARD_HP, grip: gripHp(t), symbol: (k) => symbolWorth(t, k) * FOE_HP });
+/** Each part the line reads by its key, its worth in health a fight, from its own number in the tuning and a fight of the probe pack. */
+function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
+  const f = A_FIGHT;
+  const p = t.parts;
+  const times = usualTimes(t);
+  const symbol = (k: Kind): number => symbolWorth(t, k) * FOE_HP;
+  return {
+    // The second trick of a kind each turn puts one more of it (LN663): on about two turns in five, a symbol of the
+    // kinds' mean worth, landed in a landing's share of them.
+    bell_metal_bearings: f.turns * 0.4 * p.bellMetal * (KINDS.reduce((n, k) => n + symbol(k), 0) / KINDS.length) * (f.landings / f.turns),
+    folded_deck: f.rides * p.foldedDeck * symbol("spin"),
+    slate_tape: p.slateTape * gripHp(t),
+    organ_trucks: f.grindsPlayed * p.organTrucks * BLOCK_HP,
+    gods_wheels: t.bargain === "codex" ? 2 * CARD_HP : f.landings * f.line * times * p.wheelsShare * f.blessings * FOE_HP,
+    cracked_deck: f.turns * f.tricks * p.crackedDeck * f.blessings * times * FOE_HP,
+    wire_pads: p.wirePads * BLOCK_HP,
+    shrine_nose: f.turns * p.shrineNose * times * FOE_HP,
+    brass_kicktail: f.spinsPlayed * p.brassKicktail * BLOCK_HP,
+    toe_caps: f.turns * p.toeCaps * BLOCK_HP,
+    night_wheels: f.rides * p.nightWheels * CARD_HP,
+    marble_bearings: f.ultimates * p.marbleBearings * BLOCK_HP,
+    patchwork_deck: f.threeKinds * p.patchworkDeck * BLOCK_HP,
+    trench_wheels: f.landings * f.paidRides * p.trenchWheels * times * FOE_HP,
+  };
+}
 
 /** What a part the line reads is worth a fight, in health (core `relicWorth`); 0 for any other relic. */
 export function lineRelicWorth(game: Game, relic: RelicId): number {
-  const key = partKey(relic);
-  const t = lineTuning(game);
-  return key === null ? 0 : PART_ROWS[key].worth(usualFight(t), t.parts, t);
+  const key = PART_KEYS.find((k) => k === (relic as string));
+  return key === undefined ? 0 : partsWorth(lineTuning(game))[key];
 }

@@ -1,4 +1,4 @@
-// The window's asks are drawn over the page, never in its place (frame.tsx `AskLayer`, App.tsx `framing`; the YARD kit, DESIGN
+// The window's asks are drawn over the page, never in its place (App.tsx `AskLayer`, `framing`; the YARD kit, DESIGN
 // 1.1). Regression (the YARD kit, 2026-12-19; App.tsx:182 before it): App returned "Turn the device to landscape" in
 // place of the whole tree, so a phone turned upright mid-run unmounted the page, its open drawer and the stage, and
 // turned back the figures walked in again. Now the page stays drawn in the last frame that fitted, inert under the ask,
@@ -9,15 +9,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { App } from "../../src/shared/app/App.tsx";
-import { ASK_WORDS } from "../../src/shared/app/frame.tsx";
-import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
+import { App, ASK_WORDS } from "../../src/shared/app/App.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { testStore } from "./store-runs.ts";
-
-await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
 beforeAll(() => initAssets(noir.content));
 

@@ -54,7 +54,6 @@ export type Mix = {
   readonly truePeak: number;
   readonly gain: Readonly<Record<"master" | "music" | "effects" | "ui", number>>;
   readonly crossfadeMs: number;
-  readonly groundUnder: number;
   readonly ringOn: boolean;
 };
 
@@ -64,7 +63,6 @@ export const MIX: Mix = {
   truePeak: -1,
   gain: { master: -3, music: -6, effects: 0, ui: -4 },
   crossfadeMs: 700,
-  groundUnder: 0,
   ringOn: false,
 };
 
@@ -76,7 +74,6 @@ export function mixOf(m: AudioMix | undefined): Mix {
     truePeak: m.truePeak ?? MIX.truePeak,
     gain: { ...MIX.gain, ...m.gain },
     crossfadeMs: m.crossfadeMs ?? MIX.crossfadeMs,
-    groundUnder: m.groundUnder ?? MIX.groundUnder,
     ringOn: m.ringOn ?? MIX.ringOn,
   };
 }

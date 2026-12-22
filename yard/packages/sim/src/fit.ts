@@ -247,16 +247,17 @@ export function labelOptions(game: Game, obs: Observation, o: BotOptions, p: Fit
 }
 
 /**
- * The bot a label's rollouts play by: T2 at the spec's numbers with `params.rollout` over them; in the
+ * The bot a label's rollouts play by: T2 at the spec's numbers with `params.rollout` over them, never fallible; in the
  * fights of the tiers `params.fullTiers` names, the spec's own T2. One chance sample plays an elite a little worse than
  * the expert (tune-fit, 2026-12-05: on 83 decisions with an elite lead its labels priced the elite 3.1 [0.7, 5.4] HP
  * lower than the expert's T2 did), and an elite is the risk the labels must price right; it is a few turns of a rollout.
  */
 export function labelRoller(game: Game, o: BotOptions, params: FitParams): Bot {
-  const cheap = new SearchBot(game, { ...o, t2: { ...o.t2, ...params.rollout } });
+  const plain = { ...o, fallible: null, spread: null };
+  const cheap = new SearchBot(game, { ...plain, t2: { ...o.t2, ...params.rollout } });
   const tiers = params.fullTiers ?? [];
   if (tiers.length === 0 || Object.keys(params.rollout).length === 0) return cheap;
-  const full = new SearchBot(game, o);
+  const full = new SearchBot(game, plain);
   return {
     name: "fit-rollout",
     reset: () => {
@@ -362,7 +363,7 @@ export function labelAt(game: Game, job: FitLabelJob): FitLabel | null {
   const player = new SearchBot(game, o);
   const roller = labelRoller(game, o, job.params);
   const bench = job.params.bench ? benchGame(game) : null;
-  const bencher = bench === null ? null : new SearchBot(bench, o, true);
+  const bencher = bench === null ? null : new SearchBot(bench, { ...o, fallible: null, spread: null }, true);
   const benched = (end: BenchBuild | null, k: number): number => benchMean(end === null ? null : benchBuild(bench!, end, bencher!, k));
   let label: FitLabel | null = null;
   walkRun(game, job, player, o, job.seed, (i, state, obs, options) => {

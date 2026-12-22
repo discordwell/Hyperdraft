@@ -109,8 +109,7 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   // as the play reads it.
   const effect = playedEffect(sim, face);
   const at: TextCtx[] = [];
-  // A module's step of the play may have ended the fight before the card's own words.
-  let unknown = sim.enc.outcome !== null;
+  let unknown = false;
   effect.forEach((op, i) => {
     // After the play stopped being known nothing more runs, so each later part reads the copy as it stands.
     if (unknown) {

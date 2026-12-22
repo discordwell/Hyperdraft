@@ -1,9 +1,5 @@
 {
  "version": 1,
- "fitted": {
-  "game": "four-dollars",
-  "name": "noir"
- },
  "about": {
   "made": "2026-12-06",
   "by": "pnpm sim:fit",

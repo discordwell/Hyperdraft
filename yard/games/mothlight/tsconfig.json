@@ -9,7 +9,6 @@
     "content/**/*.ts",
     "mechanics/**/*.ts",
     "bible/**/*.ts",
-    "test/**/*.ts",
-    "wiki/**/*.ts"
+    "test/**/*.ts"
   ]
 }

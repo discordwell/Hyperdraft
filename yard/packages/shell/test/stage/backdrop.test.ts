@@ -3,8 +3,7 @@
 // screen; the shade is clear over the figures and solid at the stage's foot.
 
 import { describe, expect, it } from "vitest";
-import { coverRect } from "../../src/stage/backdrop.ts";
-import { backdropSource } from "../../src/stage/place.ts";
+import { backdropSource, coverRect } from "../../src/stage/backdrop.ts";
 import { SHADE_ALPHA, shadeAt, shadeStops } from "../../src/stage/shade.ts";
 import { fixtureArt, fixtureTable } from "./fixture.ts";
 

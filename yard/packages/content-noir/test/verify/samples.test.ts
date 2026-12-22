@@ -396,6 +396,55 @@ describe("section 6.4 enemies", () => {
     return { log, s };
   }
 
+  it("Sewer Rat: 5 HP, always bites for 2", () => {
+    const { log } = fight(["sewer_rat"], 3);
+    expect(log.map((l) => l.hp)).toEqual([70, 68, 66]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Bite 2", "Bite 2", "Bite 2"]);
+  });
+  // tune-attrition (2026-12-05), the maintainer's ruling 17: he grows each time he swings.
+  it("Mugger: 32 HP, swings for 3 plus its Grit and gains 2 Grit each time", () => {
+    const { log, s } = fight(["mugger"], 4);
+    expect(log.map((l) => l.intents[0])).toEqual(["Swing: 3 damage and gains 2 Grit", "Swing: 5 damage and gains 2 Grit", "Swing: 7 damage and gains 2 Grit", "Swing: 9 damage and gains 2 Grit"]);
+    expect(log.map((l) => l.hp)).toEqual([70, 67, 62, 55]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(32);
+  });
+  it("Pickpocket: 18 HP, Jostle 5, then Duck Away (6 Block) and Jostle in turn", () => {
+    const { log, s } = fight(["pickpocket"], 5);
+    expect(log.map((l) => l.intents[0])).toEqual(["Jostle 5", "Duck Away: gains 6 Block", "Jostle 5", "Duck Away: gains 6 Block", "Jostle 5"]);
+    expect(log.map((l) => l.hp)).toEqual([70, 65, 65, 60, 60]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(18);
+  });
+  it("Goon: 18 HP; punches or grabs at even odds, never grabbing twice in a row (odds.test.ts holds the shares); a grab is 3 damage and 2 Exposed on you", () => {
+    for (let seedN = 0; seedN < 40; seedN++) {
+      const c = caseOf("v_goon", { enemies: ["goon" as never], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+      const ge = gameWith({ cases: [c] });
+      let s = start(ge, { case: "v_goon", deck: DUCKS });
+      s = edit(s, (x) => { (x.run as { seed: number }).seed = seedN * 7919 + 13; });
+      let prev = "";
+      for (let t = 0; t < 8; t++) {
+        const id = enc(s).enemies[0]!.intent!.action as string;
+        expect(prev === "grab" && id === "grab").toBe(false);
+        prev = id;
+        s = end(ge, s, []);
+      }
+    }
+    const { log } = fight(["goon"], 3, [{ actor: 1, turn: 1, action: "grab" }, { actor: 1, turn: 2, action: "punch" }]);
+    // Grab: 3 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 7 x 1.5 = 10.
+    expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
+  });
+  // tune-fights (2026-12-06): Call the Boys brings a Goon only while none stands (up to 1, was 2).
+  it("Big Sal: 72 HP (the maintainer's ruling 3's 36, grown x1.4 by tune-cards and again by extra loose, 2026-12-06); Shakedown 8, then Call the Boys (a Goon, up to 1), Count the Money (10 Block, 4 Grit), Shakedown", () => {
+    const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
+    expect(log[0]!.intents[0]).toBe("Shakedown 8");
+    expect(log[1]!.intents[0]).toContain("Goon");
+    expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 4 Grit");
+    expect(log[3]!.intents[0]).toBe("Shakedown 12");
+    expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 2]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(72);
+    // Up to 1 Goon: with a Goon already there, Call the Boys brings none.
+    const full = fight(["big_sal", "goon"], 3);
+    expect(full.log.map((l) => l.enemies)).toEqual([2, 2, 2]);
+  });
   // Encounter v2 batch B2 (2026-12-04): his second action turns the study's lamps down.
   it("The Butler: 18 HP, advances its meter by 1, turns the lamps down, then advances it each turn, and never attacks", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
@@ -463,4 +512,20 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     expect(butler).toEqual(["Feed the Fire: Advance 1", 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens', "Feed the Fire: Advance 1", "Feed the Fire: Advance 1"]);
   });
 
+  // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.
+  // The words table (2026-12-09) names the two moves apart: the smoke while the door is shut, the flames once it opens.
+  it("Smoke Over Tar Street: 'Smoke: 5 damage to you', and 'Flames: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
+    const fire = caseDef(g.content, caseId("smoke_over_tar_street")).scene.pattern;
+    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Smoke: 5 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Flames: 8 damage to you");
+    let s = start(g, { case: "smoke_over_tar_street", deck });
+    const shown: (string | undefined)[] = [];
+    for (let t = 1; t <= 3; t++) {
+      const o = observe(g, s);
+      if (o.screen.view !== "encounter") throw new Error("not on Tar Street");
+      shown.push(o.screen.scene.intent?.text);
+      s = end(g, s, []);
+    }
+    expect(shown).toEqual(["Smoke: 5 damage to you", "Smoke: 5 damage to you", "Smoke: 5 damage to you"]);
+  });
 });

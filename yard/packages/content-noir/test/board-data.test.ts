@@ -38,18 +38,14 @@ const takeWords = (slots: readonly string[]): string => {
 
 /** The pays back in the board's words, as rewardText writes them. */
 const inWords = (v: LeadView): string =>
-  v.pays.map((p) => and([p.goldRange === undefined ? `${p.gold} gold` : `${p.goldRange.min} to ${p.goldRange.max} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
-
-/** An elite's gold: a range, and the middle of it for what reads one number. */
-const ELITE_GOLD = { gold: 34, goldRange: { min: 28, max: 40 } };
+  v.pays.map((p) => and([`${p.gold} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
 
 describe("a lead's pays", () => {
   it("say what its words say, for every lead of the content, fresh and soured", () => {
     for (const lead of Object.values(G.content.leads)) {
       for (const soured of [false, true]) {
         const v = shown(board(3, [{ lead: lead.id, lastDay: 4, soured }]), lead.id);
-        // A case that pays by how it ends says each way (act1-fights.test.ts reads them).
-        if (v.pays.every((p) => p.says === undefined)) expect(inWords(v), lead.id).toBe(v.reward);
+        expect(inWords(v), lead.id).toBe(v.reward);
       }
     }
   });
@@ -58,11 +54,11 @@ describe("a lead's pays", () => {
   // joins its take, one choice of five; soured, it pays no card of its own, and the take is alone.
   it("an elite pays gold, a relic and its take, one choice of a power, a rare and 3 at elite odds; soured, the take alone", () => {
     const fresh = shown(board(3, [{ lead: A1_9, lastDay: 5 }]), A1_9);
-    expect(fresh.pays).toEqual([{ ...ELITE_GOLD, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "elite", "elite", "elite"] }] }]);
-    expect(fresh.reward).toBe("28 to 40 gold, a relic and a card of 5: a power, a rare and 3 at elite odds");
+    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "elite", "elite", "elite"] }] }]);
+    expect(fresh.reward).toBe("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds");
     const soured = shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9);
-    expect(soured.pays).toEqual([{ ...ELITE_GOLD, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "rare"] }] }]);
-    expect(soured.reward).toBe("28 to 40 gold, a relic and a card of 3: a power and 2 rares");
+    expect(soured.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "rare"] }] }]);
+    expect(soured.reward).toBe("30 gold, a relic and a card of 3: a power and 2 rares");
   });
 
   // Trunk check B, defect 1: the take offers a power first, whatever its rarity (the maintainer's ruling, 2026-12-07,

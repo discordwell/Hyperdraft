@@ -1,4 +1,4 @@
-// The shop's first slots kept for attacks (content `Economy.fence.attacks`; a player's run of the fourth game, 2026-12-22: his
+// The shop's first slots kept for attacks (content `Economy.fence.attacks`; Last Train, a player's run, 2026-12-22: his
 // first two shops sold ten cards and none that hits).
 
 import { describe, expect, it } from "vitest";

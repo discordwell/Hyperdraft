@@ -11,16 +11,15 @@
 // Warehouse makes its count from the hand it uses up, so the hand is its floor (the fixer's F2).
 
 import type { Kind } from "../kind.ts";
-import { block, c, face, giveAway, topdeck } from "../kind.ts";
+import { block, c, face, giveAway, topdeck, up } from "../kind.ts";
 
 export const GIVEAWAY_KINDS = {
   // A give-away that keeps the hand's size: one card used up, two drawn, one put back for the next hand.
   give_away: { name: "Give It Away", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "common", base: face(0, giveAway(1), c("draw", 2), topdeck(1)), upgraded: face(0, giveAway(2), c("draw", 2), topdeck(1)) },
   // Aimed, and it feeds itself: its own give-away is counted before its reader reads.
   bargain_bin: { name: "Bargain Bin", group: "giveaway", route: "giveaway", role: "reader", aimed: true, rarity: "common", base: face(1, giveAway(1), c("scare", 4), c("scareByUsed", 4)), upgraded: face(1, giveAway(1), c("scare", 4), c("scareByUsed", 6)) },
-  // Used up, so it is a maker with no give-away: it leads with its draw (judge-true-text). 2026-12-22 (the cards round): its
-  // better face reads the count it makes, the guard Bars on the House is in bars.
-  gift_card: { name: "Gift Card", group: "giveaway", route: "giveaway", role: "maker", aimed: false, usedUp: true, rarity: "common", base: face(0, c("draw", 1), block(6)), upgraded: face(0, c("draw", 1), block(6), c("blockByUsed", 2)) },
+  // Used up, so it is a maker with no give-away: it leads with its draw (judge-true-text).
+  gift_card: { name: "Gift Card", group: "giveaway", route: "giveaway", role: "maker", aimed: false, usedUp: true, rarity: "common", base: face(0, c("draw", 1), block(6)), upgraded: face(0, c("draw", 1), block(up(6))) },
   clear_shelves: { name: "Clear the Shelves", group: "giveaway", route: "giveaway", role: "maker", aimed: false, rarity: "uncommon", base: face(0, giveAway(2), block(8)), upgraded: face(0, giveAway(3), block(8)) },
   bars_house: { name: "Bars on the House", group: "giveaway", route: "giveaway", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByUsed", 3)), upgraded: face(0, c("bars", 6), c("barsByUsed", 5)) },
   // Used up once a fight (the fixer's F1): a returning copy would give the deck away by its third cycle.

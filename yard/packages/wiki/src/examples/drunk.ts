@@ -5,7 +5,6 @@
 // state; the checks say how they fell.
 
 import type { RunExample } from "@yard/core";
-import { relicId } from "@yard/core";
 import { card, endTurn, expect, inCase, play } from "./dsl.ts";
 
 const NINTH = "ninth_street_shakedown";
@@ -82,11 +81,10 @@ export const burstAndGone: RunExample = {
   title: "Drinking on the turn that ends the fight",
   teaches: [83],
   setup: inCase("the_ragmans_cart_act1", {
-    // Encounter v2 batch B4 (2026-12-04): Which cart asks 5, so the Typewriter lets three cards be spent on turn 1.
-    relics: [relicId("typewriter")],
+    // Encounter v2 batch B4 (2026-12-04): Which cart asks 5, so Double Shift lets three cards be spent on turn 1.
     deck: [
       card("JabA", "jab"),
-      card("Duck", "duck"),
+      card("Shift", "double_shift", true),
       card("Snoop", "snoop"),
       card("CaseFile", "case_file"),
       card("CaseFileB", "case_file"),
@@ -96,11 +94,12 @@ export const burstAndGone: RunExample = {
       card("JabB", "jab"),
       card("JabC", "jab"),
     ],
-    shuffles: [["JabA", "Duck", "Snoop", "CaseFile", "CaseFileB", "Gin", "Bourbon", "Haymaker", "JabB", "JabC"]],
+    shuffles: [["JabA", "Shift", "Snoop", "CaseFile", "CaseFileB", "Gin", "Bourbon", "Haymaker", "JabB", "JabC"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
+    play("Shift"),
     endTurn("Snoop", "CaseFile", "CaseFileB"),
     expect({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 12 }),
     // Two drinks pay for the burst: 8 energy, and Drunk 3, which the next turn would read.

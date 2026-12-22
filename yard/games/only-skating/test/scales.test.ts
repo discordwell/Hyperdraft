@@ -89,23 +89,6 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   rot: ["grinds"],
   gravel_rash: ["gained"],
   powerslide: ["onBar"],
-  show_off: ["inHand"],
-  tough_crowd: ["foes", "moreFoes"],
-  come_at_me: ["coming"],
-  put_money_on_it: ["spent"],
-  cannonball: ["foesHit"],
-  call_it_a_night: ["spent"],
-  blindside: ["spent"],
-  barricade: ["foes"],
-  primo: ["otherFlips"],
-  getting_warmer: ["landings"],
-  noise_complaint: ["tricksInLine"],
-  curl_up: ["spent"],
-  loose_board: ["tricksInLine"],
-  photo_incentive: ["kinds", "onBar"],
-  crowd_surf: ["foes"],
-  look_no_hands: ["spent"],
-  tre_flip: ["flips"],
 };
 
 /** Every count a card may name. */

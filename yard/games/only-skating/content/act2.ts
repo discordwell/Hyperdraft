@@ -13,10 +13,8 @@
 //   counts the trooper itself, so its base is the simulation's number less 1. Their coin is the hit word `loot`.
 // - The Bought mark her next landing a fifth smaller (2.12, `mark`). Round 1 pushed a debt on her, which the rules no
 //   longer hold: no foe opens a debt but the Oathless's Sign Here.
-// - The Huntsman asks one thing: be ready when he strikes. His knife is the largest hit of the act and comes every third
-//   turn, shown; taking a fifth of his health in that turn breaks his aim (`aim`), and Block stops it as any hit. His nets
-//   between hit little and take 1 Grip off a riding line of 25 points or more (`net`), so a line held over for the knife's
-//   turn costs a Grip. Before, he took a third of her health from every deck alike (2026-12-22).
+// - The Huntsman's net takes 1 Grip off a riding line of 25 points or more (2.12, `net`), then his small hit (6). Round
+//   1's net lost the whole line, which the rules no longer allow (LN501).
 // - The Cook's pot is 12. Round 1's was 8, and 22 with her grabbed (the line's `squeeze`), which types.ts no longer
 //   holds: grabbed she cannot ride while he stands, so she lands on him every turn and the squeeze had nothing to punish.
 // - The Cook's cleaver grows 4 a swing, each swing its own action showing its own number, and a trait says it on him
@@ -136,7 +134,7 @@ export function foeDefOf(f: Foe): EnemyDef {
 // ---- Act 2's foes ----------------------------------------------------------------------------------------------------
 
 /** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. */
-const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(4)]);
+const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(6)]);
 
 /** Act 2's nine, at the simulation's numbers but where the header says. */
 export const FOES2: readonly Foe[] = [
@@ -172,12 +170,11 @@ export const FOES2: readonly Foe[] = [
     key: "crater_attendant", name: "Crater Attendant", hp: 32, data: { party: "keepers" },
     cycle: [move("Polish", "club", [hit(6), onLine("polish", 1)]), move("Rope It Off", "club", [hit(7), onLine("rope")]), move("Sweep", "club", [hit(10)])],
   },
-  // sim `huntsman`: 120 health; his net, a knife of 20 and 4 more each time (LN180) that misses when she takes 25 of his
-  // health in its turn, the net again.
+  // sim `huntsman`: 120 health; his net, a knife of 14 and 4 more each time (T5 r2, LN180), the net again.
   {
     key: "huntsman", name: castName("hunter"), hp: 120, data: { party: "hunter" },
     traits: [{ id: "bloodied_knife", name: "Bloodied Knife", says: "His Trophy Knife hits 4 more each time he uses it." }],
-    cycle: [NET, move("Trophy Knife", "knife", [onLine("aim", 25), hit(20)], 4), NET],
+    cycle: [NET, move("Trophy Knife", "knife", [hit(14)], 4), NET],
   },
   // sim `teeming_big`: 30 health; three bites of 3 and 1 more each time (T5 r2), then one more comes in and the spot is
   // eaten, with a lash as it broods (T5 r3).

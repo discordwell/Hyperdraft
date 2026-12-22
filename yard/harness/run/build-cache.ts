@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync 
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { removeDir } from "../../packages/tmp/src/index.ts";
-import { git, sha } from "./lanes.ts";
+import { gitTry, sha } from "./lanes.ts";
 import { type OnBuildOptions, copyBuild, linkModules } from "./on-build.ts";
 
 /** Where the copies are kept: YARD_BUILDS, else `~/.yard/builds`. A copy is `<there>/<commit in full>/yard`, about 100 MB. */
@@ -52,9 +52,8 @@ const PLAYED = ["yard/packages", "yard/games", "yard/harness"];
 export function treeBuild(repo: string): string {
   const head = sha(repo, "HEAD");
   if (head === null) throw new Error(`${repo} has no commit`);
-  // Names of objects in full: short ones grow with the repository, which other checkouts add to.
-  const diff = git(repo, ["diff", "--full-index", "HEAD", "--", ...PLAYED]);
-  const fresh = git(repo, ["ls-files", "--others", "--exclude-standard", "--full-name", "--", ...PLAYED]).split("\n").filter((f) => f !== "");
+  const diff = gitTry(repo, ["diff", "HEAD", "--", ...PLAYED]).out;
+  const fresh = gitTry(repo, ["ls-files", "--others", "--exclude-standard", "--full-name", "--", ...PLAYED]).out.split("\n").filter((f) => f !== "");
   if (diff === "" && fresh.length === 0) return head;
   const h = createHash("sha256").update(diff);
   for (const f of fresh) h.update(`\n${f}\n`).update(readFileSync(join(repo, f)));

@@ -63,13 +63,12 @@ export function phoneFenceShelf(box: Size): { readonly cols: number; readonly k:
 
 /**
  * The title's cover on a phone (run/Title.tsx): `pad` above and below, `side` at the sides; the menu's rows a tap tall,
- * `gap` apart; the kicker's line; `between` the kicker and the title;
- * `streak`, a line of wins in a row over the menu and its gap. Regression (unit hermark-phone,
+ * `gap` apart; the kicker's line; `between` the kicker and the title. Regression (unit hermark-phone,
  * verify r2): the cover kept the desk's 56 px of padding and its 96 px title, so its WIKI, SETTINGS and CREDITS row ran
  * past the screen's foot at 750 by 340 and at 800 by 360, and at 844 by 390 with a run to CONTINUE, and the cover
  * does not scroll.
  */
-export const TITLE_PHONE = { pad: 12, side: 24, row: PHONE.tap, gap: 8, kicker: 16, between: 4, least: 40, streak: 28 } as const;
+export const TITLE_PHONE = { pad: 12, side: 24, row: PHONE.tap, gap: 8, kicker: 16, between: 4, least: 40 } as const;
 
 /** The height of the title's menu of `rows` rows on a phone. */
 export function phoneTitleMenu(rows: number): number {

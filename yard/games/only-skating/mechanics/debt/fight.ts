@@ -18,7 +18,7 @@
 //
 // Nothing here writes the line's state (L62): the line is read through `mechanics/state.ts` and its public events.
 
-import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, MechEvent, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { addBlock, cardId, createCard, emitMech, gainPlace, loseBlock, opsIn, statusTableOf, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { featName, settle } from "../feats.ts";
@@ -117,13 +117,7 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
 
 /** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the blessing wakes, the owner's line once; promises 19 to 23, 44), says "we've seen that". */
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
-  debtHears(es, s, end.heard);
-  markOut(es, s);
-}
-
-/** What the gods do of a landing they hear, at her turn's end or from a card in the middle of it. */
-export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[]): void {
-  const landed = heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
+  const landed = end.heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
   if (landed !== undefined && s.owed.length > 0) {
     // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
     const settlement = settle(featsInput(es, unpackBar(landed.n)));
@@ -131,6 +125,7 @@ export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[])
     for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
     if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");
   }
+  markOut(es, s);
 }
 
 /**

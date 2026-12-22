@@ -7,7 +7,7 @@
 
 /** Who a target is read on. Unless a target says otherwise: the reference player, on Hard, over the whole run. */
 export type On = {
-  readonly player: "reference" | "first-timer" | "lab" | "ladder" | "none";
+  readonly player: "reference" | "newcomer" | "first-timer" | "lab" | "ladder" | "none";
   readonly difficulty: "hard" | "regular" | "both";
 };
 
@@ -49,7 +49,7 @@ export type Target = Base &
   );
 
 const REFERENCE: On = { player: "reference", difficulty: "hard" };
-const FIRST_TIMER: On = { player: "first-timer", difficulty: "regular" };
+const NEWCOMER: On = { player: "newcomer", difficulty: "regular" };
 
 /** The reference game's per-fight table: base difficulty and first runs, not the strongest player on Hard. */
 const SPIRE_BASE = (cell: string): Population => ({
@@ -315,6 +315,32 @@ export const TARGETS = {
     on: { player: "reference", difficulty: "hard" },
     note: "Read by `balance.pool-seen` at A3 and A6 (the stages that build and judge a pool) from the census `content.pool-seen-census` reads at T5 and F3. The owner gave the rule and no number; the line is in LIMITS `pool.count-on-line`. Repeats inside a run and two runs alike are read beside it, never a fault alone: the reference shows each common 2.5 times a run (63% of its common offers repeat one already shown), so a card shown twice is the reference's own design, and the rows say 'again and again' (LN332). The reference's numbers are POOL_REFERENCE below.",
   },
+  // 2026-12-13, ledger LN296 (BRIEF 5.40, the owner of the second game's Temper: "the first couple of fights are hard if
+  // you pick Temper and then it's just cruising").
+  "cruise.none": {
+    what: "Whether one early pick carries the run: each card's census arm (the strongest player's whole runs on Hard with the card added as the run starts and no card taken after it), its runs won and what its fights after each run's first few cost against those first few (`pnpm discover:census`)",
+    line: "no card, taken first with no card after it, wins `cruise.wins-line` of Hard runs or more while its later fights' cost over its first `cruise.early-fights` fights' is at most `cruise.cost-share` of the starter's own on the same seeds",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "Basically as soon as you can start getting upgrades, the first couple of fights are hard if you pick Temper and then it's just cruising.",
+    rows: ["LN296"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `balance.no-cruise` at T5, A3 and A6 from the dud census's arms (packages/discover/src/cruise.ts). A census arm takes no card after its own, so its runs won are the run with that pick and no later card choice: where they win far over the band, the rest of the run's choices do not matter; where its later fights also cost a small share of its first, the run is a cruise once the pick is online. A strong card that does not carry lifts the runs and leaves later fights costing what rising foes cost. Not read: whether each later turn still holds a choice (the turn search's own best against ending the turn), set aside for its cost in every measure's turns.",
+  },
+  "offers.judged": {
+    what: "Whether taking every offer a module lets the player leave (core HubActs.leave) beats judging each: the strongest player's whole runs on Hard taking every such offer against the same player judging, paired by seed (`pnpm discover:census`, its `offers:take` arm against its base arm)",
+    line: "taking every offer wins no more runs, and no more fights a run, than judging beyond the noise",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    rows: ["LN324"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `balance.taking-everything-loses` at T5, A3 and A6 (harness unit HY-b). A judging player that played every run as the one taking everything weighs nothing, and the band is untrusted (LN323, `content.players-weigh-an-offer-census`). A game whose modules offer nothing to leave is not read.",
+  },
   "pool.seen": {
     what: "What a run shows of its pool, by rarity and relic kind (`pnpm discover:pool-seen`): the pool, offers a run by source, different ones a run shows, the chance a given one is shown in a run and by the end of Act 1, repeats, runs shown one twice, two runs alike, and the smallest pool that reaches the reference chance at the game's own offers, each beside the reference game's",
     line: "none: a census held beside the reference game's numbers (POOL_REFERENCE); the band is `pool.count-on`",
@@ -327,10 +353,38 @@ export const TARGETS = {
     on: { player: "reference", difficulty: "hard" },
     note: "Unmatched: our runs take the run policy's route, the reference's take each fork at random, and its counts leave out Neow, events and the relics that add rewards (sts.md, Assumptions). Its leanest to richest routes move a given uncommon from 52% to 74%; our gaps were factors of two to four.",
   },
+  // 2026-12-11, ledger LN79, LN81, LN85, LN86, LN88 (the owner: "It's still not doing that much and it's taking up space.
+  // Something that's taking up space is not great"; "maybe you should figure out why it's bad"): no card offered pays
+  // less than the place it takes, and a card that fails is read for why.
+  "census.no-dud": {
+    what: "What each card a player can be offered pays in whole runs: the starter with it less the starter with a card that is never played, paired by seed, by the strongest player, the shipped expert's reading beside it (`pnpm discover:census`)",
+    line: "every card's pay is above `census.pay-line` fights a run, or it feeds the run (more raises at an act's end than the dead card in its place, and its gold spent: LN81); a card whose pay has one sign for one player and the other for the other is listed for the stage to explain",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    rows: ["LN79", "LN81", "LN85", "LN86", "LN88"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `content.dud-census` (harness unit HS-B). The owner gave the rule and no number: a card that holds a place and does little is a fault, and a weak card that feeds the run is sound. The line is in LIMITS `census.*`. The second game's WHY (yard/notes/delve-why/WHY.md) measured by hand what this reads: with the insertion search a place cost 14 points of Hard runs won, and Light the Room paid nothing over a second Rubble because a rule dealt it into the first hand.",
+  },
+  // 2026-12-11, ledger LN88 and the second game's WHY ask 6: a rule that deals cards first names the cards it deals.
+  "census.first-hand-rule": {
+    what: "What a rule that deals cards first does to each card it reaches: the deck with the card dealt first as built less the same deck with the card dealt as any other card, paired by seed (`pnpm discover:census`)",
+    line: "no card a first-hand rule reaches is dealt first to the deck's cost: the difference's interval is not wholly below zero",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    rows: ["LN88"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `content.dud-census`. The place a card takes is the first hand's as well as the deck's: the second game's first-hand rule dealt Light the Room in the place of the starter's built cards, 14.5 points of Hard runs won (WHY, part 3). A rule is found by what it does, not by name: any module's fight start that reorders the draw pile.",
+  },
   // 2026-12-11, ledger LN75, LN77 (the owner: "generally small decks are stronger because they are more consistent";
   // "this is why you have empty rubbles so the effect is lessened when you increase your deck size").
   "growth.pays": {
-    what: "Whether taking cards pays: the second act's boss beaten by a player who takes none, against the same player taking every first offer, taking at random and taking what it judges best itself, paired by seed (`pnpm discover:growth`)",
+    what: "Whether taking cards pays: the second act's boss beaten by a player who takes none, against the same player taking every first offer, taking at random and taking by the census's table, paired by seed (`pnpm discover:growth`)",
     line: "some drafter beats taking none at the second act's boss (`growth.act`), its interval above zero; more copies of a route's own card not lifting it fails nothing",
     value: null,
     unit: null,
@@ -339,7 +393,7 @@ export const TARGETS = {
     quote: "To compensate for this and to force players to do things, this is why you have empty rubbles so the effect is lessened when you increase your deck size. This is also why the starter cards, at least inspired, are weak attacks and blocks that are sort of the basic for any deck.",
     rows: ["LN75", "LN77"],
     on: { player: "reference", difficulty: "hard" },
-    note: "Read by `balance.growth-pays` (harness unit HS-B). Printed beside it: what the starter's next cards cost, live and dead, and how often the starter's engine meets in one hand by act. The second game's WHY measured taking every first offer at 88.5% to 9.0% of Hard runs won with the insertion search.",
+    note: "Read by `balance.growth-pays` (harness unit HS-B). The selective drafter is builder A's; until it lands the table drafter takes the offered card of the highest census pay above zero. Printed beside it: what the starter's next cards cost, live and dead, and how often the starter's engine meets in one hand by act. The second game's WHY measured taking every first offer at 88.5% to 9.0% of Hard runs won with the insertion search.",
   },
   // 2026-12-11, ledger LN74 (the owner: "It means that he has to do things to threaten you, the player").
   "boss.threatens": {
@@ -411,7 +465,7 @@ export const TARGETS = {
     cls: "advisory",
     source: "reference-unmatched",
     population: SPIRE_BASE("Act 1 normal fights, no damage taken: 40 / 16%. Acts 2 and 3 read 16 / 8% and 22 / 13%"),
-    bandOn: FIRST_TIMER,
+    bandOn: NEWCOMER,
     rows: ["L65"],
     on: REFERENCE,
     waits: "R1 recounts it for the top difficulty and for winning runs. A matched figure may band the reference.",
@@ -424,7 +478,7 @@ export const TARGETS = {
     cls: "advisory",
     source: "reference-unmatched",
     population: SPIRE_BASE("Act 1 normal fights, 90th percentile of health lost: 16 / 20%"),
-    bandOn: FIRST_TIMER,
+    bandOn: NEWCOMER,
     rows: ["L65"],
     on: REFERENCE,
     waits: "R1 recounts it for the top difficulty and for winning runs.",
@@ -437,7 +491,7 @@ export const TARGETS = {
     cls: "advisory",
     source: "reference-unmatched",
     population: SPIRE_BASE("median turns, normal fights: Act 1 3 / 3, Act 2 4 / 5, Act 3 4 / 4"),
-    bandOn: FIRST_TIMER,
+    bandOn: NEWCOMER,
     rows: ["L68", "L77", "L80"],
     on: REFERENCE,
     waits: "R1's matched figure. Then it is a one-sided band. A run that went off has no floor on turns.",
@@ -597,7 +651,7 @@ export const TARGETS = {
     on: { player: "ladder", difficulty: "hard" },
   },
   "skill.gap": {
-    what: "On Regular: the reference's win rate less a first-time player's",
+    what: "On Regular: the reference's win rate less the newcomer's",
     line: "at least 40 points†",
     value: 40,
     unit: "points of win rate",
@@ -608,8 +662,8 @@ export const TARGETS = {
     rows: ["L49"],
     on: { player: "ladder", difficulty: "regular" },
   },
-  "regular.first-timer": {
-    what: "A first-time player's win rate on Regular",
+  "regular.newcomer": {
+    what: "The newcomer's win rate on Regular",
     line: "about one run in four",
     value: 25,
     unit: "% of runs",
@@ -617,8 +671,8 @@ export const TARGETS = {
     source: "owner",
     quote: "About one in four",
     rows: ["L43"],
-    on: FIRST_TIMER,
-    waits: "A first-time player's recorded runs, and a player that plays a game it has not seen before.",
+    on: NEWCOMER,
+    waits: "A first-timer's recorded runs. Until the newcomer is calibrated on them the rate is reported and marked uncalibrated.",
     note: "The ledger's '20 to 30%' is the maintainer's width, with no mark.",
   },
   "regular.generated": {
@@ -1059,19 +1113,24 @@ export const LIMITS = {
   "strength.share": { what: "The least excess a card that carries a deck has, as a share of the starting health a fight", value: 0.05, unit: "of the starting health†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "The probe that weighed a card against a plain one (2026-12-10) used it so that a pool of equal cards, whose noise makes one of them lead by a ratio, fails nothing: 3.5 health a fight on 70." },
   "strength.work": { what: "How far a starter card's share of the health its starter takes off foes may exceed its share of the effort of the starter's cards that take any", value: 0.18, unit: "of the damage†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "Measured 2026-12-10 (harness unit HQ) on the starter as dealt, every case at full health on Hard, the lab's pilot (t2), 100 fights (66 for the first game), 90% intervals by resampling fights, dev pool (seed 1) then confirm (seed 2). The first game as the owner played it, the pool he accepted (must pass): its top, Jab, 10.3 points [9.2, 11.4], confirm 9.8 [8.9, 10.6]. The second game as he played it (must fail): Drive Home 58% of the damage for 28% of the effort, 30.1 [28.2, 31.8], confirm 30.3 [28.7, 31.9]; the stages had read 65% of the damage with a stronger player, and with the search's beam at 60 this reads 70% for 30%, 40.2. The line is the geometric mean of 10.3 and 30.1, rounded to a point. The owner gave no number: move it here." },
   "strength.unnamed": { what: "The share of the starter's damage the game's log may leave on no card before the starter's work cannot be read", value: 0.1, unit: "of the damage", from: "design", proposed: false, section: "5.5", heldBy: "`bold.far-stronger` (`bold.strength-hidden`).", note: "A module that deals a card's damage in events that name no card hides that card from the reading: a fault, not a pass (the unit's ask). The second game's module names the card it fires and leaves none; the first game leaves 0.4 to 0.7%. Every share not on a starter card counts: events that name no card fail the check (the module can name the card); health a module takes as lost health, which reads as Bleeding whatever card its event names, leaves the work untrusted (no stage can mend it). Before 2026-12-10 such a module left the reading blind and passed. The measure plays no relic." },
-  // The growth measure and the boss reading (harness unit HS-B; packages/discover/src/growth.ts, boss.ts)
+  // The dud census, the growth measure and the boss reading (harness unit HS-B; packages/discover/src/census*.ts)
+  "cruise.wins-line": { what: "The share of Hard runs won, by a card taken first with no card after it, at or above which the pick may carry the run", value: 0.75, unit: "of runs†", from: "proposed", proposed: true, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "Far over the band: the top of `hard.band` (50%) and a quarter of all runs more. The owner's case: the second game's probes stage closed its fork with the Temper route winning 97.5% of Hard runs. Move it here." },
+  "cruise.cost-share": { what: "How flat a pick's cost curve may be against the starter's before the run cruises: its later fights' cost over its first few's, as a part of the starter's own", value: 0.33, unit: "of the starter's climb†", from: "proposed", proposed: true, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "A third: later foes are stronger, so a deck that is merely good pays more a fight later, as the starter does; a pick that cuts that climb to a third has made the later fights nothing to decide. On the planted scaffold (60 runs, 2026-12-14) the raised-for-free Edge read 0.18 and the flat-strong Heavy 1.04. Move it here." },
+  "cruise.early-fights": { what: "A run's first fights, which a pick that carries the run may still find hard; the cruise reading compares the fights after them against them", value: 3, unit: "fights", from: "owner", proposed: false, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "The owner: \"the first couple of fights are hard if you pick Temper and then it's just cruising\". Read by a fight's place in its run, so a game of one act is read as one of three." },
+  "cruise.least-late-fights": { what: "The fewest fights after each run's first `cruise.early-fights` a card's census arm must reach before the cruise reading reads it", value: 30, unit: "fights", from: "design", proposed: false, section: "BRIEF 5.40", heldBy: "`balance.no-cruise`.", note: "Under it the pick never comes online for the measuring player, and the arm is listed as not read with why." },
   "pool-seen.runs": { what: "Whole runs the pool census plays", value: 300, unit: "runs", from: "design", proposed: false, section: "BRIEF 5.43", heldBy: "`pnpm discover:pool-seen`; `--runs` changes it for one run, and the result records what it ran.", note: "The session's hand measure (2026-12-13, yard/notes/pool-seen/status.md): at 300 runs a rarity's mean chance is good to about 1 point and one card's to about 3; new seeds came within 1 point." },
   "pool-seen.floor": { what: "The share of its top a player carried through the pool census comes back at when its own health falls to 0, so a run shows every act's offers", value: 0.3, unit: "of its top health", from: "measured", proposed: false, section: "BRIEF 5.43", heldBy: "`pnpm discover:pool-seen`.", note: "The session's hand measure: against an unhelped player, Act 1's offers match within 0.3 cards in every build checked; revived at full instead, a board game's player shops a little more on its days off (The Last Train 5.5 cards a run, 85% of its pool seen not 82%), and the map games move by under 0.2." },
   "pool-seen.fight-turns": { what: "The turn at which the pool census closes a fight still going as won, so the run goes on", value: 60, unit: "turns", from: "design", proposed: false, section: "BRIEF 5.43", heldBy: "`pnpm discover:pool-seen`.", note: "As the session's hand measure closed them; the closes a run are recorded beside the reading." },
   "pool.count-on-line": { what: "The share of runs above which a player can count on a given uncommon, rare or relic being shown", value: 0.67, unit: "of runs†", from: "proposed", proposed: true, section: "BRIEF 5.43", heldBy: "`balance.pool-seen`.", note: "The owner gave the rule and no number (LN334). Two runs in three: the reference's uncommons (62 to 65%) and rares (44 to 50%) sit under it with room for 300 runs' noise (about a point), and its commons (92 to 94%), which a player does count on, above. Read 2026-12-13 by the session's hand measure: Her Mark passes (uncommons 49 to 51%, rares 61 to 63%, relics 44%, boss relics 54%); the second game's trunk pool (91% / 98%), Mothlight as played (92% / 98%, relics 83% / 100%) and The Last Train's 4 rares (98%) fail, as the owner named them (LN335). Move it here." },
   "pool.same-again-share": { what: "The share of an even draw's different cards (or relics) a run's offers must show: under it, a run is shown the same ones again and again", value: 0.6, unit: "of an even draw†", from: "proposed", proposed: true, section: "BRIEF 5.43", heldBy: "`balance.pool-seen`.", note: "The HX check, 2026-12-14: an offer rule that picks two uncommons a run and shows them in every offer passed the count-on line (a given one shown in 4% of runs) while every run was the same two cards (LN332). An even draw from the same pool reads within three points of its closed form; an offer that leans on a card's fit reads under it by the lean. Six tenths leaves a lean room and names a rule that shows a run under two thirds of what its pool and offers would. Move it here." },
-  "census.runs": { what: "Whole runs an arm in the growth measure and the player-cause reading", value: 200, unit: "runs", from: "design", proposed: false, section: "5.5", heldBy: "`pnpm discover:growth` and `pnpm sim:cause`; `--runs` changes it for one run, and the result records what it ran.", note: "The second game's WHY read its arms at 200 Hard runs: a difference of runs won then has an interval of about 5 to 7 points either way, and a place's price (14 points) and Light the Room's first-hand cost (14.5) stood clear of it on two seed sets." },
+  "census.runs": { what: "Whole runs an arm in the dud census and the growth measure", value: 200, unit: "runs", from: "design", proposed: false, section: "5.5", heldBy: "`pnpm discover:census` and `pnpm discover:growth`; `--runs` changes it for one run, and the result records what it ran.", note: "The second game's WHY read its arms at 200 Hard runs: a difference of runs won then has an interval of about 5 to 7 points either way, and a place's price (14 points) and Light the Room's first-hand cost (14.5) stood clear of it on two seed sets." },
+  "census.pay-line": { what: "The pay, in fights a run, a card offered must be above: the starter with it less the starter with a card never played", value: 0.1, unit: "fights a run†", from: "proposed", proposed: true, section: "5.5", heldBy: "`content.dud-census`.", note: "The owner gave the rule and no number: a card that holds a place and does little is a fault (LN88). A tenth of a fight a run is little: the third game's Day One Hundred, whose count nothing in the starter feeds, read +0.02 [-0.00, +0.04] by the strongest player and +0.00 by the expert, a card never played to within a fiftieth of a fight; the first readings put every card that plainly works at +0.2 or more (2026-12-11, harness unit HS-B). A card at the noise's edge reads on whichever side its mean falls, and its interval is printed. Move it here." },
   // Harness unit IB (2026-12-15; brief 5.46, 5.47): a measure is usable at any point and ends on a budget.
-  "measure.budget": { what: "The thread-hours each measure that plays whole runs arm by arm may spend on one content, engine and players, every start together: the growth measure, the player's cause", value: [1, 1], unit: "thread-hours: growth, cause†", from: "proposed", proposed: true, section: "BRIEF 5.46, 5.47", heldBy: "`pnpm discover:growth` (packages/discover/src/breadth.ts; `--budget H` changes it for one run, `--no-budget` lifts it); the cause's chunk reads the second.", note: "Set so a gate's measures for the slowest live game end in about two hours on four workers. What a measure spends is kept beside its cache (budget.json), so a stop and a new start spend one budget; an arm not settled at its end is listed for tuning and faulted nowhere. A third value, first, was the per-card census's, removed 2026-12-22." },
+  "measure.budget": { what: "The thread-hours each measure that plays whole runs arm by arm may spend on one content, engine and players, every start together: the dud census, the growth measure, the player's cause", value: [4, 1, 1], unit: "thread-hours: census, growth, cause†", from: "proposed", proposed: true, section: "BRIEF 5.46, 5.47", heldBy: "`pnpm discover:census` and `pnpm discover:growth` (packages/discover/src/breadth.ts; `--budget H` changes it for one run, `--no-budget` lifts it); the cause's chunk reads the third.", note: "Set so a gate's measures for the slowest live game end in about two hours on four workers (8 thread-hours): delve's strength and tiers 1.3, its fight ends and pool census about 1, these 6. Delve's census chunk of 10 runs costs 68 s on the mean (34 median; its cache, 2026-12-14), so 4 thread-hours buy about 210 chunks: the strongest player's first pass at 10 runs a card, the grown decks and dealt-first arms its readings ask for, and widening; the expert's cards, which decide no fault, after them. On the second machine at 2 workers a chunk cost 296 s (2026-12-15, harness unit IB): 2 thread-hours read 25 of the 96 cards, 11 settled above the line. What it spends is kept beside the cache (budget.json), so a stop and a new start spend one budget; an arm not settled at its end is listed for tuning and faulted nowhere." },
   // Harness unit ID (2026-12-15; brief 5.46, 5.47; late note LN394 of a live game's run): one decision's work, bounded.
   "search.decision-steps": { what: "Engine steps (plays, choices and ends of turn) one decision of the measuring player's turn search may make before it returns its best plan so far", value: 50_000, unit: "engine steps", from: "measured", proposed: false, section: "BRIEF 5.46, 5.47", heldBy: "the measuring rung's `--max-steps` (harness/jobs/ladder.ts RUN_SEARCH; sim turn-search.ts `T2Params.maxSteps`); a wider player's is its width times it.", note: "Measured 2026-12-15 (harness unit ID) on the live game whose measure held its gate (late note LN394), at its lane's head (6d35bfcb2): the stuck cause chunk's 32 ordinary slow turns took 5,189 to 45,255 steps; the six Devil turns that held its gate took 199,612 to 464,560 (124.6 to 495.8 s on the second machine), nothing between. Its 30 Hard runs on dev 140 to 169, unbounded and at 50,000: 16 decisions reached the bound (15 in one Devil fight, 1 a Drovers turn), 29 runs came out identical, the 30th won both ways with 14 fights (47 health left against 41): runs won 10 and 10, fights won a run 10.40 and 10.40. Its slowest run from 1,176 s to 557 s, all 30 from 2,007 s to 1,376 s on one thread. To move it: read the same seeds at the new value against none, and name what changed here." },
-  "measure.first-pass": { what: "Whole runs every arm gets in a measure's first pass, before any arm is widened", value: 10, unit: "runs", from: "measured", proposed: false, section: "BRIEF 5.46", heldBy: "`pnpm discover:growth` and `pnpm sim:cause`; `--first N` changes it for one run.", note: "One chunk an arm. On 83 arms of one card each on delve (read whole, 2026-12-14) a card's pay against the dead card spreads 2.6 fights a run at the median (1.8 to 3.3 between the quartiles), so ten runs settle a card about 1.9 fights from the line: by the plain interval 27 settled above and 19 below at 10 runs, 37 and 20 at 20. Ten of the 83 read 0.00 [0.00, 0.00] at 20 runs, which is why an arm's spread is read as at least what ten runs of the measure's own spread say (breadth.ts PRIOR_RUNS)." },
-  "measure.least-wins": { what: "The fewest runs a measure's measuring player must win at the point the measure reads (a run's end, or its act's boss for the growth measure) before the measure is trusted", value: 5, unit: "runs won", from: "design", proposed: false, section: "5.5", heldBy: "`balance.growth-pays` reads as untrusted under it, and says why; `players.wins-through` fails the stage under it.", note: "Set 2026-12-11 (harness unit HU-b; the HT check's \"Not held\" 3: the second game's every player lost every run by act 2 and every measure was read). At 200 runs, 5 wins put the share won's 95% interval (Wilson) at 1.1% to 5.7%, clear of zero; 1 win, 0.1% to 2.8%; none, 0 to 1.9%. Under 5, a card can show no drop from almost nothing, and no lift clears an interval of about 5 points of runs won either way. To move it: read a measure that tells cards apart at fewer wins, or one that does not at more, and name it here." },
+  "measure.first-pass": { what: "Whole runs every arm gets in a measure's first pass, before any arm is widened", value: 10, unit: "runs", from: "measured", proposed: false, section: "BRIEF 5.46", heldBy: "`pnpm discover:census` and `pnpm discover:growth`; `--first N` changes it for one run.", note: "One chunk an arm. On delve's census (83 arms read whole, 2026-12-14) a card's pay against the dead card spreads 2.6 fights a run at the median (1.8 to 3.3 between the quartiles), so ten runs settle a card about 1.9 fights from the line: by the plain interval 27 settled above and 19 below at 10 runs, 37 and 20 at 20. Ten of the 83 read 0.00 [0.00, 0.00] at 20 runs, which is why an arm's spread is read as at least what ten runs of the measure's own spread say (breadth.ts PRIOR_RUNS)." },
+  "measure.least-wins": { what: "The fewest runs a measure's measuring player must win at the point the measure reads (a run's end for the census, its act's boss for the growth measure) before the measure is trusted", value: 5, unit: "runs won", from: "design", proposed: false, section: "5.5", heldBy: "`content.dud-census` and `balance.growth-pays` read as untrusted under it, and say why; `players.wins-through` fails the stage under it.", note: "Set 2026-12-11 (harness unit HU-b; the HT check's \"Not held\" 3: the second game's every player lost every run by act 2 and every measure was read). At the census's 200 runs, 5 wins put the share won's 95% interval (Wilson) at 1.1% to 5.7%, clear of zero; 1 win, 0.1% to 2.8%; none, 0 to 1.9%. Under 5, a card can show no drop from almost nothing, and no lift clears the census's interval of about 5 points of runs won either way. To move it: read a measure that tells cards apart at fewer wins, or one that does not at more, and name it here." },
   "growth.act": { what: "The act whose boss a drafter must beat taking none by", value: 2, unit: "act", from: "design", proposed: false, section: "5.5", heldBy: "`balance.growth-pays`.", note: "The unit's ask (the second game's WHY ask 5): growing a deck pays by the second act's boss. A game of one act built so far reads its last act's boss." },
   "boss.setup": { what: "Turns a boss or elite may spend setting up before every turn counts", value: 2, unit: "turns†", from: "proposed", proposed: true, section: "BRIEF 5.29", heldBy: "`content.boss-threatens`.", note: "The owner: \"He can give you time to get set up and then he just starts ramping up the damage\", and of the boss he called idle, \"he basically pauses for two turns and then he doesn't do stuff\": a pause of two is allowed, what follows it is read. Move it here." },
   "boss.idle-line": { what: "The share of a boss's or elite's turns after its set-up that do nothing, above which it fails", value: 0.25, unit: "of its turns†", from: "proposed", proposed: true, section: "BRIEF 5.29", heldBy: "`content.boss-threatens`.", note: "Proposed with no control on the failing side but the plants: read 2026-12-11 (harness unit HS-B, the ladder's search rung, Hard, 24 confirm runs and 3 shuffles a board; a boss no run reached fought in the lab from the starter at ten times its health, as dealt and holding every flag): the second game today 0 to 5% (the King 4%, in the lab), the third game's Counting Man 0%, and the second game's Aldous Stowe, the boss the owner called idle, 5% (10% holding every flag), so this reading does not fail him; `fights.boss-acts` (the careless player, 63%) does. Move it here." },

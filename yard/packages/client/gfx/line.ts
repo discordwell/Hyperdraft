@@ -1,19 +1,13 @@
 // The page on a slow line: how long the first scene takes to stand whole after NEW RUN, and what is fetched up to the
 // end of the first fight. One fresh browser a reading, the line held by the browser itself (Network.emulateNetworkConditions).
 //
-//   node packages/client/gfx/line.ts <build folder, or the page's address where it is served> [--port 9780] [--wait 0,5]
-//                                    [--mbit 10] [--ms 60] [--runs 1] [--no-fight] [--again] [--shots <folder>] [--list]
-//                                    [--phone] [--sharp 0.1]
-//
-// `--again`: after each reading the same browser comes back, waits as long, starts a run again, and says what it still
-// asks the line for.
+//   node packages/client/gfx/line.ts <build folder> [--port 9780] [--wait 0,5] [--mbit 10] [--ms 60] [--runs 1]
+//                                    [--no-fight] [--shots <folder>] [--list] [--phone] [--sharp 0.1]
 //
 // `--wait`: seconds the title is looked at before NEW RUN. The scene is whole when the stage shows the place's own
-// painting (`place`: when the page first shows it, before its stage has come), every figure it stands is drawn in his own body, and every picture on the page has come. The server gzips what the site's
-// proxy gzips (caddy.conf) and nothing else, and says of keeping a file what the site's server says
-// (src/server/cache_headers.py on main). `--mbit 0` holds the line to nothing: what is left is the machine's own
-// time. `--list` prints every file in the order it was asked for. `--no-fight` stops at the scene, and reads the page as a
-// player's comes, without the test hooks' code.
+// painting, every figure it stands is drawn, and every picture on the page has come. The server gzips what the site's
+// proxy gzips (caddy.conf) and nothing else. `--mbit 0` holds the line to nothing: what is left is the machine's own
+// time. `--list` prints every file in the order it was asked for.
 
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { mkdirSync } from "node:fs";
@@ -37,12 +31,10 @@ const { values: opt, positionals } = parseArgs({
     sharp: { type: "string", default: "0.1" },
     list: { type: "boolean", default: false },
     phone: { type: "boolean", default: false },
-    again: { type: "boolean", default: false },
   },
 });
-const served = /^https?:/.test(positionals[0] ?? "") ? positionals[0]!.replace(/\/?$/, "/") : null;
-const root = served ?? resolve(positionals[0] ?? "packages/client/dist");
-if (served === null && !existsSync(join(root, "index.html"))) throw new Error(`no index.html in ${root}: build first`);
+const root = resolve(positionals[0] ?? "packages/client/dist");
+if (!existsSync(join(root, "index.html"))) throw new Error(`no index.html in ${root}: build first`);
 
 const TYPES: Readonly<Record<string, string>> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".wav": "audio/wav", ".webm": "audio/webm", ".m4a": "audio/mp4" };
 const TEXT = new Set([".html", ".js", ".css", ".json", ".webmanifest", ".svg"]);
@@ -55,10 +47,7 @@ function site(port: number): Promise<Server> {
     if (q.method === "POST") return void q.resume().on("end", () => r.writeHead(204).end());
     if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return void r.writeHead(rel === "favicon.ico" ? 204 : 404).end();
     const ext = extname(file);
-    const etag = `"${statSync(file).mtimeMs}-${statSync(file).size}"`;
-    const keep = rel.startsWith("assets/") ? "public, max-age=31536000, immutable" : ext === ".html" || ext === ".json" ? "no-cache" : "public, max-age=0, stale-while-revalidate=2592000";
-    const head = { "content-type": TYPES[ext] ?? "application/octet-stream", etag, "cache-control": keep };
-    if (q.headers["if-none-match"] === etag) return void r.writeHead(304, { etag, "cache-control": keep }).end();
+    const head = { "content-type": TYPES[ext] ?? "application/octet-stream", "last-modified": statSync(file).mtime.toUTCString() };
     if (TEXT.has(ext)) {
       let b = packed.get(file);
       if (b === undefined) packed.set(file, (b = gzipSync(readFileSync(file))));
@@ -78,11 +67,10 @@ function site(port: number): Promise<Server> {
   return new Promise((done) => s.listen(port, "127.0.0.1", () => done(s)));
 }
 
-type Got = { url: string; at: number; done: number | null; bytes: number; kind: string; kept: boolean };
-const pathOf = (url: string): string => (served !== null && url.startsWith(served) ? url.slice(served.length) : url.replace(/^.*\/game\//, ""));
+type Got = { url: string; at: number; done: number | null; bytes: number; kind: string };
 /** What a file is, for the sums. */
 const kindOf = (url: string): string => {
-  const p = pathOf(url).replace(/^assets\/(?=\w+\/)/, "").split("?")[0]!;
+  const p = url.replace(/^.*\/game\//, "").split("?")[0]!;
   if (p.startsWith("audio/sfx")) return "sounds";
   if (p.startsWith("audio/music")) return "music";
   if (p.startsWith("relief/")) return "reliefs";
@@ -118,17 +106,15 @@ async function reading(url: string, wait: number, shots: string | null) {
     cdp.on("Network.requestWillBeSent", (e) => {
       if (e.request.url.startsWith("data:") || e.request.url.startsWith("blob:")) return;
       if (zero === 0) zero = e.timestamp;
-      got.set(e.requestId, { url: e.request.url, at: e.timestamp - zero, done: null, bytes: 0, kind: kindOf(e.request.url), kept: false });
+      got.set(e.requestId, { url: e.request.url, at: e.timestamp - zero, done: null, bytes: 0, kind: kindOf(e.request.url) });
     });
-    cdp.on("Network.requestServedFromCache", (e) => { const g = got.get(e.requestId); if (g !== undefined) g.kept = true; });
-    cdp.on("Network.responseReceived", (e) => { const g = got.get(e.requestId); if (g !== undefined && e.response.fromDiskCache === true) g.kept = true; });
     cdp.on("Network.dataReceived", (e) => { const g = got.get(e.requestId); if (g !== undefined) g.bytes += e.encodedDataLength; });
     cdp.on("Network.loadingFinished", (e) => { const g = got.get(e.requestId); if (g !== undefined) { g.done = e.timestamp - zero; g.bytes = Math.max(g.bytes, e.encodedDataLength); } });
     const total = () => [...got.values()].reduce((n, g) => n + g.bytes, 0);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
     const t0 = Date.now();
-    await page.goto(`${url}?hooks=${opt["no-fight"] ? "stage" : "1"}&sharp=${opt.sharp}`, { waitUntil: "commit" });
+    await page.goto(`${url}?hooks=1&sharp=${opt.sharp}`, { waitUntil: "commit" });
     await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
     const title = (Date.now() - t0) / 1000;
     const titleBytes = total();
@@ -137,16 +123,15 @@ async function reading(url: string, wait: number, shots: string | null) {
     await page.evaluate(() => {
       const w = window as unknown as { __line: { from: number; place: number; whole: number; first: number } };
       w.__line = { from: 0, place: 0, whole: 0, first: 0 };
-      const stage = () => (globalThis as { __yardStage?: { probe(): { plate: { key: string } | null; figures: { box: unknown; alpha: number; coming?: boolean }[] } } }).__yardStage;
+      const stage = () => (globalThis as { __yardStage?: { probe(): { plate: { key: string } | null; figures: { box: unknown; alpha: number }[] } } }).__yardStage;
       const look = () => {
         const l = w.__line;
         if (l.from > 0 && document.body.dataset["screen"] === "encounter") {
           const now = performance.now();
           const p = stage()?.probe();
           if (l.first === 0) l.first = now;
-          const under = document.querySelector<HTMLImageElement>("[data-soft-place] img");
-          if (l.place === 0 && (p?.plate != null || (under !== null && under.complete && under.naturalWidth > 0))) l.place = now;
-          if (p?.plate != null && p.figures.length > 1 && p.figures.every((f) => f.box !== null && f.coming !== true) && [...document.images].every((i) => i.complete)) { l.whole = now; return; }
+          if (l.place === 0 && p?.plate != null) l.place = now;
+          if (p?.plate != null && p.figures.length > 1 && p.figures.every((f) => f.box !== null) && [...document.images].every((i) => i.complete)) { l.whole = now; return; }
         }
         setTimeout(look, 15);
       };
@@ -173,37 +158,22 @@ async function reading(url: string, wait: number, shots: string | null) {
     }
     const by: Record<string, [number, number]> = {};
     for (const g of got.values()) { const k = (by[g.kind] ??= [0, 0]); k[0]++; k[1] += g.bytes; }
-    if (opt.list) for (const g of got.values()) console.log(`${g.at.toFixed(2).padStart(7)} ${(g.done ?? NaN).toFixed(2).padStart(7)} ${(g.bytes / 1000).toFixed(0).padStart(6)} KB  ${pathOf(g.url)}`);
-    let again: { readonly title: number; readonly asked: readonly string[]; readonly kept: number } | null = null;
-    if (opt.again) {
-      const n = got.size;
-      const t = Date.now();
-      await page.goto(`${url}?hooks=${opt["no-fight"] ? "stage" : "1"}&sharp=${opt.sharp}`, { waitUntil: "commit" });
-      await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
-      const up = (Date.now() - t) / 1000;
-      await page.waitForTimeout(wait * 1000);
-      await page.locator("[data-control=new-run]").click({ force: true });
-      await page.locator("[data-control=hard]").click({ force: true });
-      await page.waitForTimeout(6000);
-      const late = [...got.values()].slice(n);
-      again = { title: up, kept: late.filter((g) => g.kept).length, asked: late.filter((g) => !g.kept).map((g) => `${pathOf(g.url).split("?")[0] || "the page"} ${(g.bytes / 1000).toFixed(1)} KB`) };
-    }
-    return { again, wait, title, titleKB: titleBytes / 1000, place: (l.place - l.from) / 1000, whole: (l.whole - l.from) / 1000, wholeKB: wholeBytes / 1000, fight, by, errors };
+    if (opt.list) for (const g of got.values()) console.log(`${g.at.toFixed(2).padStart(7)} ${(g.done ?? NaN).toFixed(2).padStart(7)} ${(g.bytes / 1000).toFixed(0).padStart(6)} KB  ${g.url.replace(/^.*\/game\//, "")}`);
+    return { wait, title, titleKB: titleBytes / 1000, place: (l.place - l.from) / 1000, whole: (l.whole - l.from) / 1000, wholeKB: wholeBytes / 1000, fight, by, errors };
   } finally {
     await browser.close();
   }
 }
 
 const port = Number(opt.port);
-const server = served === null ? await site(port) : null;
+const server = await site(port);
 if (opt.shots !== undefined) mkdirSync(opt.shots, { recursive: true });
 console.log(`${root} on a line of ${opt.mbit} Mbit/s, ${opt.ms} ms${opt.phone ? ", a phone" : ""}`);
 for (const w of opt.wait.split(",").map(Number))
   for (let i = 0; i < Number(opt.runs); i++) {
-    const r = await reading(served ?? `http://127.0.0.1:${port}/game/`, w, opt.shots ?? null);
+    const r = await reading(`http://127.0.0.1:${port}/game/`, w, opt.shots ?? null);
     const kinds = Object.entries(r.by).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, b]]) => `${k} ${(b / 1e6).toFixed(2)} MB in ${n}`).join(", ");
     console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after NEW RUN the place in ${r.place.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
     console.log(`  ${kinds}${r.errors.length > 0 ? `\n  errors: ${r.errors.join(" | ")}` : ""}`);
-    if (r.again !== null) console.log(`  a second visit: title up after ${r.again.title.toFixed(1)} s; ${r.again.kept} files from the browser's own copies, ${r.again.asked.length} asked for: ${r.again.asked.join(", ")}`);
   }
-server?.close();
+server.close();

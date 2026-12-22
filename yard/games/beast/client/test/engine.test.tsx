@@ -287,19 +287,9 @@ describe("each end's offer is what its press does", () => {
 // ---- a card's preview -----------------------------------------------------------------------------------------------------
 
 /** What the cage and his Block are after a play, in a preview's terms, read from the step. */
-function afterPlay(a: Act, was: BeastObs) {
+function afterPlay(a: Act) {
   if (a.after.screen.view !== "encounter") throw new Error("the play ended the fight");
   const view = a.after.screen.mech![CAGE] as unknown as CageView;
-  // A loose thing whose next move the play changed: its sign after the play, where it had one to read before.
-  const foes = (o: BeastObs) => (o.screen.view === "encounter" ? o.screen.enemies : []);
-  const then = foes(a.after);
-  const drawn = (i: unknown): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" ? undefined : v));
-  const moved = (x: CageView["things"][number]) => {
-    const before = foes(was).find((f) => (f.uid as unknown as number) === x.uid);
-    const f = then.find((y) => (y.uid as unknown as number) === x.uid);
-    if (x.inCage || before === undefined || f === undefined || before.intentHidden === true || drawn(before.intent) === drawn(f.intent)) return {};
-    return { move: { intent: f.intent, statuses: f.statuses, prized: x.marks.some((m) => m.id === "prize") } };
-  };
   return {
     bars: view.bars,
     push: view.push,
@@ -312,7 +302,7 @@ function afterPlay(a: Act, was: BeastObs) {
     noise: view.noise,
     chalk: (view as CageView & { readonly chalk?: number }).chalk ?? 0,
     runsIn: mechOf(a.log, CAGE, "ran").map((e) => (e as { about?: { foe?: number } }).about!.foe as number),
-    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, marks: Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n]] : [])), ...x.family.map((m) => [m.id, m.n])]), ...moved(x) }])),
+    things: Object.fromEntries(view.things.map((x) => [String(x.uid), { fright: x.fright, panic: x.panic, push: x.push, inCage: x.inCage, marks: Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n]] : [])), ...x.family.map((m) => [m.id, m.n])]) }])),
   };
 }
 
@@ -321,7 +311,7 @@ function expectPreviewsKept(s: BeastState): void {
   const o = engine.observe(s);
   const plays = engine.legal(o).filter((l) => l.action.t === "play");
   expect(Object.keys(o.turn!.previews).sort()).toEqual(plays.map((l) => l.key as string).sort());
-  for (const l of plays) expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, afterPlay(act(s, l.key), o)]);
+  for (const l of plays) expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, afterPlay(act(s, l.key))]);
 }
 
 describe("a card's preview", () => {

@@ -17,7 +17,6 @@ import { Symbols } from "../shared/ui/Glyph.tsx";
 import { usePeek, usePeekPress } from "../shared/ui/Peek.tsx";
 import { dragOf, designPoint, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
-import { pullsOf } from "./Hand.tsx";
 import { cannotPlay, slotKey } from "./HandCard.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
@@ -44,7 +43,6 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
     const i = m.layout.handCards.findIndex((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
     return i < 0 ? null : m.faceOf(m.hand[i]!.uid);
   });
-  const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
   return (
     <>
@@ -53,7 +51,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = m.layout.handCards[i];
         if (r === undefined) return null;
-        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} />;
+        return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} />;
       })}
       {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
@@ -76,7 +74,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
 }
 
 /** One card's tab: its cost, its name, its symbols. */
-function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly pulls: boolean }) {
+function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
@@ -120,7 +118,6 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       data-select={uid}
       data-staged="false"
       data-selected={selected ? "true" : undefined}
-      data-pulls={props.pulls ? (dragging || selected ? "now" : "true") : undefined}
       data-playable={playable ? "true" : "false"}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
       style={at(r, {

@@ -19,7 +19,6 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encou
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
-import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
@@ -154,7 +153,7 @@ export const facts: FactsTable<Shape> = {
 const lt = (inner: GameState, lays: readonly Lay[] = [], seam: readonly EndingPanel[] = []): LtState => ({ inner, lays, seam });
 
 /** The end of the turn that lays these cards (END TURN), or the highball with them (HIGHBALL): the pack's own key. */
-const endKey = (lays: readonly Lay[], highball = false): string => `endTurn:${payloadOf({ lays, lever: highball ? "highball" : "end" })}`;
+const endKey = (lays: readonly Lay[], highball = false): string => `endTurn:${payloadOf({ lays, highball })}`;
 
 /** The fight waiting on the player's turn with no choice open, or null. */
 function fightOn(s: GameState) {
@@ -243,7 +242,7 @@ function policyStep(g: Game, s: GameState, most: number, look: Look = {}): { rea
 // ---- the frames ----------------------------------------------------------------------------------------------------
 
 /** The health a walk is played with: the policy is no player, so Daisy is made tough to see the whole line. */
-const TOUGH = 99_999;
+const TOUGH = 999;
 
 /** The game a frame's state plays under: the pack, or the pack under a variant (core `gameForRun`). */
 const under = (variant: string | null): Game => (variant === null ? game : gameForRun(game, { tuning: variant }));
@@ -455,10 +454,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       s = seamFrames(r, s);
       continue;
     }
-    if (sc.view === "board" && o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith(`${TRAIN_ACTS.buck}:`))) {
-      // Buck's cards, held out before the run goes on; the pages of the chart are the boards after them.
-      push("run-buck", lt(own(s)), picked === null ? [] : [pickedTag(picked)]);
-    } else if (sc.view === "board") {
+    if (sc.view === "board") {
       // Each board by what it offers (the stops of the next row, Water's choice, a stop's offers), a Pick-up just made
       // said under the chart; the first with two stops open or more (the chart's choice, read against the act ahead:
       // screen.map-shows-ahead); the first with The Offer's cards.

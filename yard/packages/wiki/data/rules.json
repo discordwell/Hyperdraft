@@ -750,7 +750,7 @@
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn. The enemies a case opens with are just in too, so nobody swings on turn 1, and a Scene that hurts you starts on turn 2.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there. One that arrives during your turn is **just in** (\"not this turn\"): it sits out the next enemy turn, showing now its intent for the one after. One that arrives during the enemy turn, such as the drain's rats, shows its first intent with the others (rule 53) and acts in the next enemy turn.",
       "order": false,
       "terms": [
         "just in"
@@ -1164,7 +1164,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 12 to 20 gold, an elite case 28 to 40 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 90 to 110 gold. A few cases pay by how they end, and say so.",
+      "text": "A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.",
       "order": false,
       "terms": [],
       "cites": []

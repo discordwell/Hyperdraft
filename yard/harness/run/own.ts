@@ -16,7 +16,7 @@ export function ownOf(page: string): Own {
     .filter((l) => l.startsWith("|"))
     .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()))
     .filter(([what]) => what !== undefined && what !== "" && !/^-+$/.test(what));
-  return { tension: tension === "" || tension.startsWith("(") || tension.startsWith("|") ? null : tension, open: rows.filter((r) => r.length < 2 || r.at(-1) === "").map((r) => r[0]!), rows: rows.length };
+  return { tension: tension === "" || tension.startsWith("(") || tension.startsWith("|") ? null : tension, open: rows.filter((r) => (r[2] ?? "") === "").map((r) => r[0]!), rows: rows.length };
 }
 
 /** What `yard playable` says of it, or null: a game with no page began before there was one, or has answered. */

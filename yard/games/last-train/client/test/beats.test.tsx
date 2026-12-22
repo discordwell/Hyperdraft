@@ -170,27 +170,23 @@ describe("the cue table on the train's whistle", () => {
 
 describe("the cue table on the foes' turn", () => {
   it("aims a foe's hit that knocks the back carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
-    // Each turn one heeler snaps at Daisy and the other nips the rear car: a Brace laid on flatcar 1 is the rear car.
+    // The heelers snap at Daisy on turn 1 and nip the rear car on turn 2: a Brace laid on flatcar 1 is the rear car.
     const s = fightStart(game, "a1_heelers" as FightKey);
-    const marked = steps(s, [layKey({ card: BR[0], flatcar: 1 })]).state;
-    const { laid, state } = stepLaid(marked, `endTurn:${BR[0]}@1`);
+    const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), `endTurn:${BR[0]}@1`]).state;
+    expect(engine.present(t2).cars).toEqual({ "1": BR[0] });
+    const { laid, state } = stepLaid(t2, "endTurn:");
     expect(engine.present(state).cars).toEqual({});
-    const actsOf = (l: typeof laid) => l.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
-    const swingOf = (c: (typeof laid)[number]) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!;
-    const acts = actsOf(laid);
+    const acts = laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     expect(acts).toHaveLength(2);
-    const nip = acts.find((c) => (swingOf(c).at as readonly string[]).includes(FIG.car(1)))!;
-    expect(swingOf(nip)).toMatchObject({ at: [FIG.car(1)], hits: 1, swing: "bite", weight: "medium" });
-    expect(acts.filter((c) => c !== nip).map((c) => swingOf(c).at)).toEqual([[FIG.hero]]);
-    expect(nip.beats[0]).toMatchObject({ beat: "turn" });
-    // The turn after, the other one goes for the rear car, and there is none.
-    expect(actsOf(stepLaid(state, "endTurn:").laid).map((c) => swingOf(c).at)).toEqual([[FIG.hero], [FIG.hero]]);
+    const [nip, next] = acts.map((c) => c.beats.find((b): b is Extract<Beat, { beat: "attack" }> => b.beat === "attack")!);
+    expect(nip).toMatchObject({ at: [FIG.car(1)], hits: 1, swing: "bite", weight: "medium" });
+    expect(next).toMatchObject({ at: [FIG.hero], swing: "bite" });
+    expect(acts[0]!.beats[0]).toMatchObject({ beat: "turn" });
     const struck = first(laid, (b) => b.beat === "hit" && b.who === FIG.car(1));
     const gone = first(laid, (b) => b.beat === "card" && b.uid === BR[0] && b.from === ZONE.car(1) && b.to === ZONE.discard);
-    expect(struck.i).toBeGreaterThan(laid.indexOf(nip));
+    expect(struck.i).toBeGreaterThan(laid.indexOf(acts[0]!));
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
-    const after = acts[acts.indexOf(nip) + 1];
-    if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
+    expect(struck.i).toBeLessThan(laid.indexOf(acts[1]!));
   });
 });
 

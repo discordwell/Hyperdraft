@@ -117,16 +117,6 @@ describe("whether a game can be played through", () => {
     expect([...calls].sort()).toEqual(["types", "walk"]);
   });
 
-  // It said NOT PLAYABLE of any such game, since each part read the pack as core's (2026-12-22, found on Student Driver).
-  it("walks a game with rules of its own through its own engine, and draws none of its pages by core's", async () => {
-    const own = { ...stub, client: "yard/games/stub-frame/client/index.tsx", rules: "own" } as typeof stub;
-    let walked: readonly string[] = [];
-    const p = await ask({ walk: (a) => ((walked = a), good.walk(a, 1)) }, [], own);
-    expect(p.findings).toEqual([]);
-    expect(walked[0]).toBe("loops/own-walk.ts");
-    expect([...calls].sort()).toEqual(["build", "run", "types", "types", "walk"]);
-  });
-
   it("names no folder of this machine", async () => {
     const p = await ask({ build: () => timed({ code: 1, err: `failed at ${stub.root}/yard/games/stub/x.ts` }) });
     expect(p.findings[0]!.what).toBe("the client does not build: failed at yard/games/stub/x.ts");
@@ -142,18 +132,6 @@ describe("a type error", () => {
     expect(own.findings).toEqual([{ kind: "no-build", where: "yard/games/stub-frame/client/skin.tsx", what: "does not compile: line 3: error TS2322: Type 'string' is not assignable to type 'number'.", again: "cd yard && node_modules/.bin/tsc -p games/stub-frame/client" }]);
     expect(read(line("packages/core/src/rules.ts"), ["yard/packages/core/src/rules.ts"]).findings).toHaveLength(1);
     expect(read("error TS18003: No inputs were found in config file.").findings).toHaveLength(1);
-  });
-
-  // Met on the living lead's game, 2026-12-22: it said NOT PLAYABLE of a game it had just played to its ending.
-  it("is advice too once the game was played through, and holds one that was not", async () => {
-    const types = (): Timed => timed({ code: 2, out: line("games/stub-frame/client/skin.tsx") });
-    const frame = readManifest("stub-frame");
-    const played = await ask({ types }, [], frame);
-    expect(played.findings).toEqual([]);
-    expect(played.advice.map((a) => a.path)).toContain("yard/games/stub-frame/client/skin.tsx");
-    const crash = { kind: "crash", where: "The Boss", what: "endTurn threw: boom", again: "pnpm sim:walk --game stub-frame --run held:greedy:hard:1004" };
-    const not = await ask({ types, walk: (a) => json(a, { said: "walked", findings: [crash] }, 1) }, [], frame);
-    expect(new Set(not.findings.map((f) => f.kind))).toEqual(new Set(["no-build", "crash"]));
   });
 
   it("is advice in a test, in a file the game does not run, and in shared code another stage changed", () => {

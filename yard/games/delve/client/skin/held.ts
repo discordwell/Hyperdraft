@@ -6,7 +6,7 @@ import { tool, type Tool } from "./tools.ts";
 import type { Model } from "./voxels.ts";
 
 export type Held = Tool | "stone" | "ore" | "wedge" | "whetstone" | "spade" | "door" | "timber" | "jar" | "moonstone" | "mirror"
-  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank" | "board" | "barrow" | "gap";
+  | "pail" | "bread" | "cloth" | "drill" | "iron" | "mallet" | "tally" | "sack" | "blade" | "coin" | "anvil" | "cart" | "hurdle" | "turf" | "spike" | "flask" | "slab" | "post" | "crest" | "plank";
 export type Item = { readonly kind: Held; readonly size?: number; readonly ink?: string };
 
 const TOOLS: ReadonlySet<string> = new Set<Tool>(["pick","maul","trowel","mattock","chisel","horn","shield","lamp","staff","adze","bar","hatchet","rod","hammer"]);
@@ -160,26 +160,6 @@ function thing(m: Model, kind: Thing, ink?: string) {
       b(I.slateDeep,-4,-8,-3, 10,4,8, "steel");
       b(I.iron,-2,-4,-2, 6,3,6, "steel");
       b(I.iron,-8,-1,-3, 18,5,8, "steel");
-      return;
-    // A split board on its edge, the grain in it climbing to the right.
-    case "board":
-      b(I.wood,-13,-9,-2, 28,19,4, "end");
-      for (const [x,y] of [[8,-6],[8,-1],[8,4]] as const) for (let i = 0; i < 4; i++) b(I.bark,x-i*7,y+(i > 1 ? 2 : 0)+(i > 2 ? 2 : 0),-3, 7,2,1, "grain");
-      return;
-    case "barrow":
-      b(I.wood,-9,-4,-5, 17,8,11, "grain");
-      for (const z of [-5,5]) b(I.oak,-13,-6,z, 34,2,2, "grain");
-      b(I.iron,-15,-10,-2, 7,7,4, "steel");
-      b(I.stone,-7,4,-4, 8,5,8);
-      b(I.slateLight,1,4,-3, 6,4,7);
-      return;
-    // Two blocks of the course with one gone from between them, and what goes over the gap.
-    case "gap":
-      for (const x of [-20,8]) {
-        b(I.stone,x,-7,-6, 12,12,12);
-        b(I.turf,x,5,-6, 12,2,12, "leaf");
-      }
-      for (let i = 0; i < 5; i++) b(I.flame,-9+i*4,10+[0,3,4,3,0][i]!,-3, 3,3,3, "glass");
       return;
     case "cart":
       b(I.oak,-8,-6,-5, 18,9,12, "grain");

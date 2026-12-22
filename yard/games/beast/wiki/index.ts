@@ -157,7 +157,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Bars against push",
-        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms takes it all.",
+        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms it takes it all.",
         rules: rules("cage.push", "cage.panic"),
       },
       {

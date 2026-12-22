@@ -70,13 +70,8 @@ export const DEBT_TUNING: DebtTuning = {
   },
 };
 
-const whole = new WeakMap<object, DebtTuning>();
-
-/** The debt's tuning in this game: the content's `tuning.mech.debt` over the defaults, laid once for each content. */
+/** The debt's tuning in this game: the content's `tuning.mech.debt` over the defaults. */
 export function debtTuning(game: Game): DebtTuning {
   const own = (game.content.tuning as Partial<SkateGameTuning>).mech?.debt as Partial<DebtTuning> | undefined;
-  if (own === undefined) return DEBT_TUNING;
-  let t = whole.get(own);
-  if (t === undefined) whole.set(own, (t = { ...DEBT_TUNING, ...own }));
-  return t;
+  return own === undefined ? DEBT_TUNING : { ...DEBT_TUNING, ...own };
 }

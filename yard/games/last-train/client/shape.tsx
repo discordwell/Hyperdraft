@@ -112,11 +112,6 @@ export type FightObs = {
   readonly highball: TurnAhead | null;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
-  /**
-   * The carriages the foes will go for as the turn is laid out, the marked cards coupled on: bracketed on the stage, so
-   * the marks move to the carriage a card is laid on the moment it is laid.
-   */
-  readonly aimed: readonly number[];
 };
 
 export type LtObs = {
@@ -338,8 +333,6 @@ export const ZONE = {
   shop: "shop",
   remove: "remove",
   shed: "study",
-  /** The shed's copies as they are, beside what the work makes of one of them. */
-  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
@@ -385,7 +378,7 @@ export const VALUE = {
 
 /**
  * The glyphs the client draws (glyphs.tsx gives every one; no part draws a name not here). The shell's plates draw a
- * status by its id, so the game's status ids are here too (Strength is `grit`, Flagged `exposed`, content/foes.ts).
+ * status by its id, so the game's status ids are here too (Strength is `grit`, content/foes.ts).
  */
 export const GLYPHS = [
   // the run bar and the piles
@@ -393,7 +386,7 @@ export const GLYPHS = [
   // the train's counts and acts
   "heat", "drag", "cinder", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
-  "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the turn as it is laid out (ahead.tsx)
   "falls", "aim",
   // the chart

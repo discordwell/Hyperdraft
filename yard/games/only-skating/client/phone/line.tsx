@@ -21,7 +21,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import type { LineChip } from "../line.tsx";
-import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, pointsOf, sumOf } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, partsOf, pointsOf, sumOf } from "../line.tsx";
 import { figure, partsSaid } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
@@ -132,7 +132,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const sum = sumOf(v);
   const times = sum.times;
   const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
-  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
+  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(partsOf(v))})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
   // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
   // Grind's). Its term's page is the popout's way on (LN496).

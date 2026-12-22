@@ -1,5 +1,5 @@
 // The acts' side roads (content `MapRules.detours`; only-skating's undercity, 2026-12-22): a line of stops beside a page
-// that is the same page with it or without it, entered from the last stop of the row before it, or from every one, and left on the last stop
+// that is the same page with it or without it, entered from the last stop of the row before it and left on the last stop
 // of the row after it; and a fight that pays its tier's gold more than once (`CaseDef.goldTimes`), said and paid from
 // one range.
 
@@ -52,21 +52,6 @@ describe("a side road with a way out before its end", () => {
       const [first, second] = map.stops.filter((s) => s.detour);
       expect(mapFaults(early, map), `seed ${n}`).toEqual([]);
       expect(first!.to, `seed ${n}`).toEqual([rowOf(map, 3).filter((s) => s.detour !== true).at(-1)!.id, second!.id]);
-    }
-  });
-});
-
-describe("a side road with a mouth at every stop of the row before it", () => {
-  const wide: Game = { ...game, content: { ...game.content, map: { ...rules, detours: [{ act: 1, from: 2, road: ["below", "below"], mouths: "row" }] } } };
-  it("is a choice on every route, and has no fault of its own", () => {
-    for (const n of SEEDS) {
-      const map = mapOf(wide, n);
-      const first = map.stops.find((s) => s.detour)!;
-      expect(mapFaults(wide, map), `seed ${n}`).toEqual([]);
-      for (const s of rowOf(map, 1)) {
-        expect(s.to.at(-1), `seed ${n}`).toBe(first.id);
-        expect(s.to.length, `seed ${n}`).toBeGreaterThan(1);
-      }
     }
   });
 });

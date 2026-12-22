@@ -7,8 +7,7 @@ import type { CardDef, CardFace, CaseId, EnemyId, Game, Json, MechFault } from "
 import { parties } from "../../bible/story.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
-import { POOL } from "./cards.ts";
-import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
+import { ACTS, COUNTS, IFS, MOMENTS } from "./effects.ts";
 
 /** The line's card operations: a trick's, each card act's, and `fx`, its clauses that happen as it is played. */
 export const LINE_CARD_EVS = ["trick", ...CARD_ACTS, "fx"] as const;
@@ -30,16 +29,13 @@ const has = (table: object, k: unknown): boolean => typeof k === "string" && Obj
 function clauseProblem(c: unknown): string | null {
   if (!isObj(c) || !has(MOMENTS, c["on"])) return "a clause of it names no moment";
   if (c["if"] !== undefined && !has(IFS, c["if"])) return "a clause of it asks what the line does not know";
-  if (c["spend"] !== undefined && c["spend"] !== "all" && !whole(c["spend"])) return "a clause of it spends no whole number";
-  if (c["purse"] !== undefined && (c["spend"] === undefined || !has(PURSES, c["purse"]))) return "a clause of it is paid in what she does not hold";
+  if (c["spend"] !== undefined && c["spend"] !== "all" && !whole(c["spend"])) return "a clause of it spends no whole number of Grip";
   const does = c["do"];
   if (!Array.isArray(does) || does.length === 0) return "a clause of it does nothing";
   for (const d of does) {
     if (!isObj(d) || !has(ACTS, d["act"])) return "a clause of it does what the line does not know";
     if (!amount(d["n"])) return `its ${String(d["act"])} has no number`;
     if (d["per"] !== undefined && !has(COUNTS, d["per"])) return `its ${String(d["act"])} counts what the line does not count`;
-    if (d["every"] !== undefined && (d["per"] === undefined || !whole(d["every"]) || d["every"] === 0)) return `its ${String(d["act"])} counts by no whole step`;
-    if (d["act"] === "add" && !has(POOL, d["card"])) return "it adds a card the game does not know";
     if (d["act"] === "put" && !(KINDS as readonly unknown[]).includes(d["kind"])) return "it puts a symbol of no kind";
   }
   return null;
@@ -113,7 +109,7 @@ function foeLineProblem(raw: Json | undefined): string | null {
   if (!isObj(raw)) return "its line data is not an object";
   if (!PARTIES.includes(raw["party"] as string)) return `its party ${String(raw["party"])} is none of the story's parties`;
   const habit = raw["habit"];
-  if (habit !== undefined && !(isObj(habit) && (HABIT_KEYS as readonly string[]).includes(String(habit["does"])) && Number.isSafeInteger(habit["n"]) && (habit["n"] as number) > 0 && (habit["hard"] === undefined || Number.isSafeInteger(habit["hard"])))) return `its habit ${JSON.stringify(habit)} is none of ${HABIT_KEYS.join(", ")} with a whole number`;
+  if (habit !== undefined && !(isObj(habit) && (HABIT_KEYS as readonly string[]).includes(String(habit["does"])) && Number.isSafeInteger(habit["n"]) && (habit["n"] as number) > 0)) return `its habit ${JSON.stringify(habit)} is none of ${HABIT_KEYS.join(", ")} with a whole number`;
   if (raw["role"] !== undefined && !ROLES.includes(raw["role"] as string)) return `its role ${String(raw["role"])} is none of ${ROLES.join(", ")}`;
   return null;
 }

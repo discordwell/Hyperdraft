@@ -1,5 +1,5 @@
 // The drafter reads what a found calm pays (2026-12-21, LN743). Its table (players/run-policy.json) was fitted before
-// Hold Still, Quiet on Set!, Mosh Pit and Mic Drop paid for the panic they take off; what a card's
+// Hold Still, Quiet on Set!, Bump in the Night, Mosh Pit and Mic Drop paid for the panic they take off; what a card's
 // words are worth reaches it through the cage's own price (value.ts `cageCardWorth`, the policy's `misc`), so the pay
 // moves each card's score with no weight set by hand, which would count it twice.
 
@@ -31,7 +31,7 @@ function unpaid(k: KindKey): Game {
 }
 
 describe("the drafter and the found calms", () => {
-  for (const k of ["hold_still", "quiet_set", "mosh_pit", "mic_drop"] as const)
+  for (const k of ["hold_still", "quiet_set", "bump", "mosh_pit", "mic_drop"] as const)
     it(`${k}: its pay is in its worth at both faces, and the drafter takes it over the skip`, () => {
       for (const up of [false, true]) expect(cageCardWorth(game, kindId(k), up)).toBeGreaterThan(cageCardWorth(unpaid(k), kindId(k), up));
       expect(take(k)).toBeGreaterThan(0);

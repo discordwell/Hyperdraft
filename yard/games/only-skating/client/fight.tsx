@@ -35,18 +35,13 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import type { EncounterView } from "../../../packages/core/src/index.ts";
-import { sceneOf } from "../content/act1.ts";
-import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
-import { PARK } from "../content/park.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
-import { PartPops } from "./pops.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
@@ -55,7 +50,7 @@ import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, HAND_WORDS, SLOT, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
+import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -78,8 +73,8 @@ const AIM_RING = 72;
 /** How far over a foe's feet its landing mark's centre stands (table.tsx: half the mark). */
 const LAND_OVER_FEET = 26;
 
-/** A card's size when its whole face is shown over a fanned row (the peek): the hand's largest, so pointing never shows less. */
-const CARD = SLOT_MOST;
+/** A card's size when its whole face is shown over a fanned row (the peek). */
+const CARD = { w: 120, h: 170 } as const;
 
 /** Whether no card can be played now: what is left of the turn is how it ends. */
 export const nothingToPlay = (legal: readonly Legal<Shape>[]): boolean => !legal.some((l) => (l.key as string).startsWith("play:"));
@@ -309,7 +304,7 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
   return (
     <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} textLeast={HAND_WORDS} />
+      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
     </div>
   );
 }
@@ -358,41 +353,20 @@ export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
  * bible's `gods/let-off`); a feat they have seen is their `gods/seen`; a Bailiff come in names his god, from the page's
  * own debts; most health cut says how much.
  */
-export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] {
+export function saidLine(said: Said, mech: FightMech | null): Line_ {
   switch (said.ev) {
     case "letGo":
-      return [{ by: GODS, text: OWNER_LINE }];
+      return { by: GODS, text: OWNER_LINE };
     case "seen":
-      return [{ by: GODS, text: SEEN_LINE }];
+      return { by: GODS, text: SEEN_LINE };
     case "bailiff": {
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
-      return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
+      return { by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` };
     }
     case "cut":
-      return [{ by: null, text: `The gods take ${said.n} of your most health for what you left unpaid.` }];
-    case "hangs":
-      return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
-    case "receiver":
-      return [...lastWords("holder"), { by: null, text: PARK_RULE.receiver }];
+      return { by: null, text: `The gods take ${said.n} of your most health for what you left unpaid.` };
   }
 }
-
-/** The Last Park's odd rules, each in one short line as it begins to matter: at the fight's start, with Velvet held up at 1, and with the Receiver out. */
-export const PARK_RULE = {
-  start: "At 1 health she stops. Land on her again.",
-  hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "It takes whatever Block you have left, and wears it.",
-} as const;
-
-/** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */
-const lastWords = (by: "villain" | "holder"): readonly Line_[] =>
-  spokenLines({ name: castName(by), says: (sceneOf(PARK).lines ?? []).filter((l) => l.by === by).map((l) => l.text).join(" ") });
-
-/** What is said over the stage until her first action: the fight's own line, and in the Last Park its odd rule. */
-export const openingLines = (enc: Pick<EncounterView, "stage" | "case">, act: number): readonly Line_[] => {
-  const spoken = spokenLines(enc.stage.line);
-  return spoken.length > 0 && placeIn(enc, act) === "last-park" ? [...spoken, { by: null, text: PARK_RULE.start }] : spoken;
-};
 
 /** A word count as the frames count a caption's: its runs of letters and numbers. */
 const tokensOf = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -569,17 +543,16 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-          <Captions lines={saidLines(m.said, mech)} />
+          <Captions lines={[saidLine(m.said, mech)]} />
         </div>
       )}
       {m.said == null && m.greeted !== true && spokenLines(enc.stage.line).length > 0 && (
         <div data-spoken="" style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-          <Captions lines={openingLines(enc, o.run.act)} />
+          <Captions lines={spokenLines(enc.stage.line)} />
         </div>
       )}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
@@ -604,7 +577,7 @@ export function Fight(props: Props) {
             const stamp = stampOf(h, mech);
             const face = (
               <>
-                <Card face={faceOf(h)} w={r.w} h={r.h} {...(r.w > SLOT.w ? { textLeast: HAND_WORDS } : {})} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );

@@ -4,15 +4,15 @@
 //
 // A picture is held once it has come, so the browser keeps it and the screen that wants it draws it at once.
 
-/** One thing to fetch: a name it is asked for once by, and how. `alone`: it has the whole line until it has come. */
-export type Errand = { readonly name: string; readonly go: () => Promise<unknown>; readonly alone?: boolean };
+/** One thing to fetch: a name it is asked for once by, and how. */
+export type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 
 /** How many are fetched at a time. */
 export const AT_ONCE = 3;
 /** The page's own pictures are looked at again this often while they hold the line (ms). */
 const LOOK_MS = 120;
 /** Longest a bed of music waits for the scene it plays under (ms). */
-const PATIENCE_MS = 30_000;
+const PATIENCE_MS = 8000;
 
 export class Ahead {
   private near: readonly Errand[] = [];
@@ -20,10 +20,7 @@ export class Ahead {
   private sounds: readonly Errand[] = [];
   private moreSounds: readonly Errand[] = [];
   private readonly asked = new Set<string>();
-  /** Whether it has been told what comes next: until then no sound goes, and no music. */
-  private told = false;
   private running = 0;
-  private alone = false;
   private nearRunning = 0;
   private own = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -37,7 +34,6 @@ export class Ahead {
 
   /** What is wanted next, in place of what was: `near` before any sound, `far` between the first sounds and the rest. */
   want(near: readonly Errand[], far: readonly Errand[]): void {
-    this.told = true;
     this.near = near;
     this.far = far;
     this.pump();
@@ -61,7 +57,7 @@ export class Ahead {
     return p;
   }
 
-  /** Resolves once the page's own pictures and the near ones have come, or after half a minute: what music waits for. */
+  /** Resolves once the page's own pictures and the near ones have come, or after a few seconds: what music waits for. */
   settled(): Promise<void> {
     this.pump();
     if (this.quiet()) return Promise.resolve();
@@ -72,7 +68,7 @@ export class Ahead {
   }
 
   private busy(): boolean {
-    return !this.told || this.own > 0 || this.shows();
+    return this.own > 0 || this.shows();
   }
 
   private quiet(): boolean {
@@ -90,16 +86,14 @@ export class Ahead {
       this.timer = null;
     }
     const busy = this.busy();
-    while (!busy && !this.alone && this.running < AT_ONCE) {
+    while (!busy && this.running < AT_ONCE) {
       const n = this.next();
-      if (n === null || (n.errand.alone === true && this.running > 0)) break;
-      this.alone = n.errand.alone === true;
+      if (n === null) break;
       this.asked.add(n.errand.name);
       this.running++;
       if (n.near) this.nearRunning++;
       const done = () => {
         this.running--;
-        if (n.errand.alone === true) this.alone = false;
         if (n.near) this.nearRunning--;
         this.pump();
       };
@@ -118,9 +112,8 @@ export const ahead = new Ahead(onScreen);
 
 const held = new Map<string, HTMLImageElement>();
 
-/** A picture (or a body's mesh, which the browser keeps) to fetch ahead, held once it has come. */
+/** A picture to fetch ahead, held once it has come. */
 export function pictureErrand(url: string): Errand {
-  if (url.endsWith(".bin")) return { name: url, go: () => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()) };
   return {
     name: url,
     go: () =>

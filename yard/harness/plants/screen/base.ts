@@ -28,10 +28,7 @@ export type Base<F extends FrameFacts = FrameFactsV1> = { readonly taken: { read
 export const BASE_FILE = new URL("base.json.gz", import.meta.url);
 export const BASE_V2_FILE = new URL("base-v2.json.gz", import.meta.url);
 
-/**
- * The frames of the first game's base, by a short name. The base is a record of 2026-12-07: the players two of its ids
- * name are gone since (2026-12-22), so a rerun of make-base.ts needs a frame of today's players in place of each.
- */
+/** The frames of the first game's base, by a short name. */
 export const BASE_IDS = {
   turnStart: "run/careless/hard/1056024/148",
   exhaust: "run/newcomer/regular/1056129/477",

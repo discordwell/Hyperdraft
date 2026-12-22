@@ -19,39 +19,39 @@ afterEach(() => void delete process.env["YARD_MACHINE"]);
 
 const ref = { module: fileURLToPath(new URL("./fixtures/stuck.ts", import.meta.url)), export: "stuck" };
 const spec = parseFlags(["--bot", "p4", "--policy", "prior", "--la-kinds", "card,board", "--la-samples", "1", "--la-horizon", "0"]).spec;
-const job = (seed: number): CensusJob => ({ game: ref, bot: spec, difficulty: "hard", arm: { id: "plain", player: "strongest", added: [], draft: "none" as const }, seeds: [seed], engine: [] });
+const job = (seed: number): CensusJob => ({ game: ref, bot: spec, difficulty: "hard", arm: { id: "plain", player: "strongest", added: [], draft: "none" as const, dealAny: [] }, seeds: [seed], engine: [] });
 const jobs = Array.from({ length: 4 }, (_, i) => job(2_000_001 + i));
 const read = (f: string): Timing => JSON.parse(readFileSync(f, "utf8")) as Timing;
 
 describe("a measure's timing", () => {
   it("a tool's pool that ends done writes what its chunks took, and lastTiming reads it back", async () => {
     const lab = join(dir, "a");
-    const cache = new DiskCache(join(lab, "growth-cache"));
-    const pool = new Pool(1, cache, "timing", { file: join(lab, "growth.progress.json"), tool: "discover:growth", game: "stuck" });
+    const cache = new DiskCache(join(lab, "census-cache"));
+    const pool = new Pool(1, cache, "timing", { file: join(lab, "census.progress.json"), tool: "discover:census", game: "stuck" });
     await pool.all("census", jobs);
     await pool.close();
-    const file = join(lab, "growth.timing.json");
+    const file = join(lab, "census.timing.json");
     expect(existsSync(file)).toBe(true);
     const t = read(file);
-    expect(t).toMatchObject({ version: 1, tool: "discover:growth", game: "stuck", machine: "here", workers: 1, chunks: { total: 4, played: 4, partial: 0, cached: 0 } });
+    expect(t).toMatchObject({ version: 1, tool: "discover:census", game: "stuck", machine: "here", workers: 1, chunks: { total: 4, played: 4, partial: 0, cached: 0 } });
     expect(t.threadSeconds).toBeGreaterThan(0);
     expect(t.perChunk.mean).toBeCloseTo(t.threadSeconds / 4, 9);
     expect(t.perChunk.q1).toBeLessThanOrEqual(t.perChunk.q3);
     expect(t.wallSeconds).toBeGreaterThan(0);
 
-    const last = lastTiming(lab, "growth")!;
+    const last = lastTiming(lab, "census")!;
     expect(last.from).toBe("timing");
     expect(last.timing).toEqual(t);
-    expect(last.source).toMatch(/^the growth of \d{4}-\d\d-\d\d \(here, 1 workers\): 4 chunks, 4 played whole, [\d.]+ s a chunk \(mean\), [\d.]+ s at Q3, [\d.]+ s of wall time$/);
+    expect(last.source).toMatch(/^the census of \d{4}-\d\d-\d\d \(here, 1 workers\): 4 chunks, 4 played whole, [\d.]+ s a chunk \(mean\), [\d.]+ s at Q3, [\d.]+ s of wall time$/);
 
     // The same chunks again, answered whole from the cache: they price nothing, and the last timing stays.
-    const warm = new Pool(1, cache, "timing", { file: join(lab, "growth.progress.json"), tool: "discover:growth", game: "stuck" });
+    const warm = new Pool(1, cache, "timing", { file: join(lab, "census.progress.json"), tool: "discover:census", game: "stuck" });
     await warm.all("census", jobs);
     await warm.close();
     expect(read(file)).toEqual(t);
 
     // A run that failed leaves it too.
-    const failed = new Pool(1, null, "timing", { file: join(lab, "growth.progress.json"), tool: "discover:growth", game: "stuck" });
+    const failed = new Pool(1, null, "timing", { file: join(lab, "census.progress.json"), tool: "discover:census", game: "stuck" });
     await failed.all("census", jobs.slice(0, 1));
     await failed.close(new Error("planted"));
     expect(read(file)).toEqual(t);
@@ -93,7 +93,7 @@ describe("a measure's timing", () => {
 
     writeFileSync(progress, JSON.stringify({ ...done, state: "running" }));
     expect(lastTiming(lab, "growth")).toBeNull();
-    expect(lastTiming(join(dir, "none"), "growth")).toBeNull();
+    expect(lastTiming(join(dir, "none"), "census")).toBeNull();
   });
 
   it("a change to the progress and timing file's code leaves every result standing: the players' hash does not read it", () => {

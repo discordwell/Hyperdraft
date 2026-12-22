@@ -1,5 +1,6 @@
-// The bunk (2026-12-22): a rest is a choice, one of three. The owner (2026-12-22): "if it's just saving health or paying
-// health, it's not a very interesting trade to calculate". So a night at home is spent one way:
+// The bunk (2026-12-22): a rest is a choice, one of three. The owner raises a card at 94 of his 114 rests in games of
+// this kind, and of choices he says (2026-12-22): "if it's just saving health or paying health, it's not a very
+// interesting trade to calculate". So a night at home is spent one way:
 //
 //   sleep   the chassis's rest, the health it gives back (core run/off-duty.ts `rest`)
 //   sit up  with Keld at the forge: one raise for nothing, of any card the forge here could raise, short of ore or not

@@ -21,12 +21,8 @@ import type {
 function copyJson(v: Json): Json {
   if (v === null || typeof v !== "object") return v;
   if (Array.isArray(v)) return v.map(copyJson);
-  // The spread copies the record at once; only what is itself a record or a list is copied further.
-  const out: Record<string, Json> = { ...(v as Readonly<Record<string, Json>>) };
-  for (const k in out) {
-    const x = out[k]!;
-    if (typeof x === "object" && x !== null) out[k] = copyJson(x);
-  }
+  const out: Record<string, Json> = {};
+  for (const [k, x] of Object.entries(v)) out[k] = copyJson(x as Json);
   return out;
 }
 

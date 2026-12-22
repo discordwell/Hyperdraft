@@ -8,10 +8,6 @@
 // picks from what the engine offers), on the first of SEEDS seeds whose run on the engine alone wins its first fight and
 // ends: so it passes a fight, a reward, the run layer and an ending in a minute.
 //
-// A game with rules of its own is played by the players that need no core (own-player.ts). Its title may have its own way
-// to begin (`data-control="new-regular"`), and an action whose gesture its page does not name (a drag on a canvas) is
-// taken through the page's own hook: the page still has to draw what comes of it, and says at the end how many there were.
-//
 //   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel]
 //
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
@@ -22,18 +18,13 @@ import { dirname, join, resolve } from "node:path";
 import type { Game } from "../packages/core/src/index.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
-import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
+import { perform, still } from "../packages/shell/gfx/drive.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
-import { firstDifference } from "../harness/checks/screen/whole.ts";
-import type { ActionKey } from "../packages/shell/src/engine.ts";
+import type { ActionKey, Engine, GameShape, StateOf } from "../packages/shell/src/engine.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
-import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
+import { gameRefOf, loadGame, makeBot, rand } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
-import { drawsSlowly, no3d } from "./no-3d.ts";
-import type { Door, E, Pick, S } from "./own-player.ts";
-import { anyPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
-import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
@@ -53,6 +44,25 @@ export type PageKind = "crash" | "refused" | "stuck" | "no-end";
 export type PageFinding = { readonly kind: PageKind; readonly where: string; readonly what: string };
 export type PageRun = { readonly game: string; readonly seed: number; readonly said: string; readonly finding: PageFinding | null; readonly logged: readonly string[] };
 
+type E = Engine<GameShape>;
+type S = StateOf<GameShape>;
+/** What picks the next keys of a run from a state. */
+type Pick = (s: S) => readonly ActionKey[];
+
+const legalOf = (e: E, s: S): readonly ActionKey[] => e.legal(e.observe(s)).map((l) => l.key);
+
+/** A player that needs no bridge: any kind of action on offer, then any of that kind, the kinds read off the keys' first words. */
+function anyPick(e: E, seed: number): Pick {
+  const r = rand(seed);
+  return (s) => {
+    const legal = legalOf(e, s);
+    const kinds = [...new Set(legal.map((k) => k.split(":")[0]!))];
+    if (kinds.length === 0) return [];
+    const of = legal.filter((k) => k.split(":")[0] === kinds[r.below(kinds.length)]);
+    return [of[r.below(of.length)] ?? legal[0]!];
+  };
+}
+
 /** One seed on the engine alone, to its end or CAP actions; `fights`: how many it passed. */
 function alone(e: E, pick: Pick, inFight: (s: S) => boolean, seed: number): { readonly ended: boolean; readonly fights: number; readonly actions: number } {
   let s: S = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
@@ -70,19 +80,14 @@ function alone(e: E, pick: Pick, inFight: (s: S) => boolean, seed: number): { re
   return { ended: false, fights, actions: CAP };
 }
 
-/** What a run is played by: a game on core, by its pack; one with rules of its own, by the door to its fight where it has one. */
-export type By = { readonly pack: Game } | { readonly door: Door | null };
-
 /** The seed to play and the player to play it: the first whose run wins a fight and ends, else the one that passed the most fights. */
-export function chooseRun(e: E, by: By, given: number | null): { readonly seed: number; readonly newPick: () => Pick; readonly said: string } {
-  const greedy = (seed: number): Pick => {
-    if (!("pack" in by)) return by.door === null ? anyPick(e, seed) : shortPick(e, by.door, seed);
-    const p = enginePlayer(e, by.pack, makeBot(by.pack, { bot: "greedy" }));
+export function chooseRun(e: E, pack: Game, given: number | null): { readonly seed: number; readonly newPick: () => Pick; readonly said: string } {
+  const greedy = (): Pick => {
+    const p = enginePlayer(e, pack, makeBot(pack, { bot: "greedy" }));
     return (s) => p.next(s);
   };
-  const inFight = (s: S): boolean => !("pack" in by) ? fightOf(s) !== null : ((e.pack === undefined ? s : e.pack.state(s)) as { readonly screen?: { readonly screen?: string } }).screen?.screen === "encounter";
-  const first = "pack" in by ? "the greedy player" : "a player that wins one fight and then lets the turns go by";
-  for (const [name, make] of [[first, greedy], ["a player that picks from what is offered", (seed: number) => anyPick(e, seed)]] as const) {
+  const inFight = (s: S): boolean => ((e.pack === undefined ? s : e.pack.state(s)) as { readonly screen?: { readonly screen?: string } }).screen?.screen === "encounter";
+  for (const [name, make] of [["the greedy player", (_seed: number) => greedy()], ["a player that picks from what is offered", (seed: number) => anyPick(e, seed)]] as const) {
     let best: { seed: number; fights: number; actions: number } | null = null;
     try {
       for (let seed = given ?? 1; seed <= (given ?? SEEDS); seed++) {
@@ -91,7 +96,7 @@ export function chooseRun(e: E, by: By, given: number | null): { readonly seed: 
         if (t.ended && (best === null || t.fights > best.fights)) best = { seed, fights: t.fights, actions: t.actions };
       }
     } catch (x) {
-      if (name === first) continue; // its bridge failed it, or a rule threw: the other player says which
+      if (name === "the greedy player") continue; // its bridge failed it, or a rule threw: the other player says which
       throw x;
     }
     if (best !== null) {
@@ -119,19 +124,16 @@ function plantPanel(): void {
 }
 
 /** Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. */
-async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null, own: boolean): Promise<Played> {
+async function play(browser: Browser, url: string, client: Client, seed: number, newPick: () => Pick, plant: string | null): Promise<Played> {
   const e = client.engine;
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
   const page = await ctx.newPage();
   await page.route("**/runlog", (route) => route.fulfill({ status: 204 }));
-  const flat = own && (await drawsSlowly(browser));
-  if (flat) await page.addInitScript(no3d);
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
   if (plant === "panel") await page.addInitScript(plantPanel);
-  const logged: string[] = flat ? ["played with no 3D drawn: this machine has no graphics card, so the look of it was not tried"] : [];
+  const logged: string[] = [];
   let n = 0;
-  let hooked = 0;
   const errors = (): Promise<readonly string[]> => page.evaluate(() => ("__yard" in window ? (window as unknown as Win).__yard.errors() : []));
   const heard = async (): Promise<void> => {
     for (const x of await errors()) if (!logged.includes(x)) logged.push(x);
@@ -140,14 +142,12 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const found = async (kind: PageKind, what: string): Promise<Played> => {
     await heard().catch(() => undefined);
     const where = `the ${await kindOf(page).catch(() => "blank")} page, after ${n} action${n === 1 ? "" : "s"}`;
-    return { n, hooked, result: null, logged, finding: logged.length > (flat ? 1 : 0) && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${logged[flat ? 1 : 0]!.split("\n")[0]}` } : { kind, where, what } };
+    return { n, result: null, logged, finding: logged.length > 0 && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${logged[0]!.split("\n")[0]}` } : { kind, where, what } };
   };
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
     try {
-      // With motion on, the figures' breath redraws the stage every frame: 90 ms each with no graphics card, and a card
-      // played takes fifty frames.
-      await startRun(page, url, { seed, difficulty: "regular", resting: true });
+      await startRun(page, url, { seed, difficulty: "regular" });
     } catch (x) {
       return await found("stuck", `the page did not start a run: ${words(x)}`);
     }
@@ -177,50 +177,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       await pastPanels(page);
       return (await revisionOf(page)) === before ? { why: "refused", said: "its gesture was made and the run did not move" } : null;
     };
-    /**
-     * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
-     * stands still: pressed where it is seen, and taken through the page's hook when that moved nothing.
-     */
-    const makeOwn = async (key: ActionKey): ReturnType<typeof make> => {
-      const before = await revisionOf(page);
-      const settled = async (): Promise<boolean> => {
-        await still(page, WAIT_MS);
-        await pastPanels(page);
-        return (await revisionOf(page)) !== before;
-      };
-      const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-      const at = g?.kind === "click" ? await seenPoint(page, g.at) : null;
-      if (at !== null) {
-        await page.mouse.click(at.x, at.y);
-        if (await settled()) return null;
-      }
-      const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
-      if (!took.ok) return { why: "refused", said: took.reason };
-      hooked++;
-      return (await settled()) ? null : { why: "refused", said: "the page took it and the run did not move" };
-    };
-    const act = own ? makeOwn : make;
-    /** Where the page's run and the rules' own part: the first thing they say differently, or null. A game on core is held to this by `pnpm full`. */
-    const parts = async (): Promise<string | null> => {
-      const there = await page.evaluate(() => JSON.stringify((window as unknown as Win).__yard.observation()));
-      const here = JSON.stringify(e.observe(s));
-      const d = there === here ? null : firstDifference(JSON.parse(there), JSON.parse(here));
-      return d === null ? null : `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;
-    };
-    let parted = false;
-    const last = lastPick(seed);
     while (n < CAP) {
-      if (parted) {
-        // The page plays another run than the copy here: from now on it is asked what it offers.
-        const key = last(e.legal((await page.evaluate(() => (window as unknown as Win).__yard.observation())) as Parameters<E["legal"]>[0]));
-        if (key === null) return await found("stuck", "no action is offered and the run is not over");
-        const no = await act(key);
-        if (no !== null) return await found("refused", `the page offers ${key} and does not take it: ${no.said}`);
-        n++;
-        await heard();
-        if ((await kindOf(page)) === "ending") return { n, hooked, result: "over", logged, finding: null };
-        continue;
-      }
       let turn: readonly ActionKey[];
       try {
         turn = pick(s);
@@ -229,8 +186,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       }
       for (const chosen of turn.length > 0 ? turn : legalOf(e, s).slice(0, 1)) {
         let key = chosen;
-        let no = await act(key);
-        for (let i = 0; i < PANELS && no !== null && (await goOn()); i++) no = await act(key);
+        let no = await make(key);
+        for (let i = 0; i < PANELS && no !== null && (await goOn()); i++) no = await make(key);
         if (no?.why === "refused") return await found("refused", `the page offers ${key} and does not take it: ${no.said}`);
         if (no !== null) {
           // No control for this one: a person goes on by another, if the page has one for any.
@@ -240,7 +197,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           const missing = `${key} has no control (${no.said})`;
           for (const other of others) {
             key = other;
-            no = await act(other);
+            no = await make(other);
             if (no === null) break;
           }
           if (no !== null) return await found("stuck", `no way on: ${missing}, nor has any of ${others.length} other actions offered`);
@@ -254,18 +211,12 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         const ended = e.ended(r.log);
         if (ended !== null) {
           const k = await kindOf(page);
-          return k === "ending" ? { n, hooked, result: ended, logged, finding: null } : await found("stuck", `the run ${ended} and no ending is drawn`);
-        }
-        const d = own ? await parts() : null;
-        if (d !== null) {
-          parted = true;
-          logged.push(`the page plays another run than the rules do from the same seed, so no recorded run of it can be read back: after ${key}, action ${n}, ${d}. An order the build changes is one way (the names of an \`import *\`)`);
-          break;
+          return k === "ending" ? { n, result: ended, logged, finding: null } : await found("stuck", `the run ${ended} and no ending is drawn`);
         }
         if (key !== chosen) break; // off the player's plan: it plans again from here
       }
     }
-    return { n, hooked, result: null, logged, finding: null };
+    return { n, result: null, logged, finding: null };
   } catch (x) {
     return await found("stuck", words(x));
   } finally {
@@ -273,7 +224,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   }
 }
 /** How the run went in the page: its actions, how it ended, what the page logged, and what stopped it. */
-type Played = { readonly n: number; /** Of those, the ones taken through the page's hook. */ readonly hooked: number; readonly result: string | null; readonly logged: readonly string[]; readonly finding: PageFinding | null };
+type Played = { readonly n: number; readonly result: string | null; readonly logged: readonly string[]; readonly finding: PageFinding | null };
 
 async function main(argv: readonly string[]): Promise<number> {
   const m = loopGame(argv);
@@ -297,18 +248,15 @@ async function main(argv: readonly string[]): Promise<number> {
   const dist = graphicsOf(m, c).dist;
   if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   const crash = (what: string): number => write({ game: m.id, seed: given ?? 0, said: "no run was played in the page", finding: { kind: "crash", where: "the client's engine, with no page", what }, logged: [] });
-  const own = m.rules === "own";
   let client: Client;
   let run: ReturnType<typeof chooseRun>;
   try {
     client = (await loadShellClient(m)) as unknown as Client;
-    run = chooseRun(client.engine, own ? { door: (await ownGame(m)).door } : { pack: await loadGame(gameRefOf(m)) }, given);
+    run = chooseRun(client.engine, await loadGame(gameRefOf(m)), given);
   } catch (x) {
     return crash(`threw: ${thrown(x)}`);
   }
-  const asked = performance.now();
   return withBrowser(`the page run of ${m.id}`, async (env) => {
-    const waited = Math.round((performance.now() - asked) / 1000);
     Object.assign(process.env, env);
     const server = await serve(0, dist);
     try {
@@ -320,8 +268,8 @@ async function main(argv: readonly string[]): Promise<number> {
         return MACHINE_EXIT;
       }
       try {
-        const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own);
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: p.logged });
+        const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null);
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said})`, finding: p.finding, logged: p.logged });
       } finally {
         await browser.close();
       }

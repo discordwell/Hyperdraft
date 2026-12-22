@@ -163,12 +163,12 @@ const within = (e: El, root: El): boolean => {
   return false;
 };
 
-/** The run bar's elements in a page's markup, but for its styles, which draw no word. */
+/** The run bar's elements in a page's markup. */
 function barEls(markup: string): El[] {
   const els = elements(markup);
   const bar = els.find((e) => e.attrs["data-region"] === "run-bar");
   if (bar === undefined) throw new Error("no run bar on the page");
-  return [bar, ...els.filter((e) => e !== bar && e.tag !== "style" && within(e, bar))];
+  return [bar, ...els.filter((e) => e !== bar && within(e, bar))];
 }
 
 /** Each number the bar draws under a field (`data-value-of`), as the facts walker reads it: its first number. */
@@ -330,7 +330,7 @@ describe("the run bar", () => {
     const full = withRun(last, (r) => ({ relics: [keepsake(1), keepsake(2), keepsake(3)], flags: [...r.flags, KIT.dew] }));
     const markups = [...pages.flatMap((s) => SIZE_GRID.map(([w, h]) => page(s, w, h))), barOf(full)];
     for (const m of markups) {
-      const words = barEls(m).filter((e) => e.tag !== "style").flatMap((e) => e.own.split(/\s+/).filter((w) => /\p{L}/u.test(w)));
+      const words = barEls(m).flatMap((e) => e.own.split(/\s+/).filter((w) => /\p{L}/u.test(w)));
       expect(words).toEqual([]);
     }
   });

@@ -96,25 +96,6 @@ describe("a held explanation (rules 2 and 3)", () => {
     expect(titles(tips)).toEqual(["Bench Bell"]);
   });
 
-  // Regression (the kit, 2026-12-22): the wheel over a deck closed the card held there.
-  it("stays as the page under it scrolls, laid out again; one only shown closes", () => {
-    const { tips } = page();
-    const card = held(tips, "Strike");
-    const word = held(tips, "Steady");
-    tips.hold(card, "mouse");
-    tips.goIn(2, word, "mouse");
-    const was = tips.chain();
-    tips.scrolled((x) => x === card.el);
-    expect(titles(tips)).toEqual(["Strike", "Steady"]);
-    expect(tips.chain()).not.toBe(was);
-    tips.clear();
-    tips.show(card.id, card.words, card.el, false, card.from);
-    tips.scrolled((x) => x !== card.el);
-    expect(titles(tips)).toEqual(["Strike"]);
-    tips.scrolled((x) => x === card.el);
-    expect(titles(tips)).toEqual([]);
-  });
-
   it("opens a word's own beside it after the wait, which a sibling word replaces, kept while the pointer crosses to it", () => {
     const { tips } = page();
     tips.hold(held(tips, "Bench Bell"), "mouse");

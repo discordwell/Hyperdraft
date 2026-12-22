@@ -34,12 +34,11 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
-  fillsWindow: true,
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck" },
+    drawers: { deck: "Deck", map: "Map" },
     keywords: {
       ...statusHelp,
       Block: "Absorbs damage before you lose health. Clears at the start of your turn.",
@@ -58,6 +57,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  fillsWindow: true,
   upgradesOf,
   slice,
   cues: heard(cues),
@@ -66,11 +66,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
-    const at = `[data-action-key="${l.key}"]`;
-    if (a.t === "removeCard") return { kind: "click", at, via: ['[data-control="burn"]'] };
-    // An answer that burns a card is asked for first, then the card.
-    const [, answer] = a.t === "mech" ? (/^(\w+):\d+$/.exec(a.payload) ?? []) : [];
-    return answer === undefined ? { kind: "click", at } : { kind: "click", at, via: [`[data-control="ask-${answer}"]`] };
+    return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,
   facts,

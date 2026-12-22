@@ -8,7 +8,7 @@ import { surface } from './collection.ts';
 import { wheel } from './props.ts';
 import { nibs } from './craters.ts';
 import { rail } from './world.ts';
-import { symbols } from './flat.ts';
+import { symbols } from './signs.ts';
 
 function hall(s:Stage) {
   ground(s,'bg.dome.pool');

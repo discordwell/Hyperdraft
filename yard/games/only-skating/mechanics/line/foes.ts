@@ -22,23 +22,20 @@
 //   Mummers whose move that turn is a cue, and taken off at her next turn's start.
 // - Loot takes as much coin as a hit passes her Block. It is read in the line's step before Block (`foesBeforeBlock`).
 // - The Pay Wagon's load and wages are round 2's, carried.
-// - The Huntsman's aim is a turn's question: hurt him enough before he strikes and the move is lost (`breakAims`, as her
-//   turn ends). A line held over his net and landed on the knife's turn answers it, and so does Block.
 
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
-import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { collect } from "./park.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
 
 /** The foes' statuses the line puts on, by id. Each is a `hitBonus`: the stacks are what a hit of that foe adds. */
-export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue", yanked: "yanked", upLate: "up_late", interest: "interest" } as const;
+export const FOE_STATUS = { strongbox: "strongbox", lantern: "lantern", oath: "oath", cue: "cue", yanked: "yanked", upLate: "up_late" } as const;
 export type FoeStatus = (typeof FOE_STATUS)[keyof typeof FOE_STATUS];
 
 /** Coin the strongbox takes for each stack it gives (round 2's 4.1: "1 more for each 5 coin in its strongbox"). */
@@ -60,8 +57,6 @@ export const FOE_STATUSES: StatusTable = [
   // A foe she has yanked off balance (Yank): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
   // Bedtime's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
-  // The Receiver's (park.ts).
-  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this, and it goes up every turn." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Yanked", note: "Its hits deal half until your next turn." },
 ];
 
@@ -85,13 +80,11 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   mark: ["debtors"],
   heckle: ["troupe"],
   frame: ["keepers"],
-  aim: ["hunter"],
   load: ["conscripts"],
   wages: ["conscripts"],
   cue: ["troupe"],
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
-  collect: ["collectors"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
   "due-hands": ["collectors"],
@@ -135,10 +128,6 @@ export const FOE_EV = {
   ate: "ate",
   /** Old No's sign went up against a kind; n: the kind's place in `KINDS`. */
   signed: "signed",
-  /** A foe's aim broken: it loses its move; n: the health she took. */
-  aimBroken: "aimBroken",
-  /** The Receiver took the Block she had left; n: how much. */
-  collected: "collected",
   /** The Pay Wagon paid for those it called; n: the health it paid. */
   wages: "wages",
 } as const;
@@ -210,17 +199,11 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "frame":
         if (by !== null) frame(es, s, by);
         return;
-      case "collect":
-        if (by !== null) collect(es, by);
-        return;
       case "load":
         if (by !== null) load(es, k, by);
         return;
       case "wages":
         if (by !== null) wages(es, k, by);
-        return;
-      case "aim":
-        // Its turn has come, so the aim held (`breakAims`): the hit beside this word is what it does.
         return;
     }
   },
@@ -255,14 +238,10 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return "next turn a trick of the same kind as the one before it scores nothing";
       case "frame":
         return "if you ride, your best trick scores only when you land on this foe";
-      case "collect":
-        return "takes the Block you have left, and wears it";
       case "load":
         return `takes up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":
         return `loses ${n} of its own health for each one it calls`;
-      case "aim":
-        return `misses if you take ${n} or more of its health this turn`;
     }
   },
 };
@@ -319,27 +298,8 @@ export function lineIntentHidden(es: EncSim, s: LineState, enemy: EnemyUid): boo
  */
 export function foesAtTurnStart(es: EncSim, s: LineState): void {
   letGo(es, s);
-  s.aimers = standing(es).flatMap((e) => (aimOf(es, e) === null ? [] : [{ uid: e.uid as number, hp: e.hp }]));
   for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.cue, 0);
   sizeFromGods(es);
-}
-
-/** The health she must take in her turn for a foe's shown move to be lost, or null where it takes no aim. */
-function aimOf(es: EncSim, e: EnemyState): number | null {
-  if (e.intent === null || e.intent.hesitate) return null;
-  const aim = flatOps(moveOf(es, e)).find((o) => o.op === "mech" && o.id === LINE && o.ev === "aim") as { readonly n?: number } | undefined;
-  return aim?.n ?? null;
-}
-
-/** As her turn ends, after her landing: a foe who has lost as much as its aim holds loses its move. */
-export function breakAims(es: EncSim, s: LineState): void {
-  for (const { uid, hp } of s.aimers) {
-    const e = standing(es).find((x) => (x.uid as number) === uid);
-    const aim = e === undefined ? null : aimOf(es, e);
-    if (e === undefined || aim === null || hp - e.hp < aim || !hesitate(es, e.uid)) continue;
-    emitMech(es, LINE, FOE_EV.aimBroken, hp - e.hp, () => `${foeName(es, e.uid)}'s aim is broken: it loses its turn.`, { foe: e.uid });
-  }
-  s.aimers = [];
 }
 
 /**

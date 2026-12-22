@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { containment } from "./containment.ts";
-import { CONTAINMENT } from "./drawn-room.ts";
+import { CONTAINMENT, containment } from "./containment.ts";
 
 const palettes = [
   { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },

@@ -289,9 +289,7 @@ describe("the probe pack", () => {
       const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
       // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
       // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
-      // 2026-12-22: a card with one text at every tier says no forge raises it.
-      const never = new Set(Array.from({ length: topTier(game) + 1 }, (_, tier) => courseText(KINDS[k].course, tier, t))).size === 1 ? " No forge raises it." : "";
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen}${never} Width ${KINDS[k].width}.`]);
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen} Width ${KINDS[k].width}.`]);
     }
   });
 
@@ -310,8 +308,7 @@ describe("the probe pack", () => {
     expect(offered.filter((p) => rubble.includes(p))).toEqual([]);
   });
 
-  // Whole runs: a machine with other work on it needs minutes, and running out of time says nothing of the game (2026-12-22).
-  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", { timeout: 300_000 }, () => {
+  it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", () => {
     const screens = new Set<string>();
     for (const difficulty of ["regular", "hard"] as const) {
       const run = playInText(2, difficulty);

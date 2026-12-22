@@ -4,7 +4,6 @@
 // `courseTuning`, never from this constant.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
-import { playsDeal } from "../../../../packages/core/src/index.ts";
 import type { CourseTuning, DelveTuning } from "../types.ts";
 
 export const COURSE_TUNING: CourseTuning = {
@@ -120,6 +119,5 @@ export const COURSE_TUNING: CourseTuning = {
 /** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */
 export function courseTuning(game: Game): CourseTuning {
   const own = (game.content.tuning as Partial<DelveTuning>).mech?.["course"] as Partial<CourseTuning> | undefined;
-  const t = own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
-  return playsDeal(game, "you-broke-it") ? { ...t, toppleWalls: 1 } : t;
+  return own === undefined ? COURSE_TUNING : { ...COURSE_TUNING, ...own };
 }

@@ -17,7 +17,6 @@ import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
 import { drawStrip, stripShots } from './strip.ts';
 import { runScenes } from '../scenes.ts';
-import { BELOW_IDS } from '../below/names.ts';
 import { shop, mapSpread } from '../workshop.ts';
 type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre' | 'strip';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
@@ -41,10 +40,8 @@ for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','
 for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','critic','seer']) {
   if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
 }
-// The undercity's.
-for (const id of BELOW_IDS) portraits(id, ['idle','attack','hit']);
 // Act 4's two places (story 5.2): the Last Park under its sheet, and the Deep End's old pump room, its one Rest.
-for(const id of ['city.stair','front.trench','dome.pool','city.rail','city.drain','park.last','park.pump']) add('bg.'+id,'place');
+for(const id of ['city.stair','front.trench','dome.pool','city.rail','park.last','park.pump']) add('bg.'+id,'place');
 // The cards' pictures are render/cards.ts's to draw; a composed fight shows these five, each under its move.
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
 add('relic.gift', 'relic', 1024, 1024);

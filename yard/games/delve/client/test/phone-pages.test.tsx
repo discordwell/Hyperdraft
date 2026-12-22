@@ -806,10 +806,9 @@ describe("the title's style by form (delve-merge)", () => {
   it("keeps the desk's style the lane's, and gives a phone its own", () => {
     expect(mineStyle).not.toContain('[data-form="phone"]');
     expect(mineStyle).not.toContain("@media");
-    // Every button but a wager laid out, which is a slab of its own (deals.tsx).
-    expect(mineStyle).toContain(".mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{");
-    expect(minePhoneStyle).not.toContain(".mine-title button:not([data-deal]):hover,");
-    expect(minePhoneStyle).toContain("@media (hover:hover){.mine-title button:not([data-deal]):hover{");
+    expect(mineStyle).toMatch(/\.mine-title button:hover,\.mine-title button:focus-visible\{/);
+    expect(minePhoneStyle).not.toMatch(/\.mine-title button:hover,/);
+    expect(minePhoneStyle).toMatch(/@media \(hover:hover\)\{\.mine-title button:hover\{/);
     expect(minePhoneStyle).toContain('[data-form="phone"] .mine-title h1{font-size:32px');
     const title = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const at = (box: ReturnType<typeof phoneBox>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: title as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));

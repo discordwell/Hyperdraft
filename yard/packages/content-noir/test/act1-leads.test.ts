@@ -1,6 +1,7 @@
 // Act 1's variant cases, their lead texts, the chain and the street cases
 // (src/act1), played through the real rules. Each case: a deck of one symbol
-// closes it (lint 1), and its Scene, steps, rival, optional
+// closes it (lint 1), its first three turns of incoming sit in part 1
+// section 3.3's Act 1 band (lint 8), and its Scene, steps, rival, optional
 // step and flags do what their text says. Each lead: its kind, lifespan, cold
 // outcome and rule 113 hint, and no text of its own (its card says it,
 // BUILD-WORDS W5).
@@ -8,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
 import { actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, parseSpendPayload, SCHEMA, seed, spendAction, startEncounter, step, withVoice } from "@yard/core";
-import { noirStatuses, noirWords } from "../src/index.ts";
+import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
 import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/act1/leads.ts";
@@ -17,7 +18,8 @@ import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
 import { SORKINS_VAULT, THE_ROOFS } from "../src/act1/spine.ts";
-import { attackCard, caseShape, enc, end, edit, play, skill, start, sym, noir } from "./verify/helpers.ts";
+import { attackCard, caseShape, enc, end, edit, play, skill, start, sym } from "./verify/helpers.ts";
+import { BAND as SECTION_BAND } from "./incoming.ts";
 
 // ---------------------------------------------------------------------------
 // The game: noir plus a few plain test cards.
@@ -138,6 +140,73 @@ function closeAndSkip(c: CaseId, symbol: Sym): GameState {
   }
   return s;
 }
+
+// ---------------------------------------------------------------------------
+// Bands (part 1 section 3.3, Act 1)
+
+// The re-derived bands (incoming.ts, tune-attrition 2026-12-05).
+const BAND = { normal: SECTION_BAND.normal, elite: SECTION_BAND.elite } as const;
+const SEEDS = Array.from({ length: 120 }, (_, i) => 1 + i);
+
+function bandCheck(c: CaseId): { max: number; mean: number; band: { low: number; high: number } } {
+  const def = caseDef(content, c);
+  const band = def.tier === "elite" ? BAND.elite : BAND.normal;
+  let max = 0;
+  let sum = 0;
+  for (const sd of SEEDS) {
+    const turns = incoming(c, sd);
+    max = Math.max(max, ...turns);
+    sum += turns.reduce((a, b) => a + b, 0) / turns.length;
+  }
+  return { max, mean: sum / SEEDS.length, band };
+}
+
+describe("lint 8: the first three turns of incoming sit in the Act 1 band", () => {
+  for (const c of [...NEW_VARIANTS, ...STREET]) {
+    it(`${caseDef(content, c).name}: never above the top, averaging at least the bottom`, () => {
+      const r = bandCheck(c);
+      expect(r.max).toBeLessThanOrEqual(r.band.high);
+      expect(r.mean).toBeGreaterThanOrEqual(r.band.low);
+    });
+  }
+
+  const stated: [CaseId, number[]][] = [
+    // tune-attrition (2026-12-05): the regulars at hallway numbers.
+    [C.WATER_TOWER, [6, 11, 6]],
+    [C.GRAY_HOMBURG, [4, 6, 8]],
+    [C.CLEAN_HANDS, [6, 6, 6]],
+    [C.SORKIN, [6, 5, 6]],
+    // tune-fights (2026-12-06): Two Swings 5 twice (was 7).
+    [C.TWELVE_DOLLARS, [10, 10, 10]],
+    [C.CABLE_STREET_SCHOOL, [15, 8, 15]],
+    [S.SHELL_GAME, [8, 5, 12]],
+    [S.COAL_CELLAR, [6, 8, 8]],
+    [S.TRUCK_OFF_THE_PIER, [5, 5, 5]],
+    [S.TWO_DRUNKS, [8, 5, 12]],
+    [S.PADDY_WAGON, [5, 11, 5]],
+    [S.RAGMANS_CART, [9, 3, 9]],
+    [S.JUNGLE_COFFEE, [5, 12, 9]],
+    [S.TROLLEY_DIPS, [10, 0, 10]],
+  ];
+  for (const [c, turns] of stated) {
+    it(`${caseDef(content, c).name}: ${turns.join(", ")}, as its note says`, () => {
+      expect(incoming(c, 1)).toEqual(turns);
+    });
+  }
+
+  // The samples are not this file's to tune; these record where they stand.
+  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal, the Anchor and the cellar pass", () => {
+    const at = (c: CaseId) => bandCheck(c);
+    for (const c of [NINTH_STREET, TAR_STREET, ASHWORTH_STUDY, BIG_SAL_OFFICE, ANCHOR]) {
+      const r = at(c);
+      expect(r.max, caseDef(content, c).name).toBeLessThanOrEqual(r.band.high);
+      expect(r.mean, caseDef(content, c).name).toBeGreaterThanOrEqual(r.band.low);
+    }
+    // Wine cellar: 3 rats bite for 6, and 1 or 2 more arrive each enemy turn, up to 4 since tune-summons (2026-12-06; was
+    // 6, the owner's BRIEF 5.13 on numbers out of hand), so turns 2 and 3 show 8, not 12.
+    expect(at(WINE_CELLAR).max).toBe(8);
+  });
+});
 
 describe("lint 1: a deck of one symbol closes every case", () => {
   for (const c of [...VARIANTS, ...STREET]) {
@@ -315,9 +384,9 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
 });
 
 describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
-  it("1 Pickpocket starts, before day 9; the Peacoat comes down as wave 2, at the end of enemy turn 1, once", () => {
-    expect(enemiesOf(begin(C.TWELVE_DOLLARS, 1, STARTER))).toEqual(["pickpocket"]);
-    expect(board(C.TWELVE_DOLLARS, 3)).toEqual([["pickpocket", "peacoat"], ["pickpocket", "peacoat"], ["pickpocket", "peacoat"]]);
+  it("2 Pickpockets start; the Peacoat comes down as wave 2, at the end of enemy turn 1, once", () => {
+    expect(enemiesOf(begin(C.TWELVE_DOLLARS, 1, STARTER))).toEqual(["pickpocket", "pickpocket"]);
+    expect(board(C.TWELVE_DOLLARS, 3)).toEqual([["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"]]);
   });
   // Regression (encounter v2's A1, 2026-12-04): the Survive step that held the Defeat step until the Peacoat came is gone.
   // Rule 35 fills a Defeat step only once its enemy has been defeated, so the crowd filled on turn 1, before he comes, stops there.
@@ -348,9 +417,9 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
 
 // Encounter v2 6.6, staged by hand (batch B3, 2026-12-04): three lookouts on Cable Street, the Professor up the area steps.
 describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
-  it("before day 5 Stanley keeps watch alone; the Professor comes up the area steps as wave 2 on turn 2, once", () => {
-    expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket"]);
-    expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "professor"]));
+  it("three of the pack keep watch; the Professor comes up the area steps as wave 2 on turn 2, once", () => {
+    expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
+    expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
   });
   // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
   it("Class Is in Session replaces the last Pickpocket killed before it acts, up to 1", () => {
@@ -428,9 +497,9 @@ describe("street cases", () => {
   it("Coffee in the Jungle: two rats get in as wave 2 on turn 2, and the last wave comes on turn 4 or 5 (4 on this seed); sharing the coffee heals 4", () => {
     expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([4, 4, 6]);
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
-    // Turn 1's Jostle lands 6 after the heal.
-    expect(end(game, s0, [1, 2], true).run.hp).toBe(58);
-    expect(end(game, s0, [1, 2], false).run.hp).toBe(54);
+    // Turn 1's Jostle lands 5 after the heal.
+    expect(end(game, s0, [1, 2], true).run.hp).toBe(59);
+    expect(end(game, s0, [1, 2], false).run.hp).toBe(55);
   });
   // Ruling 27: the car barn comes with the motorman's friend (the last wave, here on turn 4 by its coin), not on a turn.
   it("Dips on the Trolley: as the motorman's friend boards the car barn Rewrites step 2 to 5 of key or book, keeping its progress", () => {
@@ -526,7 +595,7 @@ describe("engine text", () => {
   const tc = { game, combat: null };
   it("Scene intents", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
-    expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 6 damage to you");
+    expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 5 damage to you");
     // Ruling 27 (2026-12-04): the car barn is the motorman's friend's wave's, not the Scene's.
     expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe('"Before the next stop" turns into "Off at the car barn" (5 of key or book)');
   });

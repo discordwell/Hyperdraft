@@ -11,7 +11,6 @@
 import type { ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
-import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -146,7 +145,6 @@ export function Stats(props: ViewProps<Shape>): ReactNode {
   if (o === null) return null;
   return (
     <div data-stats="" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 16, paddingLeft: 4 }}>
-      <RunDeal />
       {statLines(o).map((l) => (
         <StatLine key={l.id} line={l} />
       ))}

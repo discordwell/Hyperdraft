@@ -30,7 +30,7 @@ function obsOf(s: LtState): LtObs {
     const es = encSim({ game, state: s.inner, log: createLog(false) });
     const ctx = ctxOf(es, s.inner.screen.enc.mech![TRAIN] as unknown as TrainState);
     const reserved = [...s.lays].sort((a, b) => a.flatcar - b.flatcar).reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
-    fight = { train: sc.mech!["train"] as unknown as TrainView, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy - reserved, reserved, highballCost: highballCost(ctx), end: null, highball: null, aim: null, aimed: [] };
+    fight = { train: sc.mech!["train"] as unknown as TrainView, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy - reserved, reserved, highballCost: highballCost(ctx), end: null, highball: null, aim: null };
   }
   return { inner, lays: s.lays, seam: s.seam, fight, legal: [] };
 }

@@ -75,20 +75,13 @@ function beforePicture(): { readonly state: GameState; readonly key: ActionKey }
   throw new Error("no fight opens on a picture");
 }
 
-/** Buck's cards left by the switch, where he holds them out: the ways on open after them. */
-const pastBuck = (s: GameState): GameState => {
-  const left = observe(game, s).legal.find((l) => l.action.t === "mech" && l.action.payload === "buck:pass");
-  return left === undefined ? s : take(s, left.key).state;
-};
-
-/** The run back on the chart, each page left as it is, Buck's cards left and Water's drink taken. */
+/** The run back on the chart, each page left as it is and Water's drink taken. */
 function toChart(from: GameState): GameState {
   let s = from.screen.screen === "encounter" ? winFight(from).state : from;
   for (let i = 0; i < 60 && s.screen.screen !== "board"; i++) {
     const legal = observe(game, s).legal;
     s = take(s, (legal.find((l) => /^(skip|leave|done|finish)/.test(l.key)) ?? legal[0]!).key).state;
   }
-  s = pastBuck(s);
   return observe(game, s).legal.some((l) => l.key === "offDuty:rest") ? take(s, "offDuty:rest").state : s;
 }
 
@@ -226,13 +219,6 @@ describe("a scene over the chart", () => {
     expect(over()).toBe("scene:1");
     for (let i = 0; i < 9 && over() !== undefined; i++) store.send({ kind: "local", msg: { t: "seam" } });
     expect(over()).toBeUndefined();
-    // Buck's cards are answered on the page itself, and the scene stays gone.
-    const left = store.getSnapshot().legal.find((l) => (l.key as string).endsWith("buck:pass"));
-    if (left !== undefined) {
-      expect(store.press(left.key as string)).toBeNull();
-      await run(1000);
-      expect(over()).toBeUndefined();
-    }
     const way = store.getSnapshot().legal.find((l) => (l.key as string).startsWith("travel:"))!.key;
     expect(store.press(way as string)).toBeNull();
     for (let i = 0; i < 20; i++) {
@@ -267,12 +253,11 @@ describe("a foe's blow on a carriage", () => {
   // Regression (two players' looks, 2026-12-21): the carriage was gone before any number stood, and one number over Daisy
   // was all that was said of a blow her Block and the carriage had both met.
   it("is told as it is taken: her Block spent, what the carriage takes, the carriage knocked loose, and the rest on her", () => {
-    let s = start("a1_heelers", ["brace", "brace", "headbutt", "headbutt", "headbutt"]);
+    let s = start("a1_heelers", ["brace", "brace", "brace", "headbutt", "headbutt"]);
     const kind = (u: number) => String(s.inner.run.deck[u as never]!["card" as never]);
     const lay = handOf(s).find((u) => kind(u) === (card("headbutt") as string))!;
-    // One heeler bites her and the other goes for the carriage, in one turn: two Braces last past the first and not the second.
-    for (const u of handOf(s).filter((x) => kind(x) === (card("brace") as string))) s = told(s, `play:${u}`).state;
-    s = told(s, layKey({ card: lay, flatcar: 1 }) as string).state;
+    for (const k of [layKey({ card: lay, flatcar: 1 }) as string, "end"]) s = told(s, k === "end" ? keysOf(s).find((x) => x.startsWith("endTurn:"))! : k).state;
+    s = told(s, `play:${handOf(s).find((u) => kind(u) === (card("brace") as string))!}`).state;
     const { events } = told(s, keysOf(s).find((x) => x.startsWith("endTurn:"))!);
     const at = (test: (e: LtEvent) => boolean) => events.findIndex(test);
     const hit = at((e) => e.e === "hit" && ((e as { taken?: number }).taken ?? 0) > 0);

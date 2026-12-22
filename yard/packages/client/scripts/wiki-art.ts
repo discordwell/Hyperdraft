@@ -1,19 +1,16 @@
 // Fills the wiki's pictures in the built client (dist/wiki/, copied there by the vite build). The wiki names each
 // picture by its catalog key (`<img data-art="card/haymaker">`) and never a file; this resolves every key exactly as the
 // game does (src/shared/assets/resolve.ts: real art, else its parent's, else the skin's stand-in, else the drawing made
-// in code), so the wiki shows what the game shows, from the same files of the build (carry.ts) by a relative path. A
-// drawing is written beside the wiki as an SVG file, with the names of the paintings that would take its place where the
-// build carries none (wiki-paint.js). Run by `pnpm client:build` after vite; the hosted site serves the same files.
+// in code), so the wiki shows what the game shows, from the game's own art folder by a relative path. A drawing is
+// written beside the wiki as an SVG file, with the names of the paintings that would take its place (wiki-paint.js), since
+// the hosted site's art folder is only there when it runs. Run by `pnpm client:build` after vite; the hosted site serves the same files.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
-import { hashed } from "../src/shared/assets/carried.ts";
-import "../src/shared/assets/drawings.ts";
-import { artBase, artStatus, catalogRow, initAssets, resolveAsset } from "../src/shared/assets/resolve.ts";
+import { catalogRow, initAssets, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
-import { carried } from "./carry.ts";
 import { paintOf } from "./paint-names.ts";
 
 const client = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -46,20 +43,6 @@ await initAssets(
   async () => readJson(join(art, "manifest.json")),
 );
 
-const { hashes } = carried(join(client, "public"));
-/** Where the build has the file public/ has at `path`. */
-const built = (path: string): string => (hashes[path] === undefined ? path : hashed(path, hashes[path]));
-
-/** A picture's words after its source: the first painting that would take a drawing's place, where the build has one, takes it here. */
-function shown(key: string, file: string): { readonly file: string; readonly more: string } {
-  const more = paintOf(key);
-  const names = / data-paint="([^"]*)"/.exec(more)?.[1]?.split(" ") ?? [];
-  const name = names.find((n) => artStatus().real[n] !== undefined);
-  if (name === undefined) return { file, more };
-  // Only the last name is the figure a missing portrait is cut from.
-  return { file: built(`${artBase()}${artStatus().real[name]!}`), more: name === names.at(-1) ? more.replace(/ data-paint="[^"]*"/, "") : "" };
-}
-
 /** Each key's file, relative to dist/ (the client's page), or null for a key with nothing to show. */
 const resolved = new Map<string, string | null>();
 const counts = { real: 0, standin: 0, drawn: 0, none: 0 };
@@ -75,7 +58,7 @@ function fileOf(key: string): string | null {
     writeFileSync(join(dist, file), decodeURIComponent(r.url.slice(r.url.indexOf(",") + 1)));
     counts.drawn++;
   } else {
-    file = built(r.url);
+    file = r.url;
     counts[r.status === "real" ? "real" : "standin"]++;
   }
   resolved.set(key, file);
@@ -92,9 +75,7 @@ for (const page of htmlFiles(wiki)) {
   const filled = html
     .replace(/<img data-art="([^"]+)"/g, (all, key: string) => {
       const file = fileOf(key);
-      if (file === null) return all;
-      const s = shown(key, file);
-      return `<img src="${up}${s.file}" data-art="${key}"${s.more}`;
+      return file === null ? all : `<img src="${up}${file}" data-art="${key}"${paintOf(key)}`;
     })
     .replace("</body>", `<script src="${up}wiki/assets/paint.js" data-art="${up}art/${skin.art}/"></script>\n</body>`);
   writeFileSync(page, filled);

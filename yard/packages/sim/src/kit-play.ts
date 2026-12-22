@@ -3,8 +3,7 @@
 // A kit file (kit.ts): copied into the build it runs on, where `../src/` is the build's own sim and `@yard/core` its own
 // engine. A name some build lacks is read off a whole module (`import * as`) and looked for before it is used.
 
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as core from "@yard/core";
@@ -22,10 +21,10 @@ import type { KitRow } from "./kit-row.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route priced`, `--route-numbers FILE`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
+/** What the command lays on a player, by its flag there: `--habits NAME`, `--route priced`, `--route-numbers FILE`, `--draft HOW`. */
+export type Laid = { readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
 
-/** A player as it is asked for: "strongest", "expert", "habits", "blind" or flags of the build's sim, or a name and more flags after it. */
+/** A player as it is asked for: "strongest", "expert", "habits" or flags of the build's sim, or a name and more flags after it. */
 export type Ask = {
   readonly game: string;
   /** Where the build keeps the game's content: a module by its path from the repository's root, and its export. */
@@ -58,9 +57,7 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 type Lay = {
   readonly flag: keyof Laid;
   /** `inner` with `value` of the flag on top. `salt` is the run's; the rest of the flags are in `laid`. */
-  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot }) => Promise<Bot>;
-  /** `value` as a row says it; absent, as it is. */
-  readonly said?: (value: string) => string;
+  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid }) => Promise<Bot>;
 };
 
 /**
@@ -69,19 +66,11 @@ type Lay = {
  */
 const LAYS: readonly Lay[] = [
   {
-    flag: "cards",
-    said: (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8),
-    on: async (game, inner, file) => {
-      const { KnownCardsBot, readKnownCards } = await import("./known-cards.ts");
-      return new KnownCardsBot(inner, readKnownCards(file, game));
-    },
-  },
-  {
     flag: "habits",
-    on: async (game, inner, name, { salt, make }) => {
+    on: async (game, inner, name) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
       if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
-      return new HabitBot(game, inner, name, { salt, make });
+      return new HabitBot(game, inner, name);
     },
   },
 ];
@@ -90,12 +79,6 @@ const LAYS: readonly Lay[] = [
 async function wholeHabits(): Promise<string> {
   const { HABITS } = await import("./habits.ts");
   return "full" in HABITS ? "full" : Object.keys(HABITS)[0]!;
-}
-
-/** The habits a first run has between fights on this game: the whole set; before the kit has it, the nearest, which needs a map. */
-async function firstHabits(game: Game): Promise<Laid> {
-  const habits = await wholeHabits();
-  return habits === "full" || game.content.map !== undefined ? { habits } : {};
 }
 
 const YARD = resolve(import.meta.dirname, "../../..");
@@ -110,15 +93,11 @@ export async function playerOf(ask: Ask): Promise<Player> {
   if (base === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
 
   const [name = "", ...more] = cli.splitFlags(ask.player);
-  const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
+  const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : cli.splitFlags(ask.player);
   const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(ask.laid.draft === undefined ? [] : ["--draft", ask.laid.draft])];
   const barred = flags.find((f) => NOT_THE_PLAYERS.includes(f));
   if (barred !== undefined) throw new NoSuchPlayer(`${barred} says which runs to play, not who plays them: give it to the command itself`);
-  // The blind player is the kit's own: no flag of the build's sim says anything about it.
-  const Blind = name === "blind" ? (await import("./blind.ts")).BlindBot : null;
-  if (Blind !== null && flags.length > 0) throw new NoSuchPlayer(`the blind player takes no ${flags[0]}`);
-  const its: Laid = name === "habits" ? { habits: await wholeHabits() } : Blind !== null ? await firstHabits(base) : {};
-  const laid: Laid = { ...its, ...ask.laid };
+  const laid: Laid = name === "habits" && ask.laid.habits === undefined ? { ...ask.laid, habits: await wholeHabits() } : ask.laid;
   const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "draft"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
@@ -126,15 +105,13 @@ export async function playerOf(ask: Ask): Promise<Player> {
   const game = applyOverrides(base, config.overrides);
   const make = async (game: Game, salt: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
-    const { spec } = salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)]);
-    const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
-    let bot = under(game);
-    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
+    let bot = makeBot(game, (salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)])).spec);
+    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.
   await make(game, 0);
-  const plays = [...(Blind === null ? flags : [name]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
+  const plays = [...flags, ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, laid[l.flag]!]))].join(" ");
   return {
     plays,
     play: async (start, cut) => {

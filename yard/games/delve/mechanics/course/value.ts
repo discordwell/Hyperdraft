@@ -27,7 +27,7 @@ import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
-import { behindHits, handStays } from "./ops/row.ts";
+import { handStays } from "./ops/row.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
 import { courseTuning } from "./tuning.ts";
@@ -469,12 +469,6 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
     const fires = horizon * share;
     const edges = Math.min(c.len, (handSize(c, t) * Object.values(es.run.deck).filter((x) => data(x.card).kind === "edge").length) / cycling);
     v += step * FOE_HP * (kept * fires + (honed * fires * fires) / 2 + up * horizon * edges);
-  }
-  // Get Behind the Wall (2026-12-22): the Guard left hits the front foe before Wren's next Work.
-  let front = es.enc.enemies[0]!.hp + es.enc.enemies[0]!.block;
-  for (const h of behindHits(c)) {
-    v += FOE_HP * Math.min(front, h.amount);
-    front -= Math.min(front, h.amount);
   }
   // What this turn leaves for the next (`STAY_TERM`, `SAND_TERM`).
   for (const uid of handStays(c)) v += FOE_HP * (STAY_TERM * m + (hitsAFoe(es, String(uid), data) ? (c.kept?.[String(uid)] ?? 0) * step * (1 - share) : 0));

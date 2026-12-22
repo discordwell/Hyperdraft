@@ -27,7 +27,7 @@ import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
-import { namerOf, parsePayload, swingName, swingProblem, trainPayloads } from "./payload.ts";
+import { parsePayload, swingOf, swingProblem, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
 import { carHit, endsTheFight, enemyOpApply, enemyOpText, flatcarNamed, hitStopped, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
@@ -198,7 +198,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
     name: (es, _s, payload) => {
       const foe = aimedAt(payload);
       if (foe !== null) return `Set the sight on ${foeLabel(es, foe)}`;
-      return swingName(payload, namerOf(es));
+      const lay = swingOf(payload);
+      return lay === null ? payload : `Lay ${defOf(es.game, es.run, lay.card as CardUid).name} over the card on carriage ${lay.flatcar}`;
     },
     read: (typed, at) => {
       const named = AIM_TYPED.exec(typed.trim());

@@ -136,26 +136,6 @@ function portrait(head: Panel, role: string, hat: string, cloth: number, light: 
     head.oval(ink, 49, -60, 60, 18, 40);
     return;
   }
-  if (hat === "bear") {
-    const muzzle = 0xc79a68;
-    head.oval(cloth, 8, -52, 146, 34, 36);
-    head.oval(muzzle, 9, -50, 144, 17, 19);
-    head.oval(cloth, 10, 44, 150, 30, 32);
-    head.oval(muzzle, 11, 46, 148, 14, 16);
-    head.cut(cloth, 30, [-100,-30,-112,40,-92,104,-48,142,18,146,66,116,84,70,76,14,40,-34], 96);
-    head.cut(light, 31, [-96,60,-84,108,-44,138,14,142,40,130,-20,118,-60,86]);
-    head.cut(ink, 32, [-100,-30,-108,24,-70,-4,-20,-24,40,-34]);
-    head.cut(muzzle, 40, [10,74,60,82,122,62,136,38,118,12,64,-4,18,8,2,38], 40);
-    head.cut(0x8c623c, 41, [18,8,64,-4,118,12,130,30,70,16,24,28]);
-    head.oval(ink, 42, 126, 58, 20, 15);
-    head.oval(paper, 43, 122, 63, 6, 4);
-    head.cut(ink, 42, [58,20,122,24,112,14,64,10]);
-    head.cut(paper, 43, [100,24,108,24,103,12]);
-    head.oval(ink, 42, 34, 92, 10, 11);
-    head.oval(paper, 43, 37, 95, 3, 3);
-    head.cut(ink, 42, [16,110,46,114,52,106,22,102]);
-    return;
-  }
   if (hat === "hood" || role === "nightbird" || role === "vail" || role === "coyle" || role === "penhallow") {
     head.cut(hat === "hood" ? cloth : hair, -8, [-109,-32,-81,115,-38,162,24,153,72,93,25,-30], 49);
     if (role === "vail") head.oval(ink, 0, -72, 88, 45, 46);

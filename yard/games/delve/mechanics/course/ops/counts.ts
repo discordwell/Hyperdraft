@@ -235,8 +235,6 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
       return front(x, (f) => x.port.stacks(f, "cracks"));
     case "hand":
       return leftInHand(x).length;
-    case "lost":
-      return (x.c.lost ?? 0) + (x.c.wallsLost ?? 0);
     case "kinds":
       return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
@@ -250,7 +248,7 @@ export type LeafFight = { readonly foes: number };
 /**
  * A count as the leaf reads it on the course as it stands (value.ts `opYield`), `n` the reading thing's own number. No
  * Work is running there, so no footing and no edge laid counts, and the counts the port alone knows (the noise's marks,
- * the foes in the dark, the front foe's statuses and Cracks, the hand, the foes' last turn) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
+ * the foes in the dark, the front foe's statuses and Cracks, the hand) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
  * did would need the leaf's `Reading` to carry it. `foes` reads `fight` when given.
  */
 export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardData, count: Count, n: number, fight?: LeafFight): number {
@@ -277,7 +275,6 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
     case "statuses":
     case "cracksFront":
     case "hand":
-    case "lost":
       return 0;
   }
 }
@@ -338,8 +335,6 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "cracksFront":
       return ["Cracks on the front foe", "Cracks on the front foe"];
-    case "lost":
-      return ["health the foes' last turn took from you and your walls", "health the foes' last turn took from you and your walls"];
     case "hand":
       return ["card left in your hand", "cards left in your hand"];
     case "own":
@@ -376,7 +371,6 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
   hand: "course:cards left in the hand",
-  lost: "course:health the foes' last turn took from you and your walls",
 };
 
 /** What an op that reads `count` grows with: its count's word; a thing's own number is the spike's `turns`, not the op's. */

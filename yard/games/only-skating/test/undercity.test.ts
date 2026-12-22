@@ -146,18 +146,6 @@ describe("the road below the street", () => {
     expect([...seconds].sort()).toEqual([...UNDER.plain].sort());
   });
 
-  it("is a choice every run has once, whatever way it came, beside a way on along the street", () => {
-    for (const n of SEEDS) {
-      const map = mapOf(game, n);
-      const door = map.stops.find((s) => s.kind === "door")!;
-      const before = map.stops.filter((s) => s.row === door.row - 1);
-      for (const s of before) {
-        expect(s.to, `seed ${n}, ${s.id}`).toContain(door.id);
-        expect(s.to.length, `seed ${n}, ${s.id}`).toBeGreaterThan(1);
-      }
-    }
-  });
-
   it("pays twice what the street does for the same kind of fight", () => {
     const run = initialRun(game, { seed: seed(1), difficulty: "hard" });
     const pay = (key: string) => rewardOf(game, run, game.content.cases[fight(key)]!, false).gold;

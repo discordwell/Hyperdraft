@@ -45,7 +45,7 @@ import { freshTurnState } from "../state.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
+import { encSim, enemyByUid, enemyDef } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
@@ -128,8 +128,6 @@ export type TurnForecast = {
   readonly comes: readonly EnemyId[];
   /** Rule 154 by source: each actor's hits on you (null: the Scene), in the order they first land, and what of them gets past your Block. */
   readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
-  /** What the cards you still hold do to you as your turn ends (engine/held.ts), in hand order: part of `hits` and `pastBlock`. */
-  readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
   /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
   readonly drew: boolean;
   /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
@@ -149,9 +147,8 @@ export type ForecastOpts = {
   /**
    * The copy as the end of your turn leaves it, before the enemy turn (`endTurnThroughEnemyTurn`'s `between`; not
    * called where the encounter ended there), and as the enemy turn leaves it: a screen reads what each figure will hold
-   * from the engine's own run of the turn (Pelagic's numbers on the board before END TURN, 2026-12-21). Read `between`'s
-   * copy, never change it. `after` comes once the forecast has read all it reads, so a module may play on in its copy
-   * what it does as the next turn starts (delve's Get Behind the Wall, 2026-12-22).
+   * from the engine's own run of the turn (Pelagic's numbers on the board before END TURN, 2026-12-21). Read it, never
+   * change it.
    */
   readonly between?: (copy: EncSim) => void;
   readonly after?: (copy: EncSim) => void;
@@ -175,9 +172,7 @@ export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent
 
 /** The enemy turn that follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
 export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
-  const none = payloadsOf(es.game).none(es);
-  const payload = opts.payload ?? none;
-  const staged = payload !== none;
+  const payload = opts.payload ?? payloadsOf(es.game).none(es);
   // V34f: hideIntents hides every enemy's intent, read on the real state; ask T3-contract 6: a module hides one enemy's,
   // read on the real state for an enemy on the board now and on the copy for one that comes in.
   const allHidden = hasStatic(es, "hideIntents");
@@ -187,7 +182,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   // Whether the copy plays the coming enemy turn: on your turn, the encounter going on.
   const plays = es.enc.phase === "player" && es.enc.outcome === null;
   // An actor that never comes to act keeps its intent as it stands now.
-  type Entry = { actor: IntentActor; intent: ShownIntent | null; at: EncSim; ran: boolean; didNothing: boolean; justIn: boolean; arrival: ActorForecast["arrival"]; unknown: boolean; hits: number; pastBlock: number; came: boolean; stopped?: true };
+  type Entry = { actor: IntentActor; intent: ShownIntent | null; at: EncSim; ran: boolean; didNothing: boolean; justIn: boolean; arrival: ActorForecast["arrival"]; unknown: boolean; hits: number; pastBlock: number; came: boolean };
   const now = (actor: IntentActor, intent: ShownIntent | null, justIn = false): Entry => ({ actor, intent, at: es, ran: false, didNothing: false, justIn, arrival: null, unknown: false, hits: 0, pastBlock: 0, came: false });
   const enemies = new Map<EnemyUid, Entry>(es.enc.enemies.map((e) => [e.uid, now({ actor: "enemy", uid: e.uid }, e.intent, e.justIn)]));
   const arrivals = new Map<EnemyUid, Entry>();
@@ -198,7 +193,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   let drunk: TurnForecast["drunk"] = null;
   const comes: EnemyId[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
-  const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   let drew = false;
   let met = false;
   let closes = false;
@@ -238,16 +232,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           source.hits += e.amount;
           source.pastBlock += past;
         }
-        if (e.e === "cardMoved" && !enemyTurn && e.from === "hand" && e.to === "exhausted" && faceOf(es.game, sim.run, e.card)?.held !== undefined) fromHand.push({ card: e.card, hits: 0, pastBlock: 0 });
-        const goesOff = fromHand[fromHand.length - 1];
-        if (e.e === "hit" && e.target.unit === "player" && !enemyTurn && goesOff !== undefined) {
-          const past = e.amount - (e.taken ?? 0) - e.absorbed;
-          hits += e.amount;
-          pastBlock += past;
-          taken += e.taken ?? 0;
-          goesOff.hits += e.amount;
-          goesOff.pastBlock += past;
-        }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === told;
@@ -266,7 +250,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const sim = encSim({ game: es.game, state, log });
     ended = sim.enc;
     sim.enc.pending = null;
-    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
+    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid)) e.intent = null;
     let mark = { events: 0, swaps: 0 };
     endTurnThroughEnemyTurn(sim, payload, (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
@@ -280,14 +264,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         const intent = actor.actor === "scene" ? at.enc.scene.intent : unknown ? null : (e?.intent ?? null);
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
         const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
-        // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
-        // means to make, since she may end the turn another way. `hits` has nothing of it. Of an end of turn chosen already
-        // (a spend staged), it shows what that end makes of it.
-        const meant = e === null || arrived || staged || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
-        if (e !== null && meant !== null && !meant.hesitate) {
-          snapshot.intent = enemyByUid(snapshot.at, e.uid)!.intent = { ...meant };
-          snapshot.stopped = true;
-        }
         if (actor.actor === "scene") scene = snapshot;
         else if (arrived) arrivals.set(actor.uid, snapshot);
         else if (entry !== undefined && !hiddenNow.has(actor.uid)) enemies.set(actor.uid, snapshot);
@@ -304,6 +280,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         }
       }
     }, opts.between);
+    opts.after?.(sim);
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
@@ -332,7 +309,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
       // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
       drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };
     }
-    opts.after?.(sim);
   }
 
   const shown = (x: Entry): ActorForecast => {
@@ -344,7 +320,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // action that never does anything is no intent at all.
     const named = x.intent !== null && x.actor.actor === "scene";
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
-    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
+    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };
   /**
    * Rules 47 and 155: an actor the copy's enemy turn never runs does nothing if you end your turn now: its enemy is
@@ -370,7 +346,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     drunk,
     comes,
     bySource,
-    fromHand,
     drew: met,
     closes,
     kept,

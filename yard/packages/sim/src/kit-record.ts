@@ -11,14 +11,13 @@ import type { KitFight, KitRow } from "./kit-row.ts";
 export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type Fight = Omit<Mutable<KitFight>, "ends"> & { ends?: NonNullable<KitFight["ends"]>[number][] };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
 
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
 
 export class RunRecord {
   private readonly game: Game;
-  private readonly fights: Fight[] = [];
+  private readonly fights: Mutable<KitFight>[] = [];
   private fighting = false;
   /** The cards on offer now follow a fight won, and not a prize or the run's opening choice. */
   private paid = false;
@@ -38,7 +37,6 @@ export class RunRecord {
   /** One step: the screen it was taken on, the action, the state after, and the events `step` returned. */
   step(before: GameState, obs: Observation, action: Action, after: GameState, events: readonly EventBlock[]): void {
     if (obs.screen.view !== "encounter") this.between(before, obs, action);
-    this.ended(before, action, after);
     let hp = before.run.hp;
     for (const e of flatten(events)) {
       if (e.e === "hp" && e.unit.unit === "player") hp = e.after;
@@ -71,16 +69,6 @@ export class RunRecord {
       deck: deck.map((c) => `${c.card}${tierOf(c) > start ? "+" : ""}`),
       relics: [...run.relics],
     };
-  }
-
-  /** An end of the turn that is not the plain one, where the game gives several. */
-  private ended(before: GameState, action: Action, after: GameState): void {
-    const how = action.t === "endTurn" ? /:([a-z]+)$/i.exec(action.payload)?.[1] : undefined;
-    const f = this.fights.at(-1);
-    if (how === undefined || f === undefined || !this.fighting || before.screen.screen !== "encounter") return;
-    const { enemies } = before.screen.enc;
-    const now = after.screen.screen === "encounter" && after.screen.enc.caseId === before.screen.enc.caseId ? after.screen.enc.enemies : [];
-    (f.ends ??= []).push({ turn: f.turns, how, foes: sum(enemies, (e) => e.hp), left: sum(now, (e) => e.hp), of: sum(enemies, (e) => e.maxHp) });
   }
 
   private open(id: string, hp: number, at: GameState): void {
@@ -150,21 +138,13 @@ export class RunRecord {
       listed.push(...obs.screen.choice.options.map((r) => ({ id: `relic:${r.relic}`, name: r.name })));
     const acts = obs.legal.filter((l): l is LegalAction & { action: { t: "mech"; id: string; payload: string } } => l.action.t === "mech");
     if (acts.length > 0) {
-      const hub = "hub" in obs.screen ? (obs.screen.hub ?? []) : [];
-      const shown = new Map(hub.map((h) => [h.key as string, h]));
-      // The way out of an offer ("Walk on") is no part of it. No module names its own, but the screen shows it: of the
-      // module's acts there, the one that does not say what it gives, beside others that do.
-      const wayOut = (key: string): boolean => {
-        const beside = hub.filter((h) => h.by === shown.get(key)?.by && h.instead !== true);
-        const silent = beside.filter((h) => h.gives === undefined);
-        return silent.length === 1 && silent[0]!.key === key && beside.length > 1;
-      };
+      const names = new Map(("hub" in obs.screen ? (obs.screen.hub ?? []) : []).map((h) => [h.key as string, h.name]));
       const mechanics = [game.rules.mechanics.defining, game.rules.mechanics.risk];
       const hubOf = (id: string) => mechanics.find((m) => m?.id === id)?.hub;
       const open = ({ action: a }: (typeof acts)[number]): boolean => hubOf(a.id)?.leave !== undefined || hubOf(a.id)?.trap?.(game, a.payload) === true;
       // A choice the game waits on: nothing but the module's acts can be done, and there is more than one.
       const waits = acts.length > 1 && acts.length === obs.legal.length;
-      if (waits || acts.some(open)) listed.push(...acts.filter((l) => !wayOut(l.key)).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: shown.get(l.key)?.name ?? l.action.payload })));
+      if (waits || acts.some(open)) listed.push(...acts.map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: names.get(l.key) ?? l.action.payload })));
     }
     if (listed.length === 0) return;
     let g = this.gifts.at(-1);
@@ -182,7 +162,6 @@ export class RunRecord {
   }
 }
 
-const sum = <T>(xs: readonly T[], f: (x: T) => number): number => xs.reduce((n, x) => n + f(x), 0);
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
 
 /** The actions that go on with the day: along a map's paths, or after a lead, off duty or round the beat on a board of them. */

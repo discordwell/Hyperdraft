@@ -158,7 +158,7 @@ export function runParts(): OwnPart[] {
       title: "After a fight",
       lines: [
         `Win a fight, and you heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
-        `A fight pays ${pays("normal")} money, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
+        `A fight pays ${pays("normal")}, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
         `Some cards you are offered are already better ones, marked +: ${and(better)}.`,
@@ -173,9 +173,9 @@ export function runParts(): OwnPart[] {
       title: "The shop",
       lines: [
         `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.${(eco.fence.attacks ?? 0) > 0 ? " At least one of the cards is an attack." : ""}`,
-        `A common card costs ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
+        `A common card costs ${eco.cardPrice.common}, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
-        `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
+        `Taking a card out of your deck costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
       ],
     },
     {

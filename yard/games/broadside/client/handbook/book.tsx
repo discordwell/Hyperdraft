@@ -150,10 +150,7 @@ export function Book({ at, go, back, close }: BookProps) {
   const found = useMemo(() => lookUp(typed), [typed]);
   const looking = typed.trim() !== "";
   const open: Go = (id) => { setTyped(""); go(id); };
-  useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [at, looking, shelf]);
-  // A page opened puts the book at its own shelf; a tab pressed over it does not, though the page is open for a moment
-  // still (a site's page closes by its address, which comes back later).
-  useEffect(() => { if (page !== undefined) setShelf(page.shelf); }, [at]);
+  useEffect(() => { body.current?.scrollTo?.({ top: 0 }); if (page !== undefined) setShelf(page.shelf); }, [at, looking, shelf]);
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
   // Cards draw their words for a page of the game: here each word's way is the handbook's own.
   return (

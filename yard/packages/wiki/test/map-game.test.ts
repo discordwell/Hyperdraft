@@ -575,19 +575,17 @@ describe("the site's script", () => {
     form.setAttribute("data-gallery-for", "enemies");
     form.appendChild(page.make("input")).setAttribute("data-f", "q");
     form.appendChild(page.make("select")).setAttribute("data-f", "icon");
-    for (const m of html("enemies/index.html").matchAll(/data-spoilers="(\d+)"/g)) form.appendChild(page.make("input")).setAttribute("data-spoilers", m[1]!);
+    form.appendChild(page.make("input")).setAttribute("data-spoilers", "");
     const count = form.appendChild(page.make("output"));
     count.setAttribute("data-count", "");
     const grid = main.appendChild(page.make("ul"));
     grid.id = "enemies";
-    for (const m of html("enemies/index.html").matchAll(/<li class="g-item( spoils)?" data-name="([^"]*)" data-text="([^"]*)"([^>]*)data-icon="([^"]*)"/g)) {
+    for (const m of html("enemies/index.html").matchAll(/<li class="g-item( spoils)?" data-name="([^"]*)" data-text="([^"]*)"[^>]*data-icon="([^"]*)"/g)) {
       const li = grid.appendChild(page.make("li"));
       li.className = `g-item${m[1] ?? ""}`;
       li.setAttribute("data-name", m[2]!);
       li.setAttribute("data-text", m[3]!);
-      const from = /data-from="(\d+)"/.exec(m[4]!)?.[1];
-      if (from !== undefined) li.setAttribute("data-from", from);
-      li.setAttribute("data-icon", m[5]!);
+      li.setAttribute("data-icon", m[4]!);
     }
     expect(grid.children.length).toBeGreaterThan(0);
     page.run(siteJs);

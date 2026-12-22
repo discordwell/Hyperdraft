@@ -12,7 +12,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Action, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import type { Action, GameState } from "../../../../packages/core/src/index.ts";
 import { createCard, createLog, encSim, legalAction, newRun, observe, playerView, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { CINDER, card } from "../../content/keys.ts";
@@ -48,7 +48,7 @@ import { Director } from "../../../../packages/shell/src/stage/director.ts";
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 const inner = (key: string, action: Action): Legal<Shape> => ({ key: key as ActionKey, action: { t: "inner", action } });
 const byFlatcar = (lays: readonly Lay[]): Lay[] => [...lays].sort((a, b) => a.flatcar - b.flatcar);
-const endKey = (lays: readonly Lay[], highball: boolean): string => `endTurn:${payloadOf({ lays: byFlatcar(lays), lever: highball ? "highball" : "end" })}`;
+const endKey = (lays: readonly Lay[], highball: boolean): string => `endTurn:${payloadOf({ lays: byFlatcar(lays), highball })}`;
 
 function look(s: LtState): LtObs {
   const o = observe(game, s.inner);
@@ -92,7 +92,6 @@ function look(s: LtState): LtObs {
       end: ahead(endKey(lays, false)),
       highball: ahead(endKey(lays, true)),
       aim: aimOf(ctx),
-      aimed: [],
     },
   };
 }
@@ -365,20 +364,6 @@ describe("a hand card's drop", () => {
     }
   });
 
-  // Regression (a player's run, 2026-12-22): the Brand Inspector stood on a carriage in bright corners, and three
-  // Headbutts dropped on that carriage went back to the hand with nothing said.
-  it("plays at the foe a carriage carries where the carriage takes no card", () => {
-    const o = look(twoFoes);
-    const play = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, card: l.action.action.card as unknown as number, target: l.action.action.target as unknown as number }] : []))[0]!;
-    const full = o.legal.filter((l) => l.action.t !== "lay");
-    expect(dropKey(full, play.card, DROP.flatcar(1))).toBeNull();
-    expect(dropKey(full, play.card, DROP.flatcar(1), new Map([[1, play.target]]))).toBe(play.key);
-    // Where it takes the card (an empty carriage, or a Swing Coupling), the card is laid.
-    const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === play.card)!;
-    if (lay.action.t !== "lay") throw new Error("no lay");
-    expect(dropKey(o.legal, play.card, DROP.flatcar(lay.action.flatcar), new Map([[lay.action.flatcar, play.target]]))).toBe(lay.key);
-  });
-
   // T7 r1 integrator: a hand card with one play was an action button a press played, so a double click on a card held
   // to drag played it and the next (pnpm gfx:input drag.spec, revision +2) and a second touch played it (hand.spec). No
   // press or touch alone plays a card: every play is a drop, onto its foe or up onto the stage, whose aim is clear.
@@ -624,7 +609,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
     return { g, uids };
   }
   /** The marked chip's and, after the whistle, the coupled chip's tooltip lines on a flatcar, and the cars after it. */
-  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly marked: string; readonly coupled: string; readonly swaps: readonly (readonly [number, number])[]; readonly uids: readonly number[]; readonly cars: Readonly<Record<string, number>> } {
+  function laid(kinds: readonly CardKey[], at: readonly number[], flatcar: number): { readonly marked: string; readonly coupled: string; readonly cars: Readonly<Record<string, number>>; readonly uids: readonly number[] } {
     const { g, uids } = dealt(kinds);
     const lays = uids.map((card, i) => ({ card, flatcar: at[i]! }));
     const els = elements(drawn(storeOf({ inner: g, lays, seam: [] }), boxes[2]!.box));
@@ -638,9 +623,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
     (trainOf(clear) as { drag: number }).drag = 0;
     const after = elements(drawn(storeOf({ inner: clear, lays: [], seam: [] }), boxes[2]!.box));
     const coupled = select(after, `[data-card-zone="${ZONE.car(flatcar)}"]`)[0]?.parent?.attrs["data-tip-line"] ?? "";
-    const told = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? told(x.children) : [x]));
-    const swaps = told(r.events).flatMap((e) => (e.e === "mech" && e.ev === "swap" ? [[e.about!.block! + 1, e.n] as const] : []));
-    return { marked, coupled, swaps, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
+    return { marked, coupled, cars: { ...trainOf(r.state)!.cars } as Record<string, number>, uids };
   }
 
   // The train's words read where a car stands (ask T7-car-words, words.ts `carWords`), drawn on its marked card and its car.
@@ -656,9 +639,7 @@ describe("a carriage's words where it stands (verifier r4 finding 1)", () => {
   it("Coupling Rod between two cars names the two it swaps, and the whistle swaps them (ask T7-car-words)", () => {
     const r = laid(["brace", "coupling_rod", "headbutt"], [1, 2, 3], 2);
     expect(r.marked).toContain("Once coupled: Swap carriages 1 and 3. Activate both.");
-    // It activates as it couples and in the pass after, and swaps the same two each time: they are back where they were.
-    expect(r.swaps).toEqual([[1, 3], [1, 3]]);
-    expect(r.cars).toEqual({ "1": r.uids[0], "2": r.uids[1], "3": r.uids[2] });
+    expect(r.cars).toEqual({ "1": r.uids[2], "2": r.uids[1], "3": r.uids[0] });
     // After the swap it stands between the same two flatcars, and says so.
     expect(r.coupled).toContain("Swap carriages 1 and 3. Activate both.");
   });

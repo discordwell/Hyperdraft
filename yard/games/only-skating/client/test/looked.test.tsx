@@ -17,8 +17,6 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/looked.test.tsx
 
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -46,7 +44,7 @@ import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
+import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { debtMeans } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
@@ -159,7 +157,7 @@ describe("a moment of the gods", () => {
   });
 
   it("is said over the stage: the owner's line by the dark gods when a debt goes, and the god whose Bailiff comes in", () => {
-    expect(saidLines({ ev: "letGo", n: 1 }, null)).toEqual([{ by: GODS, text: OWNER_LINE }]);
+    expect(saidLine({ ev: "letGo", n: 1 }, null)).toEqual({ by: GODS, text: OWNER_LINE });
     const s = owing();
     const store = storeOf(s);
     const m = store.getSnapshot().model;
@@ -169,7 +167,7 @@ describe("a moment of the gods", () => {
     expect(view(store, Fight, m)).not.toContain("data-said");
     const mech = mechOf(engine.observe(s));
     const id = mech!.debt.owed[0]!.id;
-    expect(saidLines({ ev: "bailiff", n: id }, mech)[0]!.text).toContain("Carver");
+    expect(saidLine({ ev: "bailiff", n: id }, mech).text).toContain("Carver");
   });
 
   it("stands clear of every foe's intent and plate and of her plate, at every size of the grid, in every room", () => {
@@ -310,17 +308,16 @@ describe("the hand", () => {
   });
 
   // Screen 2: a card picked up marked no target.
-  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying a click plays it there", () => {
+  it.skipIf(AIMING === null)("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
     const aiming = AIMING!;
-    // An Ollie in the line first: a card that lands the line on its foe wants one.
-    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], ["ollie"]);
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, aiming]), [aiming, "ollie", "brace", "brace", "boneless"], []);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const uid = handUid(game, s, aiming);
     const markup = view(store, Fight, { ...m, aim: uid });
     const rung = tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`));
     expect(rung.length).toBe(3);
-    expect(unescape(markup)).toContain("Click to play ");
+    expect(unescape(markup)).toContain("Press to play ");
     expect(tagsWith(view(store, Fight, m), "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`))).toEqual([]);
   });
 });
@@ -468,12 +465,13 @@ describe("the stand-in pictures", () => {
   });
 
   // Screen 9: Marble and Bell-Metal Bearings were one picture, offered side by side.
-  it("are not needed for a part: each has a picture of its own", () => {
+  it("tell every part of the pack apart", () => {
+    const ids = Object.keys(game.content.relics);
     const pictures = new Map<string, string>();
-    for (const id of Object.keys(game.content.relics)) {
-      const drawn = createHash("sha1").update(readFileSync(new URL(`../../../../../art-runs/yard-only-skating/final/vigil/relic.${id}.webp`, import.meta.url))).digest("hex");
-      expect(pictures.get(drawn), id).toBeUndefined();
-      pictures.set(drawn, id);
+    for (const id of ids) {
+      const svg = standIn(`relic/${id}`, "idle")!;
+      expect(pictures.get(svg), `${id} drawn as ${pictures.get(svg) === undefined ? "" : "another part"}`).toBeUndefined();
+      pictures.set(svg, id);
     }
   });
 });

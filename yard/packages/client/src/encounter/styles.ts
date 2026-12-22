@@ -34,16 +34,6 @@ export const ENCOUNTER_CSS = `
   position: relative; padding: 0.4em 0.75em 0.45em; background: var(--paper); color: var(--on-paper); font-family: var(--font-body);
   font-style: italic; line-height: 1.25; border-radius: 0.55em; box-shadow: var(--shadow-hard); text-wrap: balance;
 }
-/* The odd rule (Says.tsx): a comic page's caption, so it is never taken for somebody's speech. */
-.enc-says { padding: 0.2em 0.7em 0.26em; background: var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; border: 2px solid var(--ink); box-shadow: var(--shadow-hard); }
-.enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
-.enc-rule { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 2px 8px; background: var(--panel); --cut: var(--panel); }
-.enc-rule:empty { display: none; }
-.enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
-.enc-pays .fact { color: var(--paper); --cut: var(--panel); }
-/* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
-.enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
-.enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls]:hover + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;

@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, SCHEMA, seed, spendAction, startDay, startEncounter, step } from "@yard/core";
-import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE } from "../../src/index.ts";
-import { flatEvents, start, noir } from "../verify/helpers.ts";
+import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE, noir } from "../../src/index.ts";
+import { flatEvents, start } from "../verify/helpers.ts";
 
 const G = noir;
 function board(day: number, leads: { lead: string; lastDay: number }[]): GameState {
@@ -82,10 +82,10 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(r.state.screen.screen).toBe("board");
     expect(r.state.run.hp).toBe(r.state.run.maxHp);
     const events = flatEvents(r.events);
-    // Passing the card pays nothing; the heal is the one between the acts.
+    // The first heal is the card passed's own (rule 101); the second is the one between the acts.
     const order = events.filter((e) => ["leadGone", "actEnded", "hp", "actStarted", "day", "encounterStarted"].includes(e.e)).map((e) => e.e);
-    expect(order.filter((e) => e !== "leadGone")).toEqual(["actEnded", "hp", "actStarted", "day"]);
-    expect(order.indexOf("actEnded")).toBe(order.filter((e) => e === "leadGone").length);
+    expect(order.filter((e) => e !== "leadGone")).toEqual(["hp", "actEnded", "hp", "actStarted", "day"]);
+    expect(order.indexOf("actEnded")).toBe(1 + order.filter((e) => e === "leadGone").length);
     const ended = events.find((e) => e.e === "actEnded");
     expect(ended).toEqual({
       e: "actEnded",

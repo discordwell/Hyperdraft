@@ -97,9 +97,6 @@ export type RichOpts = {
 
 type Hit = { readonly start: number; readonly end: number; readonly html: string; readonly rank: number };
 
-/** The kind a term is dressed as. A symbol with no drawing is a word like a keyword: the round a symbol stands in holds one sign. */
-export const dressOf = (t: Term, glyphName: string | null): Term["kind"] => (t.kind === "symbol" && glyphName === null ? "keyword" : t.kind);
-
 /** A term as a link to its glossary entry, with its tooltip, drawn as its glyph when it is a symbol. */
 export function termLink(from: string, t: Term, label: string, glyphName: string | null): string {
   const tip = ` data-tip="t:${esc(t.id)}"`;
@@ -107,7 +104,7 @@ export function termLink(from: string, t: Term, label: string, glyphName: string
     return a(from, termPath(t), `${glyph(glyphName)}<span class="vh">${esc(label)}</span>`, `kw kw-symbol kw-${esc(t.id)}`, tip);
   }
   const g = glyphName !== null && t.kind === "status" ? glyph(glyphName) : "";
-  return a(from, termPath(t), `${g}${esc(label)}`, `kw kw-${dressOf(t, glyphName)}`, tip);
+  return a(from, termPath(t), `${g}${esc(label)}`, `kw kw-${t.kind}`, tip);
 }
 
 /**

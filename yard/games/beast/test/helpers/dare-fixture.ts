@@ -120,13 +120,10 @@ export const BET_I_CAN = kindId("bet_i_can");
 export const DOUBLE_DARE = kindId("double_dare");
 export const SLAM = kindId("slam");
 export const HUNDRED = kindId("hundred_days");
-/** Put Up Bars at a better face of this fixture's own, 9 bars, in every deck here: the stub cage knows plain bars, and the pack's better face counts what stands in the cage (2026-12-22). */
+/** Put Up Bars at its better face: 9 bars, in every deck here (Steel Bars until it came in two parts, 2026-12-22). */
 export const BIG_BARS = kindId("put_up_bars");
 export const DUCK = kindId("duck");
 const KINDS_HERE: readonly KindKey[] = ["last_to_leave", "bet_i_can", "double_dare", "slam", "hundred_days", "put_up_bars", "duck"];
-
-/** A card whose better face is its plain one with this many bars. */
-const withBars = (c: ReturnType<typeof cardDefOf>, n: number): ReturnType<typeof cardDefOf> => ({ ...c, upgraded: { ...c.base, effect: c.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? { ...o, n } : o)) } });
 
 /** The trophies the dare reads (6; A3 r1 synthesis 6), by their ids; no passives, as the pack's. */
 const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing", prize_budget: "Prize Budget" };
@@ -148,7 +145,7 @@ export const fixture: Game = {
     ...base,
     name: "dare-fixture",
     tuning: { ...base.tuning, spendLimit: 0, mech: { dare: DARE_TUNING } } as unknown as BeastTuning,
-    cards: { ...base.cards, ...indexById(KINDS_HERE.map(cardDefOf).map((c) => (c.id === BIG_BARS ? withBars(c, 9) : c)) as never) },
+    cards: { ...base.cards, ...indexById(KINDS_HERE.map(cardDefOf) as never) },
     relics: { ...base.relics, ...indexById(RELICS) },
     cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FIVE]) },
   },

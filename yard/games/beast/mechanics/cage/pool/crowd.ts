@@ -5,8 +5,8 @@
 // Every number is a draft number, set high so tuning comes down from strong. cards.ts joins these kinds into the pack's,
 // the probe's in its order, then the pool's.
 //
-// The route: heads in the cage, and the run-in chain. Its makers bring the room to its nerve with no panic (Bump in
-// the Night), run it in together (Everybody Back In's chain, Domino Effect, Conga Line) and make a thing count more heads
+// The route: heads in the cage, and the run-in chain. Its makers put the room near half its nerve, calm (Bump in the
+// Night), run it in together (Everybody Back In's chain, Domino Effect, Conga Line) and make a thing count more heads
 // (Plus One's Special Guest). Its readers pay by the head (Head Count, Lean In Hard, Group Photo, Packed House) and pay the
 // crowd's own bill (Squeeze In, Help Me Out, Peer Pressure). The words of the pool's crowd words are ops/crowd.ts's.
 
@@ -16,9 +16,11 @@ import { again, c, face } from "../kind.ts";
 const crowd = { group: "crowd", route: "crowd" } as const;
 
 export const CROWD_KINDS = {
-  // The whole room, brought in clean: its Fright stops at each thing's nerve, so nothing it runs in needs a calm. 2026-12-22;
-  // before, it frightened past the nerve and calmed the cage after. Its better face puts up bars for the crowd it runs in.
-  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 5), c("stopAtNerve"), c("barsByRun", 4)) },
+  // A maker that leaves the cage calm: the room near half its nerve, nothing in the cage pushing harder for it.
+  // 2026-12-21 (LN743; the balance paper's 6): its calm lands after what its Fright runs in (`calmAfter`), as it reads; it
+  // landed before, so what the card broke stood terrified in the cage it had just calmed. It pays in bars, for the crowd
+  // it runs in, and its better face pays at a better rate too (LN735, LN740).
+  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 4), c("calmAfter"), c("barsByCalm", 50)), upgraded: face(0, c("scareLoose", 6), c("calmAfter"), c("barsByCalm", 75)) },
   // Special Guest's maker: one more head and never two, for prize money is the square of the heads (2026-12-22). Better, it
   // reads the guests he has made.
   plus_one: { name: "Plus One", ...crowd, role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("guest", 1)), upgraded: face(1, c("guest", 1), c("scare", 5), c("scareByGuests", 4)) },

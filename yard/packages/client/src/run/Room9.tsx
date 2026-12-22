@@ -13,7 +13,6 @@
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useFrameNow } from "../shared/layout/phone.ts";
-import { WIDE } from "../shared/layout/screens.ts";
 import type { ClientProfile } from "../shared/session/profile.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
@@ -104,14 +103,13 @@ export function Room9() {
   const panel = resolveAsset("panel/room9", NO_SPOT_ACT);
   const drawn = !own && (panel === null || panel.status === "drawn");
   // On a phone the painting covers the screen and the line stands over its foot (the YARD kit, DESIGN 1.1); on desk the
-  // painting is a 960 by 540 panel with the line under it, larger with a page past 1440.
+  // painting is a 960 by 540 panel with the line under it.
   const frame = useFrameNow();
   const phone = frame?.form === "phone";
   const cover = frame === null ? 1 : Math.max(frame.size.w / PANEL.w, frame.size.h / PANEL.h);
-  const grown = frame === null ? 1 : Math.max(1, frame.size.w / WIDE.w);
   const panelStyle: CSSProperties = phone && frame !== null
     ? { position: "absolute", left: (frame.size.w - PANEL.w * cover) / 2, top: (frame.size.h - PANEL.h * cover) / 2, width: PANEL.w, height: PANEL.h, transform: `scale(${cover})`, transformOrigin: "0 0", overflow: "hidden" }
-    : { position: "absolute", left: "50%", top: 40, width: PANEL.w, height: PANEL.h, transform: `translateX(-50%) scale(${grown})`, transformOrigin: "50% 0", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" };
+    : { position: "absolute", left: "50%", top: 40, width: PANEL.w, height: PANEL.h, transform: "translateX(-50%)", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" };
   const kicker = (
     <div className="kicker" style={{ position: "absolute", left: phone ? 12 : 16, top: 12, background: "var(--ink)", padding: "2px 6px" }}>
       ROOM 9, FOURTH PRECINCT
@@ -160,7 +158,7 @@ export function Room9() {
           </button>
         </div>
       ) : (
-        <div className="col" style={{ position: "absolute", left: "50%", top: 60 + PANEL.h * grown, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
+        <div className="col" style={{ position: "absolute", left: "50%", top: 600, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
           <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", maxWidth: 880 }}>
             <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
             <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>

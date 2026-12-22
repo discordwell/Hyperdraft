@@ -3848,7 +3848,7 @@ Read as:
   one that should win most.
 - A test player that wins by taking nothing is not proof that taking
   nothing is best. Read where it loses: Pelagic's card-skipping player
-  lost a third of its runs, all of them in Act 3.
+  lost 4 of the owner's 12 starts, all four in Act 3.
 - No reading may say a risk is wrong until a player that takes it well
   has been measured. A drafter that does not know the game's cards
   measures bad drafting, not drafting.

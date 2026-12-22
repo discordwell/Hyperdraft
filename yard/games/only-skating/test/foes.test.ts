@@ -159,7 +159,6 @@ describe("the parties' words to the line", () => {
       [FOE_STATUS.oath, "hitBonus", "never"],
       [FOE_STATUS.cue, "hitBonus", "never"],
       [FOE_STATUS.upLate, "hitBonus", "never"],
-      [FOE_STATUS.interest, "hitBonus", "never"],
       [FOE_STATUS.yanked, "dealsLess", "never"],
     ]);
   });
@@ -335,17 +334,6 @@ describe("each word does what its clause says", () => {
     expect(landsOn(s, framer)).toBeGreaterThan(PLAIN_POINTS);
     const fell = edit(G, s, (x) => void (x.enc.enemies.find((e) => (e.uid as number) === framer)!.hp = 0));
     expect(landsOn(fell, other)).toBeGreaterThan(PLAIN_POINTS);
-  });
-
-  it("an aim: enough of its health taken in her turn and it loses its move; less, or none, and it strikes", () => {
-    const hurt = (n: number): GameState => edit(G, start("aim"), (es) => void (es.enc.enemies[0]!.hp -= n));
-    const lost = (s: GameState): number => s.run.hp - endTurn(G, s, "ride").state.run.hp;
-    const closing = lost(hurt(15));
-    expect(lost(start("aim")) - closing).toBe(9);
-    expect(lost(hurt(14)) - closing).toBe(9);
-    // It is broken for the turn only: the next is its own.
-    const next = endTurn(G, hurt(15), "ride").state;
-    expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.intent?.hesitate).toBe(false);
   });
 
   it("LN651: the Teeming eat the spot's bonus by a move their intent shows, and no turn count eats it", () => {

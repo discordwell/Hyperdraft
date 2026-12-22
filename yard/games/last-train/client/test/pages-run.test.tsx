@@ -23,7 +23,6 @@ import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
 import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
-import { stagingOf } from "../staged.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
@@ -322,7 +321,6 @@ describe("the act seam", () => {
       const o = over(at);
       expect(o?.name).toBe(`scene:${n + 1}`);
       const html = draw(at, o!.view);
-      for (const [i, l] of panels[n]!.lines.entries()) expect(o!.says?.[i]).toContain(l.says);
       for (const l of panels[n]!.lines) expect(html).toContain(l.says.replace(/'/g, "&#x27;"));
       expect(html).toContain(`data-art="${seamPictures(m.obs)[n]!.picture}"`);
       expect(html).toContain('data-control="scene-continue"');
@@ -336,14 +334,15 @@ describe("the act seam", () => {
     }
   });
 
-  // Regression (a player's run, 2026-12-22): the Devil riding beside the cab was one picture four times in a run.
-  it("finds a picture for every scene the run plays, and no two scenes' the same", () => {
+  it("finds Act 3's painted opening and Act 2's cab by their scenes' keys", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
+    expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
+    expect(panelKey("scene/a1-mid")).toBe("panel/devil_rides_up");
+    expect(panelKey("scene/a2-close")).toBe(backdropOf(2));
+    // Every scene the run plays, an act's seams and its chart's rows, is shown over a painted picture.
     const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));
     expect(scenes.size).toBeGreaterThan(8);
     for (const x of scenes) expect(art.picture(panelKey(x)), x).not.toBeNull();
-    const seen = [...scenes].map((x) => { const key = panelKey(x); return key.startsWith("panel/") ? key : JSON.stringify(stagingOf(x)); });
-    expect(new Set(seen).size).toBe(scenes.size);
   });
 });
 
@@ -399,7 +398,7 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
     }
   });
 
-  it("draws each card of the shed as its copies stand, beside the one the work makes, each copy a control of its own", () => {
+  it("draws each card of the shed once as it is, beside a pile of its copies worked on, each copy its own control", () => {
     const m = modelOf(seen.shed!);
     const o = m.obs!.inner;
     if (o.screen.view !== "study") throw new Error("not the shed");
@@ -408,9 +407,8 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
     for (const [w, h] of sizes) {
       const html = draw(m, Shed, w, h);
       expectPage(m, html);
-      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
-      expect((html.match(/data-card-zone="study-now"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
-      for (const c of ups) expect(html, `${w}x${h} card ${c.uid}`).toContain(`data-action-key="upgrade:${c.uid}"`);
+      expect((html.match(/data-pile="/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
+      expect((html.match(/data-card-zone="study"/g) ?? []).length, `${w}x${h}`).toBe(ups.length);
       const r = boxFor({ w, h }, "desk", true);
       if (!r.ok) throw new Error("no box");
       expect(shedRows(r.box, [...kinds].map((k) => ups.filter((c) => o.run.deck.find((d) => d.uid === c.uid)!.text === k).length)).face.w, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);

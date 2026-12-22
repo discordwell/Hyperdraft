@@ -40,7 +40,7 @@ it("says on a lost run's ending what beat Pip and what it did to his wins in a r
   expect(run.where).toMatch(/act one$/);
   expect(run.by).not.toBeNull();
   const m = draw();
-  expect(m).toContain("Your light went out.");
+  expect(m).toContain("The tide takes your light.");
   expect(m).toContain("Your 3 in a row ends here.");
   expect(m).toContain(`aria-label="${run.by} beat you"`);
   for (const c of ["again", "choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);

@@ -9,6 +9,7 @@ import { act, after, card, endTurn, expect, inCase, play } from "./dsl.ts";
 const L = {
   wine: leadId("a1_1_wine_cellar"),
   cook: leadId("a1_1b_the_cook_wont_go_down"),
+  coal: leadId("street_coal_cellar_act1"),
   letter: leadId("a1_2_employers_letter"),
   chalk: leadId("a1_3_chalk_on_the_water_tower"),
   homburg: leadId("a1_4_gray_homburg"),
@@ -18,6 +19,7 @@ const L = {
   brakeman: leadId("a1_3b_the_brakemans_tab"),
   sorkin: leadId("a1_8_sorkin_writes_everything_down"),
   sal: leadId("a1_9_big_sal"),
+  school: leadId("a1_11_the_school_on_cable_street"),
   midpoint: leadId("a1_midpoint_the_jungle_under_the_viaduct"),
 };
 const open = (lead: typeof L.wine, lastDay: number, soured = false): BoardLead => ({ lead, lastDay, soured });
@@ -120,21 +122,24 @@ export const morning: RunExample = {
       // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "28 to 40 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
-      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "12 to 20 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
+      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
   ],
 };
 
-/** Day 2 brings three leads, an elite among them when its rolled day is 2. */
+/**
+ * Day 2 brings three leads, an elite among them when its rolled day is 2. The third draw is the wine cellar's other
+ * text, whose case is already on the board, so a street lead comes in its place (rule 149; act1-rulings item 18).
+ */
 export const dayTwo: RunExample = {
   kind: "run",
   id: "day-two",
   title: "The first board",
-  teaches: [114, 121],
-  setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_the_ice_house")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  teaches: [114, 121, 149],
+  setup: { difficulty: "regular", seed: 2, start: { at: "morning", day: 2 } },
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.cook, L.coal] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
@@ -219,9 +224,9 @@ export const hardLeads: RunExample = {
   id: "hard-leads",
   title: "Leads on Hard",
   teaches: [131, 132],
-  setup: { difficulty: "hard", seed: 19, start: { at: "morning", day: 3 }, board: [open(L.sal, 10), open(L.wine, 4)], unoffered: [L.sorkin] },
+  setup: { difficulty: "hard", seed: 2, start: { at: "morning", day: 3 }, board: [open(L.sal, 10), open(L.wine, 4)], unoffered: [L.sorkin] },
   script: [
-    expect({ check: "board", leads: [L.sal, L.wine, L.sorkin] }, { check: "lead", lead: L.sorkin, lastDay: 5 }, { check: "lead", lead: L.sal, cold: "never goes cold", lastDay: 10 }),
+    expect({ check: "board", leads: [L.sal, L.wine, L.school] }, { check: "lead", lead: L.school, lastDay: 5 }, { check: "lead", lead: L.sal, cold: "never goes cold", lastDay: 10 }),
     act({ do: "rest" }),
     expect({ check: "day", is: 4 }),
   ],
@@ -251,7 +256,7 @@ export const betweenCases: RunExample = {
     play("Bourbon"),
     play("Filing"),
     play("Deduce"),
-    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "habits", is: ["Filing"] }),
+    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "exhausted", is: ["Deduce"] }, { check: "pile", pile: "habits", is: ["Filing"] }),
     endTurn("CrossRef", "IndexCards"),
     expect({ check: "ended", result: "victory" }, { check: "hp", is: 53 }, { check: "deck", size: 10 }),
     act({ do: "skipCard" }),
@@ -292,32 +297,31 @@ export const boss: RunExample = {
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 156 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 152 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
     after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
     // The first hit of Double Cross 3 puts the Debtor down, and its Paired second hit moves on to the Ragman (rule 70).
     play("DC3", "Debtor2"),
-    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 140 }),
+    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 135 }),
     play("DC4", "Ragman"),
     play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 76 }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 67 }),
     endTurn("CrossRef2"),
     after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
     play("DC1", "Ragman"),
-    // He falls to Double Cross 3 (220 HP on extra loose, the one tuning): his step fills, the chute's beat
+    // He falls to the last hit of Double Cross 2 (220 HP on extra loose, the one tuning): his step fills, the chute's beat
     // opens, and his room is cleared, so his pickers come up at once (rule 180). The key Cross-Reference left on turn 2
     // was lost: Dot's page still took symbols as that spend began (rule 28).
     play("DC2", "Ragman"),
-    play("DC3", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
     // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
     // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and
     // Act 2's day 1, on its board (rule 107: no fight forced after a boss).
     endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 22 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 25 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
-    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 22 }),
+    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 25 }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
     expect({ check: "hp", is: 70 }, { check: "day", is: 1 }, { check: "screen", is: "board" }, { check: "card", card: "Rare", inDeck: true }),
   ],
@@ -344,9 +348,9 @@ export const loftInterest: RunExample = {
     ...[2, 3, 4, 5].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${6 - t}` })]),
     // His first round is done: from his fifth action he fights, the debts unread, and the interest falls due.
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 15" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 2 }),
+    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 12" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 2 }),
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Two Hooks: 13 damage twice and gains 2 Grit" }),
+    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Two Hooks: 11 damage twice and gains 2 Grit" }),
   ],
 };
 

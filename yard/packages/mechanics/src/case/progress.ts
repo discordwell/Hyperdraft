@@ -11,7 +11,7 @@ import { settle } from "./steps.ts";
  */
 export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress {
   const stepState = (s: CaseStepDef): StepState => {
-    const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress, ...(s.payroll === undefined ? {} : { payroll: s.payroll }) };
+    const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress };
     // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
     const { placed, startedBy } = stepStart(s, run, stepSize(stepDef) ?? 0);
     return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };

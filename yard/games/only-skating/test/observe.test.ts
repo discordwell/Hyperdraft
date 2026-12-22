@@ -221,8 +221,8 @@ function ridesAsShown(game: Game, s: GameState): LineView["ride"] {
 describe("promise 4: what the Ride on button shows their turn would take is what happens", () => {
   it("promise 4: 7.1's ride: their hits, a Grip spent, the Kick's Bailiff stopping the flip's save, and decay", () => {
     const price = ridesAsShown(fixture, stair71());
-    expect(price.words).toBe("Ride on: you take 15 and spend 1 Grip. Your flips save nothing this turn. Decay takes a spin and a hand trick.");
-    // Two Grip at a hand trick spot take the closing-in hit's 2 off.
+    expect(price.words).toBe("Ride on: you take 15 and spend 1 Grip. Your flips save nothing this turn. Decay takes a spin and a Hands.");
+    // Two Grip at a Hands spot take the closing-in hit's 2 off.
     expect(price.closingHit).toBe(0);
   });
 
@@ -238,13 +238,13 @@ describe("promise 4: what the Ride on button shows their turn would take is what
 
   it("promise 4: 7.3's rides: Dead Hang hangs the closing-in hit over her, 2 and then 4, 6 hanging", () => {
     const first = ridesAsShown(fixture, floor73());
-    expect(first.words).toBe("Ride on: you take 15 and spend 1 Grip. Dead Hang: 2 hanging. Decay takes a hand trick.");
+    expect(first.words).toBe("Ride on: you take 15 and spend 1 Grip. Dead Hang: 2 hanging. Decay takes a Hands.");
     expect(first).toMatchObject({ godTrick: "deadHang", held: 2, closingHit: 2 });
     const second = ridesAsShown(fixture, floor73b());
-    expect(second.words).toBe("Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all. Decay takes a grind and a hand trick.");
+    expect(second.words).toBe("Ride on: you take 11 and spend 1 Grip. Dead Hang: 4 more hanging, 6 in all. Decay takes a grind and a Hands.");
   });
 
-  it("promise 4: what Dead Hang held lands when she rides without hand tricks leading, and the button says so", () => {
+  it("promise 4: what Dead Hang held lands when she rides without Hands leading, and the button says so", () => {
     const held = stepped(fixture, floor73(), "ride").after;
     const s = playAll(fixture, plantHand(fixture, held, ["kickflip"], 3), ["kickflip"]);
     const price = ridesAsShown(fixture, s);
@@ -380,7 +380,7 @@ describe("the view carries the line as the screen shows it", () => {
     const s = floor73b();
     const lines = lineNarrate(viewOf(fixture, s) as unknown as Json, wordsOf(fixture));
     expect(lines[0]).toBe("The line: Hang On 3, Indy 10, Tail Grab 5, Madonna 8. 26 in tricks.");
-    expect(lines).toContain("  The bar: a grind and five hand tricks. Hand tricks lead.");
+    expect(lines).toContain("  The bar: a grind and five Hands. Hands lead.");
     expect(lines).toContain("  Hanging: 2.");
     expect(lines.some((x) => x.startsWith("  Ride on: you take 11"))).toBe(true);
   });
@@ -389,7 +389,7 @@ describe("the view carries the line as the screen shows it", () => {
     const w = wordsOf(fixture);
     expect(lineTell({ by: LINE, ev: LINE_EV.ultimate, n: 0 }, w)).toBe("A 720: spin's Ultimate.");
     expect(lineTell({ by: LINE, ev: LINE_EV.ultimate, n: KINDS.indexOf("grind") }, w)).toBe("An Ultimate: four grinds.");
-    expect(lineTell({ by: LINE, ev: LINE_EV.landed, n: packBar({ spin: 2, grind: 0, hands: 1, flip: 0 }) }, w)).toBe("You land the line with two spins and a hand trick.");
+    expect(lineTell({ by: LINE, ev: LINE_EV.landed, n: packBar({ spin: 2, grind: 0, hands: 1, flip: 0 }) }, w)).toBe("You land the line with two spins and a Hands.");
     expect(lineTell({ by: DEBT, ev: "letGo", n: 1 }, w)).toBeNull();
   });
 });

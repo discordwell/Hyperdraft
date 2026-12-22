@@ -1,8 +1,8 @@
 // The measuring player uses the run's growth (yard/notes/delve-why/WHY.md ask 2; ledger LN86). A run grows between
 // fights: rewards taken, cards bought and removed, upgrades, a module's acts (delve's forge). A player that skips the
 // growth measures a game nobody plays: the second game's shipped expert priced its ore at the leaf's one-step price,
-// raised its cards 4.74 times a run where the strong player raised 16.55 and a person more still, and won 0 of 500 Hard
-// runs of a game a person wins.
+// raised its cards 4.74 times a run where the strong player raised 16.55 and the owner about 21 in a full run, and won
+// 0 of 500 Hard runs where the owner won 2 of 5.
 //
 // The reading puts the measuring player's runs beside a person's recorded runs of the same game and difficulty: how
 // often each wins, and how much of the growth each uses, read from the action keys alone (game-neutral). It fails a

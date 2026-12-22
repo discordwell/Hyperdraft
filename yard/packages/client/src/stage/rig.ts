@@ -170,16 +170,7 @@ export type Sample = {
   readonly alpha: number;
   /** 0 on its feet, 1 flat on the floor. */
   readonly lie: number;
-  /** While it walks: how many strides in it is, of how many. */
-  readonly stride?: Stride | null;
 };
-
-export type Stride = { readonly at: number; readonly of: number };
-
-/** Where a figure is in its walk (`Rig.walk`), or null standing. */
-export function strideAt(t: number, w: Rig["walk"]): Stride | null {
-  return w === null || t < w.t0 || t >= w.t1 ? null : { at: (t - w.t0) / w.period, of: (w.t1 - w.t0) / w.period };
-}
 
 export type SampleOpts = {
   /** The client's clock, for the idles. */
@@ -299,6 +290,5 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     rim: r.rim.at(t),
     alpha: r.alpha.at(t),
     lie: r.lie.at(t),
-    stride: strideAt(t, r.walk),
   };
 }

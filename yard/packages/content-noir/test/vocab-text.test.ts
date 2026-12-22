@@ -101,9 +101,6 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ],
     ["Night Owl (V18, V11)", card([draw(1)], { spent: [delay(energy(1), draw(1))] }), "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Crowd Control (V4)", card([block(per({ count: "enemies" }, 3))]), "Gain 3 Block for each enemy on the board."],
-    ["Tip-Off", card([draw(per({ count: "aboutToAttack" }, 1))]), "Draw 1 card for each enemy about to attack."],
-    ["Telegraphed", card([{ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then: [block(12)], else: [] }]), "If the target is about to attack, gain 12 Block."],
-    ["Tail Him", card([{ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then: [draw(2)], else: [] }]), "If the target is not about to attack, draw 2 cards."],
     ["Snap Judgment (V2)", card([energy(per({ count: "playedThisTurn" }))], { keywords: ["exhaust"] }), "Gain energy equal to the number of cards you played this turn. Exhaust."],
     // The doubled pool's forms (its plan, section 5), on the plan's cards.
     ["Stiff-Arm (F3)", card([dmg(per({ count: "block" }))]), "Deal damage equal to your Block."],

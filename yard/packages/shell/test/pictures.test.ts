@@ -57,14 +57,6 @@ describe.skipIf(!able)("the copy the page is sent", () => {
     expect(statSync(copy).mtimeMs).toBe(made);
   });
 
-  // Regression (2026-12-22): two fittings painted with one picture were written to one file at once, and the build stopped.
-  it("is made for two paintings of the same picture side by side", async () => {
-    const [one, two] = [paint("relic.bell.png", 900, 900), paint("relic.brass_bell.png", 900, 900)];
-    const copies = await Promise.all([sentCopy(one, SENT, cache), sentCopy(two, SENT, cache)]);
-    expect(copies.map((c) => sizeOf(c))).toEqual([sizeOf(copies[0]!), sizeOf(copies[0]!)]);
-    expect(copies.map((c) => basename(c))).toEqual(["relic.bell.webp", "relic.brass_bell.webp"]);
-  });
-
   it("is never larger than the painting", async () => {
     const small = paint("card.small.png", 300, 200);
     expect(sizeOf(await sentCopy(small, SENT, cache))).toEqual({ w: 300, h: 200 });

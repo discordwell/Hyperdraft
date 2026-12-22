@@ -54,21 +54,11 @@ export const LINE_TUNING: LineTuning = {
     trenchWheels: 3,
     // The codex arm's Dark God's Wheels (attempts/codex/rules.json `parts`): 2 more energy on each fight's first turn.
     codexWheels: 2,
-    flatCost: 1,
-    strongbox: 1,
-    strongboxPer: 5,
-    bailCoin: 75,
-    bailHealth: 1,
   },
 };
 
-const whole = new WeakMap<object, LineTuning>();
-
-/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults, laid once for each content. */
+/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults. */
 export function lineTuning(game: Game): LineTuning {
   const own = (game.content.tuning as Partial<SkateGameTuning>).mech?.line as Partial<LineTuning> | undefined;
-  if (own === undefined) return LINE_TUNING;
-  let t = whole.get(own);
-  if (t === undefined) whole.set(own, (t = { ...LINE_TUNING, ...own }));
-  return t;
+  return own === undefined ? LINE_TUNING : { ...LINE_TUNING, ...own };
 }

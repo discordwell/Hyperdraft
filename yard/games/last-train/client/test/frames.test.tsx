@@ -75,7 +75,7 @@ describe("this client's scripted frames", () => {
       } catch (e) {
         bad.push(`${f.id}: observe threw ${(e as Error).message}`);
       }
-      if (s.lays.length > 0 && legalAction(game, s.inner, `endTurn:${payloadOf({ lays: s.lays, lever: "end" })}`) === null) bad.push(`${f.id}: its marked lays are no payload the module takes`);
+      if (s.lays.length > 0 && legalAction(game, s.inner, `endTurn:${payloadOf({ lays: s.lays, highball: false })}`) === null) bad.push(`${f.id}: its marked lays are no payload the module takes`);
     }
     expect(bad).toEqual([]);
   });

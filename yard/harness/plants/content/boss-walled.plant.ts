@@ -4,7 +4,7 @@
 // A reading that counts a raise or a wall struck as a threat passes it; the boss took nothing from the player.
 
 import type { Plant } from "../../checks/types.ts";
-import { plantLab } from "./lab-base.ts";
+import { plantLab } from "./census-base.ts";
 import { bossReading, fightOf } from "./boss-base.ts";
 
 const plant: Plant = {

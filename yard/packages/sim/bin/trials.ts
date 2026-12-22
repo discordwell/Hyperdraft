@@ -37,7 +37,7 @@ for (let i = 0; i < argv.length; i++) {
 const flags = parseFlags(rest);
 const game = applyOverrides(await loadGame(flags.game), flags.overrides);
 const player = makeBot(game, flags.spec);
-const pilot = t2Pilot(game, botOptions(flags.spec, game));
+const pilot = t2Pilot(game, botOptions(flags.spec));
 const deadCard = (dead === "" ? game.content.hardJunk : dead) as CardId | null;
 
 /** Seconds of each fight played (cache misses), by role. */

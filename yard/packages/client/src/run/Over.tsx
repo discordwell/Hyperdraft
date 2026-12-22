@@ -26,10 +26,7 @@ import type { AccountLine, CaseLine } from "./account.ts";
 import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
 import { OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
-import { useFrameNow } from "../shared/layout/phone.ts";
-import { spare } from "../shared/layout/screens.ts";
 import { Fact, RunScreen } from "./parts.tsx";
-import { EndCount } from "./Streak.tsx";
 
 /**
  * Strand closing the statement on a won run (run-whole R9; the words table, 2026-12-09): shown only on a profile that
@@ -137,7 +134,6 @@ function Emblem(props: { readonly relic: string; readonly name: string; readonly
 export function Over() {
   const store = useStore();
   const snap = useSnap();
-  const frame = useFrameNow();
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   const won = obs.screen.result === "won";
@@ -148,20 +144,16 @@ export function Over() {
   // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
   const strand = strandLine(snap.profile);
-  // A page wider than 1440 would stand mostly empty after a short run: the place the run ended in is behind it.
-  const wide = frame !== null && spare(frame) > 0;
   return (
-    <RunScreen region="over" room={wide && snap.room !== null ? { art: snap.room, act: run.act } : undefined}>
-      <div className="over-grid" style={wide ? { gridTemplateColumns: "31% 1fr", gap: 36, padding: "0 36px 0 0" } : undefined}>
-        {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
-        <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>
+    <RunScreen region="over">
+      <div className="over-grid">
+        <section className="col" style={{ gap: 14, minHeight: 0 }}>
           {won && endingArt && (
             <div className="over-ending" style={{ width: "100%", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
               <Art assetKey="panel/ending" act={run.act} />
             </div>
           )}
           <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
-          <EndCount end={snap.runEnd} />
           {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
           {won && strand !== null && (
             <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
@@ -184,7 +176,7 @@ export function Over() {
             </button>
           </div>
         </section>
-        <section className="col over-right" style={{ gap: 18, minHeight: 0, ...(wide ? { padding: "32px 0" } : {}) }}>
+        <section className="col over-right" style={{ gap: 18, minHeight: 0 }}>
           <div data-region="account" className="over-days" aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
             {account.map((l, i) => (
               <DayTile key={i} l={l} fatal={l === fatal} act={run.act} />

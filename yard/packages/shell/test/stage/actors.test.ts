@@ -3,12 +3,11 @@
 
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import type { StageTokens } from "../../src/stage/light.ts";
+import type { StageTokens } from "../../src/stage/effects.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, MESH, depthOf, meshPositions } from "../../src/stage/actors.ts";
 import type { Rig } from "../../src/stage/director.ts";
-import { CLASS } from "../../src/stage/classes.ts";
-import { BLEND, Director } from "../../src/stage/director.ts";
+import { BLEND, CLASS, Director } from "../../src/stage/director.ts";
 import type { Body, Sample } from "../../src/stage/rig.ts";
 import { REST_BODY, sample } from "../../src/stage/rig.ts";
 import { windowPause } from "../../src/stage/weight.ts";
@@ -133,22 +132,5 @@ describe("the order figures are drawn in", () => {
     expect(depthOf(590, true)).toBeGreaterThan(depthOf(590, false, true));
     expect(depthOf(590, false, true)).toBeGreaterThan(depthOf(590, false));
     expect(depthOf(590, true)).toBeLessThan(depthOf(591, false));
-  });
-});
-
-describe("what the game's scenery draws on a figure", () => {
-  // Regression (2026-12-22): a locomotive's wheels, cut for its picture, were laid on the stand-in it has until that comes.
-  it("lies on the figure's picture and on no stand-in", () => {
-    const r = { who: "e1", kind: "fighter", height: 340, side: -1, dark: false, rides: null, looks: { hit: "flash", defeat: "ink" } } as unknown as Rig;
-    const at: Sample = { x: 500, y: 600, ground: 600, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "idle", from: null, ink: false, stone: false, flash: false, drain: 0, split: 0, pool: 0, value: 1, rim: 0, alpha: 1 };
-    const fills = { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never;
-    const v = viewWith({ idle: ART });
-    v.draw(r, at, fills, null);
-    const layer = v.dress()!.layer;
-    expect(layer.visible).toBe(true);
-    (v as unknown as { arts: Map<string, PoseArt> }).arts.set("idle", { ...ART, status: "standin" });
-    v.draw(r, at, fills, null);
-    expect(v.dress()).toBeNull();
-    expect(layer.visible).toBe(false);
   });
 });

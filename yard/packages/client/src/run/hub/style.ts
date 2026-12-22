@@ -196,7 +196,7 @@ export const HUB_CSS = `
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
 .prologue { container-type: size; }
 /* As wide as the frame allows with room under it for two lines and their faces (panel 4: Ida's, then Augie's). */
-.prologue .panel-pic { width: min(max(1100px, 74cqw), 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
+.prologue .panel-pic { width: min(1100px, 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }

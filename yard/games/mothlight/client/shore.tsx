@@ -23,13 +23,14 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { game } from "../content/index.ts";
+import { figure } from "./art.tsx";
 import type { Shape } from "./engine.tsx";
 import { LanternStand } from "./lantern.tsx";
 import { paintShore, spotsOf } from "./skin/shore.ts";
 import { installPageCss } from "./skin/pages.ts";
 import { BAR_H } from "./table.tsx";
 
-installPageCss();
+installPageCss(figure("hero", "idle"));
 
 type Box = ViewProps<Shape>["box"];
 

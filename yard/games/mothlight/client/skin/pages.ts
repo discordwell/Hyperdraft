@@ -173,8 +173,8 @@ ${fireInks}
 [data-region="intro"] > div > .col:not([data-region]) { min-height: 0 !important; }
 [data-region="intro"] [data-region="intro-picture"] { border: none !important; }
 [data-region="intro"] [data-region="intro-picture"]:not([data-intro-share]) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border-radius: 0 !important; animation: intro-in 700ms ease-out both; }
-/* The words stand on the dark of the water. */
-[data-region="intro"] [data-region="intro-picture"]:not([data-intro-share])::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.95) 15%, rgba(${NIGHT}, 0.78) 62%, transparent); }
+[data-intro-screen="1"] [data-region="intro-picture"]::after, [data-intro-screen="3"] [data-region="intro-picture"]::after { content: ""; position: absolute; left: 50%; bottom: 25%; width: 40%; height: 40%; transform: translateX(-50%); background: var(--pip) center bottom / contain no-repeat; filter: drop-shadow(0 14px 18px rgba(${NIGHT}, 0.6)); }
+[data-intro-screen="3"] [data-region="intro-picture"]::after { bottom: 33%; }
 [data-region="intro"] [data-words] { position: relative; text-shadow: 0 1px 10px rgb(${NIGHT}); }
 [data-region="intro"] p[data-words="story"] { font-size: 23px !important; text-wrap: balance; }
 [data-region="intro"] [data-intro-by] { font-size: 17px !important; color: rgb(${LAMP}); }
@@ -203,12 +203,12 @@ ${fireInks}
 
 let installed = false;
 
-/** Adds the pages' styles to the document once. Nothing in Node, where tests render to markup. */
-export function installPageCss(doc: Document | undefined = globalThis.document): void {
+/** Adds the pages' styles to the document once, with Pip's picture for them. Nothing in Node, where tests render to markup. */
+export function installPageCss(pip: string | null, doc: Document | undefined = globalThis.document): void {
   if (installed || doc === undefined) return;
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-pages";
-  el.textContent = PAGE_CSS;
+  el.textContent = `:root { --pip: ${pip === null ? "none" : `url("${pip}")`}; }${PAGE_CSS}`;
   doc.head.appendChild(el);
 }

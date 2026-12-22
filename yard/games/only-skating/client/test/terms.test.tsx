@@ -82,7 +82,7 @@ describe("the terms", () => {
     // on the board, flip the decay it saves.
     expect(byId(terms, IDS.kind.spin).short).toMatch(/^Spin is the best kind for big damage/);
     expect(byId(terms, IDS.kind.grind).short).toMatch(/^Grind is for Block/);
-    expect(byId(terms, IDS.kind.hands).short).toMatch(/^Hand tricks keep you on the board.*Grip/);
+    expect(byId(terms, IDS.kind.hands).short).toMatch(/^Hands keep you on the board.*Grip/);
     expect(byId(terms, IDS.kind.flip).short).toMatch(/^Flip protects your line.*decays/);
     // Each popout is a line or two (the registry's popout).
     for (const t of terms.terms) expect(t.short.split(/(?<=[.!?])\s+/).length, `${t.name}: ${t.short}`).toBeLessThanOrEqual(2);

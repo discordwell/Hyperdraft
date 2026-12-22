@@ -1,9 +1,8 @@
 // The foes' voices, one short call for each kind of thing: heard as it comes in, before it moves and, lower, as it goes.
-// A foe speaks with the voice VOICE_OF gives the body it wears, or one by how heavy it is, so none is ever mute.
+// A new foe speaks with the voice VOICE_OF gives its key, or one by how heavy it is, so none is ever mute.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import type { Weight } from "../../../../packages/shell/src/game.ts";
-import { bodyOf } from "../skin/bodies.ts";
 import { bell, bubble, fx, hz, room, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
@@ -31,31 +30,6 @@ function throat(s: Synth, at: number, dur: number, from: number, to: number, vow
   s.chain(o, mouth, s.filter("lowpass", vowel * 2.6), s.swell(at, dur * 0.18, dur * 0.3, dur * 0.5, peak));
 }
 
-/**
- * A bird's cry on `f`: a whistle that breaks up a fourth and slides back under where it began, two weaker parts over it
- * that open with it, and the breath it is made with.
- */
-function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
-  const base = s.vary(f, 0.04);
-  const top = base * s.between(1.28, 1.4);
-  const mix = s.swell(at, dur * 0.12, dur * 0.3, dur * 0.56, peak);
-  for (const [part, amp] of [[1, 0.6], [2, 0.26], [3, 0.1]] as const) {
-    const o = s.osc("sine", base * part, at, dur);
-    o.frequency.exponentialRampToValueAtTime(top * part, at + dur * 0.24);
-    o.frequency.exponentialRampToValueAtTime(base * 0.78 * part, at + dur);
-    const g = s.ctx.createGain();
-    g.gain.setValueAtTime(part === 1 ? amp : amp * 0.3, at);
-    g.gain.linearRampToValueAtTime(amp, at + dur * 0.3);
-    g.gain.linearRampToValueAtTime(part === 1 ? amp : amp * 0.2, at + dur);
-    o.connect(g).connect(mix);
-  }
-  const breath = s.noise(at, dur);
-  const air = s.ctx.createGain();
-  air.gain.value = 0.5;
-  breath.connect(s.filter("bandpass", top * 1.6, 1.4)).connect(air).connect(mix);
-  s.chain(mix);
-}
-
 export const VOICES = {
   "voice.shell": fx("effects", 420, -8, 3, (s) => {
     clicks(s, 0, 4, 0.055, 760, 0.9);
@@ -71,13 +45,11 @@ export const VOICES = {
     s.tone({ type: "sine", freq: f * 2.02, to: f * 1.5, at: 0.03, dur: 0.35, attack: 0.05, peak: 0.25 });
     for (let i = 0; i < 4; i++) bubble(s, 0.12 + i * s.vary(0.08, 0.2), s.between(500, 950), 0.22);
   }),
-  // A gull heard through fog: two cries, each up quickly and long on the way down.
-  "voice.bird": fx("effects", 780, -9, 3, (s) =>
-    room(s, 0.8, 2200, -10, (d) => {
-      cry(d, 0, 0.19, 880, 0.55);
-      cry(d, 0.22, 0.36, 930, 0.8);
-    }),
-  ),
+  // A gull heard through fog: two falling cries, the edge taken off them.
+  "voice.bird": fx("effects", 520, -9, 3, (s) => {
+    throat(s, 0, 0.2, 690, 510, 1250, 0.6, 0.03);
+    throat(s, 0.21, 0.28, 760, 430, 1150, 0.75, 0.05);
+  }),
   "voice.deep": fx("effects", 1000, -5, 2, (s) =>
     room(s, 0.9, 800, -9, (d) => {
       throat(d, 0, 0.8, 74, 52, 330, 1, 0.06);
@@ -107,7 +79,7 @@ export const VOICES = {
       d.burst({ at: 0, dur: 0.75, type: "lowpass", freq: 260, to: 1100, q: 0.8, attack: 0.68, peak: 0.6 });
       warmth(d, 0, hz("Eb4"), 0.68, 0.8, 0.3);
       warmth(d, 0, hz("A3"), 0.68, 0.8, 0.3);
-      thud(d, 0.76, 72, 0.8, 1);
+      thud(d, 0.76, 48, 0.9, 1);
       warmth(d, 0.76, hz("D2"), 0.02, 1.0, 0.7);
     }),
   ),
@@ -115,12 +87,12 @@ export const VOICES = {
 
 export type Voice = keyof typeof VOICES;
 
-/** The voice of each kind of foe, by the body it wears. */
+/** The voice of each kind of foe, by the last word of its id. */
 const VOICE_OF: Readonly<Record<string, Voice>> = { crab: "voice.shell", jelly: "voice.jelly", gull: "voice.bird", ray: "voice.deep" };
 const KEEPER: Readonly<Record<string, Voice>> = { "1": "voice.king", "2": "voice.bells", "3": "voice.eclipse" };
 const BY_WEIGHT: Readonly<Record<Weight, Voice>> = { small: "voice.jelly", medium: "voice.shell", heavy: "voice.deep", boss: "voice.king" };
 
 export function voiceOf(def: string, weight: Weight): Voice {
-  const as = bodyOf(def);
-  return (as === null ? undefined : weight === "boss" ? KEEPER[as.act] : VOICE_OF[as.body]) ?? BY_WEIGHT[weight];
+  const [, act = "", key = ""] = /^moth_(\d)_(\w+)$/.exec(def) ?? [];
+  return (weight === "boss" ? KEEPER[act] : VOICE_OF[key]) ?? BY_WEIGHT[weight];
 }

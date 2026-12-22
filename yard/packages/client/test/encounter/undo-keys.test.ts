@@ -2,7 +2,7 @@
 // 2026-12-22: "Command+Z").
 
 import { describe, expect, it } from "vitest";
-import { undoes } from "../../src/shared/app/keys.ts";
+import { undoes } from "../../src/encounter/keys.ts";
 
 const held = (key: string, on: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }) => undoes({ key, ctrlKey: false, metaKey: false, shiftKey: false, ...on });
 

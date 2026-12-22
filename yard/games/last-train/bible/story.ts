@@ -151,8 +151,8 @@ const act1: Scene[] = [
   // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
     // What the two of them do on turn 1 and by turns after it (a player's run, 2026-12-22: "They always go for the back
-    // carriage." was said as both of them bit Daisy), short enough for the smallest phone.
-    opening: say("stoker", "CowTrans heelers! One for you, one for the back carriage."),
+    // carriage." was said as both of them bit Daisy).
+    opening: say("stoker", "CowTrans heelers! One bites you, and the other goes for the back carriage."),
     close: say("stoker", "They've never chased anything that didn't stop.") },
   { key: "a1-first-irons", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Brand Crew", fight: true,
     opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every carriage we've got."),

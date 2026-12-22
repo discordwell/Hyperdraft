@@ -15,7 +15,7 @@ import type { BedId, Beds } from "./beds.ts";
 import type { Sound, SoundId } from "./cues.ts";
 import { busOf, markSounds, soundsFor } from "./cues.ts";
 import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
-import { BED_TYPES, audioIndex, bedUrl, sfxUrl } from "./files.ts";
+import { BED_TYPES, bedUrl, INDEX_URL, sfxUrl } from "./files.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
 import type { Duck, Voice } from "./mixer.ts";
 import { dbToGain, drunkCents, mergeDuck, VoicePolicy } from "./mixer.ts";
@@ -141,8 +141,6 @@ class BedLayer {
       gain.gain.setValueAtTime(gain.gain.value, at);
       gain.gain.linearRampToValueAtTime(1, at + fade);
     };
-    // A bed is a third of a megabyte or more: it lets the scene it plays under come first, and one already passed by is
-    // never fetched.
     if (file.meta.play === "element") {
       const start = (el: HTMLAudioElement) => {
         cur.el = el;
@@ -156,6 +154,8 @@ class BedLayer {
         );
       };
       if (parked !== undefined) start(parked.el);
+      // A streamed bed is over a megabyte: it lets the scene it plays under come first, and one already passed by is never
+      // fetched.
       else void ahead.settled().then(() => {
         if (this.current !== cur || this.stopped) return;
         const el = this.engine.mediaElement(file.url);
@@ -170,8 +170,8 @@ class BedLayer {
         start(el);
       });
     } else {
-      void ahead.settled().then(() => (this.current === cur && !this.stopped ? this.engine.load(file.url) : null)).then((l) => {
-        if (l === null || this.current !== cur) return;
+      void this.engine.load(file.url).then((l) => {
+        if (this.current !== cur) return;
         if (!l.ok) {
           cur.error = l.error;
           this.engine.noteBedError(id, l.error);
@@ -306,7 +306,9 @@ export class AudioEngine {
     const probe = document.createElement("audio");
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
-    void audioIndex()
+    void fetch(INDEX_URL)
+      .then((r) => (r.ok ? (r.json() as Promise<AudioIndex>) : { sfx: {}, beds: {} }))
+      .catch((): AudioIndex => ({ sfx: {}, beds: {} }))
       .then((j) => {
         this.index = j;
         this.setBeds(this.beds, true);

@@ -3,7 +3,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, always, apply, attack, cycle, player, says, step, symbols, together, wave } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, player, step, symbols, together, wave } from "../../dsl.ts";
 import { BOUNCER, PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -17,8 +17,8 @@ const ELEVENTH = stepKey("eleventh_floor");
 const HOLDS = 3;
 
 const people: readonly EnemyDef[] = [
-  { id: CLERK, name: "Tax Clerk", acts: [2], role: "no trouble", hp: 14, triggers: [], pattern: always("treads_on_your_foot", "Treads on Your Foot", [attack(5)], "fist") },
-  { id: FITCH, name: "Alderman Fitch", acts: [2], role: "nuisance", hp: 30, named: true, triggers: [], pattern: cycle([], [action("cigar_smoke", "Cigar Smoke", [apply("shaken", 1, player)]), action("flicks_his_ash", "Flicks His Ash", [attack(12)], "flame")]) },
+  { id: CLERK, name: "Tax Clerk", acts: [2], role: "no trouble", hp: 14, triggers: [], pattern: always("treads_on_your_foot", "Treads on Your Foot", [attack(3)], "fist") },
+  { id: FITCH, name: "Alderman Fitch", acts: [2], role: "nuisance", hp: 30, triggers: [], pattern: always("cigar_smoke", "Cigar Smoke", [apply("shaken", 1, player)]) },
 ];
 
 const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({ enemy, cast: null, ownStep: own });
@@ -26,17 +26,16 @@ const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({
 export const goingUp: Fight = {
   kase: {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
-    mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on"),
     place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: CLEO }, says: "Step in or step off." },
+    opening: { who: { by: "person", person: CLEO }, says: "Car holds three, mister. One gets off, one gets on." },
     people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],
-    enemies: [slot(CLERK), slot(FITCH), slot(BOUNCER, ELEVENTH)],
-    waves: [wave([slot(PRECINCT_DICK)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null)],
+    enemies: [slot(CLERK), slot(FITCH), slot(PRECINCT_DICK)],
+    waves: [wave([slot(BOUNCER, ELEVENTH)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null)],
     scene: { name: "The Elevator", pattern: cycle([], [action("the_doors_open", "The Doors Open", [{ op: "call", upTo: HOLDS }])]) },
     beats: [
       together(
-        step(ELEVENTH, "Eleventh floor", [symbols(5, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { person: CLEO } }),
-        step("what_fitch_is_carrying", "What Fitch is carrying", [symbols(5, "lens", "lips")], { at: 0.28, pose: "look" }),
+        step(ELEVENTH, "Eleventh floor", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { person: CLEO } }),
+        step("what_fitch_is_carrying", "What Fitch is carrying", [symbols(4, "lens", "lips")], { at: 0.28, pose: "look" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

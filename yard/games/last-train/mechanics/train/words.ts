@@ -298,7 +298,6 @@ function partOf(a: Act, w: Saying, prev: Act | null): Part {
     }
     case "highball":
       // What a Highball does is the keyword's to say (wiki/terms.ts), once for every card that says it.
-      // 2026-12-21, the owner: nothing does a keyword's job in spelled-out words.
       return a.clean === true ? alone("highball now", "it throws no Cinders") : alone("highball now");
     case "again":
       return clause("this carriage activates again");

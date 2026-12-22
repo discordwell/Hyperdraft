@@ -25,7 +25,7 @@ import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, RIDER, crateRect, isRider, spread } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { ART, FIG } from "../shape.tsx";
-import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -295,7 +295,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const nAlong = Math.max(1, alongside.length);
   const alongPlateW = Math.min(FOE_PLATE.most, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
   const alongCentres: number[] = (() => {
-    if (alongside.length < 2) return [clearOf([heroPlate, ...rowPlate.values(), ...rowChip.values()], from + (to - from) / 2, alongW[0] ?? 0, SIDE, to)];
+    if (alongside.length < 2) return [from + (to - from) / 2];
     const first = from + alongW[0]! / 2;
     const last = to - alongW.at(-1)! / 2;
     const step = (last - first) / (alongside.length - 1);
@@ -304,7 +304,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
     return alongW.map((_, i) => left + plateStep * i);
   })();
-  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), alongside.length < 2 ? Math.min(groundFrom, from) : from, to, PLATE_GAP);
+  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), from, to, PLATE_GAP);
 
   // ---- the cars' chips: each over its own car, under the bar; a car a foe stands on has its chip under the rail
   const laden = new Set(input.laden ?? []);
@@ -429,21 +429,6 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   return { l, unplaced: unplacedNow };
 }
 
-/**
- * The middle nearest `wish` where a thing `w` wide stands inside [lo, hi] clear of every rect of a row over it, or the
- * wish where none does. Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay
- * over the head of the dog running below it, with the ground beside them bare.
- */
-export function clearOf(row: readonly Rect[], wish: number, w: number, lo: number, hi: number): number {
-  const least = lo + w / 2;
-  const most = hi - w / 2;
-  if (most < least) return wish;
-  const free = (x: number): boolean => row.every((r) => x + w / 2 <= r.x - 2 || x - w / 2 >= r.x + r.w + 2);
-  const at = Math.max(least, Math.min(most, wish));
-  const tries = [at, ...row.flatMap((r) => [r.x - 2 - w / 2, r.x + r.w + 2 + w / 2])].filter((x) => x >= least && x <= most && free(x));
-  return tries.reduce<number | null>((best, x) => (best === null || Math.abs(x - wish) < Math.abs(best - wish) ? x : best), null) ?? wish;
-}
-
 // ---- the line said as a fight opens ----------------------------------------------------------------------------------
 
 /**
@@ -453,16 +438,8 @@ export function clearOf(row: readonly Rect[], wish: number, w: number, lo: numbe
  */
 export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, gap: 6, px: 14, small: 12, padX: 12, padY: 3, between: 8 } as const;
 
-/** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
-export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
-
-/** What stands on the bar at a phone's left (the money, the day) and right (UNDO, the deck, the settings), and what each fitting held adds. */
-const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP, fitting: TAP + 4 } as const;
-
-/** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
-export function oneBreath(lines: readonly Said[]): readonly Said[] {
-  return lines.reduce<Said[]>((out, s) => (s.by === null && out.length > 0 ? [...out.slice(0, -1), { ...out.at(-1)!, text: `${out.at(-1)!.text} ${s.text}` }] : [...out, s]), []);
-}
+/** Where the opening line stands on a phone, and the size its words are drawn at there. */
+export type CaptionRoom = Rect & { readonly px: number };
 
 /**
  * The speaker's name beside a caption's words at `px` on a phone: 2 px under them, never under the phone's least.
@@ -485,12 +462,10 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * Where the line said as a fight opens stands on a phone: in the open ground under the row of plates, in the leftmost
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
  * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
- * holds every breath of `lines` (`captionNeed`). Where none does (two foes alongside take the ground), one bubble a
- * speaker, on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
- * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
- * fight's is the one that says which carriage the dogs go for.
+ * holds every breath of `lines` (`captionNeed`), none where none does or there is no stretch PHONE_CAPTION.least wide
+ * (layout.tsx `captionRoom`'s rule).
  */
-export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0): CaptionRoom {
+export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[]): CaptionRoom | null {
   const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
   const top = Math.max(l.rail + PLATE_UNDER + PLATE_H, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y + f.plate.h)) + PHONE_CAPTION.gap;
   for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
@@ -507,16 +482,9 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
     const end = Math.min(l.stage.w - SIDE, ...spans.filter(([a]) => a >= x).map(([a]) => a));
     for (const px of [PHONE_CAPTION.px, PHONE_CAPTION.small])
       for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
-        if (w >= PHONE_CAPTION.least && captionNeed(lines, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines };
+        if (w >= PHONE_CAPTION.least && captionNeed(lines, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px };
   }
-  const said = oneBreath(lines);
-  const bar = { x: BAR_PARTS.left, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 };
-  const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: Math.min(l.engine.box.y + 16, l.heat.y - 2) - l.bar.h - 3 };
-  // Over the engine only where nobody stands or strikes there (a foe on the line ahead has pushed the train along).
-  const open = ![...l.foes.flatMap((f) => [f.box, intentPress(f.intent)]), l.hero.box].some((t) => meets(sky, t));
-  const fit = [bar, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
-  // The longest of them, on the narrowest phones, hang a line under the bar.
-  return fit ?? { ...(bar.w >= PHONE_CAPTION.least ? bar : sky), px: PHONE_CAPTION.small, lines: said };
+  return null;
 }
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------

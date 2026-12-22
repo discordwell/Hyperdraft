@@ -25,21 +25,14 @@ export const playHereLine = (kind: InputKind, card: string): string => `${kind =
 export const CHOOSE_LINE = { yes: "Tap it to choose it.", no: "You can't choose it now." } as const;
 
 /**
- * What a finger held on a card's tab in a phone's hand reads: the card's own words, which the tab has no room for, then
- * how it is taken from there. Regression (a player's run, 2026-12-22): it said how the card is played and never what it does.
- */
-export const heldTabLine = (text: string, can: boolean): string => `${text} ${can ? "Tap it, then where it goes, or slide it there." : "It can't be played or laid now."}`;
-
-/**
  * A hand card's words for a finger (fight.tsx `handLine`'s, the tap first): how it is played (a tap on it, then a tap on
  * its foe or the open ground) and laid (the same onto a free flatcar), and once it is picked up, where to tap.
  */
-export function touchHandLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly aimed: boolean; /** Where it can be laid: "an empty carriage"; `any`, a loaded one too (Swing Coupling). */ readonly place: string; readonly any: boolean }, couples: string, highball: string): string {
+export function touchHandLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly aimed: boolean }, couples: string, highball: string): string {
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
-  const there = p.any ? "a carriage" : p.place;
-  if (p.aimed) return `Now tap ${at ?? there}${at !== null && p.lays > 0 ? ` or ${there}` : ""}, or tap the card again to put it back.`;
+  if (p.aimed) return `Now tap ${at ?? "an empty carriage"}${at !== null && p.lays > 0 ? " or an empty carriage" : ""}, or tap the card again to put it back.`;
   const play = at === null ? "" : `Tap it, then ${at}, to play it, or slide it there.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Tap it, then ${p.place}, or slide it there: ${couples}` : ` Or put it on ${p.place} the same way: ${couples}`;
+  const lay = p.lays === 0 ? "" : at === null ? `Tap it, then an empty carriage, or slide it there: ${couples}` : ` Or put it on an empty carriage the same way: ${couples}`;
   return `${play}${lay}${highball}`;
 }

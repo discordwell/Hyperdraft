@@ -111,7 +111,7 @@ const room = (held: readonly TrophyKey[], specs: readonly ThingSpec[] = [MOTH, M
 const cell = (heads: number, hundred = false): Cell => ({ heads, kinds: Array.from({ length: heads }, () => "moth"), classes: [], row: 0, hundred });
 /** A fight's start as the cage runs it: the families' `init` with the block, then the first turn's start. */
 function start(r: ReturnType<typeof room>, block: readonly Cell[] = []): void {
-  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block, ahead: 0 });
+  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block });
   turnStartRules(r.s, r.port, r.ctx, 1);
 }
 const told = (r: ReturnType<typeof room>, k: TrophyKey): number[] => r.said(`trophies:${k}`).map((e) => e.n);

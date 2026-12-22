@@ -1,9 +1,5 @@
 {
  "version": 1,
- "fitted": {
-  "game": "four-dollars",
-  "name": "noir"
- },
  "readsDeck": true,
  "about": {
   "made": "2026-12-07",

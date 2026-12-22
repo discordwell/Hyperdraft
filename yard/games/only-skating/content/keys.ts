@@ -123,40 +123,6 @@ export const CARD_KEYS = [
   "pay_them_back",
   "long_way_round",
   "lean_on_it",
-  // The pool: the ways to win no kind owns.
-  "show_off",
-  "tough_crowd",
-  "come_at_me",
-  "hospital_flip",
-  "drop_in",
-  "slam_section",
-  "energy_drink",
-  "put_money_on_it",
-  "let_it_ride",
-  "hung_up",
-  "stomp",
-  "cannonball",
-  "call_it_a_night",
-  "blindside",
-  "hush_money",
-  "barricade",
-  "victory_lap",
-  "do_a_kickflip",
-  "primo",
-  "getting_warmer",
-  "hair_trigger",
-  "noise_complaint",
-  "curl_up",
-  "loose_board",
-  "lunch_money",
-  "photo_incentive",
-  "crowd_surf",
-  "rail_burn",
-  "layback",
-  "look_no_hands",
-  "tre_flip",
-  "run_it_back",
-  "muscle_memory",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
@@ -168,7 +134,7 @@ export const card = (k: CardKey): CardId => cardId(k);
  */
 export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie_180", "ollie_flip", "brace", "brace", "five_o", "nose_grab", "boneless"];
 
-// ---- board parts (6.3's fourteen, then pool.md's; the run's relics) ---------------------------------------------------------------------
+// ---- board parts (6.3's fourteen; the run's relics) ---------------------------------------------------------------------
 
 export const PART_KEYS = [
   "bell_metal_bearings",
@@ -185,14 +151,6 @@ export const PART_KEYS = [
   "marble_bearings",
   "patchwork_deck",
   "trench_wheels",
-  "flat_bar",
-  "razor_tail",
-  "strongbox",
-  "wood_chipper",
-  "provosts_whistle",
-  "shopping_cart",
-  "bail_money",
-  "stencil",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);

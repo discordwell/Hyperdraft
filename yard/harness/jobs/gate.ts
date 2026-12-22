@@ -41,6 +41,7 @@ export function gateJobSpec(game: string, runs: string, stage: string, measures:
     strength: () => strengthChunk(game, runs),
     "strength-tiers": () => tiersChunk(game, runs),
     "player-cause": () => (flags === null ? null : causeChunk(game, runs, flags)),
+    census: () => lab.get("census") ?? null,
     "pool-seen": () => lab.get("pool-seen") ?? null,
     growth: () => lab.get("growth") ?? null,
     boss: () => lab.get("boss") ?? null,

@@ -1,21 +1,17 @@
 // Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, FlagId, Game, GameState } from "@yard/core";
+import type { CardDef, Game, GameState } from "@yard/core";
 import { buildExampleState, cardId, caseId, legalAction, observe, step } from "@yard/core";
-import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
-import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
 
 const face = (amount: number, target: "allEnemies" | "chosen") => ({ cost: 0, keywords: [], effect: [{ op: "damage", amount, times: 1, target: { sel: target } }] });
 const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ id: cardId(id), name: id, rarity: "common", archetype: "neutral", type: "attack", symbols, base: f, upgraded: f }) as unknown as CardDef;
 const SWEEP = card("test_sweep", ["key", "lens"], face(400, "allEnemies"));
-/** Puts one man down; pitched, a word or a line in a book. */
-const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP } } };
 
-const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900): GameState =>
-  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: 3, hp, gold: 0, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [], flags, shuffles: [], picks: [], enemies: {} });
+const start = (id: string): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty: "regular", hp: 70, gold: 0, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: SWEEP.id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
 const act = (s: GameState, key: string): GameState => {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
@@ -23,9 +19,6 @@ const act = (s: GameState, key: string): GameState => {
   if (!r.ok) throw new Error(key);
   return r.state;
 };
-const punch = (s: GameState, uid: number): GameState => act(s, `play:${seen(s).hand[0]!.uid}:e${uid}`);
-/** The turn ended with so many of the hand pitched. */
-const pitch = (s: GameState, n: number): GameState => act(s, `endTurn:${seen(s).hand.slice(0, n).map((c) => c.uid).sort((a, b) => a - b).join(",")}`);
 const sweep = (s: GameState): GameState => act(s, `play:${seen(s).hand[0]!.uid}`);
 const seen = (s: GameState) => {
   const v = observe(game, s).screen;
@@ -78,88 +71,5 @@ describe("people who get up again", () => {
     signature!.placed = 4;
     s = act(s, `endTurn:${seen(s).hand[0]!.uid}`);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
-  });
-});
-
-describe("the Wrong Husband", () => {
-  it("feels on both what lands on one, and two put down leave a widow and no pay", () => {
-    let s = punch(start("the_wrong_husband", PUNCH), 1);
-    expect(seen(s).enemies.map((e) => e.hp)).toEqual([40, 40]);
-    s = punch(s, 2);
-    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
-    expect(s.run.gold).toBe(0);
-    expect(s.run.favors ?? []).toEqual([]);
-  });
-
-  it("stands up alone once he is found out, and beaten then, pays, and Mrs. Sabo owes you one", () => {
-    let s = start("the_wrong_husband", PUNCH);
-    while (seen(s).enemies.length > 1) s = pitch(s, 2);
-    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Wrong One"]);
-    s = punch(punch(s, 3), 3);
-    expect(s.run.lastEncounter).toMatchObject({ way: "cracked" });
-    expect(s.run.gold).toBeGreaterThanOrEqual(20);
-    s = act(s, "skipCard");
-    expect(s.run.favors).toEqual([MRS_SABO]);
-  });
-});
-
-describe("Strand at My Door", () => {
-  it("costs nothing on a turn you tell him something and hit nobody; the second turn you do not, you wake a day later in the cell", () => {
-    expect(seen(pitch(pitch(start("strand_at_my_door", PUNCH), 1), 1)).spendLimit).toBe(2);
-    let s = pitch(start("strand_at_my_door", PUNCH, [], 70), 1);
-    s = pitch(punch(s, 1), 1);
-    expect(seen(s).spendLimit).toBe(1);
-    const { day, hp } = s.run;
-    s = act(s, "endTurn:");
-    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "unpaid" });
-    // The two guests on the stairs swing before he takes you in, and the case's own day goes too.
-    expect(s.run.hp).toBe(hp - 2 * 12 + 20);
-    expect(s.run.day).toBe(day + 2);
-  });
-
-  it("pays a favor when he turns round, and a policeman in every ordinary case when he is put down", () => {
-    let told = start("strand_at_my_door", PUNCH);
-    while (told.screen.screen === "encounter") told = pitch(told, 2);
-    expect(told.run.favors).toEqual([LT_STRAND]);
-    let down = start("strand_at_my_door", PUNCH);
-    while (down.screen.screen === "encounter") down = punch(down, 1);
-    expect(down.run.favors ?? []).toEqual([]);
-    expect(down.run.flags).toContain(STRAND_DOWN);
-    expect(seen(start("stop_press")).enemies.length + 1).toBe(seen(start("stop_press", SWEEP, [STRAND_DOWN])).enemies.length);
-  });
-});
-
-describe("the Undertaker", () => {
-  it("hits harder for every man beaten in the room", () => {
-    const crale = (s: GameState) => seen(s).enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0];
-    let s = start("the_undertaker", PUNCH);
-    expect(crale(s)).toMatchObject({ part: "hit", perHit: 10 });
-    s = punch(s, 2);
-    expect(crale(s)).toMatchObject({ perHit: 16 });
-    s = punch(s, 3);
-    expect(crale(s)).toMatchObject({ perHit: 22 });
-  });
-});
-
-describe("Forty Men at the Pay Window", () => {
-  it("pays a man off for two symbols, or for one while he is down, and the next in line steps up", () => {
-    let s = pitch(start("forty_men_at_the_pay_window"), 1);
-    expect(seen(s).enemies.map((e) => e.uid)).toEqual([1, 2, 3]);
-    s = pitch(s, 1);
-    expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 3, 4]);
-    s = pitch(punch(start("forty_men_at_the_pay_window", PUNCH), 2), 1);
-    expect(seen(s).enemies.map((e) => e.uid)).toEqual([1, 3, 4]);
-    expect(seen(s).down).toBeUndefined();
-  });
-
-  it("gives the pay book and a lamp for six men paid, and nothing for six men down", () => {
-    let s = start("forty_men_at_the_pay_window");
-    while (s.screen.screen === "encounter") s = pitch(s, 2);
-    expect(s.run.flags).toContain(PAY_BOOK);
-    expect(s.run.kit?.map((p) => p.kind)).toEqual(["candle"]);
-    s = start("forty_men_at_the_pay_window");
-    while (s.screen.screen === "encounter") s = seen(s).enemies.length > 0 ? sweep(s) : act(s, "endTurn:");
-    expect(s.run.lastEncounter).toMatchObject({ way: "passed" });
-    expect(s.run.gold).toBe(0);
   });
 });

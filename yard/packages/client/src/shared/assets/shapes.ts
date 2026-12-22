@@ -2,7 +2,6 @@
 // the stage stands a fighter's 3D body, its lamp and its marks by its painting's measures and never fetches the painting.
 
 import type { Shape } from "../../stage/shape.ts";
-import { nameOf } from "./carried.ts";
 import { SHAPES } from "./shapes.gen.ts";
 
 /** One pose's numbers, in the order the file keeps them: width, height, top, bottom, left, right, feet, head left and right, ends left and right. */
@@ -12,7 +11,7 @@ export const rowOf = (s: Shape): Row => [s.width, s.height, s.top, s.bottom, s.l
 
 /** The shape of the painting at a URL in the art folder, or null where the build did not measure it. */
 export function shapeAt(url: string): Shape | null {
-  const r = SHAPES[nameOf(url)];
+  const r = SHAPES[/([^/]+)\.\w+$/.exec(url)?.[1] ?? ""];
   if (r === undefined) return null;
   const [width, height, top, bottom, left, right, feetX, headLeft, headRight, endLeft, endRight] = r;
   return { width, height, top, bottom, left, right, feetX, headLeft, headRight, ends: { left: endLeft, right: endRight } };

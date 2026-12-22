@@ -21,11 +21,6 @@ export type KitFight = {
   readonly turns: number;
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
-  /**
-   * Each end of a turn made another way than the plain one, where the game gives more than one: how (what its payload
-   * says last, after a colon), the turn, and the foes' health standing before it and after, of what they began with.
-   */
-  readonly ends?: readonly { readonly turn: number; readonly how: string; readonly foes: number; readonly left: number; readonly of: number }[];
 };
 
 export type KitRow = {
@@ -71,10 +66,7 @@ export type KitRow = {
   /**
    * Each time and place a module of the game offered something between fights that could be left or chosen among, and what
    * was taken of it: ids, "<module>:<act>", or "relic:<id>" for a boss's relic that may be left. `names`: what the
-   * screen calls each of `offered`, in the same order. An offer walked away from has `took` empty: the act that does so
-   * ("Walk on") is in neither list where the screen tells it from the others (kit-record.ts). A module whose acts none of
-   * them say what they give cannot be told so: there the way out stands among the rest, by its name. An act that hands a
-   * gift back is one of the acts offered, and stands in `took` when it was done.
+   * screen calls each of `offered`, in the same order.
    */
   readonly gifts: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: readonly string[]; readonly names: readonly string[] }[];
   /** The deck at the end by card id, "+" after a bettered one. */
