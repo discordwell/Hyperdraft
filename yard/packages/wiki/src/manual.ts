@@ -244,13 +244,19 @@ export function rulesLeftOut(manual: Manual, model: Model): number[] {
   return rulesInForce(model).map((r) => r.n).filter((n) => !placed.has(n));
 }
 
-/** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
-/** The names laterActNames gives that the manual mentions; a card's or relic's name may hold one (Bootlegger's Truck holds Act 2's Bootlegger), which is no mention. */
+/**
+ * The names laterActNames gives that the manual mentions. The name of a card, a relic, or an enemy or case of Act 1 may
+ * hold one (Bootlegger's Truck holds Act 2's Bootlegger, Carmine's Biggest is met long before Carmine), which is no mention.
+ */
 export function laterActMentions(model: Model, md: string): string[] {
-  const plain = [...Object.values(model.game.content.cards), ...Object.values(model.game.content.relics)].reduce((t, x) => t.split(x.name).join(""), md);
+  const { cards, relics, cases } = model.game.content;
+  const later = new Set(laterActNames(model));
+  const known = [...Object.values(cards), ...Object.values(relics), ...Object.values(cases), ...model.enemies.map((e) => e.def)].filter((x) => !later.has(x.name));
+  const plain = known.reduce((t, x) => t.split(x.name).join(""), md);
   return laterActNames(model).filter((n) => plain.includes(n));
 }
 
+/** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
 export function laterActNames(model: Model): string[] {
   const names = new Set<string>();
   for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);
