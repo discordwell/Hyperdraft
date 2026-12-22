@@ -104,7 +104,7 @@ function tally(key: PartKey, line: LineView): { readonly says: string; readonly 
   if (key === "finders_keepers") return c.waits === null ? null : { says: `${c.waits.name} \u00d7${c.waits.turns + 1}` };
   const now = Math.max(0, ...line.lands.map((l) => l.landing.deals));
   const b = line.beats;
-  if (now > c.before) return { says: b === null ? `Beats ${c.before}` : b.first === null ? `${b.last}, free` : `${b.first.name} \u2192 ${b.last}`, lit: true };
+  if (now > c.before) return { says: b === null ? `Beats ${c.before}` : b.first.name === b.last ? `${b.last}, free` : `${b.first.name} \u2192 ${b.last}`, lit: true };
   return c.before === 0 ? null : { says: now > 0 ? `${now} of ${c.before}` : `Beat ${c.before}` };
 }
 

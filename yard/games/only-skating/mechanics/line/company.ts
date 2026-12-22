@@ -5,12 +5,12 @@
 // - the Can of Worms (Brother Many's Handful) eats the first card she plays each fight, for good, and every line starts
 //   with the symbols of all it has eaten on the bar: a deck that gets smaller, and lands for more each time it does;
 // - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn, from one fight into the next too, until
-//   the fight she plays it in. From then on it is back in her hand every turn of that fight, free, and goes off once more for
-//   every turn it waited. This fight, or a later one with more of it;
+//   the fight she plays it in. From then on it is back in her hand every turn of that fight, at what it costs, and goes off once
+//   more for every turn it waited. This fight, or a later one with more of it, and what else that turn's energy is for;
 // - the Stamp of Approval (the Inspector) makes over a landing that beats the one before it, this fight's or the last one's:
-//   its first card is its last trick from then on, in her next hand and free until she has played it once. A deck of the same
-//   size, more and more of it the one trick, so the card to begin on is the one to be rid of, and the last is the one she wants
-//   nine of. A small landing is a low bar for the next, so a fight of three rooms is a climb.
+//   its first card is a free copy of its last trick from then on, in her next hand. A deck of the same size, more and more of
+//   it the one trick at no energy, so the card to begin on is the one to be rid of, and the last is the one she wants nine
+//   of. A small landing is a low bar for the next, so a fight of three rooms is a climb.
 //
 // The first card, the one held back, the last trick: three hands on one turn. Their names and words are `parts.ts`'s.
 
@@ -112,17 +112,17 @@ export function companyOpens(es: EncSim, s: LineState): void {
   else toHandOrDiscard(es, w.uid as CardUid);
 }
 
-/** Whether somebody has seen to it that this card costs nothing: it waited for her, or is just made out. */
-export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.waits?.uid === (card as number) || s.company.fresh?.includes(card as number) === true;
+/** Whether somebody has seen to it that this card costs nothing: it is one of the Inspector's copies. */
+export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.stamped.includes(card as number);
 
-/** A card has been played: one that waited is hers every turn of this fight now, and one just made out is an ordinary card. */
+/** A card has been played: one that waited is hers every turn of this fight now, and a new copy comes round with the rest of her deck. */
 export function playedOnce(s: LineState, card: CardUid): void {
   if (s.company.waits?.uid === (card as number)) s.company = { ...s.company, waits: { ...s.company.waits, out: true } };
   if (s.company.fresh?.includes(card as number) === true) s.company = { ...s.company, fresh: s.company.fresh.filter((u) => u !== card) };
 }
 
-/** What the Inspector makes of a landing that beats her last one: the line's last trick that is hers for the run, and the first card of it he turns into that; none where they are all that trick already. */
-export type Stamped = { readonly last: CardUid; readonly first: CardUid | null };
+/** What the Inspector makes of a landing that beats her last one: the line's last trick that is hers for the run, and the first card of it that is no free copy of that yet, which he turns into one; null where there is none. */
+export type Stamped = { readonly last: CardUid; readonly first: CardUid };
 export function stampOf(es: EncSim, s: LineState): Stamped | null {
   if (!holds(es, "stamp_of_approval")) return null;
   const own = (uid: number) => (es.run.deck[uid as CardUid]?.lifetime === "run" ? es.run.deck[uid as CardUid]! : null);
@@ -130,34 +130,26 @@ export function stampOf(es: EncSim, s: LineState): Stamped | null {
   if (last === undefined) return null;
   const it = own(last)!;
   const goes = new Set(removable(es.game, es.run).map((c) => c.uid as number));
-  const first = s.cards.find((c) => goes.has(c.uid) && own(c.uid) !== null && (own(c.uid)!.card !== it.card || own(c.uid)!.tier !== it.tier));
-  return { last: last as CardUid, first: (first?.uid as CardUid | undefined) ?? null };
+  const first = s.cards.find((c) => goes.has(c.uid) && own(c.uid) !== null && !(s.company.stamped.includes(c.uid) && own(c.uid)!.card === it.card && own(c.uid)!.tier === it.tier))?.uid;
+  return first === undefined ? null : { last: last as CardUid, first: first as CardUid };
 }
 
 /** The same for a landing of `deals`, or null for one that does not beat the one before it. */
 export const stampsFor = (es: EncSim, s: LineState, deals: number): Stamped | null => (deals > s.company.before ? stampOf(es, s) : null);
 
-/** A landing of `deals` is behind her, and is the one to beat. One that beat the last (`made`): its first card is its last trick from now on, and that is in her next hand, free. */
+/** A landing of `deals` is behind her, and is the one to beat. One that beat the last (`made`): its first card is a free copy of its last trick from now on, and in her next hand. */
 export function stamps(es: EncSim, s: LineState, deals: number, made: Stamped | null): void {
   if (!holds(es, "stamp_of_approval")) return;
-  const beat = deals > s.company.before;
   s.company = { ...s.company, before: deals };
-  if (!beat) return;
-  if (made !== null && es.run.deck[made.last] !== undefined) {
-    const { card, tier } = es.run.deck[made.last]!;
-    let uid = made.last;
-    if (made.first !== null && es.run.deck[made.first] !== undefined) {
-      const was = es.run.deck[made.first]!;
-      s.lost = [...(s.lost ?? []), { card: was.card, upgraded: was.tier > 0 }];
-      loseForRun(es, made.first);
-      uid = createCard(es.run, card, tier, "run", gainPlace(es.state));
-      es.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
-      toDiscard(es, uid);
-      s.company = { ...s.company, stamped: [...s.company.stamped, uid as number] };
-    }
-    if (!s.next.back.includes(uid)) s.next.back.push(uid);
-    s.company = { ...s.company, fresh: [...(s.company.fresh ?? []).filter((u) => u !== uid), uid as number] };
-  }
+  if (made === null || es.run.deck[made.last] === undefined || es.run.deck[made.first] === undefined) return;
+  const [{ card, tier }, was] = [es.run.deck[made.last]!, es.run.deck[made.first]!];
+  s.lost = [...(s.lost ?? []), { card: was.card, upgraded: was.tier > 0 }];
+  loseForRun(es, made.first);
+  const uid = createCard(es.run, card, tier, "run", gainPlace(es.state));
+  es.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
+  toDiscard(es, uid);
+  s.next.back.push(uid);
+  s.company = { ...s.company, stamped: [...s.company.stamped, uid as number], fresh: [...(s.company.fresh ?? []), uid as number] };
   partDid(es, "stamp_of_approval", deals);
 }
 
@@ -181,7 +173,7 @@ const IN_HAND = 0.5;
 /** What whoever came with her has done in this fight for the ones after it, in her health a fight: `before`, what the run held as the fight began. */
 export function companyWorth(es: EncSim, s: LineState, before: Company, w: UsualFight): number {
   const eaten = w.landings * KINDS.reduce((n, k) => n + (s.company.eaten[k] - before.eaten[k]) * w.symbol(k), 0);
-  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + IN_HAND * Math.max(0, playWorth(es, u, w) - costOf(es, u) * w.energy), 0);
+  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + IN_HAND * playWorth(es, u, w), 0);
   return eaten + stamped;
 }
 
@@ -197,8 +189,8 @@ export function waitsAdds(es: EncSim, s: LineState): { readonly tricks: number; 
   return barSize(bar) === 0 ? { tricks: 0, plain: points, bar } : { tricks: points, plain: 0, bar };
 }
 
-/** What the card that waits is worth as it stands: a card more in every hand of the fight she plays it in, free, that goes off as often as it has waited and once. Nothing past this fight once it is out. */
+/** What the card that waits is worth as it stands: a card more in every hand of the fight she plays it in, that goes off as often as it has waited and once. Nothing past this fight once it is out. */
 export function waitsWorth(es: EncSim, s: LineState, w: UsualFight): number {
   const c = s.company.waits ?? null;
-  return c === null || (c.out === true && es.enc.outcome !== null) ? 0 : OUT_TURNS * (w.card + costOf(es, c.uid) * w.energy + (c.turns + 1) * playWorth(es, c.uid, w));
+  return c === null || (c.out === true && es.enc.outcome !== null) ? 0 : OUT_TURNS * (w.card + Math.max(0, (c.turns + 1) * playWorth(es, c.uid, w) - costOf(es, c.uid) * w.energy));
 }
