@@ -28,7 +28,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";

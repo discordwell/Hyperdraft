@@ -4,7 +4,7 @@
 
 import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { hashId, svgUrl } from "../../../packages/shell/src/art/seed.ts";
+import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { LIES } from "./foe-looks.ts";
 import type { BlockLook, Look, Place } from "./shape.tsx";
 import { HOUSE_ART, RUN_ART } from "./shape.tsx";
@@ -15,7 +15,7 @@ import { vignette } from "./skin/cards.ts";
 import { stillOf } from "./skin/stills.ts";
 import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
-import { keepsake, objects, type KeepsakeLook } from "./skin/keepsakes.ts";
+import { keepsake } from "./skin/keepsakes.ts";
 import { construction } from "./skin/equipment.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
@@ -54,31 +54,8 @@ function courseBlock(b: BlockLook): Drawn {
   return size => courseStone(b).svg(size, "xMidYMax meet");
 }
 
-/** The words of a keepsake's id that name its object, first match first. */
-const KEEPSAKE_WORDS: readonly (readonly [RegExp, KeepsakeLook])[] = [
-  [/keystone/, "keystone"],
-  [/horn|song/, "horn"],
-  [/bucket|dew|mortar/, "bucket"],
-  [/sack|colour|thief/, "sack"],
-  [/shield|warmth/, "shield"],
-  [/waymark|cairn/, "cairn"],
-  [/line|plumb|reel/, "line"],
-  [/wall|fold|mason|drystone/, "wall"],
-  [/band/, "band"],
-  [/edge|hone|whet|smith|temper/, "hone"],
-  [/fleece|wrap|wool/, "fleece"],
-  [/spike|ring|bell|hush|quiet|muffle/, "bell"],
-  [/rod|hazel|fork/, "rod"],
-  [/rim|lamp|lantern|sight|wake/, "lantern"],
-];
-
-/** The object a keepsake's stand-in is drawn as, by its art key (`relic/<id>`): named by its id, else picked by it. */
-export function keepsakeLook(key: string): KeepsakeLook {
-  const id = key.slice(key.indexOf("/") + 1);
-  const named = KEEPSAKE_WORDS.find(([words]) => words.test(id));
-  if (named !== undefined) return named[1];
-  return objects[hashId(id) % objects.length]!;
-}
+/** The keepsake an art key (`relic/<id>`) draws; a frame's stand-in (fixtures.ts) wears the picture of the one it is named for. */
+const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_(keepsake_)?/, ""));
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, rect(1, 1, size.w - 2, size.h - 2, INK.panelHi, ` stroke="${INK.key}" stroke-width="2"`) + `<path d="M0 0L${n(size.w)} ${n(size.h)}" stroke="${INK.key}" stroke-width="1"/>`);
@@ -101,7 +78,7 @@ export const art: ArtTable = {
     if (finalOfKey(key) === ALIAS[HOUSE_ART]) return backdrop("home");
     if (key.startsWith("bust/")) return size => host(key.slice(5)).svg(size, "xMidYMax meet");
     if (key.startsWith("panel/")) return size => panel(key.slice(6)).svg(size,"xMidYMid slice");
-    if (key.startsWith("relic/")) return size => keepsake(keepsakeLook(key)).svg(size, "xMidYMid meet");
+    if (key.startsWith("relic/")) return size => keepsakeOf(key)?.svg(size, "xMidYMid meet") ?? missing(size);
     if (key.startsWith("event/") || key.startsWith("night/")) return size => vignette(key).svg(size);
     return missing;
   },

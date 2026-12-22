@@ -347,8 +347,10 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
         const order = [...p.opener, ...p.then.order];
         const first = opensOn(g, id, i) ?? firstMove(p);
         const shows = e.intent!.action;
+        // Of the two Hall Miners who open the King's fight, the second closes ranks first, by his own rule (course/foes/hallminer.ts).
+        const second = e.enemy === "delve_hallminer" && read(s, g).enc.enemies.findIndex((x) => x.enemy === e.enemy) < i;
         // A move that is none of its order's (the Miner's pick) stands over it, and the order runs on under it.
-        if (e.cursor.taken !== order.indexOf(first!) + 1 || (order.includes(shows) && shows !== first)) off.push(`${id}: ${e.enemy} opens on ${shows}`);
+        if (e.cursor.taken !== order.indexOf(first!) + 1 || (order.includes(shows) && shows !== (second ? order[1] : first))) off.push(`${id}: ${e.enemy} opens on ${shows}`);
       });
     }
     return off;
@@ -415,7 +417,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of King's Miners who come in together, the second opens on the second of his moves and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart: the second on the second of its moves, and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
     );
   });
 
@@ -447,9 +449,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
-      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light.
+      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light, and the Lamp-thief's Snatch counts those in his sack.
       const kinds = read(s, pack).enc.enemies.map((e) => (e.enemy as string).replace("delve_", ""));
-      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : k === "hound" || k === "hungry"));
+      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : ["hound", "hungry", "thief"].includes(k)));
       expect([f.name, shown(s)]).toEqual([f.name, marks.map((m) => !m)]);
       expect([f.name, shown(lit)]).toEqual([f.name, shown(s).map(() => false)]);
       for (const e of read(s, pack).enc.enemies) {
