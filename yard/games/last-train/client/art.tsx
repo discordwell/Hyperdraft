@@ -428,6 +428,7 @@ export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
+  painted: (key) => SIZES[`char.${paintedId(key)}.idle`] ?? null,
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
