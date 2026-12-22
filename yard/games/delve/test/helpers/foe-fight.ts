@@ -1,0 +1,132 @@
+// A fight with one foe's question in it, set as the design writes it: the foes, the row with its empty blocks, what
+// already stands (2026-12-22, the foes' round). `shown` is what the page is given before Work, `press` plays the turn
+// with the step itself, and `asShown` holds the two to each other: every sign, every hit on a foe and what Wren loses.
+
+import { expect } from "vitest";
+import type { ActionDef, CardUid, EncSim, Game, GameState } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, enemyDef, enemyId, endTurnPlan } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { game as pack } from "../../content/index.ts";
+import { fightId } from "../../content/fights.ts";
+import { foesTurn, preview } from "../../mechanics/course/forecast.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import type { CourseState, FoeSign } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
+import { courseIn, edit, flat, raise, read, work } from "./course-fixture.ts";
+
+/** A foe by its key, with the move it makes this turn by name (its first when not given), and its health where the example gives one. */
+export type FoePut = { readonly key: string; readonly move?: string; readonly hp?: number; readonly stilled?: true };
+/** A thing of hers: a kind at a tier (stone when not given) and, standing, its health. */
+export type Thing = KindKey | { readonly kind: KindKey; readonly tier?: number; readonly health?: number };
+/** The course from Wren's side to the foes': a card laid, `null` for a block left empty, `{ stands }` for what stands. A wide card is followed by nothing for its other blocks. */
+export type Row = readonly (Thing | null | { readonly stands: Thing })[];
+
+export type FoeFight = {
+  readonly game: Game;
+  readonly s: GameState;
+  readonly payload: string;
+  /** The uids of the row's cards and things, by their place in `row`; null for an empty block. */
+  readonly uids: readonly (CardUid | null)[];
+  readonly foes: readonly number[];
+};
+
+const kindOf = (t: Thing): KindKey => (typeof t === "string" ? t : t.kind);
+
+/** The fight in the caves, at 70 health, the course as long as the row (the caves' five at least), and nothing of the noise told. */
+export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly game?: Game; readonly len?: number; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
+  const game = opts.game ?? pack;
+  const cells = row.map((r) => (r === null ? null : typeof r === "object" && "stands" in r ? { thing: r.stands, stands: true } : { thing: r, stands: false }));
+  const deck = cells.flatMap((x) => {
+    if (x === null) return [];
+    const tier = typeof x.thing === "string" ? 1 : (x.thing.tier ?? 1);
+    return [{ card: kindId(kindOf(x.thing)), upgraded: tier > 0, tier }];
+  });
+  const spare = Array.from({ length: 6 }, () => ({ card: kindId("brace"), upgraded: true, tier: 1 }));
+  const s0 = encounterState(game, { caseId: fightId(9), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck: [...deck, ...spare], relics: [], flags: [], hp: 70 }, 1);
+  const cards = (Object.keys(s0.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
+  let k = 0;
+  const uids = cells.map((x) => (x === null ? null : cards[k++]!));
+  const pairs: string[] = [];
+  const s = edit(
+    s0,
+    (es, c) => {
+      c.foes = {};
+      es.enc.enemies.splice(0);
+      const p = es.enc.piles;
+      p.window = [];
+      p.discard = [];
+      p.exhausted = [];
+      p.hand = uids.flatMap((uid, i) => (uid !== null && cells[i]!.stands === false ? [{ uid, paired: false }] : []));
+      p.unseen = cards.slice(k);
+      let at = 0;
+      cells.forEach((x, i) => {
+        const data = x === null ? null : game.content.cards[kindId(kindOf(x.thing))]!;
+        const width = data === null ? 1 : ((data as { readonly mech?: { readonly course?: { readonly width?: number } } }).mech?.course?.width ?? 1);
+        if (x !== null && x.stands) raise(es, c, uids[i]!, at, typeof x.thing === "object" && x.thing.health !== undefined ? { health: x.thing.health } : {});
+        else if (x !== null) pairs.push(`${uids[i]!}@${at}`);
+        at += width;
+      });
+      c.len = opts.len ?? Math.max(5, at);
+      for (const f of foes) {
+        const id = enemyId(`delve_${f.key}`);
+        const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+        const e = es.enc.enemies.find((x) => x.uid === uid)!;
+        e.justIn = false;
+        if (f.hp !== undefined) e.hp = f.hp;
+        const actions: readonly ActionDef[] = enemyDef(game.content, id).pattern.actions;
+        const move = f.move === undefined ? actions[0] : actions.find((m) => m.name === f.move);
+        if (move === undefined) throw new Error(`${f.key} has no move ${f.move}`);
+        e.intent = { action: move.id, hesitate: f.stilled === true };
+      }
+      opts.before?.(es, c);
+    },
+    game,
+  );
+  return { game, s, payload: pairs.join(","), uids, foes: read(s, game).enc.enemies.map((e) => e.uid as number) };
+}
+
+export type Turn = {
+  /** Every sign of the turn, the Work's and then the foes' turn's. */
+  readonly signs: readonly FoeSign[];
+  /** Every hit on a foe, in order: which foe, and its number before Guard. */
+  readonly hits: readonly (readonly [number, number])[];
+  /** The health Wren loses in the turn. */
+  readonly lost: number;
+};
+
+/** What is shown before Work of the turn the row makes. */
+export function shown(f: FoeFight, payload = f.payload): Turn {
+  const p = preview(f.game, f.s, payload)!;
+  const t = foesTurn(f.game, f.s, payload, p.after);
+  const inWork = f.s.run.hp - p.after.run.hp;
+  return {
+    signs: [...p.signs, ...t.signs],
+    hits: [...p.events.flatMap((b) => flat([b])).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])), ...t.hits.map((h) => [h.foe, h.amount] as const)],
+    lost: inWork + (endTurnPlan(f.game, f.s, payload)?.afterBlock ?? 0),
+  };
+}
+
+/** The turn as the step plays it, and the fight after. */
+export function press(f: FoeFight, payload = f.payload): Turn & { readonly next: GameState; readonly said: readonly string[] } {
+  const { state, events } = work(f.s, payload, f.game);
+  const all = flat(events);
+  return {
+    signs: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.about!.own as unknown as FoeSign] : [])),
+    said: all.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? [e.told ?? ""] : [])),
+    hits: all.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [[e.target.uid as number, e.amount] as const] : [])),
+    lost: f.s.run.hp - state.run.hp,
+    next: state,
+  };
+}
+
+/** Presses Work and holds the turn to what was shown before it; gives the turn. */
+export function asShown(f: FoeFight, payload = f.payload): ReturnType<typeof press> {
+  const before = shown(f, payload);
+  const turn = press(f, payload);
+  expect({ signs: turn.signs, hits: turn.hits, lost: turn.lost }, "what is drawn is what happens").toEqual(before);
+  return turn;
+}
+
+/** What the page is told of the foes' questions: a foe's entry in the course's view. */
+export const stateOfFoe = (s: GameState, uid: number, game: Game = pack) => courseIn(s, game).foes?.[String(uid)];

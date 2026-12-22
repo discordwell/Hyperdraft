@@ -1,0 +1,112 @@
+// The frame a foe's question stands on (mechanics/course/foes; 2026-12-22): each hook is asked at its place in the turn,
+// with a foe made up for the test in the table, and what it says before Work is what it does.
+
+import { afterEach, describe, expect, it } from "vitest";
+import { addEnemy, arrivalOrigin, enemyId, observe } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { rowView } from "../mechanics/course/data.ts";
+import type { Foe } from "../mechanics/course/foes/foe.ts";
+import { FOES } from "../mechanics/course/foes/index.ts";
+import { courseIn, edit, read } from "./helpers/course-fixture.ts";
+import type { FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, press, shown, stateOfFoe } from "./helpers/foe-fight.ts";
+
+const table = FOES as Record<string, Foe>;
+const was = { ...table };
+afterEach(() => {
+  for (const k of Object.keys(table)) if (was[k] === undefined) delete table[k];
+  Object.assign(table, was);
+});
+
+/** A hod-carrier with a question of the test's, making a blow of 11 this turn. */
+const asks = (foe: Foe, row: Row, more: readonly FoePut[] = [], stilled?: true) => {
+  table["hod"] = foe;
+  return foeFight([{ key: "hod", move: "Tip the Hod", ...(stilled === undefined ? {} : { stilled }) }, ...more], row);
+};
+
+describe("a foe's hooks", () => {
+  it("are asked in the turn's order, an empty block's among them, and those of its move not when it has lost it", () => {
+    const said: string[] = [];
+    const say = (w: string) => void said.push(w);
+    const foe: Foe = {
+      before: (_x, at) => say(`before ${at.block + 1}${at.card === null ? " empty" : ""}`),
+      lets: (_x, hit) => (say(`lets ${hit.amount} from ${hit.block + 1}`), hit.amount),
+      landed: (_x, _hit, dealt) => say(`landed ${dealt.lost}`),
+      fired: (_x, at) => say(`fired ${at.block + 1}`),
+      counted: (_x, done) => say(`counted ${done.laid.length} laid, ${done.tally.length} hit, noise ${done.noise}`),
+      acts: () => say("acts"),
+      after: () => say("after"),
+    };
+    press(asks(foe, ["pick", null, "brace"]));
+    expect(said).toEqual(["before 1", "lets 5 from 1", "landed 5", "fired 1", "before 2 empty", "before 3", "fired 3", "before 4 empty", "before 5 empty", "counted 2 laid, 1 hit, noise 0", "acts", "after"]);
+    said.length = 0;
+    press(asks(foe, ["pick", null, "brace"], [], true));
+    expect(said, "a foe that has lost its move is only what it is").toEqual(["lets 5 from 1", "landed 5"]);
+  });
+
+  it("what it says and does is shown before Work: a stopped hit, a blow in the Work, a counted move, one in its move's place", () => {
+    const foe: Foe = {
+      lets: (x, hit) => {
+        if (x.me.own?.["let"] !== undefined && x.me.own["let"] !== hit.card) return x.sign("stops", { card: hit.card }), 0;
+        x.me.own = { let: hit.card };
+        return hit.amount;
+      },
+      fired: (x, at) => {
+        if (at.block !== 1) return;
+        x.sign("spear", { card: at.card! }, 4);
+        x.strike(4, ["reach"]);
+      },
+      counted: (x, done) => {
+        x.me.n = done.laid.length;
+        x.sign("stretch", { block: 0, to: 2 }, done.laid.length);
+      },
+      blow: (x, as) => ({ amount: as.amount + (x.me.n ?? 0), times: 2 }),
+    };
+    const f = asks(foe, ["pick", "pick", "pick"]);
+    const turn = asShown(f);
+    expect(turn.hits).toEqual([[f.foes[0], 5]]);
+    expect(turn.signs.map((s) => [s.kind, s.n])).toEqual([["stops", undefined], ["spear", 4], ["stops", undefined], ["stretch", 3]]);
+    expect(turn.said[1]).toBe("Hod-carrier's spear answers Pick for 4.");
+    expect(turn.lost, "4 in the Work, then 11 and 3 twice").toBe(4 + 2 * 14);
+    const instead = asks({ acts: (x) => (x.strike(9), true) }, ["pick"]);
+    expect(asShown(instead).lost).toBe(9);
+  });
+
+  it("its place, the line and a block it holds: the row is refused there, a hit goes past it, and the page sees where it is", () => {
+    const foe: Foe = {
+      enters: (x) => void (x.me.at = 2),
+      shuts: (me) => [me.at!],
+      line: (x, line, _who, from, to) => (from <= x.me.at! && x.me.at! <= to ? line : line.filter((f) => f !== x.foe)),
+      after: (x) => {
+        x.me.at! -= 1;
+        x.sign("comes", { block: x.me.at! });
+      },
+    };
+    const f = asks(foe, ["pick"], [{ key: "hod", move: "Shore Up" }]);
+    const [first, second] = f.foes as [number, number];
+    expect(rowView(read(f.s, game), courseIn(f.s, game)).free).toEqual([true, true, false, true, true]);
+    const v = observe(game, f.s).screen;
+    expect(v.view === "encounter" && (v.mech!["course"] as unknown as { foes: { ask?: string; at?: number }[] }).foes.map((e) => [e.ask, e.at])).toEqual([["hod", 2], ["hod", 2]]);
+    const turn = asShown(f);
+    expect(turn.hits, "neither is over block 1").toEqual([]);
+    expect(stateOfFoe(turn.next, first)?.at).toBe(1);
+    expect(stateOfFoe(turn.next, second)?.at).toBe(1);
+  });
+
+  it("a foe that comes in has its state at once, one of an older save as the next turn starts, and it goes as the foe falls", () => {
+    const falls: number[] = [];
+    const f = asks({ enters: (x) => void (x.me.at = x.nth), falls: (x) => void falls.push(x.foe) }, [{ kind: "pick", tier: 4 }]);
+    const later = edit(f.s, (es, c) => {
+      const id = enemyId("delve_hod");
+      addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      expect(Object.values(c.foes!).map((me) => me.at)).toEqual([0, 1]);
+      es.enc.enemies[0]!.hp = 1;
+    }, game);
+    const turn = press({ ...f, s: later });
+    expect(falls).toEqual([f.foes[0]]);
+    expect(Object.keys(courseIn(turn.next, game).foes!)).toHaveLength(1);
+    const old = edit(f.s, (_es, c) => void delete c.foes, game);
+    expect(stateOfFoe(press({ ...f, s: old }, "").next, f.foes[0]!)).toMatchObject({ ask: "hod", at: 0 });
+    expect(shown(f).signs).toEqual([]);
+  });
+});

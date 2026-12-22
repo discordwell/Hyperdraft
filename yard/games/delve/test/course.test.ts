@@ -449,14 +449,14 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     }
   });
 
-  // A4 (2026-12-18): the Stone Hound, which act three adds, picks its bites too.
-  it("promise 27: the lamp-eater and the stone hound are the foes of the Old Country whose plates say they pick their moves at random", () => {
+  // 2026-12-22, the foes' round: the Lamp-eater and the Stone Hound picked theirs before it.
+  it("promise 27: every foe of the Old Country keeps an order, and none picks its moves at random", () => {
     const picks = new Set<string>();
     for (const f of hallFights()) {
       const s = opening(pack, f.id);
       for (const e of read(s, pack).enc.enemies) if (enemyPattern(pack, s, e.uid)?.then.kind === "pick") picks.add(e.enemy);
     }
-    expect([...picks].sort()).toEqual([packFoe("hound"), packFoe("hungry")].sort());
+    expect([...picks]).toEqual([]);
   });
 
   it("break: a dark that rolls a foe's moves on before the first is shown, caught by promise 27's example", () => {
