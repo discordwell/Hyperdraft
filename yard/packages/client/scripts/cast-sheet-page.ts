@@ -11,12 +11,12 @@ export interface Moment {
   readonly name: string;
   readonly attack: number;
   readonly hit: number;
-  /** Which of the person's attacks, from 0. */
-  readonly turn?: number;
   readonly painting: string;
 }
 export interface Told {
+  /** Idle, the attack and the hit; and the paintings past those three, where a person has more. */
   readonly sheet: string;
+  readonly more: string | null;
   readonly plain: string;
   readonly film: string;
   readonly turned: string;
@@ -78,34 +78,25 @@ async function tell(moments: readonly Moment[], close: readonly Box[], show: boo
     renderer.render(scene, camera);
     return canvas;
   };
-  const see = (m: { readonly attack: number; readonly hit: number; readonly turn?: number }, box: Box, zoom: number, yaw = 0): HTMLCanvasElement => {
+  const see = (m: { readonly name?: string; readonly attack: number; readonly hit: number }, box: Box, zoom: number, yaw = 0): HTMLCanvasElement => {
     body.root.rotation.y = yaw;
     body.animate(0, 0, 0);
-    for (let i = 0; i < (m.turn ?? 0); i++) {
-      body.animate(0, 1, 0);
-      body.animate(0, 0, 0);
-    }
-    body.animate(0, m.attack, m.hit);
+    body.animate(0, m.attack, m.hit, m.name);
     shoot(box, zoom);
-    // Back to the first attack for whoever looks next.
-    body.animate(0, 0, 0);
     return canvas;
   };
   const whole: Box = [0, 0, W, H];
   const n = moments.length, k = Math.min(1, 2100 / (W * n));
-  const sheet = board(W * n * k, H * 2 * k), shape = board(W * n * k, H * k);
+  const shape = board(W * n * k, H * k);
   const match: string[] = [];
   moments.forEach((m, i) => {
     const x = Math.round(i * W * k), w = Math.round(W * k), h = Math.round(H * k);
-    ground(sheet, x, 0, w, h);
-    ground(sheet, x, h, w, h);
-    sheet.drawImage(paintings[i]!, x, 0, w, h);
-    // Drawn twice as large and brought down, as a fight on a sharp screen shows it.
-    sheet.drawImage(see(m, whole, k * 2), x, h, w, h);
-    // The outlines: grey where both are, red where only the painting is, blue where only the body is.
+    // The outlines, the body's without its lining: grey where both are, red where only the painting is, blue where only the body is.
     const a = board(w, h), b = board(w, h);
     a.drawImage(paintings[i]!, 0, 0, w, h);
+    body.lined(false);
     b.drawImage(see(m, whole, k), 0, 0, w, h);
+    body.lined(true);
     const p = a.getImageData(0, 0, w, h), q = b.getImageData(0, 0, w, h).data;
     let both = 0, either = 0;
     for (let j = 0; j < q.length; j += 4) {
@@ -118,6 +109,20 @@ async function tell(moments: readonly Moment[], close: readonly Box[], show: boo
     shape.putImageData(p, x, 0);
     match.push(`${m.name} ${((both / Math.max(1, either)) * 100).toFixed(0)}%`);
   });
+  /** The paintings of some moments in a row, and the body at each below. */
+  const sheetOf = (some: readonly Moment[]): string | null => {
+    if (some.length === 0) return null;
+    const fit = Math.min(1, 2400 / (W * some.length)), w = Math.round(W * fit), h = Math.round(H * fit), g = board(w * some.length, h * 2);
+    some.forEach((m, i) => {
+      ground(g, i * w, 0, w, h);
+      ground(g, i * w, h, w, h);
+      g.drawImage(paintings[moments.indexOf(m)]!, i * w, 0, w, h);
+      // Drawn twice as large and brought down, as a fight on a sharp screen shows it.
+      g.drawImage(see(m, whole, fit * 2), i * w, h, w, h);
+    });
+    return g.canvas.toDataURL("image/png");
+  };
+  const three = ["idle", moments[1]!.name, "hit"];
   const yaws = [-90, -50, -25, 0, 25, 50, 90, 180], wide = Math.max(W, H) * 0.9;
   const turned = board(yaws.length * wide * 0.32, H * 0.42);
   yaws.forEach((yaw, i) => {
@@ -141,11 +146,7 @@ async function tell(moments: readonly Moment[], close: readonly Box[], show: boo
   moments.forEach((m, i) => {
     const x = Math.round(i * W * k), w = Math.round(W * k), h = Math.round(H * k);
     ground(plain, x, 0, w, h);
-    if (m.turn === 1) {
-      bare.animate(0, 1, 0);
-      bare.animate(0, 0, 0);
-    }
-    bare.animate(0, m.attack, m.hit);
+    bare.animate(0, m.attack, m.hit, m.name);
     plain.drawImage(shoot(whole, k), x, 0, w, h);
     bare.animate(0, 0, 0);
   });
@@ -158,11 +159,12 @@ async function tell(moments: readonly Moment[], close: readonly Box[], show: boo
   body.root.rotation.y = 0;
   for (let row = 0; row < rows; row++) for (let i = 0; i < cells; i++) {
     const on = i > 0 && i < 7 ? (i < 3 ? 0.65 : 1) : 0;
-    body.animate((time += 0.05), row < strikes.length ? on : 0, row < strikes.length ? 0 : on > 0 ? 1 : 0);
+    const blow = strikes[row];
+    body.animate((time += 0.05), blow === undefined ? 0 : on, blow === undefined && on > 0 ? 1 : 0, blow !== undefined && on > 0 ? blow.name : "idle");
     ground(film, i * W * f, row * H * f, W * f, H * f);
     film.drawImage(shoot(whole, f * 2), i * W * f, row * H * f, W * f, H * f);
   }
-  return { plain: plain.canvas.toDataURL("image/png"), film: film.canvas.toDataURL("image/png"), sheet: sheet.canvas.toDataURL("image/png"), shape: shape.canvas.toDataURL("image/png"), turned: turned.canvas.toDataURL("image/png"), close: closes, match, triangles, ms };
+  return { plain: plain.canvas.toDataURL("image/png"), film: film.canvas.toDataURL("image/png"), sheet: sheetOf(moments.filter((m) => three.includes(m.name)))!, more: sheetOf(moments.filter((m) => !three.includes(m.name))), shape: shape.canvas.toDataURL("image/png"), turned: turned.canvas.toDataURL("image/png"), close: closes, match, triangles, ms };
 }
 
 Object.assign(globalThis, { tell });

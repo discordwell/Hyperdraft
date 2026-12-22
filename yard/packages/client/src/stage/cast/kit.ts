@@ -10,6 +10,7 @@
 // on a face, an arm on a chest) is worked out once, as the body is built, and kept in the mesh.
 
 import * as THREE from "three";
+import { lining } from "./lining.ts";
 
 /** A place in the painting: right, down, toward the viewer. */
 export type At = readonly [x: number, y: number, z: number];
@@ -176,6 +177,8 @@ export interface Cast {
   readonly geometry: THREE.BufferGeometry;
   readonly paintings: readonly string[];
   readonly foremost: THREE.DataTexture;
+  /** How much of the mesh's index is the body itself; the rest is its lining. */
+  readonly body: number;
 }
 /** The canvas the depths of `foremost` are laid out on: the painting's, this many times smaller each way. */
 export const COARSE = 3;
@@ -765,50 +768,69 @@ export class Body {
 
   /** The mesh's data, shaded: what one build of a person leaves, kept for everyone drawn from it. `size` is the painting's canvas. */
   cast(size: readonly [width: number, height: number]): Cast {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setIndex(this.index);
-    const float = (name: string, data: ArrayLike<number>, n: number): void => void geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, n));
-    float("position", this.position, 3);
-    float("normal", this.normal, 3);
-    float("color", this.color, 3);
-    float("trait", this.trait, 4);
-    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(this.skinIndex, 4));
-    float("skinWeight", this.skinWeight, 4);
-    // Where each point stands in each painting's pose: the painting is thrown on it there and stays with it as it moves.
-    const rig = this.rig(), paintings = ["idle", ...rig.painted.map((p) => p.painting)];
+    const rig = this.rig(), still = { attack: 0, hit: 0, turn: 0 }, count = this.position.length / 3;
     const width = Math.ceil(size[0] / COARSE), height = Math.ceil(size[1] / COARSE), depths = new Float32Array(width * height * 4).fill(-1e4);
-    const stood = rig.standing(0, 0, 0, this.position, this.skinIndex, this.skinWeight);
-    float("stood", stood, 3);
-    this.foremost(stood, depths, 0, width, height);
-    const lit = shadow(stood, this.normal, this.index, this.near);
+    const { anchor, baseline } = this.frame;
+    // Where each point stands in each painting's pose: the painting is thrown on it there and stays with it as it moves.
+    const stood: number[][] = [], linings: ReturnType<typeof lining>[] = [];
+    [still, ...rig.painted].forEach((moment, channel) => {
+      const { at, carries } = rig.standing(moment.attack, moment.hit, moment.turn, this.position, this.skinIndex, this.skinWeight);
+      const foremost = this.foremost(at, depths, channel, width, height);
+      stood.push([...at]);
+      linings.push(lining({ at, carries, depths, channel, foremost, width, height, normal: this.normal, index: this.index, skinIndex: this.skinIndex, skinWeight: this.skinWeight, place: (x, y) => [(x + 0.5) * COARSE - anchor, baseline - (y + 0.5) * COARSE] }));
+    });
+    const lit = shadow(stood[0]!, this.normal, this.index, this.near);
     // What is folded away as it stands is lit as if it stood free.
     const away = this.bones.map((b) => {
       const size = this.standing[b.name]?.size ?? 1;
       return (typeof size === "number" ? size : Math.min(...size)) < 0.1;
     });
-    for (let i = 0; i < lit.length / 3; i++) if (away[this.skinIndex[i * 4]!]!) lit.splice(i * 3, 2, 0.85, 0.85);
-    float("lit", lit, 3);
-    for (let k = 1; k < 4; k++) {
-      const moment = rig.painted[k - 1];
-      const at = moment === undefined ? new Float32Array(this.position.length) : rig.standing(moment.attack, moment.hit, moment.turn, this.position, this.skinIndex, this.skinWeight);
-      float(`stood${k}`, at, 3);
-      if (moment !== undefined) this.foremost(at, depths, k, width, height);
-    }
+    for (let i = 0; i < count; i++) if (away[this.skinIndex[i * 4]!]!) lit.splice(i * 3, 2, 0.85, 0.85);
+
+    const geometry = new THREE.BufferGeometry(), like = linings.flatMap((l) => l.like), total = count + like.length;
+    /** The body's own numbers, and for the lining those of the body's point it goes by, or its own. */
+    const put = (name: string, body: ArrayLike<number>, n: number, own?: readonly number[]): void => {
+      const all = name === "skinIndex" ? new Uint16Array(total * n) : new Float32Array(total * n);
+      all.set(body);
+      if (own !== undefined) all.set(own, count * n);
+      else like.forEach((v, i) => {
+        for (let k = 0; k < n; k++) all[(count + i) * n + k] = body[v * n + k]!;
+      });
+      geometry.setAttribute(name, new THREE.BufferAttribute(all, n));
+    };
+    put("position", this.position, 3, linings.flatMap((l) => l.rest));
+    put("normal", this.normal, 3, linings.flatMap((l) => l.normal));
+    put("color", this.color, 3);
+    put("trait", this.trait, 4);
+    put("lit", lit, 3);
+    put("skinIndex", this.skinIndex, 4);
+    put("skinWeight", this.skinWeight, 4);
+    put("lines", new Float32Array(count), 1, linings.flatMap((l, k) => l.like.map(() => k + 1)));
+    for (let k = 0; k < 4; k++) put(k === 0 ? "stood" : `stood${k}`, stood[k] ?? new Float32Array(count * 3), 3, linings.flatMap((l) => l.stood));
+    let from = count;
+    geometry.setIndex([...this.index, ...linings.flatMap((l) => {
+      const index = l.index.map((i) => i + from);
+      from += l.like.length;
+      return index;
+    })]);
     const foremost = new THREE.DataTexture(depths, width, height, THREE.RGBAFormat, THREE.FloatType);
     foremost.needsUpdate = true;
-    return { geometry, paintings, foremost };
+    return { geometry, paintings: ["idle", ...rig.painted.map((p) => p.painting)], foremost, body: this.index.length };
   }
 
-  /** Lays the depth of what stands foremost at each place of the canvas into channel `k`. */
-  private foremost(at: ArrayLike<number>, into: Float32Array, k: number, width: number, height: number): void {
-    const { anchor, baseline } = this.frame, { index } = this;
+  /** Lays the depth of what stands foremost at each place of the canvas into channel `k`; gives which triangle it is of (where it begins in the index; -1: none). */
+  private foremost(at: ArrayLike<number>, into: Float32Array, k: number, width: number, height: number): Int32Array {
+    const { anchor, baseline } = this.frame, { index } = this, which = new Int32Array(width * height).fill(-1);
     const x = (i: number): number => (at[i * 3]! + anchor) / COARSE - 0.5, y = (i: number): number => (baseline - at[i * 3 + 1]!) / COARSE - 0.5;
     for (let i = 0; i < index.length; i += 3) {
       const a = index[i]!, b = index[i + 1]!, c = index[i + 2]!;
       raster(x(a), y(a), at[a * 3 + 2]!, x(b), y(b), at[b * 3 + 2]!, x(c), y(c), at[c * 3 + 2]!, width, height, (cell, z) => {
-        if (z > into[cell * 4 + k]!) into[cell * 4 + k] = z;
+        if (z <= into[cell * 4 + k]!) return;
+        into[cell * 4 + k] = z;
+        which[cell] = i;
       });
     }
+    return which;
   }
 
   /** A set of bones of its own for one of them on the stage. */
@@ -924,6 +946,9 @@ function shadow(position: ArrayLike<number>, normal: readonly number[], index: r
 
 // -------------------------------------------------------------------- how it moves
 
+/** The way from one painting's pose to the next lingers at both ends and is quick through the middle, as an animator cuts it. */
+const snap = (v: number): number => smooth(0.1, 0.9, v);
+
 const FRESH = { turn: [0, 0, 0] as Spot, move: [0, 0, 0] as Spot, size: [1, 1, 1] as Spot };
 
 /** A person's bones on the stage, moved by the time, the attack and the hit. */
@@ -933,6 +958,8 @@ export class Rig {
   /** The moments that have a painting beside the idle one, and how much of each painting shows now (the idle one first). */
   readonly painted: readonly { readonly painting: string; readonly attack: number; readonly hit: number; readonly turn: number; readonly layer: Layer }[];
   readonly shown = new THREE.Vector4(1, 0, 0, 0);
+  /** How nearly it stands in each painting's pose now, 0 to 1 (the idle one first). */
+  readonly held = new THREE.Vector4(1, 0, 0, 0);
   private readonly bones: readonly Bone[];
   private readonly stand: Pose;
   private readonly strikes: readonly (readonly Layer[])[];
@@ -962,23 +989,23 @@ export class Rig {
     this.skeleton = new THREE.Skeleton(bones.map((b) => b.node));
   }
 
-  /** Where the points of a mesh hung on these bones stand at a moment. */
-  standing(attack: number, hit: number, turn: number, points: readonly number[], indices: readonly number[], weights: readonly number[]): Float32Array {
+  /** Where the points of a mesh hung on these bones stand at a moment, and where each bone has carried what hangs from it. */
+  standing(attack: number, hit: number, turn: number, points: readonly number[], indices: readonly number[], weights: readonly number[]): { readonly at: Float32Array; readonly carries: readonly THREE.Matrix4[] } {
     this.turnOf = turn - (attack > 0.02 ? 1 : 0);
     this.at = -1;
     this.felt.attack = 0;
     this.animate(0, attack, hit);
-    const moves = this.bones.map((b) => b.now.clone().multiply(new THREE.Matrix4().makeTranslation(-b.rest.x, -b.rest.y, -b.rest.z)));
+    const carries = this.bones.map((b) => b.now.clone().multiply(new THREE.Matrix4().makeTranslation(-b.rest.x, -b.rest.y, -b.rest.z)));
     const out = new Float32Array(points.length), p = new THREE.Vector3(), q = new THREE.Vector3();
     for (let i = 0; i < points.length / 3; i++) {
       q.set(0, 0, 0);
       for (let k = 0; k < 4; k++) {
         const w = weights[i * 4 + k]!;
-        if (w > 0) q.addScaledVector(p.set(points[i * 3]!, points[i * 3 + 1]!, points[i * 3 + 2]!).applyMatrix4(moves[indices[i * 4 + k]!]!), w);
+        if (w > 0) q.addScaledVector(p.set(points[i * 3]!, points[i * 3 + 1]!, points[i * 3 + 2]!).applyMatrix4(carries[indices[i * 4 + k]!]!), w);
       }
       out.set([q.x, q.y, q.z], i * 3);
     }
-    return out;
+    return { at: out, carries };
   }
 
   /** The hit as it is felt now, for the flush of the skin. */
@@ -987,8 +1014,11 @@ export class Rig {
   }
 
   animate(time: number, attack: number, hit: number, pose?: string): void {
+    // The painting the stage names is struck whole, however far the lunge has carried the figure by then.
+    const asked = pose === undefined ? -1 : this.strikes.findIndex((way) => way.some((l) => l.painting === pose));
+    if (asked >= 0) attack = this.strikes[asked]!.find((l) => l.painting === pose)!.level;
+    else if (pose === "idle") attack = 0;
     if (attack > 0.02) {
-      const asked = pose === undefined ? -1 : this.strikes.findIndex((way) => way.some((l) => l.painting === pose));
       if (asked >= 0) this.turnOf = asked;
       else if (this.felt.attack <= 0.02) this.turnOf++;
     }
@@ -1000,7 +1030,7 @@ export class Rig {
       f.hit = s.hit = hit;
       s.attackSpeed = s.hitSpeed = 0;
     } else {
-      const ease = (now: number, want: number): number => now + (want - now) * (1 - Math.exp(-dt * (want > now ? 26 : 8)));
+      const ease = (now: number, want: number): number => now + (want - now) * (1 - Math.exp(-dt * (want > now ? 26 : 13)));
       f.attack = ease(f.attack, attack);
       f.hit = ease(f.hit, hit);
       const steps = Math.ceil(dt / 0.012), h = dt / steps;
@@ -1022,22 +1052,25 @@ export class Rig {
     const layers: { readonly pose: Pose; readonly tight: number; readonly slack: number }[] = [{ pose: this.stand, tight: 1, slack: 1 }];
     // One painting gives way to the next quickly, half way into the pose, so no face is two faces for long.
     const show = (layer: Layer, tight: number): void => {
-      const k = layer.painting === null ? 0 : this.painted.findIndex((m) => m.layer === layer) + 1, w = smooth(0.3, 0.7, tight);
+      const k = layer.painting === null ? 0 : this.painted.findIndex((m) => m.layer === layer) + 1, w = smooth(0.4, 0.6, tight);
       this.shown.multiplyScalar(1 - w);
       this.shown.setComponent(k, this.shown.getComponent(k) + w);
+      this.held.multiplyScalar(1 - tight);
+      this.held.setComponent(k, this.held.getComponent(k) + tight);
     };
     this.shown.set(1, 0, 0, 0);
+    this.held.set(1, 0, 0, 0);
     let from = 0;
     for (const l of strike) {
       const share = (v: number, over: boolean): number => (over ? (v - from) / (l.level - from) : clamp((v - from) / (l.level - from)));
       const last = l === strike[strike.length - 1];
-      const tight = share(felt.attack, false);
+      const tight = snap(share(felt.attack, false));
       show(l, tight);
       layers.push({ pose: l.pose, tight, slack: last && from === 0 ? clamp(share(swung.attack, true), -0.4, 1.5) : clamp(share(swung.attack, true), from === 0 ? -0.4 : 0, last ? 1.5 : 1) });
       from = l.level;
     }
-    for (const l of this.hurts) show(l, clamp(felt.hit));
-    for (const l of this.hurts) layers.push({ pose: l.pose, tight: clamp(felt.hit), slack: clamp(swung.hit, -0.4, 1.5) });
+    for (const l of this.hurts) show(l, snap(clamp(felt.hit)));
+    for (const l of this.hurts) layers.push({ pose: l.pose, tight: snap(clamp(felt.hit)), slack: clamp(swung.hit, -0.4, 1.5) });
     const done = new Set<Bone>();
     const up = new THREE.Matrix4(), carried = new THREE.Quaternion(), q = new THREE.Quaternion(), scale = new THREE.Vector3();
     for (const bone of this.bones) {

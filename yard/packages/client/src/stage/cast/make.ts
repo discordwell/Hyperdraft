@@ -6,6 +6,8 @@ import { paint } from "./paint.ts";
 
 export interface Figure {
   readonly root: THREE.Group;
+  /** Whether the body's lining shows with it, as it does on the stage; a sculptor looks at the body without. */
+  lined(on: boolean): void;
   /** `pose`, where the stage says it, is the painting the pose is wanted from: which attack, or `hit` for as long as it hurts. */
   animate(time: number, attack: number, hit: number, pose?: string): void;
 }
@@ -26,9 +28,9 @@ export function figure(who: Person, painting: (pose: string) => string | null = 
     built.set(who, made);
   }
   const { baseline, top } = who.frame;
-  const { geometry, paintings, foremost } = made.cast;
+  const { geometry, paintings, foremost, body } = made.cast;
   const rig = made.body.rig();
-  const { material, show, hurt } = paint(who.frame, foremost, who.frame.canvas, rig.shown);
+  const { material, show, hurt } = paint(who.frame, foremost, who.frame.canvas, rig);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.frustumCulled = false;
   for (const bone of rig.root) mesh.add(bone);
@@ -51,8 +53,9 @@ export function figure(who: Person, painting: (pose: string) => string | null = 
   model.position.y = -0.5;
   const animate = (time: number, attack: number, hit: number, pose?: string): void => {
     rig.animate(time, attack, pose === "hit" ? 1 : hit, pose);
-    hurt(hit * 0.1 + rig.hurt * 0.04);
+    hurt(hit * 0.05 + rig.hurt * 0.03);
   };
   animate(0, 0, 0);
-  return { root, animate };
+  const lined = (on: boolean): void => geometry.setDrawRange(0, on ? Infinity : body);
+  return { root, lined, animate };
 }

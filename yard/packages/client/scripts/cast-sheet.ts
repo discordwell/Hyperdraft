@@ -4,8 +4,9 @@
 //   node packages/client/scripts/cast-sheet.ts big_sal [ragman ...] [--out <dir>]
 //   node packages/client/scripts/cast-sheet.ts --serve <dir>     keeps a browser open: `<dir>/<id>.ask` asks for a sheet
 //
-// It writes <id>.png (the sheet), and beside it <id>.shape.png (the outlines laid over each other: red only the painting,
-// blue only the body), <id>.plain.png (the body without its paintings, in the colours it was modelled in), <id>.film.png (the
+// It writes <id>.png (the sheet), and beside it <id>.more.png (the same of any other painting: a blow painted apart, a second
+// attack), <id>.shape.png (the outlines laid over each other: red only the painting,
+// blue only the body, which is drawn without its lining here), <id>.plain.png (the body without its paintings, in the colours it was modelled in), <id>.film.png (the
 // way into each blow and out of it, frame by frame), <id>.turn.png (the body from all round), <id>.close.<n>.png (a piece of the painting and of the
 // body, large) and <id>.txt (what went wrong, or how well the outlines match, the triangles and the time to build). An
 // `.ask` file may name the pieces to see close, one `x,y,w,h` a line in the painting's pixels. The paintings come from
@@ -38,14 +39,14 @@ const painting = (id: string, pose: string): string | null => {
 /** The moments of a sheet: idle, the attack as it is raised where the painter painted the blow apart, and the hit. */
 function momentsOf(id: string): Moment[] {
   const first = painting(id, "attack") ?? painting(id, "attack1"), blow = painting(id, "contact");
-  const all: [string, string | null, number, number, number][] = [
-    ["idle", painting(id, "idle"), 0, 0, 0],
-    [painting(id, "attack") === null ? "attack1" : "attack", first, blow === null ? 1 : 0.65, 0, 0],
-    ["contact", blow, 1, 0, 0],
-    ["attack2", painting(id, "attack2"), 1, 0, 1],
-    ["hit", painting(id, "hit"), 0, 1, 0],
+  const all: [string, string | null, number, number][] = [
+    ["idle", painting(id, "idle"), 0, 0],
+    [painting(id, "attack") === null ? "attack1" : "attack", first, blow === null ? 1 : 0.65, 0],
+    ["contact", blow, 1, 0],
+    ["attack2", painting(id, "attack2"), 1, 0],
+    ["hit", painting(id, "hit"), 0, 1],
   ];
-  return all.flatMap(([name, src, attack, hit, turn]) => (src === null ? [] : [{ name, painting: src, attack, hit, turn }]));
+  return all.flatMap(([name, src, attack, hit]) => (src === null ? [] : [{ name, painting: src, attack, hit }]));
 }
 
 async function sheet(page: Page, id: string, close: number[][]): Promise<string> {
@@ -65,6 +66,7 @@ async function sheet(page: Page, id: string, close: number[][]): Promise<string>
   const told = (await page.evaluate(([m, c, s]) => (globalThis as unknown as { tell: (m: unknown, c: unknown, s: unknown) => Promise<Told> }).tell(m, c, s), [moments, close, show] as const)) as Told;
   const write = (name: string, url: string): void => writeFileSync(join(out, name), Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
   write(`${id}.png`, told.sheet);
+  if (told.more !== null) write(`${id}.more.png`, told.more);
   write(`${id}.shape.png`, told.shape);
   write(`${id}.plain.png`, told.plain);
   write(`${id}.film.png`, told.film);
