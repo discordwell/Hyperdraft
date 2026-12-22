@@ -614,7 +614,7 @@ The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
 *He has heard everything, and he hangs up when you repeat yourself.*
 
 - **Says:** "A symbol you pitched last turn is dead this turn."
-- **Who:** Cyril Voss, 80 (88 on Hard by day 2, 176 from day 9), never swings. A Precinct Dick and a Torpedo have come already. He rings somebody each turn, one man a call, until three stand beside him: a Flatfoot, a Torpedo, a Precinct Dick. From T4 everybody gains 1 Grit a turn.
+- **Who:** Cyril Voss, 80 (88 on Hard by day 2, 176 from day 9), never swings. A Precinct Dick and a Torpedo have come already. He rings somebody each turn, one man a call, until four stand beside him: a Flatfoot, a Torpedo, a Precinct Dick, and round again. From T4 everybody gains 1 Grit a turn.
 - **Asks:** together *Your own line*, lens or key 6, and *Tell him something new*, lips, book or boot 7. Beating Voss does both.
 - **Pays:** an elite's prize.
 - **Breaks:** living on one symbol.
@@ -643,13 +643,13 @@ The bank that failed, two in the morning · plate `case/sorkins_vault`
 *The safe opens in one turn or not at all.*
 
 - **Says:** "The box opens all in one turn, or the pins drop. Each time Jimmy listens, it asks 1 less."
-- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4 and every other turn after, and the turn after he is in he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit.
+- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4 and T6; the turn after he comes he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. From T8 a Flatfoot comes every turn.
 - **Asks:** *The box*, key or lens 6, all in one turn. *Let Jimmy listen*, any 2, up to three times: the box asks 1 less each time.
 - **Pays** 45 to 60 gold, and Jimmy owes you one. No card.
 - **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
 - **Best:** a quiet turn or two building the hand, then one turn of four. **Wrong:** open with three, and lose them.
 - **Cost** one 30, or a card with lips on it · its own pay · Built (rule `pins`)
-- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. At four symbols a hand opened it on T1. 
+- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. At four symbols a hand opened it on T1. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come after him. 
 
 #### 37. The Judge's Private Bottle
 Chambers, County Building · plate `case/ashworth_study`
