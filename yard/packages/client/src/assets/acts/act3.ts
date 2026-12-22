@@ -115,12 +115,6 @@ export const act3Look: ActLook = {
     man_in_gray: "torpedo",
     man_on_the_lid: "usher",
     hired_mourner: "usher",
-    // Five Chairs: each in his own chair, by his own shoes (`painted`, `keeps`), and in the judge's until his has a body.
-    buckled_shoes: "judge_amory",
-    hobnailed_boots: "judge_amory",
-    crocodile_shoes: "judge_amory",
-    red_sandals: "judge_amory",
-    man_under_a_towel: "judge_amory",
     judge_amory: "butler",
     commissioner_haig: "captain_royce",
     mr_lindauer: "bookkeeper",
