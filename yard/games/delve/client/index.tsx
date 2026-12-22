@@ -137,4 +137,6 @@ export default defineGame<Shape>({
   hooks: null,
   // The kit's stage 2 (2026-12-19): the owner asked to play delve on a phone, by touch alone, in landscape (phone/).
   forms: ["desk", "phone"],
+  // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
+  fillsWindow: true,
 });
