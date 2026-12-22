@@ -4,7 +4,7 @@ the move that ends best on average.
 It never sees what a person in its seat could not: every try runs in a world dealt from its own view (``port.redeal``),
 and in it the quick player judges a face-down card by what the other side can see. So a lie is laid when it works on
 somebody who can doubt it. All moves meet the same worlds, and the weaker half drops out after each round.
-Regular looks no further than the end of its own turn; Hard sees their answer too, and its own next turn. Before it tries
+Regular looks no further than the end of its own turn; Hard plays the next four turns out too, two of each side. Before it tries
 anything Hard looks for a win nothing can stop, and leaves out what loses in plain sight (``win.py``).
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ class Budget:
 
 # Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
 # no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
-LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(4000, (2, 2), sure=3000)}
+LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(8000, (4, 4), sure=3000)}
 MOST_STEPS = 220
 
 
