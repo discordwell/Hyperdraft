@@ -317,6 +317,7 @@ export class ActorView {
   /** A waiting figure's outline (ui-v2 D12): its silhouette in the rim colour at eight offsets, behind it. */
   private rim: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
+  private readonly asked = new Set<string>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
@@ -350,6 +351,7 @@ export class ActorView {
     this.filter = "none";
     this.body.filters = [];
     this.arts.clear();
+    this.asked.clear();
     this.idle = null;
     return posesOf(id, role).map((pose) =>
       loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
@@ -655,6 +657,15 @@ export class ActorView {
   /** Whether its paintings are still on their way: the 3D stage shows no one in their place. */
   awaiting(): boolean {
     return this.idle === null;
+  }
+
+  /** Asks once, as each painting lands, for the 3D body made from it (body.ts), which is placed by the painting's feet. */
+  askBodies(ask: (file: string, feet: { readonly x: number; readonly y: number }) => void): void {
+    for (const [pose, art] of this.arts) {
+      if (this.asked.has(pose) || art.status !== "real") continue;
+      this.asked.add(pose);
+      ask(paintingFile(this.id, "", pose), { x: art.placed?.anchor ?? art.feetX, y: art.placed?.baseline ?? art.bottom });
+    }
   }
 
   /** How its painting stands this frame, or null until it loads. */

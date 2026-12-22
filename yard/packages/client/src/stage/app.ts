@@ -37,6 +37,7 @@ import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
 import { Foreground, inkOf, loadRelief, Standing } from "./standing.ts";
+import { loadBody } from "./body.ts";
 import { SHADE } from "./figure-shade.ts";
 import { settingOf } from "../assets/settings.ts";
 import type { StageScene } from "./scene.ts";
@@ -581,9 +582,10 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       const stance = city ? v.stance(r, s) : null;
       const painted = stance !== null && stance.art.status === "real";
+      if (painted && r.role !== "person") v.askBodies((file, feet) => void this.track(loadBody(file, feet)));
       if (painted) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth: depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing), stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } });
+        stood.push({ who: r.who, depth: depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing), stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } });
         v.root.visible = v.floor.visible = false;
       } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
