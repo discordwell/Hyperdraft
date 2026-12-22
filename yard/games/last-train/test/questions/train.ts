@@ -41,8 +41,8 @@ const VALVE_SPENDS = actOf("pressure_valve", "played", "spend").heat;
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
-/** What a played Clinker's Rake makes with no Cinder to burn. */
-const RAKED = flatActs(KINDS.clinkers_rake.played[0]).flatMap((a) => (a.do === "heat" ? [a.n] : [])).at(-1)!;
+/** What a played Hot Box makes: a Steam Hammer carriage's Heat for one blow. */
+const BOXED = actOf("hot_box", "played", "heat").n;
 const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").heat;
 /** A played Steam Hammer: what it deals with this much Heat, and the Heat it takes. */
 const STEAM = actOf("steam_hammer", "played", "blast") as { readonly part: number; readonly per: number; readonly plus: number };
@@ -784,8 +784,8 @@ export const PROOFS: Proofs = {
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(8)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(1, null), sits(2, "boarder"), heatIs(SHOVEL))] },
       { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(8)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(1, null), sits(2, "drag"), heatIs(SHOVEL))] },
       {
-        setup: drovers([c("Rake", "clinkers_rake"), c("Hammer", "steam_hammer"), ...spares(8)]),
-        script: [play("Rake"), end("{Hammer}@1"), now(events(couples("Hammer", 1), ...fires("Hammer", 1, [], HAMMER), ...fires("Hammer", 1), "run:1"), heatIs(RAKED - HAMMER_SPENDS))],
+        setup: drovers([c("Box", "hot_box"), c("Hammer", "steam_hammer"), ...spares(8)]),
+        script: [play("Box"), end("{Hammer}@1"), now(events(couples("Hammer", 1), ...fires("Hammer", 1, [], HAMMER), ...fires("Hammer", 1), "run:1"), heatIs(BOXED - HAMMER_SPENDS))],
       },
       { setup: drovers([c("Steer", "ram"), ...spares(9)]), script: [play("Spare1"), end("{Steer}@1"), now(events(couples("Steer", 1), ...fires("Steer", 1, [], steers(BRACE)), ...fires("Steer", 1), "run:1"))] },
       { setup: drovers([c("Hopper", "ash_hopper"), cinder("Ash"), ...spares(8)]), script: [end("{Hopper}@1"), now(events(couples("Hopper", 1), ...fires("Hopper", 1, ["burned:1/Ash"], HOPPER), ...fires("Hopper", 1), "run:1"))] },

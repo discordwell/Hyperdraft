@@ -59,7 +59,8 @@ const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
 const BLOWS = actOf("blowdown", "played", "throw").n;
 const HOPPER = actOf("ash_hopper", "coupled", "hit").n;
 const HOPPER_PLAYED = actOf("ash_hopper", "played", "hit").n;
-const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
+const HAMMER = actOf("steam_hammer", "coupled", "hit", 1).n;
+const RAKE = actOf("clinkers_rake", "played", "hit").n;
 const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
 const POWDER = actOf("powder_car", "played", "hitAll").n;
@@ -153,7 +154,7 @@ export const PROOFS: Proofs = {
         [
           ["ash_hopper", "Drovers", 0],
           ["spark_shower", null, 0],
-          ["clinkers_rake", null, 1],
+          ["clinkers_rake", "Drovers", 1],
         ] as const
       ).map(
         ([key, target, left]): Play => ({
@@ -285,7 +286,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_town", TOWN, [c("Rake", "clinkers_rake"), ...cinders(2), ...spare(7)]),
-        script: [play("Rake"), now(hp(HP), cindersAre(1)), end(), now(ashEvents("burned:1/Ash2"), hp(HP - ash.burn))],
+        script: [play("Rake", "Town"), now(hp(HP), cindersAre(1)), end(), now(ashEvents("burned:1/Ash2"), hp(HP - ash.burn))],
       },
     ],
   },
@@ -318,7 +319,7 @@ export const PROOFS: Proofs = {
   },
   "ash-good": {
     says: "yes",
-    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two for its Heat and a card. With Ash Pan two Cinders riding make ${2 * t.ashPan} Heat in each pass, and none without it.`,
+    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two to hit for ${RAKE} and draws a card. With Ash Pan two Cinders riding make ${2 * t.ashPan} Heat in each pass, and none without it.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(7)]),
@@ -326,7 +327,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: fightOf("a3_drovers", DROVE, [c("Rake", "clinkers_rake"), ...cinders(2), ...spare(7)]),
-        script: [now(seen("heat", 0)), play("Rake"), now(seen("heat", actOf("clinkers_rake", "played", "heat").n), cindersAre(1), seen("drawnPast", 1))],
+        script: [play("Rake", "Drovers"), now(foeHp("Drovers", healthOf("drover") - RAKE), cindersAre(1), seen("drawnPast", 1))],
       },
       {
         setup: fightOf("a2_town", TOWN, [...cinders(2), ...spare(13)], bolted("ash_pan")),
@@ -1006,14 +1007,14 @@ export const PROOFS: Proofs = {
   },
   "aim-extra": {
     says: "no",
-    shows: `Steam Hammer couples and hits the first Heeler, at ${healthOf("heeler") - HEADBUTT_BETTER} health, for ${HAMMER}: he falls. The second takes the next hit, the Headbutt's behind it, and nothing else.`,
+    shows: `A better Steam Hammer couples and hits the first Heeler, at ${healthOf("heeler") - RAKE} health, for ${HAMMER}: he falls. The second takes the next hit, the Headbutt's behind it, and nothing else.`,
     plays: [
       {
-        setup: fightOf("a1_heelers", HEELERS, [c("Card", "headbutt", true), c("Rake", "clinkers_rake"), c("Hammer", "steam_hammer"), c("Head", "headbutt"), ...spare(6)]),
+        setup: fightOf("a1_heelers", HEELERS, [c("Rake", "clinkers_rake"), ...cinders(1), c("Box", "hot_box"), c("Hammer", "steam_hammer", true), c("Head", "headbutt"), ...spare(6)]),
         script: [
-          play("Card", "HeelerA"),
-          play("Rake"),
-          now(foeHp("HeelerA", healthOf("heeler") - HEADBUTT_BETTER)),
+          play("Rake", "HeelerA"),
+          play("Box"),
+          now(foeHp("HeelerA", healthOf("heeler") - RAKE)),
           end("{Hammer}@1,{Head}@2"),
           after(foesAre("HeelerB"), foeHp("HeelerB", healthOf("heeler") - BUTT)),
         ],

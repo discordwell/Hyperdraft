@@ -8,7 +8,7 @@ import type { CardKey } from "./keys.ts";
 const kind = (id: string, name: string, keys: readonly CardKey[]): DeckKind => ({ id, name, cards: keys.map(card) });
 
 export const DECK_KINDS: readonly DeckKind[] = [
-  kind("firebox", "Firebox", ["coal_shovel", "hot_box", "bellows", "clinkers_rake", "stokers_pride", "runaway_boiler", "steam_hammer", "scalding_jet", "well_done", "firebox_blast", "pressure_valve"]),
+  kind("firebox", "Firebox", ["coal_shovel", "hot_box", "bellows", "stokers_pride", "runaway_boiler", "steam_hammer", "scalding_jet", "well_done", "firebox_blast", "pressure_valve"]),
   kind("works", "the Works", ["double_shift", "coupling_rod", "trip_hammer", "flywheel", "rivet_gun", "open_her_up", "kerosene", "cut_loose", "dead_mans_switch"]),
   kind("dining", "the Dining Car", ["mail_car", "salvage_crew", "dining_car", "whistle_stop", "kitchen_car", "pressure_valve", "rivet_gun"]),
   kind("ash", "Ash", ["ash_hopper", "spark_shower", "ash_blanket", "blowdown", "clinkers_rake", "open_her_up"]),
