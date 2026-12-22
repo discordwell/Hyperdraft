@@ -101,7 +101,7 @@ DECKS: dict[str, dict[str, int]] = {
 
 # One sentence for the shelf, and the card on the box.
 LINES: dict[str, str] = {
-    "Charizard": "Brings its own fire, and hits harder with every Prize card you take.",
+    "Charizard": "Brings its own fire, and hits harder with every Prize card the other side takes.",
     "Chien-Pao": "Throws all the Water on the table into one blow.",
     "Miraidon": "Fast and simple: big Basics, charged from the top of the deck.",
     "Gardevoir": "Draws its strength from the discard pile, and pays in pain.",

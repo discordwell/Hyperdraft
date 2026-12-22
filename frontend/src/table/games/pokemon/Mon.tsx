@@ -118,9 +118,10 @@ function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
 
 /**
  * One attack of the Active, on its card. Resting on it shows what it does; pressing it does it; pulled, it flies with the
- * pointer and strikes where it is let go. A finger's first tap shows and its second does.
+ * pointer and strikes where it is let go. A finger's first tap shows and its second does. Pulled to the own Bench it is the
+ * Pokémon that goes there, not its attack.
  */
-function StrikePlate({ move, a, was, target }: { move: Move; a: Strike; was?: Strike; target: string | null }) {
+function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?: Strike; target: string | null; by: string }) {
   const play = usePlay<PokemonBoard>();
   const { rest, make, bind, aimed, el, note } = play;
   const own = useRef<HTMLDivElement | null>(null);
@@ -128,9 +129,21 @@ function StrikePlate({ move, a, was, target }: { move: Move; a: Strike; was?: St
   const from = useRef<{ x: number; y: number; touch: boolean } | null>(null);
   const off = move.why_not !== null;
   useEffect(() => () => rest(null), [rest]);
-  const over = (e: ReactPointerEvent) => {
-    const r = target ? el(`thing:${target}`)?.getBoundingClientRect() : null;
-    return !!r && e.clientX > r.left - 24 && e.clientX < r.right + 24 && e.clientY > r.top - 24 && e.clientY < r.bottom + 24;
+  const at = (key: string, e: ReactPointerEvent, near: number) => {
+    const r = el(key)?.getBoundingClientRect();
+    return !!r && e.clientX > r.left - near && e.clientX < r.right + near && e.clientY > r.top - near && e.clientY < r.bottom + near;
+  };
+  const over = (e: ReactPointerEvent) => !!target && at(`thing:${target}`, e, 24);
+  /** The frame goes on with the press as if it had begun on the Pokémon. */
+  const retreats = (e: ReactPointerEvent) => {
+    const f = from.current!;
+    from.current = null;
+    setPulled(null);
+    rest(null);
+    own.current?.releasePointerCapture(e.pointerId);
+    for (const [type, x, y] of [['pointerdown', f.x, f.y], ['pointermove', e.clientX, e.clientY]] as const) {
+      el(`thing:${by}`)?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType, clientX: x, clientY: y }));
+    }
   };
   const refuse = () => note(move.why_not!, `move:${move.id}`);
   return (
@@ -149,7 +162,9 @@ function StrikePlate({ move, a, was, target }: { move: Move; a: Strike; was?: St
       }}
       onPointerMove={(e) => {
         const f = from.current;
-        if (!f || off || (!pulled && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 8)) return;
+        if (!f) return;
+        if (at('place:bench', e, 0)) return retreats(e);
+        if (off || (!pulled && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 8)) return;
         rest(move);
         setPulled({ x: e.clientX - f.x, y: e.clientY - f.y, over: over(e) });
       }}
@@ -194,7 +209,7 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
         const move = whose === 'you' ? table.moves.find((m) => m.id === `attack|${i}`) : undefined;
         const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
         const lit = !!later && !!a.paid && !was?.paid;
-        return move && !later ? <StrikePlate key={a.name} move={move} a={a} target={board.foe.active} />
+        return move && !later ? <StrikePlate key={a.name} move={move} a={a} target={board.foe.active} by={id} />
           : <div key={a.name} className="pk-strike" data-off={a.paid ? undefined : ''} data-lit={lit ? '' : undefined}><StrikeFace a={a} was={was} />{a.text && <p>{a.text}</p>}</div>;
       })}
     </div>

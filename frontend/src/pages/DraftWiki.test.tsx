@@ -146,6 +146,16 @@ describe('DraftWiki', () => {
     expect(within(tabby).getByRole('link', { name: 'Sneaky' })).toHaveAttribute('href', '#glossary-sneaky');
   });
 
+  it('opens at the entry its address names, which only comes with the payload', async () => {
+    vi.stubGlobal('fetch', respond(200, PAYLOAD));
+    const shown: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this.id); };
+    window.history.pushState({}, '', '/draft/cats/wiki#glossary-sneaky');
+    renderWiki();
+    await screen.findByRole('article', { name: 'Tabby' });
+    expect(shown).toEqual(['glossary-sneaky']);
+  });
+
   it('says in one line that a game has no wiki yet', async () => {
     vi.stubGlobal('fetch', respond(404, { detail: 'No wiki for cats yet.' }));
     renderWiki('/draft/cats/wiki');

@@ -1,5 +1,6 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
 import type { CSSProperties, ReactNode } from 'react';
+import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
@@ -206,6 +207,7 @@ export default defineGame<PokemonBoard>({
   Board: Table,
   Face,
   terms: TERMS,
+  wiki: true,
   about: (card) => ({
     line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
     text: [
@@ -213,6 +215,7 @@ export default defineGame<PokemonBoard>({
       card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`,
       card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.'),
     ].filter(Boolean).join('\n'),
+    wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   intro: [

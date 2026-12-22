@@ -62,6 +62,10 @@ class WikiCard(_Model):
     flavor: str
     stats: list[Stat]
     text_sha: str
+    art: str | None = None
+    """The card's picture, as `/api/pic/<art>` takes it."""
+    group: str = ""
+    """The heading it stands under among the cards."""
 
     @model_validator(mode="after")
     def _sha_matches_text(self) -> "WikiCard":
@@ -78,6 +82,15 @@ class DeckEntry(_Model):
 class WikiDeck(_Model):
     name: str
     cards: list[DeckEntry] = Field(min_length=1)
+    line: str = ""
+    art: str | None = None
+
+
+class Question(_Model):
+    """A small question about a rule, as a player asks it, and its answer."""
+
+    ask: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
 
 
 class ManualSection(_Model):
@@ -85,6 +98,9 @@ class ManualSection(_Model):
     heading: str
     paragraphs: list[str]
     proof: str
+    questions: list[Question] = []
+    cards: list[CardKey] = []
+    """Cards whose pictures show the rule."""
 
 
 class GlossaryEntry(_Model):

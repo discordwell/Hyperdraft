@@ -23,6 +23,7 @@ from .schema import (
     DeckEntry,
     GlossaryEntry,
     ManualSection,
+    Question,
     Stat,
     WikiCard,
     WikiDeck,
@@ -75,12 +76,16 @@ def render(name: str, template: str, constants: object) -> str:
     return "".join(out)
 
 
-def section(constants: object, id: str, heading: str, paragraphs: Iterable[str], proof: str) -> ManualSection:
+def section(constants: object, id: str, heading: str, paragraphs: Iterable[str], proof: str,
+            questions: Iterable[tuple[str, str]] = (), cards: Iterable[CardKey] = ()) -> ManualSection:
     return ManualSection(
         id=id,
         heading=render(f"{id}.heading", heading, constants),
         paragraphs=[render(f"{id}.p{i}", p, constants) for i, p in enumerate(paragraphs, 1)],
         proof=proof,
+        questions=[Question(ask=render(f"{id}.q{i}", ask, constants), answer=render(f"{id}.a{i}", answer, constants))
+                   for i, (ask, answer) in enumerate(questions, 1)],
+        cards=list(cards),
     )
 
 
@@ -105,6 +110,8 @@ def card(
     icons: Iterable[str] = (),
     flavor: str = "",
     stats: Mapping[str, int | str] | None = None,
+    art: str | None = None,
+    group: str = "",
 ) -> WikiCard:
     return WikiCard(
         key=CardKey(module=module, name=name),
@@ -119,11 +126,13 @@ def card(
         flavor=flavor,
         stats=[Stat(label=k, value=v) for k, v in (stats or {}).items()],
         text_sha=text_sha(rules_text),
+        art=art,
+        group=group,
     )
 
 
-def deck(name: str, counts: Mapping[CardKey, int]) -> WikiDeck:
-    return WikiDeck(name=name, cards=[DeckEntry(key=k, count=c) for k, c in counts.items()])
+def deck(name: str, counts: Mapping[CardKey, int], line: str = "", art: str | None = None) -> WikiDeck:
+    return WikiDeck(name=name, cards=[DeckEntry(key=k, count=c) for k, c in counts.items()], line=line, art=art)
 
 
 def rules_version(constants: object, cards: Iterable[WikiCard]) -> str:
