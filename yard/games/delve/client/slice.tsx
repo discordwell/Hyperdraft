@@ -141,11 +141,13 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 
 /**
  * Escape (`Slice.cancel`): a peek held open closes, else the deck opened at the trader's shuts with nothing taken (LN539),
+ * else what was pressed there to trade is let go,
  * else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
   if (l.removing === true) return { ...l, removing: false };
+  if ((l.picked ?? null) !== null) return { ...l, picked: null };
   if ((l.night ?? null) !== null) return { ...l, night: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
@@ -171,6 +173,7 @@ export const slice: Slice<Shape> = {
     credits: i.local.credits ?? false,
     removed: i.local.removed ?? null,
     removing: i.local.removing ?? false,
+    picked: i.local.picked ?? null,
     shell: i.shell,
   }),
   update: (local, msg) => {
@@ -187,6 +190,8 @@ export const slice: Slice<Shape> = {
         return { ...local, credits: true };
       case "removing":
         return { ...local, removing: msg.open };
+      case "picked":
+        return { ...local, picked: msg.pick };
       case "night":
         return { ...local, night: msg.open };
     }
@@ -244,6 +249,7 @@ export const slice: Slice<Shape> = {
       credits: false,
       removed: removedBy(step),
       removing: false,
+      picked: null,
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.

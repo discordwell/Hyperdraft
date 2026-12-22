@@ -400,7 +400,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lose-a-card",
       q: "How do I get rid of a card?",
-      a: "Drag it onto a card of the Trader's of the same rarity, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
+      a: "Drag it onto a card of the Trader's of the same rarity, or press both, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
       also: [
         "How do I remove a card from my deck?",
         "How do I take a card out of my deck?",
