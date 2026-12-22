@@ -163,10 +163,12 @@ export type GameEvent =
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId }
+  /** A relic that was good for so many fights has been through the last of them, and is gone (content `RelicDef.fights`). */
+  | { readonly e: "relicWorn"; readonly relic: RelicId }
   /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */
   | { readonly e: "piece"; readonly piece: KitPiece; readonly replaced: KitPiece | null }
   /** Rule 190: a case's find the kit did not take; its 15 gold follows as a `gold` event in the same block. */
-  | { readonly e: "pieceRefused"; readonly find: FindDef; readonly case: CaseId }
+  | { readonly e: "pieceRefused"; readonly find: FindDef; readonly case: CaseId | "caller" }
   /** `scenes`: on a map, the scenes of the row the day comes to (run/map.ts `MapRules.scenes`), in order; absent when none. */
   | { readonly e: "day"; readonly act: ActNo; readonly day: number; readonly scenes?: readonly MapSceneShown[] }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }

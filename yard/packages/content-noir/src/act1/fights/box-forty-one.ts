@@ -40,10 +40,10 @@ export const boxFortyOne: BossFight = {
     scene: { name: "Potter's Field", pattern: null },
     beats: [
       together(
-        step("down_in_the_hole", "Down in the hole", [symbols(3, "boot", "key")], { at: 0.4, pose: "boot" }),
+        step("down_in_the_hole", "Down in the hole", [symbols(3, "boot", "key")], { at: 0.38, pose: "boot" }),
         step("what_the_list_says", "What the list says", [symbols(2, "lens", "book")], { at: 0.24, pose: "lens", onFill: [setFlag(BURIAL_SLIP)] }),
       ),
-      together(step(LID, "Get the lid up", [symbols(4, "key", "boot")], { at: 0.4, pose: "force", subject: { thing: "the lid of a pine box", at: 0.53 } })),
+      together(step(LID, "Get the lid up", [symbols(4, "key", "boot")], { at: 0.38, pose: "force", subject: { thing: "the lid of a pine box", at: 0.53 } })),
     ],
     optional: null,
     rival: { name: "The dirt goes back on", meter: DIRT, advancedBy: [DIGGER], result: [{ op: "rewriteStep", step: { step: "key", key: stepKey(LID) }, to: { grow: HEAVIER } }] },

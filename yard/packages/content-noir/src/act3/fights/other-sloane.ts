@@ -8,7 +8,7 @@ import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, cycle, defeat, onHard, saysOnHard, step, symbols, together } from "../../dsl.ts";
 
-const CASE = caseId("the_other_mr_sloane");
+export const THE_OTHER_MR_SLOANE = caseId("the_other_mr_sloane");
 const OTHER = enemyId("the_other_sloane");
 const SIGNED = stepKey("which_of_us_signed_it");
 
@@ -33,7 +33,7 @@ const people: readonly EnemyDef[] = [
 
 export const otherSloane: Fight = {
   kase: {
-    id: CASE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
+    id: THE_OTHER_MR_SLOANE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
     mech: saysOnHard(rule(THROWN), rule(THROWN_ON_HARD)),
     place: { plate: "bg/case/the_other_mr_sloane", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: OTHER }, says: "You're late. I've already been." },
@@ -54,14 +54,14 @@ export const otherSloane: Fight = {
   enemies: people,
   leads: [
     {
-      def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
+      def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: THE_OTHER_MR_SLOANE }, reads: [] },
       says: "Big Sal says she paid you an hour ago. You signed for it. And there's a light on in your office.",
       by: "bust/nell",
       pin: "bust/nell",
       story: { channel: "phone" },
     },
   ],
-  spot: { district: "flats", spot: [0.44, 0.5] },
+  spot: { district: "flats", spot: [0.38, 0.44] },
   story: {
     speaker: "bust/nell", head: "bust/the_other_sloane", knows: ["docks", "flats"],
     cracked: ["Sal counted it twice and gave you all of it. She says the other fella was better company."],

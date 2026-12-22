@@ -200,8 +200,8 @@ export function loseForRun(es: EncSim, uid: CardUid): void {
 }
 
 /** Out of every pile and into the hands of whoever takes it (engine/taken.ts). */
-export function toTaken(es: EncSim, uid: CardUid, by: EnemyUid): void {
-  move(es, uid, "taken", () => (es.enc.taken ??= []).push({ card: uid, by }) - 1);
+export function toTaken(es: EncSim, uid: CardUid, by: EnemyUid, keeps = false): void {
+  move(es, uid, "taken", () => (es.enc.taken ??= []).push({ card: uid, by, ...(keeps ? { keeps: true as const } : {}) }) - 1);
 }
 
 /** Rule 89: on top of the draw pile, joining the front of the window. */

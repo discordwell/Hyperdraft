@@ -64,7 +64,7 @@ function startOver(es: EncSim, was: Street): void {
     e.justIn = true;
     if (f.shows !== null) log.emit({ e: "intent", actor: e.uid, action: f.shows, hesitate: false });
   }
-  for (const l of run.leads) if (!["midpoint", "opening"].includes(leadDef(es.game.content, l.lead).kind)) l.lastDay -= 1;
+  for (const l of run.leads) if (leadDef(es.game.content, l.lead).kind !== "midpoint") l.lastDay -= 1;
   keep(es, { ...was, laps });
 }
 

@@ -182,7 +182,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : i.answer.symbol !== null && i.answer.does !== undefined ? ` (${answerThing(i.answer, names.words)}: ${i.answer.does.name.toLowerCase()}${i.answer.open ? "" : ", and you cannot now"})` : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.symbol === null && i.answer.cards.length > 0 ? `${i.answer.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -545,11 +545,23 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   return lines;
 }
 
+/** Somebody in the office, and his answers: each by its action's own name, those that cannot be paid for with no way to type them. */
+function callerLines(v: BoardView): string[] {
+  if (v.caller === undefined) return [];
+  return [
+    `${v.caller.name}, in your office: "${v.caller.says}" Answer before you pick a lead:`,
+    ...v.caller.ways.map((way) => {
+      const offer = v.hub?.find((h) => h.key === way.key);
+      return offer === undefined ? `  ${way.label}, for ${way.pays}: you can't.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
+    }),
+  ];
+}
+
 function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
   // names none.
   const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
@@ -594,7 +606,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "Before the next fight"), ...settingLines(v.settings));
+  lines.push(...(v.caller === undefined ? hubLines(v.hub, "Before the next fight") : []), ...settingLines(v.settings));
   return lines;
 }
 

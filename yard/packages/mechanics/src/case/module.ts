@@ -4,7 +4,7 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, callersHub, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -179,6 +179,7 @@ export const caseModule: Mechanic = {
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
     hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
     takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
     struck: (es, s, foe) => ruleOf(es)?.foes?.struck?.(es, s, foe),
@@ -202,6 +203,7 @@ export const caseModule: Mechanic = {
     afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
@@ -218,6 +220,7 @@ export const caseModule: Mechanic = {
   cardOp: { apply: (es, _s, _ev, n) => owe(es, n), text: (_ev, n) => `owe ${typeof n === "number" ? n : n.base}` },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
+  hub: callersHub,
   acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",

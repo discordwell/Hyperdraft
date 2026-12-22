@@ -12,8 +12,11 @@ export type ActLook = {
   readonly names: Readonly<Record<string, string | null>>;
   /** By enemy id, the enemy whose paintings it wears: one with none of its own borrows a man's here. */
   readonly paintedAs: Readonly<Record<string, string>>;
-  /** By enemy or person id, the name his own paintings go by in the ask lists, where it is not his id. */
-  readonly painted?: Readonly<Record<string, string>>;
+  /**
+   * By enemy or person id, the name his own paintings go by in the ask lists, where it is not his id. Several names for a
+   * kind painted as more than one person (two hired mourners): each next one in the row is the next of them.
+   */
+  readonly painted?: Readonly<Record<string, string | readonly string[]>>;
   /** By case id, the name its own room is painted under, where that is not the id (`bg.case.<name>`). */
   readonly rooms?: Readonly<Record<string, string>>;
   /** By enemy id, how tall one stands beside the detective (1: as tall), where whose paintings he wears does not say. */

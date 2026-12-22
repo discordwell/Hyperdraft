@@ -95,6 +95,9 @@ export const OBJECTS = {
   tooth: "M-9 -9c3 -4 6 0 9 0c3 0 6 -4 9 0c3 5 -1 9 -2 20c-3 1 -3 -8 -7 -8c-4 0 -4 9 -7 8c-1 -11 -5 -15 -2 -20z",
   badge: "M0 -13l11 4v8c0 7 -5 11 -11 14c-6 -3 -11 -7 -11 -14v-8z M0 -6l2 4h4l-3 3l1 5l-4 -3l-4 3l1 -5l-3 -3h4z",
   booth: "M-17 12v-22h6v14h22v-14h6v22 M-11 4h22 M-6 -2h12 M0 -2v6 M-3 -8a3 3 0 1 0 6 0",
+  mirror: "M0 -14a10 14 0 1 0 0.01 0z M-5 -4l6 -6 M-5 3l11 -11 M0 14v3 M-6 17h12",
+  window: "M-12 -14h24v28h-24z M-12 0h24 M0 -14v28 M-15 14h30",
+  lock: "M-10 -1h20v14h-20z M-6 -1v-5c0 -9 12 -9 12 0v5 M0 5v4",
 } as const;
 
 export type ObjectName = keyof typeof OBJECTS;
@@ -106,6 +109,15 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   // The doubled pool's names (2026-12-20), before the words they would else fall to: a Fight Card is no calling card, a
   // Shot Glass and a Bar Napkin no bar tab, a Roll of Nickels no coin.
   [/fight card/, "bell"],
+  // What the callers of Act 3 leave you with: the man in the obituary by what he is called.
+  [/black cloth/, "curtain"],
+  [/hard man/, "fists"],
+  [/careful man/, "loupe"],
+  [/drinking man/, "tumbler"],
+  [/mirror/, "mirror"],
+  [/window/, "window"],
+  [/with a lock/, "lock"],
+  [/her hat/, "hat"],
   // A booth, not the boot its letters hold.
   [/corner booth/, "booth"],
   [/shot glass|one for the road/, "shotglass"],

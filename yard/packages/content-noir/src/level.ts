@@ -50,7 +50,7 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   // The line that is read before the first card says what he hits for, 8 for each you owe.
   mr_pope: { hit: 1 },
   // To be kept alive, or not to be hit at all.
-  agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 },
+  agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 }, old_tuesday: { hp: 1, hit: 1 },
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
   // What they gather up as they go, or who comes to them, does the rest.

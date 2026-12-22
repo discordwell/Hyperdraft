@@ -52,9 +52,10 @@ import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
-import { isFoundOut, playAhead } from "./public-sample.ts";
+import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
+import { nobodyComes } from "../run/worn.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -65,6 +66,7 @@ const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
+  if (nobodyComes(es.game, es.run)) return 0;
   if (op.upTo === null) return op.count;
   return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }
@@ -214,7 +216,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
 
   if (plays) {
     const state = cloneState(es.state);
-    playAhead(state);
+    redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
@@ -350,8 +352,10 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // Rule 49: the Scene shows an intent every turn, an action with no effect by its name alone (teeth, 2026-12-07: the
     // loft's "Interest due in 3" counts down to the interest; BRIEF 5.10, the owner reads a fight by eye). An enemy's
     // action that never does anything is no intent at all.
-    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning.
-    const named = x.intent !== null && (x.actor.actor === "scene" || intentAction(x.at, x.actor, x.intent).def.second !== undefined);
+    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning. So is
+    // one that waits for an answer (engine/answer.ts), or nobody would know he can be given one.
+    const does = x.intent === null ? null : intentAction(x.at, x.actor, x.intent).def;
+    const named = does !== null && (x.actor.actor === "scene" || does.second !== undefined || does.answer !== undefined);
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };
@@ -414,7 +418,7 @@ export function payloadForecast(es: EncSim, payload: string): readonly PayloadFi
   const p = payloadsOf(es.game);
   if (p.forecast === undefined) return undefined;
   const state = cloneState(es.state);
-  playAhead(state);
+  redrawPiles(state, SCREEN_SEED);
   const copy = encSim({ game: es.game, state, log: quiet });
   if (p.problem(copy, payload) !== null) return null;
   return p.forecast(copy, payload);

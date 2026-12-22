@@ -3,6 +3,7 @@
 import { levelled, levelledCase } from "../level.ts";
 import type { ActPack } from "../pack.ts";
 import { act3Def } from "./act.ts";
+import { act3Callers, callerRelics } from "./callers.ts";
 import { act3VariantCases } from "./cases.ts";
 import { act3City } from "./city.ts";
 import { act3Boss, act3Elites, act3Enemies } from "./enemies.ts";
@@ -25,7 +26,8 @@ export const act3: ActPack = {
   flags: [...act3Flags, ...fightsPack.flags],
   jobs: act3Jobs,
   cards: fightsPack.cards,
-  relics: fightsPack.relics,
+  relics: [...fightsPack.relics, ...callerRelics],
+  callers: act3Callers,
   hooks: {
     says: { ...act3LeadHooks, ...fightsPack.hooks.says }, by: { ...act3LeadBringers, ...fightsPack.hooks.by },
     pictures: { ...act3LeadPictures, ...fightsPack.hooks.pictures }, corners: {},

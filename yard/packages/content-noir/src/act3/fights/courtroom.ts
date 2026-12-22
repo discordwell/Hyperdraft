@@ -8,8 +8,9 @@ import { caseId, enemyId, stepKey } from "@yard/core";
 import { LETTER_FOUND, SAL_PAGE, SORKIN_TICKETS } from "../../act1/flags.ts";
 import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../../act2/flags.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, apply, attack, cycle, defeat, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
-import { PAY_BOOK } from "../flags.ts";
+import { action, always, apply, attack, cycle, defeat, later, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { LUND_MASKED, SAL_MASKED } from "../enemies.ts";
+import { LUND_WENT, SAL_TAKEN, PAY_BOOK } from "../flags.ts";
 import { five } from "./five.ts";
 
 const CASE = caseId("pruitt_against_the_ashworth_trust");
@@ -67,7 +68,7 @@ export const courtroom: Fight = {
     place: { plate: "bg/case/pruitt_against_the_ashworth_trust", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "The witness drinks, Your Honor." },
     people: [],
-    enemies: [slot(ASHWORTH)],
+    enemies: [slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],
     scene: { name: "The Windows", pattern: always("the_windows_mend_him", "The Lit Windows", [{ op: "mend", amount: { base: 0, per: A_WINDOW, of: { count: "litWindows" } }, target: { sel: "named", enemy: ASHWORTH } }]), at: { x: 0.5, lift: 0.52 } },
     windows: WITNESSES.map((w) => swears(w.id)) as unknown as NonEmpty<StepKey>,

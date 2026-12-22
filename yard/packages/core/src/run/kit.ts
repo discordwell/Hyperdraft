@@ -2,7 +2,7 @@
 // Unit: run layer (Her Mark 4c, R4).
 
 import type { ActDef, CaseDef, Content, FindDef, PieceKind, StepDef } from "../content.ts";
-import type { FlagId } from "../ids.ts";
+import type { CaseId, FlagId } from "../ids.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { KitPiece, RunState, StartSource } from "../state.ts";
 import type { Sym } from "../symbols.ts";
@@ -51,6 +51,9 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
   return (kit ?? []).some((p) => p.kind === kind);
 }
 
+/** What a piece comes from: a case, or an answer to somebody at the office (content `CallerGift` piece). */
+type Finds = Pick<CaseDef, "tier" | "find"> & { readonly id: CaseId | "caller" };
+
 /**
  * Rule 190's deal, pure: what closing `def` would do to `kit`. An elite case's piece always goes in (rule 191): it
  * replaces the piece of its kind, or, in a kit of three pieces besides the book, the oldest that did not come from an
@@ -59,7 +62,7 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
  */
 export function dealFind(
   kit: readonly KitPiece[],
-  def: Pick<CaseDef, "id" | "tier" | "find">,
+  def: Finds,
 ): { readonly piece: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number } | null {
   const find = def.find;
   if (find === undefined) return null;
@@ -182,7 +185,7 @@ export function dealOnClose(sim: Sim, def: CaseDef, gainGold: (sim: Sim, delta: 
 }
 
 /** Rule 190's deal for one find: the case's own, or one a step or a person paid (`RewardGrant` piece). */
-export function dealFindOf(sim: Sim, def: Pick<CaseDef, "id" | "tier" | "find">, gainGold: (sim: Sim, delta: number) => void): void {
+export function dealFindOf(sim: Sim, def: Finds, gainGold: (sim: Sim, delta: number) => void): void {
   const run = sim.state.run;
   if (!actKeepsKit(sim.game, run)) return;
   const deal = dealFind(run.kit ?? [], def);
