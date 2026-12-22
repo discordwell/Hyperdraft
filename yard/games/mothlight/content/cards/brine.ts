@@ -15,7 +15,7 @@ export const brineCards: CardDef[] = [
   card("rust", "Rust Water", "common", 1, (up) => [hit(scale(brine, 11, 3)), ...(up ? [does("bleed", 1, true)] : [])],
     ["Deal $0.",
     "Deal $0. Then it bleeds at once."]),
-  card("squid", "Ink Cloud", "common", 1, (up) => [status("shaken", 1, sel(up)), status("bleeding", scale(own("hand"), 6), sel(up))],
+  card("squid", "Ink Cloud", "common", 1, (up) => [status("shaken", 1, sel(up)), status("bleeding", scale(own("hand"), 5), sel(up))],
     "Apply $0~bare and $1."),
   card("buoy", "Red Buoy", "common", 1, (up) => [status("exposed", 2), status("bleeding", 5), draw(just(marks)), ...(up ? [grit(just(marks))] : [])],
     ["Apply $0 and $1. Draw $2.",
