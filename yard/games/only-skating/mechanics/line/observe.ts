@@ -21,6 +21,7 @@ import { featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { barLanded, holds } from "./bar.ts";
+import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
@@ -332,6 +333,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     management: managementNow(es, s),
     next: nextIn(es),
     tricksThisTurn: s.tricksThisTurn,
+    crowd: crowdView(es, s),
     lands: open && s.cards.length > 0 ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
     ride: ridePrice(es, s),
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
@@ -379,6 +381,9 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (m.hush?.next === true) out.push("  Shh: the next trick scores nothing.");
   if (m.sign !== null) out.push(`  The sign says NO ${KIND_WORD[m.sign.kind].many.toUpperCase()}: each one hits you for ${m.sign.hits}.`);
   for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);
+  const c = v.crowd;
+  if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${x.tricks} in your deck)`).join(", ")}. Each one in a landing adds ${figure(c.step)} more than the last.`);
+  if (c !== null && c.called !== null) out.push(`  The crowd wants ${KIND_WORD[c.called].many}: ${c.n === 0 ? "none" : c.n} in the line, +${figure(c.adds)}. The next adds ${figure(c.next)}.`);
   if (v.tricksThisTurn > 0) out.push(`  Tricks this turn: ${v.tricksThisTurn}.`);
   if (v.ride.words !== "") out.push(`  ${v.ride.words}`);
   if (v.skate !== null) out.push("  You can skate with her.");

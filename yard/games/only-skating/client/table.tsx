@@ -864,6 +864,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   frame: "framed",
   aim: "aim",
   collect: "collect",
+  pocket: "hook",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
 export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);

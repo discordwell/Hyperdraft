@@ -48,6 +48,7 @@ import { clauseWords } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
+import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { PartPops, SentMark } from "./pops.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { LandingCount } from "./sum.tsx";
@@ -402,10 +403,11 @@ export const PARK_RULE = {
 const lastWords = (by: "villain" | "holder"): readonly Line_[] =>
   spokenLines({ name: castName(by), says: (sceneOf(PARK).lines ?? []).filter((l) => l.by === by).map((l) => l.text).join(" ") });
 
-/** What is said over the stage until her first action: the fight's own line, and in the Last Park its odd rule. */
-export const openingLines = (enc: Pick<EncounterView, "stage" | "case">, act: number): readonly Line_[] => {
-  const spoken = spokenLines(enc.stage.line);
-  return spoken.length > 0 && placeIn(enc, act) === "last-park" ? [...spoken, { by: null, text: PARK_RULE.start }] : spoken;
+/** What is said over the stage until her first action: the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule. */
+export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn">, line: Pick<LineView, "crowd" | "cards"> | null): readonly Line_[] => {
+  const crowd = line?.crowd ?? null;
+  if (crowd === null) return spokenLines(enc.stage.line);
+  return crowd.asks === null && enc.turn === 1 && line!.cards.length === 0 ? [{ by: null, text: PARK_RULE.start }] : [];
 };
 
 /** A word count as the frames count a caption's: its runs of letters and numbers. */
@@ -442,6 +444,12 @@ export function spokenLines(line: { readonly name: string; readonly says: string
   }
   return out.map((text) => ({ by, text }));
 }
+
+/** The fight's own line unbroken, where there is the stage's whole width for it. */
+export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null => {
+  const said = spokenLines(line);
+  return said.length === 0 ? null : { by: said[0]!.by, text: said.map((x) => x.text).join(" ") };
+};
 
 /** The pending choice's prompt, in the band over the sticker's place, never over the hand. */
 function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly pick: string } } }) {
@@ -480,6 +488,8 @@ export function Fight(props: Props) {
   const foes = standing(laid, v);
   const l = layoutFor(box, laid);
   const mech = mechOf(o);
+  const crowd = mech?.line.crowd ?? null;
+  const opening = openingLines(enc, mech?.line ?? null);
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
@@ -585,6 +595,7 @@ export function Fight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} />}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
       {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: 16, top: BAR_H + 10 }} />}
+      {crowd !== null && dealt && <CrowdSign crowd={crowd} style={{ left: l.line.x + l.line.w + 14, top: l.line.y }} />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
@@ -594,11 +605,12 @@ export function Fight(props: Props) {
           <Captions lines={saidLines(m.said, mech)} />
         </div>
       )}
-      {m.said == null && m.greeted !== true && spokenLines(enc.stage.line).length > 0 && (
+      {m.said == null && m.greeted !== true && opening.length > 0 && (
         <div data-spoken="" style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-          <Captions lines={openingLines(enc, o.run.act)} />
+          <Captions lines={opening} />
         </div>
       )}
+      {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} />}
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: 0, top: 14, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} />

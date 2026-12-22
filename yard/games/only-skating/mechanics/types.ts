@@ -183,6 +183,7 @@ export type CardLine = {
 /**
  * A foe's word to the line, the operation `{ op: "mech", id: "line", ev, n }` in its intent (`line/foes.ts` `enemyOp`):
  * - `polish` (the Attendants): a riding line loses its last trick;
+ * - `pocket` (the Receiver): a riding line loses a trick, the last the crowd did not call while it holds one (`line/crowd.ts`);
  * - `rope` (the Attendants): no grinds on her next turn;
  * - `grab` (the Greedyguts): no riding while that foe stands, and she lands on him;
  * - `whistle` (the Provosts): no riding on her next turn;
@@ -199,8 +200,8 @@ export type CardLine = {
  * - `aim` (the Huntsman): the move is lost when she takes `n` or more of his health in the turn before it;
  * - `collect` (the Receiver, and its arm out of Velvet): the Block she has left goes on that foe, who wears it.
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame" | "aim" | "collect";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame", "aim", "collect"];
+export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame" | "aim" | "collect";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame", "aim", "collect"];
 
 /** A foe's word to the debt: `sign` (the Oathless), Sign Here into her hand for the fight (core `addCard`, temporary). */
 export type DebtFoeEv = "sign";
@@ -348,6 +349,8 @@ export type LineState = {
   keptDown: number[];
   /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
   biggestOn: number[];
+  /** The kind she told the Last Park's crowd she came for (`crowd.ts`), or null: before she has, and in every other fight. */
+  called: Kind | null;
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
   /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
@@ -402,7 +405,7 @@ export type LandingItem = {
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "cards" | "most"; readonly n: number; readonly adds: number };
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
@@ -486,6 +489,12 @@ export const LINE_EV = {
   receiver: "receiver",
   /** She skated with Velvet: the secret ending. */
   skated: "skated",
+  /** She told the crowd what she came for; n: the kind's place in `KINDS`. */
+  called: "called",
+  /** A trick of the called kind joined the line; n: how many of them it holds. */
+  cheered: "cheered",
+  /** A line with the called kind in it is landed; n: how many of them it holds. */
+  roared: "roared",
   /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
 } as const;
@@ -624,6 +633,19 @@ export type ManagementView = {
   readonly getsUp: readonly { readonly uid: number; readonly with: number }[];
 };
 
+/**
+ * The crowd at the Last Park (`line/crowd.ts`): the kinds she may call, her deck's strongest first, while it asks; then the
+ * kind called, how many tricks of it are in the line, what they add to the multiplier and what one more would.
+ */
+export type CrowdView = {
+  readonly asks: readonly { readonly kind: Kind; readonly tricks: number; readonly key: string }[] | null;
+  readonly called: Kind | null;
+  readonly n: number;
+  readonly adds: number;
+  readonly next: number;
+  readonly step: number;
+};
+
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
@@ -646,6 +668,8 @@ export type LineView = {
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */
   readonly next: readonly { readonly name: string; readonly n: number }[];
   readonly tricksThisTurn: number;
+  /** The Last Park's crowd; null in any other fight. */
+  readonly crowd: CrowdView | null;
   readonly lands: readonly LandPrice[];
   readonly ride: EndPrice;
   readonly skate: string | null;
@@ -700,6 +724,8 @@ export type LineTuning = {
   readonly codex: { readonly lengthPer: number; readonly secondKind: number; readonly perRide: number; readonly twoOfKindBlock: number };
   /** The golden hand (line/hand.ts): how many tricks in one landed line bring it, and the coin it leaves. */
   readonly hand: { readonly tricks: number; readonly coin: number };
+  /** The Last Park's crowd (line/crowd.ts): what a line's first trick of the called kind adds to the multiplier; each one after adds this much more than the one before. */
+  readonly crowd: { readonly step: number };
   /** Velvet's floor (2.10, promise 30). */
   readonly velvetFloor: number;
   /** The board parts' numbers (6.3), by what each does. */
@@ -730,6 +756,7 @@ export type LineTuning = {
     /** The Strongbox: what each landing deals more, for each so many coin. */
     readonly strongbox: number;
     readonly strongboxPer: number;
+    readonly strongboxOver: number;
     /** Bail Money: the coin each health she stays at takes. */
     readonly bailPer: number;
     /** Cargo Shorts: the cards fewer she draws each turn. */
@@ -754,7 +781,7 @@ export type LineTuning = {
     readonly pitTimes: number;
     /** Heavy Wheels: the points every trick has more, and the cards fewer she draws each turn. */
     readonly heavyPoints: number;
-    readonly heavyFewer: number;
+    readonly heavyCost: number;
     /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
     readonly kicker: number;
     /** Loose Trucks: the energy more every turn. */

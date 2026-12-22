@@ -3,6 +3,7 @@
 //
 //   node games/only-skating/players/again.ts --play --out DIR [--runs 40] [--from 0] [--workers 3] [--seconds 60]
 //   node games/only-skating/players/again.ts --fight --out DIR [--arms as,cards-other] [--workers 3] [--seconds 60]
+//   node games/only-skating/players/again.ts --ones --out DIR [--rows 12] [--workers 3] [--seconds 60]
 //   node games/only-skating/players/again.ts --read DIR [DIR2 ...]
 //
 // `--play`: whole runs of the careful player (rows.ts) on Hard, to Act 4's door: every fight from Act 2 on is kept as it
@@ -15,6 +16,10 @@
 // - `parts-other`: every part changed for another of the same offer; `parts-out`: all of them gone;
 // - `parts-theirs`: her parts changed for as many of another run's, who had another kind of deck.
 //
+// `--ones`: what each part does alone. Some of the kept fights with no parts at all (`parts-out`), then with one part and
+// no other (`one:<part>`), for every part that works in a fight; read apart for the decks it suits (fit.ts `lineSuits`)
+// and those it does not.
+//
 // A fight costs the health it takes; one she loses, all she came with.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -25,18 +30,24 @@ import { cardId, compareRiskWrites, legalAction, newRun, observe, relicId, seed,
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS } from "../content/keys.ts";
+import type { PartKey } from "../content/keys.ts";
+import { FIGHTS, PART_KEYS } from "../content/keys.ts";
+import { PARTS } from "../content/parts.ts";
+import { lineSuits } from "../mechanics/line/fit.ts";
 import { kindOfDeck, playerOf } from "./rows.ts";
 
 export const ARMS = ["as", "cards-other", "cards-out", "parts-other", "parts-out", "parts-theirs"] as const;
-export type Arm = (typeof ARMS)[number];
+export type Arm = (typeof ARMS)[number] | `one:${PartKey}`;
+/** The parts whose rule is the run's, which no fight shows. */
+const OF_THE_RUN: readonly PartKey[] = ["wood_chipper", "no_skating_sign"];
+const ONES = PART_KEYS.filter((k) => PARTS[k].run === undefined && !OF_THE_RUN.includes(k)).map((k) => `one:${k}` as const);
 
 /** A part she has, how she came by it, and what else she could have taken there. */
 type Took = { readonly part: string; readonly from: string; readonly act: number; readonly others: readonly string[] };
 /** A fight as it stood before it began: the state, the step that began it, and what she came by on the way. */
 type Kept = { readonly fight: string; readonly act: number; readonly before: GameState; readonly action: Action };
 type Played = { readonly seed: number; readonly won: boolean; readonly act: number; readonly cards: Readonly<Record<string, readonly string[]>>; readonly parts: readonly Took[]; readonly kind: string; readonly fights: readonly Kept[] };
-type Fought = { readonly seed: number; readonly n: number; readonly fight: string; readonly act: number; readonly arm: Arm; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number };
+type Fought = { readonly seed: number; readonly n: number; readonly fight: string; readonly act: number; readonly arm: Arm; readonly hp: number; readonly took: number; readonly lost: boolean; readonly turns: number; /** Of a part alone: that it suits the deck. */ readonly suits?: boolean };
 
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
 /** The act no run is played past: its crowd takes the player minutes a turn. */
@@ -135,6 +146,7 @@ export function startOf(run: Played, n: number, arm: Arm, theirs: readonly strin
   }
   const own = s.run.relics as readonly string[];
   if (arm === "parts-out") withParts(s, []);
+  if (arm.startsWith("one:")) withParts(s, [arm.slice(4)]);
   if (arm === "parts-theirs") withParts(s, theirs.slice(0, own.length));
   if (arm === "parts-other") {
     const to: string[] = [];
@@ -163,7 +175,8 @@ function fightOut(run: Played, n: number, arm: Arm, theirs: readonly string[], b
   }
   const lost = s.screen.screen === "over" || s.screen.screen === "encounter";
   const left = lost ? 0 : Math.max(0, s.run.hp);
-  return { seed: run.seed, n, fight: run.fights[n]!.fight, act: run.fights[n]!.act, arm, hp, took: hp - left, lost, turns };
+  const suits = arm.startsWith("one:") ? { suits: lineSuits(game, run.fights[n]!.before.run)(relicId(arm.slice(4)) as RelicId) } : {};
+  return { seed: run.seed, n, fight: run.fights[n]!.fight, act: run.fights[n]!.act, arm, hp, took: hp - left, lost, turns, ...suits };
 }
 
 // ---- the table ---------------------------------------------------------------------------------------------------------
@@ -176,7 +189,7 @@ export function tableOf(dir: string): string {
   const fought = lines<Fought>(join(dir, "fights.jsonl"));
   const runs = lines<{ seed: number; won: boolean; act: number; parts: Took[]; kind: string }>(join(dir, "runs.jsonl"));
   const by = new Map<string, Partial<Record<Arm, Fought>>>();
-  for (const f of fought) by.set(`${f.seed}:${f.n}`, { ...by.get(`${f.seed}:${f.n}`), [f.arm]: f });
+  for (const f of fought) if (!f.arm.startsWith("one:")) by.set(`${f.seed}:${f.n}`, { ...by.get(`${f.seed}:${f.n}`), [f.arm]: f });
   // The fights she won as she was, each arm beside them.
   const won = [...by.values()].filter((x) => x.as !== undefined && !x.as.lost);
   const out = [`${dir}: ${runs.length} runs, ${runs.filter((r) => r.won).length} through Act 3; ${won.length} fights won as they were, in at ${mean(won.map((x) => x.as!.hp)).toFixed(0)}`];
@@ -200,6 +213,20 @@ export function tableOf(dir: string): string {
   const through = runs.filter((r) => r.act >= LAST);
   out.push(`parts a run that came to Act 3 (${through.length}): ${mean(through.map((r) => r.parts.length)).toFixed(1)}, by act ${[1, 2, 3].map((a) => mean(through.map((r) => r.parts.filter((p) => p.act === a).length)).toFixed(1)).join(" / ")}; from ${froms.map((f) => `${f} ${mean(through.map((r) => r.parts.filter((p) => p.from === f).length)).toFixed(1)}`).join(", ")}`);
   return out.join("\n");
+}
+
+/** What each part does alone, by what it saves of her health a fight, in the decks it suits and in the others. */
+export function onesOf(dir: string): string {
+  const fought = lines<Fought>(join(dir, "fights.jsonl"));
+  const none = new Map(fought.filter((f) => f.arm === "parts-out").map((f) => [`${f.seed}:${f.n}`, f]));
+  const rows = ONES.map((arm) => {
+    const of = fought.filter((f) => f.arm === arm && none.has(`${f.seed}:${f.n}`));
+    const saves = (is: boolean): number[] => of.filter((f) => f.suits === is).map((f) => none.get(`${f.seed}:${f.n}`)!.took - f.took);
+    return { part: arm.slice(4), suited: saves(true), other: saves(false) };
+  });
+  const cell = (xs: readonly number[]): string => (xs.length === 0 ? "" : `${mean(xs).toFixed(1)} +-${se(xs).toFixed(1)} (${xs.length})`).padStart(18);
+  const all = (at: "suited" | "other"): string => cell(rows.flatMap((r) => r[at]));
+  return [`${"".padEnd(20)} ${"suits".padStart(18)} ${"does not".padStart(18)}`, ...rows.sort((a, b) => mean(b.suited) - mean(a.suited)).map((r) => `${r.part.padEnd(20)} ${cell(r.suited)} ${cell(r.other)}`), `${"all".padEnd(20)} ${all("suited")} ${all("other")}`].join("\n");
 }
 
 // ---- the jobs ----------------------------------------------------------------------------------------------------------
@@ -230,7 +257,8 @@ if (!isMainThread && (workerData as { readonly again?: string } | null)?.again !
       const had = new Set(lines<{ seed: number }>(join(dir, "runs.jsonl")).map((r) => r.seed));
       jobs.push(...seedsOf("dev", Number(arg("--runs") ?? 40), Number(arg("--from") ?? 0)).filter((s) => !had.has(s)).map((s) => ({ do: "play" as const, seed: s })));
     } else {
-      const arms = (arg("--arms")?.split(",") ?? ARMS) as readonly Arm[];
+      const ones = process.argv.includes("--ones");
+      const arms = (ones ? ["parts-out", ...ONES] : (arg("--arms")?.split(",") ?? ARMS)) as readonly Arm[];
       const had = new Set(lines<Fought>(join(dir, "fights.jsonl")).map((f) => `${f.seed}:${f.n}:${f.arm}`));
       const runs = lines<Played>(kept);
       // Another run's parts: the next one whose deck is of another kind and that had as many by then.
@@ -245,7 +273,7 @@ if (!isMainThread && (workerData as { readonly again?: string } | null)?.again !
       const rows = runs.flatMap((r, at) => r.fights.map((f, n) => ({ r, n, theirs: theirsFor(at, f.before.run.relics.length) })));
       // Spread over the runs, so that a job cut short says something of every run.
       rows.sort((a, b) => draw(a.r.seed, a.n, "order") - draw(b.r.seed, b.n, "order"));
-      for (const { r, n, theirs } of rows) for (const arm of arms) if (!had.has(`${r.seed}:${n}:${arm}`) && !(arm === "parts-theirs" && theirs.length === 0)) jobs.push({ do: "fight", run: r.seed, n, arm, theirs });
+      for (const { r, n, theirs } of ones ? rows.slice(0, Number(arg("--rows") ?? 12)) : rows) for (const arm of arms) if (!had.has(`${r.seed}:${n}:${arm}`) && !(arm === "parts-theirs" && theirs.length === 0)) jobs.push({ do: "fight", run: r.seed, n, arm, theirs });
     }
     const all = jobs.length;
     let done = 0;
@@ -272,6 +300,7 @@ if (!isMainThread && (workerData as { readonly again?: string } | null)?.again !
       })),
     );
     console.log(`${done} of ${all} done`);
-    if (!process.argv.includes("--play")) console.log(tableOf(dir));
+    if (process.argv.includes("--ones")) console.log(onesOf(dir));
+    else if (!process.argv.includes("--play")) console.log(tableOf(dir));
   }
 }
