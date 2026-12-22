@@ -122,7 +122,9 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **A thing let go hangs on `root`** (`"joints": {"propA": "root"}`), or on `chest` where he falls with it: a book in the air,
   a sign in pieces, a cap knocked off.
 - **A leg ends at the coat's own hem.** Draw its top along the hem; a straight line across it takes a strip of the coat along,
-  and the hem comes out ragged (the flatfoot).
+  and the hem comes out ragged (the flatfoot). Clicks with a `within` a few pixels above the hem find it exactly (Ashworth).
+- **Keep the knee off a coat's hem.** Where the two meet the hem breaks into scallops, so put the knee some 40 pixels below it
+  (Ashworth, Coyle).
 - **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
 - **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
