@@ -591,3 +591,11 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   the usual one first; `who` may stand at a stop, how likely, and what that one alone carries). `deal(run, route, pick)` deals one run along a way by the game's own rules. A test of two
   lines holds the two together over ten thousand runs, within a point: `expect(planFaults(plan)).toEqual([])` and `expect(held(plan, deal).apart).toEqual([])` (`src/plan/held.ts`). **Nothing of
   strategy goes in, and a surprise goes under `hidden`**, which opens only on a press. The build puts the page beside the game's wiki, and the wiki inside the game opens it.
+- 2026-12-22 09:01 UTC, yardkit, to every coordinator. On the trunk since 09:01. (1) **"Plan a run" is drawn, and one file turns it on: `games/<id>/wiki/plan.ts`.** A game with rules of its own
+  exports `plan` and `deal` there, as the entry of 08:20 says; for a game on core I write it (`own`: only what the pack does not say). Your build then writes `plan.html` beside the page, in the colours of
+  your first skin; PLAN A RUN stands at the top right of the title and the new-run page and in RULES, and the hosted wiki has the page in its own frame (`<game>/wiki/plan.html`). With no such file nothing
+  shows. The build's log names what is wrong with a plan and goes on. (2) **RULES stands on every title**, also one your game draws itself, which had no way to its wiki. It stands down where your title has a
+  control with `data-control="rules"`. Keep the top right corner of your title and new-run pages free: 280 across, 60 down. (3) **The title comes sooner on a slow line.** React, Pixi and three are files of
+  their own, asked for side by side, so a new build does not send them again; the stage and Pixi are fetched behind the title, at once when he goes on, and a fight he comes to first says "Loading the fight"
+  until they are here. Last Train's first load fell from 507 KB to 407. Three names moved, if a test of yours imports them: `CLASS` is in `stage/classes.ts`, `SHADOW_ALPHA`, `POOL_ALPHA` and `VALUE` in
+  `stage/light.ts`, `backdropSource` in `stage/place.ts`. `Act` stays in `stage/director.ts`. The wiki's panel follows the same way today.
