@@ -98,7 +98,7 @@ Kit can see both ends. Then Una: "They'll want lighting again one day. We'd bett
 - One dry line in four at most, and always from somebody at work. Nothing about her is a joke.
 - Size is said by comparison, never by a word for big: a day's walk, a hill, how long a boat has been flying.
 - No thee and thou, no Latin, no prophecy, nobody chosen. No church: she is a concert hall and a lighthouse, not a temple. Nothing rots, bleeds or worships.
-- She is "she" and "the Ship". Nobody aboard says her name, because nobody has read it: it stands on her bow in letters taller than a hill, and Kit spells it out from the boat, one letter a fight. Eleven letters, and it is out before the end of the road.
+- She is "she" and "the Ship". Nobody aboard says her name, because nobody has read it: it stands on her bow in letters taller than a hill, and Kit spells it out from the boat, one letter a fight. Eleven letters, and the word is whole before the last lamp.
 - Ours alone: no word, name or shape of Battlefleet Gothic, Warhammer or Games Workshop. The orders were checked against the usual ones of that game and share none of their wording.
 
 ## 5. Her name
