@@ -97,7 +97,7 @@ function limber(j: Joint, long: number, n = 44) {
     /** Which way it heads at s, in the picture's plane. */
     ahead: (s: number) => { const o = 12 * min(n, max(0, Math.round(s / step))); return Math.atan2(lie[o + 4]!, lie[o + 3]!) },
     /** `way` is its heading at each part of its length, 0 to 1; the point `hold` of it stands at (x, y). */
-    turn(x: number, y: number, way: (u: number) => number, { taut = 1, hold = 0, yaw = (_: number) => 0 } = {}) {
+    turn(x: number, y: number, way: (u: number) => number, { taut = 1, hold = 0, yaw = (_: number): number => 0 } = {}) {
       let cx = 0, cy = 0, cz = 0, a = way(0), b = yaw(0)
       for (let i = 0; i <= n; i++) {
         const na = way(i / n), nb = yaw(i / n)
