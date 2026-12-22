@@ -16,12 +16,13 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, FACES, KEEP_CLEAR, coveredShare, faceOf, placeNote, union } from "./note-place.ts";
-import { demoOwed, notesWanted } from "./teaching.ts";
+import type { Tuning } from "@yard/core";
+import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, notesWanted } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
-  /** One plain sentence, in the game's own words (VOICE.md rule 7). */
-  readonly line: string;
+  /** One plain sentence, in the game's own words (VOICE.md rule 7); one with a rule's number in it reads the rule. */
+  readonly line: string | ((t: Tuning) => string);
   readonly on: (s: Snapshot) => boolean;
   /** The thing it points at: the first element matching, its closest button if it is inside one. */
   readonly at: string;
@@ -30,6 +31,9 @@ export type Note = {
 const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "board" && s.hub.at === at && !s.resting;
 // A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed.
 const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
+
+const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && s.profile.taught.includes(id);
+const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
@@ -57,6 +61,9 @@ export const NOTES: readonly Note[] = [
   { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-wave-tail], [data-stander="waiting"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
+  // Each after its showing (encounter/Lessons.tsx), and says what it showed.
+  { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get a Hunch: ${count(hunch.wilds)} ${hunch.wilds === 1 ? "wild, which fits" : "wilds, which fit"} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
+  { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },
 ];
 
 /** How long a note stands if the player does not act on its thing (§8). */
@@ -78,7 +85,7 @@ const EDGE = 12;
 /** A note of more letters than this takes two lines on a phone (style.ts). */
 const LONG_NOTE = 36;
 
-type Placed = { readonly n: Note; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
+type Placed = { readonly n: Note; readonly line: string; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
 const same = (a: Placed, b: Placed) =>
   a.n.id === b.n.id && a.el === b.el && [a.note.x - b.note.x, a.note.y - b.note.y, a.note.w - b.note.w, a.from.x - b.from.x, a.from.y - b.from.y, a.to.x - b.to.x, a.to.y - b.to.y].every((d) => Math.abs(d) < 0.5);
@@ -116,11 +123,12 @@ export function Margin() {
       const covers = [...document.querySelectorAll(COVERS)].filter((e) => apart(e) && shown(e)).map(boxOf);
       if (coveredShare(thing, covers) > 0.5) continue;
       const keep = [...document.querySelectorAll(KEEP_CLEAR)].filter((e) => apart(e) && shown(e)).map(boxOf);
-      const size = { w: box.current?.offsetWidth || n.line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
+      const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning);
+      const size = { w: box.current?.offsetWidth || line.length * 8 + 24, h: box.current?.offsetHeight || 30 };
       const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
       const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, [...covers, ...faces]);
       if (at === null) continue;
-      const next: Placed = { n, el, ...at };
+      const next: Placed = { n, line, el, ...at };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;
     }
@@ -146,8 +154,8 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.n.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
-        {placed.n.line}
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
+        {placed.line}
       </div>
       <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
         <path d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />

@@ -448,7 +448,7 @@ export function Card(props: CardProps) {
       {!junk &&
         (props.onSpend === undefined ? (
           <div className="enc-band" style={{ height: band }}>
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} size={narrow ? 18 : 20} />}
           </div>
         ) : (
           <button

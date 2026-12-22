@@ -464,6 +464,8 @@ export class Standing {
   /** When the light began to come up on him, on the stage's clock: once his body has come where his outline stood. */
   private since: number | null = null;
   private wasDark = false;
+  /** When the folds of the body he stands in came (`o.time`), so they come up and do not jump; null while they have not. */
+  private folds: { file: string; since: number | null } = { file: "", since: null };
   /** How far the light has come up on him, 0 to 1. */
   lit = 1;
   private readonly figure = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.BufferGeometry(), this.paint);
@@ -525,7 +527,10 @@ export class Standing {
     this.u.uFigure.value = tall;
     this.u.uFalls.value.set(...(o.falls ?? FALLS));
     this.u.uRelief.value = relief?.map ?? null;
-    this.u.uCarved.value = relief === null ? 0 : 1;
+    if (relief === null) this.folds = { file: s.file, since: null };
+    else if (this.folds.file !== s.file) this.folds = { file: s.file, since: -Infinity };
+    else if (this.folds.since === null) this.folds.since = o.time;
+    this.u.uCarved.value = relief === null ? 0 : o.still === true ? 1 : Math.min(1, (o.time - this.folds.since!) / LIGHTS_UP);
     this.u.uKeep.value = o.drain > 0 ? tall * (1 - o.drain) : 1e6;
     this.u.uHue.value = s.id === "augie" ? (TIE_HUE[o.act] ?? -1) : -1;
     this.u.uSelf.value = 0.4 + 0.14 * o.lamp;

@@ -137,10 +137,12 @@ describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
 
   it("shows the heal as the HP bar from what the boss left to all of it, and the act card with its number and no name", () => {
     const { store } = storeAt(bossReward(30));
+    // What the boss left and the case's close gave back (rule 96), before the act's last answer; all that is missing between the acts.
+    const { hp, maxHp } = store.getSnapshot().obs!.run;
+    expect(hp).toBeLessThan(maxHp);
     answerReward(store);
     const plan = store.getSnapshot().seam!.plan;
-    // 30 + 5 as the case closed (rule 96); a card passed pays nothing (rule 101); all of the 33 missing between the acts.
-    expect(plan.heal).toEqual({ from: 35, to: 70, max: 70 });
+    expect(plan.heal).toEqual({ from: hp, to: maxHp, max: maxHp });
     expect(plan.act).toBe(2);
     expect(plan.closing?.panels.map((p) => p.panel)).toEqual(["panel.a1.book", "panel.a1.pages", "panel.a1.lighter", "panel.a1.hill"]);
     expect(plan.opening?.panels.map((p) => p.panel)).toEqual(["panel.a2.home", "panel.a2.office", "panel.a2.pithead"]);

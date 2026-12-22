@@ -388,7 +388,7 @@ describe("sim:fit", () => {
     expect(results.map((r) => r.fight)).toEqual(BENCH.slice(0, 2).map((f) => f.key));
     expect(benchMean(results)).toBeCloseTo(results.reduce((a, r) => a - r.hpLost - (r.died ? BENCH_DEATH : 0), 0) / 2, 9);
     expect(benchMean(null)).toBe(-(BENCH_HP + BENCH_DEATH));
-  }, 60_000);
+  });
 
   // Bots-check D1 and D2 (2026-12-04): fitted with free signs, a free scry lowered every reward card's score, and a lead
   // scored higher the more enemy HP its case held. The fit holds each such weight's sign.
@@ -407,7 +407,7 @@ describe("sim:fit", () => {
     expect(fit.weights["scry"]).toBe(0);
     expect(fit.weights["block"]!).toBeGreaterThan(0);
     for (const [k, sign] of Object.entries(SIGNS)) expect(sign * (fit.weights[k] ?? 0), k).toBeGreaterThanOrEqual(0);
-  }, 60_000);
+  });
 
   // game2-check (2026-12-04): a break that made a case's enemy HP a benefit (SIGNS caseHp +1) passed every test, since the
   // test above reads each weight against SIGNS itself. Bots-check D2: a lead must never score higher for the enemy HP it holds.
@@ -424,7 +424,7 @@ describe("sim:fit", () => {
     expect(labels.some((l) => new Set(l.options.map((o) => o.values[0])).size > 1)).toBe(true);
     const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, () => false, { lambdas: [0.01], passes: 1, minPresent: 0 });
     expect(fit.weights["caseHp"] ?? 0).toBeLessThanOrEqual(0);
-  }, 60_000);
+  });
 
   it("reads a lead's case by every wave its enemies come in, the first and the later ones", () => {
     // Somebody's Been in Her Room: a Ragpicker (14), a second on turn 2, and a Ragpicker and a Mugger (26) last.
@@ -458,7 +458,7 @@ describe("sim:fit", () => {
     expect(r.died).toBe(row.result === "lost");
     // And it keeps the build the act left, for the bench.
     expect(r.end === null).toBe(r.died);
-  }, 30_000);
+  });
 
   it("plays by a table given with --policy", () => {
     const dir = testDir("policy-");
@@ -475,7 +475,7 @@ describe("sim:fit", () => {
       difficulty: "regular", cap: 20_000, tier0: "off", onStep: (st) => void (takes += st.action.t === "takeCard" ? 1 : 0),
     });
     expect(takes).toBe(0);
-  }, 30_000);
+  });
 });
 
 // tune-cards (2026-12-06): a count no census has seen a card read was priced at 1 (policy.ts countMean). Paper Trail's

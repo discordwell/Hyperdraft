@@ -34,6 +34,12 @@ export type Count =
    * operation, Hip Flask's free one included.
    */
   | { readonly count: "playedThisTurn"; readonly only?: "drink" }
+  /** Drink cards whose play has finished this encounter. */
+  | { readonly count: "drinksThisEncounter" }
+  /** The damage this play of a card has dealt so far, Block or no, or only what was left over once whom it hit had fallen. */
+  | { readonly count: "dealt"; readonly over?: true }
+  /** One status on every enemy, added up. */
+  | { readonly count: "onEnemies"; readonly status: StatusId }
   /**
    * V3: stacks of one status on one unit, read when the operation runs (rule 68). `self`: on the enemy whose intent it is.
    * `every`: counted by so many at a time, what is left over not at all ("1 for each 8 Strength it has").
@@ -53,16 +59,27 @@ export type Count =
   | { readonly count: "taken" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
+  /** Enemies on the board who will not (`aboutToAttack`). */
+  | { readonly count: "quiet" }
+  /** What is coming at you at the end of this turn from those about to attack: their hits one by one, or (`target`) the damage one of them will do, before your Block. */
+  | { readonly count: "blows" }
+  | { readonly count: "blow"; readonly target: SelOf<"chosen"> }
+  /** The health the attack just made on you took (an `enemyAttacked` trigger). */
+  | { readonly count: "tookFromYou" }
+  /** Enemies the case has shown you: on the board now, beaten, or gone. */
+  | { readonly count: "met" }
   /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */
   | { readonly count: "comingIn" }
   /** The turn it is, the first being 1. */
   | { readonly count: "turn" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
+  /** The cards in your hand, all of them; a played card has left it. */
+  | { readonly count: "inHand" }
   /** The cards in your hand you could have used: Junk is no use to anybody, so it does not count (Major Farrell's ruler). */
   | { readonly count: "held" }
-  /** V7: cards Exhausted this encounter (piles.exhausted). */
-  | { readonly count: "exhausted" }
+  /** V7: cards Exhausted this encounter (piles.exhausted), or since this turn began. */
+  | { readonly count: "exhausted"; readonly in?: "turn" }
   /**
    * Cards your scries have revealed this encounter (rule 86), each once, kept on the encounter (2026-12-06, BRIEF 5.10:
    * Paper Trail, the Legwork hit that grows with the digging done this fight).
@@ -71,6 +88,10 @@ export type Count =
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
+  /** Steps still to be filled, one passed over not among them. */
+  | { readonly count: "stepsLeft" }
+  /** Symbols on the case's steps, wilds and Fills included, those of filled steps too. */
+  | { readonly count: "symbolsOnCase" }
   /** What the case's deed came to (content DeedGoal): the damage of the blow, the health he was left with. 0 with none done. */
   | { readonly count: "deed" }
   | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
@@ -137,6 +158,8 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
+  /** The chosen target has half its health or less. */
+  | { readonly cond: "targetHurt" }
   /** The chosen target will attack you at the end of this turn (the `aboutToAttack` count, for one enemy). `is: false`: he is there and will not. */
   | { readonly cond: "targetAboutToAttack"; readonly is: boolean }
   /**
@@ -205,7 +228,8 @@ export type DamageOp = {
   readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
-export type DrawOp = { readonly op: "draw"; readonly n: Amount };
+/** `free`: what it draws costs nothing and stays in your hand until you use it (HandCard.free). */
+export type DrawOp = { readonly op: "draw"; readonly n: Amount; readonly free?: true };
 export type ScryOp = { readonly op: "scry"; readonly n: Amount };
 export type GainEnergyOp = { readonly op: "gainEnergy"; readonly n: Amount };
 /** Rule 80. Lint 3 (no Drink above 2) is the type. */
@@ -252,6 +276,18 @@ export type SpreadOp = { readonly op: "spread" };
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
+/** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
+export type ComeBackOp = { readonly op: "comeBack"; readonly to: "hand" | "drawTop" };
+/** You take the Grit off the target, or off everybody. */
+export type TakeGritOp = { readonly op: "takeGrit"; readonly target: SelOf<"chosen" | "allEnemies"> };
+/** The harmful statuses on you end, or (`onto`) go onto every enemy. */
+export type ShakeOffOp = { readonly op: "shakeOff"; readonly onto?: true };
+/** The target's Bleeding ticks now, as it does at a turn's start. */
+export type BleedNowOp = { readonly op: "bleedNow"; readonly target: SelOf<"chosen"> };
+/** The misses and dead symbols in your hand are cleared. */
+export type SoberUpOp = { readonly op: "soberUp" };
+/** A rule bent for this turn: your hand is not discarded, each card you draw is Paired, every card you play has Both, or your Block is still there as the next begins. */
+export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
 export type HunchOp = { readonly op: "hunch" };
 
@@ -389,6 +425,12 @@ export type Op =
   | TurnAroundOp
   | DrawUntilOp
   | HunchOp
+  | ComeBackOp
+  | TakeGritOp
+  | ShakeOffOp
+  | BleedNowOp
+  | SoberUpOp
+  | ThisTurnOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -433,7 +475,7 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "summon",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "hunch", "comeBack", "summon",
 ] as const satisfies readonly OpKind[];
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
@@ -452,6 +494,7 @@ export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
     "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],

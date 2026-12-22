@@ -9,7 +9,7 @@
 // - `makes` and `reads` are read from what the cards, relics and enemies do (`OP_TERMS`, a row for every operation).
 
 import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
-import { wiki } from "../../../packages/content-noir/src/index.ts";
+import { glossary } from "../../../packages/content-noir/src/wiki/glossary.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -125,7 +125,7 @@ export const reading: RoleReading = {
 };
 
 const roles = rolesOf(noir, reading);
-const own = new Map(wiki.terms.map((t) => [t.id, t]));
+const own = new Map(glossary.map((t) => [t.id, t]));
 type Row = Pick<GameTerm, "id" | "short" | "page"> & Partial<Pick<GameTerm, "name" | "kind" | "forms" | "glyph" | "rules" | "canonical">>;
 /** A term's row: what it does not say of its name, its kind, its drawing, its forms and its rules is the pack's glossary's. */
 function row(r: Row): GameTerm {
@@ -180,6 +180,7 @@ export const terms: GameTerms = {
       short: "Counts as any one of the five symbols on a step, or for a pair.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
+        "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is Hunch.`,
         `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway. That is the Floor.`,
         "A card that says Fill puts wilds on the case at once.",
