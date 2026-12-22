@@ -8,7 +8,8 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineDraw } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineDraw } from "./cardop.ts";
+import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
@@ -36,8 +37,9 @@ export const line: Mechanic<LineState> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es) => initLine(es),
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, turnEnd: lineTurnEnd },
+  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
+  costLess: lineCostLess,
   amountNow: lineAmountNow,
   relicWorth: lineRelicWorth,
   cardWorth: lineCardWorth,

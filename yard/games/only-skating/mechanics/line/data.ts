@@ -7,7 +7,7 @@ import type { CardDef, CardFace, CaseId, EnemyId, Game, Json, MechFault } from "
 import { parties } from "../../bible/story.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
-import { ACTS, COUNTS, MOMENTS } from "./effects.ts";
+import { ACTS, COUNTS, IFS, MOMENTS } from "./effects.ts";
 
 /** The line's card operations: a trick's, each card act's, and `fx`, its clauses that happen as it is played. */
 export const LINE_CARD_EVS = ["trick", ...CARD_ACTS, "fx"] as const;
@@ -28,6 +28,7 @@ const has = (table: object, k: unknown): boolean => typeof k === "string" && Obj
 /** Why a clause does not parse, or null: every word of it is a row of the registry (`effects.ts`). */
 function clauseProblem(c: unknown): string | null {
   if (!isObj(c) || !has(MOMENTS, c["on"])) return "a clause of it names no moment";
+  if (c["if"] !== undefined && !has(IFS, c["if"])) return "a clause of it asks what the line does not know";
   if (c["spend"] !== undefined && c["spend"] !== "all" && !whole(c["spend"])) return "a clause of it spends no whole number of Grip";
   const does = c["do"];
   if (!Array.isArray(does) || does.length === 0) return "a clause of it does nothing";

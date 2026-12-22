@@ -260,6 +260,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
+    /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
+    readonly blockGained?: (es: EncSim, s: S, n: number) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
   };
   /** Why this card cannot be played now, or null. */
@@ -672,6 +674,17 @@ export function runCardDrawn(es: EncSim, card: CardUid): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDrawn;
     if (hook !== undefined) guarded(es, m, "cardDrawn", () => hook(es, mechState(es, m), card));
+  }
+}
+
+/** As the hero gains Block (`hooks.blockGained`): each module's, defining then risk, the risk module's under the L62 comparison. */
+export function runBlockGained(es: EncSim, n: number): void {
+  // The engine's own rule tests play on a game built by hand with no modules, and a fight may give Block before its modules' state is made.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return;
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.blockGained;
+    if (hook !== undefined) guarded(es, m, "blockGained", () => hook(es, mechState(es, m), n));
   }
 }
 

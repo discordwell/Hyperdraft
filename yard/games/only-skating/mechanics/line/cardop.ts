@@ -16,7 +16,7 @@ import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, countSaid, fire, firePlay, fxNow } from "./effects.ts";
+import { ACTS, COUNTS, costHeard, countSaid, fire, firePlay, fxNow, heldNow, standing, stood } from "./effects.ts";
 import { blessingSize, blockOf, holds, printOf, putOnBar } from "./bar.ts";
 import { cardLineOf, pointsAt, symbolsAt } from "./data.ts";
 import { lockPlayed } from "./state.ts";
@@ -27,7 +27,7 @@ const PLAYER = { unit: "player" } as const;
 
 /** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down (Lean On It: half the Block of the grind tricks in the line). */
 export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number): number {
-  const at: At = { es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, foe: null, ops: [] };
+  const at: At = { es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, ops: [] };
   return Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(at) + 1e-9);
 }
 
@@ -70,10 +70,13 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   }
   s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !trick, put: { ...add } });
   if (add.spin > 0) s.windUps = 0;
+  costHeard(es, s, uid);
+  if (firstGrind(s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
+  if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
 }
 
 /** A trick in the line happens again: it joins once more with its points as printed, its other words (Block, a draw, its clauses) done again. True when it did. */
@@ -104,10 +107,21 @@ export const lineCardOp: {
     if (ev === "fx") return firePlay(es, s, at.card);
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
     const act = ev as ActKey;
-    ACTS[act].apply({ es, s, by: at.card, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, foe: null, ops: [] }, n, { act, n });
+    ACTS[act].apply({ es, s, by: at.card, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, gained: 0, foe: null, ops: [] }, n, { act, n });
   },
   text: (ev, n, said, at) => trickOpWords(ev, n, said, at),
 };
+
+/** Whether a card would be, or is as it joins, the turn's first grind trick. */
+const firstGrind = (s: LineState, d: CardLine, tier: number): boolean => s.printed.grind === 0 && symbolsAt(d, tier).grind > 0;
+
+/** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
+export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
+  const own = heldNow(es, s, card, "cheaper");
+  const at = dataOf(es, card);
+  const free = at !== null && firstGrind(s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
+  return free ? Math.max(0, face.cost) : own;
+}
 
 /** Why a card cannot be played now: a grind trick on a roped turn. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: CardFace): string | null {

@@ -14,7 +14,7 @@ import { ruleWords } from "../../../../harness/checks/wiki/rule-word.check.ts";
 import { game } from "../../content/index.ts";
 import type { Feat } from "../../mechanics/feats.ts";
 import { featsOn } from "../../mechanics/feats.ts";
-import { cardLineOf } from "../../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf } from "../../mechanics/line/data.ts";
 import type { BarRead } from "../../mechanics/types.ts";
 import { IDS, featShapes, reading, terms, termsFor } from "../../wiki/terms.ts";
 import { registryOf, termsOf, words } from "../index.tsx";
@@ -142,11 +142,12 @@ describe("the terms", () => {
     // Boneless puts a Hands on the bar once fixed, and only then gives Grip.
     expect(roles.tiers("hands", "makes", "boneless")).toEqual([1]);
     expect(roles.tiers("grip", "makes", "boneless")).toEqual([1]);
-    // A card makes a kind exactly when it prints it at some tier.
+    // A card makes a kind exactly when it prints it at some tier or a clause of it puts it on the bar.
     for (const c of Object.values(game.content.cards)) {
       const line = cardLineOf(game, c);
       for (const k of KINDS) {
-        const prints = line !== null && line.symbols.some((s) => (s[k] ?? 0) > 0);
+        const puts = cardFxOf(c)?.fx.some((tier) => tier.some((x) => x.do.some((d) => d.kind === k || d.act === "fill"))) === true;
+        const prints = puts || (line !== null && line.symbols.some((s) => (s[k] ?? 0) > 0));
         expect(byId(terms, IDS.kind[k]).makes.some((r) => r.kind === "card" && r.id === c.id), `${c.name}, ${k}`).toBe(prints);
       }
     }
