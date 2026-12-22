@@ -7,7 +7,10 @@ reuse an old page that asks for scripts the new container no longer has: a
 blank page until a hard reload. So pages and the small JSON files read at
 start-up are revalidated on every load (``no-cache``: the ETag makes that a
 304), and the hashed files, whose names change whenever their content does,
-are kept for a year.
+are kept for a year. A game's pictures and sounds keep their names from one
+version to the next: the browser shows the copy it has at once and asks for a
+newer one behind it (``SHOW_THEN_ASK``), so a player on a slow line waits for
+each of them once (Harrow's first scene took 17 seconds, 2026-12-22).
 
 A build may leave a file pressed beside itself (``index-<hash>.js.br``, written once by ``frontend/press.mjs`` with
 brotli at its hardest). ``pressed`` picks that copy for a browser that takes it: smaller than what the proxy in front
@@ -26,6 +29,7 @@ from starlette.types import Scope
 
 REVALIDATE = "no-cache"
 FOREVER = "public, max-age=31536000, immutable"
+SHOW_THEN_ASK = "public, max-age=0, stale-while-revalidate=2592000"
 
 NO_CACHE = {"Cache-Control": REVALIDATE}
 

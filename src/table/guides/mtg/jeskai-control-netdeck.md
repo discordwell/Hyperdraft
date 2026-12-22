@@ -26,3 +26,7 @@ Three or four lands with white and blue, and two answers. Stock Up or Consult th
 ## Against Mono-Red Aggro
 
 Helix the creature, not the player. Four life from the first Revelation is often the game; Sunspine Lynx stops it, so keep an answer for the Lynx.
+
+## What some three hundred matches showed
+
+It never won before turn 10. Jeskai Revelation decides it: with one cast 20 of 37, without 7 of 35, so every land matters until the seventh. Golgari, Mono-Red and Dimir are the hard opponents. Eleven of its losses were an empty library, ten of them against Dimir: once twelve cards are left, look at what your own cards draw.

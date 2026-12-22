@@ -28,3 +28,7 @@ Three or four lands with both colours and two answers that cost three or less. S
 ## Against Mono-Red Aggro
 
 Life is all that counts: answer each creature the turn it comes, even one for one at a loss of mana. Hexing Squelcher cannot be countered and shields the rest.
+
+## What some three hundred matches showed
+
+It never won before turn 10, and its wins came on turn 23 in the middle: the first six turns are only about living. Three Steps Ahead decided most (24 of 34 when cast, 10 of 35 without), then Ugin (18 of 26). A Day of Judgment cast late, from behind, seldom saved the match (12 of 29): cast it before their second good creature strikes, not after. Golgari, Mono-Red and Dimir are the hard opponents, and five of its losses to Dimir were an empty library: leave Stock Up and Quantum Riddler in hand once twelve cards are left.
