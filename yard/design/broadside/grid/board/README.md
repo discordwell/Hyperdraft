@@ -47,6 +47,8 @@ way through the air; `gunbarge` or `shell`, a gun ahead whose shot goes along `c
 **When a picture is drawn** (`pulse.js`). On a card that keeps up, at every picture of the screen. On a machine that needs more than a fifth of a second for one, the clock goes on by itself in steps of a tenth, so a turn lasts as long as anywhere and is
 shown in fewer pictures; and three seconds after the last stir, while nothing goes on, a picture is drawn only after five times what it needs. Whatever changes the board has to go through `draw()` in `table.js`, or be a press or a move of the pointer: that is what stirs it.
 
+**The pictures on the cards** (`faces.js`, `../pieces/cards.js`). They are drawn after the board stands, one at a time while nothing goes on, those in the hand first, and kept as `--pic` in the page's own style under `[data-pic]`: no turn draws one again. Until its picture is there a card is a plain one in the color of its kind, and it stays so with a ship that has no `sit` (`../her/README.md`).
+
 Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
 A click or a tap on a card only lifts it; the next one on a lit place lays it there, and anywhere else puts it back. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
 
