@@ -89,7 +89,7 @@ def submit_spree(game, player_id, indices):
     """Submit Spree mode choice via PendingChoice."""
     choice = game.state.pending_choice
     assert choice is not None, "expected pending Spree choice"
-    payload = [{"index": i} for i in indices]
+    payload = [str(i) for i in indices]  # what the client sends: each option's id
     return game.submit_choice(choice.id, player_id, payload)
 
 
@@ -324,7 +324,8 @@ def test_spree_cast_multi_mode_pays_both_runs_in_order():
 
 
 def test_spree_cast_multi_mode_order_independent_of_submit_order():
-    """When submit indices come in [1, 0], resolve still fires in declaration order."""
+    """When submit indices come in [1, 0], resolve still fires in printed order
+    (the instructions are followed in the order written, CR 608.2c)."""
     print("\n=== Test: Spree resolve order is declaration order ===")
     fired = []
 
@@ -351,9 +352,8 @@ def test_spree_cast_multi_mode_order_independent_of_submit_order():
     submit_spree(game, p1.id, [1, 0])
 
     game.stack.resolve_top()
-    # Resolve preserves submit order (the chosen list is what we recorded).
-    assert fired == ["M2", "M1"], f"effect order = chosen order; got {fired}"
-    print("OK: resolve fires in chosen-index order")
+    assert fired == ["M1", "M2"], f"effect order = printed order; got {fired}"
+    print("OK: resolve fires in printed order")
 
 
 # ---------------------------------------------------------------------------
@@ -519,17 +519,17 @@ def test_final_showdown_destroy_all_costs_more():
 
 
 def submit_target(game, player_id, target_id):
-    """Submit a chained per-mode target choice via PendingChoice.
-
-    The target prompt opens during stack resolution of a Spree spell whose
-    chosen mode has ``targets_required > 0``. The handler runs the mode's
-    effect_fn with the chosen target and chains to the next mode.
-    """
+    """Answer a chosen Spree mode's target prompt, which the cast opens after
+    the modes are chosen and before the cost is paid (CR 601.2c). The last
+    answer puts the spell on the stack."""
     choice = game.state.pending_choice
     assert choice is not None, "expected pending target choice"
-    assert choice.choice_type == "target_with_callback", \
-        f"expected target_with_callback; got {choice.choice_type}"
+    assert choice.choice_type == "target", f"expected target; got {choice.choice_type}"
     return game.submit_choice(choice.id, player_id, [target_id])
+
+
+def option_ids(choice) -> list:
+    return [o["id"] for o in choice.options]
 
 
 def test_requisition_raid_artifact_destroy():
@@ -552,15 +552,13 @@ def test_requisition_raid_artifact_destroy():
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0])  # destroy artifact mode
-    # Resolve top — should open a target_with_callback for the artifact.
-    pre_events = game.stack.resolve_top()
+    # The cast asks the mode's target before paying.
     pc = game.state.pending_choice
     assert pc is not None, "expected pending target prompt for artifact mode"
-    assert pc.choice_type == "target_with_callback"
-    assert art.id in pc.options, f"artifact should be a legal target; got {pc.options}"
-    # Submit the artifact as the target — callback fires the destroy.
-    ok, msg, events = submit_target(game, p1.id, art.id)
+    assert art.id in option_ids(pc), f"artifact should be a legal target; got {pc.options}"
+    ok, msg, _ = submit_target(game, p1.id, art.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     destroys = [e for e in events
                 if e.type == EventType.OBJECT_DESTROYED
                 and e.payload.get('object_id') == art.id]
@@ -584,12 +582,12 @@ def test_rustler_rampage_double_strike_mode():
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [1])  # double-strike mode (targeted)
-    pre_events = game.stack.resolve_top()
     pc = game.state.pending_choice
     assert pc is not None, "expected pending target prompt for double-strike mode"
-    assert bear.id in pc.options
-    ok, msg, events = submit_target(game, p1.id, bear.id)
+    assert bear.id in option_ids(pc)
+    ok, msg, _ = submit_target(game, p1.id, bear.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     grants = [e for e in events
               if e.type == EventType.GRANT_KEYWORD
               and e.payload.get('keyword') == 'double_strike']
@@ -614,12 +612,12 @@ def test_explosive_derailment_damage_mode():
     add_mana(game, p1.id, "C", 2)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0])  # damage mode
-    pre_events = game.stack.resolve_top()
     pc = game.state.pending_choice
     assert pc is not None, "expected pending target prompt for damage mode"
-    assert bear.id in pc.options
-    ok, msg, events = submit_target(game, p1.id, bear.id)
+    assert bear.id in option_ids(pc)
+    ok, msg, _ = submit_target(game, p1.id, bear.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     dmg = [e for e in events if e.type == EventType.DAMAGE]
     assert dmg, f"expected damage event; got {[e.type for e in events]}"
     assert dmg[0].payload.get('amount') == 4, f"expected 4 damage; got {dmg[0].payload}"
@@ -628,12 +626,13 @@ def test_explosive_derailment_damage_mode():
 
 
 # ---------------------------------------------------------------------------
-# 8. Per-mode targeting: chained PendingChoices at resolve
+# 8. Per-mode targeting: each chosen mode's targets asked at cast (CR 601.2c)
 # ---------------------------------------------------------------------------
 
 
 def test_spree_single_targeted_mode_opens_prompt():
-    """Cast a Spree spell with one targeted mode -> PendingChoice for target."""
+    """Cast a Spree spell with one targeted mode -> its target is asked
+    before the cost is paid, and the effect gets it as the spell resolves."""
     print("\n=== Test: Single targeted-mode opens target_with_callback ===")
     fired_with: list = []
 
@@ -661,15 +660,14 @@ def test_spree_single_targeted_mode_opens_prompt():
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0])  # mode 0 (targeted)
-    # Resolve — should open target_with_callback for the creature.
-    game.stack.resolve_top()
     pc = game.state.pending_choice
-    assert pc is not None, "expected target_with_callback"
-    assert pc.choice_type == "target_with_callback"
-    assert bear.id in pc.options, f"bear should be legal target; got {pc.options}"
-    # Submit the target — effect fires.
-    ok, msg, events = submit_target(game, p1.id, bear.id)
+    assert pc is not None and pc.choice_type == "target"
+    assert bear.id in option_ids(pc), f"bear should be legal target; got {pc.options}"
+    assert game.mana_system.get_pool(p1.id).total() == 2, "nothing is paid before the target"
+    ok, msg, _ = submit_target(game, p1.id, bear.id)
     assert ok, msg
+    assert game.mana_system.get_pool(p1.id).total() == 0
+    events = game.stack.resolve_top()
     assert fired_with == [[bear.id]], f"effect_fn should receive [bear.id]; got {fired_with}"
     destroys = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
     assert destroys, f"expected destroy event; got {[e.type for e in events]}"
@@ -677,7 +675,7 @@ def test_spree_single_targeted_mode_opens_prompt():
 
 
 def test_spree_two_targeted_modes_chain_in_order():
-    """Two targeted modes -> chained PendingChoices in declaration order."""
+    """Two targeted modes -> their targets asked at cast in printed order."""
     print("\n=== Test: Two targeted modes chain in declaration order ===")
     target_log: list = []
 
@@ -719,28 +717,19 @@ def test_spree_two_targeted_modes_chain_in_order():
     add_mana(game, p1.id, "C", 2)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0, 1])  # both targeted modes
-    # Resolve — opens M1's target prompt first.
-    game.stack.resolve_top()
     pc1 = game.state.pending_choice
-    assert pc1 is not None
-    assert pc1.callback_data.get("mode_name") == "Damage", \
-        f"expected M1 (Damage) prompt first; got {pc1.callback_data}"
-    # Submit a as M1's target.
-    ok, msg, events1 = submit_target(game, p1.id, a.id)
+    assert pc1 is not None and "Deal 1 damage" in pc1.prompt, \
+        f"expected M1 (Damage) prompt first; got {pc1.prompt}"
+    ok, msg, _ = submit_target(game, p1.id, a.id)
     assert ok, msg
-    # M2's prompt should now be open.
     pc2 = game.state.pending_choice
-    assert pc2 is not None, "expected chained target prompt for M2"
-    assert pc2.callback_data.get("mode_name") == "Destroy", \
-        f"expected M2 (Destroy) prompt second; got {pc2.callback_data}"
-    # Submit b as M2's target.
-    ok, msg, events2 = submit_target(game, p1.id, b.id)
+    assert pc2 is not None and "Destroy target creature" in pc2.prompt, \
+        f"expected M2 (Destroy) prompt second; got {pc2 and pc2.prompt}"
+    ok, msg, _ = submit_target(game, p1.id, b.id)
     assert ok, msg
-    # Verify both effects fired in correct order with correct targets.
+    all_events = game.stack.resolve_top()
     assert target_log == [("M1", [a.id]), ("M2", [b.id])], \
         f"chained order broken; got {target_log}"
-    # Combined events should include damage to a + destroy of b.
-    all_events = list(events1) + list(events2)
     dmg = [e for e in all_events if e.type == EventType.DAMAGE]
     destroys = [e for e in all_events if e.type == EventType.OBJECT_DESTROYED]
     assert dmg and dmg[0].payload.get('target') == a.id
@@ -749,8 +738,9 @@ def test_spree_two_targeted_modes_chain_in_order():
 
 
 def test_spree_targeted_mode_with_no_legal_targets_skipped():
-    """Targeted mode with no legal targets is skipped (CR 608.2b)."""
-    print("\n=== Test: Targeted mode w/ no legal targets is skipped ===")
+    """A targeted mode with no legal target cannot be chosen (CR 601.2c): the
+    prompt lists only the other mode."""
+    print("\n=== Test: Targeted mode w/ no legal targets is not offered ===")
     fired: list = []
 
     def m_targeted(spell, state, targets):
@@ -779,12 +769,10 @@ def test_spree_targeted_mode_with_no_legal_targets_skipped():
     add_mana(game, p1.id, "R", 1)
     add_mana(game, p1.id, "C", 2)
     cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0, 1])  # both modes chosen
+    assert option_ids(game.state.pending_choice) == ["1"]
+    submit_spree(game, p1.id, [1])
     events = game.stack.resolve_top()
-    # Mode 0 should be silently skipped (no prompt opens for it).
-    assert game.state.pending_choice is None, \
-        f"no creature exists -> mode 0 skipped; pending={game.state.pending_choice}"
-    # Mode 1 (inline life-gain) should still fire.
+    assert game.state.pending_choice is None
     assert fired == [("inline", [])], \
         f"only mode 1 should fire; got {fired}"
     life = [e for e in events if e.type == EventType.LIFE_CHANGE]
@@ -837,21 +825,21 @@ def test_spree_legal_targets_filter_override():
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0])
-    game.stack.resolve_top()
     pc = game.state.pending_choice
     assert pc is not None
     # Only the pirate should be a legal target (filter excludes the bear).
-    assert pirate.id in pc.options, f"pirate should be legal; got {pc.options}"
-    assert bear.id not in pc.options, f"bear should be filtered out; got {pc.options}"
-    ok, msg, events = submit_target(game, p1.id, pirate.id)
+    assert option_ids(pc) == [pirate.id], f"only the pirate is legal; got {pc.options}"
+    ok, msg, _ = submit_target(game, p1.id, pirate.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     destroys = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
     assert destroys and destroys[0].payload.get('object_id') == pirate.id
     print("OK: legal_targets_filter constrained target options correctly")
 
 
 def test_spree_mixed_targeted_and_inline_modes_chain_correctly():
-    """Mix of targeted + inline modes preserves declaration order."""
+    """Mix of targeted + inline modes: the target is asked at cast, and the
+    modes resolve in printed order."""
     print("\n=== Test: Mixed targeted/inline modes preserve order ===")
     fired: list = []
 
@@ -892,14 +880,12 @@ def test_spree_mixed_targeted_and_inline_modes_chain_correctly():
     add_mana(game, p1.id, "C", 3)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0, 1, 2])  # all three modes
-    game.stack.resolve_top()
-    # A fired inline; then prompt for B.
-    assert fired == ["A"], f"expected A inline before B prompt; got {fired}"
     pc = game.state.pending_choice
-    assert pc is not None and pc.callback_data.get("mode_name") == "B targeted"
-    ok, msg, events = submit_target(game, p1.id, bear.id)
+    assert pc is not None and "Targeted B" in pc.prompt
+    assert fired == [], "nothing resolves before the spell does"
+    ok, msg, _ = submit_target(game, p1.id, bear.id)
     assert ok, msg
-    # B fires with bear.id, then C inline.
+    game.stack.resolve_top()
     assert fired == ["A", ("B", [bear.id]), "C"], \
         f"expected A,B(bear),C in declaration order; got {fired}"
     print("OK: mixed inline + targeted modes chained in declaration order")

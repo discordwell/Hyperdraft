@@ -37,7 +37,7 @@ from src.cards.hearthstone.mage import FIREBALL
 from src.cards.hearthstone.druid import MOONFIRE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

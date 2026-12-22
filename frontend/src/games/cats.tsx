@@ -1,49 +1,70 @@
 /**
- * Cats — game board + deckbuilder module.
+ * Cats: the board (`CatsBoardInner`) and the deckbuilder module (`cats`, which registry.ts registers).
  *
- * Two exports live in this file:
- *   1. `CatsGame` (default) — the in-game React board used by a future
- *      CatsGameView page. Reads from useCatsGame; the hook returns mock
- *      data until the server route is wired.
- *   2. `cats` (named) — the deckbuilder GameModule registered in
- *      registry.ts so the cats card pool plays nicely with the existing
- *      filter/stats panel.
+ * The board draws one client state (`CatsView`, hooks/useCatsGame.ts) on the client kit
+ * (components/draft), the template the other Draft-door boards copy:
+ *  - `TurnBanner` above the board says whose move it is and what to do;
+ *  - the trick area holds the last trick resolved (`mode_state.last_trick`) until the next one
+ *    resolves, in two fixed columns, "Them" and "You": its cards, the values compared, the rule,
+ *    a tie's settling, the winner and the claim; under them, the trick on the table;
+ *  - each seat's piles show the count over the cap, the running points (`mode_state.scores`), the
+ *    attached Trinkets and the Attention marks; at the person's claim a pile is a "+N" button or a
+ *    disabled one with the server's reason (`mode_state.claim`);
+ *  - a card face holds its name, Value, a Category icon, its Sneaky number and an icon with a
+ *    number for each effect: no rules text and no flavor. Hover shows the rules text; a right-click
+ *    or a long press opens the kit's `Inspector`, the only place the flavor is drawn;
+ *  - `ActionLog` holds both seats' lines; `EndScreen` names the winner once the game is over, with
+ *    the board behind it inert.
+ * Every icon and number carries a `KeywordTip` that names it and links its glossary term
+ * (`GLOSSARY`). Read-only (Watch, replays) draws the same with no action and no end screen.
  *
- * Visual direction: warm, cozy, charmingly irreverent. We deliberately
- * step away from the dark "card-game UI" palette other engines use here.
- * Cream, butterscotch, dusty rose, soft sage; rounded serif card names;
- * SVG paw prints and yarn balls; piles render as actual pile-of-cards
- * with rotation + offset, not stacks of squares.
+ * Visual identity (docs/design/brand.md, each game keeps its own): warm and cozy. Cream,
+ * butterscotch, dusty rose and soft sage; serif card names; SVG paws, sunbeams, fish bones and
+ * yarn balls.
  */
 
-import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { GameModule } from './types';
 import type { DeckStats } from '../types/deckbuilder';
-import { defaultFormatType } from './types';
 import {
-  useCatsGame,
-  type CatsCard,
-  type CatsState,
-  type CatsPhase,
-  type CatsPileName,
-  type CatsCategory,
-  type PlayerState,
-  type CatsTrick,
+  ActionLog,
+  DisabledReason,
+  EndScreen,
+  Inspector,
+  KeywordTip,
+  RefusalNote,
+  TurnBanner,
+  useInspector,
+  useRefusal,
+  type EndNumber,
+  type FaceHandlers,
+  type InspectorCard,
+  type LogEntry,
+  type Outcome,
+  type SubmitAnswer,
+  type TurnState,
+} from '../components/draft';
+import { CATS_GLOSSARY } from '../draft/cats';
+import {
+  CATS_PILES,
+  CATS_SCORING_PILES,
   type CatsAction,
+  type CatsCard,
+  type CatsCategory,
+  type CatsClaimPreview,
+  type CatsEffect,
+  type CatsLastTrick,
+  type CatsPileName,
+  type CatsScores,
+  type CatsSeat,
+  type CatsState,
+  type CatsTrinkets,
+  type CatsView,
+  type ScoreBreakdown,
 } from '../hooks/useCatsGame';
-import { useCardInspector } from '../hooks/useCardInspector';
-import { useHandCard } from '../hooks/useHandCard';
-import { useCardZone } from '../hooks/useCardZone';
-import ZoneHighlight from '../components/cards/ZoneHighlight';
-
-const CATS_ENGINE_ID = 'cats';
-const CATS_ACCENT = '#e7b35a';
-const CATS_TRICK_ZONE_ID = 'cats-trick';
 
 // ---------------------------------------------------------------------------
-// Visual palette — kept on a single object so the cozy/cream identity is
-// easy to tweak without hunting through className strings.
+// Palette and words
 // ---------------------------------------------------------------------------
 
 const COZY = {
@@ -57,6 +78,10 @@ const COZY = {
   cardBg: '#fff8e7',
 } as const;
 
+/** A card face's background. */
+export const FACE_BG = COZY.cardBg;
+
+/** Each Category's tint, for borders and glyphs. */
 const CATEGORY_TINT: Record<CatsCategory, string> = {
   Sleek: '#bda378',
   Fluffy: '#e3c9b8',
@@ -64,154 +89,309 @@ const CATEGORY_TINT: Record<CatsCategory, string> = {
   Sneaky: '#7d5b89',
 };
 
-const PILE_META: Record<
-  CatsPileName,
-  { label: string; helper: string; icon: JSX.Element; tint: string; cap?: number }
-> = {
-  territory: {
-    label: 'Territory',
-    helper: '1 pt / card · +2 per Trinket · +5 if 6+',
-    icon: <PawIcon />,
-    tint: COZY.butterscotch,
-    cap: 8,
-  },
-  nap: {
-    label: 'Nap',
-    helper: '2 pt / card · capped at 12',
-    icon: <SunbeamIcon />,
-    tint: '#f0c97a',
-    cap: 6,
-  },
-  snack: {
-    label: 'Snack',
-    helper: '3 pt under 5 cards · 1 pt over (greed)',
-    icon: <FishBoneIcon />,
-    tint: COZY.dustyRose,
-    cap: 5,
-  },
-  attention: {
-    label: 'Attention',
-    helper: 'Tiebreaker only · unlimited',
-    icon: <YarnBallIcon />,
-    tint: COZY.softSage,
-  },
+/** The Value's color on a face: the Category's hue, dark enough to read on `FACE_BG` (contrast 4.5:1 or more). */
+export const VALUE_COLOR: Record<CatsCategory | 'none', string> = {
+  Sleek: '#7a5c1e',
+  Fluffy: '#94503f',
+  Scrappy: '#a33f22',
+  Sneaky: '#6a4579',
+  none: COZY.inkBrown,
 };
 
-const PHASE_ORDER: { key: CatsPhase; short: string; flavor: string }[] = [
-  { key: 'stretch', short: 'Stretch', flavor: 'Round opens. Stretch out. Triggers fire.' },
-  { key: 'pounce', short: 'Pounce', flavor: 'Follower plays first. Commit before you know.' },
-  { key: 'counter_pounce', short: 'Counter-pounce', flavor: 'Lead reacts. Reframe the round.' },
-  { key: 'resolve', short: 'Resolve', flavor: 'Compare values under the installed rule.' },
-  { key: 'claim', short: 'Claim', flavor: 'Winner picks a pile. Choose carefully.' },
-  { key: 'curl_up', short: 'Curl up', flavor: 'Round ends. Pile caps re-check.' },
-];
+const PILE_WORD: Record<CatsPileName, string> = {
+  territory: 'Territory',
+  nap: 'Nap',
+  snack: 'Snack',
+  attention: 'Attention',
+};
 
-// Per-round flavor: what time is it in the cat's day?
-const TIME_OF_DAY: { from: number; to: number; label: string; sub: string }[] = [
-  { from: 1, to: 2, label: 'Morning', sub: 'the sunbeam crawls in' },
-  { from: 3, to: 4, label: 'Midday', sub: 'bowl-staring intensifies' },
-  { from: 5, to: 6, label: 'Afternoon', sub: 'the chair is warm' },
-  { from: 7, to: 8, label: 'Evening', sub: 'zoomies imminent' },
-  { from: 9, to: 9, label: 'Night', sub: 'the house belongs to the cats' },
-];
+/** The term an icon or number names, and its one sentence: the Cats glossary, which draft/cats.ts holds. */
+export const GLOSSARY = CATS_GLOSSARY;
 
-function timeOfDayFor(round: number): { label: string; sub: string } {
-  const slot = TIME_OF_DAY.find((t) => round >= t.from && round <= t.to);
-  return slot ?? { label: '', sub: '' };
+// ---------------------------------------------------------------------------
+// Whose move, and the last trick in words
+// ---------------------------------------------------------------------------
+
+export type CatsDecision = 'pounce' | 'counter' | 'claim';
+
+/** The seat that owes the move and what it owes; null once the game is over. */
+export function catsToMove(cats: CatsState): { seat: CatsSeat; decision: CatsDecision } | null {
+  if (cats.game_over) return null;
+  const other = (s: CatsSeat): CatsSeat => (s === 'me' ? 'opponent' : 'me');
+  if (cats.phase === 'pounce') return { seat: other(cats.lead_player), decision: 'pounce' };
+  if (cats.phase === 'counter_pounce') return { seat: cats.lead_player, decision: 'counter' };
+  return cats.current_trick.winner ? { seat: cats.current_trick.winner, decision: 'claim' } : null;
 }
 
-// Per-pile-empty flavor — keeps the page feeling alive when scoring piles are bare.
-const EMPTY_PILE_FLAVOR: Record<CatsPileName, string> = {
-  territory: 'no couch claimed yet',
-  nap: 'all paws still awake',
-  snack: 'the kitchen is quiet',
-  attention: 'ignored… for now',
+const PROMPT: Record<CatsDecision, string> = {
+  pounce: 'Your turn · play a card',
+  counter: 'Your turn · answer their card',
+  claim: 'You won the trick · pick a pile',
 };
 
-// In-world flavor lines for the installed trick rule (replaces the dark
-// "DEFAULT · HIGHEST VALUE WINS" badge).
-const RULE_FLAVOR: Record<CatsCategory | 'default', string> = {
-  default: 'The room is quiet. Highest Value wins.',
-  Sleek: 'Sleek tonight. Highest Value still wins, but with poise.',
-  Fluffy: 'A fluffy hush. Highest wins; ties go to whoever has less.',
-  Scrappy: 'Scrappy rules. Lowest Value wins — the underdog cat triumphs.',
-  Sneaky: 'Sneaky now. Values hide; the unseen tag decides.',
+/** The banner's turn and prompt for the person (or, read-only, the seat to move by name). */
+export function catsBanner(view: CatsView, readOnly = false): { turn: TurnState; opponent: string; prompt: string | null } {
+  const move = catsToMove(view.cats);
+  if (!move) return { turn: 'over', opponent: view.names.opponent, prompt: null };
+  if (readOnly) return { turn: 'theirs', opponent: view.names[move.seat], prompt: null };
+  if (move.seat === 'opponent') return { turn: 'theirs', opponent: view.names.opponent, prompt: null };
+  return { turn: 'mine', opponent: view.names.opponent, prompt: PROMPT[move.decision] };
+}
+
+const RULE_WORDS: Record<string, string> = {
+  Sleek: 'highest wins',
+  Fluffy: 'highest wins',
+  Scrappy: 'lowest wins',
+  Sneaky: 'hidden values',
+  lowest: 'lowest wins',
+  highest: 'highest wins',
+  fewer_hand: 'fewer in hand wins',
+  more_piles: 'more pile cards win',
+  fewer_piles: 'fewer pile cards win',
 };
 
-// Rotating microcopy for the idle trick zone — "the cats are thinking…"
-const IDLE_QUIPS = [
-  'circling',
-  'tail flicks',
-  'ears perk',
-  'low slow blink',
-  'considering violence',
-  'considering the rug',
-  'judging silently',
-  'side-eye',
-];
+/** The rule and what set it: "Sleek: highest wins", "Knocking Things Off Tables: lowest wins". */
+export function ruleWords(last: CatsLastTrick): string {
+  if (last.rule === null) return last.pounce && last.counter ? 'A Trinket forfeits' : 'No card to play';
+  return `${last.set_by ?? last.rule}: ${RULE_WORDS[last.rule] ?? last.rule}`;
+}
+
+// The core's reasons for a claim with no choice (cats_core.FORCED_*), in a player's words.
+const FORCED_BY_SNACK = "the winner's own Snack forces the claim into Snack";
+const FORCED_SNACK_FULL = "the winner's own Snack forces the claim, and Snack is full";
+const FORCED_NO_ROOM = 'no pile but Attention has room';
+const FORCED_ONE_PILE = 'only one pile has room';
+
+/** A signed number with a true minus sign: "+4", "−6". */
+export function signed(n: number): string {
+  return n < 0 ? `−${-n}` : `+${n}`;
+}
+
+/** The claim: "Snack +8", or why it was forced: "Your Snack forced the claim: Snack −6". */
+export function claimWords(last: CatsLastTrick): string | null {
+  if (!last.pile || last.points === null) return null;
+  const claim = `${PILE_WORD[last.pile]} ${signed(last.points)}`;
+  const whose = last.winner === 'me' ? 'Your' : 'Their';
+  const why: Record<string, string> = {
+    [FORCED_BY_SNACK]: `${whose} Snack forced the claim`,
+    [FORCED_SNACK_FULL]: `${whose} Snack forced it, Snack full`,
+    [FORCED_NO_ROOM]: 'No other pile had room',
+    [FORCED_ONE_PILE]: 'Only one pile had room',
+  };
+  if (!last.forced) return claim;
+  return `${why[last.forced] ?? last.forced}: ${claim}`;
+}
+
+/** "You won", "They won" or "No one won". */
+export function outcomeWords(last: CatsLastTrick): string {
+  return last.winner === 'me' ? 'You won' : last.winner === 'opponent' ? 'They won' : 'No one won';
+}
+
+/** What a compared number is, by the trick's rule. */
+function comparedTerm(last: CatsLastTrick, card: CatsCard): string {
+  if (last.rule === 'fewer_hand') return 'Cards in hand';
+  if (last.rule === 'more_piles' || last.rule === 'fewer_piles') return 'Pile cards';
+  if (last.rule === 'Sneaky' && card.sneaky != null) return 'Sneaky value';
+  return 'Value';
+}
 
 // ---------------------------------------------------------------------------
-// Top-level board
+// The end
 // ---------------------------------------------------------------------------
-// Replay rendering is handled by `frontend/src/components/game/CatsBoard.tsx`
-// (the read-only adapter that ReplayView wires up). This file is the live
-// interactive game page.
 
-export default function CatsGame() {
-  const { state, sendAction, isLoading, error } = useCatsGame();
-
-  if (isLoading) {
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center"
-        style={{ background: COZY.cream }}
-      >
-        <div
-          className="text-lg"
-          style={{ color: COZY.inkBrown, fontFamily: 'Georgia, serif' }}
-        >
-          Stretching…
-        </div>
-      </div>
-    );
-  }
-  if (!state) {
-    return (
-      <CatsEmptyState
-        message="The cats have not yet convened."
-        error={error}
-      />
-    );
-  }
-
-  return <CatsBoardInner state={state} onAction={sendAction} />;
+/** Who won from the final scores: the higher total, then more Attention, else a draw (rule 8). */
+export function catsOutcome(scores: Record<CatsSeat, ScoreBreakdown>): Outcome {
+  const { me, opponent } = scores;
+  if (me.total !== opponent.total) return me.total > opponent.total ? 'win' : 'loss';
+  if (me.attention !== opponent.attention) return me.attention > opponent.attention ? 'win' : 'loss';
+  return 'none';
 }
 
 /**
- * Empty / pre-state copy. Exported so the read-only board adapter
- * (`components/game/CatsBoard.tsx`) can reuse it when the spectated
- * frame is missing a `cats` payload.
+ * "You won, 24 to 15", "AI Opponent won on Attention, 19 to 19", "Draw, 20 to 20". A watcher reads
+ * both seats by name.
  */
-export function CatsEmptyState({
-  message,
-  error,
-}: {
-  message: string;
-  error?: string | null;
-}) {
+export function catsEndCause(
+  scores: Record<CatsSeat, ScoreBreakdown>,
+  names: Record<CatsSeat, string>,
+  watching = false,
+): string {
+  const outcome = catsOutcome(scores);
+  const { me, opponent } = scores;
+  if (outcome === 'none') return `Draw, ${me.total} to ${opponent.total}`;
+  const [won, lost] = outcome === 'win' ? [me, opponent] : [opponent, me];
+  const who = outcome === 'win' ? (watching ? names.me : 'You') : names.opponent;
+  const on = won.total === lost.total ? ' on Attention' : '';
+  return `${who} won${on}, ${won.total} to ${lost.total}`;
+}
+
+function endNumbers(scores: Record<CatsSeat, ScoreBreakdown>, names: Record<CatsSeat, string>): EndNumber[] {
+  const row = (label: string, key: keyof ScoreBreakdown): EndNumber => ({
+    label,
+    value: `${scores.me[key] ?? 0} · ${scores.opponent[key] ?? 0}`,
+  });
+  return [
+    { label: '', value: `You · ${names.opponent}` },
+    ...CATS_SCORING_PILES.map((p) => row(PILE_WORD[p], p)),
+    ...((scores.me.bonus ?? 0) || (scores.opponent.bonus ?? 0) ? [row('Bonus', 'bonus')] : []),
+    row('Attention', 'attention'),
+    row('Total', 'total'),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// The board
+// ---------------------------------------------------------------------------
+
+/** The log's Cats icon keys (CATS-5's `log_line`); `play`, `set`, `discard`, `draw` and `turn` are the kit's. */
+export const CATS_LOG_ICONS: Readonly<Record<string, ReactNode>> = {
+  trick: '🐾',
+  claim: '📥',
+  attention: '🧶',
+  score: '⭐',
+  peek: '👀',
+  shuffle: '🔀',
+  end: '🏁',
+};
+
+/** How long a card the log steps to stays lit. */
+const LIT_MS = 600;
+
+export interface CatsBoardInnerProps {
+  view: CatsView;
+  /** Sends the person's move; without it, or read-only, nothing on the board acts. */
+  submit?: (action: CatsAction) => Promise<SubmitAnswer>;
+  readOnly?: boolean;
+  /** The end screen's Rematch: starts a match from `match_config`. */
+  onRematch?: (() => Promise<unknown>) | null;
+  /** The end screen's Back to Draft. */
+  onBack?: () => void;
+}
+
+interface BoardActions {
+  /** The person's decision now, or null. */
+  decision: CatsDecision | null;
+  pending: boolean;
+  play: (cardId: string) => void;
+  claim: (pile: CatsPileName) => void;
+  bind: (card: CatsCard) => FaceHandlers;
+  lit: ReadonlySet<string>;
+}
+
+export function CatsBoardInner({ view, submit, readOnly = false, onRematch, onBack }: CatsBoardInnerProps) {
+  const { cats } = view;
+  const inspector = useInspector();
+  const refusal = useRefusal();
+  const [pending, setPending] = useState(false);
+  const [lit, setLit] = useState<ReadonlySet<string>>(() => new Set());
+  const litTimer = useRef<ReturnType<typeof setTimeout>>();
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const move = catsToMove(cats);
+  const acts = !readOnly && !!submit;
+  const decision = acts && move?.seat === 'me' ? move.decision : null;
+  const endShown = !readOnly && cats.game_over && !!cats.final_scores;
+
+  // Nothing behind the end screen stays live.
+  useEffect(() => {
+    rootRef.current?.toggleAttribute('inert', endShown);
+  }, [endShown]);
+
+  useEffect(() => () => clearTimeout(litTimer.current), []);
+
+  const send = useCallback(
+    (action: CatsAction) => {
+      if (!submit || pending) return;
+      setPending(true);
+      void refusal
+        .submit(() => submit(action))
+        .catch(() => undefined)
+        .finally(() => setPending(false));
+    },
+    [submit, pending, refusal],
+  );
+
+  const onStep = useCallback((entry: LogEntry) => {
+    clearTimeout(litTimer.current);
+    setLit(new Set(entry.card_ids ?? []));
+    litTimer.current = setTimeout(() => setLit(new Set()), LIT_MS);
+  }, []);
+
+  const actions: BoardActions = {
+    decision,
+    pending,
+    play: (cardId) => send({ type: 'CATS_PLAY_CARD', cardId }),
+    claim: (pile) => send({ type: 'CATS_CHOOSE_PILE', pile }),
+    bind: (card) => inspector.bind(inspectorCard(card)),
+    lit,
+  };
+  const banner = catsBanner(view, readOnly);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ background: COZY.cream }}
-    >
+    <>
+      <div
+        ref={rootRef}
+        aria-hidden={endShown ? 'true' : undefined}
+        data-cats-board=""
+        className="relative min-h-full w-full overflow-x-hidden"
+        style={{
+          background: `radial-gradient(circle at 50% 12%, ${COZY.parchment} 0%, ${COZY.cream} 55%, #f0e3c4 100%)`,
+          fontFamily: 'Georgia, "Iowan Old Style", serif',
+          color: COZY.inkBrown,
+        }}
+      >
+        <TurnBanner turn={banner.turn} opponent={banner.opponent} prompt={banner.prompt} className="bg-[#3e2c1c]/90" />
+        {readOnly && cats.game_over && cats.final_scores && (
+          <FinalLine scores={cats.final_scores} names={view.names} />
+        )}
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 px-3 pb-4 pt-2 lg:grid-cols-[1fr_15rem]">
+          <main className="flex min-w-0 flex-col gap-2">
+            <SeatArea seat="opponent" view={view} actions={actions} />
+            <TrickArea view={view} actions={actions} />
+            <SeatArea seat="me" view={view} actions={actions} refusal={acts ? refusal.reason : null} />
+          </main>
+          <ActionLog
+            entries={view.log}
+            viewer={view.playerId}
+            icons={CATS_LOG_ICONS}
+            onStep={onStep}
+            className="max-h-[70vh] rounded-lg bg-[#3e2c1c] lg:self-start"
+          />
+        </div>
+        <Inspector target={inspector.target} onClose={inspector.close} game="cats" />
+      </div>
+      {endShown && cats.final_scores && (
+        <EndScreen
+          outcome={catsOutcome(cats.final_scores)}
+          cause={catsEndCause(cats.final_scores, view.names)}
+          numbers={endNumbers(cats.final_scores, view.names)}
+          onRematch={onRematch}
+          onBack={onBack ?? (() => undefined)}
+        />
+      )}
+    </>
+  );
+}
+
+/** Read-only, once the game is over: the totals in place of the end screen. */
+function FinalLine({ scores, names }: { scores: Record<CatsSeat, ScoreBreakdown>; names: Record<CatsSeat, string> }) {
+  return (
+    <p data-final="" className="px-3 py-1 text-center text-sm font-semibold">
+      {catsEndCause(scores, names, true)}
+    </p>
+  );
+}
+
+/**
+ * Empty / pre-state copy. Exported so the read-only board adapter (`components/game/CatsBoard.tsx`)
+ * can reuse it when a frame has no `cats` payload.
+ */
+export function CatsEmptyState({ message, error }: { message: string; error?: string | null }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center" style={{ background: COZY.cream }}>
       <div
         className="rounded-lg border px-6 py-4 text-center"
-        style={{
-          borderColor: COZY.warmTan,
-          background: COZY.parchment,
-          color: COZY.inkBrown,
-          fontFamily: 'Georgia, serif',
-        }}
+        style={{ borderColor: COZY.warmTan, background: COZY.parchment, color: COZY.inkBrown, fontFamily: 'Georgia, serif' }}
       >
         <div className="text-base font-semibold">No game in session.</div>
         <div className="mt-1 text-sm opacity-70">{message}</div>
@@ -221,1268 +401,796 @@ export function CatsEmptyState({
   );
 }
 
-interface BoardProps {
-  state: CatsState;
-  onAction: (action: CatsAction) => void;
+function inspectorCard(card: CatsCard): InspectorCard {
+  const kind = card.category ?? typeTerm(card);
+  return {
+    id: card.id,
+    name: card.name,
+    text: card.text,
+    stats:
+      card.card_type === 'Commander'
+        ? undefined
+        : `Value ${card.value}${card.sneaky != null ? ` · Sneaky ${card.sneaky}` : ''}`,
+    subtitle: card.category ? `${card.card_type} · ${card.category}` : card.card_type,
+    flavor: card.flavor,
+    keywords: [{ term: kind, reminder: GLOSSARY[kind] ?? '' }],
+  };
 }
 
-// Scoped keyframes — one tasteful set; everything here is consumed via
-// inline style { animation: 'cats-* …' } so we never leak into other modules.
-const CATS_KEYFRAMES = `
-@keyframes cats-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
+function typeTerm(card: CatsCard): string {
+  return card.card_type === 'Snack' ? 'Snack card' : card.card_type;
 }
-@keyframes cats-breathe {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50%      { opacity: 0.85; transform: scale(1.03); }
-}
-@keyframes cats-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  94%, 98%      { transform: scaleY(0.08); }
-}
-@keyframes cats-zzz-drift {
-  0%   { opacity: 0; transform: translate(0, 4px) scale(0.85); }
-  35%  { opacity: 0.9; }
-  100% { opacity: 0; transform: translate(14px, -22px) scale(1.15); }
-}
-@keyframes cats-paw-drift {
-  0%   { opacity: 0; transform: translateX(-120%) rotate(-12deg); }
-  10%  { opacity: 0.18; }
-  90%  { opacity: 0.18; }
-  100% { opacity: 0; transform: translateX(120%) rotate(-12deg); }
-}
-@keyframes cats-tail-wiggle {
-  0%, 100% { transform: rotate(-6deg); }
-  50%      { transform: rotate(8deg); }
-}
-@keyframes cats-quip-fade {
-  0%   { opacity: 0; transform: translateY(4px); }
-  18%  { opacity: 0.85; transform: translateY(0); }
-  82%  { opacity: 0.85; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-4px); }
-}
-`;
+
+// ---------------------------------------------------------------------------
+// A tip that names an icon or a number
+// ---------------------------------------------------------------------------
 
 /**
- * Pure rendering surface for a Cats match. Exported so the read-only
- * spectator/replay adapter (`components/game/CatsBoard.tsx`) can share
- * one source of truth for the cozy cream/butterscotch board visuals.
+ * An icon or number with its term's tooltip and glossary link. A click on the link opens the glossary and nothing
+ * else; on a card that can be played the term is no link (KeywordTip), so the click plays the card.
  */
-export function CatsBoardInner({ state, onAction }: BoardProps) {
+function Tip({ term, children, className = '' }: { term: string; children: ReactNode; className?: string }) {
   return (
-    <div
-      className="relative min-h-screen w-full overflow-x-hidden"
+    <span
+      onClick={(e) => {
+        if ((e.target as Element).closest('a')) e.stopPropagation();
+      }}
+      className={className}
+    >
+      <KeywordTip game="cats" term={term} meaning={GLOSSARY[term] ?? ''}>
+        {children}
+      </KeywordTip>
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Seats: the Commander, the hand and the piles
+// ---------------------------------------------------------------------------
+
+function SeatArea({
+  seat,
+  view,
+  actions,
+  refusal = null,
+}: {
+  seat: CatsSeat;
+  view: CatsView;
+  actions: BoardActions;
+  refusal?: string | null;
+}) {
+  const state = seat === 'me' ? view.cats.player : view.cats.opponent;
+  const scores = view.mode.scores?.[seat];
+  const piles = (
+    <PileRow
+      seat={seat}
+      cards={state.piles}
+      scores={scores}
+      trinkets={view.mode.trinkets?.[seat]}
+      marks={view.mode.marks?.[seat] ?? 0}
+      claim={seat === 'me' && actions.decision === 'claim' ? view.mode.claim ?? null : null}
+      actions={actions}
+    />
+  );
+  return (
+    <section
+      aria-label={seat === 'me' ? 'Your side' : 'Their side'}
+      className="flex flex-col gap-2 rounded-xl border px-3 py-2"
       style={{
-        background: `radial-gradient(circle at 50% 12%, ${COZY.parchment} 0%, ${COZY.cream} 55%, #f0e3c4 100%)`,
-        fontFamily: 'Georgia, "Iowan Old Style", serif',
-        color: COZY.inkBrown,
+        borderColor: seat === 'me' ? COZY.softSage : COZY.warmTan,
+        background: seat === 'me' ? 'rgba(167, 184, 154, 0.08)' : 'rgba(231, 179, 90, 0.07)',
       }}
     >
-      <style>{CATS_KEYFRAMES}</style>
-      <RoundHeader state={state} />
-      <PhaseIndicator phase={state.phase} round={state.round_number} />
-
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 pb-10 pt-2">
-        <OpponentArea state={state.opponent} />
-        <TrickZone
-          trick={state.current_trick}
-          lead={state.lead_player}
-          phase={state.phase}
-          onDropCard={(cardId) => onAction({ type: 'CATS_PLAY_CARD', cardId })}
-          canDropCard={state.phase === 'pounce' || state.phase === 'counter_pounce'}
-        />
-        <MyArea state={state.player} onAction={onAction} phase={state.phase} />
-      </div>
-
-      {state.game_over && state.final_scores && (
-        <EndOfDayOverlay scores={state.final_scores} />
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Header / phase indicator
-// ---------------------------------------------------------------------------
-
-function RoundHeader({ state }: { state: CatsState }) {
-  const tod = timeOfDayFor(state.round_number);
-  return (
-    <header
-      className="flex w-full items-center justify-between border-b px-6 py-3"
-      style={{ borderColor: COZY.warmTan, background: 'rgba(255, 248, 231, 0.85)' }}
-    >
-      <div className="flex items-center gap-3">
-        <PawIcon size={28} color={COZY.butterscotch} />
-        <div>
-          <div className="text-xs uppercase tracking-[0.22em] opacity-60">
-            A day in the life of a cat
-          </div>
-          <div className="flex items-baseline gap-3">
-            <div className="text-lg font-semibold" style={{ letterSpacing: '0.04em' }}>
-              Round {state.round_number} of 9
-            </div>
-            {tod.label && (
-              <div
-                className="text-[11px] italic"
-                style={{ color: '#7a6240', letterSpacing: '0.04em' }}
-              >
-                <span
-                  style={{
-                    fontVariant: 'small-caps',
-                    fontStyle: 'normal',
-                    fontWeight: 600,
-                    color: COZY.butterscotch,
-                    marginRight: 6,
-                  }}
-                >
-                  {tod.label}
-                </span>
-                <span className="opacity-80">· {tod.sub}</span>
-              </div>
-            )}
-          </div>
+      {seat === 'opponent' && (
+        <div className="flex items-start gap-3">
+          {state.commander && <CatFace card={state.commander} variant="tile" actions={actions} />}
+          <OpponentHand cards={state.hand} size={state.hand_size} actions={actions} />
+          <SeatTotal scores={scores} />
         </div>
-      </div>
-      <div className="flex items-center gap-3 text-sm">
-        <span className="opacity-70">Leading this round:</span>
-        <span
-          className="rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider"
-          style={{
-            background: state.lead_player === 'me' ? COZY.butterscotch : COZY.dustyRose,
-            color: '#fff',
-          }}
-        >
-          {state.lead_player === 'me' ? 'you' : 'opponent'}
-        </span>
-      </div>
-    </header>
-  );
-}
-
-function PhaseIndicator({
-  phase,
-  round,
-}: {
-  phase: CatsPhase;
-  round: number;
-}) {
-  const activeIdx = PHASE_ORDER.findIndex((p) => p.key === phase);
-  return (
-    <nav
-      className="mx-auto mt-3 flex max-w-7xl items-center gap-1.5 px-6 text-[11px]"
-      aria-label={`Round ${round} phase: ${phase}`}
-    >
-      {PHASE_ORDER.map((p, i) => {
-        const isActive = i === activeIdx;
-        const isPast = i < activeIdx;
-        return (
-          <div
-            key={p.key}
-            className="flex flex-1 flex-col items-center gap-1"
-            title={p.flavor}
-          >
-            <div
-              className="h-1.5 w-full rounded-full transition-all"
-              style={{
-                background: isActive
-                  ? COZY.butterscotch
-                  : isPast
-                    ? COZY.warmTan
-                    : '#e8dab9',
-                boxShadow: isActive
-                  ? `0 0 0 2px ${COZY.parchment}, 0 0 8px ${COZY.butterscotch}`
-                  : 'none',
-              }}
-            />
-            <div
-              className="select-none font-semibold tracking-wider"
-              style={{
-                color: isActive ? COZY.inkBrown : '#8a7a5d',
-                fontVariant: 'small-caps',
-              }}
-            >
-              {p.short}
+      )}
+      {piles}
+      {seat === 'me' && (
+        <>
+          <RefusalNote reason={refusal} className="px-1" />
+          <div className="flex items-end gap-3">
+            <MyHand cards={state.hand} actions={actions} forced={view.mode.claim?.forced ?? null} />
+            <div className="ml-auto flex flex-col items-end gap-2">
+              <SeatTotal scores={scores} />
+              {state.commander && <CatFace card={state.commander} variant="tile" actions={actions} />}
             </div>
           </div>
-        );
-      })}
-    </nav>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Opponent / my areas
-// ---------------------------------------------------------------------------
-
-function OpponentArea({ state }: { state: PlayerState }) {
-  return (
-    <section
-      className="rounded-xl border px-4 pb-4 pt-3"
-      style={{
-        background: 'rgba(231, 179, 90, 0.07)',
-        borderColor: COZY.warmTan,
-      }}
-      aria-label="Opponent area"
-    >
-      <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.18em] opacity-70">
-        <span>Opponent</span>
-        <span>{state.hand.length} cards in paw</span>
-      </div>
-      <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-3 flex items-center justify-center">
-          <CommanderCard card={state.commander} owner="opponent" />
-        </div>
-        <div className="col-span-9 flex flex-col gap-3">
-          <OpponentHand count={state.hand.length} />
-          <PileRow piles={state.piles} owner="opponent" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function MyArea({
-  state,
-  onAction,
-  phase,
-}: {
-  state: PlayerState;
-  onAction: (action: CatsAction) => void;
-  phase: CatsPhase;
-}) {
-  const canPlay = phase === 'pounce' || phase === 'counter_pounce';
-  const canClaim = phase === 'claim';
-
-  return (
-    <section
-      className="rounded-xl border px-4 pb-4 pt-3"
-      style={{
-        background: 'rgba(167, 184, 154, 0.08)',
-        borderColor: COZY.softSage,
-      }}
-      aria-label="Your area"
-    >
-      <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.18em] opacity-70">
-        <span>You</span>
-        <span>{state.hand.length} cards in paw</span>
-      </div>
-      <div className="grid grid-cols-12 gap-3">
-        <div className="col-span-9 flex flex-col gap-3">
-          <PileRow
-            piles={state.piles}
-            owner="me"
-            onClaim={
-              canClaim
-                ? (pile) => {
-                    if (pile === 'attention') return; // attention only via forced overflow
-                    onAction({ type: 'CATS_CLAIM_PILE', pile });
-                  }
-                : undefined
-            }
-            onKnockOver={(cardId) =>
-              onAction({ type: 'CATS_KNOCK_OVER', cardId })
-            }
-          />
-          <MyHand
-            cards={state.hand}
-            playable={canPlay}
-            onPlay={(cardId) => onAction({ type: 'CATS_PLAY_CARD', cardId })}
-          />
-        </div>
-        <div className="col-span-3 flex items-center justify-center">
-          <CommanderCard card={state.commander} owner="me" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Trick zone — the dramatic center stage
-// ---------------------------------------------------------------------------
-
-function TrickZone({
-  trick,
-  lead,
-  phase,
-  onDropCard,
-  canDropCard,
-}: {
-  trick: CatsTrick;
-  lead: 'me' | 'opponent';
-  phase: CatsPhase;
-  onDropCard?: (cardId: string) => void;
-  canDropCard?: boolean;
-}) {
-  const zone = useCardZone({
-    zoneId: CATS_TRICK_ZONE_ID,
-    engineId: CATS_ENGINE_ID,
-    onPlay: (cardId) => {
-      if (canDropCard && onDropCard) onDropCard(cardId);
-    },
-  });
-  const isDragOver = zone.isHovered;
-  const ruleKey: CatsCategory | 'default' = trick.installed_rule ?? 'default';
-  const ruleColor =
-    ruleKey === 'default' ? COZY.warmTan : CATEGORY_TINT[ruleKey];
-  const ruleFlavor = RULE_FLAVOR[ruleKey];
-
-  // Visualize the squaring-off: pounce card slides in from the lead's side,
-  // counter card from the opposite. Order on screen mirrors lead direction.
-  const pounceFrom = lead === 'me' ? 'left' : 'right';
-  const counterFrom = lead === 'me' ? 'right' : 'left';
-
-  const bothEmpty = !trick.pounce_card && !trick.counter_card;
-
-  return (
-    <section
-      className="relative flex items-center justify-center overflow-hidden rounded-xl border px-6 py-6"
-      onClick={zone.onClick}
-      onDragOver={zone.onDragOver}
-      onDragLeave={zone.onDragLeave}
-      onDrop={zone.onDrop}
-      style={{
-        background: isDragOver
-          ? 'radial-gradient(ellipse at center, rgba(231,179,90,0.45) 0%, rgba(244,230,200,0.6) 100%)'
-          : 'radial-gradient(ellipse at center, rgba(255,248,231,0.95) 0%, rgba(244,230,200,0.6) 100%)',
-        borderColor: isDragOver ? COZY.butterscotch : COZY.warmTan,
-        borderWidth: isDragOver ? 2 : 1,
-        minHeight: 180,
-        transition: 'background 120ms ease, border-color 120ms ease',
-        cursor: zone.isValid ? 'pointer' : 'default',
-      }}
-      aria-label="Trick zone — drop or click to play"
-    >
-      <ZoneHighlight
-        isValid={zone.isValid}
-        isHovered={zone.isHovered}
-        hasActiveCard={zone.hasActiveCard}
-        activeAccent={zone.activeAccent}
-      />
-      {/* Ambient drifting paw print — only visible when the stage is quiet so
-          it never competes with played cards. */}
-      {bothEmpty && <DriftingPaw />}
-
-      <div className="absolute left-4 top-3 text-[10px] uppercase tracking-[0.2em] opacity-60">
-        Tonight’s mood
-      </div>
-
-      {/* In-world rule indicator: a serif italic line, tinted to the active
-          category. No more harsh dark pill in the corner. */}
-      <div
-        className="absolute right-4 top-2.5 flex items-center gap-2 text-[11px] italic"
-        style={{ color: '#5a4528', maxWidth: '52%', textAlign: 'right' }}
-        title={trick.installed_rule ? `${trick.installed_rule} rule installed` : 'No rule installed'}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            display: 'inline-block',
-            width: 8,
-            height: 8,
-            borderRadius: 999,
-            background: ruleColor,
-            boxShadow: trick.installed_rule
-              ? `0 0 6px ${ruleColor}`
-              : 'inset 0 0 0 1px ' + COZY.warmTan,
-          }}
-        />
-        <span>{ruleFlavor}</span>
-      </div>
-
-      <div className="flex w-full items-center justify-center gap-10">
-        <TrickSlot
-          card={pounceFrom === 'left' ? trick.pounce_card : trick.counter_card}
-          label={pounceFrom === 'left' ? 'Pounce' : 'Counter'}
-          side="left"
-          isWinner={
-            trick.winner != null &&
-            ((pounceFrom === 'left' && trick.winner === lead) ||
-              (pounceFrom === 'right' && trick.winner !== lead))
-          }
-        />
-        <div
-          className="flex flex-col items-center gap-1 text-xs uppercase tracking-[0.2em]"
-          style={{ color: COZY.inkBrown }}
-        >
-          {bothEmpty ? <IdleCatGlyph /> : <WhiskerIcon />}
-          <span className="opacity-70">vs</span>
-        </div>
-        <TrickSlot
-          card={counterFrom === 'right' ? trick.counter_card : trick.pounce_card}
-          label={counterFrom === 'right' ? 'Counter' : 'Pounce'}
-          side="right"
-          isWinner={
-            trick.winner != null &&
-            ((counterFrom === 'right' && trick.winner === lead) ||
-              (counterFrom === 'left' && trick.winner !== lead))
-          }
-        />
-      </div>
-
-      {/* Rotating "the cats are thinking" microcopy — only while idle. */}
-      {bothEmpty && phase !== 'resolve' && (
-        <IdleQuipLine />
-      )}
-
-      {phase === 'resolve' && trick.winner && (
-        <div
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full px-4 py-1 text-xs font-semibold uppercase tracking-wider"
-          style={{ background: COZY.softSage, color: '#fff' }}
-        >
-          {trick.winner === 'me' ? 'You won the trick' : 'Opponent took the trick'}
-        </div>
+        </>
       )}
     </section>
   );
 }
 
-// A small, slowly-blinking sleeping cat with a drifting "z" — sits in the
-// middle of the trick zone when no card is staged.
-function IdleCatGlyph() {
+function SeatTotal({ scores }: { scores?: CatsScores }) {
+  if (!scores) return null;
   return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: 'relative',
-        width: 56,
-        height: 36,
-        animation: 'cats-bob 3.2s ease-in-out infinite',
-      }}
-    >
-      <svg
-        width="56"
-        height="36"
-        viewBox="0 0 56 36"
-        style={{ overflow: 'visible' }}
-      >
-        {/* loafed body */}
-        <path
-          d="M8 28 Q8 16 18 14 L36 14 Q48 14 50 26 Q50 30 46 30 L12 30 Q8 30 8 28 Z"
-          fill={COZY.warmTan}
-          stroke={COZY.inkBrown}
-          strokeWidth="1.1"
-        />
-        {/* ears */}
-        <path
-          d="M14 16 L16 9 L20 15 Z M32 14.5 L34 8 L38 14 Z"
-          fill={COZY.warmTan}
-          stroke={COZY.inkBrown}
-          strokeWidth="1.1"
-        />
-        {/* closed eye lines — gently blink */}
-        <g
-          style={{
-            transformOrigin: '24px 21px',
-            animation: 'cats-blink 5.5s ease-in-out infinite',
-          }}
-        >
-          <path
-            d="M20 21 q2 1.4 4 0"
-            stroke={COZY.inkBrown}
-            strokeWidth="1.1"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path
-            d="M28 21 q2 1.4 4 0"
-            stroke={COZY.inkBrown}
-            strokeWidth="1.1"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </g>
-        {/* tiny smile */}
-        <path
-          d="M25 25 q1.5 1 3 0"
-          stroke={COZY.inkBrown}
-          strokeWidth="0.9"
-          strokeLinecap="round"
-          fill="none"
-        />
-        {/* tail tip wiggle */}
-        <g
-          style={{
-            transformOrigin: '50px 28px',
-            animation: 'cats-tail-wiggle 2.4s ease-in-out infinite',
-          }}
-        >
-          <path
-            d="M50 28 q5 -2 6 -8"
-            stroke={COZY.inkBrown}
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </g>
-      </svg>
-      {/* drifting Z */}
-      <span
-        style={{
-          position: 'absolute',
-          top: -6,
-          left: 38,
-          fontFamily: 'Georgia, serif',
-          fontStyle: 'italic',
-          fontWeight: 700,
-          fontSize: 12,
-          color: COZY.butterscotch,
-          animation: 'cats-zzz-drift 3.8s ease-in-out infinite',
-        }}
-      >
-        z
-      </span>
-      <span
-        style={{
-          position: 'absolute',
-          top: -6,
-          left: 42,
-          fontFamily: 'Georgia, serif',
-          fontStyle: 'italic',
-          fontWeight: 700,
-          fontSize: 9,
-          color: COZY.butterscotch,
-          animation: 'cats-zzz-drift 3.8s ease-in-out 1.4s infinite',
-        }}
-      >
-        z
-      </span>
+    <div data-total="" className="flex shrink-0 items-baseline gap-2 tabular-nums">
+      <Tip term="Score" className="text-xl font-bold">
+        <span aria-hidden="true">★</span> {scores.total}
+      </Tip>
+      {scores.bonus !== 0 && (
+        <Tip term="Bonus" className="text-xs">
+          {signed(scores.bonus)}
+        </Tip>
+      )}
     </div>
   );
 }
-
-// Quietly rotates a short flavor line so the idle zone has a heartbeat.
-function IdleQuipLine() {
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    const t = setInterval(
-      () => setIdx((i) => (i + 1) % IDLE_QUIPS.length),
-      2400,
-    );
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <div
-      className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[11px] italic"
-      style={{ color: '#7a6240', minWidth: 220, textAlign: 'center' }}
-      aria-live="polite"
-    >
-      <span className="opacity-70">the cats are thinking — </span>
-      <span
-        key={idx}
-        style={{
-          display: 'inline-block',
-          animation: 'cats-quip-fade 2.4s ease-in-out',
-          fontWeight: 600,
-          color: COZY.dustyRose,
-        }}
-      >
-        {IDLE_QUIPS[idx]}
-      </span>
-    </div>
-  );
-}
-
-// A single paw print drifting from one edge of the trick zone to the other,
-// extremely low opacity, no interactivity — set dressing.
-function DriftingPaw() {
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        top: 24,
-        left: 0,
-        width: '100%',
-        height: 'calc(100% - 48px)',
-        pointerEvents: 'none',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          top: '38%',
-          left: 0,
-          animation: 'cats-paw-drift 16s ease-in-out infinite',
-        }}
-      >
-        <PawIcon size={28} color={COZY.butterscotch} />
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          top: '62%',
-          left: 0,
-          animation: 'cats-paw-drift 16s ease-in-out 6s infinite',
-        }}
-      >
-        <PawIcon size={22} color={COZY.dustyRose} />
-      </div>
-    </div>
-  );
-}
-
-function TrickSlot({
-  card,
-  label,
-  side,
-  isWinner,
-}: {
-  card: CatsCard | null;
-  label: string;
-  side: 'left' | 'right';
-  isWinner: boolean;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="text-[10px] uppercase tracking-[0.22em] opacity-60">{label}</div>
-      <div
-        className="transition-transform"
-        style={{
-          transform: card
-            ? `rotate(${side === 'left' ? -4 : 4}deg) scale(${isWinner ? 1.05 : 1})`
-            : 'rotate(0deg)',
-          filter: isWinner ? `drop-shadow(0 0 16px ${COZY.butterscotch})` : 'none',
-        }}
-      >
-        {card ? (
-          <CatCard card={card} variant="trick" />
-        ) : (
-          <EmptyCardSlot label="awaiting paw" />
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Hand views
-// ---------------------------------------------------------------------------
 
 function MyHand({
   cards,
-  playable,
-  onPlay,
+  actions,
+  forced,
 }: {
   cards: CatsCard[];
-  playable: boolean;
-  onPlay: (cardId: string) => void;
+  actions: BoardActions;
+  forced: CatsClaimPreview['forced'];
 }) {
-  const inspector = useCardInspector();
-  const openInspector = (card: CatsCard) => {
-    inspector.open(
-      {
-        id: card.id,
-        name: card.name,
-        text: card.text,
-        cost: card.value > 0 ? String(card.value) : undefined,
-        subtitle: card.card_type + (card.category ? ` · ${card.category}` : ''),
-        engine: 'cats',
-      },
-      [
-        {
-          label: 'Play',
-          variant: 'primary',
-          disabled: !playable,
-          disabledReason: !playable ? 'Not your phase to play' : undefined,
-          onClick: () => onPlay(card.id),
-        },
-      ],
-    );
-  };
+  const playable = (actions.decision === 'pounce' || actions.decision === 'counter') && !actions.pending;
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="text-[10px] uppercase tracking-[0.22em] opacity-60">
-        Your paw {playable ? '· click or drag a card to play' : '· tap to inspect'}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {cards.map((card) => (
-          <HandPawCard
-            key={card.id}
-            card={card}
-            playable={playable}
-            onInspect={() => openInspector(card)}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function HandPawCard({
-  card,
-  playable,
-  onInspect,
-}: {
-  card: CatsCard;
-  playable: boolean;
-  onInspect: () => void;
-}) {
-  const handCard = useHandCard({
-    cardId: card.id,
-    cardName: card.name,
-    engineId: CATS_ENGINE_ID,
-    accent: CATS_ACCENT,
-    validZones: playable ? [CATS_TRICK_ZONE_ID] : [],
-    disabled: !playable,
-  });
-  return (
-    <button
-      type="button"
-      draggable={handCard.draggable}
-      onDragStart={handCard.onDragStart}
-      onDragEnd={handCard.onDragEnd}
-      onClick={() => {
-        handCard.onClick();
-        onInspect();
-      }}
-      className="group transition-transform"
-      style={{
-        cursor: handCard.draggable ? 'grab' : 'pointer',
-        opacity: playable ? 1 : 0.78,
-        transform: handCard.isPrimed ? 'translateY(-6px)' : undefined,
-        filter: handCard.isPrimed ? `drop-shadow(0 0 8px ${CATS_ACCENT})` : undefined,
-        transition: 'transform 120ms ease, filter 120ms ease',
-      }}
-    >
-      <span
-        className="block group-hover:-translate-y-2 group-focus:-translate-y-2 transition-transform"
-        style={{ display: 'inline-block' }}
-      >
-        <CatCard card={card} variant="hand" />
-      </span>
-    </button>
-  );
-}
-
-function OpponentHand({ count }: { count: number }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="text-[10px] uppercase tracking-[0.22em] opacity-60">
-        Opponent paw
-      </div>
-      <div className="flex gap-1.5">
-        {Array.from({ length: count }).map((_, i) => (
-          <CardBack key={i} index={i} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function CardBack({ index }: { index: number }) {
-  // Slight fan: rotate around the deck mid-point.
-  const rot = (index - 2) * 3;
-  return (
-    <div
-      className="rounded-md border"
-      style={{
-        width: 38,
-        height: 56,
-        background: `repeating-linear-gradient(45deg, ${COZY.dustyRose} 0 6px, #b67c7c 6px 12px)`,
-        borderColor: COZY.inkBrown,
-        transform: `rotate(${rot}deg)`,
-        boxShadow: '0 2px 4px rgba(62,44,28,0.18)',
-      }}
-      aria-hidden="true"
-    />
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Pile row + PileStack
-// ---------------------------------------------------------------------------
-
-function PileRow({
-  piles,
-  owner,
-  onClaim,
-  onKnockOver,
-}: {
-  piles: PlayerState['piles'];
-  owner: 'me' | 'opponent';
-  onClaim?: (pile: CatsPileName) => void;
-  onKnockOver?: (cardId: string) => void;
-}) {
-  const order: CatsPileName[] = ['territory', 'nap', 'snack', 'attention'];
-  return (
-    <div className="grid grid-cols-4 gap-3">
-      {order.map((p) => (
-        <PileStack
-          key={p}
-          pile={p}
-          cards={piles[p]}
-          owner={owner}
-          onClaim={onClaim ? () => onClaim(p) : undefined}
-          onKnockOver={onKnockOver}
+    <div data-hand="" className="flex flex-wrap gap-2">
+      {cards.map((card) => (
+        <CatFace
+          key={card.id}
+          card={card}
+          variant="hand"
+          actions={actions}
+          onPlay={playable ? () => actions.play(card.id) : undefined}
+          forced={forced?.[card.id] ?? null}
         />
       ))}
     </div>
   );
 }
 
-function PileStack({
+function OpponentHand({ cards, size, actions }: { cards: CatsCard[]; size: number; actions: BoardActions }) {
+  const known = cards.filter((c) => !c.id.startsWith('hidden-'));
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <Tip term="Cards in hand" className="mr-1 text-sm font-semibold tabular-nums">
+        <span aria-hidden="true">🂠</span> {size}
+      </Tip>
+      {Array.from({ length: size - known.length }).map((_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className="inline-block rounded border"
+          style={{
+            width: 24,
+            height: 34,
+            borderColor: COZY.inkBrown,
+            background: `repeating-linear-gradient(45deg, ${COZY.dustyRose} 0 5px, #b67c7c 5px 10px)`,
+          }}
+        />
+      ))}
+      {known.map((card) => (
+        <CatFace key={card.id} card={card} variant="tile" actions={actions} />
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Piles
+// ---------------------------------------------------------------------------
+
+function PileRow({
+  seat,
+  cards,
+  scores,
+  trinkets,
+  marks,
+  claim,
+  actions,
+}: {
+  seat: CatsSeat;
+  cards: Record<CatsPileName, CatsCard[]>;
+  scores?: CatsScores;
+  trinkets?: CatsTrinkets;
+  marks: number;
+  claim: CatsClaimPreview | null;
+  actions: BoardActions;
+}) {
+  return (
+    <div className="grid grid-cols-4 gap-2" data-piles={seat}>
+      {CATS_PILES.map((pile) => (
+        <PileBox
+          key={pile}
+          seat={seat}
+          pile={pile}
+          cards={cards[pile]}
+          points={pile === 'attention' ? scores?.attention : scores?.[pile].points}
+          cap={pile === 'attention' ? undefined : scores?.[pile].cap}
+          trinkets={trinkets?.piles[pile] ?? []}
+          marks={pile === 'attention' ? marks : 0}
+          claim={claim?.piles?.[pile] ?? null}
+          actions={actions}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PileBox({
+  seat,
   pile,
   cards,
-  owner,
-  onClaim,
-  onKnockOver,
+  points,
+  cap,
+  trinkets,
+  marks,
+  claim,
+  actions,
 }: {
+  seat: CatsSeat;
   pile: CatsPileName;
   cards: CatsCard[];
-  owner: 'me' | 'opponent';
-  onClaim?: () => void;
-  onKnockOver?: (cardId: string) => void;
+  points?: number;
+  cap?: number;
+  trinkets: CatsCard[];
+  marks: number;
+  claim: { points: number | null; reason: string | null } | null;
+  actions: BoardActions;
 }) {
-  const meta = PILE_META[pile];
-  const [hovered, setHovered] = useState(false);
-  const claimable = !!onClaim && pile !== 'attention';
-  const atCap = meta.cap != null && cards.length >= meta.cap;
-
+  const [open, setOpen] = useState(false);
   return (
     <div
-      className="relative rounded-lg border px-2 pb-3 pt-2 transition-colors"
-      style={{
-        borderColor: claimable && hovered ? meta.tint : COZY.warmTan,
-        background: 'rgba(255, 248, 231, 0.55)',
-        cursor: claimable ? 'pointer' : 'default',
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={onClaim}
-      role={claimable ? 'button' : undefined}
-      aria-label={`${owner === 'me' ? 'Your' : 'Opponent'} ${meta.label} pile · ${cards.length} cards`}
+      data-pile={pile}
+      data-seat={seat}
+      className="relative flex min-w-0 flex-col gap-1 rounded-lg border px-2 py-1.5"
+      style={{ borderColor: COZY.warmTan, background: 'rgba(255, 248, 231, 0.6)' }}
     >
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
-        <span className="flex items-center gap-1" style={{ color: meta.tint }}>
-          {meta.icon}
-          {meta.label}
-        </span>
-        <span
-          className="rounded-full px-1.5 py-0.5 text-[10px]"
-          style={{
-            background: atCap ? COZY.dustyRose : meta.tint,
-            color: '#fff',
-          }}
-          title={meta.cap ? `cap ${meta.cap}` : 'no cap'}
-        >
-          {cards.length}
-          {meta.cap ? ` / ${meta.cap}` : ''}
-        </span>
-      </div>
-      <div className="mt-1 line-clamp-2 text-[10px] italic opacity-60">{meta.helper}</div>
-
-      {/* The pile itself — actual rotated/offset stack */}
-      <div
-        className="relative mt-2"
-        style={{ height: cards.length > 0 ? 110 : 80 }}
-      >
-        {cards.length === 0 ? (
-          <div
-            className="flex h-full flex-col items-center justify-center gap-1.5 rounded-md border border-dashed px-1.5 text-center"
-            style={{ borderColor: COZY.warmTan }}
-          >
-            <div
-              aria-hidden="true"
-              style={{
-                opacity: 0.45,
-                animation: 'cats-breathe 4.2s ease-in-out infinite',
-              }}
-            >
-              {meta.icon}
-            </div>
-            <div
-              className="text-[10px] italic leading-tight"
-              style={{ color: '#9a8460' }}
-            >
-              {EMPTY_PILE_FLAVOR[pile]}
-            </div>
-          </div>
-        ) : (
-          cards.map((card, i) => {
-            const fanAngle = hovered ? (i - (cards.length - 1) / 2) * 18 : (i - cards.length / 2) * 3;
-            const fanX = hovered ? (i - (cards.length - 1) / 2) * 28 : (i - cards.length / 2) * 4;
-            const fanY = hovered ? -i * 2 : i * 3;
-            const style: CSSProperties = {
-              position: 'absolute',
-              left: '50%',
-              top: 0,
-              transform: `translateX(calc(-50% + ${fanX}px)) translateY(${fanY}px) rotate(${fanAngle}deg)`,
-              transition: 'transform 220ms ease',
-              zIndex: i,
-            };
-            // Activatable pile card: when owner='me' AND server flagged
-            // is_activatable=true, render a small "knock over" affordance
-            // anchored to the card. Stops propagation so the click doesn't
-            // also fire the pile-claim handler.
-            const isActivatable = owner === 'me' && !!card.is_activatable && !!onKnockOver;
-            return (
-              <div key={card.id} style={style}>
-                <CatCard card={card} variant="pile" />
-                {isActivatable && (
-                  <button
-                    type="button"
-                    aria-label={`Knock over ${card.name}`}
-                    title={`Knock over ${card.name} — activate its ability`}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onKnockOver?.(card.id);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      bottom: -10,
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      padding: '2px 8px',
-                      fontSize: 9,
-                      fontFamily: 'Georgia, serif',
-                      fontWeight: 600,
-                      letterSpacing: '0.06em',
-                      textTransform: 'uppercase',
-                      borderRadius: 999,
-                      border: `1px solid ${COZY.inkBrown}`,
-                      background: COZY.butterscotch,
-                      color: '#fff',
-                      cursor: 'pointer',
-                      boxShadow: '0 1px 3px rgba(62,44,28,0.3)',
-                      whiteSpace: 'nowrap',
-                      zIndex: 100,
-                    }}
-                  >
-                    knock over
-                  </button>
-                )}
-              </div>
-            );
-          })
+      <div className="flex items-center gap-1.5 text-sm tabular-nums">
+        <Tip term={PILE_WORD[pile]}>
+          <PileIcon pile={pile} />
+        </Tip>
+        <Tip term="Pile cap">
+          <span data-count="">{cap != null ? `${cards.length}/${cap}` : cards.length}</span>
+        </Tip>
+        {points != null && (
+          <Tip term={pile === 'attention' ? 'Attention' : 'Pile points'} className="ml-auto font-bold">
+            <span data-points="">{points}</span>
+          </Tip>
         )}
       </div>
+      <div className="flex min-h-[22px] flex-wrap items-center gap-1">
+        <span
+          tabIndex={cards.length ? 0 : undefined}
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          className="relative inline-flex"
+          aria-label={cards.length ? `${PILE_WORD[pile]}: ${cards.map((c) => c.name).join(', ')}` : undefined}
+        >
+          <PileStackGlyph count={cards.length} />
+          {open && cards.length > 0 && (
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute bottom-full left-0 z-[80] mb-1 w-max max-w-[16rem] rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg"
+            >
+              {cards.map((c) => `${c.name} ${c.value}`).join(' · ')}
+            </span>
+          )}
+        </span>
+        {trinkets.map((card) => (
+          <CatFace key={card.id} card={card} variant="chip" actions={actions} />
+        ))}
+        {marks > 0 && (
+          <Tip term="Attention mark" className="text-xs">
+            <span aria-hidden="true">●</span>
+            {marks}
+          </Tip>
+        )}
+      </div>
+      {claim && <ClaimControl pile={pile} claim={claim} actions={actions} />}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// CatCard — the card itself
-// ---------------------------------------------------------------------------
-
-function CatCard({
-  card,
-  variant,
+function ClaimControl({
+  pile,
+  claim,
+  actions,
 }: {
-  card: CatsCard;
-  variant: 'hand' | 'trick' | 'pile';
+  pile: CatsPileName;
+  claim: { points: number | null; reason: string | null };
+  actions: BoardActions;
 }) {
-  const sizes: Record<
-    typeof variant,
-    { w: number; h: number; nameSize: number; valueSize: number; textSize: number }
-  > = {
-    hand: { w: 130, h: 184, nameSize: 13, valueSize: 28, textSize: 10 },
-    trick: { w: 150, h: 212, nameSize: 15, valueSize: 36, textSize: 11 },
-    pile: { w: 96, h: 140, nameSize: 11, valueSize: 22, textSize: 9 },
-  };
-  const s = sizes[variant];
-  const tint = card.category ? CATEGORY_TINT[card.category] : COZY.inkBrown;
-
-  const cardStyle: CSSProperties = {
-    width: s.w,
-    height: s.h,
-    background: card.tapped
-      ? `linear-gradient(140deg, ${COZY.cardBg} 0%, #e8d8b3 100%)`
-      : COZY.cardBg,
-    border: `1.5px solid ${tint}`,
-    borderRadius: 10,
-    boxShadow: card.tapped
-      ? 'inset 0 0 18px rgba(62,44,28,0.18), 0 1px 2px rgba(62,44,28,0.08)'
-      : '0 2px 6px rgba(62,44,28,0.18)',
-    fontFamily: 'Georgia, "Iowan Old Style", serif',
-    color: COZY.inkBrown,
-    display: 'flex',
-    flexDirection: 'column',
-    padding: 8,
-    position: 'relative',
-    overflow: 'hidden',
-    opacity: card.tapped ? 0.82 : 1,
-    transform: card.tapped ? 'rotate(-2deg)' : 'rotate(0deg)',
-  };
-
-  return (
-    <div style={cardStyle} title={card.text}>
-      {/* Top row: name + value */}
-      <div className="flex items-start justify-between gap-2">
-        <div
-          style={{
-            fontSize: s.nameSize,
-            lineHeight: 1.1,
-            fontWeight: 600,
-            letterSpacing: '0.005em',
-          }}
-        >
-          {card.name}
-        </div>
-        {card.card_type !== 'Mood' && card.card_type !== 'Trinket' && (
-          <div
-            style={{
-              fontSize: s.valueSize,
-              lineHeight: 1,
-              fontWeight: 700,
-              color: tint,
-              fontFamily: '"Iowan Old Style", Georgia, serif',
-            }}
-          >
-            {card.value}
-          </div>
-        )}
-      </div>
-
-      {/* Category + type chip */}
-      <div className="mt-1 flex items-center gap-1">
-        {card.category && (
-          <span
-            style={{
-              fontSize: 9,
-              padding: '1px 6px',
-              borderRadius: 999,
-              background: tint,
-              color: '#fff',
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              fontWeight: 600,
-            }}
-          >
-            {card.category}
-          </span>
-        )}
-        <span
-          style={{
-            fontSize: 9,
-            padding: '1px 6px',
-            borderRadius: 999,
-            background: '#e8dab9',
-            color: COZY.inkBrown,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            fontWeight: 600,
-          }}
-        >
-          {card.card_type}
-        </span>
-      </div>
-
-      {/* Art slot — single-glyph reflection of the type */}
-      <div
-        className="my-1 flex flex-1 items-center justify-center"
-        style={{
-          background: `radial-gradient(circle at 50% 40%, ${tint}26 0%, transparent 70%)`,
-          borderRadius: 6,
-        }}
-      >
-        <TypeGlyph type={card.card_type} category={card.category} name={card.name} />
-      </div>
-
-      {/* Flavor / rules text */}
-      {card.text && variant !== 'pile' && (
-        <div
-          style={{
-            fontSize: s.textSize,
-            fontStyle: 'italic',
-            lineHeight: 1.25,
-            color: '#5a4528',
-            maxHeight: variant === 'hand' ? 44 : 60,
-            overflow: 'hidden',
-          }}
-        >
-          {card.text}
-        </div>
-      )}
-
-      {/* Knocked-over indicator */}
-      {card.tapped && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 6,
-            right: 6,
-            fontSize: 9,
-            background: COZY.inkBrown,
-            color: COZY.parchment,
-            padding: '1px 6px',
-            borderRadius: 999,
-            fontVariant: 'small-caps',
-            letterSpacing: '0.06em',
-          }}
-        >
-          knocked over
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CommanderCard({
-  card,
-  owner,
-}: {
-  card: CatsCard | null;
-  owner: 'me' | 'opponent';
-}) {
-  if (!card) {
+  if (claim.reason !== null || claim.points === null) {
     return (
-      <div
-        className="flex h-32 w-28 items-center justify-center rounded-lg border border-dashed text-[10px] italic opacity-50"
-        style={{ borderColor: COZY.warmTan }}
-      >
-        no commander
-      </div>
+      <DisabledReason reason={claim.reason} className="w-full">
+        <button
+          type="button"
+          disabled
+          aria-label={`Claim into ${PILE_WORD[pile]}`}
+          className="w-full rounded px-2 py-1 text-sm font-bold opacity-40"
+          style={{ background: COZY.parchment }}
+        >
+          ✕
+        </button>
+      </DisabledReason>
     );
   }
   return (
-    <div
-      className="relative rounded-lg border-2 px-2 pb-2 pt-2"
-      style={{
-        width: 132,
-        background: 'linear-gradient(160deg, #fff8e7 0%, #f0d8a0 100%)',
-        borderColor: COZY.butterscotch,
-        boxShadow: `0 0 0 3px ${COZY.parchment}, 0 6px 14px rgba(62,44,28,0.18)`,
-      }}
-      title={card.text}
+    <HoverTip text={`Claim points: ${GLOSSARY['Claim points']}`}>
+      <button
+        type="button"
+        data-primary-action=""
+        data-claim={pile}
+        disabled={actions.pending}
+        onClick={() => actions.claim(pile)}
+        aria-label={`Claim into ${PILE_WORD[pile]}, ${signed(claim.points)}`}
+        className="w-full rounded px-2 py-1 text-sm font-bold text-white shadow hover:brightness-110 disabled:opacity-50"
+        style={{ background: COZY.butterscotch }}
+      >
+        {signed(claim.points)}
+      </button>
+    </HoverTip>
+  );
+}
+
+/** A control's name on hover or focus, mounted only while shown: for a button, which cannot hold a link. */
+function HoverTip({ text, children }: { text: string; children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span
+      className="relative flex"
+      onMouseEnter={() => setShown(true)}
+      onMouseLeave={() => setShown(false)}
+      onFocus={() => setShown(true)}
+      onBlur={() => setShown(false)}
     >
-      <div
-        className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider"
-        style={{ background: COZY.butterscotch, color: '#fff' }}
-      >
-        Commander · {owner === 'me' ? 'yours' : 'theirs'}
-      </div>
-      <div
-        className="mt-2 flex items-center justify-center"
-        style={{ height: 56 }}
-      >
-        <CrownPawIcon />
-      </div>
-      <div
-        className="text-center font-semibold"
-        style={{ fontSize: 12, lineHeight: 1.1, color: COZY.inkBrown }}
-      >
-        {card.name}
-      </div>
-      {card.text && (
-        <div
-          className="mt-1 text-center italic"
-          style={{ fontSize: 9, lineHeight: 1.25, color: '#5a4528' }}
+      {children}
+      {shown && (
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-[80] mb-1 w-max max-w-[14rem] -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg"
         >
-          {card.text}
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function PileStackGlyph({ count }: { count: number }) {
+  const shown = Math.min(count, 4);
+  return (
+    <span aria-hidden="true" className="relative inline-block" style={{ width: 26, height: 22 }}>
+      {count === 0 ? (
+        <span className="absolute inset-0 rounded border border-dashed" style={{ borderColor: COZY.warmTan }} />
+      ) : (
+        Array.from({ length: shown }).map((_, i) => (
+          <span
+            key={i}
+            className="absolute rounded-sm border"
+            style={{
+              left: i * 2,
+              top: 4 - i,
+              width: 18,
+              height: 16,
+              background: FACE_BG,
+              borderColor: COZY.warmTan,
+            }}
+          />
+        ))
+      )}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The trick: the last one resolved, and the one on the table
+// ---------------------------------------------------------------------------
+
+interface Held {
+  card: CatsCard;
+  role: 'Pounce' | 'Counter';
+  compared: number | null;
+}
+
+function TrickArea({ view, actions }: { view: CatsView; actions: BoardActions }) {
+  const { cats } = view;
+  const last = view.mode.last_trick ?? null;
+  const held: Partial<Record<CatsSeat, Held>> = {};
+  if (last) {
+    if (last.pounce) held[last.pounce.seat] = { card: last.pounce.card, role: 'Pounce', compared: last.values?.[0] ?? null };
+    if (last.counter) held[last.counter.seat] = { card: last.counter.card, role: 'Counter', compared: last.values?.[1] ?? null };
+  }
+  // The table holds a Pounce until the Counter resolves it; a resolved trick is the held one.
+  const pouncer: CatsSeat = cats.lead_player === 'me' ? 'opponent' : 'me';
+  const pounce = cats.phase === 'counter_pounce' && !cats.game_over ? cats.current_trick.pounce_card : null;
+  const claim = last ? claimWords(last) : null;
+
+  return (
+    <section aria-label="Trick" className="rounded-xl border px-3 py-2" style={{ borderColor: COZY.warmTan, background: 'rgba(255,248,231,0.85)' }}>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
+        {(['opponent', 'me'] as const).map((seat, i) => (
+          <div key={seat} className="flex flex-col items-center gap-1.5" style={{ gridColumn: i === 0 ? 1 : 3 }}>
+            <div data-slot-label={seat} className="text-xs font-semibold uppercase tracking-wider opacity-70">
+              {seat === 'me' ? 'You' : 'Them'}
+            </div>
+            {held[seat] && last && (
+              <div data-held={seat} className="flex items-center gap-1.5">
+                <RoleIcon role={held[seat]!.role} />
+                <CatFace card={held[seat]!.card} variant="tile" actions={actions} glow={last.winner === seat} />
+                {held[seat]!.compared !== null && (
+                  <Tip term={comparedTerm(last, held[seat]!.card)} className="text-lg font-bold tabular-nums">
+                    <span data-compared={seat}>{held[seat]!.compared}</span>
+                  </Tip>
+                )}
+              </div>
+            )}
+            <TableSlot
+              card={seat === pouncer ? pounce : null}
+              role={seat === pouncer ? 'Pounce' : 'Counter'}
+              live={cats.phase === 'counter_pounce' && !cats.game_over}
+              actions={actions}
+            />
+          </div>
+        ))}
+        <div data-last-trick="" className="col-start-2 row-start-1 flex max-w-[15rem] flex-col items-center gap-0.5 pt-6 text-center text-sm">
+          {last && (
+            <>
+              <p data-trick-rule="">{ruleWords(last)}</p>
+              {last.tie && <p data-trick-tie="">Tie: {last.tie}</p>}
+              <p data-trick-outcome="" className="font-semibold">
+                {outcomeWords(last)}
+              </p>
+              {claim && <p data-trick-claim="">{claim}</p>}
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TableSlot({
+  card,
+  role,
+  live,
+  actions,
+}: {
+  card: CatsCard | null;
+  role: 'Pounce' | 'Counter';
+  live: boolean;
+  actions: BoardActions;
+}) {
+  if (card) {
+    return (
+      <div data-table="" className="flex items-center gap-1.5">
+        <RoleIcon role={role} />
+        <CatFace card={card} variant="table" actions={actions} />
+      </div>
+    );
+  }
+  if (!live) return null;
+  return (
+    <div
+      data-table-empty=""
+      className="flex items-center justify-center rounded-lg border border-dashed"
+      style={{ width: 112, height: 150, borderColor: COZY.warmTan }}
+    >
+      <RoleIcon role={role} />
+    </div>
+  );
+}
+
+function RoleIcon({ role }: { role: 'Pounce' | 'Counter' }) {
+  return (
+    <Tip term={role} className="text-sm">
+      <span aria-hidden="true">{role === 'Pounce' ? '①' : '②'}</span>
+    </Tip>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A card face
+// ---------------------------------------------------------------------------
+
+type FaceVariant = 'hand' | 'table' | 'tile' | 'chip';
+
+const FACE_SIZE: Record<FaceVariant, { w: number; h?: number; name: number; value: number }> = {
+  hand: { w: 112, h: 150, name: 12, value: 26 },
+  table: { w: 112, h: 150, name: 12, value: 26 },
+  tile: { w: 132, name: 11, value: 18 },
+  chip: { w: 24, h: 24, name: 0, value: 0 },
+};
+
+function CatFace({
+  card,
+  variant,
+  actions,
+  onPlay,
+  forced = null,
+  glow = false,
+}: {
+  card: CatsCard;
+  variant: FaceVariant;
+  actions: BoardActions;
+  onPlay?: () => void;
+  forced?: { pile: CatsPileName; points: number } | null;
+  glow?: boolean;
+}) {
+  const [tip, setTip] = useState(false);
+  const size = FACE_SIZE[variant];
+  const tint = card.category ? CATEGORY_TINT[card.category] : COZY.warmTan;
+  const lit = actions.lit.has(card.id);
+  const showValue = card.card_type !== 'Commander';
+  const bind = actions.bind(card);
+  const interactive = onPlay
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        'data-primary-action': '',
+        'aria-label': `Play ${card.name}`,
+        onClick: onPlay,
+        onKeyDown: (e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onPlay();
+          }
+        },
+      }
+    : {};
+
+  if (variant === 'chip') {
+    return (
+      <span
+        data-card={card.id}
+        {...bind}
+        onMouseEnter={() => setTip(true)}
+        onMouseLeave={() => setTip(false)}
+        className="relative inline-flex items-center justify-center rounded-full border"
+        style={{ width: size.w, height: size.h, background: FACE_BG, color: COZY.inkBrown, borderColor: tint }}
+      >
+        <TypeGlyph card={card} size={16} />
+        {tip && <RulesTip card={card} />}
+      </span>
+    );
+  }
+
+  return (
+    <div
+      data-card={card.id}
+      data-glow={glow ? '' : undefined}
+      {...bind}
+      {...interactive}
+      onMouseEnter={() => setTip(true)}
+      onMouseLeave={() => setTip(false)}
+      onFocus={() => setTip(true)}
+      onBlur={() => setTip(false)}
+      className={`relative flex flex-col rounded-[10px] p-1.5 transition-transform ${onPlay ? 'cursor-pointer hover:-translate-y-1' : ''}`}
+      style={{
+        width: size.w,
+        height: size.h,
+        background: FACE_BG,
+        // The face draws its own ground, so it draws its own ink: on a dark dialog it would inherit light text.
+        color: COZY.inkBrown,
+        border: `1.5px solid ${tint}`,
+        boxShadow: glow
+          ? `0 0 0 2px ${COZY.butterscotch}, 0 0 14px ${COZY.butterscotch}`
+          : lit
+            ? `0 0 0 2px ${COZY.dustyRose}`
+            : '0 2px 6px rgba(62,44,28,0.18)',
+      }}
+    >
+      <div data-face-head="" className="flex items-start gap-1">
+        <span
+          data-name=""
+          className="min-w-0 flex-1 break-words font-semibold leading-tight"
+          style={{ fontSize: size.name, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+        >
+          {card.name}
+        </span>
+        {showValue && (
+          <Tip term="Value" className="shrink-0">
+            <span
+              data-value=""
+              className="shrink-0 whitespace-nowrap font-bold leading-none tabular-nums"
+              style={{ fontSize: size.value, color: VALUE_COLOR[card.category ?? 'none'] }}
+            >
+              {card.value}
+            </span>
+          </Tip>
+        )}
+      </div>
+      {variant !== 'tile' && (
+        <div className="flex flex-1 items-center justify-center">
+          <Tip term={card.category ?? typeTerm(card)}>
+            <TypeGlyph card={card} size={34} />
+          </Tip>
         </div>
       )}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-none tabular-nums">
+        {variant === 'tile' && (
+          <Tip term={card.category ?? typeTerm(card)}>
+            <TypeGlyph card={card} size={14} />
+          </Tip>
+        )}
+        {card.sneaky != null && (
+          <Tip term="Sneaky value">
+            <span data-sneaky="">
+              <SneakyMask size={12} /> {card.sneaky}
+            </span>
+          </Tip>
+        )}
+        {card.attaches && (
+          <Tip term={PILE_WORD[card.attaches]}>
+            <span data-attaches={card.attaches}>
+              <span aria-hidden="true">⤳</span>
+              <PileIcon pile={card.attaches} size={12} />
+            </span>
+          </Tip>
+        )}
+        <EffectIcons effects={card.effects ?? []} />
+        {forced && (
+          <Tip term="Forced claim">
+            <span data-forced={forced.pile} className="rounded px-1 font-bold" style={{ background: COZY.parchment }}>
+              <PileIcon pile={forced.pile} size={12} /> {signed(forced.points)}
+            </span>
+          </Tip>
+        )}
+      </div>
+      {tip && <RulesTip card={card} />}
     </div>
   );
 }
 
-function EmptyCardSlot({ label }: { label: string }) {
+const NO_HANDLERS: FaceHandlers = {
+  onContextMenu: () => undefined,
+  onTouchStart: () => undefined,
+  onTouchMove: () => undefined,
+  onTouchEnd: () => undefined,
+  onTouchCancel: () => undefined,
+};
+
+const STILL: BoardActions = {
+  decision: null,
+  pending: false,
+  play: () => undefined,
+  claim: () => undefined,
+  bind: () => NO_HANDLERS,
+  lit: new Set(),
+};
+
+/** A card's face as the board draws it in a hand, on its own and still: the introduction draws the person's cards with it. */
+export function CatsCardFace({ card }: { card: CatsCard }) {
+  return <CatFace card={card} variant="hand" actions={STILL} />;
+}
+
+/** The rules text on hover, below the face; mounted only while shown. Never the flavor. */
+function RulesTip({ card }: { card: CatsCard }) {
+  if (!card.text) return null;
   return (
-    <div
-      className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed"
-      style={{
-        width: 150,
-        height: 212,
-        borderColor: COZY.warmTan,
-        color: COZY.warmTan,
-        fontSize: 10,
-        fontStyle: 'italic',
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-      }}
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-1/2 top-full z-[80] mt-1 w-max max-w-[15rem] -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-left text-xs font-normal text-gray-100 shadow-lg"
     >
-      <div
-        aria-hidden="true"
-        style={{ animation: 'cats-breathe 3.4s ease-in-out infinite' }}
-      >
-        <PawIcon size={26} color={COZY.warmTan} />
-      </div>
-      <div>{label}</div>
-    </div>
+      {card.text}
+    </span>
   );
 }
 
-// ---------------------------------------------------------------------------
-// End-of-day overlay
-// ---------------------------------------------------------------------------
+// One icon (and a number) per effect, from the core's effect data. No text is drawn from it.
+const WHEN: Record<string, { term: string; glyph: string }> = {
+  win: { term: 'On win', glyph: '▲' },
+  lose: { term: 'On lose', glyph: '▼' },
+  enter: { term: 'On enter', glyph: '⤵' },
+  claimed: { term: 'When claimed', glyph: '⤓' },
+  round_start: { term: 'Round start', glyph: '☀' },
+  round_end: { term: 'Round end', glyph: '☾' },
+  fills: { term: 'When full', glyph: '◉' },
+  each_claim: { term: 'Each claim', glyph: '⟳' },
+  game_end: { term: 'Game end', glyph: '⚑' },
+};
 
-function EndOfDayOverlay({
-  scores,
-}: {
-  scores: NonNullable<CatsState['final_scores']>;
-}) {
+const DO: Record<string, { term: string; glyph: string }> = {
+  draw: { term: 'Draw', glyph: '📜' },
+  mark: { term: 'Gain Attention', glyph: '●' },
+  points: { term: 'Gain points', glyph: '★' },
+  peek: { term: 'Peek', glyph: '👀' },
+};
+
+const TEST_GLYPH: Record<string, string> = {
+  lowest: '↓',
+  highest: '↑',
+  fewer_hand: '🂠↓',
+  more_piles: '▤↑',
+  fewer_piles: '▤↓',
+};
+
+function isPile(pile: unknown): pile is CatsPileName {
+  return typeof pile === 'string' && (CATS_PILES as readonly string[]).includes(pile);
+}
+
+function EffectIcons({ effects }: { effects: CatsEffect[] }) {
   return (
-    <div
-      className="fixed inset-0 flex items-center justify-center"
-      style={{ background: 'rgba(62,44,28,0.55)' }}
-    >
-      <div
-        className="rounded-2xl border-2 px-8 py-6 text-center"
-        style={{
-          background: COZY.cream,
-          borderColor: COZY.butterscotch,
-          color: COZY.inkBrown,
-          fontFamily: 'Georgia, serif',
-          maxWidth: 520,
-        }}
-      >
-        <div className="text-xs uppercase tracking-[0.22em] opacity-60">
-          The day curls up.
-        </div>
-        <div className="mt-1 text-2xl font-semibold">Final scores</div>
-        <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-          <ScoreColumn label="You" breakdown={scores.me} />
-          <ScoreColumn label="Opponent" breakdown={scores.opponent} />
-        </div>
-      </div>
-    </div>
+    <>
+      {effects.map((e, i) => (
+        <span key={i} data-effect={e.type} className="inline-flex items-center gap-0.5">
+          {effectIcon(e)}
+        </span>
+      ))}
+    </>
   );
 }
 
-function ScoreColumn({
-  label,
-  breakdown,
-}: {
-  label: string;
-  breakdown: {
-    territory: number;
-    nap: number;
-    snack: number;
-    attention: number;
-    total: number;
-  };
-}) {
-  return (
-    <div
-      className="rounded-lg border px-4 py-3 text-left"
-      style={{ borderColor: COZY.warmTan, background: COZY.parchment }}
-    >
-      <div className="text-xs uppercase tracking-wider opacity-70">{label}</div>
-      <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[12px]">
-        <span className="opacity-70">Territory</span>
-        <span className="text-right">{breakdown.territory}</span>
-        <span className="opacity-70">Nap</span>
-        <span className="text-right">{breakdown.nap}</span>
-        <span className="opacity-70">Snack</span>
-        <span className="text-right">{breakdown.snack}</span>
-        <span className="opacity-70">Attention</span>
-        <span className="text-right">{breakdown.attention}</span>
-      </div>
-      <div className="mt-2 border-t pt-1 text-sm font-semibold" style={{ borderColor: COZY.warmTan }}>
-        Total <span className="float-right">{breakdown.total}</span>
-      </div>
-    </div>
-  );
+function effectIcon(e: CatsEffect): ReactNode {
+  const pile = isPile(e.pile) ? <PileIcon pile={e.pile} size={11} /> : null;
+  switch (e.type) {
+    case 'Triggered': {
+      const when = WHEN[e.when ?? ''] ?? { term: 'Round end', glyph: '•' };
+      const what = DO[e.do ?? ''] ?? DO.draw;
+      return (
+        <>
+          <Tip term={when.term}>
+            <span aria-hidden="true">{when.glyph}</span>
+            {(e.when === 'enter' || e.when === 'fills') && pile}
+          </Tip>
+          <Tip term={what.term}>
+            <span aria-hidden="true">{what.glyph}</span>
+            {e.do === 'peek' ? '' : e.n ?? 1}
+          </Tip>
+        </>
+      );
+    }
+    case 'PileCap':
+      return (
+        <Tip term="Pile cap">
+          {pile}
+          {e.cap}
+        </Tip>
+      );
+    case 'TrinketCap':
+      return (
+        <Tip term="Trinket cap">
+          <YarnBallIcon size={11} />
+          {e.cap}
+        </Tip>
+      );
+    case 'PileScore':
+      return (
+        <Tip term="Pile bonus">
+          {pile}
+          {signed(e.points ?? 0)}
+        </Tip>
+      );
+    case 'SneakyPrinted':
+      return (
+        <Tip term="Printed under Sneaky">
+          <SneakyMask size={11} />=
+        </Tip>
+      );
+    case 'CounterRule':
+      return (
+        <Tip term="Counter rule">
+          <span aria-hidden="true">②{TEST_GLYPH[e.test ?? ''] ?? ''}</span>
+        </Tip>
+      );
+    default:
+      return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
-// Inline SVG icons — paw, sunbeam, fish-bone, yarn ball, whiskers, crown-paw
+// Icons: inline SVG, the board's own
 // ---------------------------------------------------------------------------
 
-function PawIcon({ size = 14, color = 'currentColor' }: { size?: number; color?: string } = {}) {
+function PileIcon({ pile, size = 14 }: { pile: CatsPileName; size?: number }) {
+  if (pile === 'territory') return <PawIcon size={size} color="#8a6a2a" />;
+  if (pile === 'nap') return <SunbeamIcon size={size} color="#b8862c" />;
+  if (pile === 'snack') return <FishBoneIcon size={size} color="#a3605f" />;
+  return <YarnBallIcon size={size} color="#6c7f5e" />;
+}
+
+function PawIcon({ size = 14, color = 'currentColor' }: { size?: number; color?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="6" cy="9" r="2" fill={color} />
@@ -1494,23 +1202,19 @@ function PawIcon({ size = 14, color = 'currentColor' }: { size?: number; color?:
   );
 }
 
-function SunbeamIcon({ color = 'currentColor' }: { color?: string } = {}) {
+function SunbeamIcon({ size = 14, color = 'currentColor' }: { size?: number; color?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="4" fill={color} />
       {Array.from({ length: 8 }).map((_, i) => {
         const a = (i * Math.PI) / 4;
-        const x1 = 12 + Math.cos(a) * 6;
-        const y1 = 12 + Math.sin(a) * 6;
-        const x2 = 12 + Math.cos(a) * 10;
-        const y2 = 12 + Math.sin(a) * 10;
         return (
           <line
             key={i}
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
+            x1={12 + Math.cos(a) * 6}
+            y1={12 + Math.sin(a) * 6}
+            x2={12 + Math.cos(a) * 10}
+            y2={12 + Math.sin(a) * 10}
             stroke={color}
             strokeWidth="2"
             strokeLinecap="round"
@@ -1521,63 +1225,42 @@ function SunbeamIcon({ color = 'currentColor' }: { color?: string } = {}) {
   );
 }
 
-function FishBoneIcon({ color = 'currentColor' }: { color?: string } = {}) {
+function FishBoneIcon({ size = 14, color = 'currentColor' }: { size?: number; color?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="5" cy="12" r="2" fill={color} />
-      <path d="M7 12h12" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M9 9v6" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M13 8v8" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M17 9v6" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <path
-        d="M19 12l3-2v4z"
-        fill="none"
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
+      <path d="M7 12h12M9 9v6M13 8v8M17 9v6" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M19 12l3-2v4z" fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function YarnBallIcon({ color = 'currentColor' }: { color?: string } = {}) {
+function YarnBallIcon({ size = 14, color = 'currentColor' }: { size?: number; color?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="7" fill="none" stroke={color} strokeWidth="1.4" />
-      <path
-        d="M5 12c4-1 8-1 14 0M7 8c4 1 8 3 12 6M7 16c4-1 8-3 12-6"
-        fill="none"
-        stroke={color}
-        strokeWidth="1"
-      />
+      <path d="M5 12c4-1 8-1 14 0M7 8c4 1 8 3 12 6M7 16c4-1 8-3 12-6" fill="none" stroke={color} strokeWidth="1" />
       <path d="M19 19l4 4" stroke={color} strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
 
-function WhiskerIcon({ color = COZY.inkBrown }: { color?: string } = {}) {
+function SneakyMask({ size = 14, color = CATEGORY_TINT.Sneaky }: { size?: number; color?: string }) {
   return (
-    <svg width="40" height="20" viewBox="0 0 40 20" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true" style={{ display: 'inline' }}>
       <path
-        d="M3 6 L18 10 M3 10 L18 10 M3 14 L18 10"
-        stroke={color}
-        strokeWidth="1"
-        strokeLinecap="round"
+        d="M4 14 Q4 11 8 11 L26 11 Q30 11 30 14 L30 19 Q30 22 26 22 L21 22 Q19 22 19 20 L15 20 Q15 22 13 22 L8 22 Q4 22 4 19 Z"
+        fill={color}
       />
-      <path
-        d="M37 6 L22 10 M37 10 L22 10 M37 14 L22 10"
-        stroke={color}
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
-      <circle cx="20" cy="10" r="2" fill={color} />
+      <ellipse cx="11" cy="16.5" rx="3" ry="2.4" fill={COZY.cream} />
+      <ellipse cx="23" cy="16.5" rx="3" ry="2.4" fill={COZY.cream} />
     </svg>
   );
 }
 
-function CrownPawIcon() {
+function CrownPawIcon({ size = 34 }: { size?: number }) {
   return (
-    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
       <path
         d="M8 22 L14 12 L20 20 L24 8 L28 20 L34 12 L40 22 L40 32 L8 32 Z"
         fill={COZY.butterscotch}
@@ -1585,142 +1268,69 @@ function CrownPawIcon() {
         strokeWidth="1.3"
         strokeLinejoin="round"
       />
-      <g transform="translate(15,30)">
-        <circle cx="3" cy="3" r="2" fill={COZY.inkBrown} />
-        <circle cx="7" cy="1.5" r="2" fill={COZY.inkBrown} />
-        <circle cx="11" cy="1.5" r="2" fill={COZY.inkBrown} />
-        <circle cx="15" cy="3" r="2" fill={COZY.inkBrown} />
-        <path d="M4 9c0-3 2.5-5 5-5s5 2 5 5c0 2-2 3-5 3s-5-1-5-3z" fill={COZY.inkBrown} />
-      </g>
+      <path d="M19 39c0-3 2.5-5 5-5s5 2 5 5c0 2-2 3-5 3s-5-1-5-3z" fill={COZY.inkBrown} />
     </svg>
   );
 }
 
-function TypeGlyph({
-  type,
-  category,
-  name,
-}: {
-  type: CatsCard['card_type'];
-  category?: CatsCategory;
-  name?: string;
-}) {
-  const color = category ? CATEGORY_TINT[category] : COZY.inkBrown;
-  switch (type) {
+/** The card's kind as a glyph: its Category for a Cat, else its type. */
+function TypeGlyph({ card, size }: { card: CatsCard; size: number }) {
+  const color = card.category ? CATEGORY_TINT[card.category] : COZY.inkBrown;
+  switch (card.card_type) {
     case 'Mood':
-      return <MoodGlyph name={name} color={color} />;
+      return <MoodGlyph name={card.name} size={size} color={color} />;
     case 'Snack':
-      return <FishBoneIcon color={color} />;
+      return <FishBoneIcon size={size} color={color} />;
     case 'Trinket':
-      return <YarnBallIcon color={color} />;
+      return <YarnBallIcon size={size} color={color} />;
     case 'Commander':
-      return <CrownPawIcon />;
-    case 'Cat':
-      if (category) return <CategoryGlyph category={category} color={color} />;
-      return <PawIcon size={32} color={color} />;
+      return <CrownPawIcon size={size} />;
     default:
-      return <PawIcon size={32} color={color} />;
+      return card.category ? <CategoryGlyph category={card.category} size={size} /> : <PawIcon size={size} color={color} />;
   }
 }
 
-// One distinct silhouette per Cat category. Each tries to feel like the
-// category's vibe rather than another paw print.
-function CategoryGlyph({
-  category,
-  color,
-}: {
-  category: CatsCategory;
-  color: string;
-}) {
+function CategoryGlyph({ category, size }: { category: CatsCategory; size: number }) {
+  const color = category === 'Fluffy' ? '#c9a08a' : CATEGORY_TINT[category];
   switch (category) {
     case 'Sleek':
-      // A smooth ribbon — long, sinuous, single stroke.
       return (
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <path
-            d="M3 22 Q9 8 17 16 T31 12"
-            fill="none"
-            stroke={color}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
+        <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
+          <path d="M3 22 Q9 8 17 16 T31 12" fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
           <circle cx="31" cy="12" r="2" fill={color} />
         </svg>
       );
     case 'Fluffy':
-      // A poof / cloud of soft circles.
       return (
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <circle cx="11" cy="18" r="5.5" fill={color} opacity="0.85" />
-          <circle cx="17" cy="14" r="6"   fill={color} opacity="0.95" />
-          <circle cx="23" cy="18" r="5.5" fill={color} opacity="0.85" />
-          <circle cx="14" cy="22" r="4.5" fill={color} opacity="0.7" />
-          <circle cx="20" cy="22" r="4.5" fill={color} opacity="0.7" />
-          {/* two small eyes peeking from the floof */}
-          <circle cx="15" cy="15" r="0.9" fill={COZY.inkBrown} />
-          <circle cx="19" cy="15" r="0.9" fill={COZY.inkBrown} />
+        <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
+          <circle cx="11" cy="18" r="5.5" fill={color} />
+          <circle cx="17" cy="14" r="6" fill={color} />
+          <circle cx="23" cy="18" r="5.5" fill={color} />
+          <circle cx="14" cy="22" r="4.5" fill={color} opacity="0.8" />
+          <circle cx="20" cy="22" r="4.5" fill={color} opacity="0.8" />
         </svg>
       );
     case 'Scrappy':
-      // Three claw / scratch marks.
       return (
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <path
-            d="M6 27 L12 7"
-            stroke={color}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M14 28 L18 6"
-            stroke={color}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M22 27 L26 8"
-            stroke={color}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
+        <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
+          <path d="M6 27 L12 7 M14 28 L18 6 M22 27 L26 8" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       );
     case 'Sneaky':
-      // A bandit mask + glinting eye.
-      return (
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <path
-            d="M4 14 Q4 11 8 11 L26 11 Q30 11 30 14 L30 19 Q30 22 26 22 L21 22 Q19 22 19 20 L15 20 Q15 22 13 22 L8 22 Q4 22 4 19 Z"
-            fill={color}
-            opacity="0.9"
-          />
-          {/* eye-holes */}
-          <ellipse cx="11" cy="16.5" rx="3" ry="2.4" fill={COZY.cream} />
-          <ellipse cx="23" cy="16.5" rx="3" ry="2.4" fill={COZY.cream} />
-          {/* pupils — one slit, one slightly off so it reads as "sneaky" */}
-          <ellipse cx="11" cy="16.5" rx="0.7" ry="2" fill={COZY.inkBrown} />
-          <ellipse cx="23.6" cy="16.5" rx="0.7" ry="2" fill={COZY.inkBrown} />
-        </svg>
-      );
+      return <SneakyMask size={size} color={color} />;
   }
 }
 
 // Mood-specific glyphs, with a fuzzy match against the printed name.
-function MoodGlyph({
-  name,
-  color,
-}: {
-  name?: string;
-  color: string;
-}) {
+function MoodGlyph({ name, color, size }: { name?: string; color: string; size: number }) {
   const n = (name ?? '').toLowerCase();
-  if (n.includes('zoomies')) return <ZoomiesGlyph color={color} />;
-  if (n.includes('box'))      return <BoxGlyph color={color} />;
-  if (n.includes('loaf'))     return <LoafGlyph color={color} />;
-  if (n.includes('knocking') || n.includes('table')) return <FallenVaseGlyph color={color} />;
+  if (n.includes('zoomies')) return <ZoomiesGlyph color={color} size={size} />;
+  if (n.includes('box'))      return <BoxGlyph color={color} size={size} />;
+  if (n.includes('loaf'))     return <LoafGlyph color={color} size={size} />;
+  if (n.includes('knocking') || n.includes('table')) return <FallenVaseGlyph color={color} size={size} />;
   // generic fallback — keep the old sad face for unknown moods.
   return (
-    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <circle cx="16" cy="16" r="9" fill="none" stroke={color} strokeWidth="1.6" />
       <circle cx="12" cy="14" r="1.4" fill={color} />
       <circle cx="20" cy="14" r="1.4" fill={color} />
@@ -1729,10 +1339,10 @@ function MoodGlyph({
   );
 }
 
-function ZoomiesGlyph({ color }: { color: string }) {
+function ZoomiesGlyph({ color, size }: { color: string; size: number }) {
   // A spiral / vortex — chaotic motion.
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
       <path
         d="M17 17 m0 -1 a1 1 0 1 1 -0.1 0.1 a3 3 0 1 1 -0.2 0.2 a5.5 5.5 0 1 1 -0.4 0.4 a8 8 0 1 1 -0.8 0.8"
         fill="none"
@@ -1744,10 +1354,10 @@ function ZoomiesGlyph({ color }: { color: string }) {
   );
 }
 
-function BoxGlyph({ color }: { color: string }) {
+function BoxGlyph({ color, size }: { color: string; size: number }) {
   // A cardboard box (open flaps) with two eyes peeking out.
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
       <path
         d="M6 14 L17 9 L28 14 L28 27 L6 27 Z"
         fill="none"
@@ -1774,10 +1384,10 @@ function BoxGlyph({ color }: { color: string }) {
   );
 }
 
-function LoafGlyph({ color }: { color: string }) {
+function LoafGlyph({ color, size }: { color: string; size: number }) {
   // The signature loaf shape — wide flat dome with two small ears.
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
       {/* loaf body */}
       <path
         d="M4 25 Q4 13 17 12 Q30 13 30 25 Z"
@@ -1807,10 +1417,10 @@ function LoafGlyph({ color }: { color: string }) {
   );
 }
 
-function FallenVaseGlyph({ color }: { color: string }) {
+function FallenVaseGlyph({ color, size }: { color: string; size: number }) {
   // A tipped-over vase + a dotted "edge of table" line.
   return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
       {/* edge of the table */}
       <line
         x1="2" y1="11" x2="32" y2="11"
@@ -1894,7 +1504,3 @@ export const cats: GameModule = {
   },
   StatsExtras: CatsStatsExtras,
 };
-
-// Silence the "unused defaultFormatType" warning when not used. Kept for
-// parity with other modules in case future filters want it.
-void defaultFormatType;

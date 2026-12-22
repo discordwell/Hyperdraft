@@ -25,11 +25,16 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { runSaid } from "./ran.ts";
+import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { views } from "./views.tsx";
-import { BLOCK_WORDS, KEYWORDS, KINDS } from "./words.tsx";
+import { cardFace, thingPage, upgradesFor, why } from "./wiki.tsx";
+import { BLOCK_WORDS, KINDS } from "./words.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
@@ -43,7 +48,9 @@ export const client: GameClient<Shape> = {
     title: env["VITE_YARD_TITLE"] ?? "Last Train",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },
-    keywords: KEYWORDS,
+    // The game's terms mark every rules sentence and open their pages (../wiki/terms.ts), so no keyword is said apart.
+    terms,
+    keywords: {},
     block: BLOCK_WORDS,
     kinds: KINDS,
     credits: CREDITS,
@@ -61,13 +68,19 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
+  wiki: { cardFace, why, thingPage },
+  upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
+  sent,
   // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
   // stage and the layout functions branch on `box.form` (phone/).
   forms: ["desk", "phone"],
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
+  runSaid,
+  // The title's own poster on a phone held upright: the engine on the line at dusk.
+  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };
 
 export default defineGame<Shape>(client);

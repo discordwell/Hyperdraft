@@ -1,0 +1,119 @@
+"""The served decks: six ways to win, each of the real, printed cards.
+
+``PRINTINGS`` says which printing of each card is played, so which picture is shown: ``<set>-<number>`` as the open card
+data counts them. A new name here needs ``scripts/fetch_pokemon_cards.py`` once, and its effect in ``effects.py``.
+"""
+from __future__ import annotations
+
+PRINTINGS: dict[str, str] = {
+    # Charizard
+    "Charmander": "sv3pt5-168", "Charmeleon": "sv3pt5-169", "Charizard ex": "sv3-223",
+    "Pidgey": "sv3-207", "Pidgeotto": "sv3-208", "Pidgeot ex": "sv3-225",
+    "Duskull": "sv6pt5-68", "Dusclops": "sv6pt5-69", "Dusknoir": "sv6pt5-70",
+    "Fezandipiti ex": "sv6pt5-92",
+    # Chien-Pao
+    "Chien-Pao ex": "sv2-261", "Frigibax": "sv2-208", "Arctibax": "sv2-209", "Baxcalibur": "sv2-210",
+    "Radiant Greninja": "swsh10-46", "Iron Bundle": "sv4-56", "Mew ex": "sv4pt5-232",
+    # Miraidon
+    "Miraidon ex": "sv1-244", "Iron Hands ex": "sv4-248", "Raikou": "me1-48", "Latias ex": "sv8-239",
+    "Squawkabilly ex": "sv2-264",
+    # Gardevoir
+    "Ralts": "sv1-211", "Kirlia": "swsh12-68", "Gardevoir ex": "sv1-245", "Drifloon": "sv4pt5-155",
+    "Scream Tail": "sv8pt5-42", "Munkidori": "sv6pt5-72", "Flutter Mane": "sv5-78",
+    # Dragapult
+    "Dreepy": "me2pt5-247", "Drakloak": "me2pt5-248", "Dragapult ex": "sv8pt5-165",
+    "Bloodmoon Ursaluna ex": "sv8pt5-168",
+    # Festival
+    "Applin": "sv6-17", "Dipplin": "sv6-170", "Grookey": "sv6-14", "Thwackey": "sv6-15", "Rillaboom": "sv6-16",
+    "Goldeen": "sv6-44", "Seaking": "sv8pt5-21",
+    # Supporters
+    "Arven": "sv1-249", "Iono": "sv2-269", "Boss's Orders": "sv2-265", "Professor's Research": "sv4pt5-87",
+    "Irida": "swsh10-186", "Crispin": "sv8pt5-171", "Kieran": "sv8pt5-174",
+    # Items
+    "Buddy-Buddy Poffin": "me1-167", "Nest Ball": "sv4pt5-84", "Ultra Ball": "me2pt5-264", "Rare Candy": "me1-175",
+    "Super Rod": "sv2-188", "Night Stretcher": "me1-173", "Counter Catcher": "sv4-160",
+    "Superior Energy Retrieval": "sv2-189", "Electric Generator": "sv1-170", "Earthen Vessel": "sv4-163",
+    "Bug Catching Set": "sv6-143", "Switch": "me2-123", "Energy Switch": "me1-115",
+    # Tools
+    "Defiance Band": "sv1-169", "Technical Machine: Evolution": "sv4-178", "Bravery Charm": "sv2-173",
+    "Rescue Board": "sv5-159",
+    # Stadiums
+    "Artazon": "sv2-171", "Beach Court": "sv1-167", "Festival Grounds": "sv6-149",
+    # One of these in a deck
+    "Unfair Stamp": "sv6-165", "Prime Catcher": "sv5-157", "Precious Trolley": "sv8-185", "Maximum Belt": "sv5-154",
+    "Secret Box": "sv6-163", "Sparkling Crystal": "sv7-142", "Hyper Aroma": "sv6-152",
+    # Energy
+    "Grass Energy": "sve-1", "Fire Energy": "sve-2", "Water Energy": "sve-3", "Lightning Energy": "sve-4",
+    "Psychic Energy": "sve-5", "Darkness Energy": "sve-7",
+}
+
+DECKS: dict[str, dict[str, int]] = {
+    "Charizard": {
+        "Charmander": 4, "Charmeleon": 1, "Charizard ex": 3, "Pidgey": 2, "Pidgeotto": 1, "Pidgeot ex": 2,
+        "Duskull": 2, "Dusclops": 1, "Dusknoir": 1, "Fezandipiti ex": 1,
+        "Arven": 4, "Iono": 3, "Boss's Orders": 2, "Professor's Research": 1,
+        "Buddy-Buddy Poffin": 4, "Rare Candy": 4, "Ultra Ball": 4, "Nest Ball": 2, "Super Rod": 1,
+        "Night Stretcher": 1, "Counter Catcher": 2, "Unfair Stamp": 1,
+        "Defiance Band": 1, "Technical Machine: Evolution": 2, "Artazon": 2, "Fire Energy": 8,
+    },
+    "Chien-Pao": {
+        "Chien-Pao ex": 3, "Frigibax": 4, "Arctibax": 2, "Baxcalibur": 3, "Radiant Greninja": 1, "Iron Bundle": 2,
+        "Mew ex": 1,
+        "Irida": 4, "Iono": 2, "Boss's Orders": 2,
+        "Buddy-Buddy Poffin": 3, "Nest Ball": 3, "Ultra Ball": 3, "Rare Candy": 3, "Superior Energy Retrieval": 4,
+        "Super Rod": 1, "Counter Catcher": 1, "Switch": 1, "Earthen Vessel": 1, "Prime Catcher": 1,
+        "Artazon": 2, "Water Energy": 13,
+    },
+    "Miraidon": {
+        "Miraidon ex": 4, "Iron Hands ex": 2, "Raikou": 2, "Latias ex": 1, "Squawkabilly ex": 1,
+        "Arven": 4, "Professor's Research": 3, "Boss's Orders": 3, "Iono": 1,
+        "Electric Generator": 4, "Nest Ball": 4, "Ultra Ball": 4, "Switch": 2, "Energy Switch": 1, "Super Rod": 1,
+        "Night Stretcher": 1, "Maximum Belt": 1,
+        "Bravery Charm": 2, "Rescue Board": 1, "Beach Court": 3, "Lightning Energy": 15,
+    },
+    "Gardevoir": {
+        "Ralts": 4, "Kirlia": 4, "Gardevoir ex": 2, "Drifloon": 2, "Scream Tail": 1, "Munkidori": 2,
+        "Flutter Mane": 1,
+        "Arven": 3, "Iono": 3, "Boss's Orders": 2, "Professor's Research": 2,
+        "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 1, "Rare Candy": 1, "Earthen Vessel": 3,
+        "Super Rod": 1, "Night Stretcher": 1, "Counter Catcher": 1, "Secret Box": 1,
+        "Bravery Charm": 2, "Technical Machine: Evolution": 2, "Rescue Board": 1, "Artazon": 2,
+        "Psychic Energy": 8, "Darkness Energy": 2,
+    },
+    "Dragapult": {
+        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 3, "Bloodmoon Ursaluna ex": 1, "Fezandipiti ex": 1,
+        "Latias ex": 1,
+        "Arven": 3, "Crispin": 3, "Iono": 3, "Boss's Orders": 2, "Professor's Research": 1,
+        "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 2, "Rare Candy": 2, "Night Stretcher": 2,
+        "Super Rod": 1, "Counter Catcher": 1, "Earthen Vessel": 2,
+        "Sparkling Crystal": 1, "Technical Machine: Evolution": 2, "Rescue Board": 1, "Artazon": 2,
+        "Fire Energy": 5, "Psychic Energy": 5,
+    },
+    "Festival": {
+        "Applin": 4, "Dipplin": 4, "Grookey": 3, "Thwackey": 3, "Rillaboom": 1, "Goldeen": 2, "Seaking": 2,
+        "Kieran": 2, "Boss's Orders": 2, "Arven": 2, "Iono": 2, "Professor's Research": 3,
+        "Buddy-Buddy Poffin": 4, "Bug Catching Set": 4, "Nest Ball": 2, "Ultra Ball": 2, "Night Stretcher": 2,
+        "Super Rod": 1, "Switch": 1, "Hyper Aroma": 1,
+        "Defiance Band": 1, "Rescue Board": 1, "Festival Grounds": 4, "Grass Energy": 7,
+    },
+}
+
+
+# One sentence for the shelf, and the card on the box.
+LINES: dict[str, str] = {
+    "Charizard": "Brings its own fire, and hits harder with every Prize card you take.",
+    "Chien-Pao": "Throws all the Water on the table into one blow.",
+    "Miraidon": "Fast and simple: big Basics, charged from the top of the deck.",
+    "Gardevoir": "Draws its strength from the discard pile, and pays in pain.",
+    "Dragapult": "Hits the front and scatters damage behind it.",
+    "Festival": "Small Pokémon that attack twice while the festival lasts.",
+}
+FACES: dict[str, str] = {
+    "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",
+    "Dragapult": "Dragapult ex", "Festival": "Dipplin",
+}
+
+
+def deck_list(deck: str) -> list[str]:
+    """The deck's 60 cards by name."""
+    return [name for name, n in DECKS[deck].items() for _ in range(n)]

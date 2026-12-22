@@ -5,10 +5,12 @@ Endpoints for bot vs bot games and replays.
 """
 
 from fastapi import APIRouter, HTTPException, BackgroundTasks
-from typing import Optional
+from typing import Callable, Optional
 import os
+import random
 
-from ..session import session_manager, GameSession, generate_id
+from .. import agents
+from ..session import session_manager, GameSession
 from ..models import (
     StartBotGameRequest, BotGameResponse, BotGameStatus, BotGameListResponse,
     ReplayResponse, GameStateResponse
@@ -107,6 +109,21 @@ def _pretty_deck_name(deck_id: str) -> str:
     return deck_id.replace("_", " ").strip().title()
 
 
+def _turns_played(session: GameSession) -> int:
+    """The turn count the spectate page prints as "turn" and "total turns".
+
+    A Cats game counts rounds: the Magic turn manager it builds never runs, and
+    the core's round reads 10 once round 9 is over.
+    """
+    if session.game.state.game_mode == "cats":
+        from src.engine.cats_core import ROUNDS
+        from ..modes.cats import cats_state
+
+        cats = cats_state(session)
+        return min(cats.round, ROUNDS) if cats is not None else 0
+    return session.game.turn_manager.turn_number
+
+
 def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     """Build the enriched BotGameStatus row for an active bot-game session."""
     pids = list(session.player_ids)
@@ -115,7 +132,7 @@ def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     return BotGameStatus(
         game_id=session.id,
         status="finished" if session.is_finished else "running",
-        turn=session.game.turn_manager.turn_number if session.is_started else 0,
+        turn=_turns_played(session) if session.is_started else 0,
         winner=session.winner_id,
         game_mode=getattr(session.game.state, "game_mode", None),
         player1_label=_format_player_label(session, p1_id) if p1_id else None,
@@ -124,10 +141,8 @@ def _bot_game_status_from_session(session: GameSession) -> BotGameStatus:
     )
 
 # Card/deck imports
-from src.cards import ALL_CARDS
 from src.cards.test_cards import TEST_CARDS
-from src.cards.set_registry import get_cards_in_set, get_sets_for_card
-from src.decks import ALL_DECKS, get_random_deck, load_deck
+from src.decks import ALL_DECKS, load_deck
 
 router = APIRouter(prefix="/bot-game", tags=["bot-game"])
 
@@ -145,17 +160,11 @@ def get_default_deck() -> list:
     return deck
 
 
-def get_deck_cards(deck_id: Optional[str] = None) -> list:
-    """
-    Get cards for a deck by ID or random if no ID provided.
-
-    Returns list of CardDefinition objects ready for gameplay.
-    """
-    if deck_id and deck_id in ALL_DECKS:
-        deck = ALL_DECKS[deck_id]
-    else:
-        deck = get_random_deck()
-
+def get_deck_cards(deck_id: Optional[str], rng: Callable[[], random.Random]) -> list:
+    """The cards of served deck ``deck_id``; an id that names no served deck
+    draws one from ``rng()``. Returns CardDefinitions ready for play."""
+    from src.cards import ALL_CARDS
+    deck = ALL_DECKS[deck_id] if deck_id in ALL_DECKS else rng().choice(list(ALL_DECKS.values()))
     return load_deck(ALL_CARDS, deck)
 
 
@@ -170,6 +179,9 @@ def _parse_card_ref(ref: str) -> tuple[Optional[str], str]:
 
 def get_cards_by_names(card_names: list[str]) -> list:
     """Resolve explicit card-name refs into CardDefinitions."""
+    from src.cards import ALL_CARDS
+    from src.cards.set_registry import get_cards_in_set, get_sets_for_card
+
     cards = []
     for ref in card_names:
         domain, name = _parse_card_ref(ref)
@@ -205,6 +217,9 @@ async def start_bot_game(
 
     The game runs in the background and can be spectated in real-time.
     """
+    if "claude_code" in (request.bot1_brain.value, request.bot2_brain.value):
+        agents.refuse_unless_allowed()
+
     # Create session
     session = await session_manager.create_session(
         mode="bot_vs_bot",
@@ -260,6 +275,10 @@ async def start_bot_game(
             raise HTTPException(status_code=400, detail="OPENAI_API_KEY not set")
 
     # === Game-mode-specific setup ===
+    # Decks and heroes a request leaves open are drawn from the match's own
+    # generator, made at its first draw.
+    from .match import draw_deck_keys, lazy_bot_match_rng
+    deck_rng = lazy_bot_match_rng(session)
 
     if request.mode == "minecraft":
         from src.cards.minecraft import MINECRAFT_STARTER_DECKS
@@ -279,76 +298,29 @@ async def start_bot_game(
         session.deck_id_by_player[bot2_id] = b2_key
 
     elif request.mode == "yugioh":
-        # Yu-Gi-Oh! bot-vs-bot: resolve decks by ID, setup players
-        from src.cards.yugioh.ygo_classic import (
-            YUGI_DECK, YUGI_EXTRA_DECK, KAIBA_DECK, KAIBA_EXTRA_DECK,
-        )
-        from src.cards.yugioh.ygo_starter import (
-            WARRIOR_DECK, WARRIOR_EXTRA_DECK, SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK,
-        )
-        from src.cards.yugioh.ygo_optimized import YGO_OPTIMIZED_DECKS
-        import random
+        # Yu-Gi-Oh! bot-vs-bot: a deck id the request leaves out is drawn at random.
+        from src.cards.yugioh.decks import YGO_DECKS
 
-        ygo_all_decks = {
-            'goat_control': (YGO_OPTIMIZED_DECKS['goat_control']['deck'],
-                             YGO_OPTIMIZED_DECKS['goat_control']['extra'],
-                             YGO_OPTIMIZED_DECKS['goat_control']['strategy']),
-            'monarch_control': (YGO_OPTIMIZED_DECKS['monarch_control']['deck'],
-                                YGO_OPTIMIZED_DECKS['monarch_control']['extra'],
-                                YGO_OPTIMIZED_DECKS['monarch_control']['strategy']),
-            'chain_burn': (YGO_OPTIMIZED_DECKS['chain_burn']['deck'],
-                           YGO_OPTIMIZED_DECKS['chain_burn']['extra'],
-                           YGO_OPTIMIZED_DECKS['chain_burn']['strategy']),
-            'dragon_beatdown': (YGO_OPTIMIZED_DECKS['dragon_beatdown']['deck'],
-                                YGO_OPTIMIZED_DECKS['dragon_beatdown']['extra'],
-                                YGO_OPTIMIZED_DECKS['dragon_beatdown']['strategy']),
-            'yugi': (YUGI_DECK, YUGI_EXTRA_DECK, None),
-            'kaiba': (KAIBA_DECK, KAIBA_EXTRA_DECK, None),
-            'warrior': (WARRIOR_DECK, WARRIOR_EXTRA_DECK, None),
-            'spellcaster': (SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK, None),
-        }
-        ygo_keys = list(ygo_all_decks.keys())
-
-        def resolve_ygo(deck_id):
-            if deck_id and deck_id in ygo_all_decks:
-                return ygo_all_decks[deck_id]
-            return ygo_all_decks[random.choice(ygo_keys)]
-
-        b1_main, b1_extra, b1_strat = resolve_ygo(request.bot1_deck_id)
-        b2_main, b2_extra, b2_strat = resolve_ygo(request.bot2_deck_id)
-
-        # WatchLive: capture the resolved deck IDs (even when the request
-        # left them blank and we rolled random) so the lobby can blurb
-        # the archetype.
-        b1_yk = request.bot1_deck_id if request.bot1_deck_id in ygo_all_decks else next(
-            (k for k, v in ygo_all_decks.items() if v == (b1_main, b1_extra, b1_strat)), None
-        )
-        b2_yk = request.bot2_deck_id if request.bot2_deck_id in ygo_all_decks else next(
-            (k for k, v in ygo_all_decks.items() if v == (b2_main, b2_extra, b2_strat)), None
-        )
-        if b1_yk:
-            session.deck_id_by_player[bot1_id] = b1_yk
-        if b2_yk:
-            session.deck_id_by_player[bot2_id] = b2_yk
+        b1_key, b2_key = draw_deck_keys(deck_rng, YGO_DECKS, request.bot1_deck_id, request.bot2_deck_id)
+        # WatchLive: the resolved deck ids, so the lobby can blurb the archetype.
+        session.deck_id_by_player[bot1_id] = b1_key
+        session.deck_id_by_player[bot2_id] = b2_key
 
         player_ids = list(session.game.state.players.keys())
-        for idx, pid in enumerate(player_ids[:2]):
-            player = session.game.state.players[pid]
-            main, extra = (b1_main, b1_extra) if idx == 0 else (b2_main, b2_extra)
-            session.game.setup_yugioh_player(player, main, extra)
+        for pid, key in zip(player_ids[:2], (b1_key, b2_key)):
+            deck = YGO_DECKS[key]
+            session.game.setup_yugioh_player(session.game.state.players[pid], deck.main, deck.extra)
 
-        # Apply strategy to AI adapter (shared — use bot1's strategy)
-        strategy = b1_strat or b2_strat
-        if strategy:
-            session.ygo_ai_strategy = strategy
+        # Each bot plays its own deck's strategy.
+        session.ai_profiles_by_player[bot1_id]["ygo_strategy"] = YGO_DECKS[b1_key].strategy
+        session.ai_profiles_by_player[bot2_id]["ygo_strategy"] = YGO_DECKS[b2_key].strategy
 
     elif request.mode == "pokemon":
         # Pokemon bot-vs-bot: random starter decks
         from src.cards.pokemon.sv_starter import make_fire_deck, make_water_deck
-        import random
 
         deck_fns = [make_fire_deck, make_water_deck]
-        random.shuffle(deck_fns)
+        deck_rng().shuffle(deck_fns)
         # Mirror lookup: fn -> blurb-id, for WatchLive enrichment.
         _pkm_fn_ids = {make_fire_deck: "fire_starter", make_water_deck: "water_starter"}
 
@@ -365,17 +337,23 @@ async def start_bot_game(
                 session.deck_id_by_player[pid] = deck_blurb_id
 
     elif request.mode == "scp":
-        # SCP bot-vs-bot: asymmetric Foundation (seat 0) vs Chaos Insurgency
-        # (seat 1). Record a faction-appropriate deck id per seat; the actual
-        # scp.setup_scp_game call is deferred to SCPModeAdapter.setup_game(),
-        # which reads session.deck_id_by_player.
+        # SCP bot-vs-bot: seat 0 the Foundation, seat 1 the Chaos Insurgency.
+        # Each seat takes the pick of its faction, whichever bot it was asked
+        # for (the Draft page sends the person's pick as bot 1), or a deck of
+        # its faction drawn from deck_rng; two picks of one faction are
+        # refused, as /match/create refuses them. SCPModeAdapter.setup_game()
+        # seats each faction by its recorded deck.
         from src.cards.scp.decks import SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
-        import random
 
-        fkeys = list(SCP_FOUNDATION_DECKS)
-        ikeys = list(SCP_INSURGENCY_DECKS)
-        b1_key = request.bot1_deck_id if request.bot1_deck_id in SCP_FOUNDATION_DECKS else random.choice(fkeys)
-        b2_key = request.bot2_deck_id if request.bot2_deck_id in SCP_INSURGENCY_DECKS else random.choice(ikeys)
+        picks = (request.bot1_deck_id, request.bot2_deck_id)
+        f_picks = [d for d in picks if d in SCP_FOUNDATION_DECKS]
+        i_picks = [d for d in picks if d in SCP_INSURGENCY_DECKS]
+        if len(f_picks) > 1 or len(i_picks) > 1:
+            await session_manager.remove_session(session.id)
+            raise HTTPException(status_code=400, detail=(
+                "Pick one Foundation deck and one Insurgency deck"))
+        b1_key = f_picks[0] if f_picks else deck_rng().choice(list(SCP_FOUNDATION_DECKS))
+        b2_key = i_picks[0] if i_picks else deck_rng().choice(list(SCP_INSURGENCY_DECKS))
 
         player_ids = list(session.game.state.players.keys())
         if len(player_ids) >= 1:
@@ -389,17 +367,8 @@ async def start_bot_game(
         # deferred to ClankersModeAdapter.setup_game() which reads the
         # per-seat deck ID from session.deck_id_by_player.
         from src.cards.clankers.CLAN.decks import CLAN_STARTER_DECKS
-        import random
 
-        deck_keys = list(CLAN_STARTER_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in CLAN_STARTER_DECKS
-            else random.choice(deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in CLAN_STARTER_DECKS
-            else random.choice([k for k in deck_keys if k != b1_key] or deck_keys)
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, CLAN_STARTER_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         if len(player_ids) >= 1:
@@ -408,32 +377,17 @@ async def start_bot_game(
             session.deck_id_by_player[player_ids[1]] = b2_key
 
     elif request.mode == "cats":
-        # Cats bot-vs-bot: mirror match.py's cats branch. Each seat gets a
-        # commander + 30-card deck from CATS_DECKS, then setup_cats_player
-        # shuffles + draws CATS_HAND_SIZE + installs commander.
+        # Cats bot-vs-bot: mirror match.py's cats branch. Each seat's deck key
+        # (a Commander and 30 cards of CATS_DECKS) is recorded; the Cats
+        # mode's setup_game deals the game on the core.
         from src.cards.cats.CATS.decks import CATS_DECKS
-        from src.engine.cats import setup_cats_player
-        import random
 
-        deck_keys = list(CATS_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in CATS_DECKS
-            else random.choice(deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in CATS_DECKS
-            else random.choice([k for k in deck_keys if k != b1_key] or deck_keys)
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, CATS_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
-        deck_keys_by_seat = {player_ids[0]: b1_key}
-        if len(player_ids) >= 2:
-            deck_keys_by_seat[player_ids[1]] = b2_key
-
-        for pid in player_ids[:2]:
-            commander, deck_cards = CATS_DECKS[deck_keys_by_seat[pid]]
-            setup_cats_player(session.game.state, pid, deck_cards, commander=commander)
-            session.deck_card_defs_by_player.setdefault(pid, []).extend(deck_cards)
+        for pid, deck_key in zip(player_ids[:2], (b1_key, b2_key)):
+            session.deck_id_by_player[pid] = deck_key
+            session.deck_card_defs_by_player.setdefault(pid, []).extend(CATS_DECKS[deck_key][1])
 
     elif request.mode == "finance":
         # Finance bot-vs-bot: setup both players with Capital Reserve=30
@@ -446,19 +400,8 @@ async def start_bot_game(
         # play. End result: 89 turns of END_TURN spam with 0 battlefield
         # objects — exactly the symptom in the wet-test report.
         from src.cards.finance import FINANCE_DECKS
-        import random
 
-        finance_deck_keys = list(FINANCE_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in FINANCE_DECKS
-            else random.choice(finance_deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in FINANCE_DECKS
-            else random.choice(
-                [k for k in finance_deck_keys if k != b1_key] or finance_deck_keys
-            )
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, FINANCE_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         deck_keys_by_seat = {player_ids[0]: b1_key}
@@ -485,17 +428,8 @@ async def start_bot_game(
             SUBS_STARTER_DECKS, make_subs_flagship,
         )
         from src.engine.depths import setup_depths_player
-        import random
 
-        depths_deck_keys = list(SUBS_STARTER_DECKS.keys())
-        b1_key = (
-            request.bot1_deck_id if request.bot1_deck_id in SUBS_STARTER_DECKS
-            else random.choice(depths_deck_keys)
-        )
-        b2_key = (
-            request.bot2_deck_id if request.bot2_deck_id in SUBS_STARTER_DECKS
-            else random.choice([k for k in depths_deck_keys if k != b1_key] or depths_deck_keys)
-        )
+        b1_key, b2_key = draw_deck_keys(deck_rng, SUBS_STARTER_DECKS, request.bot1_deck_id, request.bot2_deck_id)
 
         player_ids = list(session.game.state.players.keys())
         deck_keys_by_seat = {player_ids[0]: b1_key}
@@ -520,14 +454,14 @@ async def start_bot_game(
     else:
         # MTG / Hearthstone: build decks from IDs or card names
         if request.bot1_deck_id:
-            bot1_deck = get_deck_cards(request.bot1_deck_id)
+            bot1_deck = get_deck_cards(request.bot1_deck_id, deck_rng)
         elif request.bot1_deck:
             bot1_deck = get_cards_by_names(request.bot1_deck)
         else:
             bot1_deck = get_default_deck()
 
         if request.bot2_deck_id:
-            bot2_deck = get_deck_cards(request.bot2_deck_id)
+            bot2_deck = get_deck_cards(request.bot2_deck_id, deck_rng)
         elif request.bot2_deck:
             bot2_deck = get_cards_by_names(request.bot2_deck)
         else:
@@ -543,14 +477,13 @@ async def start_bot_game(
             from src.cards.hearthstone.heroes import HEROES
             from src.cards.hearthstone.hero_powers import HERO_POWERS
             from src.cards.hearthstone.decks import get_deck_for_hero
-            import random
 
             player_ids = list(session.game.state.players.keys())
             if len(player_ids) >= 2:
                 available_heroes = ["Mage", "Warrior", "Hunter", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Druid"]
-                hero1_class = random.choice(available_heroes)
+                hero1_class = deck_rng().choice(available_heroes)
                 available_heroes.remove(hero1_class)
-                hero2_class = random.choice(available_heroes)
+                hero2_class = deck_rng().choice(available_heroes)
 
                 p1 = session.game.state.players[player_ids[0]]
                 p2 = session.game.state.players[player_ids[1]]
@@ -588,13 +521,15 @@ async def start_bot_game(
     # Spawn one `claude -p` subprocess per seat with brain=claude_code.
     # The subprocess polls the REST API and posts actions for its seat;
     # the engine reaches it through the human-action-handler path because
-    # the profile normalization above set difficulty=ultra.
+    # the profile normalization above set difficulty=ultra. Cats spawns
+    # none: its Ultra seats play the Hard logic in-process.
     from .match import _spawn_ultra_subprocess
     claude_seats: list[tuple[str, str, Optional[str]]] = []
-    if request.bot1_brain.value == "claude_code":
-        claude_seats.append((bot1_id, bot2_id, request.bot1_model))
-    if request.bot2_brain.value == "claude_code":
-        claude_seats.append((bot2_id, bot1_id, request.bot2_model))
+    if request.mode != "cats":
+        if request.bot1_brain.value == "claude_code":
+            claude_seats.append((bot1_id, bot2_id, request.bot1_model))
+        if request.bot2_brain.value == "claude_code":
+            claude_seats.append((bot2_id, bot1_id, request.bot2_model))
     for seat_id, opponent_id, model in claude_seats:
         await _spawn_ultra_subprocess(
             match_id=session.id,
@@ -622,16 +557,18 @@ async def run_bot_game(session: GameSession):
     try:
         await session.start_game()
 
-        # Clankers' run_turn is synchronous (and the mode adapter drives the
-        # full bot_vs_bot loop with workshop-breach detection + replay frames
-        # internally). Delegate to the mode adapter rather than the generic
-        # ``await turn_manager.run_turn()`` driver below.
-        if session.game.state.game_mode == "clankers":
+        # Clankers, Cats and SCP drive their own bot_vs_bot loop in the mode
+        # adapter (Clankers' run_turn is synchronous; Cats plays rounds, not
+        # turn-manager turns; SCP asks each seat's own bot each decision of
+        # that seat's), recording replay frames as they go. Delegate to it
+        # rather than the generic ``await turn_manager.run_turn()`` driver
+        # below.
+        if session.game.state.game_mode in ("clankers", "cats", "scp"):
             await session.mode_adapter.run_game_loop(session)
             completed_replays[session.id] = ReplayResponse(
                 game_id=session.id,
                 winner=session.winner_id,
-                total_turns=session.game.turn_manager.turn_number,
+                total_turns=_turns_played(session),
                 frames=session.replay_frames
             )
             return
@@ -643,7 +580,7 @@ async def run_bot_game(session: GameSession):
             # For non-MTG modes, the priority system loop is bypassed so
             # _on_action_processed never fires.  Record a frame per turn
             # so that replays capture the game progression.
-            if session.game.state.game_mode in ("hearthstone", "yugioh", "pokemon", "minecraft", "depths", "finance", "scp", "cats", "clankers") and session.record_actions_for_replay:
+            if session.game.state.game_mode in ("hearthstone", "yugioh", "pokemon", "minecraft", "depths", "finance", "clankers") and session.record_actions_for_replay:
                 active = session.game.get_active_player()
                 session._record_frame(action={
                     "kind": "action_processed",
@@ -728,14 +665,14 @@ async def get_replay(game_id: str, since: int = 0, limit: int = 5000) -> ReplayR
             completed_replays[game_id] = ReplayResponse(
                 game_id=session.id,
                 winner=session.winner_id,
-                total_turns=session.game.turn_manager.turn_number,
+                total_turns=_turns_played(session),
                 frames=session.replay_frames,
             )
 
         return ReplayResponse(
             game_id=session.id,
             winner=session.winner_id,
-            total_turns=session.game.turn_manager.turn_number if session.is_started else 0,
+            total_turns=_turns_played(session) if session.is_started else 0,
             frames=session.replay_frames[since:since + limit],
         )
 

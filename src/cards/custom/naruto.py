@@ -82,41 +82,6 @@ def make_chakra_ability(source_obj: GameObject, life_cost: int, effect_fn: Calla
     )
 
 
-def make_jutsu_copy(source_obj: GameObject) -> Interceptor:
-    """
-    Jutsu - When you cast this spell, you may copy it if you pay 2 life.
-    """
-    def jutsu_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.CAST and
-                event.payload.get('spell_id') == source_obj.id)
-
-    def jutsu_handler(event: Event, state: GameState) -> InterceptorResult:
-        copy_event = Event(
-            type=EventType.COPY_SPELL,
-            payload={'spell_id': source_obj.id, 'controller': source_obj.controller},
-            source=source_obj.id
-        )
-        life_cost = Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': source_obj.controller, 'amount': -2},
-            source=source_obj.id
-        )
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[life_cost, copy_event]
-        )
-
-    return Interceptor(
-        id=new_id(),
-        source=source_obj.id,
-        controller=source_obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=jutsu_filter,
-        handler=jutsu_handler,
-        duration='until_leaves'
-    )
-
-
 def make_jinchuriki_transform(source_obj: GameObject, transformed_power: int, transformed_toughness: int) -> Interceptor:
     """
     Jinchuriki - When this creature is dealt damage, transform it.
@@ -298,78 +263,6 @@ def make_keyword_grant_interceptors(source_obj: GameObject, keywords: list[str],
         handler=ability_handler,
         duration='while_on_battlefield'
     )]
-
-
-# =============================================================================
-# Slice-10 median-lift setups (2026-05-19): drives NRT depth_v2_median 0 -> 2+
-# (final gate flips NRT to 4/4 green). Each helper reads state.zones (state +
-# zone axes), iterates allies/threats by subtype (state coupling), and emits
-# SCRY or SURVEIL (info event = zone+asymmetry) plus a cross-controller event
-# via ih.all_opponents (asymmetry). Each setup scores depth >= 5 on the rubric.
-#
-# Flavor stays Naruto: scry/heal for Konoha medic-nin, surveil/mill for
-# Akatsuki + Orochimaru, fire damage for Uchiha / Red, drain for Black /
-# Curse Mark, draw for Blue genjutsu, life-gain for Senju / Green / Sage.
-#
-# 10 distinct helper shapes (axis + zone + payload variations) keep
-# code_diversity >= 0.40:
-#   1) etb scry + drain  (Konoha + Ninja drain)
-#   2) attack drain      (Konoha/Sand combat triggers)
-#   3) etb surveil + mill (Akatsuki + Sound + Orochimaru)
-#   4) etb scry + heal    (Medic-nin healing)
-#   5) etb surveil + discard (ANBU / interrogation)
-#   6) etb scry + damage  (Fire / Lightning / Uchiha jutsu)
-#   7) etb damage on death (Curse Mark / Reanimation)
-#   8) etb hand + reveal  (Sensor / Mind / Genjutsu intel)
-#   9) etb graveyard + draw + drain (Edo Tensei / Forbidden Jutsu)
-#  10) etb gain + scry + ally-scale (Sage / Wood Style / Toad summons)
-# =============================================================================
-
-
-def _nrt_s10_count_subtype(state: GameState, controller: str, subtype: str) -> int:
-    """Count controller's battlefield permanents with `subtype`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and subtype in o.characteristics.subtypes:
-            n += 1
-    return n
-
-
-def _nrt_s10_count_type(state: GameState, controller: str, cardtype: CardType) -> int:
-    """Count controller's battlefield permanents of `cardtype`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and cardtype in o.characteristics.types:
-            n += 1
-    return n
-
-
-def _nrt_s10_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _nrt_s10_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
 
 
 # =============================================================================
@@ -4283,7 +4176,7 @@ def team_7_formation_setup(obj: GameObject, state: GameState) -> list[Intercepto
             return False
         if target.zone != ZoneType.BATTLEFIELD:
             return False
-        name = target.characteristics.name
+        name = target.name
         return 'Naruto' in name or 'Sasuke' in name or 'Sakura' in name
 
     interceptors = []

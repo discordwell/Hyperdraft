@@ -12,12 +12,14 @@
 // and the Stonemason's Gloves were in the fight and not on the card.
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { courseOf, dataFn, rowView } from "./data.ts";
 import { lightsLit } from "./ops/counts.ts";
+import { guardKept } from "./ops/row.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 import type { Count } from "../types.ts";
+import { COURSE } from "../types.ts";
 
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
@@ -201,4 +203,42 @@ export function forecast(game: Game, state: GameState, payload: string): Fire[] 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
   const seen = preview(game, state, payload);
   return seen === null ? null : { events: seen.events, after: seen.after };
+}
+
+/**
+ * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
+ * order; each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * tiers it comes back higher; and the Guard she starts her next turn with.
+ */
+export type FoesTurn = {
+  readonly hits: readonly { readonly foe: number; readonly amount: number }[];
+  readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
+  readonly guard: number;
+};
+
+/**
+ * The foes' turn after the row's Work (2026-12-22: Buttress hits back in it, and a Standing Stone keeps half the Guard it
+ * leaves), as core plays it on a copy (`forecastTurn`, the run Incoming's numbers come from). `after` is the fight as the
+ * Work leaves it. A hidden move does nothing there, as in Incoming.
+ */
+export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
+  const hits: { foe: number; amount: number }[] = [];
+  const left = encSim({ game, state: after, log: createLog(false) });
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0 };
+  const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
+  const struck = new Set<number>();
+  let guard = left.enc.player.block;
+  forecastTurn(encSim({ game, state, log: createLog(false) }), {
+    payload,
+    listen: (e, enemyTurn) => {
+      if (!enemyTurn) return;
+      if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount });
+      if (e.e === "block" && e.unit.unit === "player") guard = e.after;
+      const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
+      if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
+      walls.set(wall.uid, e.ev === "walled" ? { ...wall, health: wall.health - e.n } : { ...wall, back: e.n });
+      struck.add(wall.uid);
+    },
+  });
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard) };
 }

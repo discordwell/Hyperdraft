@@ -6,12 +6,17 @@ Supports standard MTG mana syntax: {W}, {U}, {B}, {R}, {G}, {C}, {X}, {1}, {2}, 
 Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 """
 
+import functools
 import re
+from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
-from enum import Enum, auto
+from itertools import combinations_with_replacement, islice, product
+from typing import Any, Callable, NamedTuple, Optional
+from enum import Enum
 
-from .types import CardType, Color, GameState
+from .queries import get_colors, get_power, get_subtypes, get_supertypes, get_types, has_ability, is_creature
+from .steady import kept
+from .types import CardType, Color, Event, EventType, GameState, ZoneType
 
 # Type alias: a restriction is a predicate over a "card-like" object (typically
 # a CardDefinition or GameObject). It returns True if this card may be paid for
@@ -332,20 +337,8 @@ class ManaPool:
         return self._try_pay(cost, x_value, actually_pay=True, for_card=for_card)
 
     def _unit_is_spendable(self, unit: ManaUnit, for_card: Any) -> bool:
-        """Return True if ``unit`` can legally be spent on ``for_card``.
-
-        Unrestricted units are always spendable. Restricted units are
-        spendable only when ``for_card`` is supplied and the unit's
-        restriction predicate returns True for it.
-        """
-        if unit.restriction is None:
-            return True
-        if for_card is None:
-            return False
-        try:
-            return bool(unit.restriction(for_card))
-        except Exception:
-            return False
+        """Whether ``unit`` may be spent on ``for_card`` (``_may_spend``)."""
+        return _may_spend(unit.restriction, for_card)
 
     def _try_pay(
         self,
@@ -449,24 +442,16 @@ class ManaPool:
             if not remove_any(cost.snow, snow_required=True):
                 return False
 
-        # 4. Pay hybrid costs (try to use what we have more of)
-        for opt1, opt2 in cost.hybrid:
-            opt1_type = self._symbol_to_type(opt1)
-            opt2_type = self._symbol_to_type(opt2)
-
-            # Try option 1 first
-            if opt1_type and not remove_mana(opt1_type, 1):
-                # Try option 2
-                if opt2_type and not remove_mana(opt2_type, 1):
-                    # Try generic if one option is a number
-                    if opt1.isdigit():
-                        if not remove_any(int(opt1)):
-                            return False
-                    elif opt2.isdigit():
-                        if not remove_any(int(opt2)):
-                            return False
-                    else:
-                        return False
+        # 4. Pay hybrid costs: a colour option first, then {2/W}'s two generic.
+        for pair in cost.hybrid:
+            for option in sorted(pair, key=str.isdigit):
+                if option.isdigit():
+                    if remove_any(int(option)):
+                        break
+                elif (option_type := self._symbol_to_type(option)) and remove_mana(option_type, 1):
+                    break
+            else:
+                return False
 
         # 5. Pay phyrexian costs (for now, just try to pay with mana)
         for p in cost.phyrexian:
@@ -521,39 +506,675 @@ class ManaPool:
         return f"ManaPool({counts})"
 
 
+# ----------------------------------------------------------------------
+# Abilities written in rules text, and the mana abilities among them
+# ----------------------------------------------------------------------
+#
+# One reader of a permanent's mana abilities (``mana_abilities``) serves the
+# legal-action list, the execution of a ``mana:`` action and auto-pay, so a
+# permanent makes the same mana whichever of them asks.
+
+# A text ability starts with its cost and a colon - "{2}, {T}: ...",
+# "Sacrifice a land: ...", a loyalty cost "+1: ..." - after an optional
+# ability word ("Firebend 1 — ") or station threshold ("12+ | ").
+STATION_RE = re.compile(r'^(\d+)\+ \| ')
+_ABILITY_START_RE = re.compile(
+    r'^(?:\d+\+ \| |[^:—]+ — )?'
+    r'(?:[+−-]?(?:\d+|X)'
+    r'|(?:\{|(?:sacrifice|pay|discard|exile|remove|tap|untap|put|return|reveal'
+    r'|blight|collect|forage|mill)\b)[^:]*)'
+    r':',
+    re.IGNORECASE,
+)
+_REMINDER_RE = re.compile(r'\s*\([^()]*\)')
+# A quoted ability granted to other objects: "have '{T}: Add {C}.'"
+_QUOTED_RE = re.compile(r'"[^"]*"|(?<!\w)\'[^\']*\'(?!\w)')
+# "Creatures you control have ...", "Each land and Ally you control has ..."
+_GRANT_RE = re.compile(r'^(?:each )?(.+?) you control (?:have|has)\b', re.IGNORECASE)
+# "As long as it has a time counter, it has '{T}: Add {U}{U}.'"
+_WHILE_COUNTER_RE = re.compile(
+    r'^as long as (?:it|this \w+) has an? (\S+) counter(?: on it)?, it has\b', re.IGNORECASE,
+)
+# A sentence that begins another ability: triggered, or static ("As long as").
+_OTHER_ABILITY_RE = re.compile(r'^(?:when|whenever|at|as)\b', re.IGNORECASE)
+
+# "Activate only if <clause>." on a text ability, and the clause forms
+# activation_condition_holds can check. A noun phrase is type, subtype and
+# supertype words ("legendary creature", "Z-Fighter"), optionally "with
+# <keyword>", "with power N or greater" or "with a(n) <kind> counter".
+_ACTIVATE_ONLY_IF_RE = re.compile(r'\bactivate only if ([^.]+)', re.IGNORECASE)
+# "you control three or more untapped Elves"
+_CONTROL_COUNT_RE = re.compile(r'^you control (\w+) or more (untapped )?(.+)$', re.IGNORECASE)
+# "you control a Plains or an Island", "you control a SOLDIER or Knight"
+_CONTROL_ANY_RE = re.compile(r'^you control an? (.+)$', re.IGNORECASE)
+_OR_RE = re.compile(r'\s+or\s+(?!greater\b|more\b|less\b|fewer\b)(?:an?\s+)?', re.IGNORECASE)
+# "there is an Elf card in your graveyard"
+_GRAVEYARD_CARD_RE = re.compile(r'^there is an? (\S+) card in your graveyard$', re.IGNORECASE)
+_POWER_AT_LEAST_RE = re.compile(r'^power (\d+) or greater$', re.IGNORECASE)
+_COUNTER_RE = re.compile(r'^an? (\S+) counter(?: on it)?$', re.IGNORECASE)
+_NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7}
+
+# The ability word or station threshold before a text ability's cost.
+_ABILITY_PREFIX_RE = re.compile(r'^(?:\d+\+ \| |[^:—]+ — )')
+# "Remove a water counter": a cost that names no object takes the counter off
+# the permanent whose ability it is.
+_REMOVE_OWN_COUNTER_RE = re.compile(r'^remove (\w+) (\S+) counters?$', re.IGNORECASE)
+# "Exile this artifact", a permanent's cost (activated.parse_activation_cost
+# reads only "Exile this card", the cost of a card in hand or a graveyard).
+_EXILE_THIS_PERMANENT_RE = re.compile(r'^exile this (?:artifact|creature|enchantment|land|permanent)$', re.IGNORECASE)
+# The cost steps PrioritySystem._pay_text_mana_cost pays.
+_TEXT_MANA_STEPS = frozenset({'pay_life', 'tap', 'exile_from_graveyard'})
+
+# What a mana ability adds, read from the first sentence of its effect.
+# Written as symbols: "Add {U} or {B}", "Add {G}, {U}, or {R}", "Add {C}{C}";
+# each run of symbols is what one activation adds.
+_MANA_RUN = r'(?:\{[WUBRGC]\})+'
+_ADD_SYMBOLS_RE = re.compile(rf'add ({_MANA_RUN}(?:(?:,? or |, ){_MANA_RUN})*)\s*$', re.IGNORECASE)
+_ADD_ANY_COLOUR_RE = re.compile(r'add one mana of any colou?r\s*$', re.IGNORECASE)
+# Flamebraider: "Add two mana in any combination of colors."
+_ADD_COMBINATION_RE = re.compile(r'add (\w+) mana in any combination of colou?rs\s*$', re.IGNORECASE)
+# Pit of Offerings: "Add one mana of any of the exiled cards' colors."
+_ADD_EXILED_COLOUR_RE = re.compile(r"add one mana of any of the exiled cards['’] colou?rs\s*$", re.IGNORECASE)
+# Bloom Tender: "For each color among permanents you control, add one mana of that color."
+_EACH_COLOUR_RE = re.compile(
+    r'for each colou?r among permanents you control, add one mana of that colou?r\s*$', re.IGNORECASE,
+)
+_FIVE_COLOURS = (ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN)
+_BASIC_LAND_MANA = {
+    'Plains': ManaType.WHITE, 'Island': ManaType.BLUE, 'Swamp': ManaType.BLACK,
+    'Mountain': ManaType.RED, 'Forest': ManaType.GREEN,
+}
+
+
+class TextAbility(NamedTuple):
+    """An activated ability written in rules text."""
+    text: str
+    grantees: Optional[str] = None  # "Creatures" in "Creatures you control have '...'"
+    while_counter: Optional[str] = None  # "time" in "As long as it has a time counter, it has '...'"
+
+
+@functools.lru_cache(maxsize=None)
+def parse_text_abilities(text: str) -> tuple[TextAbility, ...]:
+    """The activated abilities written in rules text.
+
+    A line can hold several: "{T}: Add {C}. {2}, {T}: Draw a card. Activate
+    only if you control a Scientist." is two abilities, and the clause belongs
+    to the second. Each ability starts at its cost and keeps the sentences
+    after it ("Activate only if ...", "Spend this mana only ..."). A quoted
+    ability that "<grantees> you control have" comes with those grantees
+    ("Creatures"); one the card has "as long as it has a(n) <kind> counter"
+    comes with that kind. Reminder text and the triggered and static
+    sentences around the abilities are left out, except reminder text that
+    opens a line with an ability: a basic land type's "({T}: Add {G}.)"
+    (CR 305.6).
+    """
+    abilities: list[TextAbility] = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        lead = re.match(r'\(([^()]*)\)', line)
+        if lead and _ABILITY_START_RE.match(lead.group(1)):
+            line = lead.group(1) + line[lead.end():]
+        line = _REMINDER_RE.sub('', line).strip()
+        # Hide quoted text so its colons and periods split nothing.
+        masked = _QUOTED_RE.sub(lambda m: '\0' * len(m.group()), line)
+        current = None
+        for sentence in re.finditer(r'\S[^.]*(?:\.|$)', masked):
+            hidden = sentence.group().strip()
+            words = line[sentence.start():sentence.end()].strip()
+            if _ABILITY_START_RE.match(hidden):
+                if current:
+                    abilities.append(TextAbility(current))
+                current = words
+            elif current and ':' not in hidden and '\0' not in hidden \
+                    and not _OTHER_ABILITY_RE.match(hidden):
+                current += ' ' + words
+            else:
+                if current:
+                    abilities.append(TextAbility(current))
+                current = None
+                grant = _GRANT_RE.match(words)
+                while_counter = _WHILE_COUNTER_RE.match(words)
+                for quoted in _QUOTED_RE.finditer(words) if grant or while_counter else ():
+                    granted = quoted.group()[1:-1].strip()
+                    if _ABILITY_START_RE.match(granted):
+                        abilities.append(TextAbility(
+                            granted,
+                            grantees=grant.group(1) if grant else None,
+                            while_counter=while_counter.group(1).lower() if while_counter else None,
+                        ))
+        if current:
+            abilities.append(TextAbility(current))
+    return tuple(abilities)
+
+
+def text_abilities(obj, state: GameState) -> list[TextAbility]:
+    """The activated abilities in the card's rules text that the card has.
+
+    Those are its own (``parse_text_abilities``) and the ones it grants to a
+    group it is in: Enduring Vitality is one of the "Creatures you control"
+    it gives "{T}: Add one mana of any color."; a card is never one of the
+    "Other permanents" it names. The other members of the group get nothing
+    here. An ability the card has only while it has a counter is listed with
+    that condition, so each ability keeps its place in the list.
+    """
+    text = (obj.card_def.text if obj and obj.card_def else "") or ""
+    return [
+        ability for ability in parse_text_abilities(text)
+        if ability.grantees is None or (
+            not ability.grantees.lower().startswith('other ')
+            and any(matches(obj, group, state, plural=True)
+                    for group in re.split(r'\s+and\s+', ability.grantees))
+        )
+    ]
+
+
+def activation_condition_holds(ability_text: str, player_id: str, state: GameState) -> bool:
+    """Whether a text ability's "Activate only if ..." clause holds now.
+
+    Checks three forms: "you control a(n) X [or a(n) Y]", "you control N
+    or more [untapped] Xs" and "there is a(n) X card in your graveyard",
+    where X is a noun phrase such as "legendary creature" or "creature
+    with power 4 or greater" (see ``matches``). Text without the clause
+    holds. A clause in any other form cannot be checked, so it does not
+    hold and the ability is not offered.
+    """
+    clause_match = _ACTIVATE_ONLY_IF_RE.search(ability_text)
+    if not clause_match:
+        return True
+    clause = clause_match.group(1).strip()
+
+    battlefield = state.zones.get('battlefield')
+    yours = [
+        obj for obj_id in (battlefield.objects if battlefield else [])
+        if (obj := state.objects.get(obj_id)) and obj.controller == player_id
+    ]
+
+    count_match = _CONTROL_COUNT_RE.match(clause)
+    if count_match:
+        number, untapped, phrase = count_match.groups()
+        needed = int(number) if number.isdigit() else _NUMBER_WORDS.get(number.lower())
+        if needed is None:
+            return False
+        count = sum(
+            1 for obj in yours
+            if not (untapped and obj.state.tapped) and matches(obj, phrase, state, plural=True)
+        )
+        return count >= needed
+
+    any_match = _CONTROL_ANY_RE.match(clause)
+    if any_match:
+        phrases = _OR_RE.split(any_match.group(1))
+        return any(matches(obj, phrase, state) for obj in yours for phrase in phrases)
+
+    graveyard_match = _GRAVEYARD_CARD_RE.match(clause)
+    if graveyard_match:
+        graveyard = state.zones.get(f'graveyard_{player_id}')
+        return any(
+            (obj := state.objects.get(obj_id)) and matches(obj, graveyard_match.group(1), state)
+            for obj_id in (graveyard.objects if graveyard else [])
+        )
+
+    return False
+
+
+def matches(obj, phrase: str, state: GameState, plural: bool = False) -> bool:
+    """Whether ``obj`` is what a noun phrase of an "Activate only if" clause names.
+
+    Every word before "with" is a type, subtype or supertype the object
+    has ("legendary creature", "Z-Fighter"); with ``plural`` the last one
+    is plural ("untapped Elves" -> Elf). After "with" comes a keyword
+    ("flying"), "power N or greater" or "a(n) <kind> counter [on it]".
+    """
+    names, _, quality = phrase.strip().partition(' with ')
+    words = names.split()
+    if not words:
+        return False
+    kinds = (
+        {t.name.lower() for t in get_types(obj, state)}
+        | {s.lower() for s in get_subtypes(obj, state)}
+        | {s.lower() for s in get_supertypes(obj, state)}
+    )
+    head = words[-1].lower()
+    head_forms = {head, head[:-1], head[:-2], head[:-3] + 'f'} if plural else {head}  # Elves -> Elf
+    if not all(word.lower() in kinds for word in words[:-1]) or not head_forms & kinds:
+        return False
+    if not quality:
+        return True
+    power = _POWER_AT_LEAST_RE.match(quality)
+    if power:
+        return get_power(obj, state) >= int(power.group(1))
+    counter = _COUNTER_RE.match(quality)
+    if counter:
+        return obj.state.counters.get(counter.group(1).lower(), 0) > 0
+    if ' ' not in quality:
+        return has_ability(obj, quality.lower(), state)
+    return False
+
+
+@dataclass(frozen=True)
+class TextManaCost:
+    """What a text mana ability costs besides tapping its source."""
+    mana: ManaCost
+    counter: Optional[tuple[str, int]]  # (kind, amount) taken off the source
+    sacrifice_self: bool
+    exile_self: bool
+    steps: tuple  # casting_costs.CostStep, each of a kind in _TEXT_MANA_STEPS
+
+    @property
+    def tap_only(self) -> bool:
+        """Its whole cost is {T}."""
+        return (self.mana.is_free() and not self.counter and not self.sacrifice_self
+                and not self.exile_self and not self.steps)
+
+
+# The cost of an ability whose whole cost is {T}.
+_TAP = TextManaCost(mana=ManaCost(), counter=None, sacrifice_self=False, exile_self=False, steps=())
+
+
+@functools.lru_cache(maxsize=None)
+def read_text_mana_cost(cost_text: str, source_name: str) -> Optional[TextManaCost]:
+    """The cost of a text mana ability, or None when a part of it is one the
+    mana ability path cannot pay.
+
+    ``activated.parse_activation_cost`` reads each comma-separated part and
+    drops a part it cannot read; here that part makes the cost unpayable, as
+    do a card's hand or graveyard costs (discard or exile this card) and a
+    cost step outside ``_TEXT_MANA_STEPS``.
+    """
+    from .activated import parse_activation_cost
+    read: list[str] = []
+    counter: Optional[tuple[str, int]] = None
+    exile_self = False
+    for part in (p.strip() for p in cost_text.split(',')):
+        if _EXILE_THIS_PERMANENT_RE.match(part) or part.lower() == f'exile {source_name.lower()}':
+            exile_self = True
+            continue
+        own_counter = _REMOVE_OWN_COUNTER_RE.match(part)
+        if own_counter:
+            count = own_counter.group(1).lower()
+            amount = 1 if count in ('a', 'an') else int(count) if count.isdigit() else _NUMBER_WORDS.get(count)
+            if amount is None:
+                return None
+            counter = (own_counter.group(2).lower(), amount)
+            continue
+        mana, tap, sacrifice, discard, exile, plan, part_counter = parse_activation_cost(part, source_name)
+        if not (tap or mana is not None or sacrifice or plan or part_counter) or discard or exile:
+            return None
+        read.append(part)
+    mana, _, sacrifice, _, _, plan, part_counter = parse_activation_cost(', '.join(read), source_name)
+    if any(step.kind not in _TEXT_MANA_STEPS for step in plan or ()):
+        return None
+    return TextManaCost(
+        mana=mana or ManaCost(), counter=counter or part_counter,
+        sacrifice_self=sacrifice, exile_self=exile_self, steps=tuple(plan or ()),
+    )
+
+
+@dataclass(frozen=True)
+class ManaAbility:
+    """A mana ability a permanent has now (CR 605.1a): {T} in its cost and an
+    effect that adds mana, its "Activate only if" clause holding."""
+    index: int  # its place among the card's abilities: the N of "mana:N"
+    text: str  # the ability as written ("{T}: Add {U} or {B}.")
+    cost: TextManaCost
+    options: tuple[tuple[ManaType, ...], ...]  # what one activation adds, one entry per choice; () when not read
+    exact: bool  # tapped by hand it adds one of ``options``; otherwise the amount is not read
+    restricted: bool  # "Spend this mana only ..."
+    condition: Optional[str]  # its "Activate only if" clause
+    # The spells its restricted mana may pay for (``parse_spend_restriction``
+    # read with this permanent as the source); None when unrestricted, or when
+    # the restriction admits no spell this engine reads.
+    restriction: Optional[RestrictionFn] = None
+    restriction_text: str = ""
+
+    @property
+    def tap_only(self) -> bool:
+        return self.cost.tap_only
+
+    def choices(self) -> tuple[tuple[str, str], ...]:
+        """Each option tapped by hand, as (its mana letters, the ability with
+        that option's symbols in place of its mana sentence, the cost and the
+        sentences after it kept): "{T}: Add {U} or {B}." gives ("U", "{T}:
+        Add {U}.") and ("B", "{T}: Add {B}."); "{T}, Pay 1 life: Add one mana
+        of any color." gives ("W", "{T}, Pay 1 life: Add {W}.") and the
+        other four colours."""
+        letters = [''.join(unit.value for unit in option) for option in self.options]
+        if len(self.options) < 2:
+            return tuple((letter, self.text) for letter in letters)
+        head, _, effect = self.text.partition(':')
+        sentence = effect.split('.', 1)[0]
+        start = len(head) + 1 + len(sentence) - len(sentence.lstrip())
+        end = len(head) + 1 + len(sentence.rstrip())
+        return tuple(
+            (letter, self.text[:start] + 'Add ' + ''.join(f'{{{c}}}' for c in letter) + self.text[end:])
+            for letter in letters
+        )
+
+
+class _ManaText(NamedTuple):
+    """What a text ability is as a mana ability, read from its text alone."""
+    cost: TextManaCost
+    # How its mana sentence reads: 'symbols' ("Add {U} or {B}."), 'any colour'
+    # ("Add one mana of any color."), 'combination' ("Add two mana in any
+    # combination of colors."), 'each colour' (Bloom Tender), 'exiled colours'
+    # (Pit of Offerings), or None when the amount is not read.
+    kind: Optional[str]
+    options: tuple[tuple[ManaType, ...], ...]  # what one activation adds, for the first three kinds
+    restricted: bool  # "Spend this mana only ..."
+
+
+@functools.lru_cache(maxsize=None)
+def _read_mana_text(text: str, source_name: str) -> Optional[_ManaText]:
+    """What a text ability is as a mana ability, from its text alone, or None
+    when it is not a mana ability or its cost is one the mana path cannot pay."""
+    cost_text, _, effect = text.partition(':')
+    if '{t}' not in cost_text.lower():
+        return None
+    sentence = effect.split('.', 1)[0].strip()
+    each_colour = bool(_EACH_COLOUR_RE.match(sentence))
+    if not sentence.lower().startswith('add') and not each_colour:
+        return None
+    cost = read_text_mana_cost(_ABILITY_PREFIX_RE.sub('', cost_text.strip()), source_name)
+    if cost is None:
+        return None
+    restricted = 'spend this mana only' in text.lower()
+    written = _ADD_SYMBOLS_RE.match(sentence)
+    combination = _ADD_COMBINATION_RE.match(sentence)
+    amount = combination and _NUMBER_WORDS.get(combination.group(1).lower())
+    if written:
+        options = tuple(
+            tuple(ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', run))
+            for run in re.findall(_MANA_RUN, written.group(1))
+        )
+        return _ManaText(cost, 'symbols', options, restricted)
+    if _ADD_ANY_COLOUR_RE.match(sentence):
+        return _ManaText(cost, 'any colour', tuple((colour,) for colour in _FIVE_COLOURS), restricted)
+    if amount:
+        return _ManaText(cost, 'combination', tuple(combinations_with_replacement(_FIVE_COLOURS, amount)), restricted)
+    if each_colour:
+        return _ManaText(cost, 'each colour', (), restricted)
+    if _ADD_EXILED_COLOUR_RE.match(sentence):
+        return _ManaText(cost, 'exiled colours', (), restricted)
+    return _ManaText(cost, None, (), restricted)
+
+
+def _colours_among_permanents(player_id: str, state: GameState) -> tuple[ManaType, ...]:
+    battlefield = state.zones.get('battlefield')
+    colours = {
+        colour.value
+        for obj_id in (battlefield.objects if battlefield else [])
+        if (obj := state.objects.get(obj_id)) and obj.controller == player_id
+        for colour in get_colors(obj, state)
+    }
+    return tuple(colour for colour in _FIVE_COLOURS if colour.value in colours)
+
+
+def _exiled_cards_colours(obj, state: GameState) -> tuple[ManaType, ...]:
+    """The colours among the cards ``obj`` exiled that are still in exile
+    (``obj.state.exiled_with_source``)."""
+    colours = {
+        colour.value
+        for card_id in obj.state.exiled_with_source
+        if (card := state.objects.get(card_id)) and card.zone == ZoneType.EXILE
+        for colour in get_colors(card, state)
+    }
+    return tuple(colour for colour in _FIVE_COLOURS if colour.value in colours)
+
+
+def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
+    """The mana abilities ``obj`` has now, read for ``player_id`` (``_mana_abilities``)."""
+    return kept(state, ("mana abilities", obj.id, player_id), _mana_abilities, obj, player_id, state)
+
+
+def _mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
+    """The mana abilities ``obj`` has now, read for ``player_id``.
+
+    Each is a text ability with {T} in its cost and an effect that adds mana
+    ("Add ...", or Bloom Tender's "For each color among permanents you
+    control, add one mana of that color."), whose cost the mana path can pay
+    and whose "Activate only if" clause holds now. A station ability needs
+    its charge counters and an ability the card has "as long as it has a(n)
+    <kind> counter" needs that counter. A land also has "{T}: Add <colour>."
+    for each basic land type it has whose colour its text never adds alone
+    (CR 305.6); those come after the text abilities, at a place fixed by the
+    colour. An ability that would add no mana now is left out.
+
+    A restricted ability ("Spend this mana only to cast ...", in its own
+    text or printed apart from the card's only mana ability) carries the
+    restriction read with ``obj`` as its source.
+    """
+    written = text_abilities(obj, state)
+    card_text = (obj.card_def.text if obj.card_def else '') or ''
+    # A restriction printed apart from the card's only mana ability is its own.
+    card_restricted = 'spend this mana only' in card_text.lower() and sum(
+        _read_mana_text(ability.text, obj.name) is not None for ability in written
+    ) == 1
+    abilities: list[ManaAbility] = []
+    for index, ability in enumerate(written):
+        if ability.while_counter and obj.state.counters.get(ability.while_counter, 0) <= 0:
+            continue
+        station = STATION_RE.match(ability.text)
+        if station and obj.state.counters.get('charge', 0) < int(station.group(1)):
+            continue
+        read = _read_mana_text(ability.text, obj.name)
+        if read is None or not activation_condition_holds(ability.text, player_id, state):
+            continue
+        cost, kind, options, restricted = read
+        if kind == 'each colour':
+            options = (_colours_among_permanents(player_id, state),)
+        elif kind == 'exiled colours':
+            options = tuple((colour,) for colour in _exiled_cards_colours(obj, state))
+        exact = kind is not None
+        if exact and not any(options):
+            continue
+        clause = _ACTIVATE_ONLY_IF_RE.search(ability.text)
+        spend = None
+        if restricted:
+            spend = parse_spend_restriction(ability.text, source=obj)
+        elif card_restricted:
+            restricted = True
+            spend = parse_spend_restriction(card_text, source=obj)
+        abilities.append(ManaAbility(
+            index=index, text=ability.text, cost=cost, options=options, exact=exact,
+            restricted=restricted, condition=clause.group(1).strip() if clause else None,
+            restriction=spend[0] if spend else None, restriction_text=spend[1] if spend else "",
+        ))
+    if CardType.LAND in obj.characteristics.types:
+        types = [_BASIC_LAND_MANA[t] for t in sorted(obj.characteristics.subtypes) if t in _BASIC_LAND_MANA]
+        if not types and obj.name in _BASIC_LAND_MANA:
+            types = [_BASIC_LAND_MANA[obj.name]]
+        written_colours = {
+            option[0]
+            for read in (_read_mana_text(ability.text, obj.name) for ability in written)
+            if read and read.kind == 'symbols'
+            for option in read.options if len(option) == 1
+        }
+        for place, colour in enumerate(_FIVE_COLOURS):
+            if colour in types and colour not in written_colours:
+                abilities.append(ManaAbility(
+                    index=len(written) + place, text=f'{{T}}: Add {{{colour.value}}}.', cost=_TAP,
+                    options=((colour,),), exact=True, restricted=False, condition=None,
+                ))
+    return abilities
+
+
+def summoning_sick(obj, state: GameState) -> bool:
+    """Whether a creature may not attack or pay {T} now (CR 302.6).
+
+    A creature attacks, or pays {T} for an ability, only if its controller
+    has controlled it continuously since that player's most recent turn
+    began; haste lifts the rule. It counts as a creature now (a land a types
+    query animates is one). Attacks (``CombatManager._can_attack``), mana
+    abilities, auto-pay and every other {T} ability
+    (``activated.can_pay_activation``) read this one rule.
+
+    The engine keeps the parts of the rule:
+
+    - ``state.turn_start_timestamp``, stamped as each turn begins.
+    - ``obj.entered_zone_at``, and ``obj.state._controlled_since``, which a
+      change of control stamps (``pipeline/handlers/control.py``).
+    - ``obj.state.summoning_sickness``, set by a battlefield entry or a
+      change of control and cleared for the active player's permanents as
+      their turn begins.
+
+    So a creature is sick when it entered or changed control at or after
+    the current turn began, or when it is not its controller's turn and the
+    flag is set: it came under their control after their most recent turn
+    began, which was before this one.
+
+    With no turn begun (a harness that runs no turn), it is sick only when
+    it entered at the current timestamp and the flag is set; a harness
+    clears the flag to call a creature established.
+    """
+    return kept(state, ("sick", obj.id), _summoning_sick, obj, state)
+
+
+def _summoning_sick(obj, state: GameState) -> bool:
+
+    if not is_creature(obj, state):
+        return False
+
+    turn_start = getattr(state, 'turn_start_timestamp', 0) or 0
+    flag = bool(obj.state.summoning_sickness)
+    if not turn_start:
+        sick = obj.entered_zone_at == state.timestamp and flag
+    else:
+        since = max(obj.entered_zone_at, getattr(obj.state, '_controlled_since', obj.entered_zone_at))
+        sick = since >= turn_start or (flag and obj.controller != _active_player(state))
+    return sick and not has_ability(obj, 'haste', state)
+
+
+def _active_player(state: GameState) -> Optional[str]:
+    """The player whose turn it is: ``state.active_player``, which the turn
+    manager sets as each turn begins, or the turn manager's own record when
+    only that was set (a harness that stamps the turn by hand)."""
+    if state.active_player:
+        return state.active_player
+    game = getattr(state, '_game', None)
+    turn_manager = getattr(game, 'turn_manager', None)
+    return getattr(turn_manager, 'active_player', None)
+
+
+def _may_spend(restriction: Optional[RestrictionFn], for_card: Any) -> bool:
+    """Whether mana carrying ``restriction`` may pay a cost of ``for_card``.
+
+    Unrestricted mana pays any cost. Restricted mana ("Spend this mana only
+    to cast ...") pays only for a spell its restriction admits: never a cost
+    with no card (an activated ability's) or one of a permanent on the
+    battlefield, which is not a spell being cast.
+    """
+    if restriction is None:
+        return True
+    if for_card is None or getattr(for_card, "zone", None) == ZoneType.BATTLEFIELD:
+        return False
+    try:
+        return bool(restriction(for_card))
+    except Exception:
+        return False
+
+
+@dataclass(frozen=True)
+class AutoPayAbility:
+    """One way auto-pay may tap a source: the options of the source's mana
+    abilities that cost the same and spend alike, and what a tap for one of
+    them costs besides {T}."""
+    options: tuple[tuple[ManaType, ...], ...]  # what one tap makes, one entry per choice
+    life: int = 0  # "Pay N life"
+    taps: tuple = ()  # its "Tap an untapped <type> you control" cost steps
+    restriction: Optional[RestrictionFn] = None  # "Spend this mana only to cast ..."
+    restriction_text: str = ""
+
+    @property
+    def free(self) -> bool:
+        """Its whole cost is {T}."""
+        return not self.life and not self.taps
+
+    @property
+    def colours(self) -> frozenset:
+        return frozenset(unit for option in self.options for unit in option)
+
+
 @dataclass
 class LandManaSource:
-    """Represents an untapped land that can produce mana."""
-    land_id: str
+    """An untapped permanent auto-pay may tap now, and the ways it may."""
+    land_id: str  # the permanent's id
     land_name: str
-    produces: list[ManaType]  # What colors this land can produce
+    abilities: tuple[AutoPayAbility, ...]
     is_snow: bool = False
+    is_land: bool = True
+
+    @property
+    def options(self) -> tuple[tuple[ManaType, ...], ...]:
+        """What one tap makes for any cost, one entry per choice: the options
+        of its unrestricted abilities."""
+        return tuple(dict.fromkeys(
+            option for ability in self.abilities if ability.restriction is None for option in ability.options
+        ))
+
+    @property
+    def produces(self) -> list[ManaType]:
+        """Every colour one tap can make for any cost."""
+        return list(dict.fromkeys(unit for option in self.options for unit in option))
+
+
+@dataclass(eq=False)
+class _Made:
+    """One unit a tapped source makes, as the payment planner sees it.
+    ``colour`` is None for a source tapped for one unit of whichever of its
+    ability's colours its slot takes."""
+    source: LandManaSource
+    ability: AutoPayAbility
+    colour: Optional[ManaType]
+
+    @property
+    def colours(self) -> frozenset:
+        return self.ability.colours if self.colour is None else frozenset({self.colour})
 
 
 @dataclass
-class TapSolution:
-    """A solution for how to tap lands to pay a cost."""
-    lands_to_tap: list[str]  # Land IDs to tap
-    mana_produced: dict[ManaType, int]  # What mana is produced
-    is_unique: bool = True  # Whether this is the only valid solution
+class _SourceCost:
+    """What tapping one source for mana costs besides {T}: the life it pays
+    and the other permanents it taps."""
+    source_id: str
+    life: int = 0
+    taps: list[str] = field(default_factory=list)
+
+
+@dataclass
+class _Payment:
+    """How a cost is paid: the floating units spent, the sources tapped, the
+    mana those taps make beyond the cost (it goes to the pool), and what each
+    tapped source costs besides {T}."""
+    spent: list[ManaUnit]
+    tapped: list[LandManaSource]
+    left_over: list[_Made]
+    beyond: list[_SourceCost] = field(default_factory=list)
+
+    @property
+    def life(self) -> int:
+        return sum(cost.life for cost in self.beyond)
+
+    @property
+    def cost_taps(self) -> list[str]:
+        """The permanents the sources' costs tap."""
+        return [obj_id for cost in self.beyond for obj_id in cost.taps]
+
+
+# The most combinations of ways to tap the sources that can be tapped in
+# more than one way (a land with "{T}: Add {C}." and "{T}: Add {C}{C}.
+# Activate only if ...", Starting Town's free {C} and its coloured mana for
+# a life) that one payment tries.
+_MOST_SOURCE_CHOICES = 256
+
+# The cost steps of a mana ability auto-pay pays besides {T}.
+_AUTO_PAY_STEPS = frozenset({'pay_life', 'tap'})
 
 
 class ManaSystem:
     """
-    High-level mana system that integrates with the game.
-
-    Supports auto-tapping lands when there's no ambiguity,
-    or prompting for land selection when multiple options exist.
+    High-level mana system that integrates with the game: the players' pools,
+    and auto-pay, which pays a cost from the pool and the untapped sources.
     """
-
-    # Basic land type to mana color mapping
-    BASIC_LAND_MANA: dict[str, ManaType] = {
-        'Plains': ManaType.WHITE,
-        'Island': ManaType.BLUE,
-        'Swamp': ManaType.BLACK,
-        'Mountain': ManaType.RED,
-        'Forest': ManaType.GREEN,
-    }
 
     def __init__(self, game_state: GameState):
         self.state = game_state
@@ -565,123 +1186,155 @@ class ManaSystem:
             self.pools[player_id] = ManaPool()
         return self.pools[player_id]
 
-    def get_untapped_lands(self, player_id: str) -> list[LandManaSource]:
-        """Get all untapped lands a player controls that can produce mana."""
-        sources = []
+    def _auto_pay_abilities(self, obj, player_id: str) -> tuple[AutoPayAbility, ...]:
+        """The ways auto-pay may tap ``obj`` now (``_read_auto_pay_abilities``)."""
+        return kept(self.state, ("auto-pay", obj.id, player_id), self._read_auto_pay_abilities, obj, player_id)
+
+    def _read_auto_pay_abilities(self, obj, player_id: str) -> tuple[AutoPayAbility, ...]:
+        """The ways auto-pay may tap ``obj`` now: its mana abilities read
+        exactly, those that cost the same and spend alike as one, the cheapest
+        first (a source is tapped for one of them).
+
+        An ability counts when its cost besides {T} is only "Pay N life" and
+        "Tap an untapped <type> you control", and each is payable now with
+        this source alone: the player has the life (CR 119.4), and has that
+        many other untapped permanents of the type. A restricted ability
+        counts with the spells its restriction admits; one whose restriction
+        admits no spell this engine reads does not. One whose clause counts
+        untapped permanents (Heritage Druid's "three or more untapped Elves")
+        does not: tapping other sources in the same payment can turn the
+        clause false, so it stays a hand action.
+        """
+        groups: dict[tuple, dict] = {}
+        for ability in mana_abilities(obj, player_id, self.state):
+            cost = ability.cost
+            if (not cost.mana.is_free() or cost.counter or cost.sacrifice_self or cost.exile_self
+                    or any(step.kind not in _AUTO_PAY_STEPS for step in cost.steps)):
+                continue
+            if ability.restricted and ability.restriction is None:
+                continue
+            if ability.condition and 'untapped' in ability.condition.lower():
+                continue
+            life = sum(step.amount for step in cost.steps if step.kind == 'pay_life')
+            taps = tuple(step for step in cost.steps if step.kind == 'tap')
+            if not self._beyond_tap_payable(obj, player_id, life, taps):
+                continue
+            key = (life, tuple((step.amount, frozenset(step.allowed_types or ())) for step in taps),
+                   ability.index if ability.restricted else None)
+            group = groups.setdefault(key, {'life': life, 'taps': taps, 'ability': ability, 'options': {}})
+            group['options'].update(dict.fromkeys(option for option in ability.options if option))
+        abilities = [
+            AutoPayAbility(
+                options=tuple(group['options']), life=group['life'], taps=group['taps'],
+                restriction=group['ability'].restriction if group['ability'].restricted else None,
+                restriction_text=group['ability'].restriction_text if group['ability'].restricted else "",
+            )
+            for group in groups.values() if group['options']
+        ]
+        return tuple(sorted(abilities, key=lambda ability: (not ability.free, ability.restriction is not None)))
+
+    def _auto_pay_options(self, obj, player_id: str) -> tuple[tuple[ManaType, ...], ...]:
+        """What auto-pay may tap ``obj`` for now, for some cost, one entry per
+        choice across its ``_auto_pay_abilities``."""
+        return tuple(dict.fromkeys(
+            option for ability in self._auto_pay_abilities(obj, player_id) for option in ability.options
+        ))
+
+    def _beyond_tap_payable(self, obj, player_id: str, life: int, taps: tuple) -> bool:
+        """Whether a mana ability's life and its taps of other permanents can
+        be paid now, with ``obj`` (the source) tapped for its {T}."""
+        player = self.state.players.get(player_id)
+        if life and (player is None or player.life < life):
+            return False
+        return all(
+            len(self._tap_candidates(player_id, step, exclude={obj.id})) >= step.amount for step in taps
+        )
+
+    def _tap_candidates(self, player_id: str, step, exclude: set) -> list[str]:
+        """The permanents a "Tap an untapped <type> you control" cost may tap:
+        the player's untapped permanents of the step's types now (any, when it
+        names none) outside ``exclude``, so a land animated this turn is a
+        creature. A creature that came under the player's control this turn
+        may be tapped this way: CR 302.6 stops only its own {T}."""
+
         battlefield = self.state.zones.get('battlefield')
-        if not battlefield:
-            return sources
+        return [
+            obj_id for obj_id in (battlefield.objects if battlefield else [])
+            if obj_id not in exclude
+            and (obj := self.state.objects.get(obj_id)) is not None
+            and obj.controller == player_id and not obj.state.tapped
+            and (not step.allowed_types or get_types(obj, self.state) & step.allowed_types)
+        ]
 
-        for obj_id in battlefield.objects:
+    def get_untapped_mana_sources(self, player_id: str) -> list[LandManaSource]:
+        """What auto-pay may tap now: the player's untapped lands, then their
+        other untapped permanents, leaving out summoning-sick creatures, each
+        with the ways it may be tapped (``_auto_pay_abilities``)."""
+        return kept(self.state, ("mana sources", player_id), self._untapped_mana_sources, player_id)
+
+    def _untapped_mana_sources(self, player_id: str) -> list[LandManaSource]:
+        sources: list[LandManaSource] = []
+        battlefield = self.state.zones.get('battlefield')
+        for obj_id in battlefield.objects if battlefield else []:
             obj = self.state.objects.get(obj_id)
-            if not obj:
+            if obj is None or obj.controller != player_id or obj.state.tapped or summoning_sick(obj, self.state):
                 continue
-
-            # Check if it's a land controlled by this player
-            from .types import CardType
-            if CardType.LAND not in obj.characteristics.types:
-                continue
-            if obj.controller != player_id:
-                continue
-
-            # Check if untapped
-            if obj.state.tapped:
-                continue
-
-            # Determine what mana it produces
-            produces = self._get_land_mana_production(obj)
-            if produces:
+            abilities = self._auto_pay_abilities(obj, player_id)
+            if abilities:
                 sources.append(LandManaSource(
                     land_id=obj.id,
                     land_name=obj.name,
-                    produces=produces,
-                    is_snow='Snow' in obj.characteristics.supertypes
+                    abilities=abilities,
+                    is_snow='Snow' in obj.characteristics.supertypes,
+                    is_land=CardType.LAND in obj.characteristics.types,
                 ))
+        return sorted(sources, key=lambda source: not source.is_land)
 
-        return sources
+    def get_untapped_lands(self, player_id: str) -> list[LandManaSource]:
+        """The lands among ``get_untapped_mana_sources``."""
+        return [source for source in self.get_untapped_mana_sources(player_id) if source.is_land]
+
+    def taps_when_paying(self, obj) -> bool:
+        """Whether auto-pay may tap ``obj`` for mana now: it is untapped, not
+        a summoning-sick creature, and has a mana ability auto-pay reads
+        (``_auto_pay_abilities``), for some cost."""
+        return (
+            not obj.state.tapped
+            and not summoning_sick(obj, self.state)
+            and bool(self._auto_pay_options(obj, obj.controller))
+        )
 
     def _get_land_mana_production(self, land_obj) -> list[ManaType]:
-        """Determine what mana a land can produce."""
-        produces = []
-
-        # Check for basic land types in subtypes
-        for subtype in land_obj.characteristics.subtypes:
-            if subtype in self.BASIC_LAND_MANA:
-                produces.append(self.BASIC_LAND_MANA[subtype])
-
-        # If no subtypes found, check the name for basic lands
-        if not produces:
-            if land_obj.name in self.BASIC_LAND_MANA:
-                produces.append(self.BASIC_LAND_MANA[land_obj.name])
-
-        # If still no mana production, parse text for tap mana abilities
-        if not produces and land_obj.card_def and land_obj.card_def.text:
-            produces = self._parse_mana_abilities_from_text(land_obj.card_def.text)
-
-        return produces
+        """The colours a land's mana abilities can make now (``mana_abilities``),
+        its basic land types' among them."""
+        return list(dict.fromkeys(
+            unit
+            for ability in mana_abilities(land_obj, land_obj.controller, self.state)
+            for option in ability.options
+            for unit in option
+        ))
 
     def _parse_mana_abilities_from_text(self, text: str) -> list[ManaType]:
-        """Parse mana production from land's rules text."""
-        import re
-        produces = []
-
-        if not text:
-            return produces
-
-        # Map mana symbols to ManaType
-        MANA_SYMBOL_MAP = {
-            'W': ManaType.WHITE,
-            'U': ManaType.BLUE,
-            'B': ManaType.BLACK,
-            'R': ManaType.RED,
-            'G': ManaType.GREEN,
-            'C': ManaType.COLORLESS,
-        }
-
-        # Match tap abilities. Four forms:
-        #   "{T}: Add {R}"                 → single color
-        #   "{T}: Add {G}{G}"              → repeated symbols
-        #   "{T}: Add {U} or {R}"          → dual-color choice
-        #   "{T}: Add {U}, {B}, or {R}"    → tri-color choice
-        # Separator between symbols can be any mix of whitespace, commas, and
-        # the word "or" (e.g. ", " / " or " / ", or ").
-        tap_add_pattern = (
-            r'\{T\}:\s*Add\s+'
-            # First mana symbol cluster (e.g. {R} or {G}{G})
-            r'(\{[WUBRGC]\}(?:\{[WUBRGC]\})*)'
-            # Continuations: separator + symbol-cluster, repeated.
-            r'((?:[\s,]+(?:or\s+)?\{[WUBRGC]\}(?:\{[WUBRGC]\})*)*)'
-        )
-        matches = re.findall(tap_add_pattern, text)
-
-        for first, rest in matches:
-            # Extract symbols from the entire run (first cluster + continuations)
-            symbols = re.findall(r'\{([WUBRGC])\}', first + rest)
-            for symbol in symbols:
-                if symbol in MANA_SYMBOL_MAP:
-                    mana_type = MANA_SYMBOL_MAP[symbol]
-                    if mana_type not in produces:
-                        produces.append(mana_type)
-
-        # Also match "Add one mana of any color" pattern
-        if re.search(r'Add one mana of any color', text, re.IGNORECASE):
-            for mt in [ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN]:
-                if mt not in produces:
-                    produces.append(mt)
-
-        return produces
+        """The colours the mana abilities written in ``text`` can make, read
+        without a game: no "Activate only if" clause is checked, and an amount
+        that depends on the game (Bloom Tender, Pit of Offerings) adds none."""
+        produces: dict[ManaType, None] = {}
+        for ability in parse_text_abilities(text or ''):
+            read = _read_mana_text(ability.text, '')
+            for option in read.options if read else ():
+                produces.update(dict.fromkeys(option))
+        return list(produces)
 
     def get_available_mana(self, player_id: str) -> dict[ManaType, int]:
-        """Get total available mana from untapped lands (potential, not in pool)."""
-        sources = self.get_untapped_lands(player_id)
+        """The most of each colour the untapped sources could make (not the
+        pool): each source counts the most of that colour one tap makes, so
+        Bloom Tender counts one of each of its colours and a {C}{C} land two
+        {C}. A source with a choice counts toward each colour it offers, so
+        the total is an upper bound."""
         available = {mt: 0 for mt in ManaType}
-
-        for source in sources:
-            # For lands that produce multiple colors, count each possibility
-            # This is optimistic - actual payment may require choices
-            for mana_type in source.produces:
-                available[mana_type] += 1
-
+        for source in self.get_untapped_mana_sources(player_id):
+            for colour in source.produces:
+                available[colour] += max(option.count(colour) for option in source.options)
         return available
 
     def can_cast(
@@ -693,283 +1346,219 @@ class ManaSystem:
         for_card: Any = None,
     ) -> bool:
         """
-        Check if a player can pay a mana cost using their untapped lands.
+        Check if a player can pay a mana cost from the pool and untapped sources.
 
-        This checks potential mana from lands, not just the mana pool.
         ``for_card`` is the card being cast (or its CardDefinition); restricted
-        mana in the pool only counts when its predicate matches.
+        mana, in the pool or from a source, only counts when its predicate
+        matches (``_may_spend``).
         """
-        # First check if pool already has enough
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             return True
+        plan = self._plan_payment(player_id, pool, self.get_untapped_mana_sources(player_id), cost, x_value,
+                                  for_card=for_card)
+        return plan is not None
 
-        # If the pool has restricted mana matching this card, attempt to pay
-        # using a fresh combined view of pool + untapped lands. We don't
-        # currently auto-tap restricted-mana sources here; restricted mana is
-        # only honoured when it's already been added to the pool by an
-        # explicit activation.
-        sources = self.get_untapped_lands(player_id)
-        if not sources:
-            # No additional mana available from untapped lands; the pool check
-            # above already failed.
-            return False
-
-        # Project untapped lands into a synthetic pool that still respects the
-        # caller's existing pool restrictions, then test affordability.
-        return self._can_pay_with_pool_and_lands(pool, sources, cost, x_value, for_card=for_card)
-
-    def _can_pay_with_pool_and_lands(
+    def _plan_payment(
         self,
+        player_id: str,
         pool: 'ManaPool',
         sources: list['LandManaSource'],
         cost: ManaCost,
         x_value: int,
         *,
         for_card: Any = None,
-    ) -> bool:
-        """Check affordability using the existing pool plus potential land mana.
+    ) -> Optional[_Payment]:
+        """How ``player_id`` pays ``cost`` from the pool and ``sources``, or None.
 
-        Lands always produce unrestricted mana for purposes of this check
-        (basic land tap abilities are unrestricted in the rules). Pool units
-        retain their restrictions.
+        ``can_cast`` asks whether a plan exists and ``pay_cost`` carries it out,
+        so what legality offers is what gets charged. Each mana symbol is a
+        slot for one unit: a coloured symbol takes its colour, a hybrid symbol
+        either colour, {S} a snow unit, generic and X any unit; a Phyrexian
+        symbol takes its colour, as ``ManaPool.pay`` pays it. {2/W} is tried
+        as a W slot, then as two generic slots.
+
+        A floating unit is its colour. A source is tapped one of its ways
+        (``AutoPayAbility``); a restricted way counts only when ``for_card``
+        is a spell its restriction admits. A way whose every choice is one
+        unit is one unit of whichever of its colours its slot takes; a way
+        that makes several units (Bloom Tender, a {C}{C} land) gives each of
+        them, and one that makes several units in more than one way is tried
+        with each choice. A source with more than one way is tried with each,
+        the cheapest first (at most ``_MOST_SOURCE_CHOICES`` combinations).
+        A source is tapped when any of its units fills a slot, and the units
+        the cost does not take go to the pool, restricted as their way is.
+
+        A tapped source's cost beyond {T} is paid with the rest
+        (``_beyond_tap``): the life, and the other permanents it taps, none
+        of them a source this payment taps for mana; a combination whose
+        costs the player cannot pay is not a plan.
+
+        Slots are filled by augmenting paths, offering units in order:
+        floating mana, lands, then other permanents; among each, sources of
+        one unit before sources of several, then those the rest of the hand
+        wants least (``_wanted_after``), and one colour before several.
+        A unit is kept only when it fills one more slot, so floating mana is
+        spent first and a creature is tapped last.
         """
-        # Build a synthetic pool: copy current pool units (preserving restrictions),
-        # then add one unit per untapped land (always unrestricted, picking the
-        # first declared color as the produced color).
-        synthetic = ManaPool()
-        synthetic.mana = list(pool.mana)
-        for source in sources:
-            if not source.produces:
-                continue
-            # Take any single color the land produces — for affordability
-            # this is conservative since multi-color lands could produce
-            # more flexible color combinations than what we project.
-            synthetic.add(source.produces[0], 1, snow=source.is_snow)
-        return synthetic.can_pay(cost, x_value, for_card=for_card)
-
-    def _can_pay_with_lands(self, sources: list[LandManaSource], cost: ManaCost, x_value: int = 0) -> bool:
-        """Check if the given land sources can pay a cost."""
-        # Build a simple availability count
-        # For single-color lands, this is straightforward
-        # For multi-color lands, we need to be smarter
-
-        single_color_counts = {mt: 0 for mt in ManaType}
-        multi_color_lands = []
-
-        for source in sources:
-            if len(source.produces) == 1:
-                single_color_counts[source.produces[0]] += 1
-            else:
-                multi_color_lands.append(source)
-
-        # Calculate what we need
-        needed = {
-            ManaType.WHITE: cost.white,
-            ManaType.BLUE: cost.blue,
-            ManaType.BLACK: cost.black,
-            ManaType.RED: cost.red,
-            ManaType.GREEN: cost.green,
-            ManaType.COLORLESS: cost.colorless,
-        }
-
-        # Add X cost
-        generic_needed = cost.generic + (cost.x_count * x_value)
-
-        # First, try to pay colored costs with single-color lands
-        remaining_single = dict(single_color_counts)
-        for mana_type, amount in needed.items():
-            if amount > 0:
-                available = remaining_single[mana_type]
-                used = min(available, amount)
-                remaining_single[mana_type] -= used
-                needed[mana_type] -= used
-
-        # Check if we still need colored mana
-        colored_still_needed = sum(needed.values())
-
-        # Try to cover remaining colored needs with multi-color lands
-        multi_available = len(multi_color_lands)
-
-        # Total mana available for generic
-        total_remaining = sum(remaining_single.values()) + multi_available - colored_still_needed
-
-        # Can we cover colored needs with multi-color lands?
-        if colored_still_needed > multi_available:
-            return False
-
-        # Can we cover generic needs?
-        if generic_needed > total_remaining:
-            return False
-
-        return True
-
-    def find_auto_tap_solution(self, player_id: str, cost: ManaCost, x_value: int = 0) -> Optional[TapSolution]:
-        """
-        Find lands to tap to pay a cost. Returns None if impossible.
-
-        If there's only one way to pay, returns that solution with is_unique=True.
-        If there are multiple ways, returns one solution with is_unique=False.
-        """
-        sources = self.get_untapped_lands(player_id)
-        if not self._can_pay_with_lands(sources, cost, x_value):
-            return None
-
-        # Separate single-color and multi-color lands
-        single_color: dict[ManaType, list[LandManaSource]] = {mt: [] for mt in ManaType}
-        multi_color: list[LandManaSource] = []
-
-        for source in sources:
-            if len(source.produces) == 1:
-                single_color[source.produces[0]].append(source)
-            else:
-                multi_color.append(source)
-
-        lands_to_tap = []
-        mana_produced = {mt: 0 for mt in ManaType}
-        has_choices = False
-
-        # Pay colored costs first, using single-color lands when possible
-        color_needs = [
-            (ManaType.WHITE, cost.white),
-            (ManaType.BLUE, cost.blue),
-            (ManaType.BLACK, cost.black),
-            (ManaType.RED, cost.red),
-            (ManaType.GREEN, cost.green),
+        spendable = [unit for unit in pool.mana if pool._unit_is_spendable(unit, for_card)]
+        floating = [
+            (frozenset({unit.color}), unit.snow, unit)
+            for unit in sorted(spendable, key=lambda unit: unit.restriction is not None)
         ]
-
-        for mana_type, amount in color_needs:
-            remaining = amount
-
-            # Use single-color lands first
-            while remaining > 0 and single_color[mana_type]:
-                source = single_color[mana_type].pop(0)
-                lands_to_tap.append(source.land_id)
-                mana_produced[mana_type] += 1
-                remaining -= 1
-
-            # Use multi-color lands if needed
-            while remaining > 0 and multi_color:
-                # Find a multi-color land that produces this color
-                for i, source in enumerate(multi_color):
-                    if mana_type in source.produces:
-                        lands_to_tap.append(source.land_id)
-                        mana_produced[mana_type] += 1
-                        multi_color.pop(i)
-                        remaining -= 1
-                        # Using multi-color for colored = potential choice
-                        if len(source.produces) > 1:
-                            has_choices = True
-                        break
+        # Each source's ways for this payment: (its ability, one of the
+        # ability's options, or None for one unit of any of its colours).
+        ways: dict[int, list[tuple[AutoPayAbility, Optional[tuple[ManaType, ...]]]]] = {}
+        for s in sources:
+            for ability in s.abilities:
+                if not _may_spend(ability.restriction, for_card):
+                    continue
+                if all(len(option) == 1 for option in ability.options):
+                    ways.setdefault(id(s), []).append((ability, None))
                 else:
-                    # No multi-color land produces this color - shouldn't happen if can_pay was true
+                    ways.setdefault(id(s), []).extend((ability, option) for option in ability.options)
+        wanted = self._wanted_after(player_id, sources, for_card)
+        ordered = sorted((s for s in sources if id(s) in ways), key=lambda s: (
+            not s.is_land,
+            any(option is not None and len(option) > 1 for _, option in ways[id(s)]),
+            wanted[id(s)],
+            len({unit for ability, _ in ways[id(s)] for unit in ability.colours}) > 1,
+        ))
+        choosy = [s for s in ordered if len(ways[id(s)]) > 1]
+        source_ids = {s.land_id for s in sources}
+
+        def colours(*symbols: str) -> frozenset:
+            return frozenset(pool._symbol_to_type(symbol) for symbol in symbols) - {None}
+
+        slots = [
+            (colours(symbol), False)
+            for symbol, count in (('W', cost.white), ('U', cost.blue), ('B', cost.black),
+                                  ('R', cost.red), ('G', cost.green), ('C', cost.colorless))
+            for _ in range(count)
+        ]
+        slots += [(None, True)] * cost.snow
+        slots += [(colours(*pair), False) for pair in cost.hybrid if not any(o.isdigit() for o in pair)]
+        slots += [(colours(symbol), False) for symbol in cost.phyrexian]
+        slots += [(None, False)] * (cost.generic + cost.x_count * x_value)
+        twobrid = [sorted(pair, key=str.isdigit) for pair in cost.hybrid if any(o.isdigit() for o in pair)]
+
+        for as_generic in sorted(product((False, True), repeat=len(twobrid)), key=sum):
+            extra = []
+            for (colour, generic), paid_as_generic in zip(twobrid, as_generic):
+                extra += [(None, False)] * int(generic) if paid_as_generic else [(colours(colour), False)]
+            for picks in islice(product(*(ways[id(s)] for s in choosy)), _MOST_SOURCE_CHOICES):
+                chosen = {id(s): way for s, way in zip(choosy, picks)}
+                made = {id(s): self._units_made(s, *chosen.get(id(s), ways[id(s)][0])) for s in ordered}
+                units = floating + [
+                    (unit.colours, unit.source.is_snow, unit) for s in ordered for unit in made[id(s)]
+                ]
+                filled = self._fill_slots(units, slots + extra)
+                if filled is None:
+                    continue
+                used = {id(unit) for unit in filled if isinstance(unit, _Made)}
+                tapped = [s for s in ordered if any(id(unit) in used for unit in made[id(s)])]
+                beyond = self._beyond_tap(player_id, [(s, made[id(s)][0].ability) for s in tapped], source_ids)
+                if beyond is None:
+                    continue
+                return _Payment(
+                    spent=[unit for unit in filled if isinstance(unit, ManaUnit)],
+                    tapped=tapped,
+                    left_over=[unit for s in tapped for unit in made[id(s)] if id(unit) not in used],
+                    beyond=beyond,
+                )
+        return None
+
+    def _wanted_after(self, player_id: str, sources: list['LandManaSource'], for_card: Any) -> dict[int, float]:
+        """How much the player's other cards in hand want each source left untapped: for each colour it makes, the
+        symbols of that colour they ask for, over the untapped sources that make it. A land that can do something else
+        (attack, find a land, shield a spell) is wanted for that too."""
+        asked: Counter = Counter()
+        hand = self.state.zones.get(f"hand_{player_id}")
+        for oid in hand.objects if hand else []:
+            card = self.state.objects.get(oid)
+            if card is None or card is for_card or not card.characteristics.mana_cost:
+                continue
+            cost = ManaCost.parse(card.characteristics.mana_cost)
+            asked.update({ManaType.WHITE: cost.white, ManaType.BLUE: cost.blue, ManaType.BLACK: cost.black,
+                          ManaType.RED: cost.red, ManaType.GREEN: cost.green})
+        makes = {id(s): {unit for ability in s.abilities for unit in ability.colours} for s in sources}
+        makers = Counter(colour for colours in makes.values() for colour in colours)
+        does_more = {id(s): bool(self.state.objects[s.land_id].state.activated_abilities) for s in sources}
+        return {s: sum(asked[c] / makers[c] for c in colours) + 0.5 * does_more[s] for s, colours in makes.items()}
+
+    @staticmethod
+    def _units_made(source: LandManaSource, ability: AutoPayAbility,
+                    option: Optional[tuple[ManaType, ...]]) -> list[_Made]:
+        """The units ``source`` gives the planner tapped for ``ability``: those
+        of ``option``, or one unit of any of the ability's colours."""
+        if option is None:
+            return [_Made(source, ability, None)]
+        return [_Made(source, ability, colour) for colour in option]
+
+    def _beyond_tap(
+        self, player_id: str, tapped: list[tuple[LandManaSource, AutoPayAbility]], mana_sources: set,
+    ) -> Optional[list[_SourceCost]]:
+        """What tapping each source for its ability costs besides {T}: the
+        life to pay and the permanents to tap, one entry per source that costs
+        either, or None when the player cannot pay it. A permanent a payment
+        taps for a cost is untapped, is none of the tapped sources, and is one
+        auto-pay cannot tap for mana (outside ``mana_sources``) when there is
+        one."""
+        life = sum(ability.life for _, ability in tapped)
+        player = self.state.players.get(player_id)
+        if life and (player is None or player.life < life):
+            return None
+        taken = {source.land_id for source, _ in tapped}
+        costs: list[_SourceCost] = []
+        for source, ability in tapped:
+            if ability.free:
+                continue
+            cost = _SourceCost(source.land_id, life=ability.life)
+            for step in ability.taps:
+                candidates = sorted(self._tap_candidates(player_id, step, taken), key=lambda oid: oid in mana_sources)
+                if len(candidates) < step.amount:
                     return None
+                cost.taps += candidates[:step.amount]
+                taken.update(candidates[:step.amount])
+            costs.append(cost)
+        return costs
 
-        # Pay colorless cost (C specifically)
-        remaining_colorless = cost.colorless
-        # Would need lands that produce specifically colorless - skip for now
+    @staticmethod
+    def _fill_slots(units: list[tuple], slots: list[tuple]) -> Optional[list]:
+        """One unit per slot, by augmenting paths over ``units`` in order.
 
-        # Pay generic cost with any remaining lands
-        generic_needed = cost.generic + (cost.x_count * x_value)
-
-        # Use remaining single-color lands
-        for mana_type in ManaType:
-            while generic_needed > 0 and single_color[mana_type]:
-                source = single_color[mana_type].pop(0)
-                lands_to_tap.append(source.land_id)
-                mana_produced[mana_type] += 1
-                generic_needed -= 1
-
-        # Use remaining multi-color lands
-        while generic_needed > 0 and multi_color:
-            source = multi_color.pop(0)
-            lands_to_tap.append(source.land_id)
-            # For generic, just pick first color
-            mana_produced[source.produces[0]] += 1
-            generic_needed -= 1
-            if len(source.produces) > 1:
-                has_choices = True
-
-        # Check for ambiguity: if we have unused lands of the same colors we used,
-        # there might be multiple valid solutions
-        total_unused = sum(len(lands) for lands in single_color.values()) + len(multi_color)
-        if total_unused > 0:
-            # Check if any unused land produces colors we're using
-            colors_used = {mt for mt, count in mana_produced.items() if count > 0}
-            for mt in colors_used:
-                if single_color[mt]:
-                    has_choices = True
-                    break
-
-        return TapSolution(
-            lands_to_tap=lands_to_tap,
-            mana_produced=mana_produced,
-            is_unique=not has_choices
-        )
-
-    def auto_tap_and_pay(
-        self,
-        player_id: str,
-        cost: ManaCost,
-        x_value: int = 0,
-        *,
-        for_card: Any = None,
-    ) -> tuple[bool, Optional[TapSolution]]:
+        A unit ``(colours, snow, ref)`` fits a slot ``(colours or None, needs
+        snow)`` when it can make one of the slot's colours (None takes any)
+        and is snow if the slot needs snow. Returns each slot's ``ref``, or
+        None when some slot stays empty.
         """
-        Automatically tap lands and pay a cost if there's no ambiguity.
+        if len(units) < len(slots):
+            return None
+        holder: list[Optional[int]] = [None] * len(slots)
 
-        Returns (success, solution).
-        - If successful and unambiguous: (True, solution with is_unique=True)
-        - If successful but ambiguous: (False, solution with is_unique=False) - caller should prompt
-        - If impossible: (False, None)
-        """
-        solution = self.find_auto_tap_solution(player_id, cost, x_value)
-        if not solution:
-            return (False, None)
+        def fits(unit: tuple, slot: tuple) -> bool:
+            unit_colours, unit_snow, _ = unit
+            slot_colours, needs_snow = slot
+            return (slot_colours is None or bool(unit_colours & slot_colours)) and (unit_snow or not needs_snow)
 
-        if not solution.is_unique:
-            # Ambiguous - let caller decide whether to prompt or accept default
-            return (False, solution)
+        def place(u: int, seen: set[int]) -> bool:
+            for s, slot in enumerate(slots):
+                if s in seen or not fits(units[u], slot):
+                    continue
+                seen.add(s)
+                if holder[s] is None or place(holder[s], seen):
+                    holder[s] = u
+                    return True
+            return False
 
-        # Unambiguous - execute the taps and add mana to pool
-        self._execute_tap_solution(player_id, solution)
-
-        # Pay from pool
-        pool = self.get_pool(player_id)
-        pool.pay(cost, x_value, for_card=for_card)
-
-        return (True, solution)
-
-    def execute_tap_solution(
-        self,
-        player_id: str,
-        solution: TapSolution,
-        cost: ManaCost,
-        x_value: int = 0,
-        *,
-        for_card: Any = None,
-    ) -> bool:
-        """Execute a specific tap solution (used when player selects lands manually)."""
-        self._execute_tap_solution(player_id, solution)
-
-        # Pay from pool
-        pool = self.get_pool(player_id)
-        return pool.pay(cost, x_value, for_card=for_card)
-
-    def _execute_tap_solution(self, player_id: str, solution: TapSolution):
-        """Actually tap the lands and add mana to pool."""
-        pool = self.get_pool(player_id)
-
-        for land_id in solution.lands_to_tap:
-            obj = self.state.objects.get(land_id)
-            if obj and not obj.state.tapped:
-                # Tap the land
-                obj.state.tapped = True
-
-        # Add produced mana to pool
-        for mana_type, amount in solution.mana_produced.items():
-            if amount > 0:
-                pool.add(mana_type, amount)
+        filled = 0
+        for u in range(len(units)):
+            if filled == len(slots):
+                break
+            filled += place(u, set())
+        if filled < len(slots):
+            return None
+        return [units[u][2] for u in holder]
 
     def pay_cost(
         self,
@@ -980,31 +1569,74 @@ class ManaSystem:
         for_card: Any = None,
     ) -> bool:
         """
-        Pay a mana cost, auto-tapping lands if needed.
+        Pay a mana cost: floating mana first, then untapped sources for the rest.
 
-        For simple cases, this auto-taps. For complex cases,
-        the caller should use find_auto_tap_solution and execute_tap_solution.
+        Pays every cost ``can_cast`` calls payable. Returns False, and taps and
+        spends nothing, when the pool and the untapped sources cannot pay.
+        Mana a tapped source makes beyond the cost goes to the pool, which
+        empties when the step ends.
 
-        ``for_card`` is the card whose cost is being paid; restricted mana in
-        the pool is only spent when its predicate matches.
+        The sources are tapped, and each one's cost beyond {T} is paid
+        (``_tap_and_pay_life``): its life, and the other permanents it taps.
+
+        ``for_card`` is the card whose cost is being paid; restricted mana,
+        in the pool or from a source, is only spent when its predicate matches.
         """
-        # First try to pay from existing pool
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             return pool.pay(cost, x_value, for_card=for_card)
 
-        # Try auto-tap (auto-tap doesn't know about restrictions; it just
-        # adds unrestricted mana to the pool, then we re-attempt to pay).
-        success, solution = self.auto_tap_and_pay(player_id, cost, x_value, for_card=for_card)
-        if success:
-            return True
+        plan = self._plan_payment(player_id, pool, self.get_untapped_mana_sources(player_id), cost, x_value,
+                                  for_card=for_card)
+        if plan is None:
+            return False
+        spent_ids = {id(unit) for unit in plan.spent}
+        pool.mana = [unit for unit in pool.mana if id(unit) not in spent_ids]
+        self._tap_and_pay_life(player_id, plan)
+        for unit in plan.left_over:
+            pool.add(unit.colour, snow=unit.source.is_snow, source_id=unit.source.land_id,
+                     restriction=unit.ability.restriction, restriction_text=unit.ability.restriction_text)
+        return True
 
-        # If we got a solution but it's ambiguous, use it anyway (default behavior)
-        if solution:
-            self._execute_tap_solution(player_id, solution)
-            return pool.pay(cost, x_value, for_card=for_card)
+    def _tap_and_pay_life(self, player_id: str, plan: _Payment) -> None:
+        """Tap a payment's sources and the permanents their costs tap, and pay
+        its life.
 
-        return False
+        In a Magic game each is an event through the game's pipeline
+        (``state._pipeline``), so triggers hear it:
+
+        - each source, ``TAP`` ``{'object_id', 'for_mana': True}``;
+        - each permanent a source's cost taps, ``TAP`` ``{'object_id'}``;
+        - each source's life, ``LIFE_CHANGE`` ``{'player', 'amount': -life}``,
+          which lowers the life (it is not lowered here too).
+
+        Each event's source is the tapped source (for a cost tap, the source
+        whose cost it pays), its controller the paying player. Every
+        permanent is marked tapped before any event, as the hand path does,
+        so nothing later in the payment reuses it. With no pipeline (a bare
+        ``ManaSystem``), or in another game, the state is changed directly.
+        """
+        cost_taps = {cost.source_id: cost.taps for cost in plan.beyond}
+        taps = []  # (permanent, the source whose payment taps it, for_mana)
+        for source in plan.tapped:
+            taps.append((source.land_id, source.land_id, True))
+            taps += [(obj_id, source.land_id, False) for obj_id in cost_taps.get(source.land_id, [])]
+        for obj_id, _, _ in taps:
+            self.state.objects[obj_id].state.tapped = True
+
+        pipeline = getattr(self.state, "_pipeline", None)
+        if pipeline is None or self.state.game_mode != "mtg":
+            if plan.life:
+                self.state.players[player_id].life -= plan.life
+            return
+
+        for obj_id, source_id, for_mana in taps:
+            payload = {'object_id': obj_id, 'for_mana': True} if for_mana else {'object_id': obj_id}
+            pipeline.emit(Event(type=EventType.TAP, payload=payload, source=source_id, controller=player_id))
+        for cost in plan.beyond:
+            if cost.life:
+                pipeline.emit(Event(type=EventType.LIFE_CHANGE, payload={'player': player_id, 'amount': -cost.life},
+                                    source=cost.source_id, controller=player_id))
 
     def produce_mana(
         self,
@@ -1214,15 +1846,55 @@ def restriction_and(*predicates: RestrictionFn) -> RestrictionFn:
     return _pred
 
 
-def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
-    """Try to extract a "Spend this mana only to ..." restriction from rules text.
+def restriction_chosen_type(source: Any) -> RestrictionFn:
+    """A predicate that accepts a card whose subtypes hold the creature type
+    ``source`` chose as it entered (``source.state.chosen_type``, which a card
+    that makes the choice records). With no source or no choice recorded it
+    accepts nothing."""
+    chosen = getattr(getattr(source, "state", None), "chosen_type", None)
 
-    Returns ``(predicate, summary)`` on a hit, or ``None`` if no recognised
-    spell-cast restriction is found. Activated-ability-only restrictions
-    (``Spend this mana only to activate abilities``) intentionally return
-    ``None`` — the engine's restricted-mana support is currently scoped to
-    spell casting; cards that mix the two are wired with the spell portion
-    only and the activated-ability portion is treated as unrestricted.
+    def _pred(card: Any) -> bool:
+        return bool(chosen) and str(chosen).lower() in {s.lower() for s in _card_subtypes(card)}
+
+    return _pred
+
+
+def _cast_from_exile(card: Any) -> bool:
+    """A spell cast from exile: the card is in exile while its cost is paid
+    (``PrioritySystem`` pays a cast's cost before the card moves to the stack)."""
+    return getattr(card, "zone", None) == ZoneType.EXILE
+
+
+# "..., and that spell can't be countered" (Cavern of Souls): what the spell
+# gains, not a rule for spending the mana.
+_CANT_BE_COUNTERED_RE = re.compile(r",?\s*and that spell can['’]t be countered", re.IGNORECASE)
+_CHOSEN_TYPE_RE = re.compile(r"\s*\bof the chosen type\b", re.IGNORECASE)
+_FROM_EXILE_RE = re.compile(r"\s*\bfrom exile\b", re.IGNORECASE)
+
+
+def parse_spend_restriction(text: str, *, source: Any = None) -> Optional[tuple[RestrictionFn, str]]:
+    """Read a "Spend this mana only to cast ..." restriction from rules text.
+
+    Returns ``(predicate, summary)``, or ``None`` when the text has no
+    spell-cast restriction this reads. ``source`` is the permanent whose
+    ability makes the mana; a clause that depends on it reads it.
+
+    - "a creature spell" (Rockface Village), "Elemental spells"
+      (Flamebraider), "a Dragon spell or an Omen spell" (Maelstrom of the
+      Spirit Dragon): the card types and subtypes named.
+    - "spells with mana value N or greater", "spells with {X} in their mana
+      costs".
+    - "a creature spell of the chosen type" (Cavern of Souls, Secluded
+      Courtyard) and "a spell of the chosen type" (Eclipsed Realms): a spell
+      with the types named whose subtypes hold the type ``source`` chose
+      (``restriction_chosen_type``); with no source or no choice, no spell.
+    - "spells from exile" (Interdimensional Web Watch): a spell cast from
+      exile.
+
+    Left unread: "or activate an ability of ..." (no restricted mana pays an
+    activated ability, so that half admits nothing), and "..., and that
+    spell can't be countered" (what the spell gains, not a spending rule).
+    "Spend this mana only to activate abilities" alone returns ``None``.
     """
     if not text:
         return None
@@ -1254,11 +1926,9 @@ def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
         "to", "cast", "card", "cards", "or",
     }
 
-    # Split the clause into "cast ..." segments. We only handle spell-cast
-    # restrictions; "or activate abilities of ..." trailers are ignored
-    # (treated as no extra restriction beyond the spell side).
-    # Strip a trailing "or activate abilities ..." disjunction since that
-    # broadens the restriction outside our scope and confuses the parser.
+    # Split the clause into "cast ..." segments. Only spell-cast restrictions
+    # are read: a trailing "or activate abilities of ..." half is dropped, so
+    # the mana pays no activated ability.
     clause_for_cast = re.sub(
         r"\s*or\s+activate\s+(?:an?\s+)?abilit(?:y|ies)\s+of\s+[^.,]*",
         "",
@@ -1279,9 +1949,22 @@ def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
             cast_segments = [m2.group(1)]
 
     for seg in cast_segments:
-        descriptor = seg.strip()
+        descriptor = _CANT_BE_COUNTERED_RE.sub("", seg).strip()
         # Strip articles and a leading "an?".
         descriptor = re.sub(r"^\s*(?:a|an)\s+", "", descriptor)
+        # Clauses read off the spell's zone or the source's choice; each is
+        # required together with the types the rest of the segment names.
+        required: list[RestrictionFn] = []
+        qualities: list[str] = []
+        if _FROM_EXILE_RE.search(descriptor):
+            descriptor = _FROM_EXILE_RE.sub("", descriptor)
+            required.append(_cast_from_exile)
+            qualities.append("from exile")
+        if _CHOSEN_TYPE_RE.search(descriptor):
+            descriptor = _CHOSEN_TYPE_RE.sub("", descriptor)
+            required.append(restriction_chosen_type(source))
+            chosen = getattr(getattr(source, "state", None), "chosen_type", None)
+            qualities.append(f"of the chosen type ({chosen or 'none chosen'})")
         # Mana-value patterns first.
         mv_match = re.search(
             r"with\s+mana\s+value\s+(\d+)\s+or\s+greater",
@@ -1291,49 +1974,54 @@ def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
             r"with\s+\{x\}\s+in\s+(?:its|their)\s+mana\s+cost",
             descriptor,
         )
+        seg_pred: Optional[RestrictionFn] = None
+        seg_summary = "spells"
         if mv_match:
             mv = int(mv_match.group(1))
-            preds.append(restriction_min_mana_value(mv, include_x=bool(x_in_cost)))
-            summary_parts.append(f"MV {mv}+")
-            continue
-        if x_in_cost and not mv_match:
+            seg_pred = restriction_min_mana_value(mv, include_x=bool(x_in_cost))
+            seg_summary = f"MV {mv}+"
+        elif x_in_cost:
             # "spells with {X} in their mana costs" — only X-cost spells qualify.
-            preds.append(restriction_min_mana_value(10**9, include_x=True))
-            summary_parts.append("{X} in cost")
-            continue
+            seg_pred = restriction_min_mana_value(10**9, include_x=True)
+            seg_summary = "{X} in cost"
+        else:
+            # Tokenise the descriptor and split on "or" / "and" disjunctions so
+            # alternatives like "Mount or Vehicle" become two subtype options.
+            # Replace conjunctions with a sentinel and split.
+            normalised = re.sub(r"\s+(or|and)\s+", " | ", descriptor)
+            parts = [p.strip() for p in normalised.split("|") if p.strip()]
 
-        # Tokenise the descriptor and split on "or" / "and" disjunctions so
-        # alternatives like "Mount or Vehicle" become two subtype options.
-        # Replace conjunctions with a sentinel and split.
-        normalised = re.sub(r"\s+(or|and)\s+", " | ", descriptor)
-        parts = [p.strip() for p in normalised.split("|") if p.strip()]
+            seg_subtypes: list[str] = []
+            seg_ctypes: list = []
+            for part in parts:
+                # Trim trailing "spell(s)" / leading articles.
+                part = re.sub(r"\b(spell|spells|cards?)\b", "", part)
+                part = re.sub(r"^\s*(?:a|an)\s+", "", part).strip()
+                tokens = [t for t in re.split(r"\s+", part) if t and t not in stop]
+                for tok in tokens:
+                    # Drop trailing punctuation.
+                    tok = tok.strip(".,;:")
+                    if not tok:
+                        continue
+                    if tok in ctype_map:
+                        seg_ctypes.append(ctype_map[tok])
+                        continue
+                    # Treat as a subtype name (title-case).
+                    seg_subtypes.append(tok.title())
 
-        seg_subtypes: list[str] = []
-        seg_ctypes: list = []
-        for part in parts:
-            # Trim trailing "spell(s)" / leading articles.
-            part = re.sub(r"\b(spell|spells|cards?)\b", "", part)
-            part = re.sub(r"^\s*(?:a|an)\s+", "", part).strip()
-            tokens = [t for t in re.split(r"\s+", part) if t and t not in stop]
-            for tok in tokens:
-                # Drop trailing punctuation.
-                tok = tok.strip(".,;:")
-                if not tok:
-                    continue
-                if tok in ctype_map:
-                    seg_ctypes.append(ctype_map[tok])
-                    continue
-                # Treat as a subtype name (title-case).
-                seg_subtypes.append(tok.title())
+            if seg_subtypes:
+                seg_pred = restriction_subtype(*seg_subtypes)
+                seg_summary = " or ".join(seg_subtypes) + " spells"
+            elif seg_ctypes:
+                seg_pred = restriction_card_type(*seg_ctypes)
+                seg_summary = " or ".join(t.name.lower() for t in seg_ctypes) + " spells"
 
-        if seg_subtypes:
-            preds.append(restriction_subtype(*seg_subtypes))
-            summary_parts.append(" or ".join(seg_subtypes) + " spells")
-        elif seg_ctypes:
-            preds.append(restriction_card_type(*seg_ctypes))
-            summary_parts.append(
-                " or ".join(t.name.lower() for t in seg_ctypes) + " spells"
-            )
+        if required:
+            seg_pred = restriction_and(seg_pred, *required)
+            seg_summary = " ".join([seg_summary, *qualities])
+        if seg_pred is not None:
+            preds.append(seg_pred)
+            summary_parts.append(seg_summary)
 
     if not preds:
         return None

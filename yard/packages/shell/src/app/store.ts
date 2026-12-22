@@ -227,7 +227,10 @@ export class Store<G extends GameShape> {
     if (s === null || !s.over()) return null;
     const step = this.lastCommitted?.ended == null ? null : this.lastCommitted;
     const end = s.runKept()?.end ?? null;
-    return { won: step !== null ? step.ended === "won" : s.isWon() ? true : null, ...this.said(s.obs(), step), end };
+    const won = step !== null ? step.ended === "won" : s.isWon() ? true : null;
+    const { where, by } = this.said(s.obs(), step);
+    // Nothing beat a run that was won, whatever last hit him in it.
+    return { won, where, by: won === true ? null : by, end };
   }
 
   /**
