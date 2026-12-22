@@ -260,6 +260,7 @@ export class StageApp {
       },
       // A painting art top-up 4 added, as loaded for the figure (actors.ts `posesOf` asks only for those on disk).
       painted: (who, pose) => this.views.get(who)?.hasArt(pose) === true,
+      jointed: (who, pose) => this.views.get(who)?.acts(pose) === true,
       head: (who, pose) => {
         const r = this.driver.director.rigs.get(who);
         const v = this.views.get(who);
