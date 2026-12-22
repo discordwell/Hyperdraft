@@ -112,7 +112,7 @@ export function line(list: Body[], { x0, x1, y, k: most }: Row, z: number, step:
     const w = own(b, k) * fit;
     b.ids.forEach((id, n) => {
       const back = b.ids.length - 1 - n;
-      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k, z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: order.length > 1 ? w : room }]);
+      spots.push([id, { x: x + w / 2 + (n - (b.ids.length - 1) / 2) * BEHIND * fit, y: y + (i % 2 ? step : 0) - back * 5, k: Math.min(k, y / b.h) /* its head stays on the board */, z: z + (i % 2) + (b.h < 180 ? 2 : 0) - back * 0.1, room: order.length > 1 ? w : room }]);
     });
     x += w;
   });
