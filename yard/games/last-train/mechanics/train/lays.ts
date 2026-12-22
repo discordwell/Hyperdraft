@@ -156,9 +156,10 @@ export function laysRead(typed: string, hand: (named: string) => number | null, 
 
 // ---- who counts them -----------------------------------------------------------------------------------------------
 
-/** The counts that read the cards laid. */
+/** The counts of the cards laid, and those a card laid can change: a foe goes for one as if it had coupled (foe-words/cars.ts). */
 const OF_LAYS: ReadonlySet<Tally> = new Set(["laid", "cars", "full"]);
-export const readsLays = (of: Tally): boolean => OF_LAYS.has(of);
+const BY_LAYS: ReadonlySet<Tally> = new Set([...OF_LAYS, "named", "goesForTrain"]);
+export const readsLays = (of: Tally): boolean => BY_LAYS.has(of);
 
 /**
  * The cards laid so far were counted by something played, so each stays laid. Asked wherever a count of them is read
@@ -171,7 +172,7 @@ export function laysCounted(ctx: TrainCtx): void {
 /** Whether a card's Play side counts the cards laid. */
 function countsLays(ctx: TrainCtx, card: number): boolean {
   const c = dataOfCard(ctx, card);
-  return c !== null && doneAsPlayed(c.data.played[c.tier]).some((a) => countsOf(a).some(readsLays));
+  return c !== null && doneAsPlayed(c.data.played[c.tier]).some((a) => countsOf(a).some((of) => OF_LAYS.has(of)));
 }
 
 /**

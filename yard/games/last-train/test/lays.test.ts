@@ -91,6 +91,15 @@ describe("a card laid in the turn", () => {
     expect(refusal(more, `lift:${hand[2]!}`)).toBeNull();
   });
 
+  // Regression (2026-12-22): a card laid on an empty train drew the foe, an Armour Plate was played for the carriage it
+  // went for, and the card came back to the hand with its energy.
+  it("promise 2: it stays once a card played has counted the carriages the foes go for", () => {
+    const { s, hand } = fightWith(game, { hand: ["armour_plate", "headbutt"], energy: 3, foes: "second" });
+    const armoured = play(lay(s, hand[1]!, 1), hand[0]!, null, game).state;
+    expect(read(armoured).enc.player.block).toBe(12);
+    expect(refusal(armoured, `lift:${hand[1]!}`)).toBe("a card you played counted Headbutt, so it stays on carriage 1");
+  });
+
   it("is what a foe that names a carriage goes for, as it will be when the foe acts", () => {
     const { s, hand } = fightWith(game, { hand: ["headbutt", "brace"], cars: ["brace"], foes: "second", energy: 3 });
     // The heeler snaps at the back carriage.
