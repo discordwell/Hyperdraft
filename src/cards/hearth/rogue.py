@@ -6,7 +6,7 @@ _after = lambda g, me, t: g.sides[me].played > 0
 
 hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Take cards back out of the fire and play a whole hand in one turn.")
 weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=True)
-power(R, "Out of the Fire", 1, "Take a card back from your hearth.", "kamigawa/satoru_umezawa",
+power(R, "Out of the Fire", 1, "Take a card back from your hearth. It costs 4 less.", "kamigawa/satoru_umezawa",
       lambda g, me, src, t: g.take_back(me, t, 4), "own:stone",
       playable=lambda g, me: "Your hand is full" if len(g.sides[me].hand) >= 10 else None)
 

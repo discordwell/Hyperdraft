@@ -22,23 +22,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.ai.hearthstone import bot as B  # noqa: E402
-from src.ai.hearthstone.judge import Judge, features, names  # noqa: E402
+from src.ai.hearthstone.judge import FILE, Judge, features, names  # noqa: E402
 from src.cards.hearth import decks  # noqa: E402
 from src.engine.hearthstone_core import Move, new_game  # noqa: E402
 
 LONG = 120
 
 
-class Old:
-    """The hand-made value, as a judge."""
-
-    def value(self, g, me, known=None):
-        return B.value(g, me, known) / 8
-
-
 @functools.cache
 def judge_of(name: str):
-    return Old() if name == "old" else Judge.load(Path(name))
+    return Judge.load(Path(name))
 
 
 def step(g, judge, noise: float, rng: random.Random):
@@ -52,7 +45,7 @@ def step(g, judge, noise: float, rng: random.Random):
             continue
         after = g.clone()
         after.do(mv)
-        worth = judge.value(after, me) + (rng.gauss(0, noise) if noise else 0)
+        worth = B.worth(after, me, judge) + (rng.gauss(0, noise) if noise else 0)
         if worth > top:
             best, top = after, worth
     return best
@@ -187,7 +180,7 @@ def main() -> None:
     ask.add_argument("files", nargs="+")
     ask.add_argument("--seconds", type=float, default=300)
     ask.add_argument("--procs", type=int, default=4)
-    ask.add_argument("--judge", default="old")
+    ask.add_argument("--judge", default=str(FILE))
     ask.add_argument("--noise", type=float, default=0.12)
     ask.add_argument("--trust", type=float, default=0.0, help="how far to go by the judge's own later opinion, 0 to 1")
     ask.add_argument("--seed", type=int, default=1)

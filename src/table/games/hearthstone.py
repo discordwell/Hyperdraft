@@ -9,7 +9,7 @@ from typing import Any, Sequence
 from src.ai.core.port import Action
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.master import carried_on, keeps, tried, turns
+from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, redeal
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Game, Minion, words)
