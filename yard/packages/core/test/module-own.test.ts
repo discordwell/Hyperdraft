@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CardUid, Effect, EnemyUid, EncSim, Game, GameState, Mechanic, Op, RelicDef } from "../src/index.ts";
-import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock } from "../src/index.ts";
+import { addEnemy, arrivalOrigin, beginModuleChoice, cardId, caseId, cloneState, createCard, createLog, drive, encSim, endTurn, fireHook, handChoiceOptions, observe, playCard, relicId, seed, newRun, startEncounter, applyStatus, chooseCard, addBlock, faceOf, partsInHand } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const face = (cost: number, effect: Effect, ...keywords: CardFace["keywords"][number][]): CardFace => ({ cost, effect, keywords });
@@ -101,6 +101,26 @@ describe("a module's own operations and counts", () => {
     applyStatus(es, { unit: "enemy", uid: foe }, "exposed", 1, { source: { src: "case" }, target: null, subject: null, paired: false });
     play("hit");
     expect(lost(es)).toBe(15);
+  });
+});
+
+describe("a card the run changes", () => {
+  it("is played, costed and worded by the face its module gives it", () => {
+    const { es, play, foe, game } = open([card("near", face(2, [hit(4)]))], {});
+    const wide: Effect = [{ op: "damage", amount: 6, times: 1, target: { sel: "allEnemies" } }];
+    const { mechanics } = game.rules;
+    Object.assign(mechanics.defining, { face: (_run: unknown, _card: unknown, f: CardFace) => ({ ...f, cost: 1, effect: wide }) });
+    const uid = es.enc.piles.hand[0]!.uid;
+    expect(faceOf(game, es.run, uid)).toMatchObject({ cost: 1, effect: wide });
+    // No foe is chosen for it any more, so a module that words it is given none.
+    expect(partsInHand(es, uid)(0).combat!.ctx.target).toBeNull();
+    play("near");
+    expect([es.enc.player.energy, 100 - es.enc.enemies.find((e) => e.uid === foe)!.hp]).toEqual([8, 6]);
+  });
+
+  it("is worded for the only foe there is", () => {
+    const { es, foe } = open([card("near", face(1, [hit(4)]))], {});
+    expect(partsInHand(es, es.enc.piles.hand[0]!.uid)(0).combat!.ctx.target).toBe(foe);
   });
 });
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { caseId, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { caseId, createLog, legalAction, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { ActNo, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 
@@ -11,10 +11,8 @@ function play(state: GameState, key: string) {
   return result.state;
 }
 
-const open = () => play(newRun(game, { seed: seed(1), difficulty: "regular", coldOpen: caseId("moth_1_shore") }), "takeRelic:moth_jar");
-
-const at = (difficulty: "regular" | "hard", act: ActNo, fight: string): GameState => {
-  const state = newRun(game, { seed: seed(1), difficulty });
+const at = (difficulty: "regular" | "hard", act: ActNo, fight: string, relics: readonly string[] = []): GameState => {
+  const state = newRun(game, { seed: seed(1), difficulty, relics: relics.map(relicId) });
   state.run.act = act;
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight), soured: false, street: null });
   return state;
@@ -52,7 +50,7 @@ it("Hard's foes have more health than Regular's, in every fight", () => {
 });
 
 it.each([0, 1, 2])("checks the wick before the oil jar carries %i energy", energy => {
-  let state = open();
+  let state = at("regular", 1, "moth_1_shore", ["moth_jar"]);
   for (const key of ["play:1:e1", "play:6", "play:9"].slice(0, 3 - energy)) state = play(state, key);
   const next = play(state, "endTurn:");
   expect(play(JSON.parse(JSON.stringify(state)), "endTurn:")).toEqual(next);

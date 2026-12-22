@@ -502,6 +502,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * being the card's own.
    */
   readonly playing?: (es: EncSim, s: S, card: CardUid, cost: number, effect: Effect) => Effect;
+  /** What a card of this run does, where something the run holds changes it. Defining only; it reads the run alone. */
+  readonly face?: (run: RunState, card: CardId, face: CardFace) => CardFace;
   /** What the module adds to each hit of the player's attack on `foe`, before the statuses that raise or lower it. */
   readonly hitBonus?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => number;
   /**

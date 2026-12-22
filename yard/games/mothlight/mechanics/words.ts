@@ -1,0 +1,175 @@
+// A card's words. Each side of a card is a sentence with places in it, and each place is filled from the card's own
+// data, so a number is written once. In the hand a place says what it comes to now.
+//
+//   $0      what the first thing the card does comes to: "4 damage, 3 more for each energy left"
+//   #0      its number alone; @0 when a line comes: "Next turn", "Each of your next 2 turns"
+//   $1.0    the first thing inside the second (a condition, a line, a repeat); $1!0 the first of its other branch
+//   $t0.0   the first thing its first trigger does; $b0 the first thing it does when it burns
+//   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands
+
+import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
+import { computeHit, evalAmount, hitFactors, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
+import type { CardData, CountOf } from "./kinds.ts";
+import { WICK } from "./kinds.ts";
+
+type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
+/** The fight as a place's words begin, and what is played there; `known` false where a number can no longer be told. */
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean };
+
+const SLOT = /([$#@])([bt]?)(\d+(?:[.!]\d+)*)(?:~(\w+))?/g;
+
+export function cardWords(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
+  if (card.type === "junk") return null;
+  const side = tier > 0 ? 1 : 0;
+  const data = card.mech?.[WICK] as unknown as CardData | undefined;
+  if (data === undefined) return null;
+  const printed = side === 1 ? card.upgraded : card.base;
+  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
+  const parts = now?.fight != null && now.inHand !== null ? partsInHand(now.fight, now.inHand) : null;
+  const at = (k: number): Now | null => {
+    const c = parts?.(k).combat;
+    return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true };
+  };
+  const words = data.says[side].replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
+    const steps = path.split(/(?=[.!])/);
+    const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : face.effect, steps, card, side);
+    return fill({ how, of, path: steps, as: as ?? null }, op, of === "" ? at(Number(steps[0])) : null);
+  });
+  return [has(face, "pocket") ? "Stays." : "", words, has(face, "exhaust") ? "Burns." : ""].filter((w) => w !== "").join(" ");
+}
+const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
+
+function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef, side: 0 | 1): Op {
+  let effect: Effect = from === "triggers" ? [] : from;
+  let op: Op | undefined;
+  let rest = steps;
+  if (from === "triggers") {
+    if (card.type !== "habit") throw new Error(`${card.name} is no Power`);
+    effect = (side === 1 ? card.upgraded : card.base).passives.triggers[Number(steps[0])]?.effect ?? [];
+    rest = steps.slice(1);
+  }
+  for (const step of rest) {
+    if (op !== undefined) effect = step.startsWith("!") ? (op.op === "if" ? op.else : []) : op.op === "if" ? op.then : op.op === "delay" || op.op === "repeat" ? op.effect : [];
+    op = effect[Number(step.replace(/[.!]/, ""))];
+    if (op === undefined) throw new Error(`${card.name} says ${steps.join("")}, and does no such thing`);
+  }
+  return op!;
+}
+
+/** What each count is called: "for each <each>", "equal to <equal>". */
+const EACH: Partial<Record<CountOf, string>> = {
+  caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn", watched: "time it has paid",
+  hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned",
+};
+function each(of: Count): string {
+  if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
+  if (of.count === "energy") return "energy left";
+  if (of.count === "playedThisTurn") return "card you played this turn";
+  if (of.count === "exhausted") return "card burned this fight";
+  if (of.count === "differentStatusesOn") return "kind of mark on the foe";
+  if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
+  return of.count;
+}
+function equal(of: Count): string | null {
+  if (of.count === "block") return "your Block";
+  if (of.count === "statusStacks" && of.status === "bleeding") return of.target.sel === "subject" ? "its Bleeding" : "the foe's Bleeding";
+  return of.count === "mech" && of.of === "allBleeding" ? "the Bleeding on every foe" : null;
+}
+
+const number = (n: number, noun: Noun): string => noun(n);
+type Noun = (n: number) => string;
+const plain = (word: string): Noun => (n) => `${n} ${word}`;
+const cards: Noun = (n) => (n === 1 ? "a card" : `${n} cards`);
+const fireflies: Noun = (n) => (n === 1 ? "a Firefly" : `${n} Fireflies`);
+
+/** An amount in words: a number, or the rule it follows. `whom` stands between the number and the rest. */
+function amount(a: Amount, noun: Noun, whom = ""): string {
+  if (typeof a === "number") return `${number(a, noun)}${whom}`;
+  const { base, per, of } = a;
+  const word = noun(2).replace(/^2 /, "");
+  if (of.count === "mech") {
+    if (of.of === "doubled") return `${number(per, noun)}${whom}, doubled for each turn it stayed`;
+    if (of.of === "dropped") return `${per} times that much ${word}${whom}`;
+    if (of.of === "twelves") return `${number(per, noun)}${whom} for every 12 Block you have`;
+    if (of.of === "keeper") return `3 Block for each light in your lantern and 1 for each Flame`;
+    if (of.of === "brighter") return `${number(base, noun)}${whom}`;
+  }
+  const same = per === 1 ? equal(of) : null;
+  if (same !== null) return base === 0 ? `${word} equal to ${same}${whom}` : `${number(base, noun)}${whom} plus ${same}`;
+  return base === 0 ? `${number(per, noun)}${whom} for each ${each(of)}` : `${number(base, noun)}${whom}, ${per} more for each ${each(of)}`;
+}
+/** How often a blow lands: " twice", ", once for each card you played this turn". */
+function times(a: Amount, now: Now | null): string {
+  const n = typeof a === "number" ? a : (now === null ? null : read(a, now));
+  if (n !== null) return n === 1 ? "" : n === 2 ? " twice" : ` ${n} times`;
+  const { base, of } = a as Exclude<Amount, number>;
+  return base === 0 ? `, once for each ${each(of)}` : `, and again for each ${each(of)}`;
+}
+
+/** Whether an amount is the same whichever foe the card goes to. */
+const aimless = (a: Amount): boolean => typeof a === "number" || !("target" in a.of) || (a.of.target.sel as string) !== "chosen";
+/** What an amount comes to now: for a card not aimed yet, only where every foe gives the same. */
+function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) => number = (n) => n, whole = false): number | null {
+  if (!now.known) return null;
+  const foes = whole || !aimless(a) ? now.es.enc.enemies.map((e) => e.uid) : [null];
+  const all = new Set(foes.map((target) => on(evalAmount(now.es, a, { ...now.ctx, target }), target)));
+  return all.size === 1 ? [...all][0]! : null;
+}
+/** A hit of `n` from this card as it would land on a foe, or on one with no marks. */
+function lands(now: Now, n: number, foe: Now["ctx"]["target"]): number {
+  const { es } = now;
+  const on = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
+  const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
+  return computeHit(n + more, es.enc.player.statuses, on, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+}
+
+function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
+  const whom = op.target.sel === "allEnemies" ? " to every foe" : op.target.sel === "subject" && aimless(op.amount) && typeof op.amount === "number" ? " to it" : "";
+  const word = plain("damage");
+  if (now === null) return amount(op.amount, word, whom) + times(op.times, null);
+  // Every foe gives the same number, or the card says what it does to one with no marks.
+  const n = read(op.amount, now, (x, foe) => lands(now, x, foe), true) ?? (aimless(op.amount) ? read(op.amount, now, (x) => lands(now, x, null)) : null);
+  if (n !== null) return `${n} damage${whom}${times(op.times, now)}`;
+  const a = op.amount;
+  return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
+}
+
+const NOUNS: Partial<Record<Op["op"], Noun>> = { block: plain("Block"), draw: cards, gainEnergy: plain("energy"), gainGrit: plain("Flame") };
+const MARK = { bleeding: "Bleeding", exposed: "Exposed", shaken: "Shaken", grit: "Flame" } as const;
+
+function fill({ how, as }: Slot, op: Op, now: Now | null): string {
+  if (how === "@") return op.op === "delay" && (op.turns ?? 1) > 1 ? `Each of your next ${op.turns} turns` : "Next turn";
+  const said = phrase(as === "once" && op.op === "damage" ? { ...op, times: 1 } : op, now, how === "#");
+  if (as === "it") return said.replace("the foe's", "its").replace("the foe", "it");
+  if (as === "a") return said.replace("the foe", "a foe");
+  return as === "bare" ? said.replace(" to every foe", "") : said;
+}
+
+function phrase(op: Op, now: Now | null, bare: boolean): string {
+  if (op.op === "damage") return bare ? String(op.amount) : damage(op, now);
+  const a: Amount = op.op === "block" ? op.amount : op.op === "applyStatus" ? op.stacks : "n" in op ? op.n : 0;
+  const noun = op.op === "applyStatus" ? plain(MARK[op.status as keyof typeof MARK]) : op.op === "mech" && op.ev === "firefly" ? fireflies : (NOUNS[op.op] ?? String);
+  const whom = op.op === "applyStatus" && op.target.sel === "allEnemies" ? " to every foe" : "";
+  const n = typeof a === "number" ? a : now === null ? null : read(a, now);
+  if (bare) return String(n ?? a);
+  return n === null ? amount(a, noun, whom) : `${n === 0 && noun === cards ? "0 cards" : n === 0 && noun === fireflies ? "0 Fireflies" : number(n, noun)}${whom}`;
+}
+
+/** A line of the Next turn list: when it comes, and what it does. */
+export function lineWords(es: EncSim, line: DelayedEffect): string {
+  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true };
+  const does = and(line.effect.map((op) => clause(op, now)));
+  const left = line.turns ?? 1;
+  const when = left >= EVER ? "Every turn" : left > 1 ? `Each of your next ${left} turns` : "Next turn";
+  return `${when}, ${does}.`;
+}
+/** From this many turns on, a line comes every turn. */
+export const EVER = 900;
+
+const VERB: Partial<Record<Op["op"], string>> = { damage: "deal", block: "gain", draw: "draw", gainEnergy: "gain", gainGrit: "gain", applyStatus: "apply" };
+function clause(op: Op, now: Now): string {
+  if (op.op !== "repeat") return `${VERB[op.op] ?? op.op} ${phrase(op, now, false)}`;
+  const what = and(op.effect.map((x) => clause(x, now)));
+  return op.times === 1 ? what : `${what}, ${op.times} times`;
+}
+const and = (parts: readonly string[]): string => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)!}`);

@@ -1,25 +1,47 @@
-// The brine: Bleeding and the other marks on a foe, and what they are worth.
+// The Brine: Bleeding and the other marks, and what counts them.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, block, draw, status, marks, brine, scale, card, habit } from "./kit.ts";
+import { hit, sweep, strike, block, draw, oil, grit, status, does, when, sparked, marks, brine, own, scale, just, on, rule, turnStart, card, habit } from "./kit.ts";
+
+const itsBrine = { count: "statusStacks", status: "bleeding", target: { sel: "subject" } } as const;
+const sel = (up: number) => (up ? "allEnemies" : "chosen");
 
 export const brineCards: CardDef[] = [
-  card("prism", "Prism", "uncommon", 1, up => [status("exposed", 2), hit(6 + up * 3)]),
-  card("salt", "Salt Spray", "uncommon", 1, up => [status("bleeding", 5 + up * 2), block(5)]),
-  card("barb", "Fishhook", "common", 0, up => [status("bleeding", 3 + 2 * up)], "exhaust"),
-  card("sting", "Nettle Sting", "common", 1, up => [hit(7 + 3 * up), status("bleeding", 4)]),
-  card("drift", "Drift Net", "common", 1, up => [status("shaken", 1, "allEnemies"), block(6 + 4 * up)]),
-  card("buoy", "Red Buoy", "common", 1, up => [status("exposed", 1), draw(1 + up)]),
-  card("rust", "Rust Water", "common", 1, up => [hit(scale(brine, 6, 2 + up))]),
-  card("squid", "Ink Cloud", "common", 1, up => [status("shaken", 1), status("bleeding", 5 + 2 * up)]),
-  card("tangle", "Kelp Forest", "uncommon", 1, up => [status("bleeding", 4 + up, "allEnemies"), status("exposed", 1, "allEnemies")], "exhaust"),
-  card("spines", "Urchin Spines", "uncommon", 1, up => [hit(4 + up, scale(marks, 1, 2))]),
-  card("shells", "Razor Shells", "uncommon", 1, up => [block(scale(brine, 4 + 4 * up)), status("bleeding", 3)]),
-  habit("shoal", "Feeding Frenzy", "uncommon", 1, up => ({
-    on: "statusApplied", to: "enemy", when: null, effect: [{ op: "damage", amount: 6 + 3 * up, times: 1, target: { sel: "subject" } }],
-  }), draw(1)),
-  habit("red", "Red Tide", "rare", 1, up => ({
-    on: "turnStart", when: null, effect: [status("bleeding", 5 + 2 * up, "allEnemies")],
-  }), status("bleeding", 3, "allEnemies")),
-  card("shark", "Blood Moon", "rare", 1, up => [status("bleeding", 3 + 3 * up), status("bleeding", scale(brine, 0))], "exhaust"),
+  card("salt", "Salt Spray", "common", 1, (up) => [status("bleeding", 5, sel(up)), when(sparked, status("bleeding", 5, sel(up)))],
+    "Apply $0. With 1 energy left, apply #1.0 more."),
+  card("barb", "Fishhook", "common", 0, (up) => [status("bleeding", 2, sel(up)), up ? does("bleedAll") : does("bleed", 1, true)],
+    ["Apply $0. The foe bleeds at once.",
+    "Apply $0. They bleed at once."], { burns: true }),
+  card("rust", "Rust Water", "common", 1, (up) => [hit(scale(brine, 5, 2)), ...(up ? [does("bleed", 1, true)] : [])],
+    ["Deal $0.",
+    "Deal $0. Then it bleeds at once."]),
+  card("squid", "Ink Cloud", "common", 1, (up) => [status("shaken", 1, sel(up)), status("bleeding", just(own("hand")), sel(up))],
+    "Apply $0, and $1~bare."),
+  card("buoy", "Red Buoy", "common", 1, (up) => [status("exposed", 2), draw(just(marks)), ...(up ? [grit(just(marks))] : [])],
+    ["Apply $0. Draw $1.",
+    "Apply $0. Draw a card and gain $2."]),
+  card("drift", "Drift Net", "common", 1, (up) => [block(5), up ? does("giveAll") : does("give", 1, true)],
+    ["Gain $0. Move every mark on you to a foe.",
+    "Gain $0. Move every mark on you to every foe."]),
+  card("prism", "Prism", "uncommon", 1, (up) => [status("exposed", 2), ...(up ? [status("bleeding", 3)] : []), does("spread", 1, true)],
+    ["Apply $0. Every other foe gets all the marks this one has.",
+    "Apply $0 and $1. Every other foe gets all the marks this one has."]),
+  card("spines", "Urchin Spines", "uncommon", 1, (up) => [status("bleeding", 3), hit(just(brine), up ? scale(marks, 1) : just(marks))],
+    "Apply $0. Deal $1~it."),
+  card("shells", "Razor Shells", "uncommon", 1, (up) => [status("bleeding", 3), block(just(up ? own("allBleeding") : brine))],
+    "Apply $0. Gain $1."),
+  habit("shoal", "Feeding Frenzy", "uncommon", 1, () => [status("bleeding", 2, "allEnemies")], (up) => [on("marked", [strike(up ? scale(itsBrine, 10) : 10)])],
+    ["Apply $0. Whenever a card marks a foe, deal $t0.0.",
+    "Apply $0. Whenever a card marks a foe, deal it $t0.0."]),
+  card("sting", "Nettle Sting", "uncommon", 2, (up) => [(up ? sweep : hit)(6), does("sting")],
+    "Deal $0. Apply Bleeding equal to the damage done.", { burns: true }),
+  card("sparkle", "Sea Sparkle", "uncommon", 0, (up) => [oil(just(marks)), ...(up ? [draw(just(marks))] : [])],
+    ["Gain $0~a.",
+    "Gain 1 energy and draw $1~a."], { burns: true }),
+  habit("red", "Red Tide", "rare", 1, () => [status("bleeding", 3, "allEnemies")], (up) => [rule("red", 1), ...(up ? [turnStart([status("bleeding", 3, "allEnemies")])] : [])],
+    ["Apply $0. Your hits do 1 more damage for each Bleeding on the foe.",
+    "Each turn, apply $0. Your hits do 1 more damage for each Bleeding on the foe."]),
+  card("shark", "Blood Moon", "rare", 1, (up) => [status("bleeding", 3), status("bleeding", just(brine, 1 + up))],
+    ["Apply $0. Then double its Bleeding.",
+    "Apply $0. Then triple its Bleeding."], { burns: true }),
 ];

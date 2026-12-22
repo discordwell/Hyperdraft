@@ -58,7 +58,7 @@ export { hesitate } from "./ops/changeIntent.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
-export { partsNow } from "./text/hand.ts";
+export { partsInHand, partsNow } from "./text/hand.ts";
 export * from "./text/words.ts";
 
 export * from "./run/new-run.ts";
