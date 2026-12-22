@@ -71,6 +71,8 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 export type Foe = {
   /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
+  /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
+  readonly today?: (move: string) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
@@ -151,9 +153,10 @@ export type Foe = {
   /**
    * The move it makes in the place of its order's, by name, while `when` holds: asked as each turn's moves are shown,
    * and in the middle of his turn as a door shuts without it or a prize takes a thing's move. When that is, is what `says` tells: its wiki page gives that sentence with its order, and
-   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
+   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts). `puts.says` tells it
+   * where `says` is of more than this.
    */
-  readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
+  readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
   /** Its hits break his bars first, a bar for each point, as a hit of one that has just burst out does (rules.ts `breakBars`). */
   readonly breaks?: true;
   /** Its attack as it lands now, on its sign and as it lands. */

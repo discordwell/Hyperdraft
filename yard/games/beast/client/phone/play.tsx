@@ -60,7 +60,9 @@ import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { holdPress } from "./press.ts";
 import { TAP, lineH } from "./rect.tsx";
 import { sayFor, useSaid } from "./words.tsx";
-import { Due, Misses, clerksIn, cutOf, slipRed } from "../signs.tsx";
+import { Due, Machine, Misses, clerksIn, cutOf, slipRed } from "../signs.tsx";
+import type { Signed, SignsProps } from "../signs.tsx";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
@@ -95,6 +97,9 @@ export type PhoneFightBits = {
   readonly preview: PlayPreview | null;
   /** The things the card held misses whole, by uid. */
   readonly missed: readonly number[];
+  /** SCP-914 where it stands loose, and a card of his small, for its booths (signs.tsx `Machine`). */
+  readonly machines: readonly Signed[];
+  readonly small: SignsProps["small"];
   /** The room, where it is one hand long, as the replay has it (table.tsx `roomNow`). */
   readonly room: RoomNow | undefined;
   /** The plays of the card held, or the one it is held over (fight.tsx). */
@@ -295,6 +300,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           </div>
         );
       })}
+      {b.dealt && b.machines.map((t) => <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial ?? null} ends={b.shownTurn?.signs ?? []} small={b.small} made={m.told?.made?.foe === t.x.uid ? m.told.made : undefined} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} still={levelOf(m.shell.settings.motion) === "off"} stage={l.stage} u={0.62} />)}
       {b.choice === null && <PhoneCaptions r={l.phone.caption} said={b.said} />}
       {dress?.timeline !== undefined && (
         <div aria-hidden="true" style={{ ...box(l.phone.timeline), pointerEvents: "none", zIndex: 1 }}>
