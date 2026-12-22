@@ -9,7 +9,7 @@ import type { ActionDef, CardUid, CaseDef, Content, Economy, EncSim, EnemyDef, E
 import { CHASSIS_WORDS, actionId, caseId, cardId, cloneState, createLog, encSim, enemyId, indexById, leadId, legalAction, relicId, step } from "../../../../packages/core/src/index.ts";
 import { rules } from "../../../../packages/mechanics/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, PREFIX, STARTER, cardDefOf, kindId } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
@@ -47,7 +47,6 @@ export const THING = {
   eyes: { nerve: 29, push: 11, hits: [8, 6, 12] },
   counting: { nerve: 68, push: 23, hits: [6, 8, 4, 14] },
   caller: { nerve: 30, push: 10, hits: [5, 3] },
-  typist: { nerve: 30, push: 5, hits: [4] },
 } as const;
 
 const THINGS: readonly EnemyDef[] = [
@@ -60,8 +59,6 @@ const THINGS: readonly EnemyDef[] = [
   thing("counting", "The Counting Man", THING.counting.nerve, { push: THING.counting.push, cls: "keter", counts: 1 }, [move("One", [hit(6)]), move("Two", [hit(8)]), move("Three", [hit(4, 2)]), move("Four", [hit(14)])]),
   // A boss that calls the first thing of his case's call list on his second move.
   thing("caller", "The Caller", THING.caller.nerve, { push: THING.caller.push, cls: "keter" }, [move("Shove", [hit(5)]), move("Call", [hit(3), toCage("call", 0)])]),
-  // A thing that counts the extra cards he draws (types.ts `Tally`).
-  thing("typist", "The Typist", THING.typist.nerve, { push: THING.typist.push, cls: "safe", tally: { of: "drawn", free: 1 } }, [move("Clatter", [hit(4)])]),
 ];
 
 export type ThingKey = keyof typeof THING;
@@ -111,8 +108,6 @@ const FIGHTS: readonly CaseDef[] = [
   fight("call_counting", ["caller"], { calls: ["counting"] }),
   // One of each class: a Keter, a Euclid and a Safe thing.
   fight("mixed", ["eyes", "guard", "moth"]),
-  // A moth beside a thing that counts the cards he draws.
-  fight("typing", ["moth", "typist"]),
   // A room that a wave of two moths walks into as it is cleared.
   fight("wave", ["moth"], { waves: [["moth", "moth"]] }),
 ];
@@ -158,11 +153,12 @@ const content: Content = {
   hardJunk: cardId(`${PREFIX}junk`),
 } as unknown as Content;
 
-/** The statuses the cage writes (content/keys.ts): Cornered and the count never tick; Starstruck lasts one move. */
+/** The statuses the cage writes (content/keys.ts): Cornered, the count and the bag never tick; Starstruck lasts one move. */
 export const STATUSES: StatusTable = [
   { id: CORNERED, behaviour: "hitBonus", ticks: "never", name: "Cornered" },
   { id: STARSTRUCK, behaviour: "dealsLess", ticks: "sideEnd", name: "Starstruck" },
   { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted" },
+  { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag" },
 ];
 
 /** The stub risk module: a dare card's bet is counted in its own state, and nothing else. */
