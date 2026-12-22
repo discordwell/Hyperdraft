@@ -1,7 +1,7 @@
 .tag.hp,.tag.would,.tag.hit.held{display:none}
 .tag.chip{display:grid;justify-items:center;min-width:46px;padding:3px 6px 4px;border-radius:7px;background:#ffe39a;color:#2c2104;border:2px solid #fff3cf}.tag.chip i{font:600 14px/1 Barlow;margin:0}.tag.chip b{font:700 26px/.95 "Barlow Condensed"}
 .tag.chip u{position:absolute;left:6px;right:6px;bottom:2px;height:3px;background:#4e8a68;border-radius:2px}
-.tag.chip.laid{background:#101c30;color:#e3ecfa;border:2px dashed #9fb2d2}.tag.chip.struck{border:2px solid #ff6673;box-shadow:0 0 0 3px #ff667388}.tag.chip.out{background:#ff6673;color:#2a060b}.tag.chip.out i{text-decoration:line-through}
+.tag.chip.laid{background:#101c30;color:#e3ecfa;border:2px dashed #9fb2d2}.tag.chip.struck{border:2px solid #ff2d62;box-shadow:0 0 0 3px #ff2d6288}.tag.chip.out{background:#ff2d62;color:#fff}.tag.chip.out i{text-decoration:line-through}
 .tag.bare{font-size:15px;color:#e8edf5;opacity:.75;text-shadow:0 0 4px #000}.tag.bare.open{font-size:14px;color:#ffb3ba;opacity:1}.phone .tag.bare{font-size:10px}
 .tag.side{pointer-events:auto}.tag.side.port{translate:-50% -20%}.tag.side.starboard{translate:-50% 20%}.carrying .tag.side{pointer-events:none}.tb .tag.side button{display:grid;justify-items:center;gap:1px;padding:5px 12px 6px;background:#ffe39a;color:#2c2104;border:2px solid #fff3cf}.tag.side b{font:700 38px/1 "Barlow Condensed"}.tag.side span{font-size:14px}
 .tb .tag.side button:hover:not(:disabled){background:#fff3cf}.tag.side.good button{box-shadow:0 0 0 3px #ffe39a77}.tb .tag.side.none button{background:#1a2538cc;color:#b9c6dc;border:1px dashed #6b7c99;opacity:.85}.tag.side.none b{font-size:24px}
