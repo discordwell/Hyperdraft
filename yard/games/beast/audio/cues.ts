@@ -191,7 +191,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   unlocked: "keys.jingle",
   // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does; SCP-096
   // looked at is its count rising, heard as the status it puts on.
-  watched: "thing.prized",
+  watched: "thing.prized", fell: "thing.prized",
   faced: null,
   entered: null,
   script: null,

@@ -596,6 +596,11 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
   },
+  // SCP-035 falls off whoever ran in, and its move goes with it.
+  fell: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);
+  },
   faced: (_e, cue, at) => [hold(inHits(cue, HOLD.power), at)],
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman unlocks his own cell, a beat for his line; going
   // into SCP-3125's room and each line of the script hold a moment for their words; the spiders' fading, a beat.

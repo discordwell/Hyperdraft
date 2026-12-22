@@ -804,6 +804,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // SCP-173 loses is the chassis's line, as a prize's is.
     case "watched":
       return `${it} cannot move while you look at ${verb("it", "them")}.`;
+    // The move it loses is the chassis's line here too.
+    case "fell":
+      return `${it} ${verb("falls", "fall")} off whoever ran in, and ${verb("lies", "lie")} on the floor.`;
     case "faced":
       return `${it} saw you look, and every hit ${verb("it makes", "they make")} is ${n} harder.`;
     case "panicked":
