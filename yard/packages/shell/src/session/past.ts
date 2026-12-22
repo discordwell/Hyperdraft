@@ -18,8 +18,8 @@ export const DIFFICULTIES: readonly Difficulty[] = ["regular", "hard"];
 /** One difficulty's count: wins in a row now, the most ever, the wins and the runs in all. */
 export type Streak = { readonly now: number; readonly best: number; readonly wins: number; readonly runs: number };
 
-/** What beat a run: its name as the game says it, and its picture by the game's art key (null: none). */
-export type Beater = { readonly name: string; readonly art: string | null };
+/** What beat a run: its name as the game says it, and the foe's own id, which its picture goes by (ui/Foe.tsx); null for what is no foe. */
+export type Beater = { readonly name: string; readonly foe: string | null };
 
 /**
  * What a game says of a run (game.ts `GameClient.runSaid`): `where` it stands, with its own preposition ("on day 4", "in act two"),

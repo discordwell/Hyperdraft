@@ -11,7 +11,7 @@ import { useSnap, useStore } from "../app/context.tsx";
 import type { PastRun } from "../session/past.ts";
 import { DIFFICULTIES, endLine, givesUpLine, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
-import { Art } from "./Art.tsx";
+import { FoePicture } from "./Foe.tsx";
 import { useTip } from "./Tip.tsx";
 
 const LINE: CSSProperties = { margin: 0 };
@@ -87,11 +87,7 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
   const px = props.size ?? (phone ? PHONE.tap : 64);
   return (
     <span {...tip} role="img" aria-label={`${by.name} beat you`} data-region="beat-by" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", ...(phone ? { minHeight: PHONE.tap } : {}), ...props.style }}>
-      {by.art !== null && (
-        <span style={{ display: "block", width: px, height: px, overflow: "hidden", flex: "none" }}>
-          <Art artKey={by.art} w={px} h={px} fit="contain" />
-        </span>
-      )}
+      {by.foe !== null && <FoePicture foe={by.foe} px={px} />}
       <span>{by.name}</span>
     </span>
   );
