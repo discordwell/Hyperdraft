@@ -851,6 +851,17 @@ describe("the optional step (rules 41-43)", () => {
     expect(t.es.enc.outcome).toBe("victory");
   });
 
+  // Random fights, 2026-12-22 (Taken for a Ride, seed 1000561): the wheel's crash emptied the car and rewrote the very step
+  // the rest of the spend was about to close, and a symbol went onto a step already done.
+  it("what the optional step does before the case closes is counted in: a step it has rewritten takes the rest anew", () => {
+    const wheel: OptionalStepDef = { ...cufflink, reward: [{ op: "rewriteStep", step: { step: "key", key: k("desk") }, to: { name: "The brake", goals: [sym(2, "lens")], onFill: [], startProgress: [] } }] };
+    const t = setup({ steps: [step("desk", [sym(1, "boot")])], optional: wheel, hand: [["boot"], ["key"]] });
+    endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.es.enc.progress.optional?.filled).toBe(true);
+    expect(t.step("desk").filled).toBe(false);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["boot"], wilds: 0 }]);
+  });
+
   it("one that only takes when asked takes nothing of the waste", () => {
     const t = setup({ steps: [step("desk", [sym(2, "boot")])], optional: { ...cufflink, asked: true }, hand: [["key"]] });
     endTurnSpend(t.es, [t.uid(1)], false);

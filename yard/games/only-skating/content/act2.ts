@@ -47,7 +47,7 @@ export type Does =
   | { readonly debt: DebtFoeEv; readonly n: number }
   | { readonly block: number }
   | { readonly mend: number }
-  | { readonly summon: FoeKey; readonly upTo: number };
+  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number };
 
 /**
  * A move: its name, how its hits are done (only a move that hits), and what it does in order. `grows`: its hit is this
@@ -71,7 +71,9 @@ export const onLine = (ev: LineFoeEv, n = 1): Does => ({ line: ev, n });
 export const onDebt = (ev: DebtFoeEv, n = 1): Does => ({ debt: ev, n });
 export const block = (n: number): Does => ({ block: n });
 export const mend = (n: number): Does => ({ mend: n });
-export const summon = (k: FoeKey, upTo: number): Does => ({ summon: k, upTo });
+export const summon = (k: FoeKey, upTo: number, inAll?: number): Does => ({ summon: k, upTo, ...(inAll === undefined ? {} : { inAll }) });
+/** Crawlers called in one fight, all told: more than any fight of three or four turns meets, and an end to one that would go on for ever. */
+const CRAWLERS = 8;
 export const move = (name: string, how: HowDone | null, does: readonly Does[], grows?: number): Move => ({
   name,
   ...(how === null ? {} : { how }),
@@ -102,7 +104,7 @@ export function effectOf(key: FoeKey, m: Move, swing = 0): Op[] {
     if ("debt" in d) return { op: "mech", id: DEBT, ev: d.debt, n: d.n };
     if ("block" in d) return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
     if ("mend" in d) return { op: "mend", amount: d.mend, target: { sel: "self" } };
-    return { op: "summon", enemy: foe(d.summon), count: 1, upTo: d.upTo };
+    return { op: "summon", enemy: foe(d.summon), count: 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }) };
   });
 }
 
@@ -152,7 +154,7 @@ export const FOES2: readonly Foe[] = [
   // r3, looker-rules finding 9, LN74).
   {
     key: "crawler", name: "Crawler", hp: 9, data: { party: "swarm" },
-    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4), onLine("eat")])],
+    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4, CRAWLERS), onLine("eat")])],
   },
   // sim `owing`: a hit that marks her next landing a fifth smaller, then a harder one. LN550: the Bought, once
   // keyed `owing`.
@@ -187,7 +189,7 @@ export const FOES2: readonly Foe[] = [
   {
     key: "swarm_mother", name: "Gorged Crawler", hp: 30, data: { party: "swarm" },
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
-    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4), onLine("eat")])],
+    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, CRAWLERS), onLine("eat")])],
   },
   // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab, the pot (the header), the cleaver and 4 more each
   // swing, a bite that mends 6. Every act takes health; the hits are under the simulation's, since what is spat back

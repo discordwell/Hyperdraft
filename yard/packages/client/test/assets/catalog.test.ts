@@ -42,11 +42,13 @@ function castNames(): Set<string> {
 }
 
 describe("content names no character the catalog lacks", () => {
-  it("has every pose and a drawn figure for every enemy", () => {
+  it("has every pose for every enemy, and a drawn figure or a body", () => {
     for (const def of Object.values(content.enemies)) {
       const poses = def.role === "boss" ? ["idle", "attack1", "attack2", "hit", "defeat"] : ["idle", "attack", "hit"];
       for (const pose of poses) expect(keys.has(`char/${def.id}/${pose}`), `${def.id} ${pose}`).toBe(true);
-      expect(DRAWN_CHARACTERS, def.id).toContain(def.id);
+      // Drawn, or in a body made from a painting (the drawn cast stands in for nobody who has one).
+      const file = rows.find((r) => r.key === `char/${def.id}/idle`)?.file ?? "";
+      expect(DRAWN_CHARACTERS.includes(def.id as never) || BODIES.includes(file), `${def.id} is neither drawn nor in a body`).toBe(true);
     }
   });
 

@@ -4,7 +4,7 @@
 // page says by the deal's own name and face.
 
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import type { Deal, DealDress, DealMark, GameShape, Send } from "../game.ts";
@@ -101,11 +101,12 @@ function wallTip(m: DealMark, open: boolean): TipWords {
   return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? `You have won with it ${times(m.won)}.` : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
 }
 
-function WallMark(props: { readonly mark: DealMark; readonly open: boolean; readonly size: number }) {
+/** One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. */
+function WallMark(props: { readonly mark: DealMark; readonly open: boolean; readonly size: number; readonly wall: () => HTMLElement | null }) {
   const { Mark } = useDress();
   const m = props.mark;
   const words = wallTip(m, props.open);
-  const tip = useTip(words);
+  const tip = useTip(words, { anchor: props.wall });
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", width: props.size, height: props.size }}>
       <Mark mark={m} size={props.size} />
@@ -121,15 +122,16 @@ export function DealWall(props: { readonly shown?: boolean } = {}) {
   const deals = useStore().dealsNow();
   const { words } = useDress();
   const phone = useForm() === "phone";
+  const wall = useRef<HTMLDivElement>(null);
   if (deals === null) return null;
   const size = phone ? 34 : 44;
   return (
-    <div {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" }}>
+    <div ref={wall} {...(props.shown === false ? { "aria-hidden": true, inert: true } : { "data-region": "deal-wall" })} className="row" style={{ ...(props.shown === false ? { visibility: "hidden" } : {}), gap: phone ? 5 : 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", padding: phone ? "2px 8px" : "6px 14px", borderRadius: "var(--radius)", background: "var(--ground)", color: "var(--paper)" }}>
       <span className="display" style={{ marginRight: phone ? 2 : 6 }}>
         {words.wall}
       </span>
       {deals.wall.map((m) => (
-        <WallMark key={m.deal.id} mark={m} open={deals.offered.length > 0} size={size} />
+        <WallMark key={m.deal.id} mark={m} open={deals.offered.length > 0} size={size} wall={() => wall.current} />
       ))}
     </div>
   );

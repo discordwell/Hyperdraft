@@ -30,6 +30,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
@@ -243,6 +244,12 @@ function roomWith(key: string, deck: readonly KindKey[], plays: readonly (readon
   }
   return s;
 }
+/** The nerve and the push in the cage of a room's first thing, as its line has them. */
+function lineOf(s: GameState): { readonly nerve: number; readonly push: number } {
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  const { enemy: id, maxHp: nerve } = s.screen.enc.enemies[0]!;
+  return { nerve, push: thingDataOf(game, id)!.push };
+}
 /** The fight with each thing on its own first move, where its room had it wind up as he came in. */
 function onOwnMoves(state: GameState): GameState {
   const s = cloneState(state);
@@ -323,15 +330,23 @@ describe("the signs the answers name, as the pages draw them", () => {
   // The proposed answer read "0/34" off the line; on a desk a thing with no Fright on it shows its 0 alone, and its nerve
   // by the target, so the answer says what each number is and names the target.
   it("nerve-numbers: the line gives Fright, then nerve; the target what is left, and the class's box the push", () => {
-    const drawn = drawnOn(roomWith("room_096", ["surprise", "hello", "duck", "duck", "duck"], [["surprise", 1], ["hello", null]]));
-    for (const [on, markup] of drawn) {
-      const line = markup.slice(markup.indexOf('data-thing-line="e1"'));
-      const at = (x: string) => line.indexOf(x);
-      expect(at('data-value-of="fright:e1">10<'), on).toBeGreaterThan(0);
-      expect(at('data-value-of="nerve:e1">34<'), on).toBeGreaterThan(at('data-value-of="fright:e1">10<'));
-      expect(at('data-value-of="fright-left:e1">24<'), on).toBeGreaterThan(0);
-      expect(line.slice(0, at('data-value-of="fright-left:e1"')), on).toContain(`aria-label="${glyphs.target.title}"`);
-      expect(at('data-value-of="push:e1">13<'), on).toBeGreaterThan(0);
+    const plays = [["surprise", 1], ["hello", null]] as const;
+    const deck = ["surprise", "hello", "duck", "duck", "duck"] as const;
+    // The example's own room, and a room of two things: over three a phone's line has no room for what is left (phone/play.tsx `LEFT_IN_LINE`).
+    for (const room of ["room_096", "guards"]) {
+      const s = roomWith(room, deck, plays);
+      const { nerve, push } = lineOf(s);
+      for (const [on, markup] of drawnOn(s)) {
+        const line = markup.slice(markup.indexOf('data-thing-line="e1"'));
+        const at = (x: string) => line.indexOf(x);
+        const said = `${room}, ${on}`;
+        expect(at('data-value-of="fright:e1">10<'), said).toBeGreaterThan(0);
+        expect(at(`data-value-of="nerve:e1">${nerve}<`), said).toBeGreaterThan(at('data-value-of="fright:e1">10<'));
+        expect(at(`data-value-of="push:e1">${push}<`), said).toBeGreaterThan(0);
+        if (room === "room_096" && on === "a phone") continue;
+        expect(at(`data-value-of="fright-left:e1">${nerve - 10}<`), said).toBeGreaterThan(0);
+        expect(line.slice(0, at('data-value-of="fright-left:e1"')), said).toContain(`aria-label="${glyphs.target.title}"`);
+      }
     }
     expect(answerOf("nerve-numbers")).toContain("at 10/34 it takes 24 more");
   });
