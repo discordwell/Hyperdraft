@@ -61,6 +61,12 @@ export type StageDeps = {
 
 /** What a whole figure is drawn toward in the 3D fight, and how far: paper on a hit, ink out of the light, a reflection's silver. */
 const PAPER = { color: inkOf(skin.color.paper), k: skin.stage.flash };
+/** One lying beaten (rig.ts `lie`): how far over he has gone, how far his place's middle is moved toward his feet, half his thickness, how much narrower his stride is there, and how far behind those standing he is drawn. */
+const LYING_TURN = 1.46;
+const LYING_SHIFT = 0.42;
+const LYING_THICK = 0.07;
+const LYING_NARROW = 0.42;
+const LYING_BEHIND = 1.5;
 const INK = { color: inkOf(skin.color.ink), k: 1 };
 const RIM = inkOf(skin.stage.rim);
 const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
@@ -585,13 +591,16 @@ export class StageApp {
       } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
         const height = r.height * (inRow(r) ? rowK : 1);
-        const left = (s.x - scene.width / 2) * unit;
-        const up = (scene.height / 2 - s.y + height * .5) * unit;
+        // Lying, he has gone over backwards about his feet, and is drawn about the middle of his place, on the floor.
+        const over = s.lie * LYING_TURN;
+        const left = (s.x - scene.width / 2 + height * s.lie * (.5 * Math.sin(LYING_TURN) - LYING_SHIFT)) * unit;
+        const up = (scene.height / 2 - s.y + height * (.5 * Math.cos(over) + LYING_THICK * s.lie)) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
         const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
         const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
-        actor.rotation.z = -s.rotation - s.skew * .45;
-        actor.scale.x *= s.sx;
+        actor.rotation.z = -s.rotation - s.skew * .45 - over;
+        if (s.lie > 0) actor.position.z = -LYING_BEHIND * s.lie;
+        actor.scale.x *= s.sx * (1 - LYING_NARROW * s.lie);
         actor.scale.y *= s.sy;
         v.root.visible = false;
       }

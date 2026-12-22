@@ -203,6 +203,11 @@ export type EnemyDef = {
   readonly mech?: MechData;
   /** Rule 188: shown from turn 1. Absent: none. */
   readonly traits?: readonly TraitDef[];
+  /**
+   * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
+   * the case is done (engine/down.ts). Absent: beaten is beaten.
+   */
+  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */

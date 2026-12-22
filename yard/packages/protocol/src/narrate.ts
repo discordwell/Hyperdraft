@@ -64,7 +64,7 @@ function leadGone(title: string, why: string, w: Words): string {
  */
 function standingOf(before: Observation, after: Observation): readonly { readonly uid: number; readonly name: string; readonly cast: string | null }[] {
   const out = new Map<number, { readonly uid: number; readonly name: string; readonly cast: string | null }>();
-  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
+  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? []), ...(obs.screen.down ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
   return [...out.values()];
 }
 
@@ -561,9 +561,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "defeated": {
         const how = defeatHow(e);
-        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : "is defeated"}.`);
+        const down = e.up !== undefined;
+        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
         break;
       }
+      case "stoodUp":
+        lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
+        break;
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);

@@ -14,12 +14,13 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
+import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
@@ -383,6 +384,9 @@ export type DrinkingView = {
 /** An enemy a module caged (ask T3-caged): its uid, its type, its name and its cast name, as an enemy's view gives them. */
 export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null };
 
+/** Somebody lying beaten who will get up (engine/down.ts): who, the turn he stands on, and the health he stands with. */
+export type DownView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly up: number; readonly hp: number; readonly maxHp: number };
+
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
@@ -420,6 +424,8 @@ export type EncounterView = {
    * cages for the rest of it, so a screen drawn from a save draws them too. Absent when none is.
    */
   readonly caged?: readonly CagedView[];
+  /** Those lying beaten who will get up (engine/down.ts), left to right in the row. Absent when none is. */
+  readonly down?: readonly DownView[];
   /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
   readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
@@ -1021,6 +1027,21 @@ function cagedView(es: EncSim): CagedView[] {
   return es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged, enemy: d.enemy, name: enemyDef(es.game.content, d.enemy).name, cast: d.cast }]));
 }
 
+/** Those lying beaten who will get up (engine/down.ts), in the order of the row. */
+function downView(es: EncSim): DownView[] {
+  return lying(es)
+    .map(({ enemy: e, up }) => ({ uid: e.uid, enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast: e.cast, up, hp: standingHealth(es, e), maxHp: e.maxHp }))
+    .sort((a, b) => a.uid - b.uid);
+}
+
+/** What an enemy who gets up again says of it where his traits stand, while a beating would not keep him down; none once it would. */
+function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
+  if (staysDown(es, e)) return [];
+  const def = enemyDef(es.game.content, e.enemy);
+  const until = progressSteps(es.enc.progress).some((x) => !x.filled && x.def.goals.some((g) => g.goal === "defeat" && g.enemy === e.enemy)) ? " Once every other step is done, beaten is beaten." : "";
+  return [{ id: "gets_up", name: "Gets up", says: `Beaten, lies still for your next ${def.getsUp!.after} turns, then stands with ${standingHealth(es, e)} health.${until}` }];
+}
+
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
 function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
@@ -1145,7 +1166,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     // Rule 188: its kind's traits, from turn 1, with no count.
-    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
+    const own = [...(def.traits ?? []).map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })), ...getsUpTrait(es, e)];
+    const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
@@ -1266,6 +1288,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
+    ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,

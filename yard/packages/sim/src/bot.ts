@@ -269,21 +269,22 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
  * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
  * never starts on an empty board, since a cleared room brings the next wave,
  * passes the case, or brings an elite's or boss's last wave back. Counts the
- * board from `before` through the step's events up to the enemy turn's block.
+ * board from `before` through the step's events up to the enemy turn's block, those lying beaten who will get up (core
+ * engine/down.ts) with it.
  */
 function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry[]): string | null {
   if (before.screen.screen !== "encounter") return null;
   const enc = before.screen.enc;
   const def = game.content.cases[enc.caseId];
   if (def === undefined || (def.enemies.length === 0 && def.waves.length === 0)) return null;
-  let board = enc.enemies.length;
+  let board = enc.enemies.length + (enc.down?.length ?? 0);
   const walk = (entries: readonly LogEntry[]): boolean => {
     for (const entry of entries) {
       if ("block" in entry) {
         if (entry.block === "enemyTurn") return true;
         if (walk(entry.children)) return true;
       } else if (entry.e === "arrived") board += 1;
-      else if (entry.e === "defeated") board -= 1;
+      else if (entry.e === "defeated" && entry.up === undefined) board -= 1;
     }
     return false;
   };

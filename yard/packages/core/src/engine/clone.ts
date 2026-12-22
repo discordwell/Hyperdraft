@@ -73,6 +73,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       habits: [...p.habits],
     },
     enemies: enc.enemies.map(cloneEnemy),
+    ...(enc.down === undefined ? {} : { down: enc.down.map((d) => ({ ...d, enemy: cloneEnemy(d.enemy) })) }),
     arrived: [...enc.arrived],
     defeated: [...enc.defeated],
     scene: { ...enc.scene, cursor: { ...enc.scene.cursor }, intent: enc.scene.intent === null ? null : { ...enc.scene.intent } },

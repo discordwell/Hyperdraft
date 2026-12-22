@@ -39,6 +39,8 @@ export type View = {
     readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
     /** The enemies a module caged this fight (ask T3-caged), in the order caged; absent while none is. */
     readonly caged?: readonly EnemyUid[];
+    /** Those lying beaten who will get up, and the turn each stands on (engine/down.ts); absent while none is. */
+    readonly down?: readonly { readonly uid: EnemyUid; readonly up: number }[];
   } | null;
 };
 
@@ -83,6 +85,7 @@ export function projectView(state: GameState): View {
       meter: meterView(enc.progress),
       augie: enc.stage.augie,
       held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
+      ...(enc.down === undefined || enc.down.length === 0 ? {} : { down: enc.down.map((d) => ({ uid: d.enemy.uid, up: d.up })) }),
       ...((caged) => (caged.length === 0 ? {} : { caged }))(enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [d.caged]))),
     },
   };
@@ -111,6 +114,7 @@ type MEnc = {
   augie: StepKey;
   held: { symbols: Sym[]; wilds: number };
   caged?: EnemyUid[];
+  down?: { uid: EnemyUid; up: number }[];
 };
 type MView = { hp: number; gold: number; deck: CardUid[]; encounter: MEnc | null };
 
@@ -141,6 +145,7 @@ function thaw(v: View): MView {
             augie: e.augie,
             held: { symbols: [...e.held.symbols], wilds: e.held.wilds },
             ...(e.caged === undefined ? {} : { caged: [...e.caged] }),
+            ...(e.down === undefined ? {} : { down: e.down.map((d) => ({ ...d })) }),
           },
   };
 }
@@ -178,6 +183,13 @@ function insertSorted(list: CardUid[], uid: CardUid): void {
   let i = 0;
   while (i < list.length && list[i]! < uid) i++;
   list.splice(i, 0, uid);
+}
+
+/** Off the floor: he stands, or he is gone. */
+function liftDown(enc: MEnc, uid: EnemyUid): void {
+  const left = enc.down?.filter((d) => d.uid !== uid) ?? [];
+  if (left.length > 0) enc.down = left;
+  else delete enc.down;
 }
 
 function stepOf(enc: MEnc, key: StepKey): MStep | undefined {
@@ -260,6 +272,15 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) {
         enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
         if (ev.caged === true) (enc.caged ??= []).push(ev.enemy);
+        if (ev.up !== undefined) (enc.down ??= []).push({ uid: ev.enemy, up: ev.up });
+        else liftDown(enc, ev.enemy);
+      }
+      return;
+    case "stoodUp":
+      if (enc !== null) {
+        liftDown(enc, ev.enemy);
+        const at = enc.enemies.findIndex((e) => e.uid > ev.enemy);
+        enc.enemies.splice(at === -1 ? enc.enemies.length : at, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
       }
       return;
     case "placed":

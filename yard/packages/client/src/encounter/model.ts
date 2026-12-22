@@ -17,6 +17,7 @@ import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
 import { artManifest, personEntry } from "../shared/assets/resolve.ts";
+import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, roomIntentOf, standersOf, standingOf } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
 
@@ -52,7 +53,10 @@ export type EncounterModel = {
   /** Numbers as presented. */
   readonly pv: Presented;
   readonly act: number;
+  /** The screen's places, those of the enemies in the order of `pv.enemies`. */
   readonly layout: EncounterLayout;
+  /** Those lying beaten who will get up, each where he stood. */
+  readonly lying: readonly Lying[];
   readonly faceOf: (uid: number) => CardView | HandCardView | null;
   /** The hand as presented, in core order; staged cards keep their slot. */
   readonly hand: readonly HandSlot[];
@@ -84,6 +88,25 @@ export type EncounterModel = {
   readonly extras: readonly Extra[];
 };
 
+/** The row as it is laid out: everybody standing, and those lying beaten in the places they keep (`up`: the turn each stands on). */
+export function rowOf(pv: Presented): readonly { readonly uid: number; readonly up: number | null }[] {
+  const row: { readonly uid: number; readonly up: number | null }[] = pv.enemies.map((e) => ({ uid: e.uid, up: null }));
+  for (const d of pv.down ?? []) {
+    const i = row.findIndex((e) => e.uid > d.uid);
+    row.splice(i === -1 ? row.length : i, 0, d);
+  }
+  return row;
+}
+
+/** A layout of the whole row, as the places of those standing (which everything on the screen reads by their order) and of those lying. */
+export function splitRow(whole: EncounterLayout, row: ReturnType<typeof rowOf>): { readonly layout: EncounterLayout; readonly lying: readonly Lying[] } {
+  const lying = row.flatMap((e, i) => (e.up === null ? [] : [{ uid: e.uid, up: e.up, feet: whole.enemyFeet[i]!, height: whole.enemyHeights[i]!, slot: whole.enemySlots[i]!, plate: whole.enemyPlates[i]! }]));
+  if (lying.length === 0) return { layout: whole, lying };
+  const standing = <T>(xs: readonly T[]): T[] => xs.filter((_, i) => row[i]?.up === null);
+  const { enemySlots, enemyFeet, enemyHeights, enemyDrawn, heads, enemyPlates, chips } = whole;
+  return { layout: { ...whole, enemySlots: standing(enemySlots), enemyFeet: standing(enemyFeet), enemyHeights: standing(enemyHeights), enemyDrawn: standing(enemyDrawn), heads: standing(heads), enemyPlates: standing(enemyPlates), chips: standing(chips) }, lying };
+}
+
 /** `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. */
 export function encounterModel(snap: Snapshot, frame: Frame, content: Content, away: ReadonlySet<number> = new Set(), rowK = 1): EncounterModel | null {
   const obs = snap.obs;
@@ -110,12 +133,12 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   // from the newest observation; the store remembers it. Regressions (2026-12-03, VERIFY-client defects 13 and 14): a
   // dying plate read "?" and its current HP over itself, and two Ragpickers' plates both read RAGPICKER while the log
   // said Ragpicker 1 and Ragpicker 2; (screen look 2, defect 11) with one Goon left the heart tag said "Goon: 7".
-  const known = (uid: number) => enc.enemies.find((e) => e.uid === uid) ?? snap.knownEnemies.get(uid) ?? null;
+  const known = (uid: number) => enc.enemies.find((e) => e.uid === uid) ?? enc.down?.find((e) => e.uid === uid) ?? snap.knownEnemies.get(uid) ?? null;
   const titleOf = (uid: number): string => {
     const k = known(uid);
     return k === null ? `Enemy ${uid}` : "title" in k ? k.title : (k.cast ?? k.name);
   };
-  const onBoard = [...new Set([...pv.enemies.map((e) => e.uid), ...enc.enemies.map((e) => e.uid)])];
+  const onBoard = [...new Set([...pv.enemies, ...(pv.down ?? []), ...enc.enemies, ...(enc.down ?? [])].map((e) => e.uid))];
   // Numbered only where another foe on the board shares the name, as the log and the controls name them (protocol
   // narrate.ts, names.ts spokenName; WORDS.md rule 7, no id): the words build's lookers (2026-12-09) read "THE RAGMAN 5"
   // and "Big Sal 2" as serial numbers.
@@ -131,8 +154,9 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   };
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const augie = augieOf(enc, pv);
-  const layout = encounterLayout(frame, {
-    ...figureCounts(content, enc.case.id, pv.enemies.map((e) => drawnAs(e.uid))),
+  const row = rowOf(pv);
+  const whole = encounterLayout(frame, {
+    ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
     hand: hand.length,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
     augie: augie.at,
@@ -140,6 +164,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     rowK,
     kit: obs.run.kit !== undefined,
   });
+  const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
   // gap between Augie's reach and the first enemy's slot, under the Scene's chips and the intent lane, so it never
   // covers the pose it causes or an intent. On a spot that leaves no such gap, it hangs behind his back.
@@ -155,6 +180,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     pv,
     act: obs.run.act,
     layout,
+    lying,
     faceOf: (uid) => faces.get(uid) ?? null,
     hand,
     playsOf: (uid) => plays.get(uid) ?? [],

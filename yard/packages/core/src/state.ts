@@ -297,7 +297,12 @@ export type EnemyState = {
    * (rule 53), and that drop clears the mark. Spire's own rule for the Vulnerable a player applies.
    */
   exposedFresh: boolean;
+  /** How many times it has been beaten and got up again (EnemyDef.getsUp); absent, never. */
+  falls?: number;
 };
+
+/** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
+export type DownState = { readonly enemy: EnemyState; readonly up: number };
 
 export type SceneState = {
   cursor: PatternCursor;
@@ -546,6 +551,8 @@ export type EncounterState = {
   piles: Piles;
   /** Rule 46: the row, left to right. */
   enemies: EnemyState[];
+  /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
+  down?: DownState[];
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */

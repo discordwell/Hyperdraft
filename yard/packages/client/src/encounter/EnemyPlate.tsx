@@ -33,6 +33,7 @@ import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
+import type { Lying } from "../stage/scene.ts";
 import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
@@ -87,7 +88,34 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
+      {props.m.lying.map((d) => (
+        <LyingPlate key={d.uid} m={props.m} d={d} reduced={props.reduced} />
+      ))}
     </>
+  );
+}
+
+/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly reduced: boolean }) {
+  const { m, d } = props;
+  const snap = useSnap();
+  const u = m.layout.u;
+  const who = m.enc.down?.find((x) => x.uid === d.uid);
+  const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
+  const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
+  const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
+  const turns = d.up - m.pv.turn;
+  const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${who === undefined ? "" : `, with ${who.hp} health`}.` }, { reduced: props.reduced });
+  return (
+    <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} style={plateAt(m.layout, d.plate, { display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
+      <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
+        {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
+      </span>
+      <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
+        {when}
+      </span>
+    </div>
   );
 }
 

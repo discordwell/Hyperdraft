@@ -26,6 +26,7 @@ import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
+import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
@@ -49,7 +50,7 @@ export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string |
   if (cast.cast === "fixed") return cast.name;
   const screen = sim.state.screen;
   // Defeated or fled ones too: Leon Hatch, beaten twice in Sorkin's Vault, came in a third time (tune-midcheck, 2026-12-06).
-  const shown = screen.screen === "encounter" ? [...screen.enc.enemies, ...screen.enc.defeated].flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
+  const shown = screen.screen === "encounter" ? [...screen.enc.enemies, ...(screen.enc.down ?? []).map((d) => d.enemy), ...screen.enc.defeated].flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
   const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case) && !shown.includes(c.name));
   if (closed.length === 0) return cast.fallback;
   // Rule 129: closing another case changes the name only when one of its names is the one drawn. A case may give several.
@@ -389,6 +390,7 @@ function fleeWithBoss(es: EncSim): EnemyUid[] {
   if (es.game.content.bossFallEnds !== true || caseDef(es.game.content, es.enc.caseId).tier !== "boss") return [];
   const boss = (id: EnemyId): boolean => enemyDef(es.game.content, id).role === "boss";
   if (!es.enc.defeated.some((d) => boss(d.enemy)) || es.enc.enemies.some((e) => boss(e.enemy) && e.hp > 0)) return [];
+  for (const d of [...lying(es)]) takeAway(es, d.enemy.uid, "fled");
   const left = es.enc.enemies.map((e) => e.uid);
   for (const uid of left) defeatEnemy(es, uid, "fled");
   return left;
@@ -402,6 +404,10 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (how === "killed" && !staysDown(es, gone!)) {
+    es.log.emit({ e: "defeated", enemy: uid, how, up: layDown(es, gone!) });
+    return;
+  }
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
 }

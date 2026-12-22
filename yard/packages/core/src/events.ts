@@ -93,8 +93,12 @@ export type GameEvent =
    * observation (`EncounterView.caged`). Read the three ways back with `defeatHow`. A field and not a third `how`, so a
    * client whose tables name the two ways is unchanged (the first game's).
    */
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined }
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined; readonly up?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true; readonly up?: undefined }
+  /** Beaten, and he will get up on turn `up` (engine/down.ts): he lies where he fell till then. */
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly up: number }
+  /** Somebody who lay beaten stands again, with this health. */
+  | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
    * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
