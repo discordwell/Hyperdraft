@@ -1,5 +1,5 @@
-// The new game's pack, proved where T0's gate reads it (DESIGN 2.2): it compiles, it plays in the text game to the
-// end of a run, and `pnpm game --game <id>` is green. Each proof runs the real command from the yard folder.
+// The new game's pack, proved before its run starts (DESIGN 2.2): it compiles, it plays in the text game to the end of a
+// run, and the game can be played through. Each proof runs the real command from the yard folder.
 
 import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -65,12 +65,8 @@ export async function provePlays(yard: string, id: string, seed = 1, cap = 5000)
   };
 }
 
-/** `pnpm game --game <id>`: the gameplay loop on the new game. */
-export function proveLoop(yard: string, id: string, workers: number): Proof {
-  const r = spawnSync("pnpm", ["game", "--game", id, "--workers", String(workers)], { cwd: yard, encoding: "utf8", timeout: 20 * 60_000 });
-  const ok = r.status === 0;
-  const lines = `${r.stdout ?? ""}`.trim().split("\n");
-  const last = lines.filter((l) => l.startsWith("pnpm game:")).pop() ?? tail(`${r.stdout}${r.stderr}`);
-  const failed = lines.filter((l) => l.startsWith("FAIL ")).map((l) => l.slice(5).trim());
-  return { what: "pnpm game passes", ok, evidence: `pnpm game --game ${id} --workers ${workers}: ${last}${failed.length ? `; failed: ${failed.join("; ")}` : ""}` };
+/** `pnpm yard playable --game <id>`: the new game can be played through as its stages' ends will ask it (run/playable.ts). A test of the harness's own that is red on the trunk stops no new game (BRIEF 5.89). */
+export function provePlayable(yard: string, id: string, cmd: readonly string[] = [process.execPath, "harness/bin/yard.ts", "playable"]): Proof {
+  const r = spawnSync(cmd[0]!, [...cmd.slice(1), "--game", id], { cwd: yard, encoding: "utf8", timeout: 2 * 3_600_000 });
+  return { what: "the game can be played through", ok: r.status === 0, evidence: `pnpm yard playable --game ${id}: ${tail(`${r.stdout ?? ""}${r.stderr ?? ""}`, r.status === 0 ? 1 : 6)}` };
 }
