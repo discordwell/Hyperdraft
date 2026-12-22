@@ -50,14 +50,16 @@ function plans(s) {
   return out
 }
 
-/** Looks `deep` turns ahead and keeps the `wide` best boards of each. What will be drawn is not known: another deal each time. */
-export function think(s, deep, wide = 12) {
+/** Looks `deep` turns ahead and keeps the `wide` best boards of each, a fourth of them at most with the same wheel and the same sides that fire: without that, 20 of 48 voyages came home and not 33.
+ *  How wide: of the same voyages THREE brought 49 of 100 home with 12 boards, 57 with 24, 68 with 48; and of 48 of them 33 with 48 boards and 34 with 192 (2026-12-22). So 48, for NEXT too: what is between the two players is how far they look.
+ *  What will be drawn is not known: another deal each time. */
+export function think(s, deep, wide = 48) {
   let beam = [{ s, first: null, v: 0 }]
   for (let d = 0; d < deep; d++) {
     const all = [], same = new Map(); for (const b of beam) { if (R.over(b.s)) { all.push(b); continue } for (const p of plans(b.s)) { const a = end(d ? R.guess(p.s, d * 7 + 3) : p.s); all.push({ s: a, first: b.first ?? p, v: worth(a) }) } }
-    beam = []; for (const n of all.sort((x, y) => y.v - x.v)) { const k = `${n.first.s.wheel}|${n.first.s.fires}`, had = same.get(k) ?? 0; if (had >= 3) continue; same.set(k, had + 1); if (beam.push(n) >= wide) break } // three of one kind, so that another way of steering is thought through too
+    beam = []; for (const n of all.sort((x, y) => y.v - x.v)) { const k = `${n.first.s.wheel}|${n.first.s.fires}`, had = same.get(k) ?? 0; if (had >= wide / 4) continue; same.set(k, had + 1); if (beam.push(n) >= wide) break }
   }
   return beam[0].first.keys
 }
 /** NOW looks at this turn only, NEXT at one more, THREE at three: the three players of ../README.md's bar. */
-export const PLAYERS = { NOW: (s) => think(s, 1, 1), NEXT: (s) => think(s, 2), THREE: (s, wide) => think(s, 3, wide) }
+export const PLAYERS = { NOW: (s) => think(s, 1, 1), NEXT: (s) => think(s, 2), THREE: (s) => think(s, 3) }
