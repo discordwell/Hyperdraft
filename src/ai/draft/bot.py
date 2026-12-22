@@ -462,8 +462,8 @@ class Player:
 
 
 def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], float], seconds: float,
-               most: int = 3) -> list[list[tuple]]:
-    """The best few lines for a seat's open question that begin differently, best first; a line that goes to combat
+               most: int = 7) -> list[list[tuple]]:
+    """The best few lines for a seat's open question that do different things, best first; a line that goes to combat
     ends with its attack."""
     a = g.ask
     if a is None or a.seat != seat:
@@ -472,10 +472,17 @@ def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], fl
     if a.kind != "main":
         return [[player.move(g)]]
     mind = Mind(g, seat, LEVELS["hard"] | {"seconds": seconds}, dice, clock)
-    first = mind.plan()
-    out = [land_first(g, first)]
-    for _, line, _ in sorted(mind.lines, key=lambda e: -e[0]):
-        if len(out) < most and all(line[0] != other[0] for other in out):
-            out.append(line)
-    out = [line[:line.index(PASS) + 1] if PASS in line else line for line in out]
-    return [line + mind.attack_after(line) for line in out]
+    met: set[frozenset] = set()
+    out = []
+    for line in [land_first(g, mind.plan())] + [line for _, line, _ in sorted(mind.lines, key=lambda e: -e[0])]:
+        if PASS in line:
+            line = line[:line.index(PASS)]
+        does = frozenset(m for m in line if m[0] != "land")
+        if does in met:
+            continue
+        met.add(does)
+        attack = mind.attack_after(line + [PASS]) if g.step == "main1" else []
+        out.append(line + [PASS] + attack if attack or not line else line)
+        if len(out) >= most:
+            break
+    return out
