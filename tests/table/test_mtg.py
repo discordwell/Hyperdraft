@@ -842,6 +842,15 @@ def test_harmonize_may_tap_a_creature_for_its_power():
     assert "Nature's Rhythm" in names(match, "you", "exile")
 
 
+@pytest.mark.parametrize("card, land", [("Harvester of Misery", "Swamp"), ("Marang River Regent", "Island")])
+def test_what_a_card_does_from_the_hand_it_does_not_do_in_play(card, land):
+    match = table({"board": [land] * 10, "hand": [card]}, {"board": ["Ouroboroid"]})
+    assert any(l.startswith(f"{card}") for l in moves(match)), "from the hand it does"
+    do(match, f"Cast {card}")
+    assert card in names(match, "you", "creatures")
+    assert not [l for l in moves(match) if l.startswith(card)], "three cards a turn from the Regent in play"
+
+
 def test_harmonize_without_x_may_tap_a_creature_too():
     match = table({"board": ["Island"] * 3 + ["Quantum Riddler"], "graveyard": ["Winternight Stories"], "library": ["Negate"] * 9}, {})
     assert "Cast Winternight Stories (harmonize)" not in moves(match), "five mana, and there are three lands"
