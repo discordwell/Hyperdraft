@@ -19,8 +19,10 @@ type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; rea
 
 const NINTH = "ninth_street_shakedown";
 const FOES = { Mugger: 1, Pickpocket: 2 };
-/** A Mugger (Swing 3, and 2 Grit to himself) and a Pickpocket (Jostle 5, then 6 Block), the deck drawn as it is listed. */
+/** A Mugger (Swing 4, and 2 Grit to himself) and a Pickpocket (Jostle 6, then 6 Block), the deck drawn as it is listed. */
 const ninth = (deck: InCase["deck"], more: Partial<InCase> = {}): Play["setup"] => inCase(NINTH, { deck, shuffles: [deck.map((d) => d.label)], enemies: FOES, ...more });
+/** The case as the game starts it: an example's enemies have been in the room a turn already (core examples/types.ts `acting`). */
+const starts = (s: Play["setup"]): Play["setup"] => (s.start.at === "case" ? { ...s, start: { at: "case", day: s.start.day, case: s.start.case, soured: s.start.soured } } : s);
 const jabs = (n: number) => Array.from({ length: n }, (_, i) => card(`J${i + 1}`, "jab"));
 const hpOf = (id: string): number => {
   const e = Object.values(noir.content.enemies).find((x) => x.id === id)!;
@@ -152,26 +154,26 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "passed-pay": {
     says: "no",
-    shows: "The coal cellar fought through with both steps empty pays an ordinary case's gold, 5 HP and a card.",
+    shows: "The coal cellar fought through with both steps empty pays an ordinary case's gold (20 on this seed, as the steps filled would), 5 HP and a card.",
     plays: [
       {
         setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")], shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
-        script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular }, { check: "gold", is: 99 + (eco.gold.normal as number) }, { check: "offer", cards: eco.offerSize })],
+        script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular }, { check: "gold", is: 99 + 20 }, { check: "offer", cards: eco.offerSize })],
       },
     ],
   },
   "passed-elite": {
     says: "fact",
-    shows: "Big Sal's collectors beaten: the last wave is in again at once, and the case is still open.",
+    shows: "Big Sal's collector beaten twice: the last wave is in again at once each time, and the case is still open.",
     plays: [
       {
         setup: inCase("big_sals_back_office", {
           relics: [relicId("brass_knuckles")],
           deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`DC${n}`, "double_cross", true))],
-          shuffles: [["Bourbon", "DC1", "DC2", "DC3", "DC4"], ["Bourbon", "DC1", "DC2", "DC3", "DC4"]],
-          enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
+          shuffles: [["Bourbon", "DC1", "DC2", "DC3", "DC4"]],
+          enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4, Third: 5 },
         }),
-        script: [play("Bourbon"), play("DC1", "Goon"), play("DC2", "Sal"), play("DC3", "Sal"), play("DC4", "Sal"), endTurn(), play("Bourbon"), play("DC1", "Collector"), play("DC2", "Mugger"), play("DC3", "Mugger"), check({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" })],
+        script: [play("Bourbon"), play("DC1", "Goon"), play("DC2", "Sal"), play("DC3", "Collector"), check({ check: "enemies", are: ["Again"] }), play("DC4", "Again"), check({ check: "enemies", are: ["Third"] }, { check: "screen", is: "encounter" })],
       },
     ],
   },
@@ -211,11 +213,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "energy-save": { says: "no", shows: "A turn ended with all its energy left starts the next with the same.", plays: [{ setup: ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] }), script: [check({ check: "energy", is: eco.energy }), endTurn(), check({ check: "turn", is: 2 }, { check: "energy", is: eco.energy })] }] },
   "block-fire": {
     says: "yes",
-    shows: "Tar Street's smoke is 5: a Duck's 5 Block takes it all.",
-    plays: [
-      { setup: inCase("smoke_over_tar_street", { deck: [card("Duck", "duck"), ...jabs(4)], shuffles: [["Duck", "J1", "J2", "J3", "J4"]] }), script: [play("Duck"), endTurn(), after({ check: "hp", is: 70 })] },
-      { setup: inCase("smoke_over_tar_street", { deck: [card("Duck", "duck"), ...jabs(4)], shuffles: [["Duck", "J1", "J2", "J3", "J4"]] }), script: [endTurn(), after({ check: "hp", is: 65 })] },
-    ],
+    shows: "Tar Street's smoke is 6: two Ducks' Block takes it all, one Duck's 5 all but 1.",
+    plays: [[70, "D1", "D2"], [69, "D1"], [64]].map(([hp, ...ducks]) => ({
+      setup: inCase("smoke_over_tar_street", { deck: [card("D1", "duck"), card("D2", "duck"), ...jabs(3)], shuffles: [["D1", "D2", "J1", "J2", "J3"]] }),
+      script: [...ducks.map((d) => play(d as string)), endTurn(), after({ check: "hp", is: hp as number })],
+    })),
   },
   "bleeding-block": {
     says: "no",
@@ -223,16 +225,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       {
         setup: ninth([card("Mark", "mark"), ...jabs(4)], { shuffles: [["Mark", "J1", "J2", "J3", "J4"], ["J1", "J2", "J3", "J4", "Mark"], ["J1", "J2", "J3", "J4", "Mark"]] }),
-        script: [play("Mark", "Pickpocket"), endTurn(), after({ check: "enemyHp", enemy: "Pickpocket", is: 13 }), endTurn(), after({ check: "enemyHp", enemy: "Pickpocket", is: 9 }), check({ check: "enemyBlock", enemy: "Pickpocket", is: 6 })],
+        script: [play("Mark", "Pickpocket"), endTurn(), after({ check: "enemyHp", enemy: "Pickpocket", is: 12 }), endTurn(), after({ check: "enemyHp", enemy: "Pickpocket", is: 7 }), check({ check: "enemyBlock", enemy: "Pickpocket", is: 6 })],
       },
     ],
   },
   "bleeding-kill": {
     says: "yes",
-    shows: "A Debtor at 2 HP with 5 Bleeding falls and never shoves; without the Bleeding he takes 3.",
+    shows: "A Debtor at 2 HP who is Bleeding falls and never shoves; without the Bleeding he takes 4.",
     plays: [true, false].map((bleeds) => ({
       setup: inCase("the_ragmans_cart_act1", { deck: [card("Mark", "mark"), card("J1", "jab"), card("Bluff", "bluff"), ...jabs(3).slice(1)], shuffles: [["Mark", "J1", "Bluff", "J2", "J3"]], enemies: { Ragpicker: 1, Debtor: 2 } }),
-      script: [play("J1", "Debtor"), play("Bluff", "Ragpicker"), ...(bleeds ? [play("Mark", "Debtor")] : []), endTurn(), after({ check: "enemies", are: bleeds ? ["Ragpicker"] : ["Ragpicker", "Debtor"] }, { check: "hp", is: bleeds ? 70 : 67 })],
+      script: [play("J1", "Debtor"), play("Bluff", "Ragpicker"), ...(bleeds ? [play("Mark", "Debtor")] : []), endTurn(), after({ check: "enemies", are: bleeds ? ["Ragpicker"] : ["Ragpicker", "Debtor"] }, { check: "hp", is: bleeds ? 70 : 66 })],
     })),
   },
   "grit-skill": {
@@ -260,19 +262,27 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "dead-acts": {
     says: "no",
-    shows: "The Pickpocket shows a Jostle of 5 and is beaten first: only the Mugger's 3 lands.",
+    shows: "The Pickpocket shows a Jostle of 6 and is beaten first: only the Mugger's 4 lands.",
     plays: [
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 67 })] },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [endTurn(), after({ check: "hp", is: 62 })] },
+      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [endTurn(), after({ check: "hp", is: 60 })] },
+    ],
+  },
+  "first-turn": {
+    says: "no",
+    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the smoke waits the same turn.",
+    plays: [
+      { setup: starts(ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 60 })] },
+      { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 64 })] },
     ],
   },
   "justin-acts": {
     says: "no",
-    shows: "Three rats come in on turn 1 and none bites; they bite for 2 each as turn 2 ends.",
+    shows: "Three rats come in on turn 1 and none bites; they bite for 3 each as turn 2 ends.",
     plays: [
       {
         setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("BrawlA", "bar_brawl"), card("Duck", "duck"), ...jabs(3)], shuffles: [["BrawlA", "Duck", "J1", "J2", "J3"], ["Duck", "J1", "J2", "J3", "BrawlA"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6, R7: 7 } }),
-        script: [play("BrawlA"), check({ check: "enemies", are: ["R4", "R5", "R6"] }), endTurn(), after({ check: "hp", is: 60 }, { check: "enemies", are: ["R4", "R5", "R6", "R7"] }), endTurn(), after({ check: "hp", is: 52 })],
+        script: [play("BrawlA"), check({ check: "enemies", are: ["R4", "R5", "R6"] }), endTurn(), after({ check: "hp", is: 60 }, { check: "enemies", are: ["R4", "R5", "R6", "R7"] }), endTurn(), after({ check: "hp", is: 48 })],
       },
     ],
   },
@@ -302,7 +312,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       {
         setup: ninth([card("Bluff", "bluff"), ...jabs(8)]),
-        script: [check({ check: "intent", actor: "Pickpocket", is: "Jostle 5" }), play("Bluff", "Pickpocket"), endTurn(), after({ check: "hp", is: 67 }), endTurn(), check({ check: "enemyBlock", enemy: "Pickpocket", is: 6 })],
+        script: [check({ check: "intent", actor: "Pickpocket", is: "Jostle 6" }), play("Bluff", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 }), endTurn(), check({ check: "enemyBlock", enemy: "Pickpocket", is: 6 })],
       },
     ],
   },

@@ -78,7 +78,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:exposed": [
     { id: "exposed-one", q: "Is 1 Exposed on an enemy gone before my next turn?", a: "No. An enemy you make Exposed skips the first drop, so 1 lasts through your next turn as well.", also: ["how long does exposed last", "is one exposed enough"] },
   ],
-  "t:enemy-turn": [{ id: "dead-acts", q: "If I beat an enemy, does it still do what it showed?", a: "No. Only enemies still standing act.", also: ["does a dead enemy attack", "kill it before it attacks"] }],
+  "t:enemy-turn": [
+    { id: "first-turn", q: "Do enemies attack on the first turn of a case?", a: "No. The ones a case opens with wait a turn, so nobody hits you before turn 2. A fire or a flood waits too.", also: ["can I be hit on turn 1", "do I need to block on the first turn", "why didn't they attack", "is the first turn safe"] },
+    { id: "dead-acts", q: "If I beat an enemy, does it still do what it showed?", a: "No. Only enemies still standing act.", also: ["does a dead enemy attack", "kill it before it attacks"] },
+  ],
   "t:just-in": [{ id: "justin-acts", q: "Does an enemy that comes in on my turn attack right away?", a: "No. It sits out the enemy turn that follows and acts on the one after.", also: ["do new enemies attack straight away", "just in enemy attack"] }],
   "t:wave": [{ id: "wave-early", q: "What if I beat everyone before the next wave is due?", a: "It comes in at once, but it doesn't act that turn.", also: ["clear the room early", "kill all before the wave"] }],
   "t:flee": [{ id: "flee-counts", q: "Does an enemy that runs away count as beaten?", a: "Yes. A step that asks you to beat it fills, and the room counts as cleared if it was the last.", also: ["does fleeing count as defeated"] }],
