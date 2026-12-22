@@ -24,8 +24,8 @@ import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 
 /** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as a word's or a trophy's builder names them. */
-export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies";
-export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies"];
+export type Part = "P-rules" | "P-marks" | "P-show" | "P-volume" | "P-dread" | "P-crowd" | "P-clean" | "P-build" | "P-giveaway" | "P-dares" | "P-trophies" | "P-aims";
+export const PARTS: readonly Part[] = ["P-rules", "P-marks", "P-show", "P-volume", "P-dread", "P-crowd", "P-clean", "P-build", "P-giveaway", "P-dares", "P-trophies", "P-aims"];
 
 /** Who builds each family of words. */
 export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
@@ -37,6 +37,7 @@ export const FAMILY_PART: Readonly<Record<FamilyId, Part>> = {
   clean: "P-clean",
   build: "P-build",
   giveaway: "P-giveaway",
+  aims: "P-aims",
 };
 
 /** A family's id: a word family, or the trophies' (P-trophies) and the dares' cage side (P-dares), which build no word. */
@@ -95,6 +96,15 @@ export type RuleKit = {
   readonly runIn: () => void;
   /** A door shuts now on `who` (the `mid` door of Slam the Door; `held` pays nothing here: the caller hurts him first). */
   readonly door: (who: readonly number[], how: { readonly held: boolean; readonly mid: boolean }) => TurnMark;
+  /**
+   * The card's next hit begins: its thing is aimed at once more, with all a card aimed at it does (a hider found, SCP-173
+   * looked at, SCP-096's count, Megaphone, every family's `aim`), after the families' `again`.
+   */
+  readonly aimAgain: (uid: number) => void;
+  /** Give a thing a prize: it loses its next move. */
+  readonly prize: (uid: number) => void;
+  /** The kinds of mark on a thing (Never Seen This Before's count). */
+  readonly marksOn: (th: ThingView) => number;
   /** A card word that did nothing says why, in the probe's reasons (a family's own reason is its own event). */
   readonly idle: (why: IdleWhy) => void;
 };
@@ -150,8 +160,13 @@ export type Points = {
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly big: boolean }) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null }) => void;
-  /** A card is aimed at a loose thing (after Megaphone's Fright): Jittery, The Seeker's Lamp, Prop Box. */
+  /**
+   * A card is aimed at a loose thing (after Megaphone's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
+   * of a card that hits more than once; `th` is the thing as it stood before the look took its move.
+   */
   readonly aim?: (p: PointCtx & { readonly th: ThingView }) => void;
+  /** A card's next hit on a thing begins, before it is aimed again: what a card does once a card, it does again (On Camera). */
+  readonly again?: (p: PointCtx & { readonly th: ThingView }) => void;
   /**
    * The most Fright a loose thing can take now, `room` as the families before left it (Infinity: no top), for the card being
    * played: Cut to Black, a card that stops at a nerve or sends the rest on. Returns the most.

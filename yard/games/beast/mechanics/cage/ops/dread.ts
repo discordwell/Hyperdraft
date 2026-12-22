@@ -47,6 +47,7 @@ import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
+import { partLeft, withinPart } from "../parts.ts";
 
 // ---- the state ---------------------------------------------------------------------------------------------------------
 
@@ -164,9 +165,9 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
   let rest = past;
   while (rest > 0) {
     let to: ThingView | undefined;
-    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && p.kit.takes(th, rest) > 0 && (to === undefined || th.left < to.left)) to = th;
+    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && p.kit.takes(th, rest) > 0 && partLeft(p.s, th) > 0 && (to === undefined || th.left < to.left)) to = th;
     if (to === undefined) break;
-    const took = p.port.loseNerveFrom(to.uid, p.kit.takes(to, rest), card);
+    const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, p.kit.takes(to, rest)), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
     heard(p, to, took);
@@ -180,12 +181,15 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
  * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is, and it
  * stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve).
  */
-function land(p: PointCtx, uid: number, n: number, src: string): void {
-  if (n <= 0) return;
-  const th = p.port.things().find((x) => x.uid === uid);
+function land(p: PointCtx, uid: number, fright: number, src: string): void {
+  const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
+  const fits = p.kit.takes(th, fright);
+  const lands = withinPart(p.s, p.port, th, fits);
+  // What a part of its nerve keeps off is gone (cage/parts.ts); what its nerve cannot take is `over`.
+  const n = fright - (fits - lands);
+  if (n <= 0) return;
   const card = cardOfSrc(src);
-  const lands = p.kit.takes(th, n);
   const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
   const rest = p.ctx.r.found_footage && n > took ? spill(p, uid, n - took, card) : n - took;
   let past = Math.min(rest, lands - took);

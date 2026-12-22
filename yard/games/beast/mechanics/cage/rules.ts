@@ -28,6 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
+import { partLeft, withinPart } from "./parts.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -161,14 +162,14 @@ export function shareFloor(whole: number, pct: number): number {
 /** How many Spooked a thing carries (B7: a uid stands in `spooked` once for each). */
 export const spookedOn = (s: CageState, uid: number): number => s.spooked.reduce((n, u) => n + (u === uid ? 1 : 0), 0);
 
-/** Last One In's thing (13.5, G2): of the loose things at half their nerve or more, the one with the most nerve, the first on the board on a tie; null when none fits. */
-export function pickRunner(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
-  let best: ThingView | null = null;
-  for (const th of loose(s, port)) {
-    if (frightOf(s, th) * 2 < th.nerve) continue;
-    if (best === null || th.nerve > best.nerve) best = th;
-  }
-  return best === null ? null : best.uid;
+/**
+ * Last One In's things (13.5, G2): of the loose things at half their nerve or more, the `n` with the most nerve, the most
+ * first, and on a tie the first on the board. A thing whose nerve is in parts and has more left than this turn's is passed over.
+ */
+export function pickRunners(s: CageState, port: CagePort, n = 1): readonly number[] {
+  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && th.left <= partLeft(s, th));
+  // A sort keeps board order on a tie.
+  return fit.sort((a, b) => b.nerve - a.nerve).slice(0, Math.max(1, n)).map((th) => th.uid);
 }
 
 /** A Hundred Days' thing (section 5): the thing in the cage that pushes hardest, the first in on a tie; null with the cage empty. */
@@ -201,30 +202,47 @@ function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: num
 }
 
 /**
- * Frighten one thing n: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
+ * Frighten one thing: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
  * the families' `frightened`, with what of it the thing could not take (`takes`). `most` is the most of a noise it takes:
- * what is past that is gone, and no card sends it on.
+ * what is past that is gone, and no card sends it on. A thing whose nerve is in parts takes at most one a turn of his
+ * cards' (`whole`: a door's), and what a part keeps off reaches nothing.
  */
-function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: number, most?: number): void {
-  if (n <= 0) return;
-  const th = viewOf(port, uid);
+function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly whole?: true } = {}): void {
+  const th = fright <= 0 ? undefined : viewOf(port, uid);
   if (th === undefined) return;
-  const lands = takes(s, port, ctx, th, Math.min(n, most ?? n));
+  const fits = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright));
+  const lands = how.whole ? fits : withinPart(s, port, th, fits);
+  const n = fright - (fits - lands);
+  if (n <= 0) return;
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
   const past = lands - took;
   if (past > 0) {
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: most === undefined ? n - lands : 0 });
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? n - lands : 0 });
 }
 
 /** Bring a loose thing to its nerve, so it runs in: a card that says a thing runs in now does it whatever stops Fright short of a nerve. */
 function toNerve(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
   const th = viewOf(port, uid);
   if (th === undefined || th.left <= 0) return;
-  port.loseNerve(uid, th.left);
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n: th.left, over: 0 });
+  const n = withinPart(s, port, th, th.left);
+  if (n <= 0) return;
+  port.loseNerve(uid, n);
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: 0 });
+}
+
+/**
+ * Frighten one loose thing n at a moment that is no card's (a door shut, the things' turn), never the last point of its
+ * nerve: a thing runs in on a card, so none waits past its nerve through the things' turn (promise 3). Returns the
+ * Fright that landed.
+ */
+export function frightenShort(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: number): number {
+  const th = viewOf(port, uid);
+  const lands = th === undefined || inCage(s, uid) ? 0 : Math.max(0, Math.min(n, th.left - 1));
+  frighten(s, port, ctx, uid, lands, { whole: true });
+  return lands;
 }
 
 /** Frighten every loose thing n. */
@@ -296,7 +314,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   for (const th of port.things()) {
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     const times = 1 + spookedOn(s, th.uid);
-    frighten(s, port, ctx, th.uid, landed * times, Math.max(rough * times, rough < landed ? th.left : 0));
+    frighten(s, port, ctx, th.uid, landed * times, { most: Math.max(rough * times, rough < landed ? th.left : 0) });
   }
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
@@ -363,7 +381,14 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   if (before > s.bars) port.emit("taken", before - s.bars);
   // B5: each Scaffolding past the first puts up its bars at a door it keeps the surplus of.
   if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, ctx, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
+  // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
+  // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
+  const ones = loose(s, port).filter((th) => th.allOne !== undefined);
   port.cage(views.map((th) => th.uid));
+  for (const th of ones) {
+    const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * views.length);
+    if (lands > 0) port.emit("allOne", lands, th.uid);
+  }
   if (ctx.r.ring_light && ctx.t.ringLight > 0) {
     s.hype += ctx.t.ringLight;
     port.emit("ringHype", ctx.t.ringLight);
@@ -435,9 +460,9 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
 // ---- one card word (types.ts `CageCardEv`) -------------------------------------------------------------------------
 
 /**
- * The statuses and marks Never Seen This Before counts, each with whether a thing carries it (TT-0.4: its card's words
- * name them from this list, words.ts `scareByStatuses`). The probe's four; the pool's marks (Creeped Out, Special Guest,
- * Jittery, On Camera) join it once a family can say a mark is on a thing (an ask to the integrator, A3 r1).
+ * The cage's own marks, each with whether a thing carries it: every card and trophy that counts "each kind of mark" reads
+ * this list and the families' (`statusNames`: Jittery, On Camera, Creeped Out, Special Guest), and the word's tip names
+ * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
   { name: "Cornered", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
@@ -446,10 +471,10 @@ export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: Cag
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },
 ];
 
-/** Every status and mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families' marks. */
+/** Every mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families'. */
 export const statusNames = (): readonly string[] => [...STATUS_LIST.map((x) => x.name), ...poolMarkNames()];
 
-/** Different statuses and marks on a thing (Never Seen This Before, Prop Box): the cage's own and the families'. */
+/** The kinds of mark on a thing (Never Seen This Before, Shout-Out, Prop Box): the cage's own and the families'. */
 export const statusesOn = (s: CageState, th: ThingView): number => STATUS_LIST.filter((x) => x.on(s, th)).length + poolMarksOn(s, th).length;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
@@ -561,12 +586,45 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     payByCalm: (ev, n) => void calming(s).pays.push({ ev, n }),
     runIn: () => runIn(s, port, ctx),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
+    aimAgain: (uid) => {
+      const th = loose(s, port).find((x) => x.uid === uid);
+      if (th === undefined) return;
+      if (acts("again")) at.again({ ...pointCtx(s, port, ctx), th });
+      aimAt(s, port, ctx, th);
+    },
+    prize: (uid) => prize(s, port, ctx, uid),
+    marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
 }
 
 /** What a point is given: the state, the port, the context and the kit. */
 const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s, port, ctx, kit: kitOf(s, port, ctx) });
+
+/**
+ * A card is aimed at a loose thing: all that one card aimed at it does. A card that hits more than once does it again for
+ * each hit (ops/aims.ts `aimAgain`).
+ */
+function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
+  if (aim.hides && !s.found.includes(aim.uid)) {
+    s.found.push(aim.uid);
+    port.emit("found", 0, aim.uid);
+  }
+  // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
+  // looked at (SCP-096). Neither is a prize: no bait reads them.
+  if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
+  if ((aim.shy ?? 0) > 0) {
+    port.count(aim.uid, aim.shy ?? 0);
+    port.emit("faced", aim.shy ?? 0, aim.uid);
+  }
+  // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
+  // its copies this turn stack, each his Hype more.
+  const hype = hypeRead(s, ctx);
+  if (s.megaphone > 0 && hype > 0) port.emit("megaphoneHit", hype * s.megaphone, aim.uid);
+  if (s.megaphone > 0) frighten(s, port, ctx, aim.uid, hype * s.megaphone);
+  if (ctx.t.hypeRule === "aimed") frighten(s, port, ctx, aim.uid, hype);
+  if (acts("aim")) at.aim({ ...pointCtx(s, port, ctx), th: aim });
+}
 
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
@@ -580,34 +638,15 @@ const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s,
 export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: number, target: number | null, ctx: RuleCtx): void {
   const aim = target === null ? undefined : loose(s, port).find((th) => th.uid === target);
   switch (ev) {
-    case "aimed": {
-      if (aim === undefined) return;
-      if (aim.hides && !s.found.includes(aim.uid)) {
-        s.found.push(aim.uid);
-        port.emit("found", 0, aim.uid);
-      }
-      // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
-      // looked at (SCP-096). Neither is a prize: no bait reads them.
-      if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
-      if ((aim.shy ?? 0) > 0) {
-        port.count(aim.uid, aim.shy ?? 0);
-        port.emit("faced", aim.shy ?? 0, aim.uid);
-      }
-      // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
-      // its copies this turn stack, each his Hype more.
-      const hype = hypeRead(s, ctx);
-      if (s.megaphone > 0 && hype > 0) port.emit("megaphoneHit", hype * s.megaphone, aim.uid);
-      if (s.megaphone > 0) frighten(s, port, ctx, aim.uid, hype * s.megaphone);
-      if (ctx.t.hypeRule === "aimed") frighten(s, port, ctx, aim.uid, hype);
-      if (acts("aim")) at.aim({ ...pointCtx(s, port, ctx), th: aim });
+    case "aimed":
+      if (aim !== undefined) aimAt(s, port, ctx, aim);
       return;
-    }
     case "scare":
       if (aim !== undefined) frighten(s, port, ctx, aim.uid, n);
       return;
     case "spook":
       // B7: Spooked stacks, a uid once more in the list for each.
-      if (aim !== undefined) s.spooked.push(aim.uid);
+      if (aim !== undefined) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(aim.uid);
       return;
     case "star":
       if (aim !== undefined) port.star(aim.uid);
@@ -783,10 +822,10 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       draw(s, port, n + s.drawn);
       return;
     case "runNow": {
-      // Last One In (13.5, G2): the module picks the thing, frightens it to its nerve, and it runs in now.
-      const uid = pickRunner(s, port, ctx);
-      if (uid === null) return;
-      toNerve(s, port, ctx, uid);
+      // Last One In (13.5, G2): the module picks the things, brings each to its nerve and no further, and they run in now.
+      const picked = pickRunners(s, port, n);
+      if (picked.length === 0) return;
+      for (const uid of picked) toNerve(s, port, ctx, uid);
       runIn(s, port, ctx);
       return;
     }
@@ -891,6 +930,8 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.prized = [];
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
+  delete s.through;
+  delete s.given;
   if (turn > 1) {
     for (const th of port.things()) {
       if (th.counts <= 0) continue;

@@ -51,11 +51,12 @@ export function makersOf(words: readonly string[], verb: { readonly one: string;
 
 /**
  * The card words that answer a status (A3 r1, the fixer's F3), each with the statuses it acts on and the verb its note
- * says it by: `unstar` spends Starstruck (Short Circuit), `uncount` lowers the count (Lose Count). The words' rules are mechanics/cage/ops/marks.ts's.
+ * says it by: `unstar` spends Starstruck (Short Circuit), `uncount` takes Cornered and the count off (Lose Count). The words' rules
+ * are mechanics/cage/ops/marks.ts's.
  */
 export const ANSWERS: Readonly<Record<string, { readonly on: readonly StatusKey[]; readonly verb: string }>> = {
   unstar: { on: [STARSTRUCK], verb: "cashes it in" },
-  uncount: { on: [COUNTED], verb: "lowers it" },
+  uncount: { on: [CORNERED, COUNTED], verb: "takes it off" },
 };
 
 /** The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "Lose Count lowers it." */
@@ -88,7 +89,7 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
       note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged.`),
     },
     // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles). A3 r1: Lose
-    // Count lowers it, so its note no longer says it never comes down.
+    // Count takes it off, so its note no longer says it never comes down.
     { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: note(COUNTED, "Counted: every hit lands harder by the count.") },
   ];
   return own;

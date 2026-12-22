@@ -96,9 +96,8 @@ const SCALES_SAID = {
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
   "panic in the cage": /\bthe panic in the cage\b|\bpanic calmed\b/i,
-  // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
-  // A3 r1's integrator (P-rules' report): the list after it grows as the families' marks join (TT-0.4).
-  "statuses on it": "for each of these on it",
+  // 2026-12-22 (the cards round): "mark" is the game's word for all eight.
+  "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
   "its Fright": /\bdouble its Fright\b|\bits Fright lands on\b/i,
   "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
@@ -113,13 +112,18 @@ const SCALES_SAID = {
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
   "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera on a loose thing\b/i,
   "Starstruck on it": "for each Starstruck on it",
-  "times it got out": "for each time it got out",
   "Hype a card gives": "for each Hype it gives",
   "your Block": /\b(?:half|three quarters|a third of|a quarter of|all) your Block\b/i,
   "cards that put up bars": /\bevery card that puts up bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
   "cells A Hundred Days shut": "for each cell A Hundred Days shut",
+  // 2026-12-22: the aims family's.
+  "aims at it this turn": "for each time you have already aimed a card at it this turn",
+  "points its hits lose": "for each point its hits lose",
+  "Starstruck on what is loose": "for each Starstruck on any loose thing",
+  "what its move would have hit for": "all that move would have hit you for",
+  "loose things": "for each loose thing",
 } as const;
 
 /**
@@ -146,15 +150,16 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 64 scalers (2026-12-22: Selfie's better face
- * reads Starstruck, Put Up Bars' the things in the cage with no panic, Duck's the panic it calms and Under the Bed's the
- * Creeped Out on its thing; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set! and Mic Drop pay by the panic
- * they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 69 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck; in part 2c Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
+ * the two prizes the hit they take away; in part 2b Put Up Bars' reads the things in the cage with no panic, Duck's the
+ * panic it calms and Under the Bed's the Creeped Out on its thing; 2026-12-21, LN743: the found calms Hold Still, Quiet on
+ * Set! and Mic Drop pay by the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 64 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 69 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

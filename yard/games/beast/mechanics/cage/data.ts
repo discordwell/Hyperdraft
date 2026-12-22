@@ -26,7 +26,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "still", "shy", "aside", "field"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "still", "shy", "aside", "field", "allOne", "parts"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -38,6 +38,8 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["aside"] !== undefined && raw["aside"] !== true) return "says aside with something other than true";
   // A4 r3 (the integrator): the antimemetic field's strength, the cards played in a turn to each card it discards.
   if (raw["field"] !== undefined && (!isCount(raw["field"]) || (raw["field"] as number) < 1)) return "has a field of something other than a whole number of 1 or more";
+  if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
+  if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
   const counts = raw["counts"] as number | undefined;
   const shy = raw["shy"] as number | undefined;
   return {
@@ -49,6 +51,8 @@ export function readThing(raw: Json | undefined): ThingData | string {
     ...(shy === undefined || shy === 0 ? {} : { shy }),
     ...(raw["aside"] === true ? { aside: true as const } : {}),
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),
+    ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
+    ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
   };
 }
 
@@ -233,7 +237,7 @@ const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheHalf"];
 /** The cage's words that take a thing's move (section 9): the card is used up. */
-const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "edge"];
+const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge"];
 
 /** The starter deck's cards, each at its base face. */
 function starterFaces(game: Game): CardFace[] {

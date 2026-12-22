@@ -6,7 +6,7 @@
 // - On Camera (`onCamera n` on its thing, `onCameraLoose n` on every loose thing; the fixer's F1): each adds n On Camera
 //   to a thing. The first time a card's Fright or Loud reaches a thing On Camera, that card gives him 1 Hype for each On
 //   Camera on it, at once, so a reader later in the same card reads it. Once a card: a card that reaches it twice pays
-//   once. Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
+//   once, and each hit of a card that hits more than once is a card aimed at it (`again`). Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
 // - `stream n` (Live Stream, a power): at each turn's start, n Hype for each On Camera on a loose thing.
 // - `hypeByNoise n` (Going Live): Hype equal to n percent of the big noise this turn, rounded down.
 // - `hypeBlock n` (The Front Row, a power; B10): at each turn's start, all his Hype is spent and he gains n Block for each
@@ -334,6 +334,11 @@ const at: Points = {
   loud: ({ s, n }) => {
     const st = peek(s);
     return st === undefined ? n : n + st.liftFan + st.liftPrice;
+  },
+  // Each hit of a card that hits more than once counts as a card aimed at its thing, so On Camera pays for each.
+  again: ({ s, th }) => {
+    const st = peek(s);
+    if (st !== undefined) st.paid = st.paid.filter((u) => u !== th.uid);
   },
   frightened: ({ s, port, ctx, th, n }) => {
     if (n <= 0) return;

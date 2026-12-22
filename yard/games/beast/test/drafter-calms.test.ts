@@ -18,7 +18,7 @@ const starter = STARTER.map((k) => [kindId(k), false] as const);
 
 /** What the drafter gives taking a card at the run's first reward, over the skip. */
 const take = (k: KindKey): number => {
-  const [card, skip] = rewardFeatures(game, starter, 1, [[kindId(k), false]], table.rates).map((x) => dot(table.weights, x));
+  const [card, skip] = rewardFeatures(game, starter, 1, [[kindId(k), false]], table).map((x) => dot(table.weights, x));
   return card! - skip!;
 };
 

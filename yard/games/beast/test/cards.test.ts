@@ -149,7 +149,8 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "selfie", t);
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const after = play(s, uid, eyes).state;
-    expect([moved(s, after, eyes), moved(s, after, moth), stacksOn(after, eyes, STARSTRUCK)]).toEqual([num("selfie", t, "scare"), 0, 1]);
+    // Its better face makes it Starstruck first, so the one it makes is one it reads.
+    expect([moved(s, after, eyes), moved(s, after, moth), stacksOn(after, eyes, STARSTRUCK)]).toEqual([num("selfie", t, "scare") + opt("selfie", t, "scareByStar"), 0, 1]);
   },
 
   // ---- the scare ----
@@ -172,12 +173,13 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "creepy_mask", t);
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const after = play(s, uid, eyes).state;
-    // Spooked before its own noise: its Loud lands on the eyes twice.
-    expect([moved(s, after, eyes), moved(s, after, moth), cageIn(after).spooked]).toEqual([num("creepy_mask", t, "scare") + 2 * loud("creepy_mask", t), loud("creepy_mask", t), [eyes]]);
-    // A3 r1 (B7): a second mask stacks, and its Loud lands on the eyes three times.
+    // Spooked before its own noise, twice on its better face: its Loud lands on the eyes once, and once more for each.
+    const spooks = 1 + t;
+    expect([moved(s, after, eyes), moved(s, after, moth), cageIn(after).spooked]).toEqual([num("creepy_mask", t, "scare") + (1 + spooks) * loud("creepy_mask", t), loud("creepy_mask", t), Array(spooks).fill(eyes)]);
+    // A3 r1 (B7): a second mask stacks.
     const again = one("eyes", "creepy_mask", t, (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid));
     const twice = play(again.s, again.uid, eyes).state;
-    expect([moved(again.s, twice, eyes), cageIn(twice).spooked]).toEqual([num("creepy_mask", t, "scare") + 3 * loud("creepy_mask", t), [eyes, eyes]]);
+    expect([moved(again.s, twice, eyes), cageIn(twice).spooked]).toEqual([num("creepy_mask", t, "scare") + (2 + spooks) * loud("creepy_mask", t), Array(1 + spooks).fill(eyes)]);
   },
   last_one: (t) => {
     const { s, uid } = one("boss", "last_one", t, (es) => {
@@ -186,8 +188,9 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     });
     const [boss, first, second] = [thingAt(s, 0), thingAt(s, 1), thingAt(s, 2)];
     const after = play(s, uid).state;
-    expect(cageIn(after).inCage).toEqual([first]);
-    expect([moved(s, after, boss), moved(s, after, second)]).toEqual([loud("last_one", t), loud("last_one", t)]);
+    // One of the two moths is at half its nerve: it alone runs in, at exactly its nerve, and nothing else hears it.
+    expect([cageIn(after).inCage, cageIn(after).panic]).toEqual([[first], {}]);
+    expect([moved(s, after, boss), moved(s, after, second)]).toEqual([0, 0]);
   },
   // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage on its thing.
   peer_pressure: (t) => {
@@ -453,15 +456,12 @@ const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const after = play(s, uid).state;
     expect([cageIn(after).bars, hand(after)]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 + num("cardboard_box", t, "draw")]);
   },
+  // 2026-12-22: twice, or three times on its better face, then its Loud once (test/pool/aims.test.ts plays each hit).
   over_shoulder: (t) => {
-    const { s, uid } = one("eyes", "over_shoulder", t, undefined, { filler: 10 });
-    const eyes = thingAt(s, 0);
-    const drawn = play(s, uid, eyes).state;
-    const back = read(drawn).enc.piles.hand[0]!.uid;
-    const after = act(drawn, `chooseCard:${back}`).state;
-    const p = read(after).enc.piles;
-    // Its scare, then the card put back, then its Loud as its last step.
-    expect([moved(s, after, eyes), hand(after), [...p.window, ...p.unseen][0]]).toEqual([num("over_shoulder", t, "scare") + loud("over_shoulder", t), hand(drawn) - 1, back]);
+    const { s, uid } = one("eyes", "over_shoulder", t);
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uid, eyes).state;
+    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([(2 + t) * num("over_shoulder", t, "scare") + loud("over_shoulder", t), loud("over_shoulder", t)]);
   },
   sneak_peek: (t) => {
     const { s, uid } = one("eyes_alone", "sneak_peek", t, undefined, { filler: 10 });

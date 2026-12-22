@@ -415,10 +415,12 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "scareLoose":
       return fright(n) * f.loose;
     case "doubleFright":
-    case "runNow":
       return fright(k.nerve / 2);
+    // Its two, where the room holds a second at half its nerve (`A_FIGHT.loose`).
+    case "runNow":
+      return fright(k.nerve / 2) * (n > 1 ? f.loose : 1);
     case "spook":
-      return fright(k.loudAfter);
+      return fright(k.loudAfter) * Math.max(1, n);
     case "star":
       return f.hit * 0.25;
     case "scareByPush":

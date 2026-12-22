@@ -47,8 +47,8 @@ import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { CHALK } from "./skin.tsx";
-import type { BeastObs, CageCountsProps, CagePick, CagePlateProps, CageThing, CageView, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, MARK_SAYS, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
+import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -297,11 +297,16 @@ export function pushOfLine(x: CageThing): string {
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
-  return `${where} Its mark is its class, ${CLASS_NAME[x.cls]}: the harder the class, the harder it pushes.`;
+  // It said "the harder the class, the harder it pushes" until 2026-12-22: the pack has a Safe thing that pushes 30 and a
+  // Keter that pushes 5 (the wiki's page on class says the same: a push is a thing's own).
+  return `${where} The sign on it is its class, ${CLASS_NAME[x.cls]}.`;
 }
 
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
+
+/** The number a mark's chip draws: how many wait behind the Doorman's doors, and what his cards can still take this turn. */
+export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : m.id === "doors" || m.id === "parts" ? (m.n ?? null) : null);
 
 /** Cornered's hover: the count's sentence, and how many times it got out. */
 export function corneredLine(out: number): string {
@@ -310,27 +315,40 @@ export function corneredLine(out: number): string {
 }
 
 /** The pick mark's words (T3-noise-count (3)): what the card held does to this thing. */
-export function pickWords(pick: CagePick): TipWords {
+export function pickWords(pick: CardPick): TipWords {
+  if (pick === "runTwo") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, it takes the two with the most nerve, so this one runs into your cage now." };
   if (pick === "runNow") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, this one has the most nerve, so it runs into your cage now." };
   if (pick === "soothe") return { title: `${SOOTHE ?? "This card"} takes this one`, line: "It pushes hardest in your cage, so this card calms it." };
   return { title: `${LOCK_ONE ?? "This card"} takes this one`, line: `It pushes hardest in your cage, so it is shut in a cell of its own, with ${CAGE_TUNING.hundred} days on its door, whatever the bars. The bars stay up.` };
 }
 
-/** The cage word a card's faces carry that picks a thing for it (Last One In's `runNow`, A Hundred Days' `lockOne`, There, There's `soothe`), or null. */
-export function picksBy(card: string | null): CagePick | null {
+/** The pick a card's face makes for itself (Last One In's one or two, A Hundred Days' one, There, There's one), or null. */
+export function picksBy(card: string | null, tier = 0): CardPick | null {
   const def = card === null ? undefined : game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined || def.type === "junk") return null;
-  for (const f of [def.base, def.upgraded]) for (const op of f.effect) if (op.op === "mech" && op.id === CAGE && (op.ev === "runNow" || op.ev === "lockOne" || op.ev === "soothe")) return op.ev;
+  for (const op of (tier > 0 ? def.upgraded : def.base).effect) {
+    if (op.op !== "mech" || op.id !== CAGE) continue;
+    if (op.ev === "lockOne") return op.ev;
+    if (op.ev === "soothe" || op.ev === "sootheHalf") return "soothe";
+    if (op.ev === "runNow") return typeof op.n === "number" && op.n > 1 ? "runTwo" : "runNow";
+  }
   return null;
+}
+
+/** The things the cage names for a pick now (`CageView.picks`): none where nothing fits. */
+export function picksOn(cage: CageView, by: CardPick | null): readonly number[] {
+  if (by === null) return [];
+  const { runNow, runNext, lockOne, soothe } = cage.picks;
+  return (by === "lockOne" ? [lockOne] : by === "soothe" ? [soothe] : by === "runTwo" ? [runNow, runNext ?? null] : [runNow]).filter((u): u is number => u !== null);
 }
 
 /**
  * `ThingLine`'s `pick` for a thing (T3-noise-count (3)): the pick of the card held or pointed at (its content id), on the
  * thing the cage names for that card now (`CageView.picks`), and null on every other thing and with any other card.
  */
-export function thingPick(cage: CageView, card: string | null, uid: number): CagePick | null {
-  const by = picksBy(card);
-  return by !== null && cage.picks[by] === uid ? by : null;
+export function thingPick(cage: CageView, card: string | null, uid: number, tier = 0): CardPick | null {
+  const by = picksBy(card, tier);
+  return picksOn(cage, by).includes(uid) ? by : null;
 }
 
 /**
@@ -384,6 +402,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   if (pv === null) return null;
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;
+  if (pv.atLeast === true) return { mark: "fright", title: `${pv.fright} Fright or more`, line: "Its move is hidden. This card also gives it, as Fright, all that move would have hit you for." };
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `Right on its nerve at ${pv.fright} Fright. It runs into your cage without panic.` };
   }
@@ -419,7 +438,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
       className="display"
       style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: compact ? 13 : 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
     >
-      {pv.fright !== x.fright && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span></span>}
+      {(pv.fright !== x.fright || pv.atLeast === true) && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span>{pv.atLeast === true && "+"}</span>}
       {mark === "exact" && (
         <>
           <Glyph name="exact" size={18} />
@@ -440,6 +459,11 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
   );
 }
 
+/** The lines across a nerve bar where each of its parts ends (`CageThing.parts`): none for a nerve that is whole. */
+export function NerveParts({ parts }: { readonly parts: number | undefined }) {
+  return <>{Array.from({ length: (parts ?? 1) - 1 }, (_, i) => <span key={i} data-nerve-part="" style={{ position: "absolute", left: `${(100 * (i + 1)) / parts!}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "var(--plate-frame)" }} />)}</>;
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
 function NerveBar({ thing: x, preview }: ThingPreview) {
   const { fright, nerve, panic } = x;
@@ -457,6 +481,7 @@ function NerveBar({ thing: x, preview }: ThingPreview) {
       <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: "var(--hp-fright)" }} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
+        <NerveParts parts={x.parts} />
       </span>
       {overW > 0 && (
         <span
@@ -523,7 +548,7 @@ export function ThingLine(props: ThingLineProps) {
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}
         {x.marks.map((m) => (
-          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={MARK_SAYS[m.id] ?? null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
+          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={markN(m)} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
         ))}
         {statuses.map(([id, n]) => (
           <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />

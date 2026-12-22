@@ -7,15 +7,16 @@
 // loads another, `--run name=N` overrides one weight.
 //
 // Variants (auto-balance rec 2): `archetype` prefers one symbol's cards;
-// `omit` never takes a named card or relic; `prefer` always takes it when
-// offered (and affordable at the Fence).
+// `line` prefers one line's cards, or keeps the deck's lines even (the doubled
+// pool's measure (c)); `omit` never takes a named card or relic; `prefer`
+// always takes it when offered (and affordable at the Fence).
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Game, HubActs, Observation, Sym } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { cardFeatures, deckShares, dot, optionFeatures } from "./policy.ts";
+import { cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 
@@ -23,7 +24,7 @@ import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 /** The table the bots play by default, as the last `pnpm sim:fit` wrote it. */
 export const RUN_TABLE: PolicyTable = TABLE as PolicyTable;
 export const RUN_WEIGHTS: RunWeights = RUN_TABLE.weights;
-export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {} };
+export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {}, ...(RUN_TABLE.readsDeck === true ? { readsDeck: true } : {}) };
 
 /**
  * The weights the fit pulls toward where its labels say little (so a feature
@@ -44,9 +45,28 @@ export const PRIOR_WEIGHTS: RunWeights = {
   // labels 100 and the HP going in (fit.ts), so about 130 at the HP a run takes an elite with; each 10 HP it costs, 10.
   eliteDeath: -130, eliteCost: -10,
   restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
-  // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none.
+  // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none. A line arm (`--line`)
+  // reads its own (LINE_WEIGHTS).
   home: 5, off: -6,
 };
+
+/**
+ * A line arm's weights (lineBonus), laid over its table's by botOptions, and set with `--run` (`--run off=-1000 --run
+ * neutral=-1000` is mono): `home` for a card of its line and `off` for another line's, `neutral` for a card of no line,
+ * `even` per card a card's line is under the deck's mean line. Kept out of the tables, whose names a frozen expert pins
+ * (content-anchor's anchor.test.ts).
+ *
+ * Sized to the drafter's own scores at card rewards, not to runs won (greedy, dev[9300..9320), 2026-12-20): skipping
+ * scores 0, and an offered card scores between -40 and 131 at eight offers in ten. Where a card of a line is offered,
+ * the best other option leads it by more than 145 at one reward in ten, and the best neutral card or the skip by more
+ * than 95 at one in twenty; so home 100 and off -100 take the line's card first: the Bruiser arm at 87 of 91 such
+ * rewards, the Grifter's 113 of 120, the Legwork's 72 of 87 (the line the drafter prices lowest). At the archetype
+ * arm's 5 and -6 the Bruiser arm took 57 of 108 and 12 of 20 runs drafted as the base did: measure (c) would have
+ * read the base drafter against itself. Where no card of the line is offered, another line's best card leads the skip
+ * and the best neutral card by 100 or more at about one reward in four: that card is the splash. `even` at home's
+ * 100: a line one card above the others is passed as surely as the focus arm passes another line.
+ */
+export const LINE_WEIGHTS: RunWeights = { home: 100, off: -100, neutral: 0, even: 100 };
 
 /** The play rates before any census (guesses from the rules' numbers); the fit measures them. */
 export const PRIOR_RATES: PlayRates = {
@@ -61,6 +81,8 @@ export const PRIOR_RATES: PlayRates = {
     windowSize: 1, drunk: 0.5, turn: 3, "differentSymbols.otherCards": 2.5, "differentSymbols.hand": 2.5, "differentSymbols.window": 1,
     differentStatusesOn: 1, statusStacks: 1, filledSteps: 1, enemies: 1.6, enemiesNamed: 1, energy: 1.5, playedThisTurn: 1, "playedThisTurn.drink": 0.1,
     pairedInHand: 1, exhausted: 0.5,
+    // F3 (the doubled pool's plan): your Block where a card is played, a guess until the census counts it.
+    block: 6,
   },
   cond: { paired: 0.35, targetDefeated: 0.3, meter: 0.2 },
   reach: [1, 1, 0.95, 0.8, 0.6, 0.45, 0.35, 0.25, 0.2, 0.15, 0.1, 0.08, 0.05],
@@ -83,7 +105,12 @@ export type RunVariant = {
   readonly prefer: ReadonlySet<string>;
   /** Study upgrades these first: card ids, or a card type ("attack"); absent or empty, the weights alone choose. */
   readonly upgradeFirst?: ReadonlySet<string>;
+  /** A line arm (lineBonus): a line of the game (linesOf) whose cards it prefers, or EVEN_LINE. Absent: none. */
+  readonly line?: string;
 };
+
+/** The line arm that keeps the deck's lines even: the line furthest under the deck's mean first. */
+export const EVEN_LINE = "even";
 
 export const NO_VARIANT: RunVariant = { archetype: null, omit: new Set(), prefer: new Set() };
 
@@ -114,6 +141,19 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
   return null;
 }
 
+/** The weight of having `held` in the deck when `card` is offered: a card's worth in the deck it joins, past its own. */
+export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
+
+/**
+ * What the deck adds to a card's worth (2026-12-22; LN467, brief 5.81: a card is worth what it is worth in the deck it
+ * joins): the `withKey` weight of each different card held, once each. A table without such weights scores as before.
+ */
+function deckWorth(w: RunWeights, obs: Observation, card: string): number {
+  let v = 0;
+  for (const held of new Set(obs.run.deck.map((c) => c.card))) v += w[withKey(held, card)] ?? 0;
+  return v;
+}
+
 /** Every legal action outside an encounter, scored; the policy takes the best. */
 export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
   const strategic = policy.deckOverrides !== undefined && (obs.screen.view === "reward" || obs.screen.view === "fence" || obs.screen.view === "study")
@@ -121,14 +161,16 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
   const w = strategic ? { ...p.weights, ...policy.deckOverrides } : p.weights;
   if (obs.screen.view === "study") {
-    // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade.
+    // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade. Each is priced in
+    // the deck the run holds (policy.ts deckRates).
     const shares = deckShares(obs);
+    const rates = ratesIn(game, p, deckOf(obs), obs.run.relics.map((r) => r.relic));
     return obs.legal.map((legal) => {
       const a = legal.action;
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
-      const diff = dot(w, cardFeatures(game, card.card, true, p.rates, shares)) - dot(w, cardFeatures(game, card.card, false, p.rates, shares));
+      const diff = dot(w, cardFeatures(game, card.card, true, rates, shares)) - dot(w, cardFeatures(game, card.card, false, rates, shares));
       const first = v.upgradeFirst !== undefined && (v.upgradeFirst.has(card.card) || v.upgradeFirst.has(card.type));
       return { legal, score: 1000 + diff + (first ? UPGRADE_FIRST : 0) };
     });
@@ -148,7 +190,9 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: 1 } : x);
     const item = itemOf(obs, legal.action);
     if (item !== null && !item.removing) {
+      if (item.card) score += deckWorth(w, obs, item.id);
       if (v.archetype !== null && item.card) score += archetypeBonus(game, item.id, v.archetype, w);
+      if (v.line !== undefined && item.card) score += lineBonus(game, item.id, v.line, obs.run.deck, w);
       if (v.omit.has(item.id)) score = -1000;
       if (v.prefer.has(item.id)) score = 1000;
     }
@@ -164,6 +208,70 @@ function relicText(obs: Observation, relic: string): string {
   if (s.view === "reward" && s.choice.choice !== "card") return s.choice.options.find((o) => o.relic === relic)?.text ?? "";
   if (s.view === "fence") return s.relics.find((r) => r.relic === relic)?.text ?? "";
   return "";
+}
+
+const linesMemo = new WeakMap<Game, ReadonlyMap<string, Sym>>();
+
+/**
+ * A game's lines and each one's home symbol: the archetypes of its reward cards other than bridge, neutral, drink and
+ * starter, each with the symbol its own cards show most (Her Mark's five decks: bruiser boot, legwork lens, grifter
+ * lips, fixer key, scholar book).
+ */
+export function linesOf(game: Game): ReadonlyMap<string, Sym> {
+  const known = linesMemo.get(game);
+  if (known !== undefined) return known;
+  const shown = new Map<string, Map<Sym, number>>();
+  for (const d of Object.values(game.content.cards)) {
+    if (d.type === "junk" || ["bridge", "neutral", "drink", "starter"].includes(d.archetype)) continue;
+    if (d.rarity !== "common" && d.rarity !== "uncommon" && d.rarity !== "rare") continue;
+    const by = shown.get(d.archetype) ?? new Map<Sym, number>();
+    for (const s of d.symbols) if (s !== "wild") by.set(s, (by.get(s) ?? 0) + 1);
+    shown.set(d.archetype, by);
+  }
+  const lines = new Map<string, Sym>();
+  for (const [line, by] of [...shown.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const home = [...by.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    if (home !== undefined) lines.set(line, home[0]);
+  }
+  linesMemo.set(game, lines);
+  return lines;
+}
+
+/** A card's share of each line: its own line whole; a bridge, each line whose home symbol it shows, in equal shares; any other card none. */
+export function lineShares(game: Game, card: string): Readonly<Record<string, number>> {
+  const d = game.content.cards[card as keyof typeof game.content.cards];
+  if (d === undefined || d.type === "junk") return {};
+  const lines = linesOf(game);
+  if (lines.has(d.archetype)) return { [d.archetype]: 1 };
+  if (d.archetype !== "bridge") return {};
+  const shows: readonly string[] = d.symbols;
+  const of = [...lines.entries()].filter(([, home]) => shows.includes(home)).map(([line]) => line);
+  return Object.fromEntries(of.map((l) => [l, 1 / of.length]));
+}
+
+/**
+ * What a line arm adds to taking or buying a card (the doubled pool's measure (c): does focus with a splash beat mono and an even mix). For a line:
+ * `home` for the card's share of that line and `off` for the rest of it, `neutral` for a card of no line (a neutral
+ * card or a drink; -1000 makes the arm mono). For EVEN_LINE: `even` for each card the card's lines are under the
+ * deck's mean line (a bridge by its shares), so the line furthest under goes first.
+ */
+export function lineBonus(game: Game, card: string, line: string, deck: readonly { readonly card: string }[], w: RunWeights): number {
+  const shares = lineShares(game, card);
+  if (Object.keys(shares).length === 0) return line === EVEN_LINE ? 0 : (w["neutral"] ?? 0);
+  if (line !== EVEN_LINE) {
+    const s = shares[line] ?? 0;
+    return (w["home"] ?? 0) * s + (w["off"] ?? 0) * (1 - s);
+  }
+  const lines = [...linesOf(game).keys()];
+  const held: Record<string, number> = {};
+  for (const c of deck) for (const [l, s] of Object.entries(lineShares(game, c.card))) held[l] = (held[l] ?? 0) + s;
+  const mean = lines.reduce((t, l) => t + (held[l] ?? 0), 0) / Math.max(1, lines.length);
+  return (w["even"] ?? 0) * Object.entries(shares).reduce((t, [l, s]) => t + s * (mean - (held[l] ?? 0)), 0);
+}
+
+/** A line arm's name must be one of the game's lines or EVEN_LINE. */
+export function checkLine(game: Game, line: string): void {
+  if (line !== EVEN_LINE && !linesOf(game).has(line)) throw new Error(`--line ${line}: the game's lines are ${[...linesOf(game).keys()].join(", ")}, or ${EVEN_LINE}`);
 }
 
 function archetypeBonus(game: Game, card: string, archetype: Sym, w: RunWeights): number {

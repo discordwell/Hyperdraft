@@ -12,6 +12,7 @@ import type { CountDef } from "../../../../../packages/core/src/index.ts";
 import type { CardInfo, CageState, PoolCardEv, ScalesCount, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
+import { partLeft } from "../parts.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
 import type { Family, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
@@ -105,11 +106,12 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
 // ---- the points ------------------------------------------------------------------------------------------------------
 
 /** Fright a loose thing could not take lands on the loose thing furthest from its nerve (`frighten` sends it on again from there); with none that can take any, it is gone. */
-function passOn({ port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }): void {
+function passOn({ s, port, kit, th, over }: PointCtx & { readonly th: ThingView; readonly over: number }): void {
   let to: ThingView | undefined;
-  for (const x of kit.loose()) if (x.uid !== th.uid && kit.takes(x, over) > 0 && (to === undefined || x.left > to.left)) to = x;
+  const lands = (x: ThingView): number => Math.min(kit.takes(x, over), partLeft(s, x));
+  for (const x of kit.loose()) if (x.uid !== th.uid && lands(x) > 0 && (to === undefined || x.left > to.left)) to = x;
   if (to === undefined) return;
-  port.emit("clean:over", kit.takes(to, over), to.uid);
+  port.emit("clean:over", lands(to), to.uid);
   kit.frighten(to.uid, over);
 }
 

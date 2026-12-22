@@ -218,8 +218,7 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
-      // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): There, There did until
-      // the clean break (2026-12-22), and the sentence and its claims are read from the pack.
+      // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): read from the pack.
       says: `It got out of my cage. It hits half again as hard for each time, until I cage it${uncornered ? " or a card takes it off" : ""}.`,
       // Raised by a burst at the turn's end, and gone with the thing into a cell. Taken away, its hits land softer.
       claims: { raisedBy: ["turn"], loweredBy: uncornered ? ["card"] : [], does: [{ move: "costs", when: "foes" }] },

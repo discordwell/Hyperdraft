@@ -10,14 +10,16 @@
 // `ANSWERS`), in the pack's order.
 
 import type { Kind } from "../kind.ts";
-import { block, c, face, up } from "../kind.ts";
+import { block, c, face, hits, up } from "../kind.ts";
 
 export const MARKS_KINDS = {
-  // 13.5, G2: the module picks the thing; `canPlay` refuses it while none fits.
-  last_one: { name: "Last One In", group: "cage", aimed: false, rarity: "uncommon", base: face(1, c("runNow")), upgraded: face(0, c("runNow")) },
+  // 13.5, G2: the module picks the thing; `canPlay` refuses it while none fits. 2026-12-22: quiet, so what runs in has no
+  // panic on it: Loud lands after a card's act, on the cage too.
+  last_one: { name: "Last One In", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("runNow")), upgraded: face(0, c("runNow", 2)) },
   // A3 r1 (ask T7-name-five): no name past four words.
-  prize: { name: "Prize Nobody Asked For", group: "cage", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(0, c("prize")) },
-  house: { name: "You Won a House!", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(3, c("prizeAll")) },
+  // 2026-12-22: the better face throws the big hit back.
+  prize: { name: "Prize Nobody Asked For", group: "cage", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(1, c("prizeBack")) },
+  house: { name: "You Won a House!", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(4, c("prizeAllBack")) },
   // A3 r2 (judge-sameness 1.1): Final Round's door contained it (the same door, held too, and quieter). It now shuts the
   // door and frightens what is still loose, so the new cage can fill again in the same turn: a second door for Turnstile
   // and an open dare, which neither Final Round nor Packed House gives.
@@ -27,23 +29,24 @@ export const MARKS_KINDS = {
   // calms the rest, in place of a card drawn.
   hundred_days: { name: "A Hundred Days", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("lockOne")), upgraded: face(0, c("lockOne"), c("calm")) },
   // ---- the marks (synthesis 5.2) ----
-  // Draft-1 98: Jittery, once on one thing.
-  peekaboo: { name: "Peekaboo", group: "marks", aimed: true, rarity: "uncommon", base: face(0, c("jitter", 3), c("scare", 3)), upgraded: face(0, c("jitter", up(3)), c("scare", 3)) },
+  // Draft-1 98: Jittery on one thing. 2026-12-22: in hits, so its own Jittery answers its next hit.
+  peekaboo: { name: "Peekaboo", group: "marks", aimed: true, rarity: "uncommon", base: face(0, ...hits(3, c("scare", 1), c("jitter", 1))), upgraded: face(0, ...hits(4, c("scare", 1), c("jitter", 1))) },
   // Jittery's second maker, on the room (judge-buildable 5). A3 r2 (content.fire-census: no player took it; the fit's
   // lookahead found a skip better, -9.9 health an act, LN88: it held a hand's place for 2 Jittery and a Loud): quiet,
   // more Jittery, and it draws the card it took the place of, so the aimed cards it pays for come in its own turn.
   musical_chairs: { name: "Musical Chairs", group: "marks", aimed: false, rarity: "uncommon", base: face(0, c("jitterLoose", 3), c("draw", 1)), upgraded: face(0, c("jitterLoose", up(3)), c("draw", 1)) },
   // Codex draft U37 (Fan Meet, draft-1 106): Starstruck's spender, a floor and 6 for each Starstruck, then it is off.
-  // 2026-12-22: its better face leaves the Starstruck on, so it cashes it every time it comes round.
-  short_circuit: { name: "Short Circuit", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 5), c("scareByStar", 8)) },
+  // 2026-12-22: its better face reads the whole room's.
+  short_circuit: { name: "Short Circuit", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 5), c("scareByStars", 6), c("unstarLoose")) },
   // Draft-1 158: Starstruck on the room; used up, so the Giveaway counts it.
-  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), block(4)) },
-  // Draft-1 95 (judge-true-text: the times it got out, the cage's count, not core's stacks).
-  got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("scareByEscapes", 5)), upgraded: face(1, c("scare", up(5)), c("scareByEscapes", 5)) },
+  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), c("blockByLoose", 3)) },
+  // 2026-12-22 (the owner: "another that's dependent on how many times you drew a card this turn"): the finish on one
+  // thing, each hit of a card that hits more than once counted.
+  got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },
   // 2026-12-22: one big clean break, held for half. Cornered's answer went to Lose Count.
   there_there: { name: "There, There", group: "marks", aimed: false, rarity: "common", base: face(0, c("soothe")), upgraded: face(0, c("sootheHalf")) },
-  // Draft-1 96: the answer to a boss's count.
-  lose_count: { name: "Lose Count", group: "marks", aimed: true, usedUp: true, rarity: "common", base: face(0, c("uncount", 4), c("scare", 4)), upgraded: face(0, c("uncount", 6), c("scare", 4)) },
+  // Draft-1 96: the answer to what has grown, a boss's count and Cornered, taken off whole (2026-12-22).
+  lose_count: { name: "Lose Count", group: "marks", aimed: true, usedUp: true, rarity: "common", base: face(0, c("uncount"), c("scare", 4)), upgraded: face(0, c("uncount"), c("scare", 4), c("scareByLost", 3)) },
   // 2026-12-22: the cliffhanger, everything on the edge tonight and everyone in tomorrow (it was a stronger Selfie).
   cut_to_black: { name: "Cut to Black", group: "marks", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("edge")), upgraded: face(0, c("edge", 4)) },
   // ---- the cage's own (synthesis 5.3) ----

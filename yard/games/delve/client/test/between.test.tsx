@@ -35,7 +35,7 @@ import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
-import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -504,6 +504,18 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     for (const line of CREDITS) expect(credits).toContain(html(line));
     expect(credits).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(credits).not.toContain(`data-control="${CONTROL.credits}"`);
+  });
+
+  // The next run is one press from every page of the ending, on the difficulty just played (2026-12-22: three presses a start).
+  it("starts the next run in one press from each page, saying the difficulty it plays", () => {
+    const won = storeOf(frame(FRAME.summary));
+    const pages = [pageOf(won)];
+    won.send({ kind: "local", msg: { t: "credits" } });
+    pages.push(pageOf(won), pageOf(storeOf(frame("ending-lost"))));
+    const lost = JSON.parse(JSON.stringify(frame("ending-lost"))) as ReturnType<typeof frame>;
+    (lost.inner.run as { difficulty: string }).difficulty = "hard";
+    for (const p of pages) expect(p).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Regular<`));
+    expect(pageOf(storeOf(lost))).toMatch(new RegExp(`data-control="again"[^>]*>${AGAIN_WORDS}, on Hard<`));
   });
 
   it("names, when Wren falls, the fight she fell in and how deep she got, over the place she fell", () => {
