@@ -54,7 +54,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a control without its tooltip" },
+  side: { is: "advice", why: "a control without its tooltip" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.tip-missing"],
   needs: "every control the page draws anchors a tooltip that says what it does (`yard/packages/shell/src/ui/Tip.tsx` `useTip`; `TipButton`, and `tip` on `ActionButton` and `UiButton`, in `yard/packages/shell/src/ui/Button.tsx`); the client template's own controls carry one each (`yard/harness/scaffold/client/`).",
