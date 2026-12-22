@@ -28,7 +28,7 @@ class Budget:
 
 # Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
 # no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
-LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.16), "hard": Budget(4000, (2, 2))}
+LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(4000, (2, 2))}
 MOST_STEPS = 220
 
 
