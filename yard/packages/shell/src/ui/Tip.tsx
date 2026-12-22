@@ -102,8 +102,6 @@ export type TouchAt = { readonly pointerId: number; readonly clientX: number; re
 
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
-/** How long after the page's first drawing its wiki file is read, out of the way of what it draws with. */
-const PAGES_AFTER_MS = 1000;
 export const TIP_PRESS_MS = 400;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
@@ -125,6 +123,8 @@ export const ACTING = "button, a[href], [data-control], [role=button], [data-act
  * (a disabled control does nothing on a tap, so a tap reads why: touch rule 4).
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
+  // A thing picked up is waiting for a place: a click anywhere in that place is the place's, on whatever stands there.
+  if (el.closest(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
@@ -136,6 +136,14 @@ const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).dis
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
+
+/**
+ * On a part of the page that takes every click in it for itself while it stands there: a room, while a card that goes
+ * anywhere in it is picked up. What explains itself in there opens no page by a click or a tap; it still says its words on
+ * a hover or a hold. Regression (the Beast's fresh player, 2026-12-22): a card for every thing, picked up and then
+ * clicked on a thing, opened the thing's page and was not played.
+ */
+export const TAKES_CLICKS = "data-takes-clicks";
 
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };
@@ -1399,13 +1407,6 @@ export function TipLayer() {
     }
   }, [heldByMouse, store]);
   const terms = useTerms();
-  // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
-  // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
-  // or a trophy opened nothing: only the terms' pages are known without it.
-  useEffect(() => {
-    const t = setTimeout(wantPages, PAGES_AFTER_MS);
-    return () => clearTimeout(t);
-  }, [store]);
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.

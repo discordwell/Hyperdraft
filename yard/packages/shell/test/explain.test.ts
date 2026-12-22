@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import type { CardFace } from "../src/game.ts";
 import type { Held, TipWords } from "../src/ui/Tip.tsx";
-import { ACTING, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
+import { ACTING, TAKES_CLICKS, TipLayer, Tips, clickGoesToPage, pageOfOpen, tips as pageTips } from "../src/ui/Tip.tsx";
 import { GFX_ACTING, GFX_HOLD_KEY } from "../gfx/explain.ts";
 import { EXPLAIN_DEPTH, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "../src/ui/explain.ts";
 import { forgetPages, setPagesFile, setThingPages } from "../src/wiki/pages.ts";
@@ -331,6 +331,14 @@ describe("a click outside a held explanation (rule 6)", () => {
   it("takes a click on a word that stands in nothing that acts to its page", () => {
     const w = wordIn(false);
     expect(clickGoesToPage(w, w, false)).toBe(true);
+  });
+
+  // Regression (the Beast's fresh player, 2026-12-22): a card for every thing was picked up and a thing clicked, and the
+  // thing's page opened over the fight; the card was not played.
+  it("leaves a click on whatever stands in a part of the page that takes every click", () => {
+    const w = wordIn(false);
+    const inRoom = { ...w, closest: (sel: string) => (sel === `[${TAKES_CLICKS}]` ? {} : sel === "[data-tip]" ? inRoom : null) } as unknown as HTMLElement;
+    expect(clickGoesToPage(inRoom, inRoom, false)).toBe(false);
   });
 
   it("is read by the harness's walker as the shell reads it: what a press acts in, and the key that holds", () => {

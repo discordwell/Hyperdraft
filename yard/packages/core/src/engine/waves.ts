@@ -188,7 +188,12 @@ export function wayOf(enc: EncounterState): EncounterWay | null {
 function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const w = es.enc.waves[i];
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
-  if (w === undefined || def === undefined) throw new Error(`no wave ${i}`);
+  if (w === undefined) throw new Error(`no wave ${i}`);
+  // A fight saved with a wave its case has since lost: nobody is left to come (delve's two Lamp-eaters, 2026-12-22).
+  if (def === undefined) {
+    w.came += 1;
+    return;
+  }
   const times = w.came;
   // Rule 179 (ruling 24): a told wave brings the slots fixed as its tell showed; any other, those its flags let in now.
   const slots = new Set(waveSlotsAt(es, i));
@@ -213,7 +218,7 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
     const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy)), grows.healthBps, streak);
-    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }) });
+    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }) });
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the

@@ -79,6 +79,13 @@ describe("a module's act on the board that leaves one stop ahead", () => {
     const raise = legalActions(game, s).find((l) => l.action.t === "mech")!;
     const r = step(game, s, raise.action);
     expect(r.ok && r.state.screen.screen).toBe("encounter");
+
+    // Where the map says "acted", the act ends on the board, and that one way on waits for the press.
+    const waiting: Game = { ...game, content: { ...game.content, map: { ...game.content.map!, waits: ["acted"] } } };
+    const kept = step(waiting, s, raise.action);
+    if (!kept.ok) throw new Error("the act was refused");
+    expect(kept.state.screen.screen).toBe("board");
+    expect(legalActions(waiting, kept.state).map((l) => l.action.t)).toEqual(["travel"]);
   });
 });
 

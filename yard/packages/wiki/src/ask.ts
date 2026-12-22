@@ -81,11 +81,11 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map((t) => `${t.name}: ${t.text}`).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
     ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health, input.foeLines?.(d.id) ?? []), extra: [] })),
-    ...input.rules.map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
+    ...[...input.rules, ...(input.terms.pages ?? [])].map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
-  const asks = input.terms.asks ?? {};
+  const asks: Readonly<Record<string, readonly string[]>> = { ...input.terms.asks, ...Object.fromEntries((input.terms.pages ?? []).map((p) => [`u:${p.id}`, p.asks])) };
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);

@@ -20,7 +20,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -64,6 +64,7 @@ export const T = {
   cornered: "cornered",
   starstruck: "starstruck",
   counted: "grit",
+  bag: "bag",
   rest: "rest",
   read: "read",
   shop: "shop",
@@ -539,6 +540,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
   [`t:${T.starstruck}`]: ["weak", "weaker", "softer"],
   [`t:${T.spooked}`]: ["vulnerable"],
+  [`t:${T.bag}`]: ["deck size", "too many cards", "big deck", "cards in my deck", "bag"],
   [`t:${T.push}`]: ["how strong", "strength"],
   [`t:${T.hold}`]: ["pay health"],
   [`t:${T.loud}`]: ["noise", "noisy"],
@@ -633,6 +635,7 @@ export const terms: GameTerms = {
         "Once in the cage, a thing pushes the bars with its own push, shown on it.",
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Its push is its own, whatever its class.",
+        "Some push harder or softer for what you do or for who is in there with them, and it says how on them.",
         "A thing pushes half as hard once a turn, however many cards say so.",
         "In the cage every point of panic pushes the bars one harder.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
@@ -664,6 +667,7 @@ export const terms: GameTerms = {
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
+        "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",
@@ -680,6 +684,7 @@ export const terms: GameTerms = {
       short: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands.",
       page: [
         "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight.",
+        "Some get out as the door shuts, and you see which before you end your turn.",
         "The cell takes every bar, and a new cage stands.",
         "If the bars are short, you hold the door or the cage bursts.",
       ],
@@ -767,6 +772,7 @@ export const terms: GameTerms = {
       short: "When the card has done its act, everything not shut in takes its Loud number as Fright, its own target too.",
       page: [
         "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too.",
+        "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is panic on what is in there, and each point needs one more bar.",
       ],
       rules: ["cage.loud"],
@@ -786,7 +792,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["loose"],
       short: "In the room: not in the cage and not shut in a cell.",
-      page: ["A card you aim can go on any loose thing."],
+      page: ["A card you aim can go on any loose thing, and something else may step in front of it."],
       rules: ["cage.picks"],
     }),
     row({
@@ -1018,6 +1024,20 @@ export const terms: GameTerms = {
       short: "A thing that counts raises its count after each of its moves. Each of its hits lands harder by its count.",
       page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
       rules: ["cage.count"],
+    }),
+    row({
+      id: T.bag,
+      name: "Your bag",
+      kind: "status",
+      forms: ["Your bag", "Bag Check"],
+      short: `The last boss counts your deck as it comes in. For each card over ${bagFree}, each of its hits lands 1 harder.`,
+      page: [
+        `The last boss counts the cards in your deck each time it comes in. ${bagFree} are free.`,
+        "For each card over that, each of its hits lands 1 harder until it is shut in. No card takes that off it.",
+        `The deck at the top of the screen keeps the count between fights: 22/${bagFree} is 22 cards, and ${bagFree + 3} +3 is ${bagFree + 3} cards, for which each hit lands 3 harder.`,
+        "The Shop takes a card out for prize money, and the count comes down with it.",
+      ],
+      rules: ["cage.bag"],
     }),
     row({
       id: T.rest,

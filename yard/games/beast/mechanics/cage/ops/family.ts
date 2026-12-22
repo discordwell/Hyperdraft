@@ -63,6 +63,12 @@ export type RuleKit = {
   readonly takes: (th: ThingView, n: number, own?: boolean) => number;
   /** The card being played has itself given a thing n Fright, where a family lands it without `frighten` (`CageState.whole`). */
   readonly gave: (uid: number, n: number) => void;
+  /**
+   * Where `past`, Fright that would be panic on a thing, goes by its own rule (cage/foes `passes`): the thing it goes to, by
+   * uid, null where it is gone, undefined where it stays and is panic. `by`: who has passed it on already. The one who asks
+   * lands it, as the Fright it was.
+   */
+  readonly passes: (uid: number, past: number, by: readonly number[]) => number | null | undefined;
   /** Bring a loose thing to its nerve whatever stops Fright short of it: a card that says a thing runs in now. */
   readonly toNerve: (uid: number) => void;
   /** Frighten every loose thing n. */

@@ -77,7 +77,10 @@ describe("a whole run, played", () => {
   it("the smith's forge works two edges at most (mason-blow's smith); the cairn road's and the mason's forge raises a wall first", () => {
     const smith = runsOf().get("edge")!;
     const edges = ["pick", "mattock", "chisel", "sledge"];
-    for (const f of smith.fights) expect(f.deck.filter((c) => edges.includes(c.split("@")[0]!) && Number(c.split("@")[1]) > 1).length).toBeLessThanOrEqual(2);
+    // What the forge itself raised: a stop on the way may raise a third, as it does in this run's second act.
+    const worked = new Set(smith.raised.map((c) => c.split("@")[0]!).filter((c) => edges.includes(c)));
+    expect(worked.size).toBeGreaterThan(0);
+    expect(worked.size).toBeLessThanOrEqual(2);
     expect(runsOf().get("cairn")!.raised[0]).toBe("wall@2");
     expect(runsOf().get("mason")!.raised[0]).toBe("fold@2");
   });

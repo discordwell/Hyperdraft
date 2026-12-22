@@ -8,10 +8,10 @@
 // makes it).
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
-import type { Built, CourseState } from "../../types.ts";
+import type { Built, CourseCardData, CourseState, HeldLight } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { sizeAt } from "../tiers.ts";
-import { isWall, onCourse } from "./counts.ts";
+import { isLight, isWall, lightStands, onCourse } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 import { gain } from "./walls.ts";
@@ -28,6 +28,49 @@ type Revealed = CourseState & { revealed?: true };
  * intent while it holds, as no intent is hidden while a light stands.
  */
 export const revealed = (c: CourseState): boolean => (c as Revealed).revealed === true;
+
+// ---- a light a foe takes (2026-12-22, course/foes) -------------------------------------------------------------------
+
+/** A light is set, or a wall is given one: it is the newest now. */
+export function lightSet(c: CourseState, uid: number): void {
+  c.lightsSet = [...(c.lightsSet ?? []).filter((u) => u !== uid), uid];
+}
+
+/** Wren's lights by when each was set, the newest first; a wall that holds a Lamp Niche's light is one. A light of a fight saved before the order was kept is older than any set since. */
+export function lightsByAge(c: CourseState, data: (card: string) => CourseCardData): Built[] {
+  const age = (b: Built): number => c.lightsSet?.indexOf(b.uid) ?? -1;
+  return c.built.filter((b) => lightStands(b, data)).reverse().sort((a, b) => age(b) - age(a));
+}
+
+/** Whether a light is all a thing is: a foe takes it whole. A wall and a Cairn stay where they stand, and their light goes out. */
+const onlyLight = (d: CourseCardData): boolean => isLight(d) && d.feeds === undefined && !isWall(d);
+
+/** A foe takes a light: a thing leaves the course and is out of the fight while it is held, a wall or a Waymark goes dark. */
+export function takeLight(c: CourseState, data: (card: string) => CourseCardData, light: Built): HeldLight {
+  const d = data(light.card);
+  if (onlyLight(d)) {
+    c.built.splice(c.built.indexOf(light), 1);
+    return { uid: light.uid, thing: { ...light } };
+  }
+  if (isLight(d)) light.dark = true;
+  else delete light.lamp;
+  return { uid: light.uid, thing: null };
+}
+
+/** A light a foe held is Wren's again at once: beside the course, or on the thing it was part of. False when that thing has gone. */
+export function giveLight(c: CourseState, data: (card: string) => CourseCardData, held: HeldLight): boolean {
+  if (held.thing === null) {
+    const on = c.built.find((b) => b.uid === held.uid);
+    if (on === undefined) return false;
+    if (isLight(data(on.card))) delete on.dark;
+    else on.lamp = true;
+  } else {
+    const first = c.built.findIndex((b) => b.at >= 0);
+    c.built.splice(first === -1 ? c.built.length : first, 0, { ...held.thing, at: -1, width: 0 });
+  }
+  lightSet(c, held.uid);
+  return true;
+}
 
 /**
  * The blocks beside a card on blocks `b` to `end`: the one before it and the one after it, on the course. A thing beside
@@ -81,6 +124,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
           walls.push(wall);
           if (wall.lamp !== true) {
             wall.lamp = true;
+            lightSet(x.c, wall.uid);
             lit++;
           }
         } else if (nb > x.end) x.w.lampAt[nb] = { card: x.s.uid, each };

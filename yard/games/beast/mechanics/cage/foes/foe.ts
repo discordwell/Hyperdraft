@@ -101,6 +101,12 @@ export type Foe = {
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
   /** Whether it keeps `th`, itself or another, out of the cage now, whatever brings it: more Fright on one at its nerve is panic. `row`: the board, front to back. */
   readonly waits?: (x: FoeSelf & { readonly row: readonly ThingView[] }, th: ThingView) => boolean;
+  /**
+   * Fright past its nerve, `past`, would be panic on it, loose or in the cage: the thing it goes to instead, by uid, null
+   * where it is gone, and undefined where it stays. `to`: the other loose things, front to back, without those that have
+   * passed it on already. It is the same Fright where it lands, and aims at nobody.
+   */
+  readonly passes?: (x: FoeCtx, past: number, to: readonly ThingView[]) => number | null | undefined;
   /** The cage's own points. */
   readonly at?: FoePoints;
   /** Whether it runs in right behind `th`, which has just run in, whatever its own Fright. Asked while it is loose and nothing keeps it waiting, once every thing's rule has met that run-in (`at.ran`). */

@@ -11,6 +11,7 @@ import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
 import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
+import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
@@ -38,6 +39,7 @@ import { white } from "./white.ts";
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   moth,
+  chair,
   guard,
   hands,
   rats,
@@ -232,6 +234,12 @@ function foesRan(p: PointCtx & { readonly th: ThingView }): void {
     x.sign("follows", { thing: x.uid });
     x.kit.goIn(x.uid);
   });
+}
+
+/** Where Fright that would be panic on a thing goes by its own rule (`Foe.passes`); `by`: who has passed it on already. */
+export function foesPass(p: PointCtx, uid: number, past: number, by: readonly number[]): number | null | undefined {
+  const a = asking(p.s).find((y) => y.uid === uid);
+  return a?.foe.passes?.(ctxOf(p, a), past, p.kit.loose().filter((th) => th.uid !== uid && !by.includes(th.uid)));
 }
 
 /** Everything that ran in together is in. */
