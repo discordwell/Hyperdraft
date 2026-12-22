@@ -208,6 +208,28 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['take-imp']));
     });
 
+    it('nor by a tap that was on its way when the question came up, nor by two quick ones on a slow page', async () => {
+      const tapAt = (el: Element, at: number) => {
+        under(el);
+        const down = new PointerEvent('pointerdown', { bubbles: true, clientX: 30, clientY: 200, button: 0, pointerType: 'touch' });
+        Object.defineProperty(down, 'timeStamp', { value: at });
+        fireEvent(el, down);
+        point('pointerup', window, 30, 200, 'touch');
+      };
+      moved = page([step(1, board())], { moves: [move('take-imp', { kind: 'pick', targets: ['imp'] })] });
+      await sit();
+      press(screen.getByLabelText('Rock'), 'touch');
+      press(table(), 'touch', 300, 20);
+      await waitFor(() => expect(screen.getByLabelText('Imp').dataset.can).toBe('spot'));
+      const imp = screen.getByLabelText('Imp'), now = performance.now();
+      tapAt(imp, now - 1000);
+      tapAt(imp, now + 1000);
+      tapAt(imp, now + 1100);
+      expect(moves()).toEqual(['rock']);
+      tapAt(imp, now + 2000);
+      await waitFor(() => expect(moves()).toEqual(['rock', 'take-imp']));
+    });
+
     it.each(['Rock', 'Owl'])('%s let go over the hand or where it was goes back; on the table it is played', async (name) => {
       await sit();
       const card = screen.getByLabelText(name);
