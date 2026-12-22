@@ -3,8 +3,9 @@
 // order they are offered in.
 //
 // To add one: write `<id>.ts` with its `name`, its `face` (the gift and the catch, 35 words at most; every page reads it
-// from there) and what it `sets` in the pack, and list it here. Where a deal is a rule and not a number, the mechanic
-// that keeps the rule asks `playsDeal(game, "<id>")`. test/deals.test.ts holds the folder, the list and the flags to it.
+// from there), what it `sets` in the pack and what it `leaves` out of every offer, and list it here. Where a deal is a
+// rule and not a number, the mechanic that keeps the rule asks `playsDeal(game, "<id>")`. test/deals.test.ts holds the
+// folder, the list and the flags to it.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { BACK_TO_FRONT_EARMUFFS } from "./back-to-front-earmuffs.ts";
