@@ -14,6 +14,8 @@ import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { patient } from "./patient.ts";
+import { masked } from "./masked.ts";
+import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { vents } from "./vents.ts";
 
@@ -23,6 +25,8 @@ export const FOES: Readonly<Record<string, Foe>> = {
   copy,
   extra_dog: extraDog,
   patient,
+  masked,
+  security,
   specimen,
   vents,
   crawler,
@@ -34,6 +38,9 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** What a thing asks now: its rule, or that it is done for this fight. */
+export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard: boolean): string | null => (s.foes?.[th.uid]?.spent === true ? (FOES[keyOf(th.enemy)]?.spent ?? null) : saysOf(th.enemy, hard));
 
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
@@ -69,7 +76,7 @@ const selfOf = (s: CageState, { me, uid }: Asked): FoeSelf => ({ s, uid, me, ins
 function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
   const { s, port, ctx, kit } = p;
   const now = (): ThingView | undefined => port.things().find((th) => th.uid === uid);
-  return {
+  const x: FoeCtx = {
     s, port, ctx, kit, uid, me,
     hard: ctx.hard === true,
     get th() {
@@ -92,17 +99,21 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
       me.holds = [...(me.holds ?? []), ...cards];
+      x.sign("takes", { thing: uid }, cards.length);
     },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;
       const left = (me.holds ?? []).filter((card) => !cards.includes(card));
       if (left.length > 0) me.holds = left;
       else delete me.holds;
+      x.sign("givesBack", { thing: uid }, cards.length);
       port.give(cards);
       foesDrew(p);
     },
     strike: (amount) => port.strike(uid, amount),
+    show: (move) => port.showMove(uid, move),
   };
+  return x;
 }
 
 /** Asks the hook `k` of every thing still on the board that has it, front to back, each read as its turn in the line comes. */
@@ -270,7 +281,7 @@ export const foes: Family = {
       foesEnter(p);
       runs.turnStart!(p);
     },
-    afterDraw: (p) => each(p, "starts", (hook, x) => hook(x)),
+    afterDraw: (p) => each(p, "starts", (hook, x) => hook(x, p.turn)),
     burst: (p) => foeFalls(p, p.th.uid, "burst"),
   },
 };
