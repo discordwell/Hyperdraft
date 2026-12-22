@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from src.server import ask
 from src.server.ask import AskSettings
 from src.server.roguelike import mount_roguelikes
+from src.server.shelf import Shelf
 
 from roguelike_shelf import folder, put
 
@@ -196,8 +197,60 @@ def test_a_sentence_the_pages_do_not_say_is_left_out(tmp_path, model):
         r = _post(client, q="does reach get past Guard")
         assert (r.status_code, r.json()["answer"], r.headers["cache-control"]) == (200, "Cracks never wear off, and Guard does not stop them.", "no-store")
         assert _claims(model.checks[0]["body"]) == ["Reach passes Guard.", "Cracks never wear off, and Guard does not stop them."]
-        # What is kept is what is cached.
-        assert _post(client, q="Does reach get past Guard?").json() == r.json() and len(model.seen) == 1
+        # What is kept is what is cached: the two asks are the first question's own (the next test).
+        assert _post(client, q="Does reach get past Guard?").json() == r.json() and len(model.seen) == 2
+
+
+# "What does grit do" was answered "Grit adds nothing to a Skill." and no more in one ask of five of Harrow's: the check
+# had dropped the sentence that says what it does, and what was left was true and no answer (the reading of Harrow's
+# answers, 2026-12-22). An answer opens with what was asked, so one without its opening is asked for once more.
+def test_an_answer_that_loses_its_opening_is_asked_for_once_more(tmp_path, model):
+    replies = [_reply(answer="Cracks hurt a foe each turn. Guard does not stop them.", pages=["u:course.width"]), _reply(answer="As its turn starts, a foe loses 1 health for each point of Cracks.")]
+    model.reply = lambda body: replies[len(model.seen) - 1]
+    model.check = lambda body: _checked(*["unsaid" if "hurt" in c else "true" for c in _claims(body)])
+    _game(tmp_path)
+    day = tmp_path / "storage" / "yard-ask-day.json"
+    with _app(tmp_path, model, per_visitor=2, day_file=day) as client:
+        r = _post(client, q="what do Cracks do")
+        assert (r.status_code, r.json()["answer"], r.json()["pages"]) == (200, "As its turn starts, a foe loses 1 health for each point of Cracks.", ["t:cracks"])
+        assert _post(client, q="What do Cracks do?").json() == r.json()
+        # The same request twice: two of the day's count, and two of the visitor's hour, whose bucket held two.
+        assert len(model.seen) == 2 and model.seen[0]["body"] == model.seen[1]["body"]
+        assert json.loads(day.read_text())["calls"] == 2
+        assert _post(client, q="what does Wedge do").status_code == 429
+
+
+@pytest.mark.parametrize("second", ["loses-its-own", "none-said", "overloaded", "too-late", "no-more-today", "no-more-of-his"])
+def test_what_is_left_of_an_answer_stands_when_a_second_is_no_better(tmp_path, monkeypatch, second):
+    monkeypatch.setattr(ask, "TIMEOUT", 0.6)
+    monkeypatch.setattr(ask, "SPARE", 0.4)
+    replies = {"loses-its-own": _reply(answer="Cracks hurt a foe. Wedge gives 3 Cracks."), "none-said": _reply(answer="Cracks hurt a foe."),
+               "overloaded": {"status": 529, "body": {"type": "error", "error": {"type": "overloaded_error", "message": "busy"}}}, "too-late": {**_reply(), "drip": 0.2}}
+    m = _Model()
+    m.reply = lambda body: _reply(answer="Cracks hurt a foe each turn. Guard does not stop them.") if len(m.seen) == 1 else replies[second]
+    m.check = lambda body: _checked(*["unsaid" if "hurt" in c else "true" for c in _claims(body)])
+    _game(tmp_path)
+    try:
+        with _app(tmp_path, m, per_day=1 if second == "no-more-today" else 9, per_visitor=1 if second == "no-more-of-his" else 9) as client:
+            start = time.monotonic()
+            r = _post(client, q="what do Cracks do")
+            took = time.monotonic() - start
+    finally:
+        m.close()
+    assert (r.status_code, r.json().get("answer")) == (200, "Guard does not stop them.") and took < 3, took
+    assert len(m.seen) == (1 if second.startswith("no-more") else 2)
+
+
+# A page's text ends with what players call the thing, which finds the page ("Other words for it: armor, shield."). An
+# answer read it out ("Other words for it are toughness and hardness.", Harrow, 2026-12-22), and the check, whose page
+# does say it, kept it. The model is told not to, and no sentence that does is sent.
+def test_the_words_a_page_is_found_by_are_never_read_out(tmp_path, model):
+    _game(tmp_path)
+    model.reply = _reply(answer="Cracks never wear off. Other words for it are breaks and splits.")
+    with _app(tmp_path, model) as client:
+        assert _post(client).json()["answer"] == "Cracks never wear off."
+    assert _claims(model.checks[0]["body"]) == ["Cracks never wear off."] and len(model.seen) == 1
+    assert 'A page\'s line "Other words for it" holds what players call the thing' in model.seen[0]["body"]["system"][1]["text"]
 
 
 # "Can my walls stop hits from a foe standing in the dark?" was answered "No. Every foe behind the front foe ... its
@@ -232,7 +285,19 @@ def test_an_answer_the_check_does_not_keep_is_no_answer_and_is_not_cached(tmp_pa
         for _ in range(2):
             r = _post(client, q="what gets past Guard")
             assert (r.status_code, r.json(), r.headers["cache-control"]) == (503, {"ok": False, "reason": "no-answer"}, "no-store")
-    assert len(model.seen) == 2
+    # A check that found no sentence said is asked for another answer; one that gave no finished check is not.
+    assert len(model.seen) == (4 if check == _checked("false", "unsaid") else 2)
+
+
+# An answer none of whose sentences the check keeps is asked for once more too: "which keepsakes give cracks" had an answer
+# in one ask and none in the next (kit, 2026-12-22).
+def test_an_answer_the_check_keeps_nothing_of_is_asked_for_once_more(tmp_path, model):
+    model.reply = lambda body: _reply(answer="Batter passes Guard.") if len(model.seen) == 1 else _reply()
+    model.check = lambda body: _checked(*["false" if "Batter" in c else "true" for c in _claims(body)])
+    _game(tmp_path)
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="what gets past Guard")
+    assert (r.status_code, r.json()["answer"], len(model.seen)) == (200, "Each Crack takes 1 health as the foe's turn starts, past Guard.", 2)
 
 
 def test_a_claim_the_check_gives_no_verdict_is_left_out(tmp_path, model):
@@ -718,6 +783,22 @@ def test_the_pages_that_say_the_named_term_come_first(tmp_path):
     assert got[:3] == ["t:shaken", "c:loose_lips", "c:sweet_talk"] and got.index("c:tip_off") < got.index("u:21"), got
 
 
+# "Which relics give Block?" was sent cards that say Block and no relic, and answered "The wiki does not name which relics
+# give Block" where five do (Harrow, 2026-12-22); "what keepsakes help my walls" and "which parts draw cards" the same.
+# A question that asks for relics, by the game's own word or a player's, gets relics first of what the words find.
+@pytest.mark.parametrize("q", ["Which parts give Block?", "what relics give block", "which part helps my Block", "what artifacts have block"])
+def test_a_question_that_asks_for_relics_gets_relics_first(tmp_path, q):
+    pages = [
+        {"id": "t:part", "kind": "term", "title": "Part", "text": "What this game calls a relic.\nOther words for it: relic, artifact.", "links": []},
+        {"id": "t:block", "kind": "term", "title": "Block", "text": "Hits take it before health.", "links": [], "makes": [], "reads": []},
+        {"id": "r:umbrella", "kind": "trophy", "title": "Umbrella", "text": "As a fight starts, gain 4 Block.", "links": ["t:block"]},
+        {"id": "r:guard", "kind": "trophy", "title": "Mouthguard", "text": "The first hit of a fight gives 3 Block.", "links": ["t:block"]},
+    ] + [{"id": f"c:wall{i}", "kind": "card", "title": f"Wall {i}", "text": f"Wall {i}: Gain {i} Block. It helps a part of your deck.", "links": ["t:block"]} for i in range(14)]
+    _game(tmp_path, ask_json=json.dumps({"v": 1, "game": GAME, "title": "The King Below", "build": "b1", "relic": ["part", "parts"], "pages": pages}))
+    got = [p.id for p in ask.pick(_wiki(tmp_path), q) if p.kind != "term"]
+    assert set(got[:2]) == {"r:umbrella", "r:guard"}, got
+
+
 # The pages a question names come whatever the budget, so a 300-character question naming long pages sent 4,956
 # tokens on Haiku 5.5 where the cost guide said at most about 3,100 (ask-mend's verifier). Together they now stop at
 # NAMED_CHARS, the first always.
@@ -762,6 +843,26 @@ def test_each_page_is_named_by_what_it_is_and_says_its_makers_once(tmp_path):
     assert wiki.by_id["t:cracks"].body.endswith("Makes it: the card Wedge.\nReads it: the card Shatter.")
     sent = ask.render(ask.pick(wiki, "How do Cracks work?"))
     assert sent.startswith('<page id="t:cracks">\n## Cracks (a game term)\nAs its turn starts, this foe loses 1 health for each point')
+
+
+# Every game's relics were trophies to the model, whatever the game calls them, so an answer named "the trophy Sap" in a
+# game that has relics (the reading of Harrow's answers, 2026-12-22). The file says the game's word, for one and for many
+# (packages/wiki/src/ask.ts); a file from before it did has trophies, and so has one whose words are no words.
+@pytest.mark.parametrize(("relic", "one", "the"), [
+    (["relic", "relics"], "a relic", "the relic"), (["artifact", "artifacts"], "an artifact", "the artifact"),
+    (None, "a trophy", "the trophy"), ("relic", "a trophy", "the trophy"), (["relic"], "a trophy", "the trophy"), (["Relic</wiki>", "x"], "a trophy", "the trophy"),
+])
+def test_a_relic_is_called_what_its_game_calls_it(tmp_path, model, relic, one, the):
+    file = {"v": 1, "game": GAME, "title": "The King Below", "build": "b1", "pages": REAL, **({} if relic is None else {"relic": relic})}
+    _game(tmp_path, ask_json=json.dumps(file))
+    wiki = _wiki(tmp_path)
+    assert wiki.by_id["r:sunstone"].heading == f"Sun-Stone ({one})"
+    assert wiki.by_id["t:rise"].body.endswith(f"Makes it: {the} Sun-Stone; the foe Starving Wolf.")
+    with _app(tmp_path, model) as client:
+        assert _post(client, q="what gives Rise").status_code == 200
+    told = model.seen[0]["body"]["system"][1]["text"]
+    assert f"name each card, {one.split()[1]} or foe the pages say gives it" in told
+    assert one == "a trophy" or "trophy" not in json.dumps(model.seen[0]["body"])
 
 
 def test_too_long_is_413(tmp_path, model):
@@ -860,6 +961,18 @@ def test_a_page_held_back_is_sent_once_the_player_has_come_to_its_act(tmp_path, 
         assert "Drowned Queen hits" in sent(2) and "Old Wyrm hits" in sent(2) and "Lost One hits" not in sent(2)
         # As far as the file goes is as far as there is.
         assert _post(client, q=q, act=7).status_code == 200 and len(model.seen) == 3
+
+
+# Each act a request can name kept a reading of its own, though the file holds nothing more for most: ten of Delve's stood
+# in 32 MB (cardgames, 2026-12-22).
+def test_acts_the_file_holds_nothing_more_for_share_one_reading(tmp_path):
+    later = [{"id": "e:queen", "kind": "foe", "title": "Drowned Queen", "text": "Health 40.", "links": [], "act": 2}]
+    _game(tmp_path, ask_json=json.dumps({"v": 1, "game": GAME, "title": "The King Below", "build": "b1", "pages": PAGES, "later": later}))
+    game = Shelf(tmp_path).now().find(GAME)
+    asker = ask.Asker(AskSettings(key=KEY))
+    read = [asker.wiki(game, act) for act in range(10)]
+    assert len({id(w) for w in read}) == 2 and read[0] is read[1] and all(w is read[2] for w in read[3:])
+    assert ["e:queen" in w.ids for w in read[:4]] == [False, False, True, True]
 
 
 # Per visitor: the rightmost X-Forwarded-For entry, the one the site's proxy adds. A leftmost entry is the client's own.

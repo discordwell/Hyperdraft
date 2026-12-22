@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 import re
 import uuid
@@ -21,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from src.ai.draft.run import NAMES, Drafting, Refused, Run
+from src.server.openings import counted
 from src.server.quiet import touched
 from src.server.routes import table
 from src.table import store
@@ -28,6 +30,7 @@ from src.table.drafting import Chair
 from src.table.game import Setup
 from src.table.guest import Guest, new_code
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk
@@ -54,14 +57,23 @@ def _load(run_id: str) -> Drafting:
             raise HTTPException(status_code=404, detail="This draft is over and gone.")
         try:
             drafting = Drafting(Run.of(json.loads(path.read_text())))
-        except (Refused, TypeError):
+        except OSError:
+            log.exception("draft %s could not be read", run_id)
+            raise HTTPException(status_code=503, detail=table.LATER)
+        except Exception as why:    # cards that are gone, or a file that is empty or cut off
+            log.warning("draft %s cannot be read: %r", run_id, why)
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
         _save(drafting.run)     # with its packs, when it was begun before they were kept
-        _open[run_id] = drafting
-        while len(_open) > 200:
-            _open.popitem(last=False)
+        _keep_open(drafting)
     _open.move_to_end(run_id)
     return drafting
+
+
+def _keep_open(drafting: Drafting) -> None:
+    """In memory, for as long as two hundred others have not been asked about since."""
+    _open[drafting.run.id] = drafting
+    while len(_open) > 200:
+        _open.popitem(last=False)
 
 
 async def _settle(drafting: Drafting) -> None:
@@ -70,8 +82,10 @@ async def _settle(drafting: Drafting) -> None:
     if drafting.phase == "play":
         try:
             seated = await table._at(run.matches[-1]["match"])
-        except HTTPException:       # the match cannot be opened any more: it is dealt again
-            run.matches.pop()
+        except HTTPException as no:
+            if no.status_code not in (404, 410):    # not just now: the match is there
+                raise
+            run.matches.pop()       # it cannot be opened any more, and is dealt again
             await asyncio.to_thread(_save, run)
         else:
             over = seated.now.ended
@@ -79,6 +93,10 @@ async def _settle(drafting: Drafting) -> None:
                 run.matches.pop()
                 await asyncio.to_thread(_save, run)
             elif over is not None:
+                if seated.guest is not None:        # what it noted there is its notes from here on
+                    guest, there = _guest_of(drafting), seated.guest.guest
+                    guest.name, guest.notes = there.name, there.notes
+                    run.guest = guest.kept()
                 await asyncio.to_thread(drafting.ended, over.winner == seated.match.you)
                 await asyncio.to_thread(_save, run)
 
@@ -97,7 +115,7 @@ def _guest_of(drafting: Drafting) -> Optional[Guest]:
     run = drafting.run
     if run.guest is None:
         return None
-    guest = _guests.setdefault(run.id, Guest(**run.guest))
+    guest = _guests.setdefault(run.id, Guest.of(run.guest))
     _guests.move_to_end(run.id)
     while len(_guests) > 200:
         _guests.popitem(last=False)
@@ -150,7 +168,7 @@ class Build(BaseModel):
     lands: dict[str, int]
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(counted)])
 async def begin(ask: Begin) -> dict[str, Any]:
     return await _page(await open_run(ask))
 
@@ -158,7 +176,8 @@ async def begin(ask: Begin) -> dict[str, Any]:
 async def open_run(ask: Begin) -> Drafting:
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
     run = Run(uuid.uuid4().hex[:16], seed, ask.level, guest=Guest(new_code()).kept() if ask.guest else None)
-    drafting = _open[run.id] = await asyncio.to_thread(Drafting, run)
+    drafting = await asyncio.to_thread(Drafting, run)
+    _keep_open(drafting)
     await asyncio.to_thread(_save, run)
     if run.guest:
         await asyncio.to_thread(store.sit, run.guest["code"], draft=run.id)

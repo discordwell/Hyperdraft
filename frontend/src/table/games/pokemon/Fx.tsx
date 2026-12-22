@@ -1,8 +1,6 @@
 /** What happens inside a move, one thing after another: a coin, a blow, a Knock Out, a Prize card taken, the cards the other side shows. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
-import { PACES, readPace } from '../../memory';
-import { beatMs } from '../../useTable';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
@@ -14,13 +12,13 @@ const LASTS = 1150;
 /** Each is drawn until it has run out, also when the next has begun. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
-  const { coming, beat, beats } = table;
+  const { coming, beat, beats, beatMs } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat; ms: number }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
     if (!coming || !beat) return;
     const key = `${coming.n}.${beats.length}`;
-    const one = beatMs(PACES[readPace()], coming.beats.length);
+    const one = beatMs / (beat.lasts ?? 1);
     const seen = beat as unknown as PkBeat;
     const ms = one * ((seen.kind === 'strike' && strikeOf(seen.name, seen.type).runs) || (beat.lasts ?? 1));
     setOn((was) => (was.some((x) => x.key === key) ? was : [...was, { key, beat: beat as unknown as PkBeat, ms }]));

@@ -23,6 +23,7 @@ from pydantic import Field
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
+from src.server import openings
 from src.server.routes import draft, table
 from src.table import store
 from src.table.drafting import Chair
@@ -87,13 +88,15 @@ Place = Union[Seat, Chair]
 
 async def _chair(code: str) -> tuple[At, Place]:
     code = code.strip().upper()
-    where = await asyncio.to_thread(store.sits_at, code)
     try:
+        where = await asyncio.to_thread(store.sits_at, code)
         seated: Optional[At] = await draft.seated(where["draft"]) if "draft" in where else await table._at(where["match"]) if where else None
     except HTTPException as gone:
         raise NoSeat(gone.detail)
+    except OSError:
+        raise NoSeat(table.LATER)
     if seated is None or seated.guest is None:
-        raise NoSeat("No seat has that code. Ask the person for the code on their page.")
+        raise NoSeat("No seat has that code. Ask the person for the message with it.")
     seated.guest.guest.heard_now()
     return seated, seated.guest
 
@@ -203,6 +206,7 @@ async def new_match(
                      deck=their_deck if against == "person" else deck, foe_deck=deck if against == "person" else their_deck,
                      guest="foe" if against == "person" else "you")
     try:
+        openings.count(ctx.headers)
         seated = await table.seat(ask)
     except HTTPException as refused:
         return refused.detail
@@ -217,6 +221,10 @@ async def new_draft(
 ) -> str:
     """Open a Magic draft for you: take cards from three packs, build a deck of forty, play each of three bots once while the
     person watches. Returns your code, and the link the person needs: give it to them at once."""
+    try:
+        openings.count(ctx.headers)
+    except HTTPException as refused:
+        return refused.detail
     run = (await draft.open_run(draft.Begin(level=against, guest=True))).run
     return f"Your code: {run.guest['code']}\nThe person's link, to watch you draft and play: {_site(ctx)}/draft/draft/run/{run.id}\nNow `sit`."
 
