@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, goldText, healthWord, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -314,7 +314,7 @@ const rowSaid = (row: number): number => row + 1;
  * its probe, since A4 r3), and its page told a player nothing of how to reach it (2026-12-21).
  */
 function mapReach(game: Game, c: CaseDef): string[] {
-  const rules = game.content.map!;
+  const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
   if (act !== undefined && (act.boss.fallback === c.id || act.boss.variants.some((v) => v.case === c.id))) {

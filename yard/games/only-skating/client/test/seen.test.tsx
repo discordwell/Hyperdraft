@@ -34,7 +34,7 @@ import { STARTER, fight, foe } from "../../content/keys.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
-import { canvasOf, darkKey, look } from "../art.tsx";
+import { canvasOf, look } from "../art.tsx";
 import { script } from "../facts.tsx";
 import { Fight, fightKeys, playAt, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
@@ -146,12 +146,13 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
     for (const [id, s] of Object.entries(SPANS)) expect(s.canvas ?? null, `${id}'s canvas`).toEqual(canvasOf(id));
   });
 
-  // The verifier's break M24: a boss standing Scuff's height passed the suite.
-  it("stands each boss half again Scuff's height, alone", () => {
+  // The verifier's break M24: a boss standing Scuff's height passed the suite. T7 r5: each stands at its size of the
+  // composed screens (packet-vigil.md section 4), every one far taller than she is (Velvet, the slightest, 1.46 of her).
+  it("stands each boss at its size of Scuff's, alone, far taller than she is", () => {
     for (const b of BOSSES) {
-      expect(scaleOf(b), b).toBe(1.5);
+      expect(scaleOf(b), b).toBeGreaterThan(1.4);
       const l = layoutOf(boxes[2]!.box, [{ uid: 1, enemy: b }]);
-      expect(l.foes[0]!.height / l.hero.height, b).toBeCloseTo(1.5, 1);
+      expect(l.foes[0]!.height / l.hero.height, b).toBeCloseTo(scaleOf(b), 1);
     }
   });
 });
@@ -219,7 +220,7 @@ describe("a foe's intent", () => {
 describe("the debts' chip under her plate", () => {
   // M27: the chip counting one too many passed.
   it("counts the debts she owes", () => {
-    const owed = (n: number) => ({ arm: "session", places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, bailiff: null })), letGo: 0, seen: [], line: null }) as never;
+    const owed = (n: number) => ({ arm: "session", places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, bailiff: null, asks: "Land 4 spins in one line." })), letGo: 0, seen: [], line: null }) as never;
     expect(debtChip(owed(0))).toBeNull();
     expect(debtChip(owed(1))!.n).toBe(1);
     expect(debtChip(owed(3))!.n).toBe(3);
@@ -270,7 +271,7 @@ describe("the sticker during a landing's replay", () => {
     const tag = tagsWith(m, "data-control").find((x) => x.value === CONTROL.endTurn)!.tag;
     expect(tag).toContain(`data-action-key="${newest.obs!.turn!.sticker}"`);
     expect(tag).not.toContain("disabled");
-    expect(stickerWords(m)).toBe("End turn");
+    expect(stickerWords(m)).toContain("Ride on");
   });
 });
 
@@ -372,14 +373,18 @@ describe("undo", () => {
 
 describe("the opening stash", () => {
   // Found 2: the composed home was a flat panel; the stash's plate, Wheels and Velvet were drawn by no view.
-  it("is drawn at home: the stash's plate on its dark ground, Wheels standing and Velvet sitting, and no other reward is", () => {
+  it("is drawn at home: the stash's plate, Wheels standing and Velvet sitting, and no other reward is", () => {
     const { frames } = script();
     const save = (id: string): GameState => frames.find((f) => f.id === id)!.save as GameState;
     const home = page(save("stash"));
     expect(tagsWith(home, "data-region").map((t) => t.value)).toContain("home");
     const arts = tagsWith(home, "data-art").map((t) => t.value);
-    for (const key of [darkKey(ART.home), "char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
-    expect(tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value)).toEqual(["real", "real"]);
+    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and its two people.
+    expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
+    for (const key of ["char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
+    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
+    expect(people.length).toBeGreaterThanOrEqual(2);
+    expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
   });
 });

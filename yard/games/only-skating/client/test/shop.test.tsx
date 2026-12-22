@@ -1,8 +1,7 @@
-// Wheels's cart, the Shop (views.tsx `Shop`). Ask beast T5-shop-remove-ends: taking a card out at the shop ended the
-// visit with no word, where it left nothing to pay for (core run/fence.ts `leaveIfOneWay`); the removal says "Ends your
-// visit" exactly where it would. Every price the cart draws is what the engine's step takes, and every act of the page
-// is a control on it, its parts for sale among them. From yard/:
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/removal-ends.test.tsx
+// Wheels's cart, the Shop (shop.tsx; views.tsx `Shop`): what it sells, what each thing costs, a card of the deck taken
+// out behind a click with a way back, and that only leaving ends the visit. Every price the cart draws is what the
+// engine's step takes, and every act of the page is a control on it or behind one. From yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/shop.test.tsx
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
@@ -11,7 +10,10 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { removalEnds } from "../views.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { gestures } from "../gestures.tsx";
+import { SHELF_WORDS } from "../shop.tsx";
+import { shopCard } from "../views.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -40,18 +42,31 @@ const toShop = (l: Legal, o: Observation): boolean => (l.action.t === "mech" && 
 const fence = playTo(7, (_, o) => o.screen.view === "fence", toShop);
 const withGold = (gold: number): GameState => ({ ...fence, run: { ...fence.run, gold } });
 
-describe("a removal that ends the shop's visit", () => {
-  it("says so where nothing would be left to pay for, and only there", () => {
+describe("taking a card out", () => {
+  // The owner, 2026-12-19: "card removal (should only show your deck when you click and should allow you to back out)".
+  it("draws none of the deck until its tile is pressed, and the way to each card is written in the gestures", () => {
+    const rich = withGold(2000);
+    const o = observe(game, rich);
+    const html = renderState(client, rich, [1440, 900]);
+    expect(tagsWith(html, { "data-control": TAKE_OUT.open })).toHaveLength(1);
+    expect(html).not.toContain("pick-out:");
+    for (const l of o.legal.filter((x) => x.action.t === "removeCard")) {
+      const uid = l.action.t === "removeCard" ? (l.action.card as number) : 0;
+      expect(html).not.toContain(`data-action-key="${l.key as string}"`);
+      expect(gestures(l as never, null as never)).toMatchObject({ kind: "click", via: [`[data-control="${TAKE_OUT.open}"]`, `[data-control="${TAKE_OUT.pick(uid)}"]`] });
+    }
+  });
+
+  it("stays open once nothing is left she can pay for: only leaving ends the visit", () => {
     const o = observe(game, fence);
     if (o.screen.view !== "fence") throw new Error("the state is no shop");
-    const cheapest = Math.min(...o.screen.cards.map((c) => c.price), ...o.screen.relics.map((r) => r.price));
-    const price = o.screen.removalPrice;
-    // Coin for the removal alone: it ends the visit.
-    expect(removalEnds(o.screen, price)).toBe(true);
-    expect(renderState(client, withGold(price), [1440, 900])).toContain('data-removal-ends="true"');
-    // Coin for the removal and the cheapest thing after it: the visit stays open.
-    expect(removalEnds(o.screen, price + cheapest)).toBe(false);
-    expect(renderState(client, withGold(price + cheapest), [1440, 900])).not.toContain("data-removal-ends");
+    const broke = withGold(o.screen.removalPrice);
+    const take = observe(game, broke).legal.find((l) => l.action.t === "removeCard")!;
+    const out = step(game, broke, take.action, { events: false });
+    if (!out.ok) throw new Error("the removal was refused");
+    const after = observe(game, out.state);
+    expect(after.screen.view).toBe("fence");
+    expect(after.legal.map((l) => l.action.t)).toEqual(["leaveFence"]);
   });
 });
 
@@ -67,7 +82,25 @@ describe("the Shop", () => {
       [1024, 768],
     ] as const) {
       const html = renderState(client, rich, size);
-      for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
+      for (const l of o.legal.filter((x) => x.action.t !== "removeCard")) expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
+    }
+  });
+
+  it("sells more cards than a fight offers, on shelves inside the page at every size, some of them fixed and some sold only here", () => {
+    const f = o.screen;
+    if (f.view !== "fence") throw new Error("the state is no shop");
+    expect(f.cards.length).toBeGreaterThanOrEqual(10);
+    for (const [w, h] of [
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      const card = shopCard({ w: w - 32, h: h - 72 });
+      expect(7 * (card.w + 12), `${w}x${h}`).toBeLessThanOrEqual(w - 32);
+      const html = renderState(client, rich, [w, h]);
+      expect(html).toContain(SHELF_WORDS.fixed);
+      expect(html).toContain(SHELF_WORDS.only);
+      expect(tagsWith(html, { "data-zone": "shop" }), `${w}x${h}`).toHaveLength(3);
+      expect(tagsWith(html, { "data-region": "parts-for-sale" }), `${w}x${h}`).toHaveLength(1);
     }
   });
 

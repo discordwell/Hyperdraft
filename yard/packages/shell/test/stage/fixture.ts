@@ -91,6 +91,8 @@ export type FxEvent =
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
+  /** A count that a press ends. */
+  | { readonly e: "count"; readonly ms: number }
   | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
 
 /** Who stands, their health and weight, and who acts: what the fixture's views draw from. */
@@ -134,6 +136,8 @@ export const fixtureCues: CueTable<FxShape> = {
         return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who) }];
       case "hurt":
         return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
+      case "count":
+        return [{ beat: "hold", ms: e.ms, press: "ends" }];
       case "hp":
         return [];
       case "fall":

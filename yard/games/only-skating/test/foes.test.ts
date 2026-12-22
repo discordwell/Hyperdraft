@@ -17,6 +17,7 @@ import { lineOf } from "../mechanics/state.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, LineCard, LineState } from "../mechanics/types.ts";
 import { HIT_FLAGS, LINE, LINE_FOE_EVS, emptyBar } from "../mechanics/types.ts";
 import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
+import { landingOf } from "../mechanics/line/landing.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
 import type { TestCard, TestFoe } from "./helpers/foes.ts";
@@ -148,15 +149,16 @@ describe("the parties' words to the line", () => {
     expect(lineHitWords(BARE, "lantern")).toBe(`${LANTERN_PER} more for each blessing you hold`);
     expect(lineHitWords(BARE, "oath")).toBe(`${OATH_PER} more for each debt you owe`);
     expect(lineHitWords(BARE, "due-hands")).toBe("if it gets through, it takes 1 Grip");
-    expect(lineHitWords(BARE, "loot")).toBe("whatever your Block doesn't stop, you lose in coin");
+    expect(lineHitWords(BARE, "loot")).toBe("whatever your Block doesn't stop, you also lose in coin");
   });
 
-  it("the foes' statuses each add to a hit and last until the line takes them off", () => {
+  it("the foes' statuses each change a hit and last until the line takes them off", () => {
     expect(FOE_STATUSES.map((d) => [d.id, d.behaviour, d.ticks])).toEqual([
       [FOE_STATUS.strongbox, "hitBonus", "never"],
       [FOE_STATUS.lantern, "hitBonus", "never"],
       [FOE_STATUS.oath, "hitBonus", "never"],
       [FOE_STATUS.cue, "hitBonus", "never"],
+      [FOE_STATUS.yanked, "dealsLess", "never"],
     ]);
   });
 });
@@ -302,6 +304,35 @@ describe("each word does what its clause says", () => {
     const after = endTurn(G, s, `land:${foesOn(s)[0]}`).state;
     const fifthLess = (2 * PLAIN_POINTS * 4) / 5;
     expect([Math.floor(fifthLess), Math.ceil(fifthLess)]).toContain(before - read(G, after).enc.enemies[0]!.hp);
+  });
+
+  it("a heckle: next turn a trick of the same kind as the one before it scores nothing, its symbols still on the bar, and it ends with that turn", () => {
+    const s = endTurn(G, start("heckle"), "ride").state;
+    expect(lineIn(G, s).heckled).toBe(true);
+    const l = lineIn(G, plays(s, ["spin", "plain", "spin", "grind", "grind"]));
+    expect(l.cards.map((c) => c.points)).toEqual([TRICK_POINTS, PLAIN_POINTS, 0, TRICK_POINTS, 0]);
+    expect([l.trickPoints, l.bar.grind]).toEqual([2 * TRICK_POINTS, 2 * symbolsAt(cardLineOf(G, G.content.cards[cardId(testCard("grind"))]!)!, 0).grind]);
+    // The last trick of the turn before counts too.
+    const rode = edit(G, endTurn(G, plays(start("dummy"), ["flip"]), "ride").state, (x) => void (lineOf(x)!.heckled = true));
+    expect(lineIn(G, plays(rode, ["flip"])).cards.at(-1)!.points).toBe(0);
+    expect(lineIn(G, endTurn(G, rode, "ride").state).heckled).toBe(false);
+  });
+
+  it("a frame: a riding line's best trick scores only on the foe who has it, or once he is gone", () => {
+    const fight = start("frame_pair");
+    const [framer, other] = foesOn(fight) as [number, number];
+    const none = endTurn(G, fight, "ride").state;
+    expect(lineIn(G, none).cards).toEqual([]);
+    const s = endTurn(G, plays(fight, ["spin", "plain"]), "ride").state;
+    expect(lineIn(G, s).cards.map((c) => c.framed)).toEqual([framer, undefined]);
+    const landsOn = (x: GameState, foe: number): number => {
+      const es = read(G, x);
+      return landingOf(es, lineOf(es)!, foe).deals;
+    };
+    expect(landsOn(s, other)).toBe(PLAIN_POINTS);
+    expect(landsOn(s, framer)).toBeGreaterThan(PLAIN_POINTS);
+    const fell = edit(G, s, (x) => void (x.enc.enemies.find((e) => (e.uid as number) === framer)!.hp = 0));
+    expect(landsOn(fell, other)).toBeGreaterThan(PLAIN_POINTS);
   });
 
   it("LN651: the Teeming eat the spot's bonus by a move their intent shows, and no turn count eats it", () => {

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Delivered, Log } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
+import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
@@ -184,6 +184,20 @@ describe("the replayer", () => {
     expect(got.slice(before).length).toBeGreaterThan(0);
     expect(got.slice(before).every((d) => d.snap)).toBe(true);
     expect(r.view()).toEqual(endOf(log));
+  });
+
+  it("goes straight to what a count leads up to on a press during it, and plays that at its own speed", () => {
+    const { clock, r } = make();
+    const log: Log<FxEvent> = [{ e: "count", ms: 2000 }, ...act("e1", "hero")];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 10, 5);
+    // The count's lead is already under way: the next press is an ordinary skip.
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
   });
 
   it("folds at once at Instant, every cue a snap", () => {

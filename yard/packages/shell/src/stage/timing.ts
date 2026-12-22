@@ -73,7 +73,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
     return fixed(ACT_LEAD[b.weight] + step);
   },
-  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by)),
+  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
@@ -113,6 +113,9 @@ export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
 
 /** Replay speed: Fast halves every duration; Instant folds each replay at once. */
 export const speedFactor: { readonly [S in Speed]: number } = { normal: 1, fast: 0.5, instant: 0 };
+
+/** A press that ends a hold (game.ts Beat "hold" `press`) goes to this long before it is over, ms at Normal: the step out and the wind-up of the blow after it. */
+export const PRESS_LEAD_MS = 300;
 
 /** A skip's first press plays the rest at this many times speed. */
 export const SKIP_RATE = 4;
