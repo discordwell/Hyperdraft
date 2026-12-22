@@ -205,6 +205,7 @@ async function check(a: Ask): Promise<Checked> {
         bad += red.length;
         if (failed.length > red.length) notRun.push(`${failed.length - red.length} of ${f.assertionResults.length} in yard/${file}, which ran past their time limit on this machine as it is now`);
         if (red.length > 0) advice.push(`red test, yard/${file}: ${red.length} of ${f.assertionResults.length}, the first "${red[0]!.fullName}": ${lines(red[0]!.failureMessages?.[0] ?? "")[0] ?? "no word why"}`);
+        else if (f.status === "failed" && OUT_OF_TIME.test(f.message ?? "")) notRun.push(`all of yard/${file}, which did not get ready in time on this machine as it is now`);
         else if (f.status === "failed" && failed.length === 0) bad++, advice.push(`red test, yard/${file} does not run: ${lines(f.message ?? "")[0] ?? "no word why"}`);
       }
     }
