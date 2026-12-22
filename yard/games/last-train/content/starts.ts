@@ -33,7 +33,7 @@ export type StartId = "slag";
  *   they name two carriages, Cowhand and Buckshot.
  * - The sight has two foes to choose between, and every carriage but the Powder Car's blast hits the one in it.
  * - Two empty carriages, and a first hand with something to lay, something to play and the energy to pull the lever
- *   instead. The other new cards come by turn 3; the Coal Shovels and Bellows make the 12 Heat Well Done asks for.
+ *   instead. The other new cards come by turn 3; the Coal Shovels and Bellows make the 8 Heat Well Done asks for.
  */
 export const STARTS: Readonly<Record<StartId, Start>> = {
   slag: {

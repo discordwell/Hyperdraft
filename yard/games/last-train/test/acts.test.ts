@@ -571,15 +571,15 @@ describe("the acts of a Coupled face", () => {
     expect([ctx.s.heat, ctx.s.turn.highballs]).toEqual([0, []]);
   });
 
-  it("blasts at 12 Heat or more, and does nothing under it (Well Done)", () => {
+  it("blasts at 8 Heat or more, and does nothing under it (Well Done)", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "well_done");
-    ctx.s.heat = 11;
+    ctx.s.heat = 7;
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([11, 75]);
-    ctx.s.heat = 12;
+    expect([ctx.s.heat, hp(f)]).toEqual([7, 75]);
+    ctx.s.heat = 8;
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 48]);
+    expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 32]);
   });
 
   it("sets alight the carriage ahead, and upgraded the ones either side (Kerosene); one alight already keeps its count", () => {

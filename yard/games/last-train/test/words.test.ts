@@ -154,7 +154,7 @@ describe("a card's words, read from its acts", () => {
       bellows: "Play: Gain 2 Heat, and as much as your train made in the last pass. Couple: Generate 2 Heat, and 4 more if the carriage ahead made Heat this pass.",
       flywheel: "Play: Deal 4 damage, and 4 more for each repeat this turn. Couple: Deal 3 damage for each repeat this turn.",
       armour_plate: "Play: Gain 6 Block, and 6 more for each carriage a foe is going for. Couple: Gain 2 Block, and 3 more for each carriage a foe is going for.",
-      well_done: "Play: Deal 15 damage. If it fells the foe, gain 2 energy and draw a card. Couple: If you have 12 Heat or more, spend it all and deal 4 damage for each.",
+      well_done: "Play: Deal 15 damage. If it fells the foe, gain 2 energy and draw a card. Couple: If you have 8 Heat or more, spend it all and deal 4 damage for each.",
       trip_hammer: "Play: Deal 6 damage, twice if a carriage has repeated this turn. Couple: Deal 4 damage. The first card you play each turn activates this carriage again.",
       kitchen_car: "Play: Deal 4 damage for each card you've played this turn. Couple: Whenever you play a card, deal 3 damage.",
       ash_blanket: "Play: Gain 7 Block, and 5 more for each Cinder in your hand. Couple: Gain 2 Block. Whenever a Cinder burns, gain 6 Block.",

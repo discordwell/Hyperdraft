@@ -546,16 +546,16 @@ export const PROOFS: Proofs = {
   },
   "done-short": {
     says: "fact",
-    shows: `Well Done coupled at ${SHOVEL_BETTER} Heat: nothing as it couples or in the pass, and the Heat stays. At ${2 * SHOVEL_BETTER}, over its ${DONE}, it spends all of it and hits.`,
+    shows: `Well Done coupled at ${SHOVEL_PLAYED} Heat: nothing as it couples or in the pass, and the Heat stays. At ${SHOVEL_PLAYED + SHOVEL_BETTER}, over its ${DONE}, it spends all of it and hits.`,
     plays: [
       {
-        setup: models([c("Shovel1", "coal_shovel", true), c("Done", "well_done"), ...spare(3), c("Shovel2", "coal_shovel", true), ...spare(9, 4)]),
+        setup: models([c("Shovel1", "coal_shovel"), c("Done", "well_done"), ...spare(3), c("Shovel2", "coal_shovel", true), ...spare(9, 4)]),
         script: [
           play("Shovel1"),
           end("{Done}@1"),
-          now(seen("heat", SHOVEL_BETTER), events(couples("Done", 1), ...fires("Done", 1), "build:1", ...fires("Done", 1), "run:1")),
+          now(seen("heat", SHOVEL_PLAYED), events(couples("Done", 1), ...fires("Done", 1), "build:1", ...fires("Done", 1), "run:1")),
           play("Shovel2"),
-          now(seen("heat", 2 * SHOVEL_BETTER)),
+          now(seen("heat", SHOVEL_PLAYED + SHOVEL_BETTER)),
           end(),
           now(seen("heat", 0), foesAre("Town", "Model2")),
         ],
