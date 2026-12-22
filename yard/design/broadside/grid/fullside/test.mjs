@@ -152,3 +152,8 @@ test('the Winch can pull either of two foes that could come to the same space', 
   const to = rules.legal(s).filter((k) => k.card === 'w'), middle = to.filter((k) => String(k.to.cell) === String(to.find((q) => q.key === 'card:w:#1:-1').to.cell)); assert.deepEqual(middle.map((k) => k.to.of).sort(), ['f1', 'f2'])
   for (const k of middle) assert.equal(rules.step(s, k.key).state.pieces.find((p) => name(p) === k.to.of).f, 0)
 })
+
+test('the road has three fights of each trade, all different, and nobody loses a light in the first turn of one', () => {
+  const all = rules.ROAD.fights.trades.flat(); assert.equal(new Set(all).size, 9)
+  for (const id of [...all, ...rules.ROAD.fights.first]) for (let seed = 0; seed < 12; seed++) { const s = rules.start(seed, id, 'hard', { deck: rules.DECKS.first, parts: [], lights: 12, of: 12 }); assert.equal(rules.step(s, 'end').state.hull, 12, `${id} ${seed}`) }
+})
