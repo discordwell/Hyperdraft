@@ -328,11 +328,11 @@ export function payWithoutZero(says: string, gold: number): string {
 }
 
 /**
- * What passing a card pays (rewards.ts `passPay`) in the game's words, each part with its sign: "+2 health, +5 gold". A
- * part that pays nothing now is not said.
+ * What passing a card pays (rewards.ts `passPay`) in the game's words: "2 health and 5 gold". A part that pays nothing
+ * now is not said.
  */
 export const passSaid = (pay: PassPay, w: Pick<Words, "money" | "health" | "heroHealth">): string =>
-  [...(pay.health > 0 ? [`+${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`+${pay.gold} ${moneyWord(w)}`] : [])].join(", ");
+  [...(pay.health > 0 ? [`${pay.health} ${heroHealthWord(w)}`] : []), ...(pay.gold > 0 ? [`${pay.gold} ${moneyWord(w)}`] : [])].join(" and ");
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";

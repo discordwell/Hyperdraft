@@ -82,7 +82,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "skipCard": {
       // Where passing a card pays, the action says exactly what (core rewards.ts `passPay`; the owner, 2026-12-22).
       const pass = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.pass : undefined;
-      return pass === undefined ? "skip the card" : `skip the card: ${passSaid(pass, w)}`;
+      return pass === undefined ? "skip the card" : `skip the card for ${passSaid(pass, w)}`;
     }
     case "leaveRelic":
       // A prize of one relic is left as one (HP check: "leave them" over one trophy).
@@ -418,7 +418,7 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   };
   const want = canon(targetNumbered(s, obs));
   // "skip the card" is the skip whether or not its name goes on to say what it pays.
-  const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want}:`)));
+  const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want} for `)));
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
   const hub = hubShort(s, named);
   if (hub !== null) return hub;

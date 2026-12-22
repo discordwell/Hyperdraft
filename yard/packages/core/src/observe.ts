@@ -11,7 +11,7 @@ import type { StatusTable, Statuses } from "./statuses.ts";
 import { statusTableOf } from "./statuses.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
-import type { ActionKey, LegalAction } from "./actions.ts";
+import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RunState, StartSource } from "./state.ts";
@@ -620,6 +620,10 @@ export type RewardView = {
      */
     | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
+
+/** What an action pays by passing a card on the page it was taken from: that page's own `pass`, or null for any other action. */
+export const passPaid = (before: Pick<Observation, "screen">, action: Action): PassPay | null =>
+  action.t === "skipCard" && before.screen.view === "reward" && before.screen.choice.choice === "card" ? (before.screen.choice.pass ?? null) : null;
 
 /** A card for sale at the Fence, on either shelf. */
 export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly sold: boolean };
