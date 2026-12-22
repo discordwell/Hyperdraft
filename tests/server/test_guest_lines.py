@@ -10,8 +10,8 @@ from src.table.guest import Seat
 from src.table.match import Match
 
 
-async def _seated():
-    seated = await table.seat(table.Open(game="kindling", level="regular", guest="you", seed=2))
+async def _seated(game="kindling"):
+    seated = await table.seat(table.Open(game=game, level="regular", guest="you", seed=2))
     await seated.until(lambda: seated.guest.mine, 20)
     return seated
 
@@ -51,6 +51,47 @@ def test_guests_who_try_long_lines_leave_the_threads_of_the_matches_free(tmp_pat
         finally:
             let_go.set()
             await asyncio.gather(*trying)
+    asyncio.run(visit())
+
+
+def test_a_guest_is_answered_in_time_however_many_lines_wait_before_its_own(tmp_path, monkeypatch):
+    """The lines of guests wait for two threads, and a call waited as long as that took: past the minute after which an
+    app gives up, and what it had asked for was worked through all the same."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "CALL_S", 1.0)
+    let_go, begun = threading.Event(), []
+
+    def attempt(self, moves):
+        begun.append(self)
+        return str(let_go.wait(20))
+    monkeypatch.setattr(Seat, "attempt", attempt)
+
+    async def visit():
+        seats = [await _seated() for _ in range(6)]
+        trying = [asyncio.create_task(guests.try_moves(s.guest.guest.code, ["any"])) for s in seats]
+        try:
+            said = await asyncio.wait_for(asyncio.gather(*trying), 5)
+        finally:
+            let_go.set()
+        assert all("Ask again" in words for words in said)
+        await asyncio.sleep(0.3)
+        assert len(begun) == 2
+    asyncio.run(visit())
+
+
+def test_a_long_line_is_followed_once_and_not_again_for_each_move(tmp_path, monkeypatch):
+    """Forty moves were looked up by playing the line from its start for each of them: 820 moves, six seconds in Magic."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    made, make = [], Match._make
+    monkeypatch.setattr(Match, "_make", lambda self, *args: made.append(args) or make(self, *args))
+
+    async def visit():
+        seated = await _seated("hearthstone")
+        chair = seated.guest
+        line = [m.id for m in chair.match.legal(chair.seat) if m.kind == "toss"] * 3
+        made.clear()
+        assert len(line) > 8 and chair.meant(line) == (line, None)
+        assert len(made) == len(line) - 1
     asyncio.run(visit())
 
 

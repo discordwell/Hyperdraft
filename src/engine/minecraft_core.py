@@ -63,9 +63,9 @@ GROUND = {
 }
 VEINS = {at: tuple((i, n) for i, n in enumerate(got) if n) for at, got in GROUND.items()}  # the same, as (material, how many)
 DEEPEST = 3
-MASONRY, ENCHANTED, SWEEP = 2, 2, 2  # health a Crafting Table adds to a Wall; what an Enchanting Table adds to your strike; a sweep's damage
+MASONRY, ENCHANTED, SWEEP = 2, 2, 2  # health a Crafting Table adds to a Wall, and attack to an Iron Sword; what an Enchanting Table adds to your strike; a sweep's damage
 
-START = (cost("1w1s"), cost("2w1s"))  # what each side begins with; going second is worth a wood
+START = (cost("1w1s"), cost("2w2s"))  # what each side begins with; going second is worth a wood and a stone
 
 FOLK, MONSTER, BLOCK, BUILDING, GEAR, EVENT = "folk", "monster", "block", "building", "gear", "event"
 WEAPON, ARMOR, TOOL = "weapon", "armor", "tool"
@@ -82,7 +82,7 @@ class Card:
     atk: int = 0
     hp: int = 0
     keys: frozenset = frozenset()  # what the core looks for: "quick", "flies", "holds"... The card's text or a keyword says it
-    work: tuple = (0, 0, 0, 0, 0)  # a worker or a tool: what it mines on top of the ground
+    work: tuple = (0, 0, 0, 0, 0)  # a worker: what it mines on top of the ground
     slot: Optional[str] = None
     text: str = ""
     n: int = 0  # the number its text names, for its hooks
@@ -98,7 +98,7 @@ class Card:
     struck: Optional[Callable] = None  # (w, m, target, n) it has struck: what it was aimed at, and how hard
     reached: Optional[Callable] = None  # (w, m, n) its strike reached the player with n
     slew: Optional[Callable] = None    # (w, m, victim) its strike destroyed a mob
-    hears: Optional[Callable] = None   # (w, m, what, **facts) mined, destroyed, spent, dug
+    hears: Optional[Callable] = None   # (w, m, what, **facts) mined, destroyed, spent, dug, drew, reached
     own: Optional[Callable] = None     # (w, m) -> attack it has on top of its own
     lead: Optional[Callable] = None    # (w, m, other) -> attack it gives another mob of its side
 
@@ -162,7 +162,7 @@ class Seat:
 
 class World:
     __slots__ = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls",
-                 "tokens", "shift", "fog", "log", "tally", "prowls")
+                 "tokens", "shift", "fog", "rush", "log", "tally", "prowls")
 
     def copy(self) -> "World":
         """A fork. It keeps no log and no tally."""
@@ -174,7 +174,7 @@ class World:
         w.torch = self.torch[:]
         w.turn, w.me, w.ask, w.over, w.cause = self.turn, self.me, self.ask, self.over, self.cause
         w.seed, w.rolls, w.tokens, w.log, w.tally = self.seed, self.rolls, self.tokens, None, None
-        w.shift, w.fog, w.prowls = self.shift, self.fog, self.prowls
+        w.shift, w.fog, w.rush, w.prowls = self.shift, self.fog, self.rush, self.prowls
         return w
 
     def card(self, cid: str) -> Card:
@@ -199,7 +199,7 @@ def new_world(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> World:
     w.torch = [False] * 3
     w.turn, w.me, w.ask, w.over, w.cause = 0, 0, None, None, ""
     w.seed, w.rolls, w.tokens, w.log, w.tally = seed, 0, 0, [], {}
-    w.shift, w.fog = 0, 0  # rounds the clock was moved; the turn a fog lifts
+    w.shift, w.fog, w.rush = 0, 0, -1  # rounds the clock was moved; the turn a fog lifts; the turn in which monsters act as they come
     w.prowls = []  # by seat: whether its deck holds monsters
     for seat, deck in enumerate(decks):
         ids = []
@@ -296,7 +296,8 @@ def gear(w: World, seat: int, slot: str) -> Optional[Card]:
 def fist(w: World, seat: int) -> int:
     """What your own strike deals: 1, or your weapon's."""
     weapon = gear(w, seat, WEAPON)
-    return (weapon.atk if weapon else 1) + (ENCHANTED if has(w, seat, "enchants") else 0)
+    forged = MASONRY if weapon and weapon.token and has(w, seat, "masonry") else 0
+    return (weapon.atk if weapon else 1) + forged + (ENCHANTED if has(w, seat, "enchants") else 0)
 
 
 def armor(w: World, seat: int) -> int:
@@ -529,25 +530,24 @@ def mend(w: World, m: Piece, n: int) -> None:
 def yields(w: World, seat: int, lane: int, m: Optional[Piece] = None) -> tuple:
     """What mining this lane gives ``seat`` now: by the worker ``m``, or by the player."""
     got = GROUND[lane, w.seats[seat].depth[lane]]
-    times = 2 if has(w, seat, "hunger") else 1
     if m is not None:
         got = tuple(x + y for x, y in zip(got, m.card.work))
-    else:
-        tool = gear(w, seat, TOOL)
-        if tool:
-            got = tuple(x + y for x, y in zip(got, tool.work))
-            times *= 2 if "doubles" in tool.keys else 1
-    return tuple(x * times for x in got) if times > 1 else got
+    return tuple(2 * x for x in got) if has(w, seat, "hunger") else got
 
 
 def _mine(w: World, lane: int) -> None:
     s = w.seats[w.me]
     s.acted, s.out = True, lane
-    s.mined[lane] = True
-    gain(w, w.me, yields(w, w.me, lane))
+    dig_out(w, w.me, lane)
+
+
+def dig_out(w: World, seat: int, lane: int) -> None:
+    """You mine the lane, and it gets one deeper."""
+    w.seats[seat].mined[lane] = True
+    gain(w, seat, yields(w, seat, lane))
     count(w, "mine")
-    tell(w, "mined", seat=w.me, lane=lane, by=None)
-    deepen(w, w.me, lane)
+    tell(w, "mined", seat=seat, lane=lane, by=None)
+    deepen(w, seat, lane)
 
 
 def deepen(w: World, seat: int, lane: int) -> None:
@@ -631,7 +631,7 @@ def put(w: World, seat: int, pid: str, spec: Card, place: str) -> Piece:
     else:
         m.sq = int(place[-1])
         w.grid[1 - seat if place.startswith("foe") else seat][m.sq] = pid
-    m.fresh = "quick" not in spec.keys
+    m.fresh = not ("quick" in spec.keys or spec.kind == MONSTER and w.rush == w.turn and seat == w.me)
     w.pieces[pid] = m
     note(w, "come", id=pid, name=spec.name, seat=seat, place=place)
     if spec.come:
@@ -803,24 +803,25 @@ def oil(w: World, seat: int, n: int) -> None:
     note(w, "oil", seat=seat, n=n, now=w.seats[seat].oil)
 
 
-def down_the_lane(w: World, seat: int, lane: int, target: str, n: int, keys: frozenset) -> int:
-    """A strike of ``n`` by ``seat``: its aim, then the column behind it, then the player. What reached the player."""
+def down_the_lane(w: World, seat: int, lane: int, target: str, n: int, keys: frozenset) -> None:
+    """A strike of ``n`` by ``seat``: its aim, then the column behind it, then the player."""
     foe = 1 - seat
     if target != "base":
         stops = "stops" in w.pieces[target].card.keys
         n = damage(w, target, n, seat)
         if stops:
-            return 0
+            return
     for p in column(w, foe, lane, "climbs" in keys):
         if n <= 0:
-            return 0
+            return
         if "digs" in keys and p.card.kind == BLOCK and "holds" not in p.card.keys:
             destroy(w, p)
             continue
         n = damage(w, p.id, n, seat)
+        if "stops" in p.card.keys:
+            return
     if n > 0:
         hurt(w, foe, n)
-    return n
 
 
 def _strike(w: World, mid: str, target: str) -> None:
@@ -831,18 +832,19 @@ def _strike(w: World, mid: str, target: str) -> None:
     count(w, "strike")
     victim = w.pieces.get(target)
     back = power(w, victim) if victim and victim.card.mob and "ranged" not in keys else 0
-    through = 0
+    foe = w.seats[1 - m.owner]
+    before = foe.hp
     if target == "torch":
         w.torch[m.lane] = False
         note(w, "torch_out", lane=m.lane)
     elif target == "you" or m.lane is None or (victim and victim.sq is not None):
         count(w, "struck_inside" if m.lane is None else "struck_out")
         damage(w, target, n, m.owner)
-        through = n if target == "you" else 0
         if target == "you":
             count(w, "inside_damage" if m.lane is None else "out_damage", n)
     else:
-        through = down_the_lane(w, m.owner, m.lane, target, n, keys)
+        down_the_lane(w, m.owner, m.lane, target, n, keys)
+    through = before - foe.hp  # what reached the player, past the armor
     if through > 0 and "oil" in keys:
         oil(w, 1 - m.owner, through)
     if victim and "runs" in keys and victim.id not in w.pieces:
@@ -857,8 +859,10 @@ def _strike(w: World, mid: str, target: str) -> None:
                 destroy(w, m)
         if victim.id not in w.pieces and m.card.slew and m.id in w.pieces:
             m.card.slew(w, m, victim)
-    if through > 0 and m.card.reached:
-        m.card.reached(w, m, through)
+    if through > 0:
+        if m.card.reached:
+            m.card.reached(w, m, through)
+        tell(w, "reached", by=m)
     if m.card.struck:
         m.card.struck(w, m, target, n)
     if victim and "floats" in victim.card.keys and m.id in w.pieces:
@@ -890,6 +894,9 @@ def _hit(w: World, lane: int, target: str) -> None:
         for m in mobs(w, 1 - seat, lane):
             if m is not victim:
                 damage(w, m.id, SWEEP, seat)
+    tool = gear(w, seat, TOOL)
+    if tool and "tunnels" in tool.keys and s.out == lane and not s.mined[lane]:
+        dig_out(w, seat, lane)
 
 
 def _settle(w: World) -> None:
@@ -927,7 +934,11 @@ def _end(w: World) -> None:
     if was and not night(w):
         note(w, "day")
         for m in list(w.pieces.values()):
-            if "burns" in m.card.keys and m.id in w.pieces and piece_lit(w, m):
+            if m.id not in w.pieces or not piece_lit(w, m):
+                continue
+            if "roosts" in m.card.keys:
+                send_home(w, m)
+            elif "burns" in m.card.keys:
                 note(w, "burn", id=m.id)
                 count(w, "burned")
                 destroy(w, m)

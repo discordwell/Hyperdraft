@@ -1,0 +1,97 @@
+/** The board as `src/table/games/finance.py` sends it. A previewed one has `Unsure` where something hidden decides: read numbers with `num`. */
+import { isUnsure, type Board, type Who } from '../../types';
+
+export type Kind = 'trader' | 'gear' | 'order' | 'hidden' | 'fixture';
+
+export interface Card {
+  name: string;
+  kind: Kind;
+  house: string | null;
+  cost?: number;
+  text?: string;
+  keywords?: string[];
+  /** The name of its drawing in `art/`. */
+  draw: string;
+  attack?: number;
+  health?: number;
+  credit?: number;
+  called?: string;
+  side?: Who;
+  face_down?: boolean;
+  /** Of a Trader on the floor. */
+  debt?: number;
+  can_borrow?: number;
+  can_repay?: number;
+  due_if_it_dies?: number;
+  printed_attack?: number;
+  printed_health?: number;
+  spent?: boolean;
+  just_came?: boolean;
+  can_attack?: boolean;
+  cannot_block_this_turn?: boolean;
+  dies_at_end_of_turn?: boolean;
+  gear?: Card[];
+  bet_against?: string | null;
+  /** Of a piece with something to use. */
+  used_this_turn?: boolean;
+  holds_cash?: number | null;
+  [key: string]: unknown;
+}
+
+export interface Side {
+  capital: number;
+  cash: number;
+  cash_next_turn: number;
+  debt: number;
+  rate: number;
+  bill: number;
+  capital_after_bill: number;
+  empty_draw_costs: number;
+  hand: string[];
+  hand_size: number;
+  library: number;
+  floor: string[];
+  fixtures: string[];
+  face_down: string[];
+  discard: string[];
+  [key: string]: unknown;
+}
+
+export interface Day {
+  day: number;
+  rate: number;
+  /** What each side pays for a Debt that day; null: it has paid already. */
+  your_rate: number | null;
+  their_rate: number | null;
+}
+
+export interface Attack {
+  done: boolean;
+  line: string[];
+  blocks: Record<string, string>;
+  may_block: Record<string, string[]>;
+  as_it_stands: { your_capital: number; their_capital: number; die: string[] } | null;
+}
+
+export interface FinanceBoard extends Board {
+  active: Who;
+  phase: 'deal' | 'main' | 'block' | 'choice' | 'over';
+  tape: Day[];
+  you: Side;
+  foe: Side;
+  attack: Attack | null;
+  swapping: string[];
+  ask: { words: string; options: string[] } | null;
+  cards: Record<string, Card>;
+}
+
+/** A number of a board that may be a previewed one, or null where it cannot be known. */
+export const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+export const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** A card as it can be drawn. In a preview one may come that nobody knows yet: it is a balloon without a face. */
+export function drawn(card: Card | undefined): Card | undefined {
+  if (!card) return undefined;
+  if (isUnsure(card) || isUnsure(card.draw) || isUnsure(card.name) || isUnsure(card.kind)) return { name: '', kind: 'order', house: null, draw: 'balloon' };
+  return Object.fromEntries(Object.entries(card).filter(([, v]) => !isUnsure(v))) as Card;
+}

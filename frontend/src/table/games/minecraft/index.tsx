@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { slug } from '../../kit/Inspect';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, tell } from './beats';
@@ -73,10 +74,12 @@ export default defineGame<McBoard>({
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}><Picture of={`figure ${deck.id}`} /></span>,
   terms: words,
+  wiki: true,
   about: (card) => ({
     text: card.says,
     line: [KINDS[card.kind], card.keywords.includes('Worker') && card.mines ? null : COMES[card.kind]].filter(Boolean).join(' · '),
     terms: card.keywords,
+    wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it.', picture: <Day /> },

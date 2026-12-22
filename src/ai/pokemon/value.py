@@ -2,14 +2,14 @@
 
 ``features(g, me)`` lists the facts as (number, amount) pairs, seen from ``me``: a fact of the other side counts
 against. ``Value`` multiplies them with the weights; the sum is the log odds of winning. The same list is what the weights are
-fitted on (``scripts/pokemon_fit.py``), so there is one place that says what the bot looks at.
+fitted on (``scripts/pokemon_teach.py value``), so there is one place that says what the bot looks at.
 """
 from __future__ import annotations
 
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from src.cards.pokemon.printed.cards import CARDS
 from src.engine.pokemon_core import ENERGY, ITEM, POKEMON, PRIZES, SUPPORTER, TOOL, Attack, Card, Game, Mon
@@ -109,10 +109,26 @@ FACTS = Facts()
 F = FACTS.of
 
 
+# A card whose attacks do what they print and nothing else: by its number, their costs and damage.
+FLAT: list[Optional[tuple[tuple[str, int], ...]]] = [None] * (max(BY_NUMBER) + 1)
+for _card in BY_NUMBER.values():
+    if _card.kind == POKEMON and not any(a.most or a.amount for a in _card.attacks) and not _card.ability_named(
+            "Festival Lead", "Seasoned Skill") and "tera" not in _card.tags:
+        FLAT[_card.n] = tuple((a.cost, a.damage) for a in _card.attacks)
+
+
+@lru_cache(maxsize=None)
+def flat_damage(n: int, have: str, spare: int) -> int:
+    return max((damage for cost, damage in FLAT[n] or () if lack(have, cost) <= spare), default=0)
+
+
 def damage_now(g: Game, me: int, m: Mon, target: Mon, have: str, spare: int) -> int:
     """The most ``m`` could do to ``target`` were it Active, with ``spare`` more Energy of any kind."""
     best = 0
-    card = g.face(m)
+    card = g.cards[m.cards[-1]]
+    if not m.marks and FLAT[card.n] is not None:
+        best = flat_damage(card.n, have, spare)
+        return _through(g, me, m, card, target, best) if best else 0
     attacks = card.attacks
     off = spare + (1 if m.tool and g.tool(m) == "Sparkling Crystal" and "tera" in card.tags else 0)
     for a in attacks:
@@ -181,7 +197,8 @@ class Known:
             facts.append((F["hurt2" if card.prizes == 2 else "hurt1"], min(1.0, m.damage / top)))
         if m.tool:
             facts.append((FACTS.tool[cards[m.tool].n], 1.0))
-        self.worth, self.worth_to, self.key = 0.0, None, None
+        self.worth, self.key = 0.0, -1
+        self.worth_to: Any = None
 
 
 def known(g: Game, m: Mon) -> Known:
@@ -367,8 +384,8 @@ class Value:
         out: list[tuple[int, float]] = []
         around(g, me, out)
         total = 0.0
-        for k, v in out:
-            total += w[k] * v
+        for fact, amount in out:
+            total += w[fact] * amount
         for i, sign in ((me, 1.0), (1 - me, -1.0)):
             for m in g.seats[i].mons():
                 k = known(g, m)

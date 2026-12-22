@@ -220,17 +220,23 @@ class Match:
 
     def moves_after(self, move_ids: list[str], seat: str) -> list[Action]:
         """What ``seat`` could do after a line of its moves, in the first deal ``ahead`` looks at."""
+        here, world = [], None
+        for move_id in move_ids:
+            here, world = self.next_moves(move_id, seat, world)
+        return here
+
+    def next_moves(self, move_id: str, seat: str, world: Any = None) -> tuple[list[Action], Any]:
+        """What ``seat`` could do after one more move of a line, and the deal to hand back in for the move after it."""
         try:
-            world = self._deal_again(self.now, seat, 0)
-            for move_id in move_ids:
-                if self._make(world, seat, move_id)[0]:
-                    return []
+            world = world or self._deal_again(self.now, seat, 0)
+            if self._make(world, seat, move_id)[0]:
+                return [], world
             with counted(world[1].copy()):
                 d = self.rules.hand.decision(world[0])
-                return self.rules.hand.legal(world[0], d) if d is not None and d.seat == seat else []
+                return self.rules.hand.legal(world[0], d) if d is not None and d.seat == seat else [], world
         except Exception:
-            self._unseen(move_ids)
-            return []
+            self._unseen([move_id])
+            return [], world
 
     def _unseen(self, move_ids: list[str]) -> None:
         """A look ahead broke: the move itself will say so if it is made. In a test it is a failure."""
@@ -517,8 +523,11 @@ class Match:
     @classmethod
     def replay(cls, match_id: str, setup: Setup, log: list[str], game: Optional[TableGame] = None) -> "Match":
         """The same match with the same steps, from its setup and its ``log`` (or ``moves``). No bot thinks. Raises
-        ``Stale`` if a move no longer exists."""
-        match = cls(match_id, setup, game)
+        ``Stale`` if a move no longer exists, or a card or deck it was dealt from."""
+        try:
+            match = cls(match_id, setup, game)
+        except KeyError as gone:
+            raise Stale(f"{gone} is not there any more") from gone
         for entry in log:
             what, _, rest = entry.partition(":")
             if what == "undo":

@@ -88,6 +88,9 @@ class Card:
     def __post_init__(self) -> None:
         faults.spare(self, self.name, aims=())
 
+    def ability_named(self, *names: str) -> bool:
+        return self.ability is not None and self.ability.name in names
+
 
 class Mon:
     """A Pokémon in play: its cards from the Basic up, what is attached, and what has been done to it."""
@@ -177,7 +180,7 @@ class Ask:
 
 class Game:
     __slots__ = ("cards", "seats", "stadium", "turn", "mover", "first", "phase", "rng", "todo", "asked", "winner",
-                 "cause", "over", "beats", "quiet", "shown", "bounty", "struck", "again", "own", "_core_world_seat")
+                 "cause", "over", "beats", "quiet", "shown", "bounty", "struck", "again", "own", "order", "_core_world_seat")
 
     def __init__(self, cards: dict[str, Card], decks: tuple[list[str], list[str]], seed: int):
         self.cards = cards
@@ -200,6 +203,7 @@ class Game:
         self.struck: tuple[str, ...] = ()  # the Pokémon this attack has damaged
         self.again = False  # the first of two attacks is done, the second may be made
         self.own: Any = object()
+        self.order: Optional[dict[str, float]] = None  # a guessed game's: how each card's place in a shuffle falls
         self._core_world_seat: Any = None
 
     def copied(self) -> "Game":
@@ -211,7 +215,7 @@ class Game:
         g.winner, g.cause, g.over = self.winner, self.cause, self.over
         g.beats, g.quiet, g.shown = [], self.quiet, 0
         g.bounty, g.struck, g.again = self.bounty, self.struck, self.again
-        g._core_world_seat = self._core_world_seat
+        g.order, g._core_world_seat = self.order, self._core_world_seat
         g.own, self.own = object(), object()  # neither owns the Pokémon both now hold
         return g
 
@@ -242,9 +246,19 @@ class Game:
         return (self.rng >> 33) % n
 
     def shuffle(self, pile: list[str]) -> None:
+        """In a guessed game (``order``) the shuffles fall alike whatever was done before, so that two moves tried in
+        the same guess differ by what they do and not by luck."""
+        if self.order is not None:
+            pile.sort(key=self.order.__getitem__)
+            return
         for i in range(len(pile) - 1, 0, -1):
             j = self.rand(i + 1)
             pile[i], pile[j] = pile[j], pile[i]
+
+    def replace(self, cards: Iterable[str]) -> None:
+        """Cards that go back into a deck fall anywhere in the next shuffle, not where they were drawn from."""
+        if self.order is not None:
+            self.order = {**self.order, **{c: self.order[c] * 7919.17 % 1.0 for c in cards}}
 
     def flip(self, why: str) -> bool:
         heads = self.rand(2) == 0
@@ -485,6 +499,7 @@ class Game:
         """The hand, shuffled, goes under the deck."""
         s = self.seats[me]
         n = len(s.hand)
+        self.replace(s.hand)
         self.shuffle(s.hand)
         s.deck.extend(s.hand)
         s.hand, s.seen = [], ()
@@ -493,6 +508,7 @@ class Game:
     def hand_back(self, me: int) -> None:
         """The hand is shuffled into the deck."""
         s = self.seats[me]
+        self.replace(s.hand)
         s.deck.extend(s.hand)
         s.hand, s.seen = [], ()
         self.shuffle(s.deck)
@@ -647,7 +663,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
     options = tuple(g.names(pool))
     count = f"{prompt} ({len(got) + 1} of {high})" if high > 1 else prompt
     g.ask(seat, kind, count, options, _pick_more, got, pool, low, high, kind, prompt, then, data, stop, where, more,
-          stop=stop if len(got) >= low else None, where=where, floor=floor, **dict(more))
+          stop=None if len(got) < low else stop if got else "None", where=where, floor=floor, **dict(more))
 
 
 # ---------------------------------------------------------------- the deal
@@ -676,6 +692,7 @@ def _deal(g: Game, seat: int, pick: Optional[str]) -> None:
                 break
             again[i] += 1
             g.beat("mulligan", seat=i, cards=list(s.hand))
+            g.replace(s.hand)
             s.deck.extend(s.hand)
             g.shuffle(s.deck)
         g.beat("draw", seat=i, n=HAND, private=list(s.hand))
@@ -1062,12 +1079,12 @@ def moves(g: Game) -> list[tuple[str, ...]]:
                 aims = aims_of(g, me, cid)
                 out += [("play", cid)] if aims is None else [("play", cid, aim) for aim in aims]
         for m in mine:
-            a = g.face(m).ability
-            if a is not None and a.use is not None and why_ability(g, me, m) is None:
-                if a.aims is None:
+            ability = g.face(m).ability
+            if ability is not None and ability.use is not None and why_ability(g, me, m) is None:
+                if ability.aims is None:
                     out.append(("ability", m.id))
                 else:
-                    out += [("ability", m.id, aim) for aim in a.aims(g, me, m)]
+                    out += [("ability", m.id, aim) for aim in ability.aims(g, me, m)]
         if g.stadium and cards[g.stadium[0]].ability is not None and why_stadium(g, me) is None:
             out.append(("stadium",))
         if why_retreat(g, me) is None:
