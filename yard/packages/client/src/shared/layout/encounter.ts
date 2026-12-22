@@ -69,7 +69,17 @@ export type EncounterCounts = {
    * takes that much more of the top strip from the case band (encounter-phone.ts).
    */
   readonly kit?: boolean;
+  /** How many lines the list of what the case pays has under the band (Says.tsx `payLines`); none on a phone. */
+  readonly pays?: number;
 };
+
+/** The IN PLAY rail: its heading's height with the gap under it, and a card's. */
+export const RAIL = { head: 22, row: 32 } as const;
+/** How far before the detective's reach it stands where it has no room over his head: some of his poses hold a hand out. */
+const CLEAR_OF_HANDS = 32;
+
+/** The list of what the case pays, under the band: a line's height, the gap between two, its padding, and how far under the band it hangs, clear of the steps' tabs or with none there. */
+export const PAYS = { line: 22, gap: 3, pad: 6, tabs: 34, bare: 8 } as const;
 
 export type EncounterLayout = {
   /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */
@@ -602,9 +612,18 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const pw = AUGIE_PLATE.w * u;
   const plateTo = (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - pw;
   const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
-  // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
+  // The IN PLAY rail and the margin notes stand in the left margin, from under the case band, and what the case pays
+  // where that is listed, to over the plate; over the detective's head where he stands in that margin, and before him
+  // under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
-  const inPlay = rect(ip.x, below + 8, ip.w, playerPlate.y - 8 - (below + 8));
+  const lines = c.pays ?? 0;
+  const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
+  const railTop = Math.max(below, paysFoot) + 8;
+  const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
+  const over = spot.y - augieH - 8 - railTop;
+  const before = overHim && over < RAIL.head + RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
+  const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
+  const inPlay = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.head + RAIL.row) : playerPlate.y - 8 - y0);
 
   const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), tableTop, x(t.w, wide.w), handBottom - tableTop);
   // Past 1440 the hand has the added width, and what stands right of it moves with the right edge.

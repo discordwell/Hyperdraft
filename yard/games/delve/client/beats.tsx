@@ -97,8 +97,9 @@ const HOLD = {
   topples: 270,
   runsBack: 300,
   runsOver: 70,
-  /** A boss strikes from where he stands (The King out of the dark, or down on the whole course; the Great Tor's Hail; 2026-12-22): no longer than his way to her and back would take. */
+  /** A boss strikes from where he stands (The King out of the dark, or down on the whole course; and the Great Tor's Hail; 2026-12-22): no longer than his way to her and back would take. */
   bossStays: 540,
+  hails: 420,
   /** The Mason has the course in tow: his blow comes as its things lie where he dragged them (2026-12-22). */
   hauls: 340,
   /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
@@ -318,8 +319,8 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[]
   const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
   const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
   if (move === undefined) return [blow];
-  const stays = hits > 0 && FROM_HOME.has(move);
-  return [{ beat: "own", move, who, ms: stays ? HOLD.bossStays : 0 }, stays ? { ...blow, swing: "sweep" } : blow];
+  const stays = hits > 0 ? FROM_HOME.get(move) : undefined;
+  return [{ beat: "own", move, who, ms: stays ?? 0 }, stays !== undefined ? { ...blow, swing: "sweep" } : blow];
 }
 
 const MASON = "delve_maren", TOR = "delve_tor";
@@ -329,8 +330,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
   [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
 };
-/** What a boss does from where he stands: it goes to her by itself. */
-const FROM_HOME: ReadonlySet<string> = new Set([KING_DARKENS, KING_CRASHES, TOR_HAILS]);
+/** What a boss does from where he stands, and how long (ms) it takes to go to her by itself. */
+const FROM_HOME: ReadonlyMap<string, number> = new Map([[KING_DARKENS, HOLD.bossStays], [KING_CRASHES, HOLD.bossStays], [TOR_HAILS, HOLD.hails]]);
 /** What an act did for him who made it, and whether it drove him out of a stand he had taken. */
 type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean };
 /** Each boss's move by what it did, where the page did not know its name: only a stand gives Guard, and of the rest only a call raises The King or strikes nobody, whose blow out of the dark is the Blow. */

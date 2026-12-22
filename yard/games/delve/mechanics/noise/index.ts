@@ -10,8 +10,8 @@
 //
 // It writes its own state, arrivals and an arrival's Rise, and none of the course's state (L62): it reads the course's
 // public events and nothing else of it (6.3). A3 r1 (part P-noise): it hears `hushed` too (Hush, S43), and `fired` only
-// to know whether a Muffle was laid in the Work (Rings of Felt); it records each arrival's uid and level, which the
-// course's port reads (`marksOf`, `arrivedOf`; Deep Echo, Ambush); and it reads the noise keepsakes by id at their
+// to know whether a Muffle was laid in the Work (Rings of Felt); it records each arrival's uid and level, and the
+// course's port reads its marks (`marksOf`; Deep Echo); and it reads the noise keepsakes by id at their
 // points (keepsakes.ts). At the search's leaf a told arrival is priced as the leaf prices the same enemy standing
 // (`value`), and its events have words of their own (`tell`).
 
@@ -141,12 +141,6 @@ const fightOf = (es: EncSim): NoiseFight | null => (es.enc.mech?.[NOISE] ?? null
 
 /** The times the dark has heard you this fight (its marks), as the course's port reads them (Deep Echo, Echo Stone). */
 export const marksOf = (es: EncSim): number => fightOf(es)?.marks ?? 0;
-
-/** The foes standing that arrived this fight, front to back, as the course's port reads them (S44; Ambush). */
-export function arrivedOf(es: EncSim): readonly EnemyUid[] {
-  const came = new Set((fightOf(es)?.came ?? []).map((c) => c.uid));
-  return es.enc.enemies.filter((e) => came.has(e.uid)).map((e) => e.uid);
-}
 
 /**
  * The noise heard toward the next mark, priced at its share of what that mark would wake (the A3 r1 fixer, 2026-12-12;
@@ -326,8 +320,8 @@ const comesAt = (x: Told): number => x.due + (x.held === undefined ? 0 : 1);
 
 /**
  * One arrival comes in now, in front of the rest, so a row that would fell them meets him first (core `addEnemy` at its
- * weight's health, its Rise by `changeStacks`), is recorded with its uid and level (S44: what Ambush strikes; Rope and
- * Bell's and Toll Jar's pay), and is said.
+ * weight's health, its Rise by `changeStacks`), is recorded with its uid and level (what Rope and Bell and Toll Jar pay
+ * for), and is said.
  */
 function bringIn(es: EncSim, n: NoiseFight, who: Wait): void {
   const w = weightOf(es.game, es.run, who.kind, who.level, who.more);

@@ -47,7 +47,8 @@ export const act3Callers: readonly CallerDef[] = [
     ways: [
       way("days", "Pay him in days", [{ days: 2 }], [{ heal: "all" }]),
       way("friend", "\"Ask somebody who owes me\"", [{ favor: "first" }], [{ bossRelics: true }]),
-      way("hang_up", "Hang up", [], [lends(offTheHook, 10)]),
+      way("off_the_hook", "Leave it off the hook", [], [lends(offTheHook, 10)]),
+      way("hang_up", "Hang up", [], [{ heal: 6 }]),
     ],
   }),
   caller({
@@ -56,6 +57,7 @@ export const act3Callers: readonly CallerDef[] = [
       way("hard", "\"A hard man\"", [], [lends(hardMan, 80)]),
       way("careful", "\"A careful man\"", [], [lends(carefulMan, 82)]),
       way("drinking", "\"A drinking man\"", [], [lends(drinkingMan, 78)]),
+      way("no", "\"Call back when I'm dead\"", [], [{ heal: 8 }]),
     ],
   }),
   caller({
@@ -72,6 +74,7 @@ export const act3Callers: readonly CallerDef[] = [
       way("in", "Let him in", [], [{ favors: [SAL_OWES] }, lends(lampMan, -42)]),
       way("coat", "Twenty, and your other coat", [gold(20)], [piece({ kind: "bell", name: "The bell off Big Sal's door" }, { kind: "candle", name: "Big Sal's mother's candle" })]),
       way("tell", "Tell the lamp where he is", [], [gold(110), { sets: SAL_TAKEN }], "He stands with Ashworth at the last case."),
+      way("no", "\"Buy a curtain, Sal\"", [], [{ heal: 6 }]),
     ],
   }),
   caller({
@@ -80,6 +83,7 @@ export const act3Callers: readonly CallerDef[] = [
       way("watch", "Watch him back", [{ maxHp: 8 }], [{ work: "remove", n: 2 }]),
       way("light", "Put your light out", [], [lends(darkWindow, 40)]),
       way("over", "Go over there", [], [{ tonight: THE_OTHER_MR_SLOANE }]),
+      way("blind", "Pull down the blind", [], [{ heal: 8 }]),
     ],
   }),
   caller({

@@ -3,7 +3,7 @@
 // numbers at a tier (table.tsx `opLine`); the card's sentence is its tooltip. Every op has its line, or the page goes
 // blank (LN107): a stub draws the op's name, so a card the contract test would fail still draws.
 
-import type { CourseTuning, OpOf, Where } from "../../mechanics/types.ts";
+import type { CourseTuning, OpOf, Where, Who } from "../../mechanics/types.ts";
 import type { PoolOpName } from "../../mechanics/course/ops/family.ts";
 import type { Settled } from "../../mechanics/course/tiers.ts";
 import type { GlyphName } from "../shape.tsx";
@@ -19,6 +19,9 @@ export const REACH: Readonly<Record<Where, string>> = { next: "→", right: "→
 
 /** A glyph in a face line. */
 export const g = (name: GlyphName): string => `{glyph:${name}}`;
+
+/** The foes a line names, after its number: nothing for the front one. */
+export const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 
 /**
  * Between two acts of one op: a card's line may break here, where the rest of an op's line is held whole (table.tsx

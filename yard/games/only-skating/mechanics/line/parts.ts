@@ -90,9 +90,11 @@ const plainNow = (c: HeldCard): boolean => c.card.style !== true && c.card.point
 const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "locals_only") && plainNow(c));
 /** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
 const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
+/** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
+const paidFor = (c: HeldCard, h: Held): number => (has(h, "razor_tail") && plainNow(c) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
-/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and as much again each time over. */
-export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatPer * (1 + over);
+/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
+export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
@@ -179,7 +181,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     works: (c, h) => trickNow(c, h) && costOf(c) >= 1,
     // Most decks are mostly such tricks.
     wants: 0.8,
-    says: (p) => `Your first trick each turn adds ${p.shrineNose} more to the line for each energy it costs.`,
+    says: (p) => `Your first trick each turn adds ${p.shrineNose} more to the line for each energy of its printed cost.`,
     did: plus,
     worth: (w, p) => w.turns * 1.4 * p.shrineNose * w.times * w.foe,
     makes: ["line"],
@@ -238,7 +240,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- the eight a player notices most ------------------------------------------------------------------------------------
   flat_bar: {
     works: (c) => costOf(c) >= 2,
-    says: (p) => `Every card costs ${p.flatCost}.`,
+    says: (p) => `Whatever a card costs, you pay ${p.flatCost}.`,
     did: (n) => `Costs ${n}`,
     // A hand of dear cards all played: about an energy a turn once she drafts for it.
     worth: (w) => w.turns * w.energy,
@@ -434,7 +436,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   heavy_wheels: {
     works: (c, h) => trickNow(c, h) && costOf(c) >= 2,
-    says: (p) => `Your tricks that cost ${p.heavyCost} or more have ${p.heavyPoints} more points.`,
+    says: (p) => `Your tricks with a printed cost of ${p.heavyCost} or more have ${p.heavyPoints} more points.`,
     did: plus,
     // One such trick on half her turns.
     worth: (w, p) => 0.5 * w.turns * p.heavyPoints * w.times * w.foe,
@@ -470,7 +472,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   twin_tail: {
     // The first card of a turn costs one less with something Up the Sleeve, so a trick for 1 is one of these too.
-    works: (c, h) => trickNow(c, h) && costOf(c) <= (h.blessings.includes("upTheSleeve") ? 1 : 0),
+    works: (c, h) => trickNow(c, h) && paidFor(c, h) <= (h.blessings.includes("upTheSleeve") ? 1 : 0),
     says: () => "Your tricks that cost 0 happen twice.",
     did: () => "Twice",
     // One such trick a turn, more once she drafts for it.
@@ -517,7 +519,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   hat_on_the_ground: {
     now: (h, p) => (h.over === null ? null : hatPays(h.over, p)),
     nowSays: (n) => `Last fight: +${n} coin`,
-    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatPer}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],
@@ -553,17 +555,18 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: () => "Each turn it keeps the last card left in your hand. The next fight starts with all of them in your hand, free.",
-    did: (n) => `${n} for the next fight`,
-    worth: (w) => 2 * (w.card + 1.3 * w.energy),
+    says: () => "Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited.",
+    did: (n) => `${numberWord(n + 1)} times over`,
+    // A card more every turn, and as good again for each turn it waited.
+    worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
     reads: ["energy"],
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each time you beat your best landing, the last trick in it is free for good.",
-    did: (n) => `${n}, your best`,
-    // Four or five stamped by the middle of what is left of the run, each in her hand about once a fight.
-    worth: (w) => 4 * 1.2 * w.energy,
+    says: () => "Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand.",
+    did: (n) => `${n}, stamped`,
+    // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
+    worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],
   },
 };

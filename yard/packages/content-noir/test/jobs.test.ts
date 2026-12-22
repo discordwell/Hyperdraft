@@ -42,6 +42,18 @@ describe("about to attack", () => {
   });
 });
 
+describe("a habit in play that counts what your next turn brings", () => {
+  // Reported by a player, 2026-12-22: "it fills in the Paired cards of the hand you hold NOW, though it counts the hand you are about to draw".
+  it("says its rule, and no number of this turn's: On the Payroll and Keep an Eye Out", () => {
+    const s = play(noir, play(noir, energy(bar("on_the_payroll", "keep_an_eye_out"), 9), 1), 2);
+    const o = observe(noir, s).screen;
+    expect(o.view === "encounter" ? o.habits.map((h) => h.text) : []).toEqual([
+      "Each turn, after you draw your hand, draw 1 card for each Paired card in it.",
+      "At the start of your turn, gain 3 Block for each enemy about to attack.",
+    ]);
+  });
+});
+
 describe("what a card's words and its pitch do for each other", () => {
   const steps = (s: GameState): number[] => { const o = observe(noir, s).screen; return o.view === "encounter" ? o.beats.flatMap((b) => b.steps).map((x) => x.placed) : []; };
   const placed = (s: GameState): number => steps(s).reduce((a, b) => a + b, 0);

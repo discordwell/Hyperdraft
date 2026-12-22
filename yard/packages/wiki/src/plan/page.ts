@@ -1,18 +1,21 @@
 // The page "Plan a run", drawn from a game's `RunPlan` and nothing else: the way with where every kind of stop may
 // stand, what each stop gives, and every card and artifact with its upgrades beside it and its chance along the way he
-// sets. The build writes it whole, with the usual way's chances in it; browser.ts and odds.ts, written into the page as
-// they stand, make it follow the way he presses.
+// sets. The build writes it whole, with the usual way's chances in it; browser.ts with odds.ts and met.ts, written into the
+// page as they stand, make it follow the way he presses.
 //
 // `planBody` is what stands inside a frame (the wiki of a game on core puts its own round it); `planPage` is a whole page
 // for a game whose wiki is made elsewhere.
 
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
+import { chances } from "./chance.ts";
+import type { Chance } from "./chance.ts";
 import { changed } from "./changed.ts";
 import { DEEP, PLAN_CSS } from "./look.ts";
 import type { PlanLook } from "./look.ts";
-import { Odds, alike, isWare, laidAt } from "./odds.ts";
-import type { Point } from "./odds.ts";
+import { metBy, metSays, onAverage, said } from "./met.ts";
+import type { Met } from "./met.ts";
+import { Odds, isWare, laidAt } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
 import { PLAN_WORDS as W, actWord, actsWord, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
@@ -213,35 +216,27 @@ function formHtml(f: Form, base: Form | null, rich: (s: string) => string): stri
 }
 
 /** Where a thing may come from: for each stop and foe that can bring it, how it comes and its chance in one of them, act by act. */
-function sources(plan: RunPlan, odds: Odds, id: string): string {
-  const holds = (o: Offer): boolean => o.draws.some((d) => plan.pools[d.pool]!.holds.some((h) => h.id === id));
-  const row = (name: string, o: Offer, in_: (act: number) => boolean): string => {
-    const cells = plan.acts.map((_, a) => (in_(a) && (o.acts === undefined || o.acts.includes(a + 1)) ? odds.inOne(o, a) : 0));
-    return cells.every((c) => c === 0) ? "" : `<tr><th scope="row">${esc(name)}</th><td>${W.how[o.how]}</td>${cells.map((c) => `<td>${c === 0 ? "" : percent(c)}</td>`).join("")}</tr>`;
-  };
-  const stands = (kind: StopId) => (a: number): boolean => (plan.acts[a]!.holds[kind]?.most ?? 0) > 0 || (plan.acts[a]!.rows ?? []).some((r) => (r[kind] ?? 0) > 0);
-  const rows = [
-    ...(plan.opens ?? []).filter(holds).map((o) => row("As a run starts", o, (a) => a === 0)),
-    ...plan.stops.flatMap((s) => (s.offers ?? []).filter(holds).map((o) => row(s.name, o, stands(s.id)))),
-    ...plan.stops.flatMap((s) => {
-      const crew = new Map<string, Who>();
-      for (const a of plan.acts) for (const w of a.who?.[s.id] ?? []) crew.set(w.name, w);
-      return [...crew.values()].flatMap((w) => (w.offers ?? []).filter(holds).map((o) => row(w.name, o, (a) => (plan.acts[a]!.who?.[s.id] ?? []).some((x) => x.name === w.name))));
-    }),
-  ].filter((r) => r !== "");
-  return rows.length === 0 ? "" : `<table class="pl-src"><caption>How often one of them has it</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((_, i) => `<th scope="col">${esc(actWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+function sources(plan: RunPlan, from: Chance["from"]): string {
+  const rows = from.map((s) => `<tr><th scope="row">${esc(s.name)}</th><td>${W.how[s.how]}</td>${s.acts.map((c) => `<td>${c === 0 ? "" : percent(c)}</td>`).join("")}</tr>`);
+  return rows.length === 0 ? "" : `<table class="pl-src"><caption>${W.sources}</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((_, i) => `<th scope="col">${esc(actWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
+/** Over a chance by the end of an act: the act, or the end of the run. */
+export const endWord = (plan: RunPlan, act: number): string => (act === plan.acts.length - 1 ? "End" : actWord(plan, act));
+
 /**
- * The things that are only ever sold: no stop gives one or lets him choose it. Who buys nothing never has one, so the page
- * gives how often he sees it, and says so. Regression (2026-12-22): each read 0% in every act, and why ("and buy
- * nothing") was the last line under a list seventeen screens long.
+ * Over a list, for all he has found in it: how many of them a run meets by the end of each act, and how often at least one
+ * (asked by Delve!'s builder, 2026-12-22, addendum 174). Its columns stand over the rows' own. The page writes it for the
+ * whole list, and its script again for what a search finds.
  */
-function onlySold(plan: RunPlan): ReadonlySet<string> {
-  const offers = [...(plan.opens ?? []), ...plan.stops.flatMap(laidAt), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];
-  const brought = (all: readonly Offer[]): Set<string> => new Set(all.flatMap((o) => o.draws.flatMap((d) => plan.pools[d.pool]!.holds.map((h) => h.id))));
-  const free = brought(offers.filter((o) => !isWare(o)));
-  return new Set([...brought(offers.filter(isWare))].filter((id) => !free.has(id)));
+function metTable(plan: RunPlan, things: readonly Thing[]): string {
+  const known = things.flatMap((t) => ((c) => (c === undefined ? [] : [{ id: t.id, ...c }]))(chances(plan).get(t.id)));
+  if (known.length < 2) return "";
+  const route = usualRoute(plan);
+  const by = known.every((t) => t.sold) ? "seen" : "free";
+  const met = metBy(route, known.map((t) => t.along), new Odds(plan, known.map((t) => t.id)).along(route), by);
+  const row = (of: string, says: string, cell: (m: Met) => string): string => `<tr data-met="${of}"><th scope="row">${esc(says)}</th>${met.map((m) => `<td>${esc(cell(m))}</td>`).join("")}</tr>`;
+  return `<div class="pl-met"><table style="--n:${met.length}"><thead><tr><th></th>${met.map((_, i) => `<th scope="col">${esc(endWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${row("mean", metSays(by), (m) => onAverage(m.n))}${row("any", W.any, (m) => said(m.any))}</tbody></table></div>`;
 }
 
 /** The rarities of core's games from the plainest; a plan's others follow as they come. */
@@ -255,46 +250,37 @@ function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string)
   const rarities = [...new Set([...RARITIES, ...mine.map((t) => t.rarity ?? "")])].filter((r) => r !== "" && mine.some((t) => t.rarity === r));
   const rank = (t: Thing): number => Math.max(0, rarities.indexOf(t.rarity ?? ""));
   const things = mine.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-  const route = usualRoute(plan);
-  const odds = new Map<string, { readonly odds: Odds; readonly along: readonly Point[] }>();
-  for (const same of alike(plan, kind.id)) {
-    const o = new Odds(plan, same.ids[0]!);
-    const along = o.along(route);
-    same.ids.forEach((id) => odds.set(id, { odds: o, along }));
-  }
-  const ends = route.reduce<number[]>((e, w) => [...e, (e.at(-1) ?? 0) + w.length], []);
   const steps = kind.steps ?? ["As found", "Upgraded"];
   const most = Math.max(1, ...things.map((t) => t.forms.length));
   const wide = most <= 3 ? most : 1;
-  const sold = onlySold(plan);
   const art = frame.art ?? ((t: Thing): string => (t.picture === undefined ? "" : `<img src="${esc(t.picture)}" alt="" loading="lazy" decoding="async">`));
   const row = (t: Thing): string => {
-    const o = odds.get(t.id);
+    const o = chances(plan).get(t.id);
     const href = frame.href?.(t.id) ?? null;
     const forms = t.forms.map((f, i) => `<div class="pl-form" data-step="${i}">${most === 1 ? "" : `<span class="pl-step">${esc(steps[i] ?? "")}${f.name === undefined || f.name === `${t.name}+` ? "" : ` · ${esc(f.name)}`}</span>`}${formHtml(f, i === 0 ? null : t.forms[0]!, rich)}</div>`).join("");
-    const sale = sold.has(t.id);
-    const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? "No stop offers it.")}</p>` : `<div class="pl-chance">${sale ? `<p>${W.sale}. ${W.seen}:</p>` : ""}<div class="pl-ends">${plan.acts.map((_, i) => `<span><small>${esc(i === plan.acts.length - 1 ? "End" : actWord(plan, i))}</small><b data-end="${i}">${percent(o.along[ends[i]!]![sale ? "seen" : "free"])}</b></span>`).join("")}</div></div>`;
+    const sale = o?.sold === true;
+    const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? W.own.none)}</p>` : `<div class="pl-chance">${sale ? `<p>${W.sale}. ${W.seen}:</p>` : ""}<div class="pl-ends">${o.ends.map((c, i) => `<span><small>${esc(endWord(plan, i))}</small><b data-end="${i}">${esc(said(c))}</b></span>`).join("")}</div></div>`;
     const picture = art(t);
     return `<li class="pl-row" id="${esc(t.id)}" data-id="${esc(t.id)}"${sale ? " data-sale" : ""} data-name="${esc(t.name)}" data-rarity="${esc(t.rarity ?? "")}" data-rank="${rank(t)}" data-find="${esc(`${t.name} ${t.forms.map((f) => f.text).join(" ")} ${t.rarity ?? ""}`.toLowerCase())}">
 <div class="pl-name">${picture === "" ? "" : `<span class="pl-pic">${picture}</span>`}<span><b>${href === null ? esc(t.name) : `<a href="${esc(href)}">${esc(t.name)}</a>`}</b>${t.rarity === undefined || t.rarity === "" ? "" : `<small>${esc(cap(t.rarity))}</small>`}</span></div>
 <div class="pl-forms" style="--f:${wide}">${forms}</div>
-${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.odds, t.id)}${t.from === undefined ? "" : `<p>${esc(t.from)}</p>`}</div>`}</li>`;
+${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.from)}${t.from === undefined ? "" : `<p>${esc(t.from)}</p>`}</div>`}</li>`;
   };
   const open = things.filter((t) => t.hidden !== true);
   const kept = things.filter((t) => t.hidden === true);
-  const head = `<form class="pl-find" data-for="pl-l-${esc(kind.id)}"><label>Find <input type="search" name="words" autocomplete="off" placeholder="a name, a word"></label>${rarities.length < 2 ? "" : `<label>Rarity <select name="rarity"><option value="">all</option>${rarities.map((r) => `<option value="${esc(r)}">${esc(cap(r))}</option>`).join("")}</select></label>`}<label>Order <select name="order">${rarities.length < 2 ? "" : '<option value="rank">by rarity</option>'}<option value="name">by name</option><option value="odds">likeliest first</option></select></label><span class="pl-shown-of"><b class="pl-shown">${open.length}</b> of ${open.length}</span></form>`;
+  const head = `<form class="pl-find" data-for="pl-l-${esc(kind.id)}"><label>Find <input type="search" name="words" autocomplete="off" placeholder="a name, a word"></label>${rarities.length < 2 ? "" : `<label>Rarity <select name="rarity"><option value="">all</option>${rarities.map((r) => `<option value="${esc(r)}">${esc(cap(r))}</option>`).join("")}</select></label>`}<label>Order <select name="order">${rarities.length < 2 ? "" : '<option value="rank">by rarity</option>'}<option value="name">by name</option><option value="odds">likeliest first</option></select></label><span class="pl-shown-of"><b class="pl-shown">${open.length}</b> of ${open.length}</span>${metTable(plan, open)}</form>`;
   return `${head}<ul class="pl-list" id="pl-l-${esc(kind.id)}">${open.map(row).join("\n")}</ul>${kept.length === 0 ? "" : `<details class="pl-shut"><summary>${esc(count(kept.length, kind))} the story brings</summary><ul class="pl-list">${kept.map(row).join("\n")}</ul></details>`}`;
 }
 
 // ---------------------------------------------------------------------------
 
-/** The page's script: odds.ts and browser.ts as one, their types taken out. */
+/** The page's script: odds.ts, met.ts and browser.ts as one, their types taken out. */
 export function planScript(): string {
   const read = (name: string): string =>
     stripTypeScriptTypes(readFileSync(new URL(name, import.meta.url), "utf8"))
       .replace(/^\s*import\b[^;]*;/gm, "")
       .replace(/^export (?=(?:const|function|class|async)\b)/gm, "");
-  return `(() => {\n${read("./odds.ts")}\n${read("./browser.ts")}\n})();`.replaceAll("</script", "<\\/script");
+  return `(() => {\n${["./odds.ts", "./met.ts", "./browser.ts"].map(read).join("\n")}\n})();`.replaceAll("</script", "<\\/script");
 }
 
 /**
