@@ -36,7 +36,7 @@ import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
-import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
+import { MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -801,6 +801,7 @@ export function PhoneStudy(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = studyParts(m);
+  const places = useStudyPlaces(parts.cards, o);
   const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null || o.screen.view !== "study")
     return (
@@ -809,7 +810,7 @@ export function PhoneStudy(props: Dressed) {
       </PhonePage>
     );
   const held = ruthHeld(o);
-  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, reading: held, ways: parts.plain.length });
+  const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: places.length, reading: held, ways: parts.plain.length });
   const area = rectOf(l, "cards")!;
   const tabW = rectOf(l, "card 1")?.w ?? 128;
   const cols = Math.max(1, Math.floor((area.w + 6) / (tabW + 6)));
@@ -824,12 +825,12 @@ export function PhoneStudy(props: Dressed) {
         </div>
       )}
       <div data-zone="study" style={{ ...box(area), overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ position: "relative", height: Math.ceil(parts.cards.length / cols) * (56 + 6) }}>
-          {parts.cards.map((c, i) => {
+        <div style={{ position: "relative", height: Math.ceil(places.length / cols) * (56 + 6) }}>
+          {places.map((c, i) => {
             const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
             const face = faceOf(card, c.uid, o);
             const r: Rect = { x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (56 + 6), w: tabW, h: 56 };
-            return <StudyTab key={c.uid} face={face} card={card} o={o} r={r} open={() => setSheet(c.uid)} />;
+            return c.made ? <MadeTab key={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} face={face} card={card} o={o} r={r} open={() => setSheet(c.uid)} />;
           })}
         </div>
       </div>
@@ -849,6 +850,19 @@ export function PhoneStudy(props: Dressed) {
         />
       )}
     </PhonePage>
+  );
+}
+
+/** A card made better on this visit, in its place (views.tsx `studyPlaces`): its tab as the deck holds it now, marked. */
+function MadeTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect }) {
+  const tip = useSaid(madeTip(props.face));
+  return (
+    <span {...tip} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
+      <span style={{ ...TAB, width: "100%", height: "100%", opacity: 0.6 }}>
+        <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
+      </span>
+      <MadeMark style={{ left: "auto", right: 4, top: 4, transform: "none", height: 20, padding: "0 4px" }} />
+    </span>
   );
 }
 

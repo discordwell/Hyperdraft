@@ -1420,6 +1420,43 @@ export function studyParts(m: Model): { readonly cards: readonly Offered[]; read
   return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
+/** A place on Ruth's page: a card she can make better, or one made better on this visit, as the deck holds it now. */
+export type StudyPlace = Offered & { readonly made: boolean };
+
+/**
+ * The places of Ruth's page: each card she could make better as the page opened keeps its own until the page is left.
+ * Regression (a first-time player, 2026-12-22, shots 0143 and 0144): a card made better left the row, the cards after it
+ * slid into its place, and a second press at the same spot made another card better than the one meant.
+ */
+export function studyPlaces(first: readonly number[], cards: readonly Offered[], o: Observation | null): readonly StudyPlace[] {
+  const now = new Map(cards.map((c) => [c.uid, c] as const));
+  const uids = [...first, ...cards.map((c) => c.uid).filter((uid) => !first.includes(uid))];
+  return uids.flatMap((uid): StudyPlace[] => {
+    const c = now.get(uid);
+    if (c !== undefined) return [{ ...c, made: false }];
+    const card = o?.run.deck.find((x) => x.uid === uid);
+    return card === undefined ? [] : [{ card, uid, k: null, made: true }];
+  });
+}
+
+/** The page's places, held from its first drawing on (`studyPlaces`). */
+export function useStudyPlaces(cards: readonly Offered[], o: Observation | null): readonly StudyPlace[] {
+  const [first] = useState(() => cards.map((c) => c.uid));
+  return studyPlaces(first, cards, o);
+}
+
+/** The mark on a card made better on this visit: the raised face's glyph on his chalk, as a hand card's (fight.tsx `BetterMark`). */
+export function MadeMark(props: { readonly style?: CSSProperties }) {
+  return (
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", height: 24, borderRadius: 12, padding: "0 7px", background: "var(--focus)", color: "var(--paper)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+      <Glyph name="raised" size={20} />
+    </span>
+  );
+}
+
+/** What a card made better on this visit says. */
+export const madeTip = (face: { readonly title: string; readonly text: string }): { readonly title: string; readonly line: string } => ({ title: `Made better: ${face.title}`, line: face.text });
+
 /**
  * What a card on Ruth's page is now, for its hover beside what it will be: its face in the deck. Regression (the lookers,
  * T7 r2, 2026-12-11): the page drew each card only as it would become ("Surprise!+ ... Frighten it 7"), with nothing
@@ -1455,18 +1492,19 @@ export function Reading(props: { readonly w: number; readonly h: number; readonl
 
 function Study(props: Dressed) {
   const parts = studyParts(props.model);
+  const places = useStudyPlaces(parts.cards, pageObs(props.model));
   return (
     <Page {...props} region="study">
       {(room, o) => {
         const reading = ruthHeld(o) ? readingSize(room) : null;
-        const size = fitCards(parts.cards.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), DECK_CARD_W);
+        const size = fitCards(places.length, room.w, room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP), DECK_CARD_W);
         return (
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
             <Heading glyph="page" words={studyHeading(studyLeft(o), studyAll(o))} />
             <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", gap: 8, flex: "none", flexWrap: "wrap", maxWidth: room.w }}>
-              {parts.cards.map((c) => (
-                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} w={size.w} h={size.h} was={wasOf(o, c.uid)} />
+              {places.map((c) => (
+                <StudyCard key={c.uid} card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} was={wasOf(o, c.uid)} />
               ))}
             </div>
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o))} />
@@ -1508,11 +1546,20 @@ export function finishWords(left: number, all: number): { readonly label: string
  */
 export const STUDY_WORDS_LEAST = 96;
 
-/** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover. */
-function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
+/** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover; one made better on this visit, in its place, marked. */
+function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly made: boolean; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
   const face = faceOf(props.card, props.uid, props.o);
-  const tip = useTip(props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
+  const tip = useTip(props.made ? madeTip(face) : props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
   const bare = props.w < STUDY_WORDS_LEAST;
+  if (props.made)
+    return (
+      <span {...tip} role="img" aria-label={madeTip(face).title} style={{ position: "relative", display: "flex", flex: "none" }}>
+        <span style={{ display: "flex", opacity: 0.6 }}>
+          <Card face={bare ? { ...small(face, props.w), text: "" } : small(face, props.w)} w={props.w} h={props.h} zone="study" tips={false} {...(bare ? { kindWord: false } : {})} />
+        </span>
+        <MadeMark />
+      </span>
+    );
   return (
     <ActionButton actionKey={props.k} tip={tip} attrs={{ ...(props.was === null ? {} : { "data-was": props.was.title }), ...(bare ? { "data-rules-hover": "" } : {}) }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
