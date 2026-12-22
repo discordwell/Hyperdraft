@@ -22,7 +22,7 @@ const posts = [
 const cases = [fight(1, "t_post", "A post", "normal", "post"), fight(1, "t_two", "Two", "normal", "post", "twice"), fight(1, "t_idle", "Idlers", "normal", "idler", "post"), fight(1, "t_hard", "A hard one", "elite", "post")];
 export const game: Game = { ...real, content: { ...real.content, enemies: { ...real.content.enemies, ...indexById(posts) }, cases: { ...real.content.cases, ...indexById(cases) } } };
 
-type Scene = { readonly at?: string; readonly hand: string; readonly rest?: string; readonly hp?: number; readonly does: readonly string[] };
+type Scene = { readonly at?: string; readonly hand: string; readonly rest?: string; readonly hp?: number; readonly jars?: string; readonly does: readonly string[] };
 const CUTS = "cut cut plate plate cut cut plate plate";
 /** What each is given to do. Anything not named here plays the last one. */
 const SCENES: Readonly<Record<string, Scene>> = {
@@ -39,10 +39,10 @@ const SCENES: Readonly<Record<string, Scene>> = {
   shirt: { hand: "cut", hp: 40, does: ["moult", "kill"] },
   hook: { hand: "crusher cut plate", does: ["play cut", "end"] },
   aniseed: { at: "t_idle", hand: "cut", does: ["moult", "play cut", "end"] },
-  eel: { hand: "cut cut", does: ["moult", "play cut", "play cut", "end"] },
+  silk: { hand: "cut cut", does: ["moult", "play cut", "play cut", "end"] },
   splint: { hand: "arm arm cut", does: ["play arm", "play arm", "moult"] },
   couple: { at: "t_two", hand: "claw joint+", does: ["play claw", "play joint 2"] },
-  bucket: { hand: "plate plate plate brace", rest: "brace brace plate plate plate stand", does: ["play plate", "play plate", "play plate", "moult", "end", "play brace", "end", "play brace", "end", "play brace", "end", "play brace"] },
+  bucket: { hand: "plate brace", rest: "brace plate topple cut cut cut", does: ["play plate", "play brace", "end", "play brace", "play plate"] },
   shoehorn: { hand: "arm split spall", does: ["moult", "play spall", "end", "play arm", "moult", "play split"] },
   apron: { hand: "cut", does: ["moult", "end", "play plate", "moult"] },
   cover: { hand: "plate plate plate", does: ["play plate", "play plate", "kill", "next"] },
@@ -60,11 +60,32 @@ const SCENES: Readonly<Record<string, Scene>> = {
   key: { hand: "plate plate cut", does: ["play plate", "moult", "play plate", "moult"] },
   fare: { at: "t_two", hand: "cut", does: ["moult", "end"] },
   trap: { hand: "arm cut makedo", does: ["play arm", "moult", "end", "play makedo"] },
+  "trap moss": { hand: "arm arm cut", does: ["play arm", "end", "end"] },
   hinge: { at: "t_two", hand: "cut", does: ["end", "play cut", "end"] },
 
-  jar_goosefat: { at: "t_two", hand: "cut", does: ["moult", "jar goosefat", "end"] },
+  rasp: { hand: "cut cut plate crusher", does: ["moult", "play crusher", "play plate", "end", "play cut", "play cut"] },
+  jaws: { hand: "cut cut cut cut makedo", does: ["end", "end", "moult", "end"] },
+  thumb: { hand: "crusher cut plate", does: ["play cut", "play crusher", "end", "play crusher", "play cut", "end"] },
+  belt: { hand: "crusher cut plate", does: ["play cut", "end", "end"] },
+  contract: { at: "t_hard", hand: "cut", does: ["kill"] },
+  brush: { hand: "grit_in cut", rest: "grit_in cut cut cut plate plate", does: ["end", "end"] },
+  strap: { hand: "cut", does: ["mark", "end", "end"] },
+  irons: { hand: "cut", does: ["road"] },
+  ticket: { hand: "cut", does: ["kill", "pass"] },
+  funnel: { hand: "cut", jars: "slime", does: ["jar slime"] },
+
+  jar_slime: { at: "t_two", hand: "cut", does: ["moult", "jar slime", "end"] },
+  jar_chalk: { hand: "plate plate plate brace", does: ["play plate", "play plate", "jar chalk", "end", "moult"] },
+  jar_vinegar: { at: "t_two", hand: "cut cut", does: ["wall", "play cut", "jar vinegar", "play cut", "end"] },
+  jar_ammonia: { hand: "cut", does: ["jar ammonia"] },
+  jar_broth: { hand: "cut", hp: 30, does: ["moult", "jar broth"] },
+  jar_spirit: { hand: "crusher crusher cut", does: ["play crusher", "jar spirit", "play crusher", "end"] },
+  jar_clove: { hand: "arm spall cut", does: ["play arm", "jar clove", "moult", "end"] },
+  jar_lime: { at: "t_two", hand: "cut", does: ["wall", "jar lime"] },
+  jar_honey: { at: "t_two", hand: "cut", does: ["moult", "jar honey", "end"] },
+  jar_pepper: { hand: "crusher split cut", does: ["jar pepper", "play crusher"] },
   jar_guts: { at: "t_idle", hand: "cut", does: ["jar guts", "play cut", "end"] },
-  jar_liver: { at: "t_two", hand: "cut", does: ["moult", "jar liver", "end"] },
+  jar_meat: { at: "t_two", hand: "cut", does: ["moult", "jar meat", "end"] },
   jar_glue: { hand: "cut", does: ["moult", "jar glue", "end"] },
   jar_blister: { hand: "crusher cut", does: ["moult", "jar blister", "play crusher", "end", "play cut"] },
   other: { at: "t_two", hand: "cut plate crusher arm", does: ["play arm", "moult", "play crusher", "end", "play cut", "play plate", "end"] },
@@ -122,6 +143,31 @@ export function play(scene: Scene, relics: readonly string[], favors: readonly s
     state = done.state;
     return narrate(done.events, before, observe(game, state));
   };
+  /** On the map: to a rest by the ordinary road with every fight won, or to the first row with more than one way on. */
+  const walk = (to: string): string[] => {
+    state = newRun(game, { seed: seed(3), difficulty: "regular" });
+    state.run.relics = relics.map((r) => relicId(r));
+    for (let k = 0; k < 900 && state.screen.screen !== "over"; k++) {
+      state.run.hp = 40;
+      const ways = legalActions(game, state);
+      if (to === "road" && state.screen.screen === "board" && state.run.map?.at !== null && state.run.day > 2) return [`${ways.length} ways on: ${ways.map((w) => w.key).join(", ")}`];
+      const at = state.run.map?.stops.find((x) => x.id === state.run.map!.at)?.kind;
+      if (to === "rest" && at === "rest" && ways.some((w) => w.action.t === "offDuty")) {
+        const told = [`at a rest: ${ways.map((w) => w.key).slice(0, 5).join(", ")}`];
+        const better = (): number => Object.values(state.run.deck).filter((c) => c.tier > 0).length;
+        const had = better();
+        act((l) => l.action.t === "offDuty" && l.action.what === "study");
+        while (state.screen.screen === "study" && act((l) => l.action.t === "upgrade")[0] !== "(cannot)");
+        return [...told, `upgraded ${better() - had}`];
+      }
+      if (state.screen.screen === "encounter") for (const e of state.screen.enc.enemies) { e.hp = 1; e.block = 0; }
+      const pick = ways.find((w) => w.action.t === "play") ?? ways.find((w) => w.key.startsWith("skip") || w.key.startsWith("leave")) ?? ways[0]!;
+      const done = step(game, state, pick.action);
+      if (!done.ok) return ["(refused)"];
+      state = done.state;
+    }
+    return ["(never came to it)"];
+  };
   for (const did of scene.does) {
     const [verb, what, nth] = did.split(" ");
     const fight = state.screen.screen === "encounter" ? state.screen.enc : null;
@@ -137,10 +183,16 @@ export function play(scene: Scene, relics: readonly string[], favors: readonly s
       if (fight !== null) for (const h of fight.piles.hand) state.run.deck[h.uid] = { ...state.run.deck[h.uid]!, card: "cut" as CardId };
       if (fight !== null) fight.player.energy = Math.max(1, fight.player.energy);
       told = act((l) => l.action.t === "play");
+    } else if (verb === "mark" && fight !== null) {
+      fight.player.statuses = { ...fight.player.statuses, exposed: 2 };
+    } else if (verb === "wall" && fight !== null) {
+      for (const e of fight.enemies) e.block = 15;
+    } else if (verb === "pass") {
+      for (let k = 0; k < 4 && state.screen.screen === "reward"; k++) told = [...told, ...act((l) => l.action.t === "skipCard" || l.action.t === "leaveRelic")];
+    } else if (verb === "road" || verb === "rest") {
+      told = walk(verb);
     } else if (verb === "next") {
       startEncounter({ game, state, log: createLog(false) }, { caseId: "t_post" as never, soured: false, street: null });
-    } else if (verb === "rest") {
-      state.screen = { screen: "board" };
     }
     rows.push({ did, now: figures(state), told });
   }
@@ -156,8 +208,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const t of things) {
     if (ids.length > 0 && !ids.includes(t.id)) continue;
     const scene = SCENES[t.id] ?? SCENES["other"]!;
-    const mine = play(scene, t.jar ? [] : [t.id], t.jar ? [t.id.slice(4)] : []);
-    const bare = play(scene, [], []);
+    const jars = (scene.jars ?? "").split(" ").filter(Boolean);
+    const mine = play(scene, t.jar ? [] : [t.id], t.jar ? [t.id.slice(4)] : jars);
+    const bare = play(scene, [], jars);
     console.log(`\n== ${t.name} (${t.id}, ${t.how}): ${t.says}`);
     if (mine.rows.length === 0) continue;
     let same = true;

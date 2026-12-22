@@ -2,21 +2,22 @@
 
 import type { CardDef, Content, Game, LeadDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packages/core/src/index.ts";
-import { eventFaults, eventHub, rules } from "../../../packages/mechanics/src/index.ts";
+import { rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
 import { withTracks } from "./tracks.ts";
-import { firstCards } from "./cards/first.ts";
+import { cards } from "./cards/index.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, relics } from "./relics.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
 import { moultRule } from "../mechanics/moult.ts";
+import { roadFaults, roadHub, withRoad } from "../mechanics/road.ts";
 import { withThings } from "../mechanics/things.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
-const CARDS: CardDef[] = [...firstCards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }];
+const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }];
 const FOES = [...beasts1];
 const FIGHTS = [...fights1];
 
@@ -40,7 +41,7 @@ const statuses: StatusTable = [
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Leaking", note: "Leaking: it loses that much health as its turn starts, then the Leaking goes down by 1." },
 ];
 
-const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health: "health", encounter: "fight", fightPassed: "Fight won", unplayed: "Can't be played.", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", hesitates: "does nothing this turn" };
 
 const content: Content = {
   name: "moult", economy, tuning,
@@ -55,4 +56,4 @@ const content: Content = {
   },
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withThings({ ...withBeasts(moultRule), check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS) }, { start: WEDGE, jars }), OPENERS) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS) } }, statuses, words };
