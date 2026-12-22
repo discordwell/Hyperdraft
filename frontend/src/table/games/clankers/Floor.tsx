@@ -95,7 +95,7 @@ export function YardAt({ id, board, at, hall, taken }: { id: string; board: Clan
 }
 
 /** The AI whose workshop this is, on its box, and how much of the workshop is left. */
-export function Core({ who, board, hall, next, open, at }: { who: Who; board: Clankers; hall: Hall; next: unknown; open: boolean; at: { x: number; y: number } }) {
+export function Core({ who, board, hall, next, open, at }: { who: Who; board: Clankers; hall: Hall; next: unknown; open?: string; at: { x: number; y: number } }) {
   const { table } = usePlay();
   const side = board[who], card = board.cards[side.core], cut = cutOf(card);
   const { s, phone } = hall, h = phone ? 88 : 262, wide = phone ? 96 : 238;
@@ -110,7 +110,7 @@ export function Core({ who, board, hall, next, open, at }: { who: Who; board: Cl
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" />
-        {open && next !== undefined && <span className="clk-if"><small>if nobody blocks</small></span>}
+        {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
       </span>
     </Thing>
   );

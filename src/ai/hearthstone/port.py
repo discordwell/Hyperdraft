@@ -212,11 +212,11 @@ class HearthPort:
         if kind == "pick":
             if m.src == 0:
                 return g.ask.skip
-            name = self._name(g, m.src)
             if g.ask.into == "hearth":
-                card = next(c for c in g.ask.cards if c.id == m.src)
-                return f"Burn {name}" if not card.d.is_trap else f"Burn {name} face down" if self.person else "Burns a card face down"
-            return f"Take back {name}" if g.ask.into == "hand" else name
+                asked = g.sides[g.ask.seat]
+                card = next(c for c in asked.hand if c.id == m.src)
+                return self._burned(self._held(asked, card) if self.person else card.d.name, card)
+            return ("Take back " if g.ask.into == "hand" else "Melt " if g.ask.source == "pour" else "") + self._name(g, m.src)
         if kind == "attack":
             who = self._name(g, m.src)
             return f"{who[0].upper()}{who[1:]} attacks {self._name(g, m.target)}"
@@ -228,11 +228,14 @@ class HearthPort:
         card = next(c for c in s.hand if c.id == m.src)
         name = self._held(s, card) if self.person else card.d.name
         if kind == "burn":
-            if card.d.is_trap:
-                return f"Burn {name} face down" if self.person else "Burns a card face down"
-            return f"Burn {name}" + (f", Ember{on}" if on else "")
+            return self._burned(name, card) + (f", Ember{on}" if on else "")
         option = f": {card.d.options[m.option].text.replace('{', '').replace('}', '')}" if m.option >= 0 else ""
         return f"Play {name}{option}{on}"
+
+    def _burned(self, name: str, card: Card) -> str:
+        if not card.d.is_trap:
+            return f"Burn {name}"
+        return f"Burn {name} face down" if self.person else "Burns a card face down"
 
     @staticmethod
     def _chance(g: Game, m: Move) -> bool:

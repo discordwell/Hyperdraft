@@ -6,8 +6,16 @@ _after = lambda g, me, t: g.sides[me].played > 0
 
 hero(R, "Kuro Nightblade", "kamigawa/kaito_shizuki", "Take cards back out of the fire and play a whole hand in one turn.")
 weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=True)
-power(R, "Draw Steel", 2, "Equip a 1/2 Dagger.", "kamigawa/satoru_umezawa",
-      lambda g, me, src, t: g.equip(me, g.make("dagger")))
+
+
+def _out(g, me, src, t):
+    g.take_back(me, t, 2)
+    g.sides[me].extra_burns -= 1
+
+
+power(R, "Out of the Fire", 1, "Take a card back from your hearth. It costs 2 less. You may burn one more card this turn.",
+      "kamigawa/satoru_umezawa", _out, "own:stone",
+      playable=lambda g, me: "Your hand is full" if len(g.sides[me].hand) >= 10 else None)
 
 spell(R, "first_strike", "Throwing Stars", 0, "Deal {2} damage to an unhurt minion.", "kamigawa/throwing_stars",
       lambda g, me, src, t: g.hit(t, 2, src.id, me, spell=True), "any:minion",
@@ -16,11 +24,26 @@ spell(R, "first_strike", "Throwing Stars", 0, "Deal {2} damage to an unhurt mini
 
 def _sleight(g, me, src, t):
     g.take_back(me, t)
+    if g.sides[me].hearth:
+        g.question(me, "sleight", "Which other card do you take back?", cards=stones(g, me), note=1, into="hand")
+    else:
+        _feed(g, me)
+
+
+def _feed(g, me):
     g.question(me, "sleight", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
 
 
-spell(R, "sleight", "Quick Hands", 1, "Take a card back from your hearth, then burn a card.", "kamigawa/ninjas_cunning",
-      _sleight, "own:stone", chosen=lambda g, me, ask, id: g.burn_from_hand(me, id))
+def _swapped(g, me, ask, id):
+    if ask.note:
+        g.take_back(me, id)
+        _feed(g, me)
+    else:
+        g.burn_from_hand(me, id)
+
+
+spell(R, "sleight", "Quick Hands", 1, "Take two cards back from your hearth, then burn a card.", "kamigawa/ninjas_cunning",
+      _sleight, "own:stone", chosen=_swapped)
 
 
 def _pair(g, me, m, t):
@@ -32,8 +55,9 @@ minion(R, "twin_knives", "Twin Knives", 3, 3, 3,
        "When played: If you played another card this turn, deal 3 damage to any target.", "kamigawa/cloak_and_dagger",
        target="any:character", target_if=_after, play=_pair)
 
-spell(R, "smoke_bomb", "Smoke Bomb", 2, "Return an enemy minion to its owner's hand.", "kamigawa/smoke_bomb",
-      lambda g, me, src, t: g.bounce(t), "foe:minion")
+spell(R, "smoke_bomb", "Smoke Bomb", 2, "Return an enemy minion to its owner's hand. Ember: Equip a 1/2 Dagger.",
+      "kamigawa/smoke_bomb", lambda g, me, src, t: g.bounce(t), "foe:minion",
+      ember=lambda g, me, card, t: g.equip(me, g.make("dagger")))
 
 spell(R, "red_cut", "Red Cut", 2, "Deal {2} damage to any target, or {4} if you played another card this turn.",
       "kamigawa/path_of_the_shadow",
@@ -85,8 +109,11 @@ minion(R, "roof_runner", "Roof Runner", 3, 3, 2, "Stealth. After this attacks, d
        "kamigawa/ninja_of_the_deep_hours", "Stealth", on={"attacked": _runner}, worth=1.5)
 
 token(R, "shade", "Shade", 1, 1, 1, "Charge.", "kamigawa/ninjitsu_art_of_duplication", "Charge")
-spell(R, "strike_force", "Out of the Dark", 4, "Summon a 1/1 Shade with Charge for each card you played this turn, this one too.",
-      "kamigawa/ninja_strike_force", lambda g, me, src, t: g.summon(me, "shade", g.sides[me].played))
+spell(R, "strike_force", "Out of the Dark", 4,
+      "Summon a 1/1 Shade with Charge for each card you have taken back from your hearth this match. Ember: Summon one.",
+      "kamigawa/ninja_strike_force", lambda g, me, src, t: g.summon(me, "shade", g.sides[me].taken),
+      ember=lambda g, me, card, t: g.summon(me, "shade"),
+      playable=lambda g, me: None if g.sides[me].taken else "You have taken no card back yet")
 
 
 def _grand(g, me, m, t, left=2):

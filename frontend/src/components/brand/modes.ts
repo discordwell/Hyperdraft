@@ -34,7 +34,6 @@ export interface GameModeMeta {
   gameViewSuffix:
     | ''
     | '/pkm'
-    | '/ygo'
     | '/mc';
 }
 
@@ -65,7 +64,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'YGO',
     name: 'Yu-Gi-Oh!',
     title: 'Yu-Gi-Oh!',
-    gameViewSuffix: '/ygo',
+    gameViewSuffix: '',
   },
   {
     id: 'minecraft',

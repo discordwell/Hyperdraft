@@ -11,10 +11,10 @@ from typing import Any, Optional, Sequence
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.master import carried_on, keeps, tried, turns
+from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON,
-                                         SHIELD, STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, words)
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
+                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
@@ -35,7 +35,7 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
     out = {"text": text, "in_play": parts[0].strip(), "ember": None, "glow": None, "trap": None}
     for name, text in zip(parts[1::2], parts[2::2]):
         text = text.strip()
-        if name == "Glow" and text == "The same.":
+        if text == "The same.":
             text = out["in_play"]
         out[name.lower()] = text
     return out
@@ -100,6 +100,7 @@ class Hearthstone(TableGame):
             if s.weapon is not None:
                 weapon = card(s.weapon)
                 cards[weapon].update(attack=s.blade[0], health=s.blade[1])
+            short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
                 "seat": SEATS[i], "class": s.cls,
                 "hero": show(s.hero_id, hero, attack=g.hero_attack(i) if i == g.active else s.hero_atk, health=s.life,
@@ -107,16 +108,17 @@ class Hearthstone(TableGame):
                              can_attack=i == g.active and g.hero_ready(i) is None),
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
-                "power_used": s.power_used, "life": max(0, s.life), "armor": s.armor, "threat": _threat(g, i),
-                "mana": s.mana, "mana_next_turn": FIRE + len(s.hearth) - min(s.dim, len(s.hearth)),
+                "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": _threat(g, i),
+                "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
-                "tended": bool(s.tended), "burns_left": (not s.tended) + s.free_burns,
-                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "spell_damage": bonus,
+                "tended": bool(s.tended), "burns_left": g.burns_left(i),
+                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,
-                "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, DRAWS - len(s.deck)))),
+                "next_turn_draw_takes": min(short, len(s.hearth)),
+                "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, short - len(s.hearth)))),
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }

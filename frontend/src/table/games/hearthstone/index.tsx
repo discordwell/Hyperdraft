@@ -19,8 +19,8 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
     case 'attack': return `attacks ${at} with ${card(step.source)}`;
     case 'power': return `uses ${card(step.source)}${on}`;
     case 'pick': return step.placement === 'hearth' ? `burns ${card(step.source)}` : step.placement === 'hand' ? `takes ${card(step.source)} back`
-      : step.placement ? `brings ${card(step.source)} out of the fire` : `chooses ${at ?? 'no more'}`;
-    case 'toss': return at === 'a card' || !at ? 'looks through the hand' : step.board.put_back.includes(step.targets[0]) ? `puts ${at} aside` : `keeps ${at}`;
+      : step.placement === 'table' ? `brings ${card(step.source)} out of the fire` : step.label.startsWith('Melt ') ? `melts ${at}` : `chooses ${at ?? 'no more'}`;
+    case 'toss': return at === 'a card' || !at ? 'looks at a card' : step.board.put_back.includes(step.targets[0]) ? `puts ${at} aside` : `keeps ${at}`;
     case 'done': return `${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`.replace(/^keep/, 'keeps').replace(/^put/, 'puts');
     case 'end': return 'ends the turn';
     default: return step.label;
@@ -54,13 +54,13 @@ export default defineGame<Hearthstone>({
   reminder: (board) => (board.you.burns_left <= 0 ? null : board.you.stones && !board.you.tended ? 'You can still burn or take back' : 'You can still burn a card'),
   intro: [
     { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
-    { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw hurts your hero.', picture: <FightScreen /> },
+    { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
   ],
   tell,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
-  emptyDeck: 'Every draw from an empty deck hurts your hero: 1, then 2, then 3.',
+  emptyDeck: 'With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3.',
   dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard/.test(to)),
 });

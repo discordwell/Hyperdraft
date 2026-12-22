@@ -388,3 +388,4 @@
 .hs[data-phone] .hs-springs small { font-size: calc(10.5 * var(--u)); }
 .hs[data-phone] .hs-springs em { top: calc(18 * var(--u)); font-size: calc(14 * var(--u)); }
 .hs-price.hs-shut { opacity: .28; }
+.hs-drawn { position: absolute; z-index: 2; left: 50%; top: 50%; display: grid; place-items: center; width: 46cqw; height: 46cqw; margin: -23cqw 0 0 -23cqw; border-radius: 50%; font-size: 32cqw; background: rgb(43 38 48 / .82); color: #ffb39a; }

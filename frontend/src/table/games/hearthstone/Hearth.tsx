@@ -26,7 +26,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
   const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
-  const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0);
+  const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0), drawn = side.next_turn_draw_takes;
   const down = new Set([...side.face_down, ...(then && Array.isArray(then.face_down) ? then.face_down : [])]);
   const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
   // One card a turn goes in or out: after it, or with it held, no stone has a price.
@@ -47,6 +47,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
             {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
               : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}
             {card && down.has(s.id) && <span className="hs-grille" />}
+            {i < drawn && !s.ghost && <i className="hs-drawn" title="The next draw takes it back"><Mark sign="back" /></i>}
             {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
             {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className={`hs-price ${shut ? 'hs-shut' : ''}`} label="Taken back it costs" />}
           </Thing>

@@ -6,9 +6,11 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 ## The rules
 
+**The start.** The guards have 5 cards and go first, the thieves have 6. Both have 5 money.
+
 **The site.** Four cells and an office. In front of each stands a corridor for up to three doors.
 
-**The guards win with 6 points, the thieves with 9.** A monster is worth its points to whichever side ends up with it.
+**The guards win with 6 points, the thieves with 8.** A monster is worth its points to whichever side ends up with it.
 
 **The guards** have 4 actions a turn. They lay cards face down in cells: any card, a monster or not. A laid card that is not a monster is a lie. They put heat on laid cards, 1 for each action and 5 at most on one card. When a monster has as much heat as it needs, and has lain there since an earlier turn, they lock it up: it leaves the cell and scores. They set doors face down in the corridors, also before the office.
 
@@ -42,9 +44,9 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 | Site | Boss | What it wants |
 |---|---|---|
 | The Long Corridor | Warden Vela Cross: the first door closed each turn costs 2 less | One cell behind three doors, and the big monsters in it |
-| The Black Files | Director Ana Vale: a lie that is opened brings 2 money | Full cells, and lies hot enough to burn the thieves out |
+| The Black Files | Director Ana Vale: a lie that is opened or looked at brings 2 money | Full cells, and lies hot enough to burn the thieves out |
 | The Night Shift | Captain Nora Rem: each break-in puts 1 heat on every other laid card | Small monsters in every cell, locked up the next turn |
-| The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 2 money and a card | To lose a monster early, get strong on it, and take it back |
+| The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 2 money and a card | To lose a monster early, get strong on it (the Aftercare Ward warms what it lays), and take it back |
 
 | Crew | Boss | What it wants |
 |---|---|---|

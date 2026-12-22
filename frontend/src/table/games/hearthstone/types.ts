@@ -52,7 +52,8 @@ export interface Side {
   hand_size: number;
   deck: number;
   next_empty_draw: number;
-  /** What the draw as its next turn begins will cost its hero. */
+  /** How many of its oldest stones the draw as its next turn begins will take, the deck being empty; and what it costs its hero. */
+  next_turn_draw_takes: number;
   next_turn_draw_hurts: number;
   minions: string[];
   graveyard: string[];
