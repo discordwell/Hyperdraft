@@ -6,10 +6,13 @@ import random
 import pytest
 
 from src.ai.core.fork import fork_for_seat
+from src.ai.yugioh import bot
 from src.ai.yugioh.port import HAND, PORT, SEATS, new_game
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
+from src.table.game import Setup
 from src.table.games.yugioh import GAME
+from src.table.match import Match
 from tests.yugioh_scene import Scene
 
 
@@ -97,3 +100,49 @@ def test_running_out_of_cards_loses():
     s.d.deck[1] = []
     s.do("end")
     assert s.d.over is not None and s.d.over[0] == 0 and Y.moves(s.d) == []
+
+
+def test_a_guess_at_a_card_that_let_something_pass():
+    """Right: the card is destroyed. Wrong: it stays, still hidden, and the guess costs life. Once a turn."""
+    def watched(*backs: str) -> Scene:
+        s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan"], their_backs=backs)
+        assert not s.moves("guess")  # it has seen nothing yet
+        s.do("attack", "Luster Dragon", "their Sangan")
+        return s.let() if s.asked == (1, "respond") else s
+
+    s = watched("Mirror Force", "Trade-In")
+    assert {m[2][0] for m in s.moves("guess", "their Mirror Force")} == {"attack", "summon", "neither"}
+    s.do("guess", "their Mirror Force", "summon")
+    assert s.at("their Mirror Force") == "their field" and "their Mirror Force" not in s.d.known and s.life[0] == 8000 - Y.GUESS_COST
+    assert not s.moves("guess") and s.can("attack", "Spear Dragon")  # the battle goes on
+    s.do("end").do("end")
+    assert {m[2][0] for m in s.moves("guess", "their Mirror Force")} == {"attack", "neither"}  # what is known now is not asked
+    s = watched("Mirror Force").do("guess", "their Mirror Force", "attack")
+    assert s.at("their Mirror Force") == "grave" and s.life[0] == 8000
+    s = watched("Trade-In", "Mirror Force").do("guess", "their Trade-In", "neither")
+    assert s.at("their Trade-In") == "grave"
+    s = watched("Ring of Destruction").do("guess", "their Ring of Destruction", "summon")  # it answers both
+    assert s.at("their Ring of Destruction") == "grave"
+
+
+def test_a_look_ahead_shows_the_attack_through():
+    """Resting on an attack shows what comes of it when it is let happen, unsure where the other side may answer."""
+    match = Match("6" * 16, Setup("yugioh", ("goat", "warrior"), 0, "regular", 9))
+    d = match.game.duel = Scene(mine=["Luster Dragon"], theirs=["Sangan", "Kuriboh/set"], their_backs=["Trade-In"],
+                                their_deck=["Mirror Force"], plain=False).d
+    assert d.ask.seat == 0
+    seen = match.preview("attack:Luster Dragon:their Sangan")
+    assert not seen["sure"] and seen["board"]["foe"]["life"] == 7100
+    seen = match.preview("attack:Luster Dragon:their Kuriboh")
+    assert not seen["sure"] and seen["board"]["you"]["life"] in (8000, {"unsure": True})
+
+
+def test_a_bot_does_not_throw_its_monster_away_to_end_the_turn_sooner():
+    """Ending the turn was looked at a turn longer than playing on, so Cannon Soldier shot itself on turn 1."""
+    traps = ["Ring of Destruction", "Just Desserts", "Nightmare Wheel"]
+    s = Scene(mine=["Cannon Soldier"], backs=traps, hand=["Stealth Bird"], deck=DECKS["burn"].main[:30],
+              their_hand=["Luster Dragon", "Masked Dragon", "Masked Dragon", "Armed Dragon LV7", "Lightning Vortex"],
+              their_deck=DECKS["dragon"].main[:30], turn=1, plain=False)
+    s.d.summoned = True
+    assert s.can("use", "Cannon Soldier", "Cannon Soldier")
+    assert [bot.think(s.d, 0, random.Random(n), bot.HARD)[0] for n in range(3)] == ["end"] * 3

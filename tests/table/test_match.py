@@ -40,7 +40,7 @@ def enabled(match: Match) -> list:
     return [a for a in match.legal() if not a.disabled_reason]
 
 
-def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: None) -> None:
+def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: None, after=lambda match: None) -> None:
     for _ in range(moves):
         while match.foe_step():
             pass
@@ -49,25 +49,27 @@ def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: 
         move = rng.choice(enabled(match))
         each(match, move)
         assert match.act(move.id) is None
+        after(match)
 
 
 @pytest.mark.parametrize("game", GAMES)
 def test_a_preview_is_what_happens(game):
     """The board shown for a move is the board after it, wherever nothing hidden decides it."""
-    rng, seen = random.Random(1), []
+    shown, sure = {}, 0
 
     def look(match, move):
-        shown = match.preview(move.id)
+        shown.clear()
+        shown.update(match.preview(move.id), move=move.label)
         assert shown["ok"], shown
-        if shown["sure"]:
-            before = len(match.steps)
-            seen.append((match, move, shown["board"], before))
 
-    match = begin(game, 5)
-    walk(match, rng, 40, look)
-    assert seen
-    for m, move, board, step in seen:
-        assert m.steps[step].board == board, f"{game}: {move.label} was shown as something else"
+    def compare(match):
+        nonlocal sure
+        if shown["sure"]:
+            sure += 1
+            assert match.steps[-1].board == shown["board"], f"{game}: {shown['move']} was shown as something else"
+
+    walk(begin(game, 5), random.Random(1), 40, look, compare)
+    assert sure
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -88,8 +90,7 @@ def test_undo_gives_back_the_board_and_the_same_future(game):
             assert match.act(move.id) is None
             assert match.board() == after
             undone += 1
-    if game != "cats":  # every card in Cats is answered or followed by a draw
-        assert undone, f"{game}: nothing could be taken back in a whole match"
+    assert undone, f"{game}: nothing could be taken back in a whole match"
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -119,9 +120,9 @@ def test_a_broken_card_is_told_taken_back_and_not_offered_again(monkeypatch):
             break
         match.act(rng.choice(enabled(match)).id)
     move, was = enabled(match)[0], match.board()
-    real = match.rules.port.apply
-    monkeypatch.setattr(match.rules.port, "apply",
-                        lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
+    hand = match.rules.hand  # the way a person's own moves are made, which need not be the bots'
+    real = hand.apply
+    monkeypatch.setattr(hand, "apply", lambda game, a: 1 / 0 if a.id == move.id else real(game, a))
     assert "broke" in match.act(move.id)
     assert match.board() == was and match.steps[-1].kind == "fault" and match.faults
     assert next(a for a in match.legal() if a.id == move.id).disabled_reason
@@ -143,7 +144,7 @@ def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
 
 
-@pytest.mark.parametrize("game", [g for g in GAMES if g != "cats"])  # its Hard is quick, and has a ceiling of its own
+@pytest.mark.parametrize("game", GAMES)
 def test_the_opponent_is_on_the_clock(game):
     """A person is waiting: the search bots sat at the table for a day without the clock that holds them to a second
     or three, because it was handed to a wrapper that had no use for it."""
@@ -162,16 +163,18 @@ def test_every_move_says_what_it_is(game, seed):
     for _ in range(120):
         if match.ended is not None:
             break
-        hand = match.rules.hand  # as a person holding this seat reads them
-        moves = [a for a in hand.legal(match.game, hand.decision(match.game)) if not a.disabled_reason]
+        moves = [a for a in match.legal(match.mover) if not a.disabled_reason]
+        if match.mover != match.you:  # our bot's own list: nobody reads it
+            match.act(rng.choice(moves).id, match.mover)
+            continue
         cards = match.board(seat=match.mover)["cards"]
 
         def same(ids) -> list:  # two copies of one card are one thing to a reader
-            return [cards.get(i, {}).get("name", i) if isinstance(i, str) else i for i in ids]
+            return [(cards.get(i) or {}).get("name", "a card of the deck") if isinstance(i, str) else i for i in ids]
 
         told: dict[str, list] = {}
         for a in moves:
-            does = same([a.kind, a.source, *a.targets, *a.modes, a.placement, a.x])
+            does = [a.kind, a.placement, a.x, *a.modes, *same([a.source, *a.targets])]
             assert told.setdefault(a.label, does) == does, f"{game}: one name for two moves: {a.label}: {told[a.label]}, {does}"
         for a in moves:
             assert any(c.isalpha() for c in a.label), a

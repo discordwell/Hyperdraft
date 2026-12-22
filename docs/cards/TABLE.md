@@ -19,12 +19,14 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
 
 1. **One function moves the game: `port.apply`.** Preview runs it on a copy, the bot runs it, the server runs it. A number on the screen that is not from `board()` or a preview is a bug.
 2. **`board()` holds what the seat may see and nothing else.** A hidden card has no name, id-derived picture or type in it; give its count.
-3. **`chance`** on a move means it turns something up. It cannot be taken back, and its preview is made in three deals of what the person cannot see: what they agree on is shown, the rest reads `{"unsure": true}`. Draw that as "?".
+3. **`chance`** on a move means it turns something up. It cannot be taken back, and its preview is made in three deals of what the person cannot see: what they agree on is shown, the rest reads `{"unsure": true}`. Draw that as "?". A game whose cards are too many to mark says so afterwards instead (`TableGame.shows`). Where the other side might answer, the preview is of no answer and `sure` is false (`TableGame.foresee`).
 4. **A move is one decision.** Attackers and blockers are placed one at a time and confirmed (`TableGame.hand` is the person's port when it differs from the bots'), so each can be previewed and taken back.
 5. **The table never chooses for the person.** `forced()` may only make a move when there is nothing else to do.
 6. **A card that says "a", "one" or "choose" is a choice** in the moves: a target, a mode, or a decision of its own.
 7. **Everything random comes from the game's generator** (`_get_rng(state)`), and every id from `new_id()`. `tests/table/test_match.py` replays every game to catch a stray.
 8. **A crash in a card is caught, told and taken back**, and that move is not offered again there. In a test it is a failure.
+
+9. **One step, one thing.** A move that sets several things going (a spell that resolves, blocks and then damage) hands them out through `TableGame.during`, each with the board as it stood: the client shows them one after another without knowing the game.
 
 ## The board
 
@@ -37,6 +39,8 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
   "cards": { "c0000012": { "name": "Fireball", "cost": 4, "text": "…", "art": "…" }, … },
   … whatever else this game shows }
 ```
+
+`beats(before, after, action, seat)` lists what happened inside a move that has several parts (a fight, a round's end), in order, as `seat` may know it. How they are shown is in `docs/cards/FRAME.md`, "Beats".
 
 Zones are lists of ids; `cards` holds each visible card once, with its numbers as they are now. The client finds what a move changed by comparing two boards by id, so give a card the same id for as long as it is the same card.
 

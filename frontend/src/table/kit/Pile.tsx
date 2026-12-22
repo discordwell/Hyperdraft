@@ -36,7 +36,7 @@ export function Pile({ of, label, className = '', children }: PileProps) {
         <Sheet title={label} count={count} onClose={() => setOpen(false)}>
           <div className="t-sheet-cards">
             {[...cards].reverse().map((c) => (
-              <button key={c.id} type="button" className="t-sheet-card" onClick={() => look(c.id, true)}>
+              <button key={c.id} type="button" className="t-sheet-card" data-look={c.id} onClick={(e) => look(c.id, true, e.currentTarget)}>
                 <Face id={c.id} card={board.cards[c.id]} size="hand" />
               </button>
             ))}

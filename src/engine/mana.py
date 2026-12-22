@@ -8,6 +8,7 @@ Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 
 import functools
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from itertools import combinations_with_replacement, islice, product
 from typing import Any, Callable, NamedTuple, Optional
@@ -1382,7 +1383,8 @@ class ManaSystem:
 
         Slots are filled by augmenting paths, offering units in order:
         floating mana, lands, then other permanents; among each, sources of
-        one unit before sources of several, and one colour before several.
+        one unit before sources of several, then those the rest of the hand
+        wants least (``_wanted_after``), and one colour before several.
         A unit is kept only when it fills one more slot, so floating mana is
         spent first and a creature is tapped last.
         """
@@ -1402,9 +1404,11 @@ class ManaSystem:
                     ways.setdefault(id(s), []).append((ability, None))
                 else:
                     ways.setdefault(id(s), []).extend((ability, option) for option in ability.options)
+        wanted = self._wanted_after(player_id, sources, for_card)
         ordered = sorted((s for s in sources if id(s) in ways), key=lambda s: (
             not s.is_land,
             any(option is not None and len(option) > 1 for _, option in ways[id(s)]),
+            wanted[id(s)],
             len({unit for ability, _ in ways[id(s)] for unit in ability.colours}) > 1,
         ))
         choosy = [s for s in ordered if len(ways[id(s)]) > 1]
@@ -1450,6 +1454,22 @@ class ManaSystem:
                     beyond=beyond,
                 )
         return None
+
+    def _wanted_after(self, player_id: str, sources: list['LandManaSource'], for_card: Any) -> dict[int, float]:
+        """How much the player's other cards in hand want each source left untapped: for each colour it makes, the
+        symbols of that colour they ask for, over the untapped sources that make it."""
+        asked: Counter = Counter()
+        hand = self.state.zones.get(f"hand_{player_id}")
+        for oid in hand.objects if hand else []:
+            card = self.state.objects.get(oid)
+            if card is None or card is for_card or not card.characteristics.mana_cost:
+                continue
+            cost = ManaCost.parse(card.characteristics.mana_cost)
+            asked.update({ManaType.WHITE: cost.white, ManaType.BLUE: cost.blue, ManaType.BLACK: cost.black,
+                          ManaType.RED: cost.red, ManaType.GREEN: cost.green})
+        makes = {id(s): {unit for ability in s.abilities for unit in ability.colours} for s in sources}
+        makers = Counter(colour for colours in makes.values() for colour in colours)
+        return {s: sum(asked[c] / makers[c] for c in colours) for s, colours in makes.items()}
 
     @staticmethod
     def _units_made(source: LandManaSource, ability: AutoPayAbility,

@@ -23,11 +23,13 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Callable
 
 from src.cards.interceptor_helpers import (
     create_target_choice,
     create_modal_choice,
+    make_as_enters,
     make_etb_trigger,
     make_death_trigger,
     make_saga_setup,
@@ -3302,7 +3304,7 @@ def craterhoof_behemoth_setup(obj: GameObject, state: GameState) -> list[Interce
     X the number of creatures you control."""
     def enters(event: Event, st: GameState) -> list[Event]:
         mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
-                and CardType.CREATURE in o.characteristics.types]
+                and is_creature(o, st)]
         x = len(mine)
         events = []
         for o in mine:
@@ -4786,7 +4788,7 @@ def mistrise_village_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
     register_activated_ability(obj, cost="{U}, {T}", effect_fn=arm,
                                description="{U}, {T}: The next spell you cast this turn can't be countered.")
-    return [make_etb_trigger(obj, enters),
+    return [make_as_enters(obj, enters),
             # Heard from any zone: the land may be gone when the spell is cast.
             Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
                         filter=next_cast, handler=uncounterable, duration='forever')]

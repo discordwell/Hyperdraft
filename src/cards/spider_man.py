@@ -25,7 +25,7 @@ from src.engine import (
 )
 from typing import Callable
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger,
+    make_as_enters, make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_spell_cast_trigger, make_damage_trigger,
     make_targeted_etb_trigger,
@@ -5680,7 +5680,7 @@ def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interce
             heuristic_pick=[_most_wanted_basic_type(obj.controller, st)],
         )
 
-    return [make_etb_trigger(obj, enters)]
+    return [make_as_enters(obj, enters)]
 
 
 MULTIVERSAL_PASSAGE = make_land(

@@ -4137,9 +4137,23 @@ def restless_bivouac_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
 
 def restless_cottage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever this land attacks, create a Food token and exile up to one target card from a graveyard."""
+    """{2}{B}{G}: a 4/4 black and green Horror creature until end of turn. Whenever it attacks, a Food token and up to
+    one card exiled from a graveyard."""
+    from src.cards.interceptor_helpers import make_animate_ability
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    make_animate_ability(obj, "{2}{B}{G}", 4, 4, subtypes={'Horror'}, colors={Color.BLACK, Color.GREEN},
+                         description="{2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.")
+
+    def exile_one(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.GRAVEYARD:
+            return []
+        return [Event(type=EventType.ZONE_CHANGE, source=obj.id,
+                      payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE})]
+
     def attack_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
+        food = [Event(
             type=EventType.OBJECT_CREATED,
             payload={
                 'name': 'Food Token',
@@ -4150,6 +4164,16 @@ def restless_cottage_setup(obj: GameObject, state: GameState) -> list[Intercepto
             },
             source=obj.id
         )]
+        buried = [state.objects[oid] for pid in state.players if pid != obj.controller
+                  for oid in state.zones[f"graveyard_{pid}"].objects]
+        buried += [state.objects[oid] for oid in state.zones[f"graveyard_{obj.controller}"].objects]
+        if not buried:
+            return food
+        return food + create_choice_and_resolve(
+            state, choice_type="target", player_id=obj.controller,
+            prompt="Restless Cottage: exile up to one card from a graveyard",
+            options=[{"id": c.id, "label": c.name, "name": c.name} for c in buried],
+            source_id=obj.id, min_choices=0, max_choices=1, handler=exile_one, heuristic_pick=[buried[0].id])
     return [make_attack_trigger(obj, attack_effect)]
 
 

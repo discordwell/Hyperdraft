@@ -15,7 +15,7 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | ``step``    | a mob                          | ``lane0..2``                                                    |
 | ``play``    | a card in hand                 | ``lane0..2``, ``sq0..8`` (own base), ``foe0..8`` (the other base), a piece, or nothing |
 | ``craft``   | ``torch``, ``wall``, ``sword`` | ``lane0..2``, ``sq0..8``, nothing for the sword                 |
-| ``choose``  | the card that asks             | a piece, a card of the other hand, or ``sq0..8``                |
+| ``choose``  | the card that asks             | a piece, or ``sq0..8``                                          |
 | ``end``     |                                |                                                                 |
 
 ``sq`` and ``foe`` are as the mover sees them.
@@ -32,7 +32,7 @@ from src.cards.minecraft import world as cards  # fills the core's cards
 from src.engine import minecraft_core as C
 
 SEATS = ("p1", "p2")
-SHOWS = ("draw", "look")  # what the core logs when a seat turns something up
+SHOWS = ("draw",)  # what the core logs when a seat turns something up
 CAUSE = {"killed": "no health left and no Bed to wake in", "compleated": f"{C.OIL} oil: compleated"}
 
 
@@ -41,6 +41,10 @@ class MinecraftGame:
     world: C.World
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     digest: str = ""
+    _core_world_seat: Optional[str] = None  # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "MinecraftGame":
+        return MinecraftGame(self.world.copy(), [dict(p) for p in self.plays], self.digest, self._core_world_seat)
 
 
 def new_game(decks: tuple[Iterable[str], Iterable[str]], seed: int) -> MinecraftGame:
@@ -155,8 +159,6 @@ def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: 
     source = w.names[w.ask.source]
     if act[1] in w.pieces:
         return f"{source}: choose {whose[w.pieces[act[1]].owner != seat]} {title(w, act[1])}"
-    if act[1] in w.names:
-        return f"{source}: choose {w.names[act[1]]} from {whose[1]} hand"
     return f"{source}: a Wall {spot(act[1], whose)}"
 
 

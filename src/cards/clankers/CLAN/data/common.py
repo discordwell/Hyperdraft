@@ -1,7 +1,26 @@
-"""The CLAN cards with no ability, from all four archetypes: numbers only."""
+"""The CLAN cards with no ability, from all four archetypes: numbers only. Kept as they were; the game at the table
+does not serve this list (its cards are in the four modules beside it, and the originals in ``clan_*.py``)."""
 from __future__ import annotations
 
-from src.engine.clankers_core import ADD_ON, CHASSIS, WEAPON, Card
+from dataclasses import dataclass
+
+CHASSIS, WEAPON, ADD_ON = "chassis", "weapon", "add_on"
+
+
+@dataclass(frozen=True)
+class Card:
+    name: str
+    kind: str
+    archetype: str
+    cost: int = 0
+    power: int = 0
+    integrity: int = 0
+    weapon_slots: int = 0
+    add_on_slots: int = 0
+    power_bonus: int = 0
+    integrity_bonus: int = 0
+    slot_cost: int = 1
+
 
 FORGE, ETHOS, MIRTH, BULWARK = "forge", "ethos", "mirth", "bulwark"
 

@@ -75,7 +75,9 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
 
 
 def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
-    """The moves without those that do nothing, and of the guesses at a face-down card the likeliest."""
+    """The moves without those that do nothing, and of the guesses at a face-down card the likeliest, if it is better
+    than even; near the end of its life a bot guesses only at what it is sure of."""
+    sure = 0.5 if d.lp[seat] > 2 * Y.GUESS_COST else 0.95
     guesses: dict[str, list[Move]] = {}
     out = []
     for m in listed:
@@ -85,7 +87,9 @@ def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
             out.append(m)
     for cid, moves in guesses.items():
         p = sense.odds(d, seat, d.spell(cid))
-        out.append(max(moves, key=lambda m: p[m[2][0]]))
+        best = max(moves, key=lambda m: p[m[2][0]])
+        if p[best[2][0]] >= sure:
+            out.append(best)
     return out
 
 
@@ -99,14 +103,16 @@ def idle(d: Duel, move: Move) -> bool:
 
 
 def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int) -> float:
+    """What comes of a move, ``ahead`` turns from now: from now, so that ending the turn is looked at no longer than
+    playing on is."""
     n = world.copy()
     n.seed ^= luck
     Y.take(n, move)
-    sense.play_out(n, random.Random(luck), n.turn + ahead)
+    sense.play_out(n, random.Random(luck), world.turn + ahead)
     return sense.worth(n, seat)
 
 
-HARD = Mind(tries=600, ahead=4)
+HARD = Mind(tries=1200, ahead=2)
 REGULAR = Mind(tries=60, ahead=2, worlds=2)
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
 

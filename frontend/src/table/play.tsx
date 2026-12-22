@@ -8,19 +8,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Here, type Grip, type Look, type Note, type Play, type Preview } from './here';
 import type { GameModule } from './module';
+import { PRESS_MS, dataset, useReading } from './reading';
 import type { Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { TABLE, answer, question, refusalOf, standingOf, thing, type Hold, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, place, question, refusalOf, standingOf, thing, waysOf, type Hold, type Spot } from './kit/acting';
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
-const HOVER_MS = 380;
-const PRESS_MS = 430;
 const SLACK = 7; // px a finger or mouse may wander in a tap
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
-const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
 
 export function PlayProvider({ game, table, children, strip, over }: {
   game: GameModule;
@@ -38,12 +36,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [sent, setSent] = useState(false);
   const [aim, setAim] = useState<Spot | null>(null);
   const [rested, setRested] = useState<Move | null>(null);
-  const [ways, setWays] = useState<Move[] | null>(null);
+  const [chosen, setWays] = useState<Move[] | null>(null);
+  const [nowhere, setNowhere] = useState(NONE);
   const [raised, setRaised] = useState<string | null>(null);
   const [looking, setLooking] = useState<Look | null>(null);
   const [notes, setNotes] = useState<Note | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [mount, setMount] = useState<HTMLElement | null>(null);
+  const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const els = useRef(new Map<string, HTMLElement>());
@@ -65,6 +65,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, []);
   const el = useCallback((key: string) => els.current.get(key) ?? null, []);
   const keys = useCallback(() => [...els.current.keys()], []);
+  const stands = useCallback((spot: Spot) => {
+    const at = el(spot);
+    if (at) return !at.closest('.t-asked');
+    const gap = /^place:(.*?)\d+$/.exec(spot);
+    return gap !== null && el(`row:${gap[1]}`) !== null;
+  }, [el]);
 
   const drop = useCallback(() => {
     setHold(null);
@@ -90,7 +96,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return () => clearTimeout(timer);
   }, [notes]);
 
-  const look = useCallback((id: string | null, pinned = false) => setLooking(id === null ? null : { id, pinned }), []);
+  const look = useCallback((id: string | null, pinned = false, at?: HTMLElement) => setLooking(id === null ? null : { id, pinned, at }), []);
 
   const { act } = table;
   const make = useCallback((move: Move) => {
@@ -106,10 +112,20 @@ export function PlayProvider({ game, table, children, strip, over }: {
     });
   }, [act, note, drop]);
 
-  const asked = useMemo(() => question(moves, hold ?? NOTHING), [moves, hold]);
+  // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
+  const source = hold?.source ?? null;
+  useLayoutEffect(() => {
+    const gone = moves.flatMap((m) => (source !== null && m.source === source && m.placement !== null && !stands(place(m.placement)) ? [m.placement] : []));
+    setNowhere((was) => (gone.length === 0 ? NONE : gone.every((p) => was.has(p)) && new Set(gone).size === was.size ? was : new Set(gone)));
+  }, [moves, source, stands]);
+
+  const asked = useMemo(() => question(moves, hold ?? NOTHING, nowhere), [moves, hold, nowhere]);
+  const lying = useMemo(() => (hold && by !== 'drag' && !sent ? waysOf(moves, hold, asked) : null), [moves, hold, by, sent, asked]);
+  const ways = chosen ?? (lying?.aimless ? lying.ways : null);
+  const beside = ways || !lying ? null : lying.ways;
 
   const give = useCallback((spot: Spot) => {
-    const got = answer(moves, hold ?? NOTHING, spot);
+    const got = answer(moves, hold ?? NOTHING, spot, nowhere);
     if (!got) return;
     if (got.kind === 'move') {
       setAim(spot);
@@ -123,14 +139,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setBy(letGo);
       setAim(null);
     }
-  }, [moves, hold, make]);
+  }, [moves, hold, nowhere, make]);
 
   const aimed = useMemo(() => {
     if (rested) return rested;
     if (ways || aim === null) return null;
-    const got = answer(moves, hold ?? NOTHING, aim);
+    const got = answer(moves, hold ?? NOTHING, aim, nowhere);
     return got?.kind === 'move' ? got.move : null;
-  }, [rested, ways, aim, moves, hold]);
+  }, [rested, ways, aim, moves, hold, nowhere]);
 
   // Look at the aimed move once the pointer rests on it.
   const { look: ask } = table;
@@ -217,11 +233,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return;
     }
     if (!s.table.yours || s.sent) return;
+    const id = dataset(target, 'thing');
     if (s.ways) {
-      drop();
+      const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
+      if (other) pick(id, touch ? 'tap' : 'click');
+      else drop();
       return;
     }
-    const id = dataset(target, 'thing');
     const spot = id !== null && id === s.hold?.source ? (s.asked.spots.has(TABLE) ? TABLE : null) : spotAt(x, y, touch);
     if (spot !== null) {
       if (touch && s.aim !== spot) setAim(spot);
@@ -245,7 +263,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (!mount) return;
     let press: { id: string | null; target: Element; x: number; y: number; touch: boolean; slid: boolean; hand: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let hover: ReturnType<typeof setTimeout> | undefined;
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
@@ -256,7 +273,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (e.button !== 0) return;
       setLooking(null);
-      clearTimeout(hover);
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       const id = dataset(target, 'thing');
       press = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null };
@@ -316,6 +332,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
       const was = press;
       press = null;
+      if (e.pointerType !== 'mouse') setRaised(null);
       const s = live.current;
       if (s.by === 'drag' && s.hold && !s.sent) {
         const spot = spotAt(e.clientX, e.clientY, true);
@@ -323,6 +340,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
           const held = document.querySelector('.t-held-card');
           if (held && s.hold.source) landed.current = { id: s.hold.source, rect: held.getBoundingClientRect() };
           give(spot);
+        } else if (s.asked.whole.length && mount.contains(document.elementFromPoint(e.clientX, e.clientY)) && !dataset(document.elementFromPoint(e.clientX, e.clientY), 'hand')) {
+          setBy('click'); // let go on the open board: what else can be done with it is asked
         } else drop();
         return;
       }
@@ -336,37 +355,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
       press = null;
       if (live.current.by === 'drag') drop();
-    };
-
-    const over = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      const id = dataset(e.target as Element, 'thing');
-      setRaised(dataset(e.target as Element, 'hand') !== null ? id : null);
-      clearTimeout(hover);
-      if (live.current.looking?.pinned) return;
-      if (live.current.looking && live.current.looking.id !== id) setLooking(null);
-      if (id === null || live.current.hold || press) return;
-      hover = setTimeout(() => {
-        if (!live.current.hold && !live.current.looking?.pinned) setLooking({ id, pinned: false });
-      }, HOVER_MS);
-    };
-    const out = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      clearTimeout(hover);
-      setRaised(null);
-      if (!live.current.looking?.pinned) setLooking(null);
-    };
-
-    const menu = (e: MouseEvent) => {
-      e.preventDefault();
-      if (live.current.hold) {
-        drop();
-        return;
-      }
-      if (pointer.current.touch) return; // the long press already did it
-      const id = dataset(e.target as Element, 'thing');
-      clearTimeout(hover);
-      setLooking(id === null ? null : { id, pinned: true });
     };
 
     const key = (e: KeyboardEvent) => {
@@ -410,9 +398,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     mount.addEventListener('pointerdown', down);
-    mount.addEventListener('pointerover', over);
-    mount.addEventListener('pointerleave', out);
-    mount.addEventListener('contextmenu', menu);
     mount.addEventListener('focusin', focus);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -420,11 +405,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     window.addEventListener('keydown', key);
     return () => {
       clearTimeout(timer);
-      clearTimeout(hover);
       mount.removeEventListener('pointerdown', down);
-      mount.removeEventListener('pointerover', over);
-      mount.removeEventListener('pointerleave', out);
-      mount.removeEventListener('contextmenu', menu);
       mount.removeEventListener('focusin', focus);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -433,14 +414,21 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
   }, [mount, drop, give, pick, tap, note, look, spotAt]);
 
+  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop });
+
+  const root = useCallback((el: HTMLElement | null) => {
+    bind('root')(el);
+    setPanels(el);
+  }, [bind]);
+
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, raised, looking, notes, pointer, landed,
+    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, raised, looking, notes, pointer, landed,
     zone: (path) => zoneOf(board, seen?.board ?? null, path),
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
-    standing: (id) => (sent ? null : standingOf(moves, hold, id)),
+    standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && asked.spots.has(spot),
-    make, rest: setRested, drop, note, look, bind, el, keys,
-  }), [game, table, board, hold, by, sent, asked, aim, aimed, seen, ways, raised, looking, notes, moves, make, drop, note, look, bind, el, keys]);
+    make, rest: setRested, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, hold, by, sent, asked, aim, aimed, seen, ways, beside, raised, looking, notes, moves, make, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>
@@ -451,7 +439,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       >
         <div className="t-board" ref={bind('zone:board')}>{children}</div>
       </div>
-      <div className="t-overlay" ref={bind('root')}>{over}</div>
+      <div className="t-overlay" ref={root}>{over}</div>
     </Here.Provider>
   );
 }

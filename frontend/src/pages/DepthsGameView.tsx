@@ -19,7 +19,6 @@ import { matchAPI } from '../services/api';
 import { GameViewLayout } from '../components/brand';
 import { getMode } from '../components/brand/modes';
 import { CONCEDED_CAUSE, EndScreen, useConcede, type EndNumber, type Outcome } from '../components/draft';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 import type { CardData, GameState, PlayerData } from '../types';
 
@@ -62,7 +61,6 @@ function hullLeft(flagship: CardData | null): string {
 }
 
 export function DepthsGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('depths'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
 
