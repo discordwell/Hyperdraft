@@ -10,6 +10,7 @@ import type { EffectCtx } from "../state.ts";
 import { dealHit } from "../engine/damage.ts";
 import { intentAction } from "../engine/forecast.ts";
 import { aboutToAttack } from "../engine/intents.ts";
+import { touchable } from "../engine/lookup.ts";
 import { evalAmount, evalCondition, selectEnemies } from "../engine/interpreter.ts";
 import { hesitate } from "./changeIntent.ts";
 
@@ -29,7 +30,7 @@ export const turnAround: OpModule<"turnAround"> = {
     if (him === undefined || him.intent === null || !aboutToAttack(es, him)) return;
     const { def, ctx: his } = intentAction(es, { actor: "enemy", uid: him.uid }, him.intent);
     const attacks = attacksIn(es, def.effect, his);
-    const others = es.enc.enemies.filter((e) => e.uid !== him.uid).map((e) => e.uid);
+    const others = touchable(es).filter((e) => e.uid !== him.uid).map((e) => e.uid);
     for (const other of others)
       for (const a of attacks)
         for (let hit = 0; hit < a.times; hit++) dealHit(es, his.source, { unit: "enemy", uid: him.uid }, { unit: "enemy", uid: other }, a.amount, true, a.flags);

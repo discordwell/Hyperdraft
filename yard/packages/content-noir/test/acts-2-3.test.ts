@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, opensOf, seed, startDay } from "@yard/core";
 import { content } from "../src/index.ts";
-import { edit, enc, end, start, noir } from "./verify/helpers.ts";
+import { edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
 const stepOf = (c: CaseDef | undefined, key: string) => {
@@ -49,7 +49,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(content.leads["a2_9_section_four" as LeadDef["id"]]).toBeUndefined();
     const bell = caseOf("last_call_at_the_gilded_bell");
     expect(bell.people.map((p) => p.who)).toEqual(["benny"]);
-    expect(caseSteps(bell).map((x) => [x.name, x.goals])).toEqual([
+    expect(caseSteps(bell).map((x) => [x.name, printed(x.goals)])).toEqual([
       ["The coat check", [{ goal: "symbols", accepts: ["lens", "lips"], count: 4 }]],
       ["Out the back", [{ goal: "symbols", accepts: ["boot", "key"], count: 4 }]],
     ]);
@@ -71,7 +71,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last (spine.ts says why).
     expect(nine.enemies.map((e) => e.enemy)).toEqual(["deep_shift", "sandhog"]);
     expect(nine.waves.map((w) => [w.enemies.map((e) => e.enemy), w.turn, w.via ?? null])).toEqual([[["pale_crawler_act2"], 3, "old_workings"], [["deep_shift", "deep_shift"], [4, 5], null]]);
-    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `defeat ${String(g.enemy)}`)).join(", or ")}`))).toEqual([
+    expect(nine.beats.map((b) => b.steps.map((x) => `${x.name}: ${x.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${g.accepts.join(" or ")}` : `${g.goal} ${g.goal === "defeat" ? String(g.enemy) : g.says}`)).join(", or ")}`))).toEqual([
       ["Down the cage: 3 of key"],
       ["What the deep shift digs: 3 of lens or book", "Talk the miner out: defeat sandhog, or 3 of lips"],
       ["Up before the shift change: 4 of boot or key"],

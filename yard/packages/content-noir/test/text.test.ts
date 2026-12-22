@@ -20,7 +20,7 @@ const CARDS: readonly [string, string, string][] = [
   ["haymaker", "Deal 15 damage, plus 3 for each Grit you have. Spent: gain 1 Grit.", "Deal 20 damage, plus 5 for each Grit you have. Spent: gain 1 Grit."],
   ["bar_brawl", "Deal 4 damage to all enemies 3 times.", "Deal 5 damage to all enemies 3 times."],
   ["dutch_courage", "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust.", "Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Gain 1 energy. Exhaust."],
-  ["paper_trail", "Deal 3 damage, plus 2 for each card you have scried this encounter.", "Deal 3 damage, plus 3 for each card you have scried this encounter."],
+  ["paper_trail", "Deal 3 damage, plus 2 for each card you have scried this case.", "Deal 3 damage, plus 3 for each card you have scried this case."],
   ["smoking_gun", "Both. Deal 8 damage.", "Both. Deal 12 damage."],
   ["bluff", "Change an enemy's intent to Hesitate. Exhaust.", "Costs 0. Change an enemy's intent to Hesitate. Exhaust."],
   ["con_artist", "Whenever you apply a status to an enemy, deal 5 damage to it.", "Costs 0. Whenever you apply a status to an enemy, deal 5 damage to it."],
@@ -35,17 +35,17 @@ const CARDS: readonly [string, string, string][] = [
 ];
 
 const RELICS: readonly [string, string][] = [
-  ["brass_knuckles", "Start each encounter with 2 Grit."],
+  ["brass_knuckles", "Start each case with 2 Grit."],
   ["pocket_loupe", "Whenever you scry, scry 1 more."],
   ["rap_sheet", "At the start of your turn, if Exposed and Bleeding are each on at least one enemy, gain 1 energy."],
   ["matchbook", "Whenever a card you draw becomes Paired, gain 2 Block."],
   ["little_black_book", "Your book symbols are wild."],
-  ["press_card", "At the start of each encounter, Fill 1."],
-  ["hip_flask", "The first Drink card you play in each encounter adds no Drunk."],
+  ["press_card", "At the start of each case, Fill 1."],
+  ["hip_flask", "The first Drink card you play in each case adds no Drunk."],
   // Changed for the bill (2026-12-03, part 1 §6.3).
   ["iron_liver", "Attack cards that will miss cost 1 more energy and hit."],
   // Part 4 section 0 changes Drunk 3 to 4 (its drawback cost a non-drinking deck nothing).
-  ["gin_mill", "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 5."],
+  ["gin_mill", "Gain 1 more energy each turn. At the start of each case, your Drunk becomes 5."],
   ["desk_sergeants_ledger", "Your spend limit is 1 higher. Draw 1 fewer card each turn."],
 ];
 

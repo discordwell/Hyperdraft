@@ -20,7 +20,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 88 on Hard by day 2, 176 from day 9.
     id: DACE, name: "Soldier Dace", acts: [2], role: "elite", hp: 80, named: true, triggers: [],
     pattern: cycle([], [
       action("the_left", "The Left, Twice", [attack(8, 2)], "fist"),
@@ -38,7 +37,7 @@ export const soldierDace: Fight = {
   kase: {
     id: SOLDIER_DACE, name: "Soldier Dace", act: 2, tier: "elite", street: false,
     mech: says(`After your first hit on him in a turn, every other hit does ${AFTER}.`, "He feels one hit a turn", { rule: { id: "one_blow", enemy: DACE, after: AFTER, until: TELL_HIM } }),
-    place: { plate: "bg/case/the_gray_homburg", mirror: false, ways: [] },
+    place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: DACE }, says: "One at a time. That's the rules." },
     people: [],
     enemies: [slot(DACE), slot(SWEETS)],

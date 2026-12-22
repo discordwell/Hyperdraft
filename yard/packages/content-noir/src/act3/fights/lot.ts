@@ -35,7 +35,7 @@ export const lotThirtyOne: Fight = {
     id: LOT_THIRTY_ONE, name: "Lot Thirty-One", act: 3, tier: "normal", street: false,
     // With both of them on the floor she is still for sale.
     shut: true,
-    mech: says(`It's an auction. A card you pitch pays what it costs: a 2 pays 2, a 0 pays nothing. ${PRICE} gold pays 1.`, "A card pays what it costs", { gold: { price: PRICE, steps: [LOT] }, rule: { id: "lot", lot: LOT } }),
+    mech: says(`It's an auction. A card you spend pays what it costs: a 2 pays 2, a 0 pays nothing. ${PRICE} gold pays 1.`, "A card pays what it costs", { gold: { price: PRICE, steps: [LOT] }, rule: { id: "lot", lot: LOT } }),
     place: { plate: "bg/case/lot_thirty_one", mirror: false, ways: [] },
     opening: { who: { by: "person", person: DOT }, says: "That's me he's selling. Put your hand up, mister." },
     people: [{ who: DOT, at: 0.08 }, { who: PRYCE, at: { x: 0.93, lift: 0.08 } }],

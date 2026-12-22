@@ -16,7 +16,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const knock = (key: string, name: string, at: number) => step(key, name, [symbols(1, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]))], { at, pose: "key" });
 
 const people: readonly EnemyDef[] = [
-  { id: DOORMAN, name: "Bouncer", acts: [2], role: "blocker", hp: 34, triggers: [], pattern: always("keep_it_down", "Keep It Down", [attack(8)], "fist") },
+  { id: DOORMAN, name: "Bouncer", acts: [2], role: "blocker", hp: 34, triggers: [], pattern: always("keep_it_down", "Keep It Down", [attack(6)], "fist") },
 ];
 
 export const knockThreeTimes: Fight = {

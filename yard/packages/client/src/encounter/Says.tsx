@@ -2,10 +2,11 @@
 // in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
-import type { Sym } from "@yard/core";
+import type { PayingView, Sym } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import type { EncounterModel } from "./model.ts";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
+import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
 
@@ -30,17 +31,32 @@ export function SaysLine(props: { readonly m: EncounterModel }) {
   );
 }
 
+/** A hand of cards against a dealer's number (a room rule's `pot`): what each card left in your hand is worth to it. */
+type Pot = { readonly number: number; readonly wins: number; readonly costs: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
+
+/** What you hold against his number if the turn ends with this pitch, and what comes of it. */
+function PotNow(props: { readonly m: EncounterModel; readonly pot: Pot }) {
+  const { m, pot } = props;
+  const yours = pot.cards.reduce((n, [uid, worth]) => n + (m.hand.some((h) => h.uid === uid && !h.staged) ? worth : 0), 0);
+  const won = yours >= pot.number;
+  return (
+    <span data-pot={yours} data-won={won ? "true" : "false"}>
+      He has {pot.number}, you hold {yours}: {won ? `+${pot.wins}` : `\u2212${pot.costs}`} <Mark name="coin" size={Math.max(14, 17 * m.layout.u)} />
+    </span>
+  );
+}
+
 /** The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. */
 export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const says = saysOf(props.m);
   // How many of something are left this turn (a room rule's `left`), as pips.
-  const now = (props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number }; readonly dead?: readonly Sym[] } | null | undefined;
+  const now = (props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number }; readonly dead?: readonly Sym[]; readonly pot?: Pot } | null | undefined;
   const left = now?.left;
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null) return null;
   return (
     <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
-      {says.short}
+      {now?.pot === undefined ? says.short : <PotNow m={props.m} pot={now.pot} />}
       {left !== undefined && (
         <span className="enc-says-left" data-left={left.n} aria-label={`${left.n} of ${left.of}`}>
           {Array.from({ length: left.of }, (_, i) => (
@@ -60,10 +76,44 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   );
 }
 
+/** What one way of ending the case pays, as symbols. */
+function Pay(props: { readonly pay: PayingView; readonly size: number }) {
+  const { pay, size } = props;
+  return (
+    <>
+      <PayCoin pay={pay} size={size} focusable={false} />
+      {pay.owes !== undefined && <span className="pay-owes">{pay.goldRange === undefined && pay.gold === 0 ? "" : "and "}a favor</span>}
+      {pay.relic && <Fact sym="relic" size={size} focusable={false} tip={{ title: "A relic", line: "Yours as the case closes." }} />}
+      {pay.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
+    </>
+  );
+}
+
+/** Whether every way the case can pay stands in a list under it: where there is more than one, and the picture has the room. */
+const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc.paying?.ways.length ?? 0) > 1;
+
+/** Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it decides. */
+export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
+  const { m } = props;
+  const paying = m.enc.paying;
+  if (paying === undefined || !listed(m)) return null;
+  const u = m.layout.u;
+  return (
+    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ top: `calc(100% + ${(props.under ? 34 : 8) * u}px)`, fontSize: Math.max(13, 16 * u) }}>
+      {paying.ways.map((w) => (
+        <span key={w.says} className="enc-pays" data-pays={paying.byDeed === true ? "open" : w === paying.now || w.says === paying.now.says ? "now" : "not"} aria-label={`${w.says}: ${w.text}.`}>
+          <span className="enc-pays-way">{w.says}</span>
+          <Pay pay={w} size={Math.max(15, 18 * u)} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** What the case pays if it closes as the room stands, for a case that pays by how it ends; every way is under the pointer. */
 export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const { m } = props;
-  const paying = m.enc.paying;
+  const paying = listed(m) ? undefined : m.enc.paying;
   const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
   if (paying === undefined) return null;
   const size = Math.max(16, 20 * m.layout.u);
@@ -72,9 +122,7 @@ export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: b
     <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>
       {/* With one way for it to end there is no way to name, only what it pays. */}
       {(nothing || paying.ways.length > 1) && <span>{nothing ? paying.now.says : `${paying.now.says}:`}</span>}
-      <PayCoin pay={paying.now} size={size} focusable={false} />
-      {paying.now.owes !== undefined && <span className="pay-owes">{paying.now.goldRange === undefined && paying.now.gold === 0 ? "" : "and "}a favor</span>}
-      {paying.now.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
+      <Pay pay={paying.now} size={size} />
     </span>
   );
 }

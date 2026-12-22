@@ -1045,7 +1045,7 @@ export class Store {
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
-    this.status = r.leftScript ? "You're on your own now. The rats will keep coming." : null;
+    this.status = null;
     this.announce = r.lines;
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
@@ -1352,6 +1352,7 @@ export class Store {
     if (this.endArmedNow() !== null) this.endArm = null;
     else if (this.inspectTarget !== null) this.inspectTarget = null;
     else if (this.drawer !== null) this.drawer = null;
+    else if (this.removal !== null) this.removal = null;
     else if (this.aiming !== null) this.aiming = null;
     else if (this.selected !== null) this.selected = null;
     else if (this.timeline.busy()) this.timeline.finish();

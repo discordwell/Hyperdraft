@@ -22,7 +22,6 @@ const walks = action("walks_in_his_sleep", "Walks in His Sleep", [attack(WOKEN)]
 
 const people: readonly EnemyDef[] = [
   {
-    // 143 on Hard.
     id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [stoppedBy({ symbol: "key" }, action("lights_out", "Lights Out", [attack(18)], "club")), action("tucks_you_in", "Tucks You In", [attack(16)], "reach")]),
   },
@@ -38,7 +37,7 @@ export const quietHouse: Fight = {
   kase: {
     id: CASE, name: "The Quiet House", act: 3, tier: "elite", street: false,
     mech: says(`${QUIET === 3 ? "Three" : QUIET} cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one.`, "Quiet cards left", { rule: { id: "sleepers", quiet: QUIET, who: SLEEPER, move: walks.id } }),
-    place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_quiet_house", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: PRUCE }, says: "Shh. They've only just gone off." },
     people: [],
     enemies: [slot(PRUCE), ...Array.from({ length: BEDS }, () => slot(SLEEPER))],
@@ -46,8 +45,7 @@ export const quietHouse: Fight = {
     scene: { name: "The Ward", pattern: null },
     beats: [
       together(
-        // 5 on Hard.
-        step("the_linen_room", "The linen room", [symbols(4, "boot", "key")], { at: 0.2, pose: "key" }),
+        step("the_linen_room", "The linen room", [symbols(4, "boot", "key")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the linen cupboard", at: 0.05 } }),
         step("the_charts", "The charts", [symbols(4, "lens", "book")], { at: 0.28, pose: "book" }),
         step("defeat_pruce", "Defeat Matron Pruce", [defeat(PRUCE)], { at: 0.36, pose: "boot", names: PRUCE }),
       ),

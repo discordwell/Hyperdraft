@@ -328,7 +328,7 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
-/** What you pitch or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
+/** What you spend or pay to stop an action (engine/answer.ts), as a thing: "a key", "lips", "10 gold". */
 export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly gold?: number | null }, w: Pick<Words, "money">): string =>
   a.symbol == null ? `${a.gold} ${moneyWord(w)}` : a.symbol === "lips" ? "lips" : a.symbol === "wild" ? "any card" : `a ${a.symbol}`;
 
@@ -336,8 +336,8 @@ export const answerThing = (a: { readonly symbol?: CardSymbol | null; readonly g
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
   `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}${"gold" in a && a.orCard === true ? "; so does the dearest card in your hand, and he keeps it" : ""}`;
 
-/** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "pitch at His coat pocket". */
-export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null): string => (when === "hit" ? "hit him" : when === "anyHit" ? "hit anybody" : `pitch at ${step ?? "what he guards"}`);
+/** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "spend on His coat pocket". */
+export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null): string => (when === "hit" ? "hit him" : when === "anyHit" ? "hit anybody" : `spend on ${step ?? "what he guards"}`);
 
 /**
  * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money

@@ -3,7 +3,7 @@
 
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, inOrder, says, step, symbols, wave } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
@@ -28,8 +28,7 @@ const people: readonly EnemyDef[] = [
 export const lindauers: Fight = {
   kase: {
     id: CASE, name: "After Hours at Lindauer's", act: 3, tier: "normal", street: false,
-    mech: says("They come a step nearer every turn. Each lens you pitch holds one of them still, and a scry holds them all.", "A lens holds one still, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
-    grows: GROWS,
+    mech: says("They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all.", "A lens holds one still, a scry all", { rule: { id: "stiff", steps: STEPS, nearer: nearer.id, swing: swing.id, stiff: stiff.id } }),
     place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -38,7 +37,6 @@ export const lindauers: Fight = {
     waves: [wave([slot(DUMMY), slot(DUMMY)], 3)],
     scene: { name: "The Street Windows", pattern: null },
     beats: inOrder(
-      // 7 on Hard.
       step("the_night_gate", "The night gate", [symbols(6, "key", "boot")], { at: 0.2, pose: "key" }),
       step("through_housewares", "Through Housewares", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
     ),

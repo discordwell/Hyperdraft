@@ -98,8 +98,8 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
     ["Method", "uncommon", 1, "habit", ["wild"], "Whenever you get a Hunch, gain 3 Grit.", "Costs 0. Whenever you get a Hunch, gain 3 Grit."],
     [
       "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
-      "Exhaust up to 4 cards from your hand. Deal 6 damage once, plus once for each card Exhausted this encounter. Exhaust.",
-      "Exhaust up to 4 cards from your hand. Deal 8 damage once, plus once for each card Exhausted this encounter.",
+      "Exhaust up to 4 cards from your hand. Deal 6 damage once, plus once for each card Exhausted this case. Exhaust.",
+      "Exhaust up to 4 cards from your hand. Deal 8 damage once, plus once for each card Exhausted this case.",
     ],
     [
       "Airtight Case", "uncommon", 2, "habit", ["book"],
@@ -252,7 +252,7 @@ describe("Scholar (book)", () => {
 
   // 2026-12-06, BRIEF 5.8: Fiend Fire in the scholar's voice.
   // Extra loose (the one tuning): up to 4, and the upgrade no longer Exhausts itself.
-  it.each([[false, 6], [true, 8]])("Throw the Book at Him (upgraded %s): Exhaust up to 4 chosen cards, then %i once plus once per card Exhausted this encounter; the base Exhausts itself", (up, n) => {
+  it.each([[false, 6], [true, 8]])("Throw the Book at Him (upgraded %s): Exhaust up to 4 chosen cards, then %i once plus once per card Exhausted this case; the base Exhausts itself", (up, n) => {
     let s = play(G, begin(["throw_the_book", "s_boot", "s_lens", "s_lips", "s_key", "s_book"], { up }), 1, 1);
     expect(enc(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 4 });
     for (const uid of [2, 3, 4]) s = act(G, s, { t: "chooseCard", card: cardUid(uid) }).state;
@@ -327,8 +327,8 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Shorthand", "common", 1, "skill", ["boot", "key", "book"], "Gain 5 Block. Draw 1 card.", "Gain 5 Block. Draw 1 card. The next card you play this turn has Both."],
     [
       "Weed Out", "common", 1, "skill", ["wild"],
-      "Exhaust up to 1 card from your hand. Gain 4 Block, plus 2 for each card Exhausted this encounter.",
-      "Exhaust up to 2 cards from your hand. Gain 4 Block, plus 2 for each card Exhausted this encounter.",
+      "Exhaust up to 1 card from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
+      "Exhaust up to 2 cards from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
     ],
     ["By the Book", "common", 1, "attack", ["boot", "lens", "book"], "Deal 8 damage. If 2 or more steps are filled, deal 8 damage.", "Deal 8 damage. If 2 or more steps are filled, deal 8 damage twice."],
     [
@@ -344,8 +344,8 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Breakthrough", "uncommon", 1, "skill", ["lens"], "Gain energy equal to the number of filled steps. Exhaust.", "Fill 1. Gain energy equal to the number of filled steps. Exhaust."],
     [
       "Blue Pencil", "uncommon", 1, "skill", ["book"],
-      "Exhaust up to 2 cards from your hand. If 4 or more cards are Exhausted this encounter, Fill 1.",
-      "Exhaust up to 2 cards from your hand. If 4 or more cards are Exhausted this encounter, Fill 2.",
+      "Exhaust up to 2 cards from your hand. If 4 or more cards are Exhausted this case, Fill 1.",
+      "Exhaust up to 2 cards from your hand. If 4 or more cards are Exhausted this case, Fill 2.",
     ],
     ["Midnight Oil", "uncommon", 0, "skill", ["lens", "lips", "book"], "Next turn, draw 2 cards. Drink.", "Next turn, draw 2 cards and gain 1 energy. Drink."],
     [
@@ -381,7 +381,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
   });
 });
 
-/** Moves deck uids from the draw pile into the Exhausted pile, as earlier Exhausts this encounter would have. */
+/** Moves deck uids from the draw pile into the Exhausted pile, as earlier Exhausts this case would have. */
 const withExhausted = (s: GameState, uids: number[]) =>
   edit(s, (c) => {
     const p = enc(c).piles;
@@ -404,7 +404,7 @@ describe("Scholar, the doubled pool", () => {
     expect(caseShape(end(G, s, [3, 4]))).toEqual([up ? "3/40" : "2/40"]);
   });
 
-  it.each([[false, 1], [true, 2]])("Weed Out (upgraded %s) Exhausts up to %i chosen cards, then gains 4 Block plus 2 for each card Exhausted this encounter", (up, n) => {
+  it.each([[false, 1], [true, 2]])("Weed Out (upgraded %s) Exhausts up to %i chosen cards, then gains 4 Block plus 2 for each card Exhausted this case", (up, n) => {
     let s = play(G, begin(["weed_out", "bruise", "s_boot", "s_lens", "s_lips"], { up }), 1);
     expect(enc(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: n });
     s = choose(s, 2);
@@ -412,7 +412,7 @@ describe("Scholar, the doubled pool", () => {
     expect([enc(s).pending, enc(s).piles.exhausted, enc(s).player.block, energy(s)]).toEqual([null, up ? [2, 3] : [2], 4 + 2 * n, 2]);
   });
 
-  it("Weed Out counts the cards Exhausted earlier this encounter, and gives its 4 with none chosen", () => {
+  it("Weed Out counts the cards Exhausted earlier this case, and gives its 4 with none chosen", () => {
     const before = withExhausted(begin(["weed_out", "s_boot", "s_lens", "s_lips", "s_key"]), [7, 8]);
     expect(enc(choose(play(G, before, 1), 2)).player.block).toBe(4 + 2 * 3);
     expect(enc(done(play(G, before, 1))).player.block).toBe(4 + 2 * 2);
@@ -474,7 +474,7 @@ describe("Scholar, the doubled pool", () => {
     expect(energy(t2)).toBe(3 - 1 + 2);
   });
 
-  it.each([[false, "1/40"], [true, "2/40"]])("Blue Pencil (upgraded %s) Exhausts up to 2, then with 4 or more Exhausted this encounter fills: %s", (up, filled) => {
+  it.each([[false, "1/40"], [true, "2/40"]])("Blue Pencil (upgraded %s) Exhausts up to 2, then with 4 or more Exhausted this case fills: %s", (up, filled) => {
     const s = withExhausted(begin(["blue_pencil", "bruise", "s_boot", "s_lens", "s_lips"], { up }), [7, 8]);
     let r = play(G, s, 1);
     expect(enc(r).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 2 });

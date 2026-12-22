@@ -12,7 +12,7 @@ const WIRE_CHIEF = caseId("the_wire_chief");
 const VOSS = enemyId("cyril_voss");
 
 /** How many stand in the vault at once, himself among them. */
-const HOLDS = 4;
+const HOLDS = 5;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const quiet = action("the_lines_hum", "The Lines Hum", []);
@@ -20,7 +20,7 @@ const quiet = action("the_lines_hum", "The Lines Hum", []);
 const rung = [FLATFOOT, TORPEDO, PRECINCT_DICK, FLATFOOT, TORPEDO, PRECINCT_DICK, TORPEDO].map((who) => wave([slot(who)], null));
 
 const people: readonly EnemyDef[] = [
-  // 88 on Hard by day 2, 176 from day 9. He never swings.
+  // He never swings.
   { id: VOSS, name: "Cyril Voss", acts: [2], role: "elite", hp: 80, named: true, triggers: [], pattern: always("rings_somebody", "Rings Somebody", [{ op: "call", upTo: HOLDS }]) },
 ];
 

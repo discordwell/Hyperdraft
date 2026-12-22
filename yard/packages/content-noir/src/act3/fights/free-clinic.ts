@@ -3,7 +3,7 @@
 
 import type { EnemyDef } from "@yard/core";
 import { caseId, enemyId, leadId, personId } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, cycle, says, step, symbols, together, wave } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
@@ -29,7 +29,6 @@ export const freeClinic: Fight = {
   kase: {
     id: CASE, name: "The League's Free Clinic", act: 3, tier: "normal", street: false,
     mech: says(`She takes ${MOST} pints of you, no more: ${PINT} health puts 1 on a step, then ${PINT + MORE}, then ${PINT + 2 * MORE}.`, `${MOST} pints, 1 symbol each`, { health: { price: PINT, rises: MORE, most: MOST } }),
-    grows: GROWS,
     place: { plate: "bg/case/wine_cellar", mirror: false, ways: [] },
     opening: { who: { by: "person", person: MARROW }, says: "It's only a pint, Mr. Sloane. You'll never miss it." },
     people: [{ who: MARROW, at: { x: 0.06, lift: 0.05 } }],
@@ -38,7 +37,6 @@ export const freeClinic: Fight = {
     scene: { name: "The Donors' Room", pattern: null },
     beats: [
       together(
-        // 5 on Hard.
         step("the_donors_list", "The donors' list", [symbols(4, "book", "lens")], { at: 0.18, pose: "book" }),
         step("the_cold_room", "The cold room", [symbols(4, "lens", "key")], { at: 0.26, pose: "lens" }),
         step("out_the_back", "Out the back", [symbols(4, "key", "boot")], { at: 0.34, pose: "key" }),

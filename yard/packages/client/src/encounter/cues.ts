@@ -33,7 +33,9 @@ export type FxRequest =
    */
   | { readonly fx: "held"; readonly added: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
-  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" };
+  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" }
+  /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
+  | { readonly fx: "light"; readonly on: readonly string[] };
 
 const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: number }): string => (u.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${u.uid}"]`);
 
@@ -68,7 +70,13 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   stepWorked: null,
   defeated: null,
   stoodUp: null,
-  triggered: null,
+  moved: null,
+  triggered: (e) =>
+    e.by.src === "habit"
+      ? { fx: "light", on: [`[data-region=in-play] [data-card-uid="${e.by.card}"]`, "[data-region=in-play] button"] }
+      : e.by.src === "relic"
+        ? { fx: "light", on: [`.relic-shelf [data-relic-id="${e.by.relic}"]`, ".relic-shelf"] }
+        : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),

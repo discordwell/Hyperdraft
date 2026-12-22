@@ -14,6 +14,7 @@
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
 import { chooseCard, cloneState, createLog, doneChoosing, drive, encSim, giveAnswer, mechAct, placeScried, playCard, progressSteps, publicSample, seed, settle, statusTableOf } from "@yard/core";
+import { deckKey } from "./deck-change.ts";
 import { honestSample } from "./honest-sample.ts";
 import { restKey } from "./rest-key.ts";
 
@@ -234,7 +235,7 @@ function statusKey(game: Game, s: Statuses): string {
  */
 export function outcomeKey(es: EncSim): string {
   const enc = es.enc;
-  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}`;
+  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}` + deckKey(es, true);
   if (enc.outcome === "loss" || es.run.hp <= 0) return "lost";
   const p = enc.player;
   const ts = enc.turnState;

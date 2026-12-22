@@ -1,5 +1,5 @@
 // What stops an enemy's move, at the end of his row (core engine/answer.ts; docs/yard/four-dollars/fights.md, part 8):
-// a dashed slot, the pitch tray's own look, holding the symbol a card must show; a card dragged there, or raised and
+// a dashed slot, the spend tray's own look, holding the symbol a card must show; a card dragged there, or raised and
 // then the slot pressed, answers him, and he does nothing this turn. A price is a coin and its number, and a press
 // pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card that answers: beside it, on his row, his figure or his plate, a card plays.
 
@@ -27,8 +27,8 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
     a === null
       ? { title: "", line: "" }
       : a.symbol === null
-        ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no pitch." : ""} ${who} does nothing this turn.` }
-        : { title: `Pitch ${what} here to stop this`, line: `It uses one of your pitches, and the case gets nothing from it. ${who} does nothing this turn.` };
+        ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
+        : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing this turn.` };
   const tip = useTip({ page: "t:stop-move", ...words }, { reduced: props.reduced, acts: true });
   if (a === null) return null;
   const card = dragging?.uid ?? snap.selected;
@@ -42,7 +42,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       return;
     }
     if (snap.selected !== null && answerTakes(m, uid, snap.selected)) store.press(answerKey(uid, snap.selected));
-    else store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no pitch left this turn.");
+    else store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
   };
   return (
     <button
@@ -73,7 +73,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         marginLeft: 2 * u,
         borderRadius: 6 * u,
         cursor: "pointer",
-        // Closed: nothing in the hand answers him, or no pitch is left.
+        // Closed: nothing in the hand answers him, or no spend is left.
         opacity: a.open ? 1 : 0.6,
       }}
     >

@@ -21,7 +21,6 @@ const RECOUNT = 8;
 const MORE = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-/** 110 on Hard. */
 const hale = (id: EnemyId, name: string, pattern: NonEmpty<ActionDef>): EnemyDef => ({ id, name, acts: [2], role: "boss", hp: 100, triggers: [], pattern: cycle([], pattern) });
 const recount = (key: StepKey, name: string, him: EnemyId, at: number, ...of: NonEmpty<Sym>) =>
   step(key, name, [symbols(RECOUNT, ...of), defeat(him)], { at, pose: of[0] === "lips" ? "lips" : "book", onFill: [fleeAll(him)], names: him });
@@ -41,7 +40,7 @@ const people: readonly EnemyDef[] = [
     action("a_word_from_our_sponsor", "A Word from Our Sponsor", [attack(24), { op: "mend", amount: 15, target: self }], "club"),
   ]),
   {
-    id: SPECIAL, name: "Special", acts: [2], role: "minion", hp: 31, triggers: [],
+    id: SPECIAL, name: "Special Officer", acts: [2], role: "minion", hp: 31, triggers: [],
     pattern: cycle([], [action("badge_and_stick", "Badge and Stick", [attack(12)], "club")]),
   },
 ];

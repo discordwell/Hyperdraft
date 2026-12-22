@@ -8,12 +8,13 @@
 // While a scry is placing a card the hand stays drawn under an ink veil that dims it and takes its presses (the
 // owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { designPoint } from "./drag.ts";
 import { fxOf } from "./fx/fx.ts";
+import { handPlaces } from "./hand-places.ts";
 import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -36,28 +37,20 @@ export function Hand(props: { readonly m: EncounterModel }) {
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const spendable = store.spendable();
   const { m } = props;
-  const held = useRef(new Map<CardUid, Rect>());
-  const [hover, setHover] = useState(false);
+  const places = handPlaces(store);
+  useSyncExternalStore(places.subscribe, places.isOver, places.isOver);
   // Over the hand: the row and the 60 px above it, where a lifted card and its buttons stand. Read from
   // the pointer itself, since a card that unmounts under the pointer never sends its leave.
   const area = m.layout.hand;
   useEffect(() => {
     const on = (e: PointerEvent) => {
       const p = designPoint(e.clientX, e.clientY);
-      setHover(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h);
+      places.setOver(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h);
     };
     window.addEventListener("pointermove", on);
     return () => window.removeEventListener("pointermove", on);
-  }, [area.x, area.y, area.w, area.h]);
-  const laid = new Map<CardUid, Rect>();
-  m.hand.forEach((h, i) => {
-    const r = m.layout.handCards[i];
-    if (r !== undefined) laid.set(h.uid, r);
-  });
-  // Hold places only while cards leave; a card arriving releases the hold so nothing overlaps.
-  const hold = hover && m.hand.every((h) => held.current.has(h.uid));
-  const rects = hold ? new Map(m.hand.map((h) => [h.uid, held.current.get(h.uid)!] as const)) : laid;
-  if (!hold) held.current = new Map(laid);
+  }, [places, area.x, area.y, area.w, area.h]);
+  const rects = places.of(m);
   const ties: Rect[] = [];
   for (let i = 0; i + 1 < m.hand.length; i++) {
     const a = m.hand[i]!;

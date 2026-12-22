@@ -22,7 +22,7 @@ export const onTheAirRule: RoomRule = {
       keep(es, dearestFirst(es).slice(0, atTheMicrophone(es) ? reads : alone));
     },
   },
-  canPlay: (_es, s, card) => (read(s).includes(card) ? "It is being read out. You can still pitch it." : null),
+  canPlay: (_es, s, card) => (read(s).includes(card) ? "It is being read out. You can still spend it." : null),
   foes: {
     traits: (es, _s, foe) => {
       const { who, reads, alone } = numbers(es);

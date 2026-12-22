@@ -28,9 +28,9 @@ export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; r
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
- * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out; with `wild` a step that
- * takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their whole row stands that much closer to
- * you), and `narrate` says that in the text game.
+ * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out, a `short` stands in place of
+ * the short rule; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;

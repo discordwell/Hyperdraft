@@ -19,7 +19,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 165 on Hard.
     id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [
       action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"),
@@ -32,7 +31,7 @@ export const croupier: Fight = {
   kase: {
     id: CASE, name: "The Croupier", act: 3, tier: "elite", street: false,
     mech: says(`On red, what your next card costs hits you, ${AN_ENERGY} an energy. On black, it's yours.`, `Red, ${AN_ENERGY} an energy. Black, it's yours`),
-    place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: true, ways: [] },
+    place: { plate: "bg/case/the_croupier", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ORR }, says: "Place your bets, Mr. Sloane. Oh. You already have." },
     people: [],
     enemies: [slot(ORR)],
@@ -41,8 +40,7 @@ export const croupier: Fight = {
     faceUp: 1,
     beats: [
       together(
-        // 5 on Hard.
-        step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.2, pose: "lens" }),
+        step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the wheel", at: 0.47 } }),
         step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book" }),
         step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),
       ),
@@ -61,7 +59,7 @@ export const croupier: Fight = {
   ],
   spot: { district: "crown_hill", spot: [0.76, 0.28] },
   story: {
-    speaker: "bust/cobbler", knows: ["flats"],
+    speaker: "bust/cobbler", head: "bust/valentine_orr", knows: ["flats"],
     cracked: ["I got the shop back. He even stamped the deed for me. It was my stamp."],
     hands: {},
   },

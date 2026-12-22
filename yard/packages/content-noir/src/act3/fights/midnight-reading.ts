@@ -18,7 +18,7 @@ const people: readonly EnemyDef[] = [
 export const midnightReading: Fight = {
   kase: {
     id: CASE, name: "The Midnight Reading", act: 3, tier: "normal", street: false,
-    mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still pitch it.", "Pitch what he reads", { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
+    mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still spend it.", "Spend what he reads", { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
     grows: GROWS,
     place: { plate: "bg/case/the_roofs", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MERRILL }, says: "Our next name tonight is... oh, God. Not him." },

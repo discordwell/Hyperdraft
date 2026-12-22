@@ -38,7 +38,7 @@ const people: readonly EnemyDef[] = [
 export const fiveChairs: Fight = {
   kase: {
     id: CASE, name: "Five Chairs", act: 3, tier: "normal", street: false,
-    mech: says("One of these is Ashworth. Any card you pitch lifts a towel. Three lens at the tray, and you know which chair.", "Any card lifts a towel", { rule: { id: "chairs", towel: TOWEL, dozes: dozes.id, five: [HIM, AMORY, HAIG, LINDAUER, CARROW], he: HIM, find: TRAY, judge: AMORY, silences: "lips" } }),
+    mech: says("One of these is Ashworth. Any card you spend lifts a towel. Three lens at the tray, and you know which chair.", "Any card lifts a towel", { rule: { id: "chairs", towel: TOWEL, dozes: dozes.id, five: [HIM, AMORY, HAIG, LINDAUER, CARROW], he: HIM, find: TRAY, judge: AMORY, silences: "lips" } }),
     place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
     opening: null,
     people: [],

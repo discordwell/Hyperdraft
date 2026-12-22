@@ -3,7 +3,7 @@
 
 import type { EnemyDef } from "@yard/core";
 import { cardId, caseId, enemyId, leadId } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { always, attack, says, step, symbols, together, wave } from "../../dsl.ts";
 import { GETS_UP } from "../enemies.ts";
@@ -24,7 +24,6 @@ export const deadLetterOffice: Fight = {
   kase: {
     id: CASE, name: "Dead Letter Office", act: 3, tier: "normal", street: false,
     mech: says(`What you Exhaust comes back to your hand next turn. Each one makes Loom hit ${EACH} harder.`, `Exhausted cards come back: Loom +${EACH} each`, { rule: { id: "returned", who: LOOM, each: EACH, letter: cardId("burn_the_letter") } }),
-    grows: GROWS,
     place: { plate: "bg/case/sorkin_writes_everything_down", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LOOM }, says: "This one's yours, Mr. Sloane. It keeps coming back." },
     people: [],
@@ -33,7 +32,6 @@ export const deadLetterOffice: Fight = {
     scene: { name: "The Sorting Room", pattern: null },
     beats: [
       together(
-        // 7 on Hard.
         step("return_to_sender", "Return to sender", [symbols(6, "lips", "book")], { at: 0.2, pose: "book" }),
         step("the_pigeonhole", "The pigeonhole with your name on it", [symbols(6, "key", "lens")], { at: 0.3, pose: "key" }),
       ),

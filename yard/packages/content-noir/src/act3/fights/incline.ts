@@ -31,7 +31,7 @@ const up = { after: 2, healthBps: 5000 };
 
 const people: readonly EnemyDef[] = [
   {
-    // His own: 100 on Hard, and each sleeper's on top.
+    // His own, and each sleeper's on top.
     id: ASHWORTH, name: "Corwin Ashworth", named: true, acts: [3], role: "boss", hp: 90, triggers: [],
     pattern: cycle([], [action("raises_his_stick", "Raises His Stick", [attack(28)], "club"), action("twice_across", "Twice Across", [attack(15, 2)], "club"), action("lets_them_stand_in_front", "Lets Them Stand in Front", [gainBlock(20)])]),
   },
@@ -84,7 +84,6 @@ export const incline: Fight = {
     },
     beats: [
       together(first!, ...rest),
-      // 5 on Hard.
       together(step("his_own_name", "Read him his own name", [symbols(4, "lips", "book"), defeat(ASHWORTH)], { at: 0.34, pose: "book" })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
