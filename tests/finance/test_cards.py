@@ -516,6 +516,9 @@ def test_loan_shark():
     f = table(["Unicorn"], ["Loan Shark"])
     do(f, "borrow", "Unicorn", 3)
     assert capital(f) == (27, 30)
+    f = table(["Loan Shark"], ["Hare"], ["Toxic Loan"])
+    do(f, "play", "Toxic Loan", "Hare")
+    assert capital(f) == (30, 27)
 
 
 def test_anglerfish():
@@ -585,6 +588,7 @@ def test_poison_pill():
     f = table(["Fox", "Hare"], hidden=["Poison Pill"])
     attack(f, "Fox", "Hare")
     assert at(f, "Fox").debt == 3 and at(f, "Hare").debt == 3
+    assert capital(f)[1] == 30 - CARDS["Fox"].attack - CARDS["Hare"].attack
 
 
 PLAIN = {"Day Trader", "Unicorn"}  # numbers alone

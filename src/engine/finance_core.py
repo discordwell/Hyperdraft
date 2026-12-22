@@ -89,6 +89,7 @@ class Card:
     turn_start: Optional[Callable] = None              # (floor, me) its seat's turn begins, after the draw
     turn_end: Optional[Callable] = None                # (floor, me) its seat's turn ends, before the Rate is paid
     borrowed: Optional[Callable] = None                # (floor, me, trader, n) somebody borrowed
+    indebted: Optional[Callable] = None                # (floor, me, trader, n) a Trader got Debt, borrowed or not
     ordered: Optional[Callable] = None                 # (floor, me, seat, card) somebody played an order
     comes: Optional[Callable] = None                   # (floor, me, trader) another Trader came
     paid: Optional[Callable] = None                    # (floor, me, seat, n) a seat paid the Rate
@@ -386,6 +387,8 @@ class Floor:
             self.tell("debt", id=p.id, n=n)
             if cash:
                 self.cash(p.seat, n)
+            for fn, q in self.hooks("indebted"):
+                fn(self, q, p, n)
 
     def clear(self, p: Piece, n: Optional[int] = None) -> int:
         """Wipe Debt off ``p`` (all of it, or ``n``); returns how much."""

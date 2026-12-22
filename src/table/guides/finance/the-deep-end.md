@@ -12,6 +12,8 @@ Dark Pool draws for the first order you lay each turn: lay one a turn, not three
 
 Tripwire and Loan Shark make borrowing hurt: against Bull Run they are the match.
 
+Loan Shark bites for the Debt you give as well. With it on the floor a Poison Pill on three attackers is 9 Capital at once, and the bill comes the same evening.
+
 Poison Pill or Jellyfish puts Debt on them, and Foreclose is 1 Cash for the kill.
 
 Whale sends their cheap Traders home and lets yours through: play it, then attack.
@@ -20,4 +22,4 @@ Whale sends their cheap Traders home and lets yours through: play it, then attac
 
 Three face down is the most that fits. When all three wait for the same thing, the rest of the hand is stuck.
 
-A Debt you give is Attack for them. Poison Pill on a wide attack you do not block can kill you.
+A Debt you give is Attack for them. Poison Pill holds it back for one turn only: the turn after, those attackers hit for 3 more.

@@ -590,8 +590,8 @@ _fixture("Ticker", 1, "Every order you play in a turn after the first draws you 
 
 # ---------------------------------------------------------------- The Deep End: orders face down
 
-_trader("Loan Shark", 3, 3, 3, 2, "Whenever they borrow, they lose 1 Capital for each Debt.", POOL,
-        borrowed=lambda f, me, trader, n: f.lose(trader.seat, n, "shark", me.id) if trader.seat != me.seat else None)
+_trader("Loan Shark", 3, 3, 3, 2, "Whenever a Trader of theirs gets Debt, borrowed or not, they lose 1 Capital for each.", POOL,
+        indebted=lambda f, me, trader, n: f.lose(trader.seat, n, "shark", me.id) if trader.seat != me.seat else None)
 
 
 def _angler(f, me, aims):
@@ -654,9 +654,10 @@ def _pill(f, me, what):
         p = f.find(cid)
         if p is not None:
             f.indebt(p, 3)
+            f.for_now(p, -3)
 
 
-_hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt and no Cash.", "attack", _pill)
+_hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no Cash or Attack from it this turn.", "attack", _pill)
 
 
 # ---------------------------------------------------------------- the decks
