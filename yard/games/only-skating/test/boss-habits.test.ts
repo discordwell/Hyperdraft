@@ -161,7 +161,7 @@ describe("Act 3's hard fights and its boss, against a line that multiplies", () 
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
+  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
@@ -231,6 +231,17 @@ describe("a foe that gets back up", () => {
     expect(worth(up)).toBeGreaterThan(worth(fresh));
     const l = (kinds: number) => landing(ofKinds(lined(fresh, BIG), kinds), "huntsman").takes;
     expect(l(3) - l(2)).toBe(Math.ceil(boss(fresh, "huntsman").maxHp / 2));
+  });
+
+  it("is no worse to meet than to know of: clearing the room before him costs the test player nothing, and no more does it make what Dead Hang holds free", () => {
+    const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
+    const before = lined(start("a2-boss"), 0);
+    const after = lined(cleared(before), 0);
+    expect(boss(after, "cook").hp).toBeGreaterThan(0);
+    expect(worth(after)).toBeCloseTo(worth(before), 6);
+    // A line that clears the room, with hits held: they land all the same, for there is somebody still to come.
+    const clears = lined(start("a2-boss"), BIG);
+    expect(worth(clears) - worth(edit(game, clears, (es) => void (lineOf(es)!.held = 40)))).toBe(40);
   });
 });
 
