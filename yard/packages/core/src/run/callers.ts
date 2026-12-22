@@ -2,6 +2,7 @@
 // two mornings an act somebody is in the chair with a choice of answers, and an answer can come back days or acts later as
 // another caller. Which of an act's callers come, and in what order, is the run's deal (core run/deal.ts), the ones the
 // last run met last. The acts are the case module's between fights (core mechanic.ts HubActs): given, so the morning
+// waits for an answer, and none of them takes the day.
 
 import type { CallerDef, CallerGift, CallerPrice, CallerWay } from "../content.ts";
 import type { HubActs } from "../mechanic.ts";
@@ -106,7 +107,7 @@ function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[] {
 // ---- words ----------------------------------------------------------------------------------------------------------
 
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-const a = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+const a = (name: string): string => `${"AEIOU".includes(name.charAt(0)) ? "an" : "a"} ${name}`;
 const WORK = { upgrade: "upgrade a card", remove: "remove a card", copy: "a second copy of a card" } as const;
 
 function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
@@ -135,38 +136,39 @@ export function wayWords(game: Game, run: RunState | null, w: CallerWay): { read
   return { pays: has((w.pays ?? []).map((p) => priceWords(game, run, p))), gets: has(w.gets.map((g) => giftWords(game, run, g))) };
 }
 
-// ---- about what it is worth, for the test players -------------------------------------------------------------------
+// ---- about what it is worth, for the test players: in gold, 6 to a point of health ----------------------------------
 
-/** What health is worth today: half of nothing when there is little missing. */
-const healWorth = (run: RunState, n: number): number => Math.min(n, run.maxHp - run.hp) * (run.hp * 2 < run.maxHp ? 2 : 1);
+const HEALTH = 6;
+
+/** What healing `n` is worth today: no more than is missing, and twice that below half. */
+const healWorth = (run: RunState, n: number): number => HEALTH * Math.min(n, run.maxHp - run.hp) * (run.hp * 2 < run.maxHp ? 2 : 1);
 
 function giftWorth(game: Game, run: RunState, g: CallerGift): number {
-  // The oldest is a starting card, better gone; the newest may be one you picked.
-  if ("cuts" in g) return oldAndNew(game, run).reduce((t, c) => t + (game.content.starterDeck.includes(c.card) ? 8 : -9), 0);
-  if ("gold" in g) return g.gold / 6;
+  if ("gold" in g) return g.gold;
   if ("heal" in g) return healWorth(run, g.heal);
-  if ("maxHp" in g) return g.maxHp;
-  if ("exhibit" in g) return 5;
-  if ("sends" in g) return -14;
-  if ("work" in g) return g.work === "remove" ? 8 : 9;
-  if ("cards" in g) return (g.cards === "rare" ? 12 : 6) + (g.better === true ? 4 : 0);
-  if ("relics" in g) return 9 + g.relics;
-  return "bossRelics" in g ? 24 : 9;
+  if ("maxHp" in g) return HEALTH * g.maxHp;
+  // The oldest is a starting card, better gone; the newest may be one you picked.
+  if ("cuts" in g) return oldAndNew(game, run).reduce((t, c) => t + (game.content.starterDeck.includes(c.card) ? 48 : -54), 0);
+  if ("work" in g) return g.work === "remove" ? 48 : 54;
+  if ("cards" in g) return (g.cards === "rare" ? 72 : 36) + (g.better === true ? 24 : 0);
+  if ("relics" in g) return 54 + 6 * g.relics;
+  if ("bossRelics" in g) return 144;
+  if ("exhibit" in g) return 30;
+  return "sends" in g ? -84 : 54;
 }
 
-function priceWorth(game: Game, run: RunState, p: CallerPrice): number {
-  if ("gold" in p) return p.gold / 6;
-  if ("maxHp" in p) return p.maxHp;
-  if ("relic" in p) return 13;
-  return "holds" in p ? 8 : 0;
+function priceWorth(p: CallerPrice): number {
+  if ("gold" in p) return p.gold;
+  if ("maxHp" in p) return HEALTH * p.maxHp;
+  if ("relic" in p) return 78;
+  return "holds" in p ? 48 : 0;
 }
 
-/** Of what comes back later, some never will: the run may be over. */
-const LATER = 0.6;
+/** An answer's worth, what it brings back later at three fifths of it: the run may be over by then. */
 function worth(game: Game, run: RunState, c: CallerDef, w: CallerWay): number {
-  const sum = (x: CallerWay): number => x.gets.reduce((t, g) => t + giftWorth(game, run, g), 0) - (x.pays ?? []).reduce((t, p) => t + priceWorth(game, run, p), 0);
+  const sum = (x: CallerWay): number => x.gets.reduce((t, g) => t + giftWorth(game, run, g), 0) - (x.pays ?? []).reduce((t, p) => t + priceWorth(p), 0);
   const back = (game.content.callers?.list ?? []).filter((x) => x.on?.answered?.caller === c.id && x.on.answered.way === w.id);
-  return sum(w) + LATER * back.reduce((t, x) => t + Math.max(...x.ways.map(sum)), 0);
+  return 5 * sum(w) + 3 * back.reduce((t, x) => t + Math.max(...x.ways.map(sum)), 0);
 }
 
 // ---- the acts between fights ----------------------------------------------------------------------------------------

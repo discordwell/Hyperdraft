@@ -142,7 +142,8 @@ function flagReads(): { flag: FlagId; where: string }[] {
 }
 
 /** The exhibits a kind of lead turns up, whatever the case (content `jobs`). */
-const kindExhibits = Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : [])));
+/** Exhibits no case sets: a kind of lead's and a caller's. */
+const givenExhibits = [...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
 
 /** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the kinds' exhibits. */
 function flagWrites(): { flag: FlagId; where: string }[] {
@@ -151,7 +152,7 @@ function flagWrites(): { flag: FlagId; where: string }[] {
   for (const lead of leads) if (lead.cold.cold === "consequence") out.push({ flag: lead.cold.flag, where: `lead ${lead.id} cold` });
   // Rule 185: the act's calendar.
   for (const act of content.acts) for (const c of act.calendar ?? []) out.push({ flag: c.flag, where: `act ${act.act} calendar day ${c.from}` });
-  for (const flag of kindExhibits) out.push({ flag, where: "a kind of lead" });
+  for (const flag of givenExhibits) out.push({ flag, where: "a kind of lead or a caller" });
   return out;
 }
 
@@ -629,7 +630,7 @@ describe("authoring lints (part 1 section 5)", () => {
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
     expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site))).toEqual([]);
-    expect(unwritten.map(([site]) => site).filter((site) => !kindExhibits.some((f) => f === flagOf(site)))).toEqual([]);
+    expect(unwritten.map(([site]) => site).filter((site) => !givenExhibits.some((f) => f === flagOf(site)))).toEqual([]);
     // Each exemption is still needed: a write nothing reads.
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
   });
@@ -750,9 +751,9 @@ describe("section 6.1 to 6.3 tables", () => {
     });
   });
 
-  it("section 5: four Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
+  it("section 5: the Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
     const junk = Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [[c.id, c.leaves]] : []));
-    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", signed_statement: "shop", chalked_palm: "act" });
+    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", signed_statement: "shop", sealed_letter: "shop", chalked_palm: "act" });
     expect(content.hardJunk).toBe("hangover");
   });
 

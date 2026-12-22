@@ -24,7 +24,7 @@
 // and 186 (Her Mark 4a, 2026-12-09): a glossary term its own rule names in bold, in a line past 20 words, points to
 // that rule.
 
-import { jobPayText, jobSays, wayWords } from "@yard/core";
+import { jobPayText, jobSays } from "@yard/core";
 import type { Manual, ManualBlock, ManualSection } from "../manual.ts";
 import { cardsSection, enemiesSection, glossarySection, relicsSection, rulesInForce, scenesSection } from "../manual.ts";
 import type { Model } from "../model.ts";
@@ -80,22 +80,11 @@ function jobsBlocks(model: Model): ManualBlock[] {
   ];
 }
 
-/** Who calls at the office of a morning, act by act: each answer, what it costs, what it brings and what comes of it later. */
+/** Who calls at the office of a morning. His answers, their prices and what comes of them stand on the screen he comes on. */
 function callersBlocks(model: Model): ManualBlock[] {
-  const { game } = model;
-  const { days, list } = game.content.callers ?? { days: [], list: [] };
-  const own = list.filter((c) => c.on === undefined);
-  const acts = [...new Set(own.map((c) => c.act))];
-  const rows = own.flatMap((c) =>
-    c.ways.map((w, i) => {
-      const { pays, gets } = wayWords(game, null, w);
-      return [i === 0 ? `${c.name} (Act ${c.act})` : "", w.label, pays === "" ? "nothing" : pays, [gets, w.later ?? ""].filter((x) => x !== "").join(". ")];
-    }),
-  );
-  return [
-    { kind: "p", text: `Somebody is in the office on the mornings of days ${days.join(" and ")} of Act ${acts.join(" and Act ")}. You answer him before you pick a lead, and it takes no day. Whoever called in your last run comes last in the next.` },
-    { kind: "table", head: ["Who", "Your answer", "Costs", "Brings"], rows },
-  ];
+  const { days, list } = model.game.content.callers ?? { days: [], list: [] };
+  const names = list.filter((c) => c.on === undefined && c.act === 1).map((c) => c.name);
+  return [{ kind: "p", text: `On the mornings of days ${days.join(" and ")} of Act 1 somebody is in the office: two of ${names.length}, those your last run met coming last. You answer before you pick a lead, and it takes no day. Some answers come back in a later act.` }];
 }
 
 /** Her Mark's manual, from the model. */

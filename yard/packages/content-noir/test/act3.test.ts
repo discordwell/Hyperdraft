@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, FlagId, Person } from "@yard/core";
 import { caseSteps, createLog, newRun, peopleAt, seed, startDay } from "@yard/core";
+import { exhibitFlags } from "../src/exhibits.ts";
 import { content, noir } from "../src/index.ts";
 import { BALL_EXHIBITS } from "../src/act3/spine.ts";
 import { enc, printed, start } from "./verify/helpers.ts";
@@ -27,13 +28,14 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
     expect([step.name, printed(step.goals)]).toEqual(["Serve the papers", [{ goal: "symbols", accepts: ["boot", "lips"], count: 5 }]]);
     expect([0, 2, 5].map((n) => serve(exhibits(n)).placed)).toEqual([0, 2, 3]);
     expect([0, 2, 5].map((n) => serve([...exhibits(n), "lapel_lamp"]).placed)).toEqual([1, 3, 4]);
-    // All eight exhibits and the pin: still 3 from the group, so 4.
+    // Every exhibit and the pin: still 3 from the group, so 4.
     expect(serve([...BALL_EXHIBITS, "lapel_lamp"]).placed).toBe(4);
   });
 
   // Story v2 C1 (Her Mark 4d): sal_page, the plan's eighth exhibit, which wave c's ruling 9 left for Act 1's C1.
-  it("starts from the eight exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
-    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read"]);
+  it("starts from the exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
+    // The eight the cases set, and those a kind of lead or a caller gives (exhibits.ts).
+    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read", ...exhibitFlags.map((f) => f.id)].sort());
     for (const f of BALL_EXHIBITS) expect(content.flags[f as FlagId]?.name, f).toBeDefined();
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
     expect(step.startFrom).toEqual([{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }]);
