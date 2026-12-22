@@ -3,8 +3,8 @@
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { Bag, CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, StepJudge, StepPay, Tally, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, Route, RouteRole, StepJudge, StepPay, Tally, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TALLY_OF, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -42,6 +42,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
   const tally = raw["tally"] as Readonly<Record<string, Json>> | undefined;
   if (tally !== undefined && (!(TALLY_OF as readonly unknown[]).includes(tally["of"]) || !isCount(tally["free"]))) return "counts his cards by a word the cage does not have, or with a free share that is no whole number";
+  if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
   const counts = raw["counts"] as number | undefined;
   const shy = raw["shy"] as number | undefined;
   return {
@@ -55,7 +56,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
     ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
-    ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as unknown as Bag }),
+    ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
     ...(raw["tally"] === undefined ? {} : { tally: raw["tally"] as unknown as Tally }),
   };
 }
@@ -429,12 +430,12 @@ export function cageCheck(game: Game): readonly MechFault[] {
     else if ((def as { readonly kept?: true }).kept !== true) fault("card", `cards.${kindId(k)}.kept`, `${def.name} is not kept: Nan never takes its last copy out (2.2, promise 14)`);
   }
 
-  // ---- statuses: none counts turns (promise 25); the cage's three are stated ----
+  // ---- statuses: none counts turns (promise 25); the cage's four are stated ----
   const oneMove = (d: StatusDef): boolean => d.id === STARSTRUCK && d.behaviour === "dealsLess" && d.ticks === "sideEnd" && d.sparesFresh !== true;
   for (const d of table) {
     if (d.ticks !== "never" && !oneMove(d)) fault("status", `statuses.${d.id}`, `${d.name} ticks (${d.ticks}${d.sparesFresh === true ? ", sparing a fresh one" : ""}): no status lasts a number of turns, but Starstruck's one move (promise 25)`);
   }
-  const want: readonly [string, string, StatusDef["behaviour"]][] = [[CORNERED, "Cornered", "hitBonus"], [STARSTRUCK, "Starstruck", "dealsLess"], [COUNTED, "the count", "hitBonus"]];
+  const want: readonly [string, string, StatusDef["behaviour"]][] = [[CORNERED, "Cornered", "hitBonus"], [STARSTRUCK, "Starstruck", "dealsLess"], [COUNTED, "the count", "hitBonus"], [BAG, "the bag", "hitBonus"]];
   for (const [id, name, behaviour] of want) {
     const d = table.find((x) => x.id === id);
     if (d === undefined) fault("status", `statuses.${id}`, `the game's table states no ${name}, which the cage writes`);
