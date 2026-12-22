@@ -77,6 +77,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
+        {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
       </header>
       {DoorTop && <div className="t-door-top"><DoorTop /></div>}
       <section className="t-door-seats">

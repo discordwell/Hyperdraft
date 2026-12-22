@@ -28,7 +28,9 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
 
 export default defineGame<Hearthstone>({
   id: 'hearthstone',
-  name: 'Hearthstone',
+  // owner 2026-12-22, on its name: "Nine Fires is a good name."
+  name: 'Nine Fires',
+  grewFrom: 'Hearthstone',
   line: 'Burn your cards to pay for the others.',
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',

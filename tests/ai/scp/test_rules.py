@@ -165,7 +165,7 @@ def test_dealing_the_hidden_cards_again_changes_nothing_the_seat_can_see(seat):
     changed = 0
     for seed in range(40):
         game = played_to(seed, 20 + 2 * seed)
-        other = game.copy()
+        other = game.copied()
         redeal(other.site, SEATS.index(seat), random.Random(seed + 1))
         assert PORT.view(game, seat) == PORT.view(other, seat)
         changed += game.site.hand[1 - SEATS.index(seat)] != other.site.hand[1 - SEATS.index(seat)]
@@ -180,7 +180,7 @@ def test_a_bot_chooses_the_same_whatever_lies_hidden_from_it(seat):
         d = PORT.decision(game)
         if d is None or d.seat != seat:
             continue
-        other = game.copy()
+        other = game.copied()
         redeal(other.site, SEATS.index(seat), random.Random(seed + 1))
         moves = {Bot(seat, "regular", random.Random(4)).decide(g, d, PORT).id for g in (game, other)}
         assert len(moves) == 1
@@ -254,3 +254,14 @@ def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
     s.do(("run", 1))
     s.do(("close",))
     assert ("take",) not in s.moves()
+
+
+def test_a_bot_with_the_match_in_hand_wins_it_now():
+    """It used to see the same win at the end of every line and heat another card for turns on end."""
+    s = site()
+    saint = hold(s, GUARDS, lambda card: card.key == "saint")
+    s.hand[GUARDS].remove(saint)
+    s.cells[1].card, s.cells[1].laid, s.cells[1].heat = saint, s.turn - 2, 3
+    s.score[GUARDS] = C.TARGET[GUARDS] - 1
+    game = Game(s)
+    assert Bot("guards", "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).kind == "lock"
