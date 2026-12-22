@@ -64,8 +64,8 @@ DECKS: dict[str, dict[str, int]] = {
         "Chien-Pao ex": 3, "Frigibax": 4, "Arctibax": 2, "Baxcalibur": 3, "Radiant Greninja": 1, "Iron Bundle": 2,
         "Mew ex": 1,
         "Irida": 4, "Iono": 2, "Boss's Orders": 2, "Professor's Research": 1,
-        "Buddy-Buddy Poffin": 3, "Nest Ball": 3, "Ultra Ball": 3, "Rare Candy": 3, "Superior Energy Retrieval": 4,
-        "Super Rod": 1, "Earthen Vessel": 1, "Switch": 1, "Prime Catcher": 1,
+        "Buddy-Buddy Poffin": 3, "Nest Ball": 3, "Ultra Ball": 3, "Rare Candy": 3, "Superior Energy Retrieval": 3,
+        "Counter Catcher": 1, "Super Rod": 1, "Earthen Vessel": 1, "Switch": 1, "Prime Catcher": 1,
         "Artazon": 2, "Water Energy": 13,
     },
     "Miraidon": {
