@@ -7,8 +7,9 @@ written, the rules have changed, and it goes on from the position instead.
 
 The first stays for good. The second goes a day after the match is over.
 
-A match with a guest has a third small file named after the guest's code, which says which match it sits in. Only the
-server writes these files, and a name from outside becomes a path only when it is an id or a code and nothing else."""
+A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
+a guest who drafts says which draft, for all its matches. Only the server writes these files, and a name from outside
+becomes a path only when it is an id or a code and nothing else."""
 from __future__ import annotations
 
 import dataclasses
@@ -60,17 +61,23 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
         _save_steps(match, path.with_suffix(".steps"), now)  # first, so that every step the match counts is there
         _replace(path, json.dumps({"id": match.id, "setup": dataclasses.asdict(match.setup), "guest": guest, **written},
                                   separators=(",", ":")))
-        if guest and _CODE.fullmatch(guest["code"]):
-            seat = path.with_name(f"{guest['code']}.json")
-            if not seat.is_file():
-                _replace(seat, json.dumps({"match": match.id}))
+        if guest:
+            sit(guest["code"], folder, match=match.id)
     return now
 
 
-def match_of(code: str, folder: Optional[Path] = None) -> Optional[str]:
-    """The match a guest's code sits in."""
+def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
+    """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing."""
     path = (folder or FOLDER) / f"{code}.json"
-    return json.loads(path.read_text())["match"] if _CODE.fullmatch(code) and path.is_file() else None
+    return json.loads(path.read_text()) if _CODE.fullmatch(code) and path.is_file() else {}
+
+
+def sit(code: str, folder: Optional[Path] = None, **at: str) -> None:
+    """Remember where a code sits. What was said first stays: a drafter's code opens its draft, whichever match it plays."""
+    path = (folder or FOLDER) / f"{code}.json"
+    if _CODE.fullmatch(code) and not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _replace(path, json.dumps(at))
 
 
 def _record(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, Any]]:
@@ -99,7 +106,10 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     setup, guest = _setup(record), record.get("guest")
     try:
         match = Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"])
-        if "steps" not in record or match.same(record):  # one begun before 2026-12-22 holds its moves and no more
+        if "steps" not in record:  # begun before 2026-12-22: it holds its moves and no more
+            match.replayed_unseen()
+            return match, guest
+        if match.same(record):
             return match, guest
         why: object = "its moves lead elsewhere now"
     except Exception as broke:  # what the moves do under other rules is anybody's guess

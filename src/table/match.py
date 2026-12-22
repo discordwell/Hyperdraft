@@ -642,9 +642,16 @@ class Match:
             now, steps = board if self._game is game else self.rules.board(self._game, who), seen[who]
             if json.loads(json.dumps(now)) == steps[-1].board:
                 steps[-1].board = now  # the same, with the types the rules give it
-            else:
+            elif kept["ended"] is None:  # a match that is over stays as it was seen
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
+
+    def replayed_unseen(self) -> None:
+        """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
+        with self._hand_on:
+            if self._ended is None:
+                self._add(None, "still", UPDATED)
+                self._publish()
 
     def same(self, kept: dict[str, Any]) -> bool:
         """Whether this is the match that was written down as ``kept``, to the last card nobody has seen."""
