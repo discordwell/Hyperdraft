@@ -53,7 +53,7 @@ describe("a hit that grows by itself", () => {
     const untold = new Set<string>();
     const wrong: string[] = [];
     for (const k of FIGHT_KEYS) {
-      for (const difficulty of ["regular", "hard"] as const) for (const room of roomsOf(k, difficulty)) {
+      for (const difficulty of ["regular", "hard"] as const) for (const room of [...roomsOf(k, difficulty), ...(k === "a1-first-boots" ? [rested(owing("spin", false))] : [])]) {
         let s = room;
         /** By foe and move: the hit it was last shown with, and what it was told to be next. */
         const said = new Map<string, { readonly was: number; readonly to: number | null }>();
