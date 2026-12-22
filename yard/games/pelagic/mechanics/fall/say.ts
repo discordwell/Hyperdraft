@@ -19,7 +19,7 @@ import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
-import { PACK, ownAway } from "./own.ts";
+import { PACK, ownAway, ownFinds } from "./own.ts";
 import { grownBefore } from "./verbs/join.ts";
 import { nth, numberWord } from "./words.ts";
 
@@ -380,7 +380,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.swallows:
       return `${who} swallows ${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.back:
-      return `${who} comes to your hand`;
+      // One the hunt had, grown as it was, comes as its card is printed.
+      return `${who} comes to your hand${now === null ? "" : `, ${now.replace(" in your hand", "")}`}`;
     case FALL_EV.given:
       return t.gives === undefined ? "" : t.gives === "run" ? grownForRun(es, f, who, n) : givenSaid(es, s, t.gives, who, n);
     case FALL_EV.heals:
@@ -420,6 +421,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} swallows ${who}`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
+    case FALL_EV.finds:
+      return ownFinds(es, n);
     case FALL_EV.arms:
       return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
     case FALL_EV.unfound:
@@ -525,5 +528,6 @@ export function saidOf(es: EncSim, s: FallState, t: Told): string {
   // A cause the sentence names already is said once: "Whisk 8 joins your floor", never "Whisk: Whisk 8 joins".
   const named = cause !== null && said.toLowerCase().split(cause.toLowerCase()).slice(1).some((after) => !/^\d/.test(after));
   const line = cause === null || named ? said : `${cause}: ${said.replace(/^The hunter/, "the hunter")}`;
-  return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
+  const by = t.keepsake === undefined ? "" : ` (${es.game.content.relics[relicId(idOf(t.keepsake.key))]?.name ?? t.keepsake.key}${t.keepsake.n === undefined ? "" : ` +${t.keepsake.n}`})`;
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)}${by}.`;
 }

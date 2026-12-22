@@ -246,8 +246,8 @@ function hunterParts(key: FightKey): OwnPart[] {
 function roundLines(kin: Kin, act: 1 | 2 | 3): string[] {
   const k = KIN_SPECS[kin];
   const [power] = k.bodies[act - 1]!;
-  const grows = k.moves.some((m) => typeof m === "object" && "grow" in m);
-  const does = k.moves.map((m) => (m === "strike" ? (grows ? "strikes for its power" : `strikes for ${power}`) : m === "wait" ? "waits, so it can block in your next turn" : "grow" in m ? `Grows ${m.grow}` : `eats up to ${m.eat} food`));
+  const grows = k.moves.some((m) => typeof m === "object" && ("grow" in m || "wave" in m));
+  const does = k.moves.map((m) => (m === "strike" ? (grows ? "strikes for its power" : `strikes for ${power}`) : m === "wait" ? "waits, so it can block in your next turn" : "grow" in m ? `Grows ${m.grow}` : "wave" in m ? `strikes for its power, and then Grows ${m.wave}` : `eats up to ${m.eat} food`));
   const [first, ...more] = does;
   const always = more.every((x) => x === first);
   const round = always && first!.startsWith("waits") ? "It waits every turn and never strikes, so it can block in each of yours." : always ? `It ${first} every turn. A strike taps it, so after its first strike it never blocks.` : `On the turn it comes it ${first}. ${more.map((x, i) => `On the ${i === 0 ? "next" : "one after"} it ${x}.`).join(" ")} Then it begins again.`;
