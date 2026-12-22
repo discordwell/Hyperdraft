@@ -15,6 +15,8 @@ type At = { readonly x: number; readonly y: number };
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no hand");
 test.use({ viewport: { width: 1728, height: 934 } });
+// A sea drawn in WebGL without a GPU takes a second a frame, and each test loads several fights.
+test.slow();
 
 /** Opens the first of these scripted frames the game has, or skips the test. */
 async function open(page: Page, ids: readonly string[]): Promise<() => Promise<void>> {
@@ -81,6 +83,8 @@ test("a number picks a card up and Enter plays that one, whichever was pressed b
     // A card with several places takes a second Enter, on the first of them.
     if (await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset["spot"] !== undefined)) await page.keyboard.press("Enter");
     await settle(page);
+    // A card that wins the fight takes the whole hand off the page with it.
+    if ((await uids(page)).length === 0) continue;
     await expect.poll(async () => { const now = await uids(page); return before.filter((u) => !now.includes(u)); }, `card ${i + 1}`).toEqual([before[i]]);
   }
 });

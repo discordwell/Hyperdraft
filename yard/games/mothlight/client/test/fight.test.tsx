@@ -26,6 +26,12 @@ function endTurn(state: GameState) {
   return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
 }
 
+// Regression (2026-12-22): a stop left on its own day gave the chart of that day twice, and no check of the built page ran.
+it("gives each of its pages a name of its own", () => {
+  const ids = frames.map((f) => f.id);
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+});
+
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
     const { state, html, obs, enc } = fight(id);

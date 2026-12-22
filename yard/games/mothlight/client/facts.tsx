@@ -249,7 +249,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-played", s);
       }
     } else if (v === "board" && o.run.map !== undefined) {
-      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      const chart = `run-map-${o.run.act}-${o.run.day}`;
+      if (!seen.has(chart)) push(chart, s);
+      seen.add(chart);
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
