@@ -230,9 +230,11 @@ function share(fights: readonly { readonly id: string; readonly told: number; re
   }
   return 1 - left / Math.max(1e-9, all);
 }
+
 /** What `told` has to be multiplied by to come nearest these costs, each fight's own level left free. */
 function sizeOf(fights: readonly { readonly id: string; readonly told: number; readonly lost: number }[]): number {
-  const by = Map.groupBy(fights, (f) => f.id);
+  const by = new Map<string, { readonly told: number; readonly lost: number }[]>();
+  for (const f of fights) by.set(f.id, [...(by.get(f.id) ?? []), f]);
   let xy = 0;
   let xx = 0;
   for (const fs of by.values()) {
