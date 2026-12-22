@@ -42,7 +42,8 @@ import { figuresOf, sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
-import { dropKey, dropsOf, endsOf, layoutOfModel, laysOf, playsOf } from "../table.tsx";
+import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf, stageDrop } from "../table.tsx";
+import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { trainLayout } from "../layout.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
@@ -317,6 +318,13 @@ describe("the fight page", () => {
     expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Carriage 1\. /);
     const sits = m.obs!.fight!.train.flatcars[0]!.sits;
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
+    // Regression (played, 2026-12-22): the carriage itself, on the rail, said nothing; only the small card over it did.
+    for (const n of [1, 2]) {
+      const said = select(els, `[data-carriage-said="${n}"]`)[0]!;
+      const over = select(els, `[data-card-zone="${ZONE.car(n)}"]`)[0]!.parent!;
+      expect([said.attrs["data-tip"], said.attrs["data-tip-line"]], `carriage ${n}`).toEqual([over.attrs["data-tip"], over.attrs["data-tip-line"]]);
+    }
+    expect(select(els, `[data-carriage-said="3"]`)).toEqual([]);
   });
 
   it("shows the energy left with the laid cards paid, and HIGHBALL with its price, pressed only while the engine offers it", () => {
@@ -354,38 +362,21 @@ describe("the fight page", () => {
 });
 
 describe("a hand card's drop", () => {
-  it("takes the engine's own key: a foe plays at it, the stage plays a card with no foe, a carriage lays it", () => {
-    for (const s of [firstTurn, laidOne, twoFoes]) {
-      const o = look(s);
-      for (const l of o.legal) {
-        if (l.action.t === "lay") expect(dropKey(o.legal, l.action.card, DROP.flatcar(l.action.flatcar))).toBe(l.key);
-        if (l.action.t === "inner" && l.action.action.t === "play") {
-          const p = l.action.action;
-          const card = p.card as unknown as number;
-          const target = p.target === null ? DROP.stage : DROP.foe(p.target as unknown as number);
-          expect(dropKey(o.legal, card, target)).toBe(l.key);
-          expect(playsOf(o.legal, card).length).toBeGreaterThan(0);
-        }
-      }
-      // A flatcar the card cannot be laid on, or no target, takes nothing.
-      const h = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : [])[0]!;
-      expect(dropKey(o.legal, h.uid as unknown as number, DROP.flatcar(99))).toBeNull();
-      expect(dropKey(o.legal, h.uid as unknown as number, null)).toBeNull();
-    }
-  });
-
   // Regression (a player's run, 2026-12-22): the Brand Inspector stood on a carriage in bright corners, and three
   // Headbutts dropped on that carriage went back to the hand with nothing said.
-  it("plays at the foe a carriage carries where the carriage takes no card", () => {
-    const o = look(twoFoes);
-    const play = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, card: l.action.action.card as unknown as number, target: l.action.action.target as unknown as number }] : []))[0]!;
-    const full = o.legal.filter((l) => l.action.t !== "lay");
-    expect(dropKey(full, play.card, DROP.flatcar(1))).toBeNull();
-    expect(dropKey(full, play.card, DROP.flatcar(1), new Map([[1, play.target]]))).toBe(play.key);
-    // Where it takes the card (an empty carriage, or a Swing Coupling), the card is laid.
-    const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === play.card)!;
-    if (lay.action.t !== "lay") throw new Error("no lay");
-    expect(dropKey(o.legal, play.card, DROP.flatcar(lay.action.flatcar), new Map([[lay.action.flatcar, play.target]]))).toBe(lay.key);
+  it("plays at the foe a carriage carries where the carriage takes no card, lays the card where it does, and goes back from a full one", () => {
+    const l = trainLayout(boxes[0]!.box, { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "brand_inspector", place: { at: "aboard", flatcar: 1 } }, { uid: 2, kind: "coyote", place: { at: "alongside" } }] }, aspectOf);
+    const play = { key: "play" as ActionKey, at: DROP.foe(1) };
+    const letGo = (lay: number | null, flatcar: number) => {
+      const card = { ways: [play, ...(lay === null ? [] : [{ key: "lay" as ActionKey, at: DROP.flatcar(lay) }])] };
+      const held = { name: "Headbutt", lays: lay === null ? [] : [{ key: "lay" as ActionKey, flatcar: lay }] };
+      const spots = spotsOf(card, [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, held, new Map([[1, "Brace"], [2, "Brace"]]), () => "")]);
+      const on = l.cars[flatcar - 1]!.drop;
+      return dropCard(card, spots, spotUnder(spots, l.hand, stageDrop(l), on.x + on.w / 2, on.y + on.h / 2), { up: false, marked: [] });
+    };
+    expect(letGo(null, 1)).toEqual({ t: "play", key: "play" });
+    expect(letGo(1, 1)).toEqual({ t: "play", key: "lay" });
+    expect(letGo(3, 2)).toEqual({ t: "back", why: "FULL" });
   });
 
   // T7 r1 integrator: a hand card with one play was an action button a press played, so a double click on a card held
@@ -399,8 +390,6 @@ describe("a hand card's drop", () => {
       for (const l of plays) {
         const p = (l.action as { action: { card: number; target: number | null } }).action;
         expect(gestures(l, o)).toEqual({ kind: "drag", from: `[data-zone="hand"] [data-card-uid="${p.card}"]`, to: p.target === null ? SEL.stageAim : `[data-drop="e${p.target}"]` });
-        // A card with no target is played wherever on the stage it lands, a foe's place included.
-        if (p.target === null) for (const f of o.legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "play" && x.action.action.target !== null ? [x.action.action.target as unknown as number] : []))) expect(dropKey(o.legal, p.card, DROP.foe(f))).toBe(l.key);
       }
     }
   });
@@ -713,24 +702,27 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
-  it("rings the carriage or the foe a drop would take it to, and nothing a drop would not take it to", () => {
+  it("rings every place it can go, and lights the one a drop would take it to", () => {
     const store = storeOf(twoFoes);
     const m = store.getSnapshot().model as Model;
     const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
-    const ring = (over: string) => {
-      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
+    const rings = () => elements(drawn(store, boxes[0]!.box)).filter((e) => "data-play-ring" in e.attrs);
+    const over = (place: string) => {
+      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: place });
       try {
-        return elements(drawn(store, boxes[0]!.box)).filter((e) => "data-drop-ring" in e.attrs).map((e) => e.attrs["data-drop-ring"]);
+        const all = rings().map((e) => ({ at: e.attrs["data-play-ring"], lit: e.attrs["style"]!.includes("border-style:solid") }));
+        expect(all.map((r) => r.at).sort()).toEqual([...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort());
+        return all.filter((r) => r.lit).map((r) => r.at);
       } finally {
         drags.set(null);
       }
     };
     const lay = laysOf(m.legal, uid)[0]!.flatcar;
-    expect(ring(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
+    expect(over(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
     const foe = playsOf(m.legal, uid).find((p) => p.target !== null)!.target!;
-    expect(ring(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
-    expect(ring(DROP.stage)).toEqual([]);
-    expect(elements(drawn(store, boxes[0]!.box)).filter((e) => "data-drop-ring" in e.attrs)).toEqual([]);
+    expect(over(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
+    expect(over(DROP.stage)).toEqual([]);
+    expect(rings()).toEqual([]);
   });
 });
 

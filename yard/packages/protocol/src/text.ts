@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
+import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -182,13 +182,17 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${i.answer === undefined ? "" : i.answer.symbol !== null && i.answer.does !== undefined ? ` (${answerThing(i.answer, names.words)}: ${i.answer.does.name.toLowerCase()}${i.answer.open ? "" : ", and you cannot now"})` : ` (${answerThing(i.answer, names.words)} ${i.answer.symbol === "lips" ? "stop" : "stops"} it${i.answer.symbol === null && i.answer.cards.length > 0 ? `${i.answer.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : i.answer.open ? "" : ", and you cannot now"})`}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
   const life = "life" in s ? s.life : undefined;
-  const mark = life?.lost === true ? "[lost]" : s.filled ? "[done]" : open ? "[now] " : "      ";
-  const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
+  const over = "over" in s && s.over === true;
+  const mark = life?.lost === true ? "[lost]" : over ? "[not needed]" : s.filled ? "[done]" : open ? "[now] " : "      ";
+  // A deed done more than once is counted beside the symbols: "0 of 8, or 1 of 3".
+  const deed = s.goals.find((g) => g.goal === "deed");
+  const times = deed === undefined || deed.goal !== "deed" || deed.count === 1 ? null : `${deed.done} of ${deed.count}`;
+  const progress = s.filled || (s.size === null && times === null) ? "" : `, ${[...(s.size === null ? [] : [`${s.placed} of ${s.size}`]), ...(times === null ? [] : [times])].join(", or ")}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.
@@ -263,6 +267,7 @@ function marks(h: HandCardView, v: EncounterView): string {
   if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
   if (h.health !== undefined) out.push(`[you are short of energy: playing it takes ${h.health} health too]`);
   if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
+  if (h.struck !== undefined) out.push(`[dead this turn: ${h.struck.join(", ")}]`);
   return out.length === 0 ? "" : ` ${out.join(" ")}`;
 }
 
@@ -314,7 +319,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   let n = 0;
   for (const b of v.beats) {
     const together = b.steps.length > 1;
-    if (together) lines.push("  Together, in any order:");
+    if (together) lines.push(b.any === true ? "  Any one of these is enough:" : "  Together, in any order:");
     for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
   }
   // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
@@ -339,6 +344,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
     const life = e.untouchable === true ? "" : uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${[life, st].filter((x) => x !== "").join(", ")}; ${move}`);
+    if (e.holds !== undefined) lines.push(`    Holds of yours: ${e.holds.map((c) => c.name).join(", ")}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
@@ -370,6 +376,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
+  if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
   if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
@@ -546,11 +553,23 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   return lines;
 }
 
+/** Somebody in the office, and his answers: each by its action's own name, those that cannot be paid for with no way to type them. */
+function callerLines(v: BoardView): string[] {
+  if (v.caller === undefined) return [];
+  return [
+    `${v.caller.name}, in your office: "${v.caller.says}" Answer before you pick a lead:`,
+    ...v.caller.ways.map((way) => {
+      const offer = v.hub?.find((h) => h.key === way.key);
+      return offer === undefined ? `  ${way.label}, for ${way.pays}: you can't.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
+    }),
+  ];
+}
+
 function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
   // names none.
   const usable = v.offDutyUsable < v.offDutyLeft ? `; the days left allow ${v.offDutyUsable}` : "";
-  const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
+  const lines = [...callerLines(v), v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
@@ -584,6 +603,9 @@ function board(v: BoardView, w: Words): string[] {
     const hints = l.hints.length === 0 ? "" : `Hints: ${l.hints.join(", ")}. `;
     // Rule 190: the piece its case would put in the kit if it closed today.
     const find = l.find === undefined ? "" : ` Find: ${l.find.name} (${l.find.kind}).`;
+    // The kind of lead it is, and what that changes.
+    if (l.job !== undefined) lines.push(`    ${l.job.name}.${l.job.says === "" ? "" : ` ${l.job.says}`}`);
+    if (l.joined !== undefined) lines.push(`    ${joinedLine(l.joined)}`);
     lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
     // A hard case gets ready while it is left: who waits there today, and the one it is about tomorrow.
     if (l.ready !== undefined) lines.push(`    In there today: ${l.ready.people}, ${l.ready.who.name} with ${l.ready.who.health} ${heroHealthWord(w)}${l.ready.who.tomorrow === l.ready.who.health ? "" : ` (${l.ready.who.tomorrow} tomorrow)`}. Their first blows: ${l.ready.blow}.`);
@@ -592,7 +614,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "Before the next fight"), ...settingLines(v.settings));
+  lines.push(...(v.caller === undefined ? hubLines(v.hub, "Before the next fight") : []), ...settingLines(v.settings));
   return lines;
 }
 
@@ -615,7 +637,9 @@ function reward(v: RewardView, w: Words): string[] {
   const choice =
     v.choice.choice === "card"
       ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}:`, ...v.choice.options.flatMap(offer)]
-      : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+      : v.choice.choice === "thing"
+        ? ["Choose one:", ...v.choice.options.flatMap((o) => (o.gives === "card" ? offer(o.card) : [`  ${capital(thingSaid(o, w))}`]))]
+        : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose"), ...settingLines(v.settings)];
 }

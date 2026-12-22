@@ -83,7 +83,7 @@ describe("the cards in the wiki", () => {
     const phone = onPhone("fight-aboard", PHONES[1]!, "touch");
     const hand = presentedHand(phone.model)!.hand.map((c) => c.name);
     expect(hand.length).toBeGreaterThan(0);
-    expect(small(phone.markup, /<button[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
+    expect(small(phone.markup, /<span[^>]* data-tab="/g).map((x) => plain(x ?? ""))).toEqual(hand);
     const coupled = pageObs(phone.model)!.fight!.train.flatcars.flatMap((f) => (f.card === null ? [] : [f.card.name]));
     expect(coupled.length).toBeGreaterThan(0);
     for (const drawn of [phone, drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk")]) expect(small(drawn.markup, /<span[^>]* data-card-zone="car:/g).map((x) => plain(x ?? ""))).toEqual(coupled);
@@ -124,7 +124,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
+  const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));

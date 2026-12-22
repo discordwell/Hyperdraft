@@ -221,6 +221,8 @@ describe("the figures", () => {
   it("names no renderer, flashes a struck figure toward white fire, leaves the beaten behind, stands each place as a picture on its rail", () => {
     expect("renderer" in stage).toBe(false);
     expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "slides", enters: "slides" });
+    // On wheels it drives up against the train to strike it, and past those beside it.
+    for (const id of ["hangman", "hook_car", "slag_ladle", "town_model", "company_town"]) expect(stage.looks(`enemy/${id}`), id).toMatchObject({ leaps: "swerves" });
     expect(stage.looks("enemy/yard_bull")).toMatchObject({ defeat: "tumbles" });
     // The train is there already, running, and the shell draws no oval under it.
     for (const id of ["engine", "car_steam_hammer", "car_caboose", "player"]) expect(stage.looks(id)).toMatchObject({ enters: "stands", floor: false });

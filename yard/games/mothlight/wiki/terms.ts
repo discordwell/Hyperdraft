@@ -10,7 +10,7 @@
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
-import { cardTextAt, computeHit, goldRange } from "../../../packages/core/src/index.ts";
+import { cardTextAt, computeHit, dealsOf, goldRange } from "../../../packages/core/src/index.ts";
 import type { AskRule, GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -22,7 +22,7 @@ import { road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
-import { WICK_TUNING, beaconRule, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, darkRule, flameOf, unarmedRule, wickRule } from "../mechanics/wick.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** Every term's id. A status's is the status's own id: Flame's is `grit`. */
@@ -263,7 +263,9 @@ const row = (r: Row): GameTerm => ({ ...r, page: [r.short, ...r.page], makes: ro
 export const rules: readonly AskRule[] = [
   { id: "wick.spark", title: "How the wick lights", text: wickRule },
   { id: "wick.carry", title: "How the lantern stays lit", text: carryRule },
+  { id: "wick.dark", title: "What the dark does", text: darkRule },
   { id: "wick.beacon", title: "What a beacon takes", text: beaconRule },
+  { id: "wick.unarmed", title: "When every striking card has burned", text: unarmedRule },
 ];
 
 export const terms: GameTerms = {
@@ -338,6 +340,7 @@ export const terms: GameTerms = {
       page: [
         "It is lit with one light or more in it, and dark with none. You set out with it dark.",
         "Win with any other energy and it goes out, and the count starts again from the first.",
+        darkRule,
         "What counts is the energy you have as the last foe falls, after you have paid for the card.",
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
@@ -348,7 +351,7 @@ export const terms: GameTerms = {
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
         `The ${word(lanterns.length)} relics you choose from as you set out are called lanterns too: ${and(lanterns.map((l) => l.name))}. They are other things, and work whether your own lantern is lit or dark.`,
       ],
-      rules: ["wick.carry"],
+      rules: ["wick.carry", "wick.dark"],
       glyph: "lantern",
     }),
     row({
@@ -624,8 +627,9 @@ export const terms: GameTerms = {
         `With ${eco.handCap} cards in your hand no more are made.`,
         `An upgraded ${card("swarm")} makes every Firefly do more for the rest of the fight.`,
         `These make them: ${makers(T.firefly)}.`,
+        unarmedRule,
       ],
-      rules: [],
+      rules: ["wick.unarmed"],
       glyph: "hit",
     }),
     row({
@@ -1017,6 +1021,17 @@ export const terms: GameTerms = {
         "If your health comes to 0, the run is over.",
       ].join("\n"),
       asks: ["do I win", "how to win", "win the game", "win this game", "win the run", "win a run", "beat the game", "beat this game", "goal", "point of the game", "objective", "supposed to do", "game over"],
+    },
+    // The deals (deals/), each by its own face. A page and no term: "deal" is a word every attack says.
+    {
+      id: "deals",
+      title: "Deals",
+      text: [
+        "Win a run on Hard, and deals are laid out each time you start one on Hard. You take one or none.",
+        "A deal is a gift with a catch. Both last the whole run.",
+        ...dealsOf(game).map((d) => `${d.name}: ${d.face}`),
+      ].join("\n"),
+      asks: ["a deal", "take a deal", "the deals", "no deal", "gift with a catch", "after I win on Hard", "won on Hard", ...dealsOf(game).map((d) => d.name)],
     },
     {
       id: "play-card",

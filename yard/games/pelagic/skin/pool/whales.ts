@@ -370,7 +370,10 @@ function elephantSeal({ body: j, moves }: Rig) {
     head.rotation.z = heave + .04 * b + .16 * c + .86 * a + .34 * h - .3 * s
     jaw.rotation.z = .05 - .03 * b - .3 * c - .9 * a - .4 * h - .1 * s
     gape(-.1, jaw.rotation.z - .1)
-    teeth.scale.setScalar(clamp(-3 * jaw.rotation.z, .05, 1))
+    // Shut in, they are gone: at rest they were two specks on one another.
+    const out = clamp(-3 * jaw.rotation.z, 0, 1)
+    teeth.visible = out > .05
+    teeth.scale.setScalar(max(out, .05))
     arm.position.set(...spine.at(4, -19, 20))
     arm.rotation.z = heave + .1 * sin(t * 1.7) + .7 * a - .5 * c - .5 * h
     j.rotation.set(.08 + .3 * h, -.34 + .1 * a, .02 * b + .1 * c - .06 * a + .16 * h - .3 * s)

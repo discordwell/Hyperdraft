@@ -151,8 +151,7 @@ const act1: Scene[] = [
     lines: [
       say("stoker", "You're not the Boss.", { when: "climbing over the coal with his shovel" }),
       say("player", "No. I stole his engine. Are you getting off?"),
-      say("stoker", "I shovel. Who drives isn't my department."),
-      say("stoker", "If you're taking her out, here's how."),
+      say("stoker", "I shovel. Who drives isn't my department. If you're taking her out, here's how."),
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
     ],
   },
@@ -762,6 +761,9 @@ export const story: Bible = {
     { path: "offer/rest", text: "You look worn, ma'am.", story: true },
     { path: "offer/price", text: "No hurry, ma'am. I'll have it back before the rim.", story: true },
     { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },
+    // A Find: two fittings on a carriage somebody left. One may be taken (content/map.ts).
+    { path: "find/title", text: "Left on a siding", story: false },
+    { path: "find/line", text: "Nobody's coming back for these. I can bolt one on.", story: true },
     // A fight a run comes to a second time: its opening line is not said twice (client/said.ts). (A player's look,
     // 2026-12-21: "the one personal moment became a repeat.") A third time nobody says anything.
     { path: "again/a1-gate", text: "Another gate, and the same bull leaning on it.", story: true },

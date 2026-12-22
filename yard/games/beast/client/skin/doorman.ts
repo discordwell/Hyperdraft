@@ -485,12 +485,14 @@ function reaching(kit: Kit, skin: Skin) {
   third.scale.setScalar(1.06);
   glove(third, -1);
   move((t, attack, h) => {
-    // All three gloves are up before his three hits, each on its own beat, and drawn in before every door swings.
+    // All three gloves are up before Past, Present, Future, each on its own beat, and drawn in before every door swings.
     const up = kit.stands('reaches', t) * (.62 + .07 * sin(t * 4)), back = kit.stands('winds', t) * -.34;
     const a = Math.max(attack * (2 - attack), up) + back * (1 - attack);
-    high.position.set(-11 - 25 * a, 57 + 37 * a - 19 * h, -7);
+    // One glove cupped at his mouth, for a call, while the bell is up.
+    const calls = kit.stands('rings', t) * (1 - attack);
+    high.position.set(-11 - 25 * a + 15 * calls, 57 + 37 * a - 19 * h + 7 * calls, -7 + 24 * calls);
     high.rotation.z = .09 * sin(t * 1.8) + .45 * a - .18 * h;
-    first.rotation.z = .47 + .48 * a + .18 * cos(t * 2.4);
+    first.rotation.z = .47 + .48 * a + .18 * cos(t * 2.4) * (1 - calls) - .95 * calls;
     middle.position.set(-18 - 19 * a, 30 + 57.5 * a - 6 * h, 4);
     middle.rotation.z = -.11 + .1 * sin(t * 1.8 + 1) + .61 * a;
     second.rotation.z = .22 + .85 * a + .25 * sin(t * 2);
@@ -582,11 +584,13 @@ const unlocked: Build = kit => {
     const a = attack * (2 - attack);
     body.rotation.x = body.rotation.z = 0;
     spare.rotation.z = .58 + .17 * sin(t * 2.6) - .55 * a + .38 * h;
+    // Before somebody is called in: the bell held up at the top of its swing, its mouth to the gate.
     const ring = kit.stands('rings', t) * (1 - a);
-    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h + ring * (.3 + .09 * sin(t * 15));
+    chime.position.y = 42 + 9 * ring;
+    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h + ring * (.1 + .05 * sin(t * 7));
     drip.rotation.z = -.76 * chime.rotation.z;
     drip.scale.y = 1 + .13 * cos(t * 2.7);
-    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h + ring * .8 * sin(t * 15 + 1);
+    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h + ring * (2.3 + .22 * sin(t * 7 + 1));
     swell.rotation.z = .057 * sin(t * 1.4) + a * .36 - h * .15;
     swell.position.x = -7 * a;
     swell.scale.y = 1 + .035 * sin(t * 2) + a * .114 - h * .34;

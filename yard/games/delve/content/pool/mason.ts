@@ -54,8 +54,10 @@ export const MASON_KINDS = {
   // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled
   // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions).
   raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
-  // Guard equal to the health of the wall nearest the foes (S18; LN141), and M more (2026-12-22), so it guards with no wall.
-  behindwall: { name: "Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "guardFrom", what: "frontWall" }, { op: "guard", size: s(1) }] } },
+  // The mason's blow at common (S18; 2026-12-22: it was Behind the Wall and gave Guard for the wall's health): the walls
+  // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
+  // and a Raise a Course or Staggered Stones before it, and it climbs.
+  behindwall: { name: "Rob the Walls", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "robWalls", who: "front", size: s(1) }] } },
   // Each wall after the first gains the health of the one before it, left to right (2026-12-22; it fired the walls to its
   // right again): the order the walls stand in is the sum, and Raise the Fold hits for all of it.
   staggered: { name: "Staggered Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "mason", ops: [{ op: "stagger", size: s(1) }] } },

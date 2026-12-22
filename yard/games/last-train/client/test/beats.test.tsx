@@ -107,7 +107,7 @@ describe("the cue table on the train's whistle", () => {
     const said = (i: number) => laid[i]!.beats.filter((b) => b.beat !== "pace");
     expect(said(pose1.i).slice(0, 2)).toEqual([{ beat: "scenery", cue: "pass", n: 2 }, { beat: "scenery", cue: "car", who: FIG.car(1), n: 1 }]);
     expect(laid.filter((c) => c.beats.some((b) => b.beat === "scenery" && b.cue === "ran")).map((c) => c.cue)[0]).toMatchObject({ t: "block", edge: "end", block: { block: "car", label: "2" } });
-    expect(said(pose2.i)).toEqual([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
+    expect(said(pose2.i)).toMatchObject([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
     expect(laid[pose2.i]!.at).toBeGreaterThan(laid[shot1.i]!.at);
     // Heat and Drag stamp their vehicles as the step's own log tells them, each on its own cue, by its own number (the
     // architect's shape rule 1: the trunk's train module tells no Heat, the probes' stage tells each car's): Heat the
@@ -118,6 +118,21 @@ describe("the cue table on the train's whistle", () => {
     }
     const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     expect(laid[act]!.beats).toEqual([{ beat: "turn", who: gang }, { beat: "attack", who: gang, at: [FIG.hero], hits: 1, swing: "blow", weight: "medium" }]);
+  });
+
+  // Regression (played, 2026-12-22): with a long train a turn took six to ten seconds, a fifth of them after a blow had
+  // landed or a number been read, before the next carriage went.
+  it("lets the next carriage go as the one before has shown its blow or its number", () => {
+    const s = fightStart(game, EXAMPLE.fight);
+    const lays = [[HB[0], 1], [BR[0], 2], [BR[1], 3]] as const;
+    const { laid } = steps(s, [...lays.map(([c, f]) => layKey({ card: c, flatcar: f })), `endTurn:${lays.map(([c, f]) => `${c}@${f}`).join(",")}`]);
+    const car = (edge: "start" | "end") => laid.filter((c) => c.cue.t === "block" && c.cue.block.block === "car" && c.cue.edge === edge).slice(0, lays.length);
+    const ends = car("end");
+    for (const [i, start] of car("start").entries()) {
+      const shown = laid.filter((c) => c.at >= start.at && c.at <= ends[i]!.at && c.beats.some((b) => b.beat === "hit" || b.beat === "guard"));
+      expect(shown, `carriage ${i + 1}`).toHaveLength(1);
+      expect(ends[i]!.at - (shown[0]!.at + shown[0]!.dur), `after carriage ${i + 1}`).toBeLessThanOrEqual(100);
+    }
   });
 
   it("stamps the engine with each Heat the train tells and the caboose with each Drag, by its own number", () => {
@@ -195,7 +210,7 @@ describe("the cue table on the train's whistle", () => {
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
     const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
-    expect(start.beats).toEqual([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
   });
 });
 

@@ -24,7 +24,7 @@
 // (wiki/pages.ts). A click outside, Escape, the wiki opening, a drag starting and the page changing close the chain, and
 // the closing press does nothing else. A card's held explanation shows its upgrades (`CardSection`).
 
-import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { ContextType, CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
@@ -116,8 +116,13 @@ export const TIP_SLOP = 10;
  */
 export type Press = { readonly id: number; readonly el: HTMLElement; readonly from: HTMLElement; readonly words: () => TipWords; readonly acts: boolean; readonly took: () => void; readonly untook?: () => void };
 
-/** What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). */
-export const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+/**
+ * What anchors act when tapped (touch rule 2), unless the anchor says (`useTip`'s `acts`, `data-tip-acts`). A named group
+ * is none of them: a drag may begin on it, but a click on it presses nothing, so what stands in it keeps its own click,
+ * tap and right click. Regression (2026-12-22): the counts of a line that is dragged whole onto a foe opened no page on a
+ * click, as if a button had been under them.
+ */
+export const ACTING = "button, a[href], [data-control]:not([role=group]), [role=button], [data-action-key], input, select, textarea, summary";
 
 /**
  * Whether an anchor acts when tapped: `acts` when the anchor says, else whether it is a control and not a disabled one
@@ -436,11 +441,13 @@ export class Tips {
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
    * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
-   * game marks `data-tip-through`, whose press can be taken back (a card in a phone's hand, which it only lifts).
+   * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up).
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
-   * the browser's menu there (rule 2).
+   * the browser's menu there (rule 2). Held down on a thing marked `data-tip-through` and moved, it lifts it: only its
+   * click is swallowed. Regression (a player's look, 2026-12-22): with one card's explanation open, a drag of another did
+   * nothing at all, by the mouse and by a finger.
    */
   private tapWhilePinned(id: number, e: Event): void {
     const t = elementOf(e.target);
@@ -448,8 +455,11 @@ export class Tips {
     const open = this.open;
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
-    if (!mouse && t?.closest("[data-tip-through]") != null) return;
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
+    if (t?.closest("[data-tip-through]") != null) {
+      if (mouse && this.on.win !== null) swallowReleaseClick(this.on.win);
+      return;
+    }
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
@@ -1106,6 +1116,34 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
 }
 
+/** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
+export const TIP_OVER = "data-tip-over";
+
+/**
+ * Where the tooltip of an anchor that says `TIP_OVER` stands: over it, past what is kept clear there, as near as it can;
+ * else against the box's left or right edge, no lower than the anchor's foot; null where each of those would cover the
+ * anchor or a part kept clear, so that the words wait. For a target while a card is held: what the player weighs then is
+ * the numbers on the page. Regression (a first-time player, 2026-12-22): with a card held over a thing, its words stood on
+ * what the card would do to it, on the next thing's numbers and on END TURN.
+ */
+export function placeOver(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } | null {
+  type At = { readonly x: number; readonly y: number };
+  const kept = [anchor, ...clear];
+  const low = anchor.y + anchor.h - tip.h;
+  const free = (at: At): boolean => at.x >= GAP && at.x + tip.w <= room.w - GAP && at.y >= GAP && at.y <= low && !kept.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c));
+  const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
+  const mid = anchor.x + anchor.w / 2;
+  const rows = kept.map((c) => c.y - GAP - tip.h).filter((y) => y <= anchor.y - GAP - tip.h);
+  const cols = [mid - tip.w / 2, ...kept.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w])].map(inX);
+  const off = (at: At): number => Math.hypot(at.x + tip.w / 2 - mid, anchor.y - at.y - tip.h);
+  const near = (at: At): boolean => at.x - ASIDE < mid && mid < at.x + tip.w + ASIDE;
+  const over = rows.flatMap((y) => cols.map((x) => ({ x, y }))).filter((at) => near(at) && free(at));
+  if (over.length > 0) return over.sort((a, b) => off(a) - off(b))[0]!;
+  const edges = [GAP, room.w - tip.w - GAP].sort((a, b) => Math.abs(a + tip.w / 2 - mid) - Math.abs(b + tip.w / 2 - mid));
+  const heights = [...rows, GAP, ...kept.map((c) => c.y + c.h + GAP), low].sort((a, b) => a - b);
+  return edges.flatMap((x) => heights.map((y) => ({ x, y }))).find(free) ?? null;
+}
+
 /**
  * Where an explanation opened inside another stands (rule 3): beside the one it opened from (`prev`), level with the word
  * that opened it (`word`), so neither covers the other where the box allows: right, then left, then below, then above;
@@ -1164,13 +1202,24 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
 }
 
 type FaceSize = { readonly w: number; readonly h: number };
-/** The sizes an upgrade's face is drawn at in an explanation, the least first: on a phone its rules text stays at 12 px (`PHONE.rules`). */
-const UPGRADE_FACE: { readonly desk: readonly [FaceSize, ...FaceSize[]]; readonly phone: readonly [FaceSize, ...FaceSize[]] } = {
-  desk: [{ w: 120, h: 168 }, { w: 144, h: 202 }],
+type FaceSizes = readonly [FaceSize, ...FaceSize[]];
+/** The sizes an upgrade's face is drawn at in an explanation, the least first: it takes the first its words stand in at 12 px or more (`PHONE.rules`). */
+const UPGRADE_FACE: { readonly desk: FaceSizes; readonly phone: FaceSizes } = {
+  desk: [{ w: 120, h: 168 }, { w: 144, h: 202 }, { w: 168, h: 235 }, { w: 192, h: 269 }, { w: 216, h: 302 }],
   phone: [{ w: 96, h: 134 }, { w: 120, h: 168 }, { w: 144, h: 202 }],
 };
-/** The sizes for this form, the game's own (`CardSlots.upgrade`) on a desk. */
-const faceSizes = (phone: boolean, own: FaceSize | undefined): readonly [FaceSize, ...FaceSize[]] => (phone ? UPGRADE_FACE.phone : own !== undefined ? [own] : UPGRADE_FACE.desk);
+/**
+ * The sizes for this form. On a desk the game's own (`CardSlots.upgrade`), else from the card's own width there on
+ * (`wide`, in px of the page's design), so the card and what it becomes are read at one size. Regression (LN528,
+ * 2026-12-22): beside cards offered at 188 and 152 px two games' upgrades stood at 120, half of them in 11 px words.
+ */
+export function faceSizes(phone: boolean, own: FaceSize | undefined, wide = 0): FaceSizes {
+  if (phone) return UPGRADE_FACE.phone;
+  if (own !== undefined) return [own];
+  const all = UPGRADE_FACE.desk;
+  const w = Math.round(Math.max(all[0].w, Math.min(all[all.length - 1]!.w, wide)));
+  return [{ w, h: Math.round(w * 1.4) }, ...all.filter((s) => s.w > w)];
+}
 
 /**
  * The size a held card's upgrades are laid out at, and what asks for the next larger one: undefined at the largest.
@@ -1182,20 +1231,34 @@ type Faces = { readonly at: number; readonly size: FaceSize; readonly drawn: num
 /** How many times `own` a card `wide` screen px wide stands at, on a page drawn at `scale`: never less than once. */
 export const drawnAs = (own: { readonly w: number }, wide: number, scale: number): number => (wide > 0 && scale > 0 ? Math.max(1, wide / scale / own.w) : 1);
 
+/** The letters a card is printed in where it stands: a page's button lends its own to what is in it, and an explanation is in none. */
+function lettersOf(card: Element): CSSProperties {
+  if (typeof getComputedStyle !== "function") return {};
+  const { fontFamily, letterSpacing } = getComputedStyle(card.querySelector("[data-words=rules]") ?? card);
+  return { fontFamily, letterSpacing };
+}
+
+/** Upgrades in order, each against the card before it, so its face marks what is new on it, where the game has not said against what itself. */
+export const against = (card: CardFace, ups: readonly CardFace[]): readonly CardFace[] =>
+  ups.map((u, i) => {
+    const before = ups[i - 1] ?? card;
+    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost } };
+  });
+
 /**
  * A card's upgrades in a row, all at the least size that holds every one's words whole; many tiers scroll inside the
  * explanation, sideways. Regression (LN528, 2026-12-22): on a phone each stood at 96 by 134 whatever it said, and the
  * last lines of one game's longer cards, a third of them, were cut off inside the face with no way to read them.
  */
-function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces }) {
+function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { size } = props.faces;
   const drawn = props.faces.drawn ?? 1;
   return (
-    <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2 }}>
+    <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2, ...props.letters }}>
       {props.ups.map((u, i) => (
         <div key={i} data-upgrade={i + 1} style={{ flex: "none", ...(drawn === 1 ? {} : { width: size.w * drawn, height: size.h * drawn }) }}>
           <div style={drawn === 1 ? undefined : { width: size.w, height: size.h, transform: `scale(${drawn})`, transformOrigin: "0 0" }}>
-            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} />
+            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} readAt={PHONE.rules} />
           </div>
         </div>
       ))}
@@ -1208,10 +1271,8 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
  * upgrades, each drawn as the card it becomes, in order, from the game's pack (`GameClient.upgradesOf`), or "No further
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
-function CardSection(props: { readonly face: CardFace; readonly held: boolean; readonly words: boolean; readonly phone: boolean; readonly faces: Faces }) {
-  const store = useContext(StoreContext);
-  if (store === null) return null;
-  const ups = props.held ? (store.game.upgradesOf?.(props.face, store.getSnapshot().model) ?? null) : null;
+function CardSection(props: { readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
+  const { ups } = props;
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && props.face.text.trim() !== "" && (
@@ -1229,7 +1290,7 @@ function CardSection(props: { readonly face: CardFace; readonly held: boolean; r
             <div className="small" style={{ fontSize: props.phone ? PHONE.text : "var(--fs-xs)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
               {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
             </div>
-            <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} />
+            <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
           </div>
         ))}
     </div>
@@ -1248,10 +1309,11 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
-/** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three, at the size they are drawn. */
-function widthFor(face: CardFace | null, held: boolean, faceW: number): number {
-  return face === null || !held ? WIDTH : Math.max(WIDTH, 3 * faceW + 2 * 8 + 24);
-}
+/** The widest an explanation stands: a held card's shows its upgrades' faces side by side, up to three, at the size they are drawn. */
+const widthFor = (ups: number, faceW: number): number => Math.max(WIDTH, Math.min(ups, 3) * (faceW + 8) - 8 + 24);
+
+/** What the game says a card becomes, tier by tier; null where it cannot say, and with no game on the page. */
+const upgradesOf = (store: ContextType<typeof StoreContext>, face: CardFace): readonly CardFace[] | null => store?.game.upgradesOf?.(face, store.getSnapshot().model) ?? null;
 
 /**
  * One explanation of the chain: its words, its words' own words marked (inside a held one, each opens its own: rule 3),
@@ -1273,6 +1335,8 @@ function Explanation(props: {
   const held = o.pinned;
   // A finger's explanation is touchable, its controls a finger wide (on the phone form a design px is a CSS px).
   const finger = props.phone || props.input === "touch" || o.by === "touch";
+  // A hover is the mouse's whatever was used last: after Escape it is not told the key that holds it (2026-12-22).
+  const reads = props.input === "keys" && o.from !== undefined ? "mouse" : props.input;
   const tap = finger ? TOUCH_MIN : 28;
   const page = pageOfOpen(o);
   const toWiki = held && hasPage(page);
@@ -1286,10 +1350,16 @@ function Explanation(props: {
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
   const [grown, setGrown] = useState({ of: "", at: 0 });
   const at = grown.of === of ? grown.at : 0;
-  const own = useContext(StoreContext)?.skin.card?.upgrade;
-  const sizes = faceSizes(props.phone, own);
+  const store = useContext(StoreContext);
+  const own = store?.skin.card?.upgrade;
   const scale = useContext(BoxContext)?.scale ?? 1;
-  const drawn = props.phone || own === undefined || card === null || !held ? null : drawnAs(own, card.el.getBoundingClientRect().width, scale);
+  const becomes = card === null || !held ? null : upgradesOf(store, card.face);
+  // A card offered says what it says on the page and nowhere else: what each upgrade changes is marked. A hand's says its
+  // numbers as they are this turn, which its upgrade's, as printed, would be marked against for nothing.
+  const ups = becomes !== null && card !== null && card.el.hasAttribute("data-pick") ? against(card.face, becomes) : becomes;
+  const wide = props.phone || card === null || !held ? 0 : (card.el.getBoundingClientRect?.().width ?? 0);
+  const sizes = faceSizes(props.phone, own, wide / scale);
+  const drawn = props.phone || own === undefined || card === null || !held ? null : drawnAs(own, wide, scale);
   // The card itself is marked while its upgrade stands beside it, for the game's own style of the page round the two.
   const marked = drawn === null ? null : (card?.el ?? null);
   useLayoutEffect(() => {
@@ -1302,7 +1372,7 @@ function Explanation(props: {
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: widthFor(card?.face ?? null, held, faces.size.w * (drawn ?? 1)),
+    maxWidth: widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1)),
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1313,7 +1383,7 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(card?.face ?? null, held, faces.size.w * (drawn ?? 1))}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1))}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
   };
   const title = (
@@ -1403,11 +1473,11 @@ function Explanation(props: {
         )}
         {o.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{o.words.math}</div>}
         {o.words.extra !== undefined && !cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
-        {cardShown && <CardSection face={card.face} held={held} words={cardOwn || line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} />}
+        {cardShown && <CardSection face={card.face} ups={ups} words={cardOwn || line.trim() !== card.face.text.trim()} phone={props.phone} faces={faces} letters={ups === null ? {} : lettersOf(card.el)} />}
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
-        {!held && props.input === "keys" && depth === 1 && (
+        {!held && reads === "keys" && depth === 1 && (
           <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: "var(--fs-xs)" }}>
             {EXPLAIN_WORDS.holdBefore}{" "}
             <span className="keycap" style={{ verticalAlign: "middle" }}>
@@ -1416,7 +1486,7 @@ function Explanation(props: {
             {EXPLAIN_WORDS.holdAfter}
           </div>
         )}
-        {!held && props.teach && props.input === "mouse" && depth === 1 && (
+        {!held && props.teach && reads === "mouse" && depth === 1 && (
           <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: "var(--fs-xs)", fontStyle: "italic" }}>
             {EXPLAIN_WORDS.holdMouse}
           </div>
@@ -1515,8 +1585,11 @@ export function TipLayer() {
       const size = { w: el.offsetWidth, h: el.offsetHeight };
       if (i === 0) {
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
-        const beside = card !== null && (store?.game.upgradesOf?.(card.face, store.getSnapshot().model)?.length ?? 0) > 0;
-        const p = placeTip(rel(root.el.getBoundingClientRect()), size, room, clear, beside);
+        const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
+        const anchor = rel(root.el.getBoundingClientRect());
+        const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
+        const p = over ? placeOver(anchor, size, room, clear) : placeTip(anchor, size, room, clear, beside);
+        if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
       }

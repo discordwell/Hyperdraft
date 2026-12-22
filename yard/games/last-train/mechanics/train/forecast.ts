@@ -9,8 +9,8 @@
 //   turn and the next turn's opening pass, to the player's next choice. The payload says the lever's notch.
 // - Its `fire` looks one turn end further, for the carriages that burn up: the next turn ended with nothing done in it,
 //   as far as the foes' acts.
-// - `layAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, after the sight moves, or after a card is
-//   played.
+// - `layAhead`, `liftAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, taken back, after the
+//   sight moves, or after a card is played.
 //
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
@@ -24,7 +24,7 @@ import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData } from "./data.ts";
-import { layPayload } from "./lays.ts";
+import { layPayload, liftPayload } from "./lays.ts";
 import { tierOf } from "./side.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
@@ -711,8 +711,11 @@ function afterAct(game: Game, state: GameState, act: string, payload: string): T
   return next === null ? null : aheadOf(game, next.state, payload, next.before);
 }
 
-/** What ending the turn would leave were a card first laid in it (lays.ts). Null where the train refuses either. */
+/** What ending the turn would leave were a card first laid in it, or a laid one moved (lays.ts). Null where the train refuses either. */
 export const layAhead = (game: Game, state: GameState, lay: Lay, payload: string): TurnAhead | null => afterAct(game, state, layPayload(lay), payload);
+
+/** The same were a laid card first taken back. */
+export const liftAhead = (game: Game, state: GameState, card: number, payload: string): TurnAhead | null => afterAct(game, state, liftPayload(card), payload);
 
 /** What ending the turn would leave were the sight first set on a foe. Null where the train can't reach it, and for an end the train refuses. */
 export const aimAhead = (game: Game, state: GameState, foe: number, payload: string): TurnAhead | null => afterAct(game, state, aimPayload(foe), payload);

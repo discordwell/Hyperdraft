@@ -23,7 +23,7 @@ import { aspectOf } from "../art.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { chipBox, intentRect, leverPlace, leverRect, leverRim, trainLayout, undoPlace } from "../layout.tsx";
-import { angleAt, notchAt } from "../lever.tsx";
+import { angleAt, handAt, notchAt } from "../lever.tsx";
 import type { LayoutInput, Lever, LtEvent, LtState, Model, Shape, TurnAhead } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, enemyPlate, orderFrom, presentedHand } from "../table.tsx";
@@ -171,6 +171,25 @@ describe("a notch of the lever", () => {
     }
   });
 
+  // Regression (a player's look, 2026-12-22): "Laying Powder Car and Headbutt costs 2 energy and Wide open 3 more: you
+  // have 2.", beside a gauge that showed 0.
+  it("says what a pull lacks by the energy the gauge shows, once cards are laid", () => {
+    const lay = (s: LtState): LtState => press(s, legalOf(s).find((l) => l.action.t === "lay")!.key);
+    const one = lay(withEnergy(slag(), 2));
+    const gauge = (s: LtState) => client.engine.observe(s).fight!.energy;
+    expect(gauge(one)).toBe(1);
+    expect(client.engine.observe(one).fight!.pulls.wide.why).toBe("Wide open costs 3 energy, and the card you laid leaves you 1.");
+    const two = lay(one);
+    expect(gauge(two)).toBe(0);
+    expect(client.engine.observe(two).fight!.pulls.highball.why).toBe("Highball costs 2 energy, and the cards you laid leave you none.");
+  });
+
+  // Regression (a player's look, 2026-12-22): "Your whole train is alight already. Sets your whole train alight."
+  it("says of a train alight already only that it is", () => {
+    const s = press(slag(), endsOf(legalOf(slag())).wide!);
+    expect(notchOf(drawn(withEnergy(s, 6)), "wide").attrs["data-tip-line"]).toBe("Your whole train is alight already.");
+  });
+
   // Regression (the shell's press rule, app/App.tsx `mouseGoesOn`): a second press where the first was made only hurries the
   // turn on; on a button that came live again under the mouse it would have ended the next turn too.
   it("takes no press while the turn it ended plays: the lever stands where it was pulled", () => {
@@ -253,6 +272,33 @@ describe("a notch of the lever", () => {
     }
   });
 
+  // Regression (a player's look, 2026-12-22): a grip pulled to WIDE OPEN, thought better of and let go out over the fight
+  // ended the turn, 3 energy and five cards unspent, and nothing takes a turn back.
+  it("has lost the hand that lets go off the lever, wherever that is, and holds one that strays a little past its rim", () => {
+    for (const { k, hub } of [{ k: 1, hub: leverPlace(box.size).hub }, { k: 0.5, hub: { x: 830, y: 372 } }]) {
+      const at = (x: number, y: number) => {
+        const deg = (Math.atan2(hub.y - y, hub.x - x) * 180) / Math.PI;
+        return handAt(deg < -90 ? deg + 360 : deg, Math.hypot(hub.x - x, hub.y - y), k, null);
+      };
+      for (const [x, y] of [[-600, -400], [-500, -60], [-60, -500], [20, -420], [60, 20]] as const) expect(at(hub.x + x, hub.y + y), `${x}, ${y} from the hub at ${k}`).toBeNull();
+      for (const [deg, n] of [[25, "end"], [50, "highball"], [80, "wide"]] as const)
+        for (const away of [60, 160 * k, 218 * k, 218 * k + 40]) expect(handAt(deg, away, k, null)?.notch, `${deg} degrees, ${away} px`).toBe(n);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-22): with 2 energy the grip pulled to WIDE OPEN, which costs 3, stopped at the
+  // strap and, let go, highballed.
+  it("pulls nothing where the hand has come to a notch that can't be paid, and the ones before it as ever", () => {
+    const goes = (deg: number, strapped: "highball" | "wide") => handAt(deg, 160, 1, strapped);
+    for (const deg of [68, 80, 94]) expect(goes(deg, "wide")).toMatchObject({ notch: null, barred: "wide" });
+    for (const deg of [43, 64, 90]) expect(goes(deg, "highball")).toMatchObject({ notch: null, barred: "highball" });
+    expect(goes(50, "wide")).toMatchObject({ notch: "highball", barred: null });
+    expect(goes(25, "highball")).toMatchObject({ notch: "end", barred: null });
+    // The arm stops short of the strap, on the face before it.
+    expect(goes(94, "wide")!.stands).toBeLessThan(61.5);
+    expect(goes(94, "highball")!.stands).toBeLessThan(36);
+  });
+
   it("moves its arm the whole way of a pull and rests at its end", () => {
     const move = [[0, 0], [100, 40], [200, 36]] as const;
     expect([0, 100, 200, 900].map((t) => angleAt(move, t))).toEqual([0, 40, 36, 36]);
@@ -312,6 +358,17 @@ describe("the sight", () => {
     expect(els.filter((e) => e.attrs["data-action-key"] === key).length).toBeGreaterThan(0);
     const held = presentedHand(modelOf(s))!.hand[0]!.uid;
     expect(drawn(s, (m) => ({ ...m, aim: held })).filter((e) => e.attrs["data-action-key"] === key)).toEqual([]);
+  });
+
+  // Regression (the merge with the shell's hand, 2026-12-22): the hand marks the open ground for a card held, down to the
+  // band and over the lever's rim, and a press on the rim's faces played the card.
+  it("leaves the lever its presses: it stands over the places marked for a card held, and under the plates with none", () => {
+    const s = slag();
+    const held = presentedHand(modelOf(s))!.hand[0]!.uid;
+    const over = (els: readonly El[]): number => Number(/z-index:calc\(var\(--z-live\) ([+-] \d+)\)/.exec(els.find((e) => e.attrs["data-region"] === "lever")!.attrs["style"]!)![1]!.replace(" ", ""));
+    const HAND_PLACES = 1; // packages/shell/src/ui/hand/Hand.tsx: the layer the places of a card held stand in
+    expect(over(drawn(s))).toBeLessThan(0);
+    expect(over(drawn(s, (m) => ({ ...m, aim: held })))).toBeGreaterThan(HAND_PLACES);
   });
 });
 
@@ -373,10 +430,12 @@ describe("what a carriage makes", () => {
   });
 
 
-  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had.
-  it("is said as the sum it adds, and its hits as they land", () => {
+  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had; and "+4" (played, 2026-12-22) as Block
+  // against this turn's blow, which only the first 2 meet.
+  it("is said each time with its plus, and its hits as they land", () => {
     const work = (block: number, deals: readonly number[]) => ({ when: "pass", flatcar: 1, card: 7, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block, draws: 0, energy: 0 }) as const;
-    expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+4" }]);
+    expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+2 +2" }]);
+    expect(workOf([1, 2, 3, 4].map(() => work(2, [])), 7)).toEqual([{ glyph: "guard", text: "+8" }]);
     expect(workOf([work(0, [3]), work(0, [3])], 7)).toEqual([{ glyph: "hit", text: "3 ×2" }]);
   });
 });

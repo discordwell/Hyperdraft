@@ -43,7 +43,8 @@ export function sharedBeat(b: Beat): SharedSound | null {
     case "status":
       return b.delta > 0 ? "status.bleed" : null;
     case "defeat":
-      return "case.floor";
+      // One that goes over to lie there lands a moment after its beat: its game asks for that sound itself, at its time.
+      return b.how === "down" ? null : "case.floor";
     default:
       return null;
   }

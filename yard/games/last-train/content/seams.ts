@@ -5,7 +5,8 @@
 //
 // - The seams between acts (B5.14-seam-shown, gate `content.act-seams`; T5 r1 finding 4): each act that leads to another
 //   closes on the story's closing scene, and the next opens on its opening scene, as the story's seams list them
-//   (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open).
+//   (bible/story.ts `seams`: a1-close then a2-open, a2-close then a3-open). The opening goes on into the act's call, the
+//   talk aboard the train as the act begins (`call`); Act 1's is the introduction's last screen (client/intro.ts).
 // - The chart's row scenes (content/map.ts; story 6.2 and 13, "To A1"; ask T7-scene-days): The First Switch on Act 1's
 //   row 1, before the first fight, and each act's midpoint (row 6) and late scene (row 10), each played as the train comes to its row, whatever
 //   stop it then takes. First One's Free (day 1.5) is not one: it is the run's opening choice after the first fight.
@@ -86,15 +87,22 @@ function seamScene(act: number, kind: "closing" | "opening"): string | null {
   return null;
 }
 
-/** An act's closing and opening cutscenes, from the story's seams; absent where the seam names none. */
+/** The talk aboard as an act begins (the story's slot `call`), which its opening goes on into. */
+function callOf(act: number): Scene {
+  const s = story.scenes.find((x) => x.act === act && x.slot === "call");
+  if (s === undefined) throw new Error(`content/seams.ts: the bible has no call of act ${act}`);
+  return s;
+}
+
+/** An act's closing and opening cutscenes, from the story's seams, its opening with its call; absent where the seam names none. */
 export function seamsOf(act: number): { readonly closing?: readonly EndingSlot[]; readonly opening?: readonly EndingSlot[] } {
   const closing = seamScene(act, "closing");
   const opening = seamScene(act, "opening");
-  return { ...(closing === null ? {} : { closing: cutscene(closing) }), ...(opening === null ? {} : { opening: cutscene(opening) }) };
+  return { ...(closing === null ? {} : { closing: cutscene(closing) }), ...(opening === null ? {} : { opening: [...cutscene(opening), ...cutscene(callOf(act).key)] }) };
 }
 
-/** The seams' scenes, as the story's seams name them. */
-const SEAM_SCENES: readonly Scene[] = story.seams.flatMap((s) => s.steps.flatMap((x) => ((x.kind === "closing" || x.kind === "opening") && "scene" in x ? [scene(x.scene)] : [])));
+/** The seams' scenes, as the story's seams name them, each opening with its act's call. */
+const SEAM_SCENES: readonly Scene[] = story.seams.flatMap((s) => s.steps.flatMap((x) => (x.kind === "closing" ? [scene(x.scene)] : x.kind === "opening" ? [scene(x.scene), callOf(s.to)] : [])));
 
 // ---- what is said at a stop ------------------------------------------------------------------------------------------
 

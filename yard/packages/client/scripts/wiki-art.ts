@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import { hashed } from "../src/shared/assets/carried.ts";
 import "../src/shared/assets/drawings.ts";
-import { artBase, artStatus, catalogRow, initAssets, resolveAsset } from "../src/shared/assets/resolve.ts";
+import { artBase, artStatus, catalogRow, initAssets, isReal, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { carried } from "./carry.ts";
 import { paintOf } from "./paint-names.ts";
@@ -66,7 +66,10 @@ const counts = { real: 0, standin: 0, drawn: 0, none: 0 };
 function fileOf(key: string): string | null {
   const hit = resolved.get(key);
   if (hit !== undefined) return hit;
-  const r = catalogRow(key) === null ? null : resolveAsset(key, catalogRow(key)!.act ?? 1);
+  // Somebody of the new fights is shown as his own painting has him, whoever's body he still fights in.
+  const own = key.replace(/^(?:char\/(\w+)\/idle|person\/(\w+))$/, "own/$1$2");
+  const at = own !== key && isReal(own) ? own : key;
+  const r = catalogRow(at) === null ? null : resolveAsset(at, catalogRow(at)!.act ?? 1);
   let file: string | null = null;
   if (r === null || r.url === null) counts.none++;
   else if (r.url.startsWith("data:")) {

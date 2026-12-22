@@ -64,7 +64,7 @@ function stake(es: EncSim, r: TrainRun, pays: (g: RewardGrant) => void): TrainRu
   let out = r;
   for (const w of step.won) {
     if (w.do === "owe" && typeof w.for !== "string") out = owing(out, w.what, w.for);
-    else if (w.do === "fitting") pays({ grant: "relicOffer", relics: fittingsOf({ game: es.game, run: es.run, r: out, stop: es.run.map?.at ?? "", choice: mine!.won }, w) });
+    else if (w.do === "fitting") pays({ grant: "relicOf", relics: fittingsOf({ game: es.game, run: es.run, r: out, stop: es.run.map?.at ?? "", choice: mine!.won }, w) });
     else throw new Error(`mechanics/road/fights.ts: a fight is won for no ${w.do} yet`);
   }
   return out;

@@ -5,14 +5,15 @@
 // a bare ground.
 
 import type { Past } from "../shared/session/past.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { Streaks } from "./Streak.tsx";
-import { SoftStreet, TitleBlock } from "./TitlePage.tsx";
+import { TitleStill, TitleBlock } from "./TitlePage.tsx";
 
 /** The page's margin on a side, inside the phone's own strip there (a notch, the home bar). */
 const inset = (side: "top" | "right" | "bottom" | "left", px: number): string => `calc(${px}px + env(safe-area-inset-${side}, 0px))`;
 
 /** Augie in the narrow page's middle. */
-const AUGIE = "76% 50%";
+const AUGIE = "72% 50%";
 
 /** A phone and the way it turns. */
 function Turning() {
@@ -29,8 +30,8 @@ function Turning() {
 export function Upright(props: { readonly words: string; readonly past: Past }) {
   return (
     <>
-      <SoftStreet at={AUGIE} />
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, var(--ink), transparent 34%), linear-gradient(to top, var(--ink) 14%, transparent 40%)" }} />
+      <TitleStill at={AUGIE} />
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(to bottom, ${skin.title.cover}, transparent 34%), linear-gradient(to top, ${skin.title.cover} 14%, transparent 40%)` }} />
       <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", padding: `${inset("top", 28)} ${inset("right", 24)} ${inset("bottom", 32)} ${inset("left", 24)}`, gap: 22 }}>
         <TitleBlock />
         <div style={{ marginTop: "auto" }}>

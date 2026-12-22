@@ -8,6 +8,8 @@ import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
 const ON_THE_BOOK = caseId("on_the_book");
+/** One of the act's openings. */
+export const A2_25 = leadId("a2_25_on_the_book");
 const POPE = enemyId("mr_pope");
 const CLERK = enemyId("axe_handle_clerk");
 const CREDIT = cardId("company_credit");
@@ -42,7 +44,7 @@ export const onTheBook: Fight = {
   kase: {
     id: ON_THE_BOOK, name: "On the Book", act: 2, tier: "normal", street: false,
     mech: says(`Company Credit: ${ENERGY} energy, and you owe 1. Owe ${PAGE} and he collects, ${EACH} for each.`, `Owe ${PAGE} and he collects`, { gold: { price: FLOUR, steps: [stepKey("the_flour")] } }),
-    place: { plate: "bg/case/sorkin_writes_everything_down", mirror: false, ways: [] },
+    place: { plate: "bg/case/on_the_book", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: POPE }, says: "I'll put it on the book." },
     people: [],
     enemies: [slot(POPE), slot(CLERK), slot(TORPEDO)],
@@ -51,7 +53,7 @@ export const onTheBook: Fight = {
     beats: [
       together(
         step("the_flour", "Mrs. Sabo's flour", [symbols(4, "key", "boot", "lips")], { at: 0.3, pose: "lips" }),
-        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.18, pose: "book" }),
+        step("the_big_book", "The big book", [symbols(5, "book", "lens")], { at: 0.4, pose: "book", subject: { thing: "the big ledger on the counter", at: 0.54 } }),
       ),
     ],
     optional: null,
@@ -62,7 +64,7 @@ export const onTheBook: Fight = {
   cards,
   leads: [
     {
-      def: { id: leadId("a2_25_on_the_book"), act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
+      def: { id: A2_25, act: 2, kind: "pool", title: "On the Book", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ON_THE_BOOK }, reads: [] },
       says: "The company store won't sell Mrs. Sabo flour till she's paid the book. Nobody's ever paid the book.",
       by: "bust/nell",
       story: { channel: "door", circles: ["cut"] },

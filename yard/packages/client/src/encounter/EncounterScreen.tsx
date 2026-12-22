@@ -19,7 +19,9 @@ import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
+import { Lessons } from "./Lessons.tsx";
 import { dragOf, parkedAt } from "./drag.ts";
+import { handPlaces } from "./hand-places.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
@@ -92,7 +94,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : snap.aiming !== null && aim.focus !== null ? (aim.keys.get(aim.focus) ?? null) : null;
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
-  const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
+  const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend, handPlaces(store).of(m)) : null;
   const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
@@ -135,6 +137,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
       <FirstFightDemo m={m} reduced={reducedMotion} />
+      <Lessons m={m} reduced={reducedMotion} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />

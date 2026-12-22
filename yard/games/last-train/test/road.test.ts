@@ -593,7 +593,7 @@ describe("a fight that a stop starts or puts on the line", () => {
   it("the Riders' horses: the fight won pays one of two better fittings", () => {
     const won = winFight(choose(standing("unknown", { act: 3, stands: "a3-camp" }), "horses").state).state;
     if (won.screen.screen !== "reward") throw new Error("nothing paid");
-    const offered = won.screen.later.flatMap((c) => (c.choice === "statedRelics" ? [c.relics.map((id) => game.content.relics[id]!.rarity)] : []));
+    const offered = won.screen.later.flatMap((c) => (c.choice === "relicOf" ? [c.relics.map((id) => game.content.relics[id]!.rarity)] : []));
     expect(offered).toEqual([[expect.stringMatching(/^(uncommon|rare)$/), expect.stringMatching(/^(uncommon|rare)$/)]]);
   });
 

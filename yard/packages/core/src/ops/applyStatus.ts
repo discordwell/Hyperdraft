@@ -8,7 +8,7 @@ import type { OpModule, TextCtx } from "../rules.ts";
 import type { ApplyStatusOp } from "../ops.ts";
 import { applyStatus as applyStatusTo } from "../engine/statuses.ts";
 import { aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, namedPhrase, quantity, gameStatusName, voiceOf, words } from "../text/grammar.ts";
+import { EACH_ENEMY, andList, namedPhrase, quantity, gameStatusName, saysEqual, voiceOf, words } from "../text/grammar.ts";
 
 export const applyStatus: OpModule<"applyStatus"> = {
   execute(op, ctx, es) {
@@ -50,7 +50,13 @@ export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: 
     if (first.target.sel === "allEnemies") return `double each enemy's ${name}`;
   }
   // "Apply 1 Exposed to all enemies, plus 1 for each filled step": who it falls on comes before what it counts.
-  if (ops.length === 1 && countedOnAll(first) && voiceOf(tc) === "you") return `apply ${quantity(at(0), first.stacks, () => gameStatusName(tc.game, first.status), { after: "to all enemies" })}`;
+  // "Apply Exposed and Bleeding equal to your Grit": two of the same count are said once.
+  if (typeof first.stacks !== "number" && voiceOf(tc) === "you" && (ops.length > 1 || countedOnAll(first))) {
+    const names = ops.map((op) => gameStatusName(tc.game, op.status));
+    const all = countedOnAll(first);
+    const said = quantity(at(0), first.stacks, (n) => (saysEqual(at(0), first.stacks) ? andList(names) : names.join(` and ${n} `)), { after: all ? "to all enemies" : "" });
+    return `apply ${all ? said.replace(EACH_ENEMY, "for each of them") : said}`;
+  }
   const parts = andList(ops.map((op, k) => (ramps(op) && at(k).combat === null ? `${(op.stacks as { readonly base: number }).base} or more ${gameStatusName(tc.game, op.status)}` : quantity(at(k), op.stacks, () => gameStatusName(tc.game, op.status)))));
   const target = first.target;
   if (voiceOf(tc) === "it") {

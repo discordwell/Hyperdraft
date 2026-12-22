@@ -51,7 +51,7 @@ import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { aimAhead, layAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { aimAhead, layAhead, liftAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
@@ -67,6 +67,7 @@ import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -112,7 +113,7 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   if (!onTurn(s) || pulls(g, s, lever)) return null;
   const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays: [], lever }));
   if (why !== null) return sentence(why);
-  return lever === "wide" ? "Your whole train is alight already." : "No carriage holds a card yet, so there is nothing to run again.";
+  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is nothing to run again.";
 }
 
 /** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */
@@ -206,6 +207,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     const payload = payloadOf({ lays: [], lever: w.lever });
     if (w.play !== undefined) return playAhead(g, s.inner, w.play, payload);
     if (w.lay !== undefined) return layAhead(g, s.inner, w.lay, payload);
+    if (w.lift !== undefined) return liftAhead(g, s.inner, w.lift, payload);
     return w.sight === undefined ? turnAhead(g, s.inner, payload) : aimAhead(g, s.inner, w.sight, payload);
   });
   return fight;

@@ -303,7 +303,7 @@ export function boardAction(sim: Sim, action: Action): void {
       return followLead(sim, action.lead, action.route);
     case "offDuty":
       if (action.what === "rest") return rest(sim, choosingAt(sim.game, sim.state.run)?.includes("study") === true);
-      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null);
+      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null && boardActions(sim.game, sim.state).length > 1);
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);
@@ -317,7 +317,7 @@ export function boardAction(sim: Sim, action: Action): void {
       if (atStop) markActed(sim.state.run.map!, here.stop);
       // A fight the act starts (mechanic.ts `HubActs.starts`).
       const fight = sim.state.screen.screen === "board" ? hubStarts(sim.game, sim.state.run) : null;
-      if (fight !== null) return playCase(sim, fight, false, true);
+      if (fight !== null) return playCase(sim, fight, false, { byDay: true });
       return chosen ? endDay(sim) : goOnFromBoard(sim);
     }
     case "travel":

@@ -238,7 +238,7 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
     expect(said(s, 1)).toContain("Gain 5 Block, and 2 more for each panic calmed (13 now).");
     expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
     const dive = stand("eyes_alone", [["stage_dive", 0]], { change: (_es, c) => void (c.noise = 5) });
-    expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise this turn (24 now), but never past its nerve. Quiet.");
+    expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise (24 now), but never past its nerve. Quiet.");
   });
 
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {

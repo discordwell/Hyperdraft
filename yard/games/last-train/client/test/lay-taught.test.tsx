@@ -27,6 +27,8 @@ import { terms } from "../../wiki/terms.ts";
 import { closingOf } from "../said.ts";
 import { wonOfTag, wonTag } from "../slice.tsx";
 import client from "../index.tsx";
+import { Ticket } from "../taught.tsx";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 
 /** A scripted frame loaded as the graphics loop loads it, and its page's markup at 1440 by 900. */
 export function drawn(id: string): string {
@@ -99,6 +101,21 @@ describe("a highball played from the hand", () => {
     expect(said("highball")).toContain("It throws one Cinder for every two carriages that activated, rounded up");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
     expect(said("highball")).toContain("Playing Open Her Up is a Highball too: at once, for the card's own cost.");
+  });
+});
+
+// Regression (played, 2026-12-22): a notch's tooltip opened over the lever's line, whose foot stood out below it.
+describe("the lever's line", () => {
+  it("gives way while a tooltip of the lever is open, and to no other", () => {
+    const within = (part: string) => ({ closest: (at: string) => (at === part ? {} : null) }) as unknown as HTMLElement;
+    const stands = () => renderToStaticMarkup(createElement(Ticket, { lesson: "lever", line: "Pull it", rect: { x: 0, y: 0, w: 1, h: 1 }, points: { side: "down", at: 0 } })) !== "";
+    const read = (el: HTMLElement) => tips.hold({ id: 1, words: { title: "", line: "" }, el, from: el, page: null }, "mouse");
+    expect(stands()).toBe(true);
+    read(within(".lever"));
+    expect(stands()).toBe(false);
+    read(within(".elsewhere"));
+    expect(stands()).toBe(true);
+    tips.clear();
   });
 });
 
