@@ -3,10 +3,10 @@
 
 import { FAULTS, type Fault, type FaultKind } from "../packages/shell/gfx/touch.ts";
 
-/** A fault and what it was met on: `on`, the card or the control; `state`, the order that opens where it was met. */
-export type Met = Fault & { readonly on: string; readonly state: string };
+/** A fault and what it was met on: `on`, the card, else (`card` false) the page or the control; `state`, the order that opens where it was met. */
+export type Met = Fault & { readonly on: string; readonly card: boolean; readonly state: string };
 /** A line said: the same fault met on one thing or several. */
-export type Line = { readonly kind: FaultKind; readonly on: readonly string[]; readonly gesture: string; readonly what: string; readonly see: string };
+export type Line = { readonly kind: FaultKind; readonly on: readonly string[]; /** Whether each of `on` is a card, which `--card` tries alone. */ readonly cards: boolean; readonly gesture: string; readonly what: string; readonly see: string };
 
 /** Where nobody can play on: the one fault that holds a build. */
 export const holds = (l: { readonly kind: FaultKind }): boolean => l.kind === "no-answer";
@@ -23,7 +23,7 @@ export function linesOf(met: readonly Met[], look: string): readonly Line[] {
   }
   const rank = Object.keys(FAULTS);
   return [...by.values()]
-    .map((ms): Line => ({ kind: ms[0]!.kind, on: [...new Set(ms.map((m) => m.on))], gesture: ms[0]!.gesture, what: ms.length === 1 || holds(ms[0]!) || ms[0]!.kind === "page-error" ? ms[0]!.what : FAULTS[ms[0]!.kind], see: [look, ...[ms[0]!.state, ...ms[0]!.orders].map(quoted)].join(" ") }))
+    .map((ms): Line => ({ kind: ms[0]!.kind, on: [...new Set(ms.map((m) => m.on))], cards: ms.every((m) => m.card), gesture: ms[0]!.gesture, what: ms.length === 1 || holds(ms[0]!) || ms[0]!.kind === "page-error" ? ms[0]!.what : FAULTS[ms[0]!.kind], see: [look, ...[ms[0]!.state, ...ms[0]!.orders].map(quoted)].join(" ") }))
     .sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind) || b.on.length - a.on.length);
 }
 

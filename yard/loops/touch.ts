@@ -106,7 +106,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     }
     const r = await t.card(uids[0]!, card.name, how);
     const state = `state ${label(card, up)}${fight === base ? "" : ` on ${fight.id}`}`;
-    met.push(...r.faults.map((f) => ({ ...f, on: label(card, up), state })));
+    met.push(...r.faults.map((f) => ({ ...f, on: label(card, up), card: true, state })));
     if (r.asked.length > 0) asked++;
     return r;
   };
@@ -172,7 +172,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
     t.load = () => loadSave(t.page, f.save, f.tags);
     await t.load();
     const at = await t.now();
-    if (at.legal.length > 0) met.push(...(await t.followed(t.load, "as it opens", [])).faults.map((x) => ({ ...x, on: `the ${at.kind} page`, state: `state ${f.id}` })));
+    if (at.legal.length > 0) met.push(...(await t.followed(t.load, "as it opens", [])).faults.map((x) => ({ ...x, on: `the ${at.kind} page`, card: false, state: `state ${f.id}` })));
     return at.kind;
   };
   if (o.cards.length === 0) await run(askingOf(frames).map((f): Job => async (t) => void (await opens(t, f))));
@@ -189,7 +189,7 @@ export async function touch(browser: Browser, o: Opts): Promise<Touched> {
       const kind = await opens(t, f);
       const got = await t.controls((c) => (c.card && kind === "fight") || c.on || seen.has(c.name) || (seen.add(c.name), false));
       pressed += got.pressed.length;
-      met.push(...got.faults.map((x) => ({ ...x, on: `${x.control} (the ${kind} page)`, state: `state ${f.id}` })));
+      met.push(...got.faults.map((x) => ({ ...x, on: `${x.control} (the ${kind} page)`, card: false, state: `state ${f.id}` })));
     }));
     lap("pages");
     grown = await run(toWalk.map(({ card }): Job => async (t) => void (await walk(t, card, true, base, { asksOnly: true }))), o.minutes * 60);
@@ -245,17 +245,17 @@ async function touchOwn(browser: Browser, o: Opts): Promise<Touched> {
   for (const k of named) {
     await t.load();
     const key = on.find((x) => kind(x) === k)!;
-    if (!(await t.make(key))) met.push({ kind: "control-dead", gesture: "a press", what: `the control of ${key} does not take it`, orders: [], on: key, state });
+    if (!(await t.make(key))) met.push({ kind: "control-dead", gesture: "a press", what: `the control of ${key} does not take it`, orders: [], on: key, card: false, state });
   }
   const got = await t.controls((c) => c.on);
-  met.push(...got.faults.map((x) => ({ ...x, on: x.control, state })));
+  met.push(...got.faults.map((x) => ({ ...x, on: x.control, card: false, state })));
   await t.load();
   const hand = (await page.evaluate(() => (window as unknown as { __touch: TouchPage }).__touch.controls())).filter((c) => c.card);
   let played = 0;
   for (const c of hand) {
     const r = await t.picked(c);
     if (r.plays) played++;
-    else if (r.brought > 0) met.push({ kind: "pick-dead", gesture: "a press on it and one on what that brought up", what: FAULTS["pick-dead"], orders: [`press ${Math.round(c.at.x)},${Math.round(c.at.y)}`], on: c.name, state });
+    else if (r.brought > 0) met.push({ kind: "pick-dead", gesture: "a press on it and one on what that brought up", what: FAULTS["pick-dead"], orders: [`press ${Math.round(c.at.x)},${Math.round(c.at.y)}`], on: c.name, card: false, state });
   }
   await page.context().close();
   const said = `${own}: only its first fight was seen (seed ${found.seed}), ${got.pressed.length} controls pressed there; ${played} of the ${hand.length} cards in hand played by a press and one on what it brought up; ${named.size} of ${kinds.size} kinds of action on offer have a control that names them, and of the others it says nothing`;

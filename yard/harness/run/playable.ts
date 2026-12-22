@@ -231,7 +231,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
     // It holds a build for what it saw alone: a page it could not read is no finding of its own.
     if (r === null) return { ...nothing(), advice: [{ code: "touch.unread", path: m.client!, message: `no card was tried on the page: ${lastLines(t, 2)}` }] };
     return {
-      findings: r.lines.filter(holds).map((l) => ({ kind: "stuck" as const, where: `${l.on.join(", ")}, ${l.gesture}`, what: l.what, again: `pnpm client:build --game ${m.id} && pnpm yard touch --game ${m.id} --asks${l.on.map((c) => ` --card "${c}"`).join("")}` })),
+      findings: r.lines.filter(holds).map((l) => ({ kind: "stuck" as const, where: `${l.on.join(", ")}, ${l.gesture}`, what: l.what, again: `pnpm client:build --game ${m.id} && pnpm yard touch --game ${m.id} --asks${l.cards ? l.on.map((c) => ` --card "${c}"`).join("") : ""}` })),
       said: r.said,
       advice: r.lines.filter((l) => !holds(l)).map((l) => ({ code: `touch.${l.kind}`, path: l.on.join(", "), message: `${l.gesture}: ${l.what}` })),
     };

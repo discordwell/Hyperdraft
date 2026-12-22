@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dragOf, ordersIn } from "./look.ts";
 import { type Met, holds, linesOf, say } from "./touch-lines.ts";
 
-const met = (kind: Met["kind"], on: string, more: Partial<Met> = {}): Met => ({ kind, on, gesture: "a press", what: `what ${on} did`, orders: [`press ${on}`], state: `state ${on}`, ...more });
+const met = (kind: Met["kind"], on: string, more: Partial<Met> = {}): Met => ({ kind, on, card: true, gesture: "a press", what: `what ${on} did`, orders: [`press ${on}`], state: `state ${on}`, ...more });
 
 describe("what touch says", () => {
   it("puts where nobody can play on first, and only that holds", () => {

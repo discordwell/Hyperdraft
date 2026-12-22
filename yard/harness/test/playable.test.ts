@@ -29,7 +29,7 @@ const good: Required<Script> = {
   build: () => timed(),
   pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null } satisfies FirstPages),
   run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [] } satisfies PageRun),
-  touch: (a) => json(a, { game: "stub", said: "3 of 3 cards used once", lines: [], seconds: 2 } satisfies Touched),
+  touch: (a) => json(a, { game: "stub", said: "3 of 3 cards used once", lines: [], seconds: 2, laps: {} } satisfies Touched),
 };
 
 /** Asks the question of the stub with these parts' answers in place of the good ones. */
@@ -97,12 +97,12 @@ describe("whether a game can be played through", () => {
     expect(p.advice.map((f) => f.message)).toEqual(["a warning"]);
   });
 
-  // A card whose question no page drew an answer to ended a player's run (2026-12-20); no run of `yard playable` had met it.
+  // A card whose question no page drew an answer to (2026-12-20): no run of `yard playable` had met it.
   it("is no for a card that asks what nothing drawn answers, tried again alone before it counts; every other line is advice", async () => {
     const see = "pnpm yard look --game stub";
-    const lock: Touched["lines"][number] = { kind: "no-answer", on: ["Peek", "Peer"], gesture: "played", what: "the game waits (scryPlace) and it draws no control at all", see };
-    const dead: Touched["lines"][number] = { kind: "none-dead", on: ["Toss"], gesture: "played, then nothing chosen", what: "nothing drawn does it", see };
-    const told = (lines: Touched["lines"]): Touched => ({ game: "stub", said: "3 of 3 cards used once", lines, seconds: 2 });
+    const lock: Touched["lines"][number] = { kind: "no-answer", on: ["Peek", "Peer"], cards: true, gesture: "played", what: "the game waits (scryPlace) and it draws no control at all", see };
+    const dead: Touched["lines"][number] = { kind: "none-dead", on: ["Toss"], cards: true, gesture: "played, then nothing chosen", what: "nothing drawn does it", see };
+    const told = (lines: Touched["lines"]): Touched => ({ game: "stub", said: "3 of 3 cards used once", lines, seconds: 2, laps: {} });
     const seen: string[] = [];
     const p = await ask({ touch: (a, n) => (seen.push(a.slice(a.indexOf("--out") + 2).join(" ")), json(a, told(n === 1 ? [lock, dead] : [lock]), 1)) });
     expect(p.findings).toEqual([{ kind: "stuck", where: "Peek, Peer, played", what: lock.what, again: 'pnpm client:build --game stub && pnpm yard touch --game stub --asks --card "Peek" --card "Peer"' }]);

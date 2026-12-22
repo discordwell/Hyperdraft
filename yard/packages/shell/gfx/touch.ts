@@ -151,7 +151,7 @@ export class Toucher {
   private async nothingAnswers(again: () => Promise<void>, asked: string): Promise<string | null> {
     const had = this.proved.get(asked);
     if (had !== undefined) return had;
-    const list = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).filter((c) => !c.undo);
+    const list = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).filter((c) => !c.undo && !c.leaves);
     const tryAll = async (firsts: readonly (Control | null)[], then: readonly Control[]): Promise<boolean> => {
       for (const a of firsts)
         for (const b of then) {
@@ -404,10 +404,10 @@ export class Toucher {
     await this.load();
   }
 
-  /** Every control of the page `load` opens but those in `skip`, pressed once each: the ones that change nothing. */
+  /** Every control of the page `load` opens but those in `skip` and the links that leave it, pressed once each: the ones that change nothing. */
   async controls(skip: (c: Control) => boolean): Promise<{ readonly pressed: readonly string[]; readonly faults: readonly (Fault & { readonly control: string })[] }> {
     await this.load();
-    const list = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).filter((c) => !skip(c));
+    const list = (await this.page.evaluate(() => (window as unknown as Win).__touch.controls())).filter((c) => !c.leaves && !skip(c));
     const stood = await this.stands();
     const faults: (Fault & { readonly control: string })[] = [];
     for (const [i, c] of list.entries()) {

@@ -35,8 +35,8 @@ describe("the shell's stub", () => {
     expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).finding).toMatchObject({ kind: expect.stringMatching(/^(stuck|refused)$/), where: expect.stringContaining("the fight page") });
   }, 900_000);
 
-  // Two faults a player met: a card whose question the page never answered (2026-12-20), and one that sprang back from
-  // the open table with one foe standing (2026-12-16). `yard touch` names each where it is laid in the page.
+  // A card whose question the page never answered (2026-12-20), and one that sprang back from the open table with one foe
+  // standing (2026-12-16): `yard touch` names each where it is laid in the page.
   it("has each fault that `yard touch` looks for named where it is laid, and the first alone holds", () => {
     const touched = (plant: string): { readonly status: number | null; readonly kinds: readonly string[] } => {
       const out = join(dir, `${plant}.json`);

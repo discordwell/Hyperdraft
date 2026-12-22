@@ -13,8 +13,8 @@ export type Now = { readonly revision: number; readonly here: string | null; rea
 /** One legal use of a card of the hand: where it goes. `table`: anywhere over it. `spot`: a named place that is no foe. */
 export type Way = { readonly key: string; readonly to: "table" | "foe" | "spot"; readonly name: string; readonly drop: string | null };
 
-/** Something drawn that a player would press. `on`: it says itself that it is the one chosen already. */
-export type Control = { readonly name: string; readonly nth: number; readonly at: Point; readonly box: Box; readonly undo: boolean; readonly card: boolean; readonly on: boolean; readonly key: string | null };
+/** Something drawn that a player would press. `on`: it says itself that it is the one chosen already. `leaves`: a link to another page. */
+export type Control = { readonly name: string; readonly nth: number; readonly at: Point; readonly box: Box; readonly undo: boolean; readonly card: boolean; readonly on: boolean; readonly leaves: boolean; readonly key: string | null };
 
 /** A run of words as drawn, or a thing with words of its own. */
 export type Said = { readonly what: "words" | "card" | "button"; readonly text: string; readonly at: Point; readonly grey: boolean };
@@ -125,7 +125,7 @@ export function touchPage(): void {
         const nth = met.get(name) ?? 0;
         met.set(name, nth + 1);
         const r = el.getBoundingClientRect();
-        return [{ name, nth, at: meets(el)!, box: { x: r.x, y: r.y, w: r.width, h: r.height }, undo: /undo/i.test(`${el.getAttribute("data-control")} ${name}`), card: el.closest(CARD) !== null || el.querySelector(CARD) !== null, on: el.matches('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), :checked'), key: el.getAttribute("data-action-key") }];
+        return [{ name, nth, at: meets(el)!, box: { x: r.x, y: r.y, w: r.width, h: r.height }, undo: /undo/i.test(`${el.getAttribute("data-control")} ${name}`), card: el.closest(CARD) !== null || el.querySelector(CARD) !== null, on: el.matches('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), :checked'), leaves: el.closest('a[href]:not([href^="#"])') !== null, key: el.getAttribute("data-action-key") }];
       });
     },
 
