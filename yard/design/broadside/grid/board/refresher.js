@@ -13,10 +13,10 @@ const nobody = { only: () => false, pressed() {} }
 function caption(table, cls) {
   table.root.querySelector('.tb-guide')?.remove()
   const e = document.createElement('div'); e.className = `tb-guide ${cls}`; table.root.append(e)
-  return { gone: () => e.remove(), say(where, title, text, buttons, tone = '') {
+  return { gone: () => e.remove(), say(where, title, text, buttons, tone = '', cost = '') {
     e.dataset.tone = tone; e.replaceChildren()
     const add = (tag, t, to = e) => { const q = document.createElement(tag); q.textContent = t; to.append(q); return q }
-    add('small', where); add('h2', title); add('p', text); const row = add('div', '')
+    add('small', where); if (cost) add('p', cost).className = 'cost'; add('h2', title); add('p', text); const row = add('div', '')
     for (const [t, go, c = ''] of buttons) { const b = add('button', t, row); b.className = c; b.onclick = (ev) => { ev.stopPropagation(); go() } }
   } }
 }
@@ -25,19 +25,19 @@ function caption(table, cls) {
 export function refresher(table, lessons, leave, more = []) {
   const box = caption(table, 'ask'); let run = 0
   const out = (skipped) => { run++; box.gone(); leave({ skipped }) }
-  function ask(i, tried = []) {
+  function ask(i, tried = [], cost = '') {
     const l = plain(lessons[i]), where = `${i + 1} of ${lessons.length}`, skip = ['Skip', () => out(true), 'skip'], mine = ++run
-    const say = (text, more = [], tone) => box.say(where, l.over, text, [...more, skip], tone)
+    const say = (text, more = [], tone) => box.say(where, l.over, text, [...more, skip], tone, tone ? '' : cost)
     table.begin(l.state, undefined, { only: (k) => l.open(k) && !tried.includes(k), pressed: played })
-    say(l.asks, tried.length > 1 ? [['Show me', () => { const k = table.keys().find(l.right); void played(k, table.press(k, true)) }]] : [])
+    say(l.asks, tried.length > 1 ? [['Show me', () => { const k = table.keys().find(l.right); void played(k, table.press(k, true)) }]] : []) // what the last try cost stands over the question until the next one (the lead, 2026-12-22)
     async function played(key, shown) {
-      const states = [l.state], step = ++run; say(l.asks); await shown
+      const states = [l.state], step = ++run; cost = ''; say(l.asks); await shown
       for (const k of l.then(key)) { if (step !== run) return; states.push(table.state); await wait(250); if (step !== run) return; if (table.keys().includes(k)) await table.press(k, true) }
       if (step !== run) return
       if (l.right(key)) return say(l.answer, [i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['To the fight', () => out(false), 'on'], ...(i + 1 < lessons.length ? [] : more.map(([t, go]) => [t, () => { run++; box.gone(); go() }]))], 'good')
       say(l.wrong, [], 'bad'); await wait(2600)
       for (const s of states.reverse()) { if (step !== run) return; table.begin(s, undefined, nobody); await wait(170) }
-      if (step === run) ask(i, [...tried, key])
+      if (step === run) ask(i, [...tried, key], l.wrong)
     }
     return mine
   }

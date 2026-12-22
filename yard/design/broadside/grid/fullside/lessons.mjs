@@ -23,13 +23,13 @@ export const lessons = [
 ].map((l, i) => ({ ...LESSONS[i], ...l }))
 
 const scenes = [
-  [{ state: board([['pilot', -5, 1, 3]], { starboard: all('shell', 1, 2, 3) }), keys: ['wheel:1', 'end', 'end', 'fire:starboard'] }],
   [{ state: board([['toll', 1, -4, 1]], { port: five }), keys: ['fire:port'] }],
   [{ state: board([['fireboat', 0, -4, 1], ['toll', 2, -4, 2]], { port: all('shell', 1, 2, 3) }), keys: ['fire:port', 'end', 'end'] }],
+  [{ state: board([['pilot', -5, 1, 3]], { starboard: all('shell', 1, 2, 3) }), keys: ['wheel:1', 'end', 'end', 'fire:starboard'] }],
   [{ state: board([['fireboat', 0, -4, 3]], { port: all('shell', 1, 2, 3) }), keys: ['fire:port'] }, { state: board([['fireboat', 0, -4, 3]], { port: all('shell', 1, 2, 3, 4) }), keys: ['fire:port'] }],
   [{ state: board([['toll', 2, -4, 2]], { port: all('shell', 1, 2, 3, 5), hand: ['shell'] }), keys: ['end', 'card:2.0:L3', 'end', 'fire:port'] }],
   [{ state: board([['fireboat', 0, -4, 1], ['pilot', -5, 1, 3]], { port: all('shutter', 3, 4), starboard: all('shell', 1, 2), hand: ['shell', 'shell', 'shell'] }), keys: ['card:1.0:R2', 'card:1.1:R3', 'wheel:1', 'end', 'end', 'fire:starboard'] }],
   [{ state: board([['breaker', 0, 6, 9]]), keys: ['wheel:1', 'end', 'end', 'end'] }],
   [{ state: board([['toll', 2, -4, 0], ['fireboat', 0, -4, 2]], { port: { 1: 'worn', ...all('shell', 2, 3, 4, 5) } }), keys: ['end', 'fire:port'] }],
 ]
-export const where = WHERE.paragraphs.map(({ title, text }, i) => ({ title, text, scenes: scenes[i] }))
+export const where = WHERE.map((p, i) => ({ ...p, scenes: scenes[i] }))

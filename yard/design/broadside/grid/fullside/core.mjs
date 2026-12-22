@@ -160,17 +160,19 @@ export function lay(s, i, S, g, x) {
   return true
 }
 
-/** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open. */
+/** Whether a side can fire: a card that only counts does not fire by itself. */
+export const fires = (s, S) => s.guns[S].some((c) => c?.ready && CARDS[c.card].shoots)
+/** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open; a card that does not fire has counted, and stays.
+ *  (The design's model spends that one too. Counted 2026-12-22: the dull ones win as little as before, NEXT 12 of 42 and not 5, and the three toys keep one rule.) */
 export function fire(s, S) {
   const guns = s.guns[S]
-  if (s.over || !guns.some((c) => c?.ready)) return false
+  if (s.over || !fires(s, S)) return false
   let n = count(s, S), hits = 0
-  const crew = guns.map((c, g) => c?.ready && [S, g, c]).filter(Boolean)
-  s.parts.forEach((p, g) => { const c = s.guns[other[S]][g]; if (p === 'passage' && c?.ready) { n += value(s, c); crew.push([other[S], g, c]) } })
+  const crew = guns.map((c, g) => c?.ready && CARDS[c.card].shoots && [S, g, c]).filter(Boolean)
+  s.parts.forEach((p, g) => { const c = s.guns[other[S]][g]; if (p === 'passage' && c?.ready && CARDS[c.card].shoots) { n += value(s, c); crew.push([other[S], g, c]) } })
   const side = S === 'L' ? 'port' : 'starboard'
   for (const [T, g, c] of crew) {
     s.guns[T][g] = null; s.pile.push(c.card); s.open[T + g] = 1
-    if (!CARDS[c.card].shoots) continue
     let left = n
     const { from, face, cells } = lane(s, T, g), met = []
     for (const p of inLane(s, T, g)) if (left > 0 && s.pieces.includes(p)) { const k = Math.abs(beside(zone(p)) ? p.l : p.f) - (beside(zone(p)) ? 2 : 4); met.push([p, left, cells[k]]); left = left >= p.needs || p.side !== 'foe' ? left - (p.side === 'foe' ? p.needs : 1) : 0; if (p.side !== 'foe' && p.needs > 1) left = 0 }

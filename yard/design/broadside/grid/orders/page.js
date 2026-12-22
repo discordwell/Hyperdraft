@@ -52,7 +52,7 @@ for (const id of ROW) {
 const district = () => words.places[(turn * 7 + next * 5) % words.places.length]
 let aboard = 0
 const REPORTS = [
-  ['She is hit', () => ({ id: 'dark', place: district() })], ['Lights back', () => ({ id: 'lit', place: district() })], ['She runs something down', () => ({ id: 'bump' })],
+  ['She is hit', () => ({ id: 'dark', place: district() })], ['A card is knocked out', () => ({ id: 'knocked' })], ['One light left', () => ({ id: 'last' })], ['Lights back', () => ({ id: 'lit', place: district() })], ['She runs something down', () => ({ id: 'bump' })],
   ['They are picked up', () => { const n = 11 + ((turn * 37) % 190); aboard += n; return { id: 'aboard', n, total: 40000000 + aboard } }], ['A lamp is lit', () => ({ id: 'lamp' })], ['Her last light goes', () => ({ id: 'stopped' })],
 ]
 const happens = el('div', 'happens', el('span', '', 'What happens to her'))

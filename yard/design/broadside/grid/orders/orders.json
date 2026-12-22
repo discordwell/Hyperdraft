@@ -165,7 +165,7 @@
       ],
       "begun": [
         "That is us.",
-        "Listen. That's all of them. That's every one.",
+        "Listen. That's her.",
         { "who": "orr", "says": "Every glass in the ship is singing." },
         { "who": "hale", "says": "There goes all the dust. Good." },
         { "who": "kit", "says": "I saw it run down the whole length of you. Here comes the sound.", "if": { "out": true } }
@@ -273,6 +273,8 @@
       { "says": "{place} is dark. We've read the names. We've had the answers." },
       { "who": "hale", "says": "{place} has gone out. I can't mend that from here." },
       "Another street is dark. They're all accounted for." ] },
+    "knocked": { "about": "A card is knocked out, the first in this fight.", "at": "ports", "who": "hale", "says": ["That one's out. The crew walked away from it."] },
+    "last": { "about": "One light is left.", "at": "decks", "who": "orr", "says": ["One light left. We're all in it."] },
     "lit": { "about": "A district has its lights back.", "at": "place", "who": "orr", "says": [
       { "says": "{place} has its lights back. They've sent up a cake." },
       { "says": "{place} is lit. People are going home." } ] },

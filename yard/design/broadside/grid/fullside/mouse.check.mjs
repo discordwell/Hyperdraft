@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// A hand on the built page, with a mouse and with a finger: node mouse.check.mjs [folder for pictures]. Exits 1 when something does not hold. About ten seconds.
+// A hand on the built page, with a mouse and with a finger: node mouse.check.mjs [folder for pictures]. Exits 1 when something does not hold. About ten seconds, with the grey block in her place.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { where } from './lessons.mjs'
+import { board, where } from './lessons.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), out = process.argv[2], cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../packages/shell/package.json'))('@playwright/test')
@@ -21,7 +21,7 @@ async function hand(name, size, touch) {
   const lay = async (end) => { const s = await spot(end); await press(...s.card); await press(...s.place) }
 
   // The toy opens with the refresher; a wrong move is played out and runs back, a right one goes on.
-  await page.goto(`file://${join(here, 'index.html')}`); await page.waitForFunction(() => window.table?.guided)
+  await page.goto(`file://${join(here, 'index.html')}?ship=block`); await page.waitForFunction(() => window.table?.guided)
   await lay('L3'); await page.waitForFunction(() => document.querySelector('.tb-guide').dataset.tone === 'bad'); await picture('wrong')
   await page.waitForFunction(() => !document.querySelector('.tb-guide').dataset.tone && window.table.state.turn === 1 && window.table.state.hand.length); await lay('L1')
   await page.waitForFunction(() => document.querySelector('.tb-guide').dataset.tone === 'good'); assert.equal(await said(), 'good')
@@ -32,8 +32,16 @@ async function hand(name, size, touch) {
   await press(...card); await press(...place); assert.equal(await loaded(), 1); await picture('laid')
   await page.locator('.tb-right [data-do=undo]').click(); assert.equal(await loaded(), 0)
 
+  // A gun that has fired takes no card this turn: it says so, and the card goes nowhere else.
+  await page.evaluate((s) => window.table.begin(s), board([['fireboat', 0, -4, 2]], { port: { 2: 'shell', 3: 'shell' }, hand: ['shell'] })); await page.locator('.tb-left [data-key="fire:port"]').click(); await page.waitForTimeout(100)
+  const fired = await page.evaluate(() => { const t = window.table, g = t.seen.me.guns.find((q) => q.open).cell, c = document.querySelector('.card').getBoundingClientRect(); return { card: [c.x + c.width / 2, c.y + 20], gun: t.scene.px(t.scene.flat(g), t.scene.UP) } })
+  await press(...fired.card); await press(...fired.gun); await page.getByText('open until next turn').waitFor({ timeout: 3000 }); assert.equal(await loaded(), 0)
+
   // Her number is the button that fires, and a fight that an order wins says so.
-  await page.evaluate((s) => window.table.begin(s), where[1].scenes[0].state); await page.locator('.tag.side.good button').click(); await page.getByText('They are beaten').waitFor({ timeout: 9000 }); await picture('won')
+  await page.evaluate((s) => window.table.begin(s), where[0].scenes[0].state)
+  // (22 December: pointing at a shot that wins the fight broke the drawing: there is no turn after it.)
+  if (!touch) { await page.locator('.tb-left [data-key="fire:port"]').hover(); assert.match(await page.locator('.tb-end').innerText(), /wins the fight/); await page.locator('.tag.side.good button').hover(); await page.mouse.move(...await page.locator('.tag.side.good button').boundingBox().then((q) => [q.x + q.width / 2 + 2, q.y + 12])); assert.equal(await page.locator('.tag.doom').count(), 1); await picture('wins') }
+  await page.locator('.tag.side.good button').click(); await page.getByText('They are beaten').waitFor({ timeout: 9000 }); await picture('won')
   assert.deepEqual(errors, []); console.log(`${name}: holds`)
 }
 try { await Promise.all([hand('desk', { width: 1728, height: 934 }, false), hand('phone', { width: 844, height: 390 }, true)]) } finally { await browser.close() }

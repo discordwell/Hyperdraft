@@ -56,3 +56,8 @@ for (const kind of ['square', 'hex']) test(`${kind}: a turn played act by act le
     assert.deepEqual(seen, order)
   })
 })
+
+test('an order that ends the fight has a future that says so, and no turn after it', () => { // the table once read a turn that was not there
+  const rules = { see: () => ({ me: { hull: 5 }, foes: [] }), over: () => 'won', legal: () => [], step: () => { throw new Error('it is over') }, now: (s) => s, guess: (s) => s }
+  const f = future(rules, {}); assert.equal(f.over, 'won'); assert.deepEqual(f.turns, []); assert.equal(f.cost, 0)
+})

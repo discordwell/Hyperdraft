@@ -1,11 +1,11 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone, count, end, fire, gunCell, lay, listen, newFight, shuffle, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone, count, end, fire, fires, gunCell, lay, listen, newFight, shuffle, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square'
 export const LINEUPS = [
   { id: 'quay', name: 'Off the quay', about: 'Three that stay beside her.', foes: [[0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [3, 'toll', -1, -4]] },
-  { id: 'ice', name: 'Two Dredgers', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
+  { id: 'ice', name: 'Two Freighters', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
   { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]] },
 ]
 const more = (...cards) => [...START.slice(1), ...cards]
@@ -46,7 +46,7 @@ function quiet(f) { listen(null); return f() }
 export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
-  for (const S of ['L', 'R']) if (s.guns[S].some((c) => c?.ready)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: count(s, S), to: { side: SIDE[S] } })
+  for (const S of ['L', 'R']) if (fires(s, S)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: count(s, S), to: { side: SIDE[S] } })
   if (s.orders < 1) return keys
   if (!s.helm && !s.now) {
     keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
@@ -74,9 +74,23 @@ function play(s, uid, place, along) {
   return id === undefined ? lay(s, i, place.slice(0, -1), Number(place.at(-1))) : lay(s, i, 'L', Number(along ?? 0), id)
 }
 
+/** Where a lifted card cannot go, and why. */
+export function refuses(s, uid) {
+  const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
+  return guns((S, g) => { const why = s.orders < 1 ? 'No orders left' : s.parts[g] === 'deck' ? `The ${WORDS.parts.deck.name} is here` : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
+}
+/** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
+function threat(s, p) {
+  if (p.kind === 'torpedo' || (p.kind === 'breaker' && zone(p) === 'front')) return null
+  const t = clone(s); t.pieces = t.pieces.filter((q) => q.id === p.id || q.side === 'mine'); t.late = []; t.helm = t.now = null; const q = t.pieces.find((o) => o.id === p.id); q.wait = 0; q.fighters = 0; q.to = [q.f, q.l]
+  if (p.kind === 'breaker') { const z = zone(p); if (z === 'corner') return null; q.f = z === 'back' ? -NEAR : 0; q.l = z === 'L' ? -NEAR : z === 'R' ? NEAR : 0; q.hits = q.l < 0 ? 1 : -1 }
+  if (p.kind === 'torpedoer') return null
+  return quiet(() => { end(t); return s.hull - Math.max(0, t.hull) })
+}
+const power = (s, S) => (fires(s, S) ? count(s, S) : 0)
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: p.kind === 'breaker' && p.wait === 9 ? null : p.wait, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: p.kind === 'breaker' && p.wait === 9 ? null : p.wait, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
@@ -86,9 +100,9 @@ export function see(s) {
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand, piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
-      power: { port: count(s, 'L'), starboard: count(s, 'R') }, ready: { port: count(s, 'L'), starboard: count(s, 'R') }, orders,
+      power: { port: power(s, 'L'), starboard: power(s, 'R') }, ready: { port: power(s, 'L'), starboard: power(s, 'R') }, orders,
       guns: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
-      parts: s.parts.map((p, g) => p && { on: [2 - g, 0], piece: PIECE[p], id: p }).filter(Boolean),
+      parts: s.parts.map((p, g) => p && { on: [2 - g, 0], row: g + 1, piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small],
     comes: s.late.filter((e) => e.t <= s.turn + 1).map((e) => ({ kind: e.kind, in: e.t - s.turn + 1 })),
