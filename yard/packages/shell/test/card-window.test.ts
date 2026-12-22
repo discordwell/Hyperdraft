@@ -5,7 +5,7 @@
 // one-block cards of its course). The words as drawn, in the browser: gfx/input/wide-card.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { ART_STEPS, FACE_ASPECT, TALL_STEPS, WORDS_AIR, tallStep, tallWindow, windowHeight } from "../src/ui/card/Card.tsx";
+import { ART_STEPS, FACE_ASPECT, GLYPH_WINDOW, TALL_STEPS, WORDS_AIR, tallStep, tallWindow, windowHeight } from "../src/ui/card/Card.tsx";
 
 const pad = (w: number) => (w < 136 ? 5 : 7);
 const win = (w: number, h: number, step = 0) => windowHeight(w - 2 * pad(w), h, pad(w), step);
@@ -70,5 +70,15 @@ describe("a picture window over a short text", () => {
   it("on a card laid over two blocks stands no taller than on a one-block face of its height", () => {
     const h = 178;
     expect(grown(266, h, 160)).toBeLessThanOrEqual(grown(Math.ceil(h * FACE_ASPECT), h, 160) + 1);
+  });
+
+  // Regression (the Beast's fresh player, 2026-12-22): Thumbnail Face's and Triple Dog Dare's pictures were a dark strip
+  // with nothing in it, too low for the glyph and taken from the words.
+  it("with a glyph for a picture holds it at every step, or is gone", () => {
+    for (const [w, h] of [[96, 134], [120, 170], [168, 235]] as const) {
+      const [glyph, painted] = [GLYPH_WINDOW, 0].map((least) => ART_STEPS.map((_, step) => windowHeight(w - 2 * pad(w), h, pad(w), step, least)));
+      expect(glyph).toEqual(painted!.map((x) => (x >= GLYPH_WINDOW ? x : 0)));
+      expect(painted!.some((x) => x > 0 && x < GLYPH_WINDOW), `${w} wide`).toBe(true);
+    }
   });
 });
