@@ -1,6 +1,7 @@
 // node --test test.mjs: what the table shows of the future and of the past, held against the fight itself, on squares and on hexes.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import { acts } from './acts.js'
 import { bodies, future, sides } from './future.js'
 import { make } from '../sample/rules.mjs'
@@ -65,4 +66,16 @@ test('an order that ends the fight has a future that says so, and no turn after 
 test('a torpedo that reaches her strikes and all its hits are shown, however many of her cards it finds', () => { // in Full Side it finds three, and six lights once went out with nothing seen
   const hit = (x) => ({ t: 'hit', by: 'f9', to: 'me', dmg: 2, stopped: 0, cell: [x, 6] }), list = acts([{ t: 'held', id: 'f9', by: 'me' }, hit(5), hit(6), hit(7), { t: 'gone', id: 'f9', at: [6, 6], why: 'spent' }], [{ id: 'me', at: [6, 6] }, { id: 'f9', at: [6, 8] }])
   assert.deepEqual(list.map((a) => a.do), ['strike']); assert.equal(list[0].does.length, 4)
+})
+
+// Reported 2026-12-22 by somebody who played: the number of a hit lay as a yellow bar across the whole ship, because the rows beside the wheel had taken its class name and its shape.
+test('no mark on the board shares its class with something that is laid out elsewhere', () => {
+  for (const toy of ['fullside', 'sixsides', 'shadow']) {
+    const css = ['./table.css', `../${toy}/page.css`].map((f) => new URL(f, import.meta.url)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()))
+    const marks = new Set(rules.flatMap((s) => [...s.matchAll(/\.tag((?:\.[\w-]+)+)/g)].flatMap((m) => m[1].slice(1).split('.'))))
+    const alone = new Set(rules.map((s) => /^\.([\w-]+)$/.exec(s)?.[1]).filter(Boolean))
+    assert.ok(marks.size > 5, 'the marks were found')
+    assert.deepEqual([...marks].filter((c) => alone.has(c)), [], `${toy}: named twice`)
+  }
 })
