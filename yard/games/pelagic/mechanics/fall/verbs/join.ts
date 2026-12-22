@@ -20,9 +20,6 @@ import { drop } from "./food.ts";
 import { gain } from "./ground.ts";
 import { hit } from "./strike.ts";
 
-/** What cards have grown in fights won, by their numbers: `grown` for the rest of the run, `next` for the next fight they join. */
-export type RunGrowth = { readonly grown?: Readonly<Record<string, number>>; readonly next?: Readonly<Record<string, number>> };
-
 /** What joins: a card by its uid (from the hand or a pile: it leaves it), or a body with none. */
 export type Newcomer =
   | { readonly card: number; readonly young?: true }
@@ -56,15 +53,17 @@ const without = <T>(xs: T[], x: T): boolean => {
 /** What a card has grown before it joins: in this fight, while it was off the floor, and in the fights before it. */
 function grownBefore(es: EncSim, s: FallState, uid: number): number {
   const at = String(uid);
-  const { grown, next } = fallRunOf(es.run) as RunGrowth;
+  const { grown, next } = fallRunOf(es.run);
   // What it was to keep for the next fight it joins is there once.
   const once = s.ledger.timesjoined[at] === undefined ? (next?.[at] ?? 0) : 0;
   return (s.memo[at]?.growth ?? 0) + (grown?.[at] ?? 0) + once;
 }
 
+/** The cards that read how often a card has joined this fight. */
+const COUNT_JOINS = ["nautilus", "night_rise", "whale_fall"] as const;
 /** How often each card has joined this fight, for her who has what reads it. */
 function countJoin(es: EncSim, s: FallState, uid: number): void {
-  if (!owns(es.run, "nautilus") && (fallRunOf(es.run) as RunGrowth).next === undefined) return;
+  if (fallRunOf(es.run).next === undefined && !COUNT_JOINS.some((k) => owns(es.run, k))) return;
   const { timesjoined } = s.ledger;
   timesjoined[String(uid)] = (timesjoined[String(uid)] ?? 0) + 1;
 }
