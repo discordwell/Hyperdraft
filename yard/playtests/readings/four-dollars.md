@@ -1,6 +1,6 @@
 # Harrow, 1931: the build of 22 December 2026 (2ae7125d2), read on 22 December 2026
 
-- BROKEN: 12 runs never ended in The Ashworth House (Act 3). Seed 2000059 shows it.
+- 12 of the 59 runs stood still in The Ashworth House (Act 3) until they were cut off. **That is our player's fault, not the game's**: every foe is down, the last step needs one more boot or key spent as the turn ends, and the player spends none, because it thinks waiting costs nothing. A person would have won those runs. They are left out of the counts below, so both players win more often than these say. The player is being mended.
 - The strongest test player won 16 of 25 runs, so 45 to 80 in 100. The lost ones ended in Act 1 (2), Act 2 (2) and Act 3 (5), and no fight ended more than 2.
 - The player with a person's habits won 17 of 21 runs, so 60 to 92 in 100; too close to call whether the habits cost it wins. The lost ones ended in Act 1 (2), Act 2 (1) and Act 3 (1), and no fight ended more than 1.
 - There was no time for enough runs to compare kinds of deck, or single cards.

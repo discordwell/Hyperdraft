@@ -228,6 +228,7 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
         if (cond.of.count === "playedThisTurn" && !cond.of.only && cond.exactly === 0) return "if you played no cards this turn";
         return `if ${equalPhrase(tc, cond.of)} is exactly ${cond.exactly}`;
       }
+      if ("atMost" in cond && cond.atMost === 0 && cond.of.count === "playedThisTurn" && !cond.of.only) return "if this is the first card you play this turn";
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
@@ -402,6 +403,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever the Floor gives you a wild, ${cond}${body}.`;
     case "drinkPlayed":
       return `Whenever you play a Drink card, ${cond}${body}.`;
+    case "pairedPlayed":
+      return `Whenever you play a Paired card, ${cond}${body}.`;
     case "cardMissed":
       return `Whenever an Attack card misses, ${cond}${body}.`;
     case "scried":
