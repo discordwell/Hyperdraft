@@ -81,8 +81,8 @@ export const FOES: { readonly [key: string]: Foe } = {
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
-/** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
-export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+/** A kind of foe's question in one sentence (foe.ts `says`), with the number it holds this turn (`n`); null for one that asks none. */
+export const saysOf = (enemy: string, hard: boolean, n?: number): string | null => FOES[keyOf(enemy)]?.says(hard, n) ?? null;
 
 /** Whether a kind of foe's snap goes past any wall (foe.ts `snapsPast`). */
 export const snapsPast = (enemy: string): boolean => FOES[keyOf(enemy)]?.snapsPast === true;

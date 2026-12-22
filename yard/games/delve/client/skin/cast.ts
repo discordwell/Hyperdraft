@@ -64,7 +64,13 @@ const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
 /** How a foe strikes, and what it does when it strikes at no one (foes.ts). */
 export const blowsOf = (key: string) => FOE_BLOWS[nameOf(key)] ?? FAMILY_BLOWS[look(key).family];
 
-const DIGITS: Readonly<Record<number, string>> = { 1: ".#. ##. .#. .#. ###", 2: "### ..# ### #.. ###", 3: "### ..# ### ..# ###", 4: "#.# #.# ### ..# ..#", 5: "### #.. ### ..# ###" };
+const DIGITS: Readonly<Record<number, readonly string[]>> = {
+  1: ["....###....", "...####....", ".######....", ".######....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", "....###....", ".#########.", ".#########.", ".#########."],
+  2: ["..#######..", ".#########.", "####...####", "###.....###", "........###", "........###", ".......###.", "......###..", ".....###...", "....###....", "...###.....", "..###......", "###########", "###########", "###########"],
+  3: ["..#######..", ".#########.", "####...####", "###.....###", "........###", ".......####", "....######.", "....#####..", "....######.", ".......####", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
+  4: ["......####.", ".....#####.", ".....#####.", "....###.##.", "...###.###.", "...###.###.", "..###..###.", ".###...###.", "###....###.", "###########", "###########", "###########", ".......###.", ".......###.", ".......###."],
+  5: ["###########", "###########", "###########", "###........", "###........", "########...", "##########.", "###....####", "........###", "........###", "........###", "###.....###", "####...####", ".#########.", "..#######.."],
+};
 
 /** How a foe holds itself while it does a thing of its own; one that has no row stands as ever. */
 const DOING: Readonly<Record<string, Partial<Blow>>> = {
@@ -226,7 +232,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.skin, size+arm+4,neck-8,0, 4,5,5, "hide");
     b(I.oak, size+1,neck-5,2, 15,19,2, "grain");
     b(I.key, size+2,neck-4,1, 13,17,1);
-    (DIGITS[called] ?? "").split(" ").forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") b(I.lamp, size+4+x*3,neck+9-y*3,0, 3,3,1, "hide", 2); }));
+    (DIGITS[called] ?? []).forEach((row, y) => { for (const run of row.matchAll(/#+/g)) b(I.lamp, size+3+run.index,neck+11-y,0, run[0].length,1,1, "hide", 2); });
   } else about(m, size+arm/2,neck-1, s.arm*.6, () => {
     b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
