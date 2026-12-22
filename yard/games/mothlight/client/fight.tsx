@@ -326,7 +326,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
-      {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
+      <div data-at-once="" style={{ display: "contents" }}>
+        {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
+      </div>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {tried !== null && <Loss at={hero} n={tried.you} />}
@@ -343,7 +345,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         const dropRect: Rect = { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y };
         return (
-          <div key={e.uid}>
+          <div key={e.uid} data-at-once="">
             <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {key !== null && <AimAt card={aimName} target={e.name} actionKey={key} rect={dropRect} />}
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }} />

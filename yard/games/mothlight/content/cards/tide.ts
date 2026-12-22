@@ -1,12 +1,13 @@
 // The Tide: part of this turn given up for a larger next one, and what counts the lines that wait.
 
 import type { CardDef, Op } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, each, onTop, pause, atLeast, plays, own, scale, just, rule, card, habit } from "./kit.ts";
-import { spending } from "./glow.ts";
+import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, onTop, pause, atLeast, energy, plays, own, scale, just, rule, card, habit } from "./kit.ts";
 
 const lines = own("lines");
-/** Its number of blows waits for the turn's end. */
-const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(10, just(plays))] };
+/** One blow, so that Flame counts once, and it takes the 1 energy your lantern wants. */
+const poured = just(own("spent"), 12);
+/** One blow, and how great waits for the turn's end. */
+const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(just(plays, 7))] };
 
 export const tideCards: CardDef[] = [
   card("dusk", "Dusk Oil", "common", 1, (up) => [block(8), next(oil(2), ...(up ? [draw(2)] : []))],
@@ -30,13 +31,13 @@ export const tideCards: CardDef[] = [
   card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 13), up ? scale(own("pileEmpty"), 1) : 1)],
     ["Deal $0. Costs nothing while that pile is empty.",
     "Deal $0~once. While it is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
-  card("sluice", "Open the Sluice", "uncommon", 0, (up) => [does("spend"), each(own("spent"), sweep(12)), ...(up ? [next(each(own("spent"), sweep(12)))] : [])],
-    ["Spend all but 1 energy. For each, deal $1.0.",
-    "Spend all but 1 energy. For each, deal $1.0. @2, do it again."], spending),
+  card("sluice", "Open the Sluice", "uncommon", 0, (up) => [does("spend", 0), sweep(poured), ...(up ? [next(sweep(poured))] : [])],
+    ["Spend all your energy. Deal $1.",
+    "Spend all your energy. Deal $1. @2, deal it again."], { needs: () => ({ is: atLeast(energy, 1), why: "It needs energy to spend." }) }),
   card("tonight", "Moonrise", "uncommon", 1, (up) => [block(6), nextTurns(1 + up, grit(7))],
     "Gain $0. @1, gain $1.0.", { burns: true }),
   card("comet", "Comet Tail", "uncommon", 1, () => [block(9), comet],
-    "Gain $0. @1, deal 10 damage to every foe, once for each card you play this turn.", { burns: true, stays: (up) => up === 1 }),
+    "Gain $0. @1, deal 7 damage to every foe for each card you play this turn.", { burns: true, stays: (up) => up === 1 }),
   card("groundswell", "Groundswell", "uncommon", 3, (up) => [up ? sweep(14, 3) : sweep(36)],
     "Costs 1 less for each turn it stayed. Deal $0.", { stays: true, less: () => ({ by: just(own("stayed")) }) }),
   card("hush", "Hush", "uncommon", 2, (up) => [pause("chosen"), ...(up ? [draw(2)] : [])],
