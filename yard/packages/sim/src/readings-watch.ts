@@ -58,16 +58,28 @@ export function fetched(w: Watch): boolean {
 }
 const lastLine = (r: GitRun): string => (r.err || r.out).trim().split("\n").at(-1) ?? "";
 
-/** The builds a game's release has named on `ref`, the newest first, two at the most: what it names now, and what it named before. */
-export function releases(repo: string, ref: string, game: string): string[] {
+/** The builds a game's release has named on `ref`, the newest first, each once, as they are asked for. */
+function* releases(repo: string, ref: string, game: string): Generator<string> {
   const file = `yard/games/${game}/release.json`;
   const out: string[] = [];
   for (const at of gitTry(repo, ["log", "--format=%H", ref, "--", file]).out.split("\n").filter((l) => l !== "")) {
     const commit = json<{ commit?: string }>(gitTry(repo, ["show", `${at}:${file}`]).out)?.commit;
-    if (typeof commit === "string" && !out.includes(commit)) out.push(commit);
-    if (out.length === 2) break;
+    if (typeof commit !== "string" || out.includes(commit)) continue;
+    out.push(commit);
+    yield commit;
   }
-  return out;
+}
+
+/** The build hosted before `commit`, whatever has been hosted since; for one never hosted, the one hosted now. Null: none was. */
+export function hostedBefore(repo: string, ref: string, game: string, commit: string): string | null {
+  let now: string | null = null;
+  let met = false;
+  for (const c of releases(repo, ref, game)) {
+    if (met) return c;
+    now ??= c;
+    met = c === commit;
+  }
+  return met ? null : now;
 }
 
 /** The commit in full, fetched by its name if it is not here: a build may stand on its game's own branch, which nobody fetched. Null: it cannot be had. */
@@ -86,8 +98,8 @@ export function hosted(w: Pick<Watch, "repo" | "remote" | "main">): Hosted[] {
   return files
     .flatMap((f) => {
       const game = /^yard\/games\/([^/]+)\/release\.json$/.exec(f)?.[1];
-      const [commit, before] = game === undefined ? [] : releases(w.repo, at, game);
-      return game === undefined || commit === undefined ? [] : [{ game, commit, before: before ?? null, moved: Number(git(w.repo, ["log", "-1", "--format=%ct", at, "--", f])) }];
+      const commit = game === undefined ? undefined : releases(w.repo, at, game).next().value;
+      return game === undefined || commit === undefined ? [] : [{ game, commit, before: hostedBefore(w.repo, at, game, commit), moved: Number(git(w.repo, ["log", "-1", "--format=%ct", at, "--", f])) }];
     })
     .sort((a, b) => b.moved - a.moved);
 }
