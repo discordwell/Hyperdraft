@@ -60,8 +60,8 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"] },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
-  // order, one light a turn bought the whole fight and nobody lost any health in it). Not sized yet: on Hard the searching
-  // player loses 457 health to the pair over act3.soak.test.ts's eight fights, 124 to the two in order.
+  // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
+  // (mechanics/course/foes/hungry.ts).
   { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"] },
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled another and a Mender.
   { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["household", "tender"] },
