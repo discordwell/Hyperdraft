@@ -178,10 +178,10 @@ describe("a notch of the lever", () => {
     const one = lay(withEnergy(slag(), 2));
     const gauge = (s: LtState) => client.engine.observe(s).fight!.energy;
     expect(gauge(one)).toBe(1);
-    expect(client.engine.observe(one).fight!.pulls.wide.why).toBe("Wide open costs 3 energy, and the card you laid leaves you 1.");
+    expect(client.engine.observe(one).fight!.pulls.wide.why).toBe("Wide open costs 3 energy: you have 1.");
     const two = lay(one);
     expect(gauge(two)).toBe(0);
-    expect(client.engine.observe(two).fight!.pulls.highball.why).toBe("Highball costs 2 energy, and the cards you laid leave you none.");
+    expect(client.engine.observe(two).fight!.pulls.highball.why).toBe("A highball costs 2 energy: you have 0.");
   });
 
   // Regression (a player's look, 2026-12-22): "Your whole train is alight already. Sets your whole train alight."

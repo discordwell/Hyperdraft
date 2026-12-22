@@ -196,7 +196,7 @@ describe("the turn the page shows", () => {
 
   // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.
   it("draws the number of the carriage that takes a hit on a plate of its own, apart from what it takes", () => {
-    const row = { from: "Rustler", glyph: "car-hit", amount: 8, blocked: 2, cars: [{ flatcar: 3, took: 6 }] as never, reached: 0 };
+    const row = { from: "Rustler", glyph: "car-hit", amount: 8, blocked: 2, cars: [{ flatcar: 3, n: 6 }], reached: 0 };
     const store = storeOf(start("a1_rustlers", ["headbutt"]));
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ComesTable, { rows: [row], least: 90, row: 24, px: 16 })));
     expect(/<span data-comes-car="3"[^>]*border:[^>]*>3<\/span>6</.test(markup), markup).toBe(true);

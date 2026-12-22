@@ -125,7 +125,7 @@ describe("the cue table on the train's whistle", () => {
   it("lets the next carriage go as the one before has shown its blow or its number", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const lays = [[HB[0], 1], [BR[0], 2], [BR[1], 3]] as const;
-    const { laid } = steps(s, [...lays.map(([c, f]) => layKey({ card: c, flatcar: f })), `endTurn:${lays.map(([c, f]) => `${c}@${f}`).join(",")}`]);
+    const { laid } = steps(s, [...lays.map(([c, f]) => layKey({ card: c, flatcar: f })), "endTurn:"]);
     const car = (edge: "start" | "end") => laid.filter((c) => c.cue.t === "block" && c.cue.block.block === "car" && c.cue.edge === edge).slice(0, lays.length);
     const ends = car("end");
     for (const [i, start] of car("start").entries()) {
