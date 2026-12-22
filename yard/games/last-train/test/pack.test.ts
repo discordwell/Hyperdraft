@@ -240,20 +240,18 @@ describe("the probe pack", () => {
     expect([game.words?.hero, game.words?.health, game.words?.foeNumbers]).toEqual(["Daisy", "health", "twins"]);
   });
 
-  it("plays whole runs in the text game to their end, on both difficulties", () => {
-    const results = new Set<string>();
-    const screens = new Set<string>();
-    let fights = 0;
-    for (const s of DEV) {
-      const run = playInText(s, s % 2 === 0 ? "hard" : "regular");
-      results.add(run.result);
-      fights = Math.max(fights, run.fights);
-      for (const x of run.screens) screens.add(x);
-    }
-    expect([...results].every((r) => r === "won" || r === "lost")).toBe(true);
+  // One test a run, so `-t "seed <n>"` plays each in a process of its own: four in one test passed a minute's limit on a slow machine.
+  const runs = new Map<number, TextRun>();
+  it.each(DEV)("plays a whole run in the text game to its end: seed %i", (s) => {
+    const run = playInText(s, s % 2 === 0 ? "hard" : "regular");
+    runs.set(s, run);
+    expect(run.result === "won" || run.result === "lost").toBe(true);
     // Past the first fight: its reward and the board between fights.
-    expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-    expect(fights).toBeGreaterThan(2);
+    if (run.fights > 1) expect([...run.screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
+  });
+  it("plays runs that go past their second fight", () => {
+    // Run with a filter that leaves the runs out, there is nothing to read.
+    if (runs.size === DEV.length) expect(Math.max(...[...runs.values()].map((r) => r.fights))).toBeGreaterThan(2);
   });
 });
 

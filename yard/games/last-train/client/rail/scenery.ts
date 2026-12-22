@@ -7,7 +7,7 @@
 import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
-import { aspectOf } from "../art.tsx";
+import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
 import { makeGear } from "./gear.ts";
@@ -191,7 +191,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
-      return going !== null && gear.dress(who, at, layer, going);
+      if (going === null) return false;
+      // Everything drawn on a figure is laid out in its painting's px, and the page is sent a smaller copy (sent.ts).
+      const k = sentShare(at.art, at.pose, at.w);
+      layer.scale.set(layer.scale.x * k, layer.scale.y * k);
+      layer.pivot.set(layer.pivot.x / k, layer.pivot.y / k);
+      return gear.dress(who, at, layer, going);
     },
     camera: () => camera,
     destroy() {

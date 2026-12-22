@@ -21,7 +21,7 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { offerPrice } from "../../mechanics/train/runstate.ts";
-import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
+import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, bossName, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -203,6 +203,11 @@ describe("the act's chart", () => {
       const key = tips(/<div[^>]*data-region="map-key"[\s\S]*?<\/div>/.exec(html)![0]);
       expect(key.map((x) => x.title).sort()).toEqual([...new Set(map.stops.map((x) => map.kinds[x.kind]!))].sort());
       for (const x of key) expect([x.title, terms.terms.find((t) => `t:${t.id}` === x.page)?.short]).toEqual([x.title, x.line]);
+    }
+    // The line's end says who waits there too (a player's look, 2026-12-21: "End of the line" alone on the Devil's own chart).
+    for (const [s, act] of [[ways, 1], [act2, 2]] as const) {
+      const end = tips(draw(modelOf(s))).find((x) => x.stop === LAST_STOP)!;
+      expect([end.title.startsWith("End of the line: "), end.line]).toEqual([true, expect.stringMatching(new RegExp(`^${bossName(act)}\\. `))]);
     }
     const unknown = tips(draw(modelOf(act2))).filter((x) => x.stop === UNKNOWN_STOP);
     expect(unknown.length).toBeGreaterThan(0);

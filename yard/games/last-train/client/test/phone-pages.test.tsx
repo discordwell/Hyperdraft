@@ -6,7 +6,9 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
+import { UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
 import { faceTexts } from "../../art/faces.ts";
+import { game } from "../../content/index.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { CONTROL, ZONE } from "../shape.tsx";
@@ -265,7 +267,9 @@ describe("the pages between fights on a phone", () => {
     const seen = new Set<string>();
     for (const id of ["run-ways", "run-offer", "rest"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
-      const map = chartWords(mapOf(pageObs(model)?.inner)!);
+      const dealt = chartWords(mapOf(pageObs(model)?.inner)!);
+      // No frame's chart is dealt an Unknown: one stands at its end.
+      const map = { ...dealt, kinds: { ...dealt.kinds, [UNKNOWN_STOP]: game.content.map!.unknown! }, stops: [...dealt.stops, { id: "unknown", kind: UNKNOWN_STOP }] };
       const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(KeyLines, { map }))));
       const pages = new Set(tagsWith(drawn, { "data-term": null }).map((t) => `t:${attr(t, "data-term")!}`));
       for (const word of keyKinds(map).map((k) => map.kinds[k]!)) {

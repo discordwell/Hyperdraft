@@ -335,10 +335,11 @@ describe("the act seam", () => {
     }
   });
 
-  it("finds Act 3's painted opening and Act 2's cab by their scenes' keys", () => {
+  it("finds a scene's own painted picture by its key, else the one nearest it", () => {
     expect(panelKey("scene/a3-open")).toBe("panel/act3_open");
     expect(panelKey("scene/a2-open")).toBe("panel/home_cab");
-    expect(panelKey("scene/a1-mid")).toBe("panel/devil_rides_up");
+    expect(panelKey("scene/a1-mid")).toBe("panel/a1_mid");
+    expect(panelKey("scene/a1-close")).toBe("panel/devil_rides_up");
     expect(panelKey("scene/a2-close")).toBe(backdropOf(2));
     // Every scene the run plays, an act's seams and its chart's rows, is shown over a painted picture.
     const scenes = new Set([...game.content.acts.flatMap((a) => [...(a.closing ?? []), ...(a.opening ?? [])]), ...(game.content.map?.scenes ?? []).flatMap((x) => x.panels)].flat().map((x) => x.panel));

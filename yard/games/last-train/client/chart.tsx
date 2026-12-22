@@ -24,6 +24,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, gameForRun, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -181,16 +182,15 @@ export const UNKNOWN_SAYS = "you see what it is when you get there";
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
 export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
-  // The last stop is named by who waits there. Regression (a player's look, 2026-12-21): it said "End of the line" on
-  // the Devil's own chart, even when pointed at.
+  // The last stop says who waits there, under its kind, which the chart's key explains. Regression (a player's look,
+  // 2026-12-21): it said "End of the line" alone on the Devil's own chart, even when pointed at.
   const boss = act === null ? undefined : bossName(act);
   return {
     ...map,
-    ...(boss === undefined ? {} : { kinds: { ...map.kinds, [LAST_STOP]: boss } }),
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
       const says = s.kind === UNKNOWN_STOP ? UNKNOWN_SAYS : s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
-      return { ...s, says };
+      return { ...s, says, ...(s.kind === LAST_STOP && boss !== undefined ? { name: boss } : {}) };
     }),
   };
 }
@@ -511,6 +511,7 @@ export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly
 }
 
 export function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf>; readonly size?: { readonly w: number; readonly h: number } }) {
+  const phone = useForm() === "phone";
   const tip = useTip(props.item.tip);
   const { key, price } = props.item;
   // At a desk the price under the card says what it is, pointed at; a finger holds the card, whose own words say it.
@@ -520,7 +521,7 @@ export function OfferCard(props: { readonly item: OfferItem; readonly face: Retu
       <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
       </ActionButton>
-      <span className="display" {...(props.size === undefined ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
+      <span className="display" {...(phone ? {} : pays)} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
         <Glyph name="gold" size={18} />
         <span>+{price}</span>
       </span>
