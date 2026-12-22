@@ -114,15 +114,9 @@ export const BULL_BAR_CARDS = {
       [{ do: "while", what: "noHits", till: "nextTurn" }, { do: "draw", n: 2 }],
     ],
     coupled: [
-      [{ do: "while", what: "saves" }],
-      [{ do: "while", what: "saves", rest: true }],
+      [{ do: "while", what: "saves", first: 1, inFight: true }],
+      [{ do: "while", what: "saves", rest: true, first: 1, inFight: true }],
     ],
-    own: {
-      coupled: [
-        "A hit that would get past your Block destroys this carriage instead, and deals nothing.",
-        "A hit that would get past your Block destroys this carriage instead, and no hit deals anything until your next turn.",
-      ],
-    },
   },
   cowlossus: {
     name: "Cowlossus", rarity: "rare", cost: [3, 2], paint: "bone",

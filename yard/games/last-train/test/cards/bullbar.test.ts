@@ -42,8 +42,8 @@ describe("the Bull Bar's cards", () => {
       grows: [SCALE_COUNTS.block],
     },
     holy_cow: {
-      says: "Play: Until your next turn, foes' hits deal nothing to you or your train. Couple: A hit that would get past your Block destroys this carriage instead, and deals nothing.",
-      plus: "Play: Until your next turn, foes' hits deal nothing to you or your train. Draw # cards. Couple: A hit that would get past your Block destroys this carriage instead, and no hit deals anything until your next turn.",
+      says: "Play: Until your next turn, foes' hits deal nothing to you or your train. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and deals nothing.",
+      plus: "Play: Until your next turn, foes' hits deal nothing to you or your train. Draw # cards. Couple: Once a fight, a hit that gets past your Block destroys this carriage instead, and hits deal nothing until your next turn.",
     },
     cowlossus: { says: "Play: Deal # damage for every # health you have. Couple: A foe that goes for a carriage goes for this one. It isn't destroyed until it has taken # damage.", grows: [SCALE_COUNTS.health] },
   });
@@ -168,6 +168,16 @@ describe("Bull Bar, played and coupled", () => {
       // The first hit takes 5 of the Block and no more; the second would get past what is left.
       const coupled = scene({ cars: ["headbutt", k], foes: [hits(5), hits(20), hits(20)], block: 9 }).end();
       expect([coupled.health, coupled.train]).toEqual([80 - Math.max(0, past - 4), ["headbutt"]]);
+    }
+  });
+
+  // Holy Cow with a Spare Parts behind it, two carriages and nothing played, held seven of the game's twelve hard fights for ever.
+  it("Holy Cow: whatever couples it again, it saves her once a fight", () => {
+    for (const k of ["holy_cow", "holy_cow+"] as const) {
+      const once = scene({ cars: [k, "spare_parts+"], foes: [hits(20)] }).end();
+      expect([once.health, once.train]).toEqual([80, [k, "spare_parts+"]]);
+      const twice = once.end();
+      expect([twice.health < 80, twice.train]).toEqual([true, [k, "spare_parts+"]]);
     }
   });
 

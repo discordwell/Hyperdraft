@@ -178,7 +178,10 @@ export const GUARD: Family<
     decoy: { stack: "any", says: () => alone("a foe that goes for a carriage goes for this one"), worth: () => 1 },
     saves: {
       stack: "any",
-      says: (a) => alone("when a hit would get past your Block, this carriage is destroyed and the hit deals nothing", ...(a.rest === true ? ["neither does any other hit until your next turn"] : [])),
+      says: (a) => {
+        const often = a.first === undefined ? "" : `${a.first === 1 ? "once" : `${numberWord(a.first)} times`} a ${a.inFight === true ? "fight" : "turn"}, `;
+        return alone(`${often}a hit that gets past your Block destroys this carriage instead, and ${a.rest === true ? "hits deal nothing until your next turn" : "deals nothing"}`);
+      },
       worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
     },
     safe: { stack: "any", says: (a, w) => alone(`${until(a)}${safeSays(a, w)}`), worth: (a) => 2 * turnsOf(a) },

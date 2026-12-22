@@ -23,7 +23,7 @@ import { HIT_WORDS } from "./foe-words/hurt.ts";
 import { settleFoes } from "./foes.ts";
 import type { About } from "./hear.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
-import { held, holding, holdsNow, wear } from "./holds.ts";
+import { held, holding, holdsNow, useOne, wear } from "./holds.ts";
 import { leave, newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { coupledFlatcars, laidStand } from "./who.ts";
@@ -90,6 +90,7 @@ function lands(ctx: TrainCtx, amount: number): number {
 function saves(ctx: TrainCtx, landing: Landing, n: number): boolean {
   for (const h of held(ctx, "saves")) {
     if (h.card === null || h.flatcar === null || !destroys(ctx, landing, h.flatcar, "discard", "saved")) continue;
+    useOne(ctx, h);
     landing.took.push({ card: h.card, flatcar: h.flatcar, n });
     if (h.rule.rest === true) ctx.s.lasting.push({ key: `saved.${h.card}.${ctx.port.turn()}`, by: h.card, rule: { do: "while", what: "noHits", till: "nextTurn" }, till: "nextTurn" });
     return true;

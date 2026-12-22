@@ -100,14 +100,19 @@ export function usesLeft(ctx: TrainCtx, what: StandingName): number {
   return held(ctx, what).reduce((n, h) => Math.max(n, h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
 }
 
+/** One rule that has a limit has a use less. */
+export function useOne(ctx: TrainCtx, h: Held): void {
+  if (h.lasting?.left !== undefined) h.lasting.left -= 1;
+  if (h.rule.first !== undefined) usedOf(ctx, h)[h.key] = (usedOf(ctx, h)[h.key] ?? 0) + 1;
+}
+
 /** What a name allows was done once: every rule of it that holds and has a limit has a use less. Returns their keys, for `giveBack`. */
 export function useUp(ctx: TrainCtx, what: StandingName): string[] {
   const taken: string[] = [];
   for (const h of held(ctx, what)) {
     if (h.lasting?.left === undefined && h.rule.first === undefined) continue;
     taken.push(h.key);
-    if (h.lasting?.left !== undefined) h.lasting.left -= 1;
-    if (h.rule.first !== undefined) usedOf(ctx, h)[h.key] = (usedOf(ctx, h)[h.key] ?? 0) + 1;
+    useOne(ctx, h);
   }
   return taken;
 }
