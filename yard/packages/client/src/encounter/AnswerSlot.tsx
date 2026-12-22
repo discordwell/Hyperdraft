@@ -28,7 +28,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       : a.symbol === null
         ? { title: `${what} stops this`, line: `${a.open ? "Press to pay." : `You have not got ${what}.`} ${who} does nothing this turn.` }
         : { title: `Pitch ${what} here to stop this`, line: `It uses one of your pitches, and the case gets nothing from it. ${who} does nothing this turn.` };
-  const tip = useTip(words, { reduced: props.reduced, acts: true });
+  const tip = useTip({ page: "t:stop-move", ...words }, { reduced: props.reduced, acts: true });
   if (a === null) return null;
   const card = dragging?.uid ?? snap.selected;
   const takes = card !== null && answerTakes(m, uid, card);

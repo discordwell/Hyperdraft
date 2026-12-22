@@ -223,13 +223,13 @@ function Ready(props: { readonly ready: NonNullable<LeadView["ready"]> }) {
   return (
     <div className="lead-ready" data-region="lead-ready">
       <span>Today</span>
-      <Fact sym="hat" n={people} tip={{ title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
-      <Fact sym="fist" n={blow} tip={{ title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
-      <Fact sym="heart" n={who.health} tone="hot" tip={{ title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
+      <Fact sym="hat" n={people} tip={{ page: "t:elite", title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
+      <Fact sym="fist" n={blow} tip={{ page: "t:elite", title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
+      <Fact sym="heart" n={who.health} tone="hot" tip={{ page: "t:elite", title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
       {who.tomorrow !== who.health && (
         <>
           <span>Tomorrow</span>
-          <Fact sym="heart" n={who.tomorrow} tone="hot" tip={{ title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
+          <Fact sym="heart" n={who.tomorrow} tone="hot" tip={{ page: "t:elite", title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
         </>
       )}
     </div>
