@@ -2501,9 +2501,23 @@ export function digForecast(o: DelveObs): number | null {
  * Stamp, that the Auger hit where it digs any metal, and counted the ore the seam held before a Claim Cairn added to it or
  * Hammer and Gad, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
  */
-export function digFires(o: DelveObs): { readonly took: number; readonly hits: number } | null {
+export function digFires(o: DelveObs): FaceDig | null {
   const on = onFace(o);
   const fires = on === null ? [] : (on.turn.dug[on.uid] ?? []);
   const took = fires.reduce((a, n) => a + n, 0);
-  return took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length };
+  const blast = blastName(o);
+  return took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length, ...(blast === null ? {} : { blast }) };
+}
+
+/** What `digFires` says of the face's dig; `blast`: whose blast that ore goes up in. */
+export type FaceDig = { readonly took: number; readonly hits: number; readonly blast?: string };
+
+/**
+ * The laid card in whose blast the ore of this Work goes up (Burst the Vein), by its name, or null. Read off the preview, so
+ * a Work that ends the fight before the blast keeps its ore (2026-12-22: the hovers said that ore is hers when she wins).
+ */
+export function blastName(o: DelveObs): string | null {
+  const played = playedGame(o.inner);
+  const laid = o.inner.run.deck.filter((c) => o.turn?.counted[c.uid as unknown as number] !== undefined && o.row.some((x) => x.uid === (c.uid as unknown as number)));
+  return laid.find((c) => cardData(played, c.card)?.ops.some((op) => op.op === "hitPer" && op.burns === true))?.name ?? null;
 }

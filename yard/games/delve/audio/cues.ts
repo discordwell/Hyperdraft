@@ -112,7 +112,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   told: "silent",
 };
 
-/** The course's own events. A null is heard through another event: the snap's hit, the fight's end, the narration. */
+/** The course's own events. A null is heard through another event: the snap's hit, the blast's, the fight's end, the narration. */
 const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   built: "course.built",
   dug: "course.dug",
@@ -121,6 +121,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   passedOn: null,
   loosed: "course.loosed",
   packed: "course.quiet",
+  burnt: null,
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",

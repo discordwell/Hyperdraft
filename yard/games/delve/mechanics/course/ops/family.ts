@@ -110,6 +110,8 @@ export type WorkScratch = {
    * it, and each ore dug in it, once each. Family `dig` adds to it as ore is dug.
    */
   ore: number;
+  /** 2026-12-22: the ore hers as the Work began, which no blast of it takes (dig.ts `burnOre`). */
+  readonly hers: number;
   /**
    * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
    * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.

@@ -354,7 +354,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
 }
 
 /** What the count `oreBeyond` takes from before this Work, after the words of the hit that reads it (Burst the Vein). */
-export const ORE_BEFORE = "Earlier ore counts if beyond the seam's own";
+export const ORE_BEFORE = "Earlier ore beyond the seam's own counts";
 
 /** The words a count is said in after "for each" (words.ts reads them for `hitPer`): "ore dug this fight". */
 export function countWords(count: Count, say?: CountSay): string {

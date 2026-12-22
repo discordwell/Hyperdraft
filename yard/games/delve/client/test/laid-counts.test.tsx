@@ -13,9 +13,9 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { besideWords, idleSaid, idleWords, laidWords, rowFace } from "../course.tsx";
+import { besideWords, digWords, idleSaid, idleWords, laidWords, rowFace } from "../course.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
-import { besideOf, faceLine, marksOf } from "../table.tsx";
+import { besideOf, digFires, faceLine, marksOf } from "../table.tsx";
 import { cardData } from "../../mechanics/course/data.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
@@ -74,6 +74,10 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     // The ore it shakes loose itself, then what the Pick took: 2 for the first at stone, and 2 more for each after it than for the one before.
     expect(x.text(0)).toContain(`{glyph:hit}${(took + 1) * (took + 2)}`);
     expect(x.o.turn!.idle).toEqual([]);
+    // Its price (2026-12-22): the face's hover says that ore goes up in the blast, and says nothing of it without one.
+    const said = (y: typeof x): string => digWords(y.o.turn!.course, digFires(y.o)!);
+    expect(said(x)).toContain("It goes up in Burst the Vein's blast.");
+    expect(said(laid([["brace", 0], ["pick", 3]]))).not.toContain("blast");
     const none = laid([["burst", 0]]);
     expect([none.o.turn!.idle, /\{glyph:hit\}2(?!\d)/.test(none.text(0))]).toEqual([[], true]);
   });

@@ -2406,25 +2406,25 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
 describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", () => {
   // T7 r9 integrator, 2026-12-11: beats.tsx held Struck Lode's block lit for the ore it shakes loose, and nothing on the
   // page said why the run bar's ore rose.
-  it("shows the ore shaken loose over its block while it fires, and not at rest", () => {
+  it.each([["lode", "Struck Lode", null], ["burst", "Burst the Vein", "Burst the Vein"]] as const)("shows the ore %s shakes loose over its block while it fires, and not at rest", (kind, name, blast) => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
-    const { s, uid } = withKind(frame("encounter-delve_fight_2"), "lode");
+    const { s, uid } = withKind(frame("encounter-delve_fight_2"), kind);
     store.loadFixture(s);
     store.settleNow();
     const lay = store.obs()!.legal.find((l) => l.action.t === "lay" && l.action.card === uid && l.action.at === 0);
-    expect(lay, "Struck Lode lays on block 1").toBeDefined();
+    expect(lay, `${name} lays on block 1`).toBeDefined();
     expect(store.press(lay!.key)).toBeNull();
     store.settleNow();
-    expect(renderStore(store)).not.toContain(html(looseWords("Struck Lode", 1).title));
+    expect(renderStore(store)).not.toContain(html(looseWords(name, 1, blast).line));
     expect(store.press(KEY.work)).toBeNull();
     let seen = false;
     for (let t = 0; t < 400 && !seen; t++) {
       clock.advance(25);
-      seen = renderStore(store).includes(html(looseWords("Struck Lode", 1).title));
+      seen = renderStore(store).includes(html(looseWords(name, 1, blast).line));
     }
-    expect(seen, "the ore shaken loose shows while Struck Lode fires").toBe(true);
+    expect(seen, "the ore shaken loose shows while it fires, and whose it is").toBe(true);
   });
 });
 

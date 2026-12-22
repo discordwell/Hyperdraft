@@ -660,7 +660,7 @@ export const engine: Engine<Shape> = {
     // The Work is over as the hand is let go: the row's own event is the step's last, after the foes have acted and the
     // next turn has started.
     if (e.e === "cardMoved" && e.from === "hand" && e.to === "discard" && v.worked !== turnIn(v)) v = { ...v, worked: turnIn(v) };
-    if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) > 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
+    if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) !== 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
     const inner = foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES);
     return e.e === "encounterEnded" ? { ...v, inner, ore: 0 } : { ...v, inner };
   },
