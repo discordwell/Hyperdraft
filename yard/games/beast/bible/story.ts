@@ -278,9 +278,12 @@ const act1: Scene[] = [
     { optional: { name: "Leave a light on for them", pays: [{ kind: "gold" }] } }),
   fight("a1-drain", 1, 2, "The Drain", host("There are grey hands coming up out of the drain in my floor, feeling for ankles, and a moth has come to watch."), host("One of them found my ankle. They're all shut in now, and I've put the grate back on."),
     { optional: { name: "Shake hands on it", pays: [{ kind: "card" }] } }),
-  // 2026-12-22: the rooms one hand long (content/one-hand.ts), two an act. What is in them is asleep, and each way out is
-  // true whatever he shut in, an empty cage too.
+  // 2026-12-22: the rooms one hand long (content/one-hand.ts), three or four an act. What is in them is asleep, and each
+  // way out is true whatever he shut in, an empty cage too. Feeding Time shares the second row with the lift: alone there,
+  // it was the first Unknown room of 84 runs in a hundred. Room for One More waits for a fuller deck: on that row nearly
+  // half the hands won nothing in it.
   find("a1-feeding", 1, 2, "Feeding Time", host("A night guard was feeding three of them, and all four have nodded off. I get one hand, and then the door shuts."), host("Whoever's still asleep can have breakfast.")),
+  find("a1-lift", 1, 2, "The Service Lift", host("The service lift won't move unless whatever's in it pushes, and there's something I want on every floor. A chair, a moth and a night guard have dozed off waiting for it. I'll have one go."), host("I'm taking the stairs.")),
   fight("a1-coat-rack", 1, 2, "The Coat Rack", host("There's an office chair following me down the block, one step behind. It used to be a coat rack, and its moths came too."), host("The chair's in a cell, standing one step back from the door."),
     { optional: { name: "Cage it with its moths", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and moths are coming out of all of them."), host("The dryers are stopping, one by one."),
@@ -454,6 +457,8 @@ const act2: Scene[] = [
   find("a2-filing", 2, 2, "The Filing Room", host("There are two clerks in with the files, and neither of them will tell me what he's about to do."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   find("a2-canteen", 2, 2, "The Canteen", host("A clerk and a guard are asleep in the lunch queue, with a rat and something small from Lab Four. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
+  find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A rat, a guard and whatever's been waiting in the White Room are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
+  find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A typewriter and one of Lab Four's small things were ahead of me in the queue."), host("It's out of paper.")),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the Head of the Table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
   fight("a2-overtime", 2, 3, "Overtime", host("Nobody's told the clerks in here to stop work. They've seen me, there's a rat in with them, and they're still filing."), host("They've each got a cell, and they're all still working in it."),

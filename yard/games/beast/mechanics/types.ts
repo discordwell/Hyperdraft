@@ -76,6 +76,8 @@ export type ThingData = {
    * Man: 2, every second card.
    */
   readonly field?: number;
+  /** 2026-12-22: the Block each card its `field` takes from his hand is worth to him (cage/field.ts). SCP-3125's part: 5. */
+  readonly fieldBlock?: number;
   /**
    * The Hard tuning (2026-12-22): what it lets in is part of it ("all are one in me", LN696). While it is loose, each
    * other thing a door shuts on frightens it this much (rules.ts `door`), never the last point of its nerve: a thing
@@ -117,10 +119,11 @@ export type GateData = {
  * door of SCP-3125's room, the turn of the choice; `part` SCP-3125's part, with its field; `script` the five turns and
  * their close; `left` he walked away; `done` the script is over. `since`: the fight's turn the stage began on (a stage
  * that begins at a turn's end shows from the turn after), so the script's turn is the fight's turn less it. `hits`: his
- * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`).
+ * second form hits this turn, so what he let in waits its turn (gate.ts `takeTurns`). `behind`: the spiders made to
+ * wait behind the first this turn, by uid (gate.ts `inLine`).
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number; hits?: true };
+export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[] };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data
@@ -146,8 +149,8 @@ export type GateState = { stage: GateStage; since: number; hits?: true };
  */
 export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly string[]; readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly again?: true; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
-/** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, or one of so many trophies, shown as he walks in. */
-export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number };
+/** What a rung of a one-hand room pays: prize money, Ruth reading a page (a card made better), a card out of the deck, one of so many trophies, shown as he walks in, or a second one of the last card he played there. */
+export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
 /** A rung of a one-hand room: reached by so many shut in, by shutting in the thing of this enemy id, or by one door that shuts on so much push; and what it pays. */
 export type Rung = { readonly at: number | string | { readonly push: number }; readonly pays: RungPay };
 /** A room one hand long (cage/one-hand.ts): how many of its things, the first of them, are in the cage as he walks in; the bars that stand there, over the push of those; and its rungs, all asking how many, all asking which, or all asking how much push. */
@@ -668,7 +671,7 @@ export type CageState = {
    * In a room one hand long (`CaseData.oneHand`): the trophies each rung shows, by content id, drawn as he walked in (none
    * for a rung that pays another thing), and the things a card of his has woken, by uid.
    */
-  oneHand?: { readonly trophies: readonly (readonly string[])[]; readonly woken: number[]; /** The most push one door of this room has shut on. */ pushed?: number };
+  oneHand?: { readonly trophies: readonly (readonly string[])[]; readonly woken: number[]; /** The most push one door of this room has shut on. */ pushed?: number; /** The last card of his deck he has played here, by uid. */ last?: number };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
   gate?: GateState;
   /**
@@ -775,6 +778,8 @@ export type CagePort = {
   readonly hesitate: (uid: number) => boolean;
   /** The move it lost is its again, the one it showed (core `resume`); false when it had lost none. */
   readonly resume: (uid: number) => boolean;
+  /** The move it shows is its next one too (core `showAgain`). */
+  readonly showAgain: (uid: number) => void;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
   /** He gains n Block (core `addBlock`). */

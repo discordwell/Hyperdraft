@@ -8,13 +8,13 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, DeckWork, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { CardsCell, fullestOf } from "../offer.tsx";
+import { CardsCell, shutInOf } from "../offer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
@@ -39,7 +39,7 @@ import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, takesOut, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -350,7 +350,7 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const shut = fullestOf(o);
+  const shut = shutInOf(o);
   const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: (o.cardsNext ?? 0) > 0, bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
@@ -364,7 +364,7 @@ export function PhoneReward(props: Dressed) {
           <NanPicture w={rectOf(l, "nan")!.w} h={rectOf(l, "nan")!.h} />
         </div>
       )}
-      {rectOf(l, "cell") !== null && <CardsCell kinds={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
+      {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
         <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}
@@ -710,8 +710,8 @@ export function PhoneStudy(props: Dressed) {
         {null}
       </PhonePage>
     );
-  const out = takesOut(o);
-  const held = ruthHeld(o) && !out;
+  const work = workOf(o);
+  const held = ruthHeld(o) && work === "upgrade";
   const l = phoneStudyLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: places.length, reading: held, ways: parts.plain.length });
   const area = rectOf(l, "cards")!;
   const tabW = rectOf(l, "card 1")?.w ?? 128;
@@ -720,7 +720,7 @@ export function PhoneStudy(props: Dressed) {
   const now = shown === null ? null : (o.run.deck.find((c) => c.uid === shown.uid) ?? null);
   return (
     <PhonePage {...props} region="study">
-      <PhoneHeading glyph={out ? "discard" : "page"} words={studyHeading(studyLeft(o), studyAll(o), out)} r={rectOf(l, "heading")!} />
+      <PhoneHeading glyph={PAGE_WORK[work].glyph} words={studyHeading(studyLeft(o), studyAll(o), work)} r={rectOf(l, "heading")!} />
       {held && rectOf(l, "reading") !== null && (
         <div style={{ ...box(rectOf(l, "reading")!), display: "flex" }}>
           <Reading w={rectOf(l, "reading")!.w} h={rectOf(l, "reading")!.h} n={studyAll(o)} />
@@ -732,11 +732,11 @@ export function PhoneStudy(props: Dressed) {
             const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
             const face = faceOf(card, c.uid, o);
             const r: Rect = { x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (56 + 6), w: tabW, h: 56 };
-            return c.made ? <MadeTab key={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} face={face} card={card} o={o} r={r} out={out} open={() => setSheet(c.uid)} />;
+            return c.made ? <MadeTab key={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} face={face} card={card} o={o} r={r} work={work} open={() => setSheet(c.uid)} />;
           })}
         </div>
       </div>
-      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} back={o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), out)} />
+      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} back={o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
       {shown !== null && (
         <PhoneSheet
           room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}
@@ -746,7 +746,7 @@ export function PhoneStudy(props: Dressed) {
           close={() => setSheet(null)}
           act={
             <SheetAct k={shown.k} control={`better-${shown.uid}`}>
-              {out ? "TAKE OUT" : "MAKE BETTER"}
+              {PAGE_WORK[work].act}
             </SheetAct>
           }
         />
@@ -768,8 +768,8 @@ function MadeTab(props: { readonly face: ReturnType<typeof faceOf>; readonly car
   );
 }
 
-function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly out: boolean; readonly open: () => void }) {
-  const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${props.out ? "Click it to take it out of your deck." : "Click it to see it made better."}` });
+function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly work: DeckWork; readonly open: () => void }) {
+  const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${PAGE_WORK[props.work].press}` });
   return (
     <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
       <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />

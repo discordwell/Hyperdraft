@@ -3,7 +3,7 @@
 // Owed, by id: past-nerve, push-by-class, panic-duck, loud-everything, run-in, door-shuts, empty-keeps, hold-door,
 // hold-not-offered, burst, burst-odd (half an odd nerve, rounded down), cornered-twice (played twice: a second burst
 // beside what the first left), tenant-burst (the owner's fight, LN155, LN156), their-turn, prize-move, forecast-shut,
-// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-wakes, one-hand-bursts, one-hand-inside, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
+// forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-wakes, one-hand-bursts, one-hand-inside, one-hand-push, one-hand-copy, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
 // a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
@@ -52,6 +52,10 @@ const FEEDING = pieceCaseId({ key: "feeding" });
 const FOUR_ASLEEP = { Bear: 1, Moth: 2, Shoes: 3, Guard: 4 };
 /** Room for One More (content/one-more.ts): a Night Guard, Drain Hands and a Hall Moth in the cage with just the bars that hold them, an Office Chair and Left Shoes asleep outside. */
 const ONE_MORE = pieceCaseId({ key: "more" });
+/** The Service Lift (content/lift.ts): an Office Chair, a Hall Moth and a Night Guard asleep, ten bars up, and prizes for a push of 7, 12 and 17. */
+const LIFT = pieceCaseId({ key: "lift" });
+/** Two of Everything (content/copy-room.ts): a Lab Specimen, a Typewriter and a Wrong Copy asleep, and four bars up. */
+const COPIES = pieceCaseId({ key: "a2_copies" });
 const THREE_INSIDE = { Guard: 1, Hands: 2, Moth: 3, Chair: 4, Shoes: 5 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
@@ -614,6 +618,40 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsC"),
       end(),
       { expect: [events("shut:4", "taken:31", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+    ],
+  },
+  {
+    id: "one-hand-push",
+    title: "In The Service Lift the shut cage's push is the prize: a chair in a panic and a moth push 12, sixteen bars hold them, and that wins what the first two signs pay",
+    teaches: [],
+    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Chair: 1, Moth: 2, Guard: 3 } }),
+    script: [
+      { expect: [seen("bars", 10), seen("oneHand.rungs.0.push", 7), seen("oneHand.rungs.1.push", 12), seen("oneHand.rungs.2.push", 17)] },
+      play("SurpriseA", "Chair"),
+      play("SurpriseB", "Moth"),
+      // The chair is at 7 of its 8 by now and the moth too, so this one runs both in, the chair 5 past its nerve.
+      play("SurpriseC", "Chair"),
+      play("Bars"),
+      { expect: [seen("push", 12), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
+      end(),
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+    ],
+  },
+  {
+    id: "one-hand-copy",
+    title: "In Two of Everything the Wrong Copy sleeps on a second one of the last card played: three Surprise! run it in, and Put Up Bars after them is what he may have two of",
+    teaches: [],
+    setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Specimen: 1, Typewriter: 2, Copy: 3 } }),
+    script: [
+      { expect: [seen("bars", 4), seen("oneHand.rungs.2.pays", "copy"), seen("oneHand.rungs.2.card", null)] },
+      play("SurpriseA", "Copy"),
+      play("SurpriseB", "Copy"),
+      play("SurpriseC", "Copy"),
+      { expect: [...thing(2, { inCage: true }), seen("oneHand.rungs.2.card.name", "Surprise!"), seen("oneHand.rungs.2.now", "held")] },
+      play("Bars"),
+      { expect: [seen("bars", 10), seen("push", 6), seen("oneHand.rungs.2.card.name", "Put Up Bars")] },
+      end(),
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 0 }] },
     ],
   },
   {
