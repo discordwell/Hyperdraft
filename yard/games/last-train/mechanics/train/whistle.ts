@@ -29,7 +29,7 @@ import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
-import { holding, reaches } from "./holds.ts";
+import { holding, reaches, stays } from "./holds.ts";
 import { payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
@@ -136,7 +136,7 @@ function burnCars(ctx: TrainCtx): void {
 
 /** Whether a car whose time is up stays: it can't be destroyed, it never burns up, or it is one of the first this fight that don't. */
 function staysOn(ctx: TrainCtx, flatcar: number): boolean {
-  if (reaches(ctx, "safe", flatcar) || reaches(ctx, "fireproof", flatcar)) return true;
+  if (stays(ctx, flatcar) || reaches(ctx, "fireproof", flatcar)) return true;
   const { used } = ctx.s.fight;
   if ((used["spareFires"] ?? 0) >= holding(ctx, "spareFires", 0)) return false;
   used["spareFires"] = (used["spareFires"] ?? 0) + 1;

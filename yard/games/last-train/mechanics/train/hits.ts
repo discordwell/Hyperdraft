@@ -23,7 +23,7 @@ import { HIT_WORDS } from "./foe-words/hurt.ts";
 import { settleFoes } from "./foes.ts";
 import type { About } from "./hear.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
-import { held, holding, holdsNow } from "./holds.ts";
+import { held, holding, holdsNow, wear } from "./holds.ts";
 import { leave, newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { coupledFlatcars, laidStand } from "./who.ts";
@@ -125,8 +125,7 @@ function takes(ctx: TrainCtx, flatcar: number, over: number): { readonly n: numb
   const whole = all.length > 0;
   const to = all.some((r) => r.to === "hand") ? "hand" : "discard";
   const card = String(s.cars[at(flatcar)]);
-  const inAll = Math.max(0, ...own("holds").map((r) => r.n));
-  const worn = s.fight.worn[card] ?? 0;
+  const { inAll, worn } = wear(ctx, flatcar);
   if (worn < inAll) {
     const n = whole ? over : Math.min(over, inAll - worn);
     s.fight.worn[card] = worn + n;

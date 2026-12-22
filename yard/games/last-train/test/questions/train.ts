@@ -129,7 +129,10 @@ const answerOf = (id: string): string => Object.values(QUESTIONS).flat().find((x
 /** A card played with a better Coal Shovel's Heat made and a Cinder (`ASH_UID`) in hand. */
 const ASH_UID = 3;
 function playedWithBoth(key: CardKey): GameState {
-  const s = take(buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)])), "play:2").state;
+  const dealt = buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)]));
+  // Enough for the dearest card after the Shovel.
+  if (dealt.screen.screen === "encounter") dealt.screen.enc.player.energy = ENERGY + 1;
+  const s = take(dealt, "play:2").state;
   expect([fightTrain(s).heat, handOf(s).includes(ASH_UID)]).toEqual([SHOVEL_BETTER, true]);
   return take(s, playKey(s, 1)!).state;
 }

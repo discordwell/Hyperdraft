@@ -492,7 +492,7 @@ export const PROOFS: Proofs = {
   },
   "block-dodge": {
     says: "no",
-    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold. Of two Heelers, the one beaten first never bites.`,
+    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold; with Holy Cow played, nothing does. Of two Heelers, the one beaten first never bites.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), ...spare(8)]),
@@ -509,7 +509,7 @@ export const PROOFS: Proofs = {
         const way = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const s = way === undefined ? dealt : take(dealt, way).state;
         const up = s.screen.screen === "encounter" ? s.screen.enc.player.block : 0;
-        expect(take(s, "endTurn:").state.run.hp, key).toBe(HP - (blow("drover", 1) - up));
+        expect(take(s, "endTurn:").state.run.hp, key).toBe(key === "holy_cow" ? HP : HP - (blow("drover", 1) - up));
       }
     },
   },

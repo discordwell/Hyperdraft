@@ -17,7 +17,7 @@ import type { Lay, Laid, Tally, TrainCtx } from "../types.ts";
 import { at, countsOf } from "../types.ts";
 import { stand } from "./couple.ts";
 import { settleFoes } from "./foes.ts";
-import { giveBack, holdsNow, reaches, useUp, usesLeft } from "./holds.ts";
+import { giveBack, holdsNow, stays, useUp, usesLeft } from "./holds.ts";
 import { dataOfCard } from "./side.ts";
 import { doneAsPlayed } from "./cards.ts";
 
@@ -64,7 +64,7 @@ const laidOn = (ctx: TrainCtx, flatcar: number): number | undefined => ctx.s.lai
 export function openFlatcars(ctx: TrainCtx): number[] {
   const swing = holdsNow(ctx, "swingLay");
   const out: number[] = [];
-  for (let f = 1; f <= ctx.s.flatcars; f++) if ((ctx.s.cars[at(f)] === undefined || (swing && !reaches(ctx, "safe", f))) && laidOn(ctx, f) === undefined) out.push(f);
+  for (let f = 1; f <= ctx.s.flatcars; f++) if ((ctx.s.cars[at(f)] === undefined || (swing && !stays(ctx, f))) && laidOn(ctx, f) === undefined) out.push(f);
   return out;
 }
 
@@ -76,7 +76,7 @@ export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer): string | null 
   if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
   const on = ctx.s.cars[at(l.flatcar)];
   if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
-  if (on !== undefined && reaches(ctx, "safe", l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: lay ${name(l.card)} on another carriage`;
+  if (on !== undefined && stays(ctx, l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: lay ${name(l.card)} on another carriage`;
   const under = laidOn(ctx, l.flatcar);
   return under === undefined ? null : `${name(under)} is laid on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
 }

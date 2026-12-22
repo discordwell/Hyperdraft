@@ -167,11 +167,11 @@ export const GUARD: Family<
     blockToHeat: { stack: "most", says: (a) => alone(`${until(a)}Block you still have as your turn starts becomes Heat${a.n === 1 ? "" : `, ${a.n} for each`}`), worth: (a) => a.n * 2 * PRICE.heat * turnsOf(a) },
     noHits: { stack: "any", says: (a) => alone(`${until(a)}foes' hits deal nothing to you or your train`), worth: (a) => HITS * PRICE.block * turnsOf(a) },
     softer: { stack: "add", says: (a) => alone(`${until(a)}the first hit each turn lands ${a.n} softer`), worth: (a) => a.n * PRICE.block * turnsOf(a) },
-    takesAll: { stack: "any", says: (a) => alone(`however hard it's hit, this carriage takes all of it${a.to === "hand" ? " and goes back to your hand" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
+    takesAll: { stack: "any", says: (a) => alone(`the hit that destroys this carriage goes no further, however hard${a.to === "hand" ? ", and this card comes back to your hand" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
     // Each is asked of its own carriage alone.
-    holds: { stack: "most", says: (a) => alone(`it isn't destroyed until it has taken ${a.n}`), worth: (a) => (a.n / 10) * PRICE.block },
+    holds: { stack: "most", says: (a) => alone(`it isn't destroyed until it has taken ${a.n} damage`), worth: (a) => (a.n / 10) * PRICE.block },
     carHolds: { stack: "most", says: (a, w) => alone(`${until(a)}a carriage takes up to ${a.n} of a hit, not ${w.t.hold}`), worth: (a) => (a.n / 10) * PRICE.block * turnsOf(a) },
-    decoy: { stack: "any", says: () => alone("foes that name a carriage name this one"), worth: () => 1 },
+    decoy: { stack: "any", says: () => alone("a foe that goes for a carriage goes for this one"), worth: () => 1 },
     saves: {
       stack: "any",
       says: (a) => alone("when a hit would get past your Block, this carriage is destroyed and the hit deals nothing", ...(a.rest === true ? ["neither does any other hit until your next turn"] : [])),

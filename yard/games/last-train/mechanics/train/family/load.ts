@@ -12,7 +12,7 @@ import type { Doing } from "../acts.ts";
 import { aboutOf, amount, capped, cowsFor, doAll, fromOf } from "../acts.ts";
 import { counted, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
-import { cowsAboard, holding, reaches } from "../holds.ts";
+import { cowsAboard, holding, reaches, stays } from "../holds.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { climb, leave, light, newChain } from "../run.ts";
@@ -311,7 +311,7 @@ function goOut(ctx: TrainCtx): ReadonlySet<number> {
     const ends = s.alight[String(card)];
     return ends === undefined ? [] : [{ flatcar, card, ends }];
   });
-  const kept = lit.filter((x) => reaches(ctx, "safe", x.flatcar) || reaches(ctx, "fireproof", x.flatcar));
+  const kept = lit.filter((x) => stays(ctx, x.flatcar) || reaches(ctx, "fireproof", x.flatcar));
   const spare = Math.max(0, holding(ctx, "spareFires", 0) - (s.fight.used["spareFires"] ?? 0));
   const next = lit.filter((x) => !kept.includes(x)).sort((a, b) => a.ends - b.ends || a.flatcar - b.flatcar);
   return new Set([...kept, ...next.slice(0, spare)].map((x) => x.card));

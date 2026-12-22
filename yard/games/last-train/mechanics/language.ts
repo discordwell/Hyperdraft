@@ -205,8 +205,8 @@ export type Which = {
  * Foes' hits: `noHits`: they deal nothing, to you, your Block or your train, and are hits all the same [any]. `softer`:
  * the first each turn lands n softer [add].
  * `takesAll`: a hit on this carriage stops there, however hard (`to: "hand"`: and its card goes to your hand). `holds`:
- * this carriage takes n in all before it is destroyed. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
- * foe that names a carriage names this one. `saves`: a hit that would get past your Block destroys this carriage and
+ * nothing takes this carriage off the train, no hook, card or fire, until hits have dealt it n in all. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
+ * foe that goes for a carriage goes for this one. `saves`: a hit that would get past your Block destroys this carriage and
  * deals nothing, your Block kept too (`rest`: nor does any other until your next turn). `safe`: the carriages named can't
  * be boarded or destroyed: one takes its part of a hit and stays. `worksBoarded`: a carriage with a foe aboard activates
  * all the same [any].

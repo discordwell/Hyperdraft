@@ -80,6 +80,18 @@ export function reaches(ctx: TrainCtx, what: "safe" | "tuned" | "twice" | "firep
   return held(ctx, what).some((h) => carriages(ctx, h.rule.who, { flatcar: h.flatcar, card: h.card }).includes(flatcar));
 }
 
+/** What a carriage that `holds` takes in all before anything destroys it, and what it has taken; nothing for any other. */
+export function wear(ctx: TrainCtx, flatcar: number): { readonly inAll: number; readonly worn: number } {
+  const inAll = held(ctx, "holds").reduce((n, h) => (h.flatcar === flatcar ? Math.max(n, h.rule.n) : n), 0);
+  return { inAll, worn: ctx.s.fight.worn[String(ctx.s.cars[at(flatcar)])] ?? 0 };
+}
+
+/** Whether nothing takes the card on this flatcar off the train now: it is kept `safe`, or it `holds` and has not taken its number yet. */
+export function stays(ctx: TrainCtx, flatcar: number): boolean {
+  const { inAll, worn } = wear(ctx, flatcar);
+  return worn < inAll || reaches(ctx, "safe", flatcar);
+}
+
 /**
  * How many more times what a name allows can be done now: without end where a rule of it has no limit. The first card you
  * lay is one of the next two, so two limits run side by side and the longer one counts.

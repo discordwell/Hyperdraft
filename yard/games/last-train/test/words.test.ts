@@ -62,7 +62,7 @@ const withPath = (g: Game, path: string, value: unknown): Game => ({ ...g, conte
 const game = wordsGame();
 const cardOf = (g: Game, k: CardKey): CardDef => g.content.cards[card(k)]!;
 const textAt = (k: CardKey, tier: number, g: Game = game): string => cardTextAt({ game: g, combat: null }, cardOf(g, k), tier);
-const dataOfKind = (k: CardKey): CardData => ({ key: k, paint: KINDS[k].paint, played: KINDS[k].played, coupled: KINDS[k].coupled });
+const dataOfKind = (k: CardKey): CardData => ({ key: k, ...KINDS[k] });
 
 /** A card's Coupled face as its words give it: what follows its last "Couple: " ("Play or couple: ", "Couple for 1: "). */
 const coupledOf = (text: string): string => text.split(/ouple(?: for \d)?: /).at(-1)!;
