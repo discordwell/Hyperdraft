@@ -320,13 +320,16 @@
 .yg-guessed[data-right] { background: #1c7a5e; box-shadow: 0 .1em 0 #0f4d3b, 0 .3em .4em rgb(20 20 50 / .5); }
 
 /* ---- cards held out to be picked from */
-.yg-buried { position: absolute !important; left: -999px; top: 0; width: 1px; height: 1px; }
+/* Not drawn, but it stands: how a picked monster comes is asked right under this point, over your set cards. */
+.yg-buried { position: absolute !important; left: 50%; top: 41%; width: 0; height: 0; visibility: hidden; }
 .yg-tray { position: absolute; left: 50%; top: 50%; z-index: 18; display: grid; gap: 12px; width: max-content; max-width: min(1100px, calc(100% - 16px)); max-height: 82%; padding: 14px 20px 20px; overflow: auto; transform: translate(-50%, -54%); background: rgb(28 33 64 / .95); color: #fff6e2; box-shadow: 0 20px 60px rgb(10 10 40 / .5); animation: yg-in .16s; }
+/* While your own card is held the cards to pick from stay over the river: what you hold, and where it could be set, stay free. */
+.yg-tray[data-held] { top: 0; max-height: calc(var(--yg-river) - 16px); transform: translate(-50%, 8px); }
 .yg-tray[data-aside] { top: 0; max-height: none; transform: translate(-50%, 8px); }
 .yg-tray[data-aside] .yg-tray-cards { display: none; }
 .yg-tray-head { display: flex; align-items: center; gap: 12px; }
 .yg-tray-head strong { font-size: 19px; }
-.yg-tray-head .t-button { margin-left: auto; min-height: 34px; background: rgb(255 246 226 / .14); color: inherit; }
+.yg-tray-head .t-button { flex: none; margin-left: auto; min-height: 34px; background: rgb(255 246 226 / .14); color: inherit; }
 .yg-tray-cards { display: flex; flex-wrap: wrap; gap: 14px 30px; }
 .yg-tray-cards section > div { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
 .yg-tray-cards small { opacity: .7; }
@@ -409,6 +412,9 @@
 .yg[data-phone] .yg-hand .t-hand-card { top: 10px; }
 .yg[data-phone] .yg-pick { width: 92px; }
 .yg[data-phone] .yg-tray { width: calc(100% - 12px); padding: 12px; }
+.yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 4px 12px; }
+.yg[data-phone] .yg-tray-head span { order: 1; flex-basis: 100%; }
+.yg[data-phone] .yg-tray-head strong { max-width: calc(100% - 130px); }
 
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }

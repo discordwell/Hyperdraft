@@ -18,7 +18,8 @@ function modeName(move: Move, board: DuelBoard) {
     const n = board.unseen.filter((c) => c.kind !== 'monster' && fits(c.answers)).reduce((sum, c) => sum + c.left, 0);
     return <span className="yg-guess"><Sign name={said === 'neither' ? 'asks' : MOMENTS[said].sign} /><b>{GUESSES[said]}</b><small>{n} of their cards</small></span>;
   }
-  if (move.placement === 'atk' || move.placement === 'def') return <span className="yg-guess"><Sign name={move.placement === 'atk' ? 'blade' : 'shield'} /><b>{move.placement === 'atk' ? 'In attack' : 'In defence'}</b></span>;
+  const stands = /\+(atk|def)$/.exec(move.id)?.[1];
+  if (stands) return <span className="yg-guess"><Sign name={stands === 'atk' ? 'blade' : 'shield'} /><b>{stands === 'atk' ? 'In attack' : 'In defence'}</b></span>;
   const own = move.label.split(': ');
   return own.length > 1 ? own[own.length - 1].replace(/^./, (c) => c.toUpperCase()) : undefined;
 }
