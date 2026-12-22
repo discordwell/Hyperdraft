@@ -88,7 +88,7 @@ export function NewRun(props: Props) {
     { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
   ];
   const notes: ReactNode[] = [];
-  if (save.kind === "ok") notes.push(<GivesUp key="save" />);
+  if (save.kind === "ok") notes.push(<GivesUp key="save" style={{ maxWidth: "none", fontSize: "inherit" }} />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
   return (
     <Shore
