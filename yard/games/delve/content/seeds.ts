@@ -40,8 +40,8 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   // 2026-12-22: with Heaped Cairn or Waymark, which kept a block of four and hit nothing, 4 of 14 runs held to the Cairns got past
   // the first act, where 15 of 21 did that took nothing here. Over the same 16 starts these three got 15, 12 and 13 past it.
   drive: [
-    { card: "foot", says: "It hits at every Work, and with it Drive Home hits twice." },
-    { card: "wedgecairn", says: "It cracks the foe at every Work, and Drive Home hits twice." },
+    { card: "foot", says: "It hits at every Work, and Drive Home hits twice with it." },
+    { card: "wedgecairn", says: "It cracks the foe, and Drive Home hits twice with it." },
     { card: "cairn", says: "One Cairn standing makes it two blows, and two make it four." },
   ],
   fold: [
