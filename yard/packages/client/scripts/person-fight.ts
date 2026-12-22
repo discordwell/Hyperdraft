@@ -3,7 +3,8 @@
 //   node packages/client/scripts/person-fight.ts <out folder> mugger [runner person.lottie ...]
 //
 //   fight-<id>.png       the first case he fights in, at rest: he is there from the start, comes with a later wave, or is
-//                        called. For someone who only stands by (`person.<id>`), the first case that is drawn with that painting
+//                        called (by another, or by what goes on in the room). For someone who only stands by
+//                        (`person.<id>`), the first case that is drawn with that painting
 //   fight-<id>-blow.png  only with BLOW=yes, for it takes minutes: the moment his blow lands, or his own move where he strikes nobody
 //
 // With no arguments it lists everyone who fights or stands by in a case and has no body yet, and which of them are painted.
@@ -17,10 +18,11 @@ import { chromium } from "@playwright/test";
 import { noir } from "@yard/content-noir";
 import { artIdOf } from "../src/shared/assets/catalog.ts";
 import { figureIn } from "../src/shared/assets/figure-in.ts";
+import { firstTurnState } from "../src/shared/hooks/fixtures.ts";
 
 type Figure = { readonly id: string; readonly kind: string; readonly pose: string };
 type Hooks = {
-  readonly __yard: { ready(): Promise<void>; load(s: object): Promise<void>; settled(): Promise<void>; settle(): Promise<void>; act(key: string): Promise<{ ok: boolean }>; legal(): { key: string }[]; readonly clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void } };
+  readonly __yard: { ready(): Promise<void>; loadSave(s: object): Promise<void>; settled(): Promise<void>; settle(): Promise<void>; act(key: string): Promise<{ ok: boolean }>; legal(): { key: string }[]; readonly clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void } };
   readonly __yardStage: { probe(): { readonly figures: readonly Figure[] } };
 };
 
@@ -48,7 +50,7 @@ const casesOf = (id: string): string[] => {
   const callers = Object.values(enemies).filter((e) => JSON.stringify(e).includes(`"enemy":"${id}"`)).map((e) => String(e.id));
   const has = (part: unknown, who: readonly string[]): boolean => [...JSON.stringify(part ?? null).matchAll(/"enemy":"(\w+)"/g)].some((m) => who.some((w) => m[1] === w || artIdOf(m[1]!) === w));
   const all = Object.values(cases);
-  return [...new Set([...all.filter((c) => has(c.enemies, [id])), ...all.filter((c) => has(c.waves, [id])), ...all.filter((c) => has(c.enemies, callers))].map((c) => String(c.id)))];
+  return [...new Set([...all.filter((c) => has(c.enemies, [id])), ...all.filter((c) => has(c.waves, [id])), ...all.filter((c) => has(c.scene, [id])), ...all.filter((c) => has(c.enemies, callers))].map((c) => String(c.id)))];
 };
 
 const site = spawn("node", ["e2e/serve.ts", String(port)], { cwd: client, stdio: "ignore" });
@@ -65,8 +67,12 @@ try {
   await page.waitForFunction(() => "__yard" in globalThis, null, { timeout: 120_000 });
   await page.evaluate(() => (globalThis as unknown as Hooks).__yard.ready());
   const figure = (id: string) => page.evaluate((id) => (globalThis as unknown as Hooks).__yardStage.probe().figures.find((f) => f.id === id) ?? null, id);
-  const load = async (firstTurn: string): Promise<void> => {
-    await page.evaluate(async (firstTurn) => { const y = (globalThis as unknown as Hooks).__yard; await y.load({ firstTurn }); await y.settled(); }, firstTurn);
+  const load = async (id: string): Promise<void> => {
+    const save = firstTurnState(noir, id);
+    // Nobody plays a card here, and whoever comes on the third turn has to find Augie alive.
+    save.run.hp = save.run.maxHp = 900;
+    await page.evaluate(async (save) => { const y = (globalThis as unknown as Hooks).__yard; await y.loadSave(save); await y.settled(); }, save);
+    await page.waitForFunction(() => "__yardStage" in globalThis, null, { timeout: 60_000 });
     await page.waitForTimeout(1500);
   };
   const endTurn = () => page.evaluate(() => { const keys = (globalThis as unknown as Hooks).__yard.legal().map((l) => l.key); return keys.find((k) => k === "endTurn:") ?? keys.find((k) => k.startsWith("endTurn")) ?? null; });
