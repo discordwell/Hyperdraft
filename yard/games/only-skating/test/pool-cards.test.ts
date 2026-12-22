@@ -128,8 +128,8 @@ describe("the pool's words", () => {
           "Style. When you land, your next line starts with 5 points for each landing this fight.",
         ],
         [
-          "Style. Every third trick you play in a turn lands the line. Your turn goes on.",
-          "Style. Every third trick you play in a turn adds 1 to the multiplier and lands the line. Your turn goes on.",
+          "Style. Every third trick you play in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
+          "Style. Every third trick you play in a turn adds 2 to the multiplier and lands the line. Your turn goes on.",
         ],
         [
           "Style. When you ride on, every foe loses 4 health for each trick in the line.",
@@ -272,7 +272,7 @@ describe("the pool's words", () => {
           "Pocket. +4 to the line. A spin. Spend all your energy to put a spin on the bar and add 4 to the line for each one.",
         ],
         [
-          "Style. When you lose health, put a spin on the bar.",
+          "Style. When you lose health, put two spins on the bar.",
           "Style. When you lose health, put two spins on the bar.",
         ],
         [
@@ -340,8 +340,8 @@ describe("the pool's words", () => {
           "+2 to the line. A grind. Gain 4 Block. Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar.",
         ],
         [
-          "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 1 more card next turn.",
-          "+4 to the line. A hand trick. While this is in the line, when you lose health, gain 1 Grip and draw 1 more card next turn.",
+          "+4 to the line. A hand trick. While this is in the line, when you lose health, draw 2 more cards next turn.",
+          "+4 to the line. A hand trick. While this is in the line, when you lose health, gain 1 Grip and draw 2 more cards next turn.",
         ],
         [
           "+14 to the line. Two flips and a spin. Costs 1 less for each kind on the bar.",
@@ -574,11 +574,9 @@ describe("landing often, and never", () => {
     const s = playAll(at(["hair_trigger", "kickflip", "ollie_180", "five_o", "ollie"]), ["hair_trigger", "kickflip", "ollie_180"]);
     const whole = playAll(at(["kickflip", "ollie_180", "five_o"]), ["kickflip", "ollie_180", "five_o"]);
     const after = cast(s, "five_o").state;
-    expect([lost(after)[0], line(after).cards.length, line(after).landings, read(game, after).enc.player.block]).toEqual([deals(whole), 0, 1, read(game, whole).enc.player.block]);
-    expect(line(cast(after, "ollie").state).cards.length).toBe(1);
-    // Fixed, 1 more on the multiplier for the landing it makes, and none left after it.
-    const f = playAll(at(["hair_trigger", "kickflip", "ollie_180", "five_o"], "dummy", ["hair_trigger"]), ["hair_trigger", "kickflip", "ollie_180", "five_o"]);
-    expect([lost(f)[0], line(f).mult]).toEqual([deals(whole) + line(whole).trickPoints, 0]);
+    // 2 more on the multiplier for the landing it makes, and none left after it.
+    expect([lost(after)[0], line(after).cards.length, line(after).landings, read(game, after).enc.player.block]).toEqual([deals(whole) + 2 * line(whole).trickPoints, 0, 1, read(game, whole).enc.player.block]);
+    expect([line(after).mult, line(cast(after, "ollie").state).cards.length]).toEqual([0, 1]);
   });
   it("Noise Complaint: every foe loses 4 for each trick in the line as she rides", () => {
     expect(lost(ride(played(["noise_complaint", "kickflip", "ollie_180", "ollie"], "seer_pair")))).toEqual([8, 8]);
@@ -836,9 +834,8 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const f = edit(game, at(["full_send"], "dummy", ["full_send"]), (es) => void (es.enc.player.energy = 3));
     expect(line(cast(f, "full_send").state).trickPoints).toBe(16);
   });
-  it("Seeing Stars: each wound is a spin; fixed, two", () => {
-    expect(line(played(["seeing_stars", "break_a_leg"])).bar.spin).toBe(1);
-    expect(line(played(["seeing_stars", "break_a_leg"], "dummy", ["seeing_stars"])).bar.spin).toBe(2);
+  it("Seeing Stars: each wound is two spins", () => {
+    expect(line(played(["seeing_stars", "break_a_leg"])).bar.spin).toBe(2);
   });
   it("Sleep When You're Dead: 3 health for 2 energy every turn; fixed, a card too", () => {
     const s = ride(played(["sleep_when_youre_dead"]));
@@ -939,7 +936,7 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     expect(line(played(keys)).bar).toEqual({ spin: 0, grind: 4, hands: 0, flip: 0 });
     expect(line(played(keys)).mult).toBe(4);
   });
-  it("Eat It: a card more next turn for a wound; fixed, a Grip too", () => {
+  it("Eat It: two cards more next turn for a wound; fixed, a Grip too", () => {
     const s = (keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState => ride(grip(played(keys, "bite", fixed), 5));
     expect(hand(s(["eat_it"])) - hand(s(["nose_grab"]))).toBeGreaterThan(0);
     expect(line(s(["eat_it"], ["eat_it"])).grip).toBeGreaterThan(line(s(["eat_it"])).grip);

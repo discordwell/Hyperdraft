@@ -125,7 +125,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 | **Noise Complaint** | none | uncommon | Style, 1 | When you ride on, every foe loses 4 health for each trick in the line. | 6 health | A long line hurts them while it is still up. |  |
 | **Do a Kickflip!** | flip | common | 0, joins no line | Put a Kickflip in your hand for this fight. | two Kickflips | What everybody shouts at a skater. The deck fills with Kickflips as the fight goes on. |  |
 | **Hush Money** | none | uncommon | 0, joins no line | Pay 20 coin to halve what every foe deals until your next turn. | Pocket | Coin gets you out of one bad turn. | the price in coin |
-| **Hair Trigger** | flip | rare | Style, 1 | Every third trick you play in a turn lands the line. Your turn goes on. | and adds 1 to the multiplier first | A turn becomes a burst of landings. | `land` |
+| **Hair Trigger** | flip | rare | Style, 1 | Every third trick you play in a turn adds 2 to the multiplier and lands the line. Your turn goes on. | costs 0 | A turn becomes a burst of landings. | `land` |
 
 ### Landing 3
 
@@ -172,7 +172,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Shrapnel** | grind | uncommon | Style, 1 | When you lose a symbol from the bar, the foe with the least health takes 8. | every foe does | The bar is ammunition. | `shed` |
 | **Easy Come** | flip | uncommon | Style, 1 | When you lose a symbol from the bar, draw 1 more card next turn. | costs 0 | What the bar loses, the hand gets. | `shed` |
 | **Pop Out** | flip | common | 1, a flip, +4 | Draw 1 card for every 5 Block you hold. | every 3 Block | A wall turns into a hand of cards. |  |
-| **Seeing Stars** | spin | rare | Style, 1 | When you lose health, put a spin on the bar. | two spins | Every separate wound is a spin. |  |
+| **Seeing Stars** | spin | rare | Style, 1 | When you lose health, put two spins on the bar. | costs 0 | Every separate wound is a spin. |  |
 | **No Pads** | grind | rare | Style, 1 | Block you would gain goes into the line as points instead, twice over. | costs 0 | Gives up defence for the fight. |  |
 | **Sweep the Spot** | grind | common | 1, a grind, +3, Block 5 | Snap a card from your hand. | Snap up to three | A thinner deck for this fight. |  |
 | **Dominoes** | flip | uncommon | 1, a flip, +5 | Land: every foe loses 6 health for each foe standing. | as you play it, not as you land | Clears a crowd that one landing cannot reach. | `foes` |
@@ -206,7 +206,7 @@ The last three tables went in as one landing.
 | **On a Roll** | spin | uncommon | 1, a spin, +4 | Put one more spin on the bar for each landing this fight. | Land: this is back in your hand next turn. | Small landings add up to a 720. |  |
 | **Broken Record** | spin | rare | 1, a spin, +3 | This stays in the line when you land. Land: double its points. | Land: triple its points. | Every landing leaves it bigger. | `stays` |
 | **Ledge Hog** | grind | uncommon | 1, a grind, +2, Block 4 | Turn everything on the bar into grinds. Add 1 to the multiplier for each grind on the bar. | costs 0 | A mixed bar becomes one long row of grinds, and the multiplier counts them. |  |
-| **Eat It** | Hands | common | 1, a hand trick, +4 | While this is in the line, when you lose health, draw 1 more card next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
+| **Eat It** | Hands | common | 1, a hand trick, +4 | While this is in the line, when you lose health, draw 2 more cards next turn. | and gain 1 Grip | A bad turn deals a big hand. |  |
 | **Gazelle Flip** | flip | uncommon | 4, two flips and a spin, +14 | Costs 1 less for each kind on the bar. | for each symbol on the bar | A big trick that mixing pays for. |  |
 | **Impossible** | flip | rare | 4, two flips, +20 | Costs 1 less for each trick in the line. | costs 3 | The trick that comes last in a long turn. |  |
 
@@ -354,7 +354,7 @@ Cards: Show Off, Juggling Act, Hold My Drink, Blindside, Call It a Night, Curl U
 **The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Stalefish, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
 Cards: Victory Lap, Muscle Memory, Scout, Stalefish, White Knuckles, Switch Up, Sweep the Spot, Manual. Parts: Wood Chipper, Dumpster Key, Razor Tail, Worn-In Deck.
 
-**Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 30. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 94 with The Cleaver. Then a Rail Ride on its own, and that's 30 too. Three foes, one turn."
+**Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 52. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 142 with The Cleaver. Then a Rail Ride on its own, and that's 30 more. Three foes, one turn."
 Cards: Hair Trigger, Getting Warmer, Stomp, Cannonball, Big Spin, On a Roll, Broken Record, Kinetic, Kick Out. Parts: The Cleaver, Double Set, The Strongbox.
 
 **The trick that never ends.** "A fixed No Comply, Slow Grind, and I sit on it for two turns. Third turn I play a fixed Hung Up and land 96, and the Slow Grind is still there, worth 36. I ride once more and it's 108. Fifth turn, a Kickflip, then Backspin, which adds the trick before it. With the Best Trick Medal that's the 108 again. I land 687."
