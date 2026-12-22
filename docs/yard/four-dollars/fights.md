@@ -1307,15 +1307,15 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Mr. Pryce | White tie, ivory gavel, very tall and thin | "Do I hear a year?" |
 | Mrs. Van Alst and Mr. Thorne | A paddle and a lorgnette; a paddle and an ear plug | "I had one from the Flats before. It didn't last." |
 | The Conductor | Brass buttons, no eyes under the cap, a ticket punch | "Tickets, please. Yours is a single." |
-| Amos Crale and the Pallbearers | A tape measure round his neck, kindly; four men the same height | "Forty-two long. Thank you, Mr. Sloane." |
+| Amos Crale and the Pallbearers | A tape measure round his neck, kindly; men all one height, each with his head pushed over by a box that isn't there | "Forty-two long. Thank you, Mr. Sloane." |
 | Matron Edda Pruce | Starched, enormous, one squeaking shoe | "Shh." |
 | Valentine Orr | Croupier in white gloves, hair parted with a ruler | "The house thanks the gentleman." |
 | The Other Mr. Sloane | Augie, buttoned the other way, smiling | "I'd have read it first." |
 | Ezra Lott | Bowler, a string of tags round his neck | "Sign here, and I'm sorry about the stairs." |
-| The men of 1889 | Caps with candles, water running out of their sleeves | "Is it Friday?" |
+| The men of 1889 | A dead lamp on the cap, one empty hand held out, water running over the lip and out of the sleeves | "Is it Friday?" |
 | The Sabos | Her in an apron with the bread knife; him, twice | "Joe takes sugar." |
 | Guy Merrill | Dinner jacket, wet face, both hands on the stand | "And this one goes out to Mr. Harold Beck." |
-| The mannequins | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
+| The mannequins | Evening clothes with price tags, shut painted mouths, somebody's real shoes, stopped in the middle of a step | (nothing; one of them is nearer) |
 | Lt. Strand (he has a face; he needs a body) | Hat in one hand, cuffs in the other | "Make it easy on both of us, Augie." |
 | Caspar Lund | Evening clothes, very sunburned, one suitcase, empty | "I had a lovely time." |
 | The two in gray gloves | Tall, patient, the same coat | (they wait for him to finish his drink) |
