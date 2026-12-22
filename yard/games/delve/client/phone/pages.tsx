@@ -618,28 +618,34 @@ export const REMOVAL_BACK_W = 96;
 
 // ---- the ending, the title ------------------------------------------------------------------------------------------
 
-/** The ending's slab: the heading at 24 px in two lines at most, the counts (or what took Wren and the depth), the buttons. */
+/**
+ * The ending's slab (views.tsx `Ending`): the heading, the counts (or what took Wren and the depth), what the run did to
+ * his wins in a row, the one press to the next run, and the other ways on beside each other under it.
+ */
 export function phoneEndingLayout(size: Size, need: { readonly counts: number; readonly lost: boolean }): Page {
   const w = Math.min(size.w - 4 * SIDE, 640);
-  const headH = 2 * lineH(24);
-  const h = 12 + headH + 10 + TAP + 10 + TAP + 12;
+  const gap = 8;
+  const h = 10 + lineH(26) + gap + TAP + gap + lineH(15) + gap + TAP + 10 + TAP + 10;
   const slab: Rect = { x: Math.round((size.w - w) / 2), y: Math.round(BAR_H + (size.h - BAR_H - h) / 2), w, h };
-  const parts: Part[] = [part("slab", "area", slab), part("heading", "words", { x: slab.x + 16, y: slab.y + 12, w: w - 32, h: headH }, { in: "slab", px: 24 })];
-  const rowY = slab.y + 12 + headH + 10;
-  const items = need.lost ? [["took", 200], ["depth", 64]] as const : Array.from({ length: need.counts }, (_, i) => [`count ${i + 1}`, 64] as const);
-  const span = items.reduce((a, [, iw]) => a + iw, 0) + (items.length - 1) * 8;
-  let x = Math.round(slab.x + (w - span) / 2);
-  for (const [name, iw] of items) {
-    parts.push(part(name, "explain", { x, y: rowY, w: iw, h: TAP }, { in: "slab", px: 18 }));
-    x += iw + 8;
-  }
-  const buttons = need.lost ? [["to title", 220]] as const : [["credits", 140], ["to title", 220]] as const;
-  const bspan = buttons.reduce((a, [, bw]) => a + bw, 0) + (buttons.length - 1) * 12;
-  x = Math.round(slab.x + (w - bspan) / 2);
-  for (const [name, bw] of buttons) {
-    parts.push(part(name, "control", { x, y: rowY + TAP + 10, w: bw, h: TAP }, { in: "slab", px: 14 }));
-    x += bw + 12;
-  }
+  const parts: Part[] = [part("slab", "area", slab)];
+  let y = slab.y + 10;
+  /** Parts side by side in the middle of the slab, each by its name and width. */
+  const across = (role: "explain" | "control", px: number, items: readonly (readonly [string, number])[], between: number): void => {
+    let x = Math.round(slab.x + (w - items.reduce((a, [, iw]) => a + iw, 0) - (items.length - 1) * between) / 2);
+    for (const [name, iw] of items) {
+      parts.push(part(name, role, { x, y, w: iw, h: TAP }, { in: "slab", px }));
+      x += iw + between;
+    }
+  };
+  parts.push(part("heading", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(26) }, { in: "slab", px: 26 }));
+  y += lineH(26) + gap;
+  across("explain", 18, need.lost ? [["took", 200], ["depth", 64]] : Array.from({ length: need.counts }, (_, i) => [`count ${i + 1}`, 64] as const), 8);
+  y += TAP + gap;
+  parts.push(part("wins in a row", "words", { x: slab.x + 16, y, w: w - 32, h: lineH(15) }, { in: "slab", px: 15 }));
+  y += lineH(15) + gap;
+  across("control", 14, [["again", 400]], 10);
+  y += TAP + 10;
+  across("control", 14, need.lost ? [["choose how hard", 220], ["to title", 220]] : [["choose how hard", 220], ["credits", 110], ["to title", 220]], 10);
   return { size, parts };
 }
 

@@ -66,7 +66,8 @@ export const facts: FactsTable<Shape> = {
   // loop failed on every title frame. A1 r2 (2026-12-12): the map's rest and trader are pages of their own; the rest's is
   // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
   // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
-  budgets: { title: 31, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
+  // The wins in a row (2026-12-22) are 8 words more on the title and at most 14 on an ending, with what beat her.
+  budgets: { title: 39, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {

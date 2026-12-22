@@ -33,8 +33,9 @@ export const PHONE_BAR_CSS = [
   `[data-form="phone"] [data-next-fight] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
   `[data-form="phone"] [data-region="ending"] { gap: 8px !important; padding: 8px 12px !important; }`,
-  `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 10px !important; }`,
+  `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 8px !important; }`,
   `[data-form="phone"] [data-region="ending"] h1 { font-size: 26px !important; }`,
+  `[data-form="phone"] [data-region="ending"] button { font-size: 14px !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: 15px !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
 ].join("\n");

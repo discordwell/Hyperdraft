@@ -23,7 +23,7 @@ import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, PassPay, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { cardsForSale, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -32,6 +32,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -39,6 +40,7 @@ import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx
 import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { howFar } from "../../../packages/protocol/src/index.ts";
 import { whyMore } from "./things.tsx";
 import { MOUNTAIN } from "../bible/story.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -955,19 +957,20 @@ export function tookWren(o: DelveObs): NonNullable<DelveObs["fell"]> | null {
  * where no foe's hit did, the fight, by its stop's glyph. Regression (G2 r2, looker-rules 5): the page named only the
  * fight, "THE ICE CAVE", which names no foe (screens.json, Death and victory: "Death names what took Wren").
  */
-/** The size of the picture of the foe that took Wren, on the lost ending. */
-const TOOK_PX = 64;
+/** The size of the picture of the foe that took Wren, on the lost ending; on a phone a finger's, so the page stands whole. */
+const TOOK_PX = { desk: 64, phone: PHONE.tap } as const;
 
 export function Took(props: { readonly took: NonNullable<DelveObs["fell"]> }) {
   const by = props.took.by;
+  const px = TOOK_PX[useForm() === "phone" ? "phone" : "desk"];
   const tip = useTip(by === undefined ? { title: props.took.name, line: "The fight you fell in." } : { title: by.name, line: `It took you down in ${props.took.name}.` });
   const name = by?.name ?? props.took.name;
   return (
     <span {...tip} role="img" aria-label={by === undefined ? `You fell at ${props.took.name}` : `${by.name} took you down in ${props.took.name}`} data-took={by?.enemy ?? ""} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
       {/* The foe's picture in a box of its own size: drawn bare, the picture took its own size and pushed Back to the title past the window's foot at 1024 by 768 (screen.clipping). */}
       {by === undefined ? <Glyph name={mapGlyphs()[props.took.kind] ?? "fight"} size={30} /> : (
-        <span style={{ position: "relative", display: "inline-block", width: TOOK_PX, height: TOOK_PX, overflow: "hidden", flex: "none" }}>
-          <Art artKey={portraitArt(by.enemy)} w={TOOK_PX} h={TOOK_PX} fit="contain" />
+        <span style={{ position: "relative", display: "inline-block", width: px, height: px, overflow: "hidden", flex: "none" }}>
+          <Art artKey={portraitArt(by.enemy)} w={px} h={px} fit="contain" />
         </span>
       )}
       <span>{name}</span>
@@ -989,6 +992,26 @@ function Depth(props: { readonly o: DelveObs }) {
     </span>
   );
 }
+
+/** What the run did to his wins in a row, and on a desk his last runs under it (the shell's ui/Past.tsx, 2026-12-22). */
+function InARow() {
+  const phone = useForm() === "phone";
+  return (
+    <div className="col" style={{ alignItems: "center", gap: 6 }}>
+      <EndLine style={{ fontSize: "var(--fs-lg)", textAlign: "center" }} />
+      {!phone && <LastRuns />}
+    </div>
+  );
+}
+
+/**
+ * Where a run stands and what beat it, for the runs the shell remembers (game.ts `runSaid`): the rows down its act's map,
+ * and the foe that took Wren as the lost ending names it (`tookWren`), else the fight she fell in.
+ */
+export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => {
+  const took = tookWren(o);
+  return { where: howFar(o.inner, { one: "row", many: "rows" }), by: took === null ? null : { name: took.by?.name ?? took.name, foe: took.by?.enemy ?? null } };
+};
 
 /** A picture filling the page under the bar, behind what the page draws on it. */
 export function Backdrop(props: { readonly artKey: string; readonly box: Props["box"] }) {
@@ -1053,6 +1076,7 @@ function Ending(props: Props) {
             {took !== null && <Took took={took} />}
             <Depth o={o} />
           </div>
+          <InARow />
           {ways()}
         </div>
       </Page>
@@ -1079,6 +1103,7 @@ function Ending(props: Props) {
       <div data-ending="won" style={slab}>
         {heading(ENDING.won)}
         <Counts o={o} />
+        <InARow />
         {ways(
           <button type="button" {...creditsTip} data-control={CONTROL.credits} data-move-on="credits" style={QUIET} onClick={() => props.send({ kind: "local", msg: { t: "credits" } })}>
             Credits
