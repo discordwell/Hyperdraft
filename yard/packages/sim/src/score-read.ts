@@ -1,0 +1,185 @@
+// Does a deck's score go with wins? Reads whole runs of several ways of drafting on the same seeds and the scores of the
+// decks they held as acts 2 and 3 began (deck-score.ts), and says, pair of ways by pair of ways, whether the score puts
+// first the one that won more; and within one way, whether the runs scored higher won more often. Intervals are 95%.
+
+import type { FightRead } from "./deck-score.ts";
+import { mix, unit } from "./model.ts";
+
+export type RunEnd = { readonly way: string; readonly seed: number; readonly result: string; readonly act: number };
+export type ScoreRow = { readonly way: string; readonly seed: number; readonly act: number; readonly hp: number; readonly maxHp: number; readonly through: number; readonly throughFull: number; readonly asks: number | null; readonly fights: readonly FightRead[] };
+
+const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length;
+
+/** The mean health a role's trials cost, as a share of the full health; null where the act's set held none. */
+export function lostIn(s: ScoreRow, role: FightRead["role"]): number | null {
+  // Case by case first, so a case played on more samples weighs no more than another.
+  const cases = s.fights.filter((f) => f.role === role).map((f) => mean(f.lost) / s.maxHp);
+  return cases.length === 0 ? null : mean(cases);
+}
+
+/** Each reading of a deck, turned so that higher is better. */
+export const MEASURES: Readonly<Record<string, (s: ScoreRow) => number | null>> = {
+  through: (s) => s.through,
+  "through, full": (s) => s.throughFull,
+  asks: (s) => (s.asks === null ? null : -s.asks / s.maxHp),
+  plain: (s) => neg(lostIn(s, "plain")),
+  hard: (s) => neg(lostIn(s, "hard")),
+  boss: (s) => neg(lostIn(s, "boss")),
+};
+const neg = (x: number | null): number | null => (x === null ? null : -x);
+
+/** A mean with its interval over `n` values. */
+export type Est = { readonly mean: number; readonly lo: number; readonly hi: number; readonly n: number };
+
+/** The mean of `xs` with a normal 95% interval; null with fewer than two. */
+export function est(xs: readonly number[]): Est | null {
+  const n = xs.length;
+  if (n < 2) return null;
+  const m = mean(xs);
+  const h = (1.96 * Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / (n - 1))) / Math.sqrt(n);
+  return { mean: m, lo: m - h, hi: m + h, n };
+}
+
+/** 1: `e` is clear above 0; -1: clear below; 0: not clear. */
+export const clear = (e: Est | null): -1 | 0 | 1 => (e === null ? 0 : e.lo > 0 ? 1 : e.hi < 0 ? -1 : 0);
+
+export type Pair = {
+  readonly a: string;
+  readonly b: string;
+  /** Wins of a less wins of b, run by run on the seeds both played: 0.1 is 10 runs of 100. */
+  readonly wins: Est | null;
+  /** By act and measure: the score of a less that of b on the seeds where both came to the act. */
+  readonly scores: ReadonlyMap<string, Est | null>;
+};
+
+export const scoreKey = (act: number, measure: string): string => `${act} ${measure}`;
+
+const by = <T>(xs: readonly T[], key: (x: T) => string): Map<string, T[]> => {
+  const m = new Map<string, T[]>();
+  for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
+  return m;
+};
+const waysOf = (runs: readonly RunEnd[]): string[] => [...new Set(runs.map((r) => r.way))];
+const actsOf = (scores: readonly ScoreRow[]): number[] => [...new Set(scores.map((s) => s.act))].sort((a, b) => a - b);
+
+/** Every pair of ways, the one with more wins first. */
+export function pairsOf(runs: readonly RunEnd[], scores: readonly ScoreRow[]): Pair[] {
+  const won = new Map(runs.map((r) => [`${r.way}|${r.seed}`, r.result === "won" ? 1 : 0]));
+  const at = new Map(scores.map((s) => [`${s.way}|${s.seed}|${s.act}`, s]));
+  const ways = waysOf(runs);
+  const seeds = [...new Set(runs.map((r) => r.seed))];
+  const out: Pair[] = [];
+  for (let i = 0; i < ways.length; i++)
+    for (let j = i + 1; j < ways.length; j++) {
+      const wins = (a: string, b: string): Est | null => est(seeds.flatMap((s) => (won.has(`${a}|${s}`) && won.has(`${b}|${s}`) ? [won.get(`${a}|${s}`)! - won.get(`${b}|${s}`)!] : [])));
+      const first = wins(ways[i]!, ways[j]!);
+      const [a, b] = (first?.mean ?? 0) >= 0 ? [ways[i]!, ways[j]!] : [ways[j]!, ways[i]!];
+      const diffs = new Map<string, Est | null>();
+      for (const act of actsOf(scores))
+        for (const [m, f] of Object.entries(MEASURES)) {
+          const xs = seeds.flatMap((s) => {
+            const [p, q] = [at.get(`${a}|${s}|${act}`), at.get(`${b}|${s}|${act}`)];
+            const [x, y] = [p === undefined ? null : f(p), q === undefined ? null : f(q)];
+            return x === null || y === null ? [] : [x - y];
+          });
+          diffs.set(scoreKey(act, m), est(xs));
+        }
+      out.push({ a, b, wins: wins(a, b), scores: diffs });
+    }
+  return out;
+}
+
+/** What a measure did over the pairs whose wins are clear of each other. */
+export type Verdict = { readonly clearPairs: number; readonly same: number; readonly sameClear: number; readonly against: number; readonly againstClear: number; readonly unread: number };
+
+export function verdictOf(pairs: readonly Pair[], act: number, measure: string): Verdict {
+  const v = { clearPairs: 0, same: 0, sameClear: 0, against: 0, againstClear: 0, unread: 0 };
+  for (const p of pairs) {
+    const w = clear(p.wins);
+    if (w === 0) continue;
+    v.clearPairs++;
+    const d = p.scores.get(scoreKey(act, measure)) ?? null;
+    if (d === null) v.unread++;
+    else if (Math.sign(d.mean) === w) {
+      v.same++;
+      if (clear(d) === w) v.sameClear++;
+    } else {
+      v.against++;
+      if (clear(d) === -w) v.againstClear++;
+    }
+  }
+  return v;
+}
+
+/**
+ * How often, of two runs of one way of which one was won, the won one was scored higher (a tie is half): 0.5 says the
+ * score knows nothing. Pairs are taken within a way only and pooled over the ways; the interval resamples each way's runs.
+ */
+export function withinWays(runs: readonly RunEnd[], scores: readonly ScoreRow[], act: number, f: (s: ScoreRow) => number | null, tries = 1000): { readonly auc: number; readonly lo: number; readonly hi: number; readonly won: number; readonly lost: number } | null {
+  const result = new Map(runs.map((r) => [`${r.way}|${r.seed}`, r.result]));
+  const groups = [...by(scores.filter((s) => s.act === act), (s) => s.way).values()].map((g) =>
+    g.flatMap((s) => {
+      const x = f(s);
+      const r = result.get(`${s.way}|${s.seed}`);
+      return x === null || (r !== "won" && r !== "lost") ? [] : [{ x, won: r === "won" }];
+    }),
+  );
+  const auc = (gs: typeof groups): number | null => {
+    let right = 0;
+    let all = 0;
+    for (const g of gs) {
+      const lost = g.filter((r) => !r.won);
+      for (const w of g) if (w.won) for (const l of lost) { all++; right += w.x > l.x ? 1 : w.x === l.x ? 0.5 : 0; }
+    }
+    return all === 0 ? null : right / all;
+  };
+  const whole = auc(groups);
+  if (whole === null) return null;
+  const again = Array.from({ length: tries }, (_, t) => auc(groups.map((g, i) => g.map((_, j) => g[Math.floor(unit(mix(t, i, j)) * g.length)]!))))
+    .filter((x): x is number => x !== null)
+    .sort((a, b) => a - b);
+  const q = (p: number): number => again[Math.min(again.length - 1, Math.floor(p * again.length))]!;
+  const ended = groups.flat();
+  return { auc: whole, lo: q(0.025), hi: q(0.975), won: ended.filter((r) => r.won).length, lost: ended.filter((r) => !r.won).length };
+}
+
+const n2 = (x: number): string => (Math.abs(x) < 0.005 ? "0.00" : x.toFixed(2));
+const say = (e: Est | null): string => (e === null ? "-" : `${e.mean > 0 ? "+" : ""}${n2(e.mean)} [${n2(e.lo)}, ${n2(e.hi)}] ${e.n}${clear(e) === 0 ? "" : " *"}`);
+
+/** The whole reading, as text. */
+export function report(runs: readonly RunEnd[], scores: readonly ScoreRow[]): string {
+  const out: string[] = [];
+  const ways = waysOf(runs).map((way) => {
+    const rs = runs.filter((r) => r.way === way);
+    const won = rs.filter((r) => r.result === "won").length;
+    return { way, n: rs.length, won, act2: rs.filter((r) => r.act >= 2 || r.result === "won").length, act3: rs.filter((r) => r.act >= 3 || r.result === "won").length };
+  });
+  ways.sort((a, b) => b.won / b.n - a.won / a.n);
+  out.push("way: won of runs (share); came to act 2, act 3");
+  for (const w of ways) out.push(`  ${w.way}: ${w.won} of ${w.n} (${((100 * w.won) / w.n).toFixed(0)}%); ${w.act2}, ${w.act3}`);
+  const measures = Object.entries(MEASURES);
+  for (const act of actsOf(scores)) {
+    out.push("", `act ${act}, the mean of each way's scores (higher is better; lost health and asks are shares of full health, below 0)`);
+    for (const { way } of ways) out.push(`  ${way}: ${measures.map(([m, f]) => `${m} ${say(est(scores.filter((s) => s.way === way && s.act === act).flatMap((s) => f(s) ?? [])))}`).join("; ")}`);
+  }
+  const pairs = pairsOf(runs, scores);
+  out.push("", "pairs, the one with more wins first: difference in wins, then in each score on the seeds where both came to the act (* clear of 0)");
+  for (const p of pairs) {
+    out.push(`  ${p.a} over ${p.b}: wins ${say(p.wins)}`);
+    for (const act of actsOf(scores)) out.push(`    act ${act}: ${measures.map(([m]) => `${m} ${say(p.scores.get(scoreKey(act, m)) ?? null)}`).join("; ")}`);
+  }
+  out.push("", "over the pairs whose wins are clear of each other: ordered as the wins are (of them clear of 0), against them (clear of 0)");
+  for (const act of actsOf(scores))
+    for (const [m] of measures) {
+      const v = verdictOf(pairs, act, m);
+      out.push(`  act ${act}, ${m}: ${v.same} of ${v.clearPairs} (${v.sameClear}), ${v.against} (${v.againstClear})${v.unread === 0 ? "" : `, ${v.unread} not read`}`);
+    }
+  out.push("", "within one way: of a won and a lost run, how often the won one scored higher (0.5 knows nothing)");
+  const plain: readonly (readonly [string, (s: ScoreRow) => number | null])[] = [...measures, ["health held", (s) => s.hp / s.maxHp]];
+  for (const act of actsOf(scores))
+    for (const [m, f] of plain) {
+      const w = withinWays(runs, scores, act, f);
+      if (w !== null) out.push(`  act ${act}, ${m}: ${n2(w.auc)} [${n2(w.lo)}, ${n2(w.hi)}], ${w.won} won and ${w.lost} lost`);
+    }
+  return out.join("\n");
+}

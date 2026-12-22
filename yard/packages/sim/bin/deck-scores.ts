@@ -1,0 +1,123 @@
+// Does the scoring of a deck predict wins? (player-agents unit U0-5; src/deck-score.ts, src/score-read.ts.) A way of
+// drafting is a player: the same flags but for how it takes cards. Three commands, over one folder of rows:
+//
+//   node packages/sim/bin/deck-scores.ts play  --dir DIR --way NAME --game ID --hard --seeds confirm --from K --runs N [--workers W] <player flags>
+//   node packages/sim/bin/deck-scores.ts score --dir DIR --pilot cheap|own --k 8 [--ways a,b] [--acts 2,3] [--from K --runs N] [--workers W] --game ID <flags of the one player the trials are fought by>
+//   node packages/sim/bin/deck-scores.ts read  --dir DIR [--pilot cheap|own] [--from K --runs N]
+//
+// play: whole runs of the way on the seeds, one row a run in DIR/NAME.runs.jsonl, with the state each act after the first
+//   began in. score: every such state scored by trials and the route chain, one row a state in DIR/NAME.PILOT.jsonl; it
+//   reads the states and never a run's end. read: wins of each way, its scores, and every pair of ways, wins against
+//   scores. A row that is there is not made again, so a stopped command goes on where it was; rows of two commits in one
+//   file are refused.
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { treeBuild } from "../../../harness/run/build-cache.ts";
+import { parseFlags } from "../src/cli.ts";
+import type { DeckRun, DeckScore, PilotName } from "../src/deck-score.ts";
+import { runJobs } from "../src/pool.ts";
+import type { ScoreRow } from "../src/score-read.ts";
+import { report } from "../src/score-read.ts";
+import { seedsOf } from "../src/seeds.ts";
+
+const REPO = resolve(import.meta.dirname, "../../../..");
+
+type RunLine = DeckRun & { readonly way: string; readonly commit: string; readonly plays: string };
+type ScoreLine = DeckScore & { readonly way: string; readonly seed: number; readonly commit: string; readonly pilot: PilotName; readonly seconds: number };
+
+const [command = "", ...argv] = process.argv.slice(2);
+const own = new Map<string, string>();
+const rest: string[] = [];
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i]!;
+  if (["--dir", "--way", "--pilot", "--k", "--ways", "--acts"].includes(a)) own.set(a.slice(2), argv[++i] ?? "");
+  else rest.push(a);
+}
+const need = (k: string): string => {
+  const v = own.get(k);
+  if (v === undefined || v === "") throw new Error(`--${k} is needed; the flags are at the top of packages/sim/bin/deck-scores.ts`);
+  return v;
+};
+
+const DIR = resolve(need("dir"));
+mkdirSync(DIR, { recursive: true });
+
+/** The rows of a file; a line cut short by a killed command is left out. */
+function rowsOf<T>(file: string): T[] {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .flatMap((l) => {
+      try {
+        return l === "" ? [] : [JSON.parse(l) as T];
+      } catch {
+        return [];
+      }
+    });
+}
+const waysIn = (): string[] => readdirSync(DIR).flatMap((f) => /^(.+)\.runs\.jsonl$/.exec(f)?.[1] ?? []).sort();
+const runsFile = (way: string): string => join(DIR, `${way}.runs.jsonl`);
+const scoresFile = (way: string, pilot: string): string => join(DIR, `${way}.${pilot}.jsonl`);
+const append = (file: string, row: unknown): void => appendFileSync(file, `${JSON.stringify(row)}\n`);
+/** A line cut short would take the next row with it. */
+const mend = (file: string): void => {
+  if (existsSync(file) && !readFileSync(file, "utf8").endsWith("\n")) appendFileSync(file, "\n");
+};
+function sameBuild(file: string, rows: readonly { readonly commit: string }[], commit: string): void {
+  const other = rows.find((r) => r.commit !== commit);
+  if (other !== undefined) throw new Error(`${file} holds rows of ${other.commit}, and this tree is ${commit}: give another folder`);
+}
+
+if (command === "play") {
+  const way = need("way");
+  const flags = parseFlags(rest);
+  const file = runsFile(way);
+  const commit = treeBuild(REPO);
+  const plays = rest.filter((_, i) => !["--seeds", "--from", "--runs", "--workers"].some((f) => rest[i] === f || rest[i - 1] === f)).join(" ");
+  mend(file);
+  const had = rowsOf<RunLine>(file);
+  sameBuild(file, had, commit);
+  if (had.some((r) => r.plays !== plays)) throw new Error(`${file} holds runs of "${had[0]!.plays}", not of "${plays}"`);
+  const done = new Set(had.map((r) => r.seed));
+  const seeds = seedsOf(flags.pool, flags.runs, flags.from).filter((s) => !done.has(s));
+  await runJobs("deckStarts", seeds.map((seed) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, seed, difficulty: flags.difficulty })), flags.workers, (_, r) => append(file, { way, commit, plays, ...r }));
+  const all = rowsOf<RunLine>(file);
+  console.log(`${way}: ${all.filter((r) => r.result === "won").length} won of ${all.length}; ${(all.reduce((a, r) => a + r.seconds, 0) / Math.max(1, all.length)).toFixed(1)} s a run`);
+} else if (command === "score") {
+  const pilot = need("pilot");
+  if (pilot !== "cheap" && pilot !== "own") throw new Error("--pilot takes cheap or own");
+  const samples = Number(own.get("k") ?? 8);
+  const acts = own.get("acts")?.split(",").map(Number);
+  const flags = parseFlags(rest);
+  const commit = treeBuild(REPO);
+  const wanted = rest.includes("--runs") ? new Set(seedsOf(flags.pool, flags.runs, flags.from)) : null;
+  const todo: { readonly way: string; readonly seed: number; readonly act: number; readonly state: string }[] = [];
+  for (const way of own.get("ways")?.split(",") ?? waysIn()) {
+    const file = scoresFile(way, pilot);
+    mend(file);
+    const had = rowsOf<ScoreLine>(file);
+    sameBuild(file, had, commit);
+    if (had.some((r) => r.samples !== samples)) throw new Error(`${file} holds scores of ${had[0]!.samples} samples, not ${samples}`);
+    const done = new Set(had.map((r) => `${r.seed}|${r.act}`));
+    for (const { seed, starts } of rowsOf<RunLine>(runsFile(way))) for (const s of starts) if ((wanted?.has(seed) ?? true) && (acts?.includes(s.act) ?? true) && !done.has(`${seed}|${s.act}`)) todo.push({ way, seed, act: s.act, state: s.state });
+  }
+  // Seed by seed over every way, so a command stopped early leaves whole pairs.
+  todo.sort((a, b) => a.seed - b.seed || a.act - b.act || (a.way < b.way ? -1 : 1));
+  console.error(`${todo.length} states to score`);
+  await runJobs("deckScore", todo.map((t) => ({ game: flags.game, spec: flags.spec, overrides: flags.overrides, state: t.state, pilot, samples })), flags.workers, (i, r) => {
+    const { way, seed } = todo[i]!;
+    append(scoresFile(way, pilot), { way, seed, commit, pilot, ...r });
+  });
+} else if (command === "read") {
+  const pilot = own.get("pilot") ?? "cheap";
+  const flags = parseFlags(rest);
+  const wanted = rest.includes("--runs") ? new Set(seedsOf(flags.pool, flags.runs, flags.from)) : null;
+  const inn = (r: { readonly seed: number }): boolean => wanted?.has(r.seed) ?? true;
+  const runs = waysIn().flatMap((w) => rowsOf<RunLine>(runsFile(w)).filter(inn).map(({ way, seed, result, act }) => ({ way, seed, result, act })));
+  const scores = waysIn().flatMap((w): ScoreRow[] => rowsOf<ScoreLine>(scoresFile(w, pilot)).filter(inn));
+  console.log(report(runs, scores));
+} else {
+  console.error(readFileSync(import.meta.filename, "utf8").split("\n\nimport ")[0]!.replace(/^\/\/ ?/gm, ""));
+  process.exitCode = 1;
+}

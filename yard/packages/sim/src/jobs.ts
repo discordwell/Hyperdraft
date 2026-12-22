@@ -26,6 +26,8 @@ import type { Task, TaskResult } from "./task.ts";
 import type { FightEndsReplay, FightEndsReplayJob, FightEndsRunsJob, FightTurns } from "./fight-ends-read.ts";
 import { fightEndsReplayJob, fightEndsRunsJob } from "./fight-ends-read.ts";
 import { runTask } from "./task.ts";
+import type { DeckRun, DeckScore, DeckScoreJob, DeckStartsJob } from "./deck-score.ts";
+import { deckScore, deckStarts } from "./deck-score.ts";
 
 /** Each kind's input and result. */
 export type JobMap = {
@@ -51,6 +53,8 @@ export type JobMap = {
   frameTake: [FrameTakeJob, Frame[]];
   fightEndsRuns: [FightEndsRunsJob, { readonly seed: number; readonly fights: readonly FightTurns[] }[]];
   fightEndsReplay: [FightEndsReplayJob, FightEndsReplay];
+  deckStarts: [DeckStartsJob, DeckRun];
+  deckScore: [DeckScoreJob, DeckScore & { readonly seconds: number }];
 };
 
 export type JobKind = keyof JobMap;
@@ -103,5 +107,9 @@ export function runJob(job: Job): Promise<unknown> {
       return fightEndsRunsJob(job.input);
     case "fightEndsReplay":
       return fightEndsReplayJob(job.input);
+    case "deckStarts":
+      return deckStarts(job.input);
+    case "deckScore":
+      return deckScore(job.input);
   }
 }
