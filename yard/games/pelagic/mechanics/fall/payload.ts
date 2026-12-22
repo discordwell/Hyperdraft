@@ -16,6 +16,7 @@ import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import type { FallView } from "./observe.ts";
+import { ownHides } from "./own.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { nth, readNth } from "./words.ts";
@@ -132,6 +133,7 @@ function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null
  */
 function safeStrikers(fl: Floor): readonly Follower[] {
   const { es, s } = fl;
+  if (ownHides(es, s)) return [];
   const dies = (f: Follower, b: KinBlock): boolean => {
     const kin = enemyByUid(es, b.kin as EnemyUid);
     return b.why === "kills" || b.why === "trades" || (b.why === "saves" && kin !== null && kinPower(es, s, kin) - staticOf(es, s, f, "shell") >= leftOf(es, s, f));

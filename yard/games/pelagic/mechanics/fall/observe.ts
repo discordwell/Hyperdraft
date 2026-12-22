@@ -515,10 +515,10 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   if (after === null) return null;
   const eats = es.enc.enemies.filter((e) => showsEat(es, e)).flatMap((e): EatView[] => {
     const left = enemyByUid(then, e.uid);
-    // One that sinks before its turn, or of a hunt already won, eats nothing.
-    if (left === null || then.enc.outcome !== null) return [];
     const n = a.told.reduce((sum, t) => sum + (t.ev === FALL_EV.huntEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid) ? t.n : 0), 0);
-    return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0 }];
+    // One that sinks before its turn, or of a hunt already won, eats nothing. One that leaves on what it eats has eaten it.
+    if (n === 0 && (left === null || then.enc.outcome !== null)) return [];
+    return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0 }];
   });
   return { eats, left: after.fall, reaches: Math.max(0, es.run.hp - then.run.hp), ends: then.enc.outcome, stings: a.stings };
 }

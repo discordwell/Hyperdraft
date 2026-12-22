@@ -1079,7 +1079,7 @@ function OwnRule(props: { readonly own: NonNullable<HunterView["own"]>; readonly
   return (
     <span data-region="own-rule" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: props.width, padding: ".3em .6em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span>{says}</span>
-      {count !== null && <span style={{ fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>{`${count.n} of ${count.of}`}</span>}
+      {count !== null && <span style={{ fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>{count.of === null ? `${count.n} ${count.what}` : `${count.n} of ${count.of}`}</span>}
     </span>
   );
 }

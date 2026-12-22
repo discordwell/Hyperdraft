@@ -6,19 +6,19 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf } from "./data.ts";
 import { theHunter } from "./floor.ts";
-import { HUNTS, huntLeaves, ruleCause } from "./foes.ts";
+import { HUNTS, huntLeaves, ruleCause, shownAction } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
-/** What the rule counts, as the plate shows it: 5 of 7 food. */
-export type OwnCount = { readonly n: number; readonly of: number; readonly what: "strikes" | "food" | "places" };
+/** What the rule counts, as the plate shows it: 5 of 7 food; 8 food where there is no end to it (`of` null). */
+export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "arms" | "breaths" };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -35,7 +35,7 @@ type Moments = {
 };
 type Word<R> = {
   readonly count?: (at: At<R>) => OwnCount;
-  /** Which form of its turn stands now, read as the turn is drawn and again whenever the hunter is hit before the hunt's turn: the end of its action's id ("x3" of "turn_4_x3"), or null for the turn as written. */
+  /** Which form of its turn stands, read as the turn is drawn, whenever the hunter is hit before the hunt's turn, and as that begins: the end of its action's id ("x3" of "turn_4_x3"), or null for the turn as written. */
   readonly form?: (at: At<R>) => string | null;
   /** The forms every striking turn of this hunter's must have (the check). */
   readonly forms?: (e: EnemyDef, own: R) => readonly string[];
@@ -43,6 +43,10 @@ type Word<R> = {
   readonly places?: (at: At<R>, all: number) => number;
   /** How much of a blow of `n` lands on the hunter. */
   readonly takes?: (at: At<R>, n: number) => number;
+  /** No strike of hers finds it. */
+  readonly hides?: true;
+  /** A guard hits it back, as it would a kin. */
+  readonly bitten?: true;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
 
 /** The flag that keeps what the hunter has eaten in the fight, for a rule that counts it. */
@@ -67,7 +71,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     ate: ({ es, s, e, own }, n) => {
       const all = (s.flags[EATEN] ?? 0) + n;
       s.flags[EATEN] = all;
-      if (all >= own.at) huntLeaves(es, s, e, all);
+      if (all >= own.at) huntLeaves(es, s, e, FALL_EV.away, all);
     },
   },
   ring: {
@@ -84,6 +88,9 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   told: {},
+  buried: { hides: true, bitten: true },
+  ribbons: { count: ({ es, e, own }) => ({ n: (shownAction(es, e)?.effect ?? []).filter((op) => op.op === "attack").length, of: own.of, what: "arms" }) },
+  breath: { count: ({ es, own }) => ({ n: Math.max(0, own.at - es.enc.turn + 1), of: own.at, what: "breaths" }) },
 };
 /** All her places on turn 1, and one fewer each turn after it. */
 export const ringPlaces = (turn: number, least: number, all: number): number => Math.max(Math.min(least, all), all - Math.max(0, turn - 1));
@@ -109,11 +116,15 @@ export function floorNow(es: EncSim, s: FallState): number {
   const r = ownNow(es, s);
   return r?.word.places?.(r.at, all) ?? all;
 }
-/** The form of its turn that stands, or null for the turn as written. */
+/** The form of its turn that stands now, or null for the turn as written. */
 export function ownForm(es: EncSim, s: FallState): string | null {
   const r = ownNow(es, s);
   return r?.word.form?.(r.at) ?? null;
 }
+/** Whether no strike of hers finds the hunter. */
+export const ownHides = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.hides === true;
+/** Whether a guard hits the hunter back. */
+export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.bitten === true;
 /** How much of a blow of `n` lands on the hunter. */
 export function ownTakes(es: EncSim, s: FallState, n: number): number {
   const r = ownNow(es, s);

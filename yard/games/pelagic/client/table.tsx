@@ -170,8 +170,8 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
       // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
       if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
-      // A hunter's quiet turn, by its own word ("Dive"): the mark is a wait's, for nothing comes of either.
-      if (p.ev === "rest") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
+      // A hunter's quiet turn, by its own word ("Dive"), or its going up for air: the mark is a wait's, for nothing comes of any.
+      if (p.ev === "rest" || p.ev === "air") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
       if (p.ev === "tail") return [{ glyph: "tail", n: p.n, times: 1, tip: said(p.text) }];
       return [{ glyph: "hidden", n: null, times: 1, tip: said(p.text) }];
     case "arrives":

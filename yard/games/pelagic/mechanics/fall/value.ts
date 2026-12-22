@@ -33,7 +33,7 @@ type Act = { readonly strikes: readonly { readonly n: number; readonly through: 
 
 function actOf(a: ActionDef): Act {
   const strikes: Act["strikes"][number][] = [];
-  const n: Record<FoeEv, number> = { eat: 0, grow: 0, rake: 0, wait: 0, rest: 0, tail: 0 };
+  const n: Record<FoeEv, number> = { eat: 0, grow: 0, rake: 0, wait: 0, rest: 0, tail: 0, air: 0 };
   for (const op of a.effect) {
     if (op.op === "attack" && typeof op.amount === "number") {
       const flags: readonly string[] = op.flags ?? [];
@@ -278,6 +278,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
   let alive = 1;
   let turns = 0;
   const { own } = a.hunter;
+  const buried = own?.word === "buried";
   let eaten = a.hunter.eaten;
   let food = a.food;
   let mana = a.mana;
@@ -488,7 +489,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
         if (b.busy) continue;
         const dies = x.n >= b.toughness;
         const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
-        const cost = (b.fresh ? 0 : strikeOf(b) * price) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + (b.deeds === null ? 0 : roundWorth(b.deeds) * rounds * 0.4) : 0) + goes * dear;
+        // One it cannot find strikes for nothing, and bites on guard.
+        const cost = (buried ? -b.power * price : b.fresh ? 0 : strikeOf(b) * price) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + (b.deeds === null ? 0 : roundWorth(b.deeds) * rounds * 0.4) : 0) + goes * dear;
         if (cost < least) {
           least = cost;
           best = b;
@@ -500,6 +502,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
         continue;
       }
       best.busy = true;
+      if (buried) hits += best.power;
       through += past;
       if (best.deeds !== null) gives(best.deeds.guards, 1, best);
       if (x.n >= best.toughness) fallen.push(best);
@@ -521,7 +524,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
       if (b!.toughness <= x.power) sinks(b!);
     }
     for (const b of out) {
-      hits += strikeOf(b);
+      if (!buried) hits += strikeOf(b);
       if (b.deeds !== null) gives(b.deeds.strikes, 1, b);
     }
     while (kills >= 1 && kin.length > 0) {
@@ -561,14 +564,15 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
     growth += ate;
     eaten += ate;
     if (own?.word === "leaves" && eaten >= own.at) return { health: a.health - lost, turns };
+    if (own?.word === "breath" && turn >= own.at) return { health: a.health - lost, turns };
     for (const x of kin) {
       const does = actAt(x.pattern, x.taken);
       x.taken += 1;
       x.tapped = does.strikes.length > 0 || does.eats > 0;
       const took = Math.min(does.eats, Math.floor(food));
       food -= took;
-      x.power += took;
-      x.health += took;
+      x.power += took + does.grows;
+      x.health += took + does.grows;
     }
   }
   if (alive > 0) lost += alive * (5 + 0.3 * (Math.max(0, hunter) + (rises === null ? 0 : rises.health + rises.each * kin.length)));

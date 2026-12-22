@@ -71,8 +71,13 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a3-first-slime": { name: "Hagfish", kin: { 1: "kin-hagfish", 2: "kin-hagfish" } },
   "a3-first-shells": { name: "Shell and Legs", kin: { 1: "kin-isopod", 3: "kin-isopod" } },
   "a3-first-frozen": { name: "Frozen Squid", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid" } },
+  "a3-lizardfish": { name: "Something in the Mud", kin: {} },
+  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"], 3: ["kin-waver", "kin-waver"] } },
+  "a3-carrier": { name: "It's Carrying Something", kin: { 1: "kin-sponge" } },
   "a3-unfed": { name: "The One That Hasn't Eaten", kin: {} },
   "a3-spider": { name: "Long Legs", kin: { 1: "kin-isopod", 4: "kin-isopod" } },
+  "a3-goosebeak": { name: "One Breath", kin: {} },
+  "a3-phantom": { name: "Four Ribbons", kin: {} },
   "boss-3": { name: "Carmine", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid", 5: "kin-squid", 7: "kin-squid" }, deeds: [], food: WHALE, kit: true },
 };
 

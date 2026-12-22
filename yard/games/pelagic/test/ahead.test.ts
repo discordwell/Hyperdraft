@@ -82,7 +82,9 @@ function playOne(seed: number, on: (a: Action, said: Ahead<GameState>, did: read
     const did = happened(r.events);
     const until = said!.unknown.from;
     expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
-    if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
+    // A fight that is won is never closed ahead: what her followers' words give for the win ("won: ...") comes after all that was said.
+    const close = r.state.screen.screen === "encounter" ? [] : did.told.slice(did.told.findLastIndex((t) => t.gives !== "run") + 1);
+    if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? did.told.length - close.length)));
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
     // What says nothing does nothing. Regression (four who played the rares by hand, 2026-12-22): One Body, and others.
     if (pick.action.t !== "endTurn" && pick.action.t !== "scryPlace" && until === null && said!.told.every((t) => t.ev === FALL_EV.sounds)) expect(table(game, said!.after), pick.key).toEqual(table(game, s));

@@ -40,7 +40,7 @@ export const kinKey = (kin: Kin, act: ActNumber): string => `${kin}-${act}`;
 // ---- what a foe does in a turn ----------------------------------------------------------------------------------------
 
 type Strike = { readonly does: "strike"; readonly n: number; readonly flags: readonly HitFlag[] };
-type Move = Strike | { readonly does: "eat" | "grow" | "rake" | "tail"; readonly n: number } | Quiet;
+type Move = Strike | { readonly does: "eat" | "grow" | "rake" | "tail"; readonly n: number } | Quiet | { readonly does: "air"; readonly n: 0 };
 /** A turn in which the hunter does nothing to her, by the plain word for what it does instead ("Dive"). */
 type Quiet = { readonly does: "rest"; readonly n: 0; readonly called: string };
 type Word = Exclude<HitFlag, "light" | "heavy">;
@@ -57,6 +57,8 @@ const rake = (n: number): Move => ({ does: "rake", n });
 /** It hits each follower that struck this turn. */
 const tail = (n: number): Move => ({ does: "tail", n });
 const rest = (called: string): Move => ({ does: "rest", n: 0, called });
+/** After its strikes it goes up to breathe, and the hunt is won. */
+const air: Move = { does: "air", n: 0 };
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
@@ -86,6 +88,10 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-isopod": { name: "Isopod", family: "legs", bodies: [[1, 4], [2, 5], [2, 6]], moves: ["wait", "strike"], shell: 1 },
   // It strikes every turn, so it never blocks.
   "kin-gannet": { name: "Gannet", family: "teeth", bodies: [[3, 1], [3, 2], [4, 2]], moves: ["strike", "strike"] },
+  // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
+  "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 1], [1, 2], [1, 3]], moves: [{ grow: 2 }, "strike"] },
+  // It never strikes, so it can block every turn.
+  "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"] },
 };
 
 // ---- the hunters ----------------------------------------------------------------------------------------------------------
@@ -212,6 +218,20 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a3-first-frozen": { name: "Frozen Squid", health: 80, how: "reach",
     turns: [[grow(1)], [light(6), light(2)], [heavy(12), light(2)], [light(6), heavy(6)], [heavy(12), light(2)]],
     frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
+  // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
+  "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 76,
+    own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
+    turns: [[grow(1)], [light(7), light(4)], [heavy(12), light(7), light(4)], [light(11), light(8), light(5)], [heavy(14), light(10), light(7)]],
+    frenzy: [[light(10), light(8), heavy(13)]], grows: 2 },
+  // The kin first, and at once, while a wave is all they do.
+  "a3-wavers": { name: "Hairy Crab", health: 88,
+    turns: [[grow(1)], [light(6), light(3)], [heavy(12), light(4)], [light(7), light(5)], [heavy(13), light(5)]],
+    frenzy: [[light(7), heavy(11), light(4)]], grows: 2 },
+  // Many of one size, or one that has grown past the sponge.
+  "a3-carrier": { name: "Carrier Crab", health: 90,
+    own: { word: "told", says: "Its Sponge blocks your biggest striker that cannot sink it." },
+    turns: [[grow(1)], [heavy(10), light(5)], [light(7), light(5)], [heavy(13), light(5)], [light(8), heavy(9), light(4)]],
+    frenzy: [[light(7), heavy(11), light(4)]], grows: 2 },
   // A finish before it has fed.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 114,
     turns: [[grow(1)], [light(7), light(2)], [heavy(14, "gape"), light(2)], [eat(3), light(7), light(2)], [heavy(14, "gape", "through"), light(2)], [light(8), light(3)]],
@@ -220,6 +240,17 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a3-spider": { name: "Long Legs", health: 102, how: "reach",
     turns: [[grow(1)], [light(5), light(3), light(2)], [heavy(12), light(2)], [light(5), light(4), light(2)], [heavy(12, "through"), light(3)], [light(5), light(4), light(3)]],
     frenzy: [[light(5), light(4), heavy(7), light(2)]], grows: 2 },
+  // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
+  // two, short of breath.
+  "a3-goosebeak": { name: "Goosebeak", health: 160,
+    own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
+    turns: [[grow(1)], [light(6), light(4)], [heavy(13), light(5)], [light(6), light(4), light(2)], [heavy(13), light(5), light(2)]],
+    frenzy: [[light(7), light(5), light(3)], [heavy(14), light(6), light(3), air]] },
+  // Bodies, not size: each arm wants one guard, and any guard will do.
+  "a3-phantom": { name: "Phantom Jelly", health: 100, how: "reach",
+    own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
+    turns: [[grow(1)], [heavy(7)], [heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7), heavy(7)]],
+    frenzy: [[heavy(7), heavy(7), heavy(7), heavy(7)]] },
   // A finish, twice.
   "boss-3": { name: "Carmine", health: 152, how: "reach",
     turns: [[grow(1)], [light(7), light(3)], [heavy(14), light(2)], [eat(3), light(6), light(3)], [heavy(13, "through"), light(3)], [light(7), heavy(7), light(2)], [heavy(14, "through"), light(3)]],
@@ -234,7 +265,7 @@ export const EASIER = { health: 85, strike: 1 } as const;
 const opOf = (m: Move, less: number): Op =>
   m.does === "strike" ? { op: "attack", amount: Math.max(1, m.n - less), times: 1, flags: [...m.flags] } : { op: "mech", id: FALL, ev: m.does, n: m.n };
 
-const NAME = { eat: "Eat", grow: "Grow", rake: "Rake", tail: "Tail" } as const;
+const NAME = { eat: "Eat", grow: "Grow", rake: "Rake", tail: "Tail", air: "Up for air" } as const;
 
 function nameOf(turn: readonly Move[]): string {
   const strikes = turn.filter((m) => m.does === "strike").length;

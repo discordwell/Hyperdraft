@@ -414,6 +414,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `the hunter has health for ${n === 1 ? "one strike" : `${numberWord(n)} strikes`} now`;
     case FALL_EV.away:
       return `the hunter has eaten ${n} food, and swims away`;
+    case FALL_EV.unfound:
+      return `${who} strikes, and does not find ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
+    case FALL_EV.air:
+      return "the hunter is out of breath, and goes up for air";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.stage:
