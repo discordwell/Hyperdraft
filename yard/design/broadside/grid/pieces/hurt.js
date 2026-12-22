@@ -9,7 +9,7 @@ import { Quads } from './light.js'
 /** seconds until the first light goes, and from one to the next */
 export const FIRST = 0.10, STEP = 0.21, after = (j) => FIRST + STEP * j
 /** What becomes of a light that a blow puts out: it stands until its turn comes, flares, fails, and is gone. u: seconds since its turn */
-export const fails = (u, i) => (u < 0 ? 1 : u < 0.16 ? 1 + 5 * u : u < 0.8 ? (Math.sin(u * 43 + i) + Math.sin(u * 71) > 0.3 ? 0.8 * (1 - u) : 0.04) : 0)
+export const fails = (u, i) => (u < 0 ? 1 : still ? Math.max(0, 1 - u / 0.6) : u < 0.16 ? 1 + 5 * u : u < 0.8 ? (Math.sin(u * 43 + i) + Math.sin(u * 71) > 0.3 ? 0.8 * (1 - u) : 0.04) : 0)
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 let all = [], soot, clock = 0, still = false, k = 1, n0 = 0
 /** Smoke that has no light of its own: put([x, y, z, size], [age 0 to 1, seed, how much, 0], [the light it still has from below]) */
@@ -49,7 +49,7 @@ function lands(e, t, w, d, light, at) {
   if (!still) sparks(light, w, d, 0.35, 8 + 5 * e.n, 70 + 26 * big, t, e.seed, WARM.lamp, 1.3)
   for (let i = 0; i < 2 + 2 * e.n; i++) puff(w, 15 + 5 * big, t - 0.05 - 0.09 * i, 3.2, e.seed + i * 7, 0.85, i < 4 ? 0.9 : 0.3)
   e.out.forEach((o, j) => { // one light after another, outward from there
-    const u = t - after(j); if (u < 0 || u > 5) return; const m = at(o.x, o.y, o.z), g = Math.max(0, 1 - u / 0.34); light.glow(m, 25 * k, '#fff3dc', 1.4 * g * g); light.glow(m, 58 * k, WARM.lamp, 0.8 * g, { core: 0 })
+    const u = t - after(j); if (u < 0 || u > 5) return; const m = at(o.x, o.y, o.z), g = Math.max(0, 1 - u / 0.34) * (still ? 0.5 : 1); light.glow(m, 25 * k, '#fff3dc', 1.4 * g * g); light.glow(m, 58 * k, WARM.lamp, 0.8 * g, { core: 0 })
     if (!still) sparks(light, m, d, 0, 9, 62, u, e.seed + 11 * j, WARM.lamp, 1.0); for (let i = 0; i < 3; i++) puff(m, 15, u - 0.05 - 0.16 * i, 3.0, e.seed + 31 * j + i, 0.7, 0.5)
   })
 }
