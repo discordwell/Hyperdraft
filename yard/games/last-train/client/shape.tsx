@@ -468,7 +468,8 @@ export type CarSpot = Spot & {
   readonly chip: Rect;
 };
 
-export type FoeSpot = Spot & { readonly uid: number; readonly place: FoePlace; readonly plate: Rect; readonly intent: Point };
+/** `intent.w`: its room where a phone draws it as one joined plate (phone/fight.tsx `JOINED_W`). */
+export type FoeSpot = Spot & { readonly uid: number; readonly place: FoePlace; readonly plate: Rect; readonly intent: Point & { readonly w?: number } };
 
 export type TrainLayout = {
   readonly bar: Rect;
