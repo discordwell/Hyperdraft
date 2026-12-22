@@ -64,8 +64,9 @@ export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
       if ((s.escaped ?? 0) > 0) return "lost";
       return won ? "met" : "open";
     case "one-cell":
-      // A fight not yet won has something still to shut, which takes a second door.
-      if (won) return cells.length === 1 ? "met" : "lost";
+      // A fight not yet won has something still to shut, which takes a second door. One the room would have called in is
+      // one of the room: shut the caller in before it calls, and not everybody is behind the door (2026-12-22, the Meeting).
+      if (won) return cells.length === 1 && (caseDataOf(es.game, es.enc.caseId).calls ?? []).every((_, i) => s.called.includes(i)) ? "met" : "lost";
       return cells.length === 0 ? "open" : "lost";
     case "first": {
       const first = cells[0];

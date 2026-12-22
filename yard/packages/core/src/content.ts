@@ -17,7 +17,11 @@ export type Difficulty = "regular" | "hard";
 // Cards (rules 1-11)
 
 /** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
-export type Keyword = "exhaust" | "both" | "pocket";
+/**
+ * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
+ * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -379,13 +383,13 @@ export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly
  * in each case: the step asks `grow` more symbols, and with `orDefeat` it also fills when the acting enemy is defeated
  * (under his cast name when he has one). Act 2's Bouncer (Bar the Door) and Bookkeeper (Cook the Books) and Act 3's
  * Usher (Hush): act2-staged.md section 7, "his case's step asks 1 more, once", and "becomes 'Defeat the Bookkeeper,
- * or' that step plus 1".
+ * or' that step plus 1". Below 0 it asks so many fewer (Hanratty's crank at the Tin Derby).
  */
 export type StepGrowth = { readonly grow: number; readonly orDefeat?: true };
 
 /** The step a growth makes of `def`, `actor` being the enemy whose Defeat way `orDefeat` adds (none when it has one). */
 export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | null): StepDef {
-  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: goal.count + g.grow } : goal));
+  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow) } : goal));
   const sym = goals.find((goal): goal is SymbolsGoal => goal.goal === "symbols");
   const hasDefeat = goals.some((goal) => goal.goal === "defeat");
   const next: StepGoals = g.orDefeat === true && actor !== null && !hasDefeat && sym !== undefined ? [{ goal: "defeat", enemy: actor }, sym] : (goals as unknown as StepGoals);
@@ -629,7 +633,7 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of

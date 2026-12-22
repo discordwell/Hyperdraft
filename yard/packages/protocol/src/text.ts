@@ -189,7 +189,10 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   const life = "life" in s ? s.life : undefined;
   const over = "over" in s && s.over === true;
   const mark = life?.lost === true ? "[lost]" : over ? "[not needed]" : s.filled ? "[done]" : open ? "[now] " : "      ";
-  const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
+  // A deed done more than once is counted beside the symbols: "0 of 8, or 1 of 3".
+  const deed = s.goals.find((g) => g.goal === "deed");
+  const times = deed === undefined || deed.goal !== "deed" || deed.count === 1 ? null : `${deed.done} of ${deed.count}`;
+  const progress = s.filled || (s.size === null && times === null) ? "" : `, ${[...(s.size === null ? [] : [`${s.placed} of ${s.size}`]), ...(times === null ? [] : [times])].join(", or ")}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.

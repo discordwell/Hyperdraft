@@ -35,6 +35,7 @@ import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, windowsLit } from "../query.ts";
 import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
+import { mechCount } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -214,6 +215,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return spendLimit(es);
     case "block":
       return enc.player.block;
+    case "mech":
+      return mechCount(es, c.id, c.of, ctx);
   }
 }
 
@@ -254,6 +257,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     }
     case "stepDone":
       return progressSteps(es.enc.progress).some((s) => s.key === cond.step && s.filled && s.over !== true);
+    case "busy":
+      return es.enc.turnState.played > es.enc.enemies.length;
     case "passed":
       // Rule 181: a case closes with every step filled (cracked) or with one left (passed by fighting); the onClose
       // effect runs as it closes, with the outcome put aside (run/rewards.ts), so the steps say which.
