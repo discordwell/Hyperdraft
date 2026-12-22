@@ -32,7 +32,7 @@ export const maMulcahy: Fight = {
     id: CASE, name: "Ma Mulcahy's Table", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     mech: says(`Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper"),
-    place: { plate: "bg/case/rosa_hears_things", mirror: false, ways: [] },
+    place: { plate: "bg/case/ma_mulcahys_table", mirror: false, ways: [] },
     opening: { who: { by: "person", person: MA }, says: "You'll wash your hands." },
     people: [{ who: MA, at: 0.07 }],
     enemies: [slot(FRANCIS), slot(LITTLE_PAT), slot(BIG_PAT)],
@@ -53,7 +53,7 @@ export const maMulcahy: Fight = {
   card: { says: "Dot ate at Ma Mulcahy's. Go at suppertime. Ma has three boys, and nobody leaves that table hungry or walking.", by: "bust/landlady" },
   where: { district: "flats", spot: [0.31, 0.52] },
   close: {
-    speaker: "bust/landlady", knows: ["flats", "laundry", "street"],
+    speaker: "bust/landlady", head: "bust/big_pat", knows: ["flats", "laundry", "street"],
     cracked: ["She fed you? She never feeds anybody. The girl left by the back stairs, she says, with her shoes in her hand."],
     hands: {},
   },

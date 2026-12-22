@@ -155,6 +155,7 @@ function flagWrites(): { flag: FlagId; where: string }[] {
 function goalsText(goals: StepGoals): string {
   const one = (g: Goal): string => {
     if (g.goal === "symbols") return `${g.count} of ${g.accepts.join(" or ")}`;
+    if (g.goal === "deed") return g.says;
     return `Defeat ${typeof g.enemy === "object" ? g.enemy.cast : enemyOf(g.enemy).name.replace(/^The /, "the ")}`;
   };
   return goals.map(one).join(", or ");

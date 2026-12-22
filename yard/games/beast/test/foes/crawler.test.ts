@@ -9,8 +9,8 @@ const cage = (f: FoeFight) => cageIn(f.s, f.game);
 const crawler: ThingPut = { key: "crawler", in: true };
 
 describe("the Shutter Crawler", () => {
-  // It pushes 6: 12 bars leave 6 to spare, and 10 leave 4.
-  it.each([[false, 12, true], [false, 13, false], [true, 10, true], [true, 11, false]] as const)("slips out past 6 to spare, 4 on Hard (hard %s, %i bars: held %s)", (hard, bars, held) => {
+  // It pushes 6: 10 bars leave 4 to spare, and 7 leave 1.
+  it.each([[false, 10, true], [false, 11, false], [true, 7, true], [true, 8, false]] as const)("slips out past 4 to spare, 1 on Hard (hard %s, %i bars: held %s)", (hard, bars, held) => {
     const turn = asShown(foeFight([crawler, "monitor"], [], { hard, bars }));
     expect([turn.heads, turn.signs.map((s) => s.kind)]).toEqual(held ? [1, []] : [0, ["slips"]]);
     expect(cage(turn.after).bars).toBe(0);

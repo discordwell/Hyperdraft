@@ -153,6 +153,8 @@ export type Condition =
   | { readonly cond: "passed" }
   /** That step was filled, and not passed over for another of its beat. */
   | { readonly cond: "stepDone"; readonly step: StepKey }
+  /** You have played more cards this turn than there are enemies on the board. */
+  | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
 

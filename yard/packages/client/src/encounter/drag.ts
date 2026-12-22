@@ -107,9 +107,9 @@ export const AIM_LIFT = 16;
  * over the target's plate, bar or chips. Null while it follows the pointer: a card with no target, or one carried to
  * the case or the clip. `home` is the card's place in the hand, or its spend slot.
  */
-export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[]): Rect | null {
+export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[], hand: ReadonlyMap<CardUid, Rect>): Rect | null {
   if (s.zone === "spend" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
-  const home = s.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === s.uid)] : m.layout.clipSlots[spend.indexOf(s.uid)];
+  const home = s.from === "hand" ? hand.get(s.uid) : m.layout.clipSlots[spend.indexOf(s.uid)];
   return home === undefined ? null : { ...home, y: home.y - AIM_LIFT * m.layout.u };
 }
 

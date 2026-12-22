@@ -7,9 +7,11 @@
 // The 3D stage (skin/theatre.tsx) builds its places and figures in code and loads none of these, so on a page it draws
 // the stage's pictures come after everything the page itself shows.
 
+import type { CaseId } from "../../../packages/core/src/index.ts";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { game } from "../content/index.ts";
+import { roomOf } from "../mechanics/cage/data.ts";
 import { FINAL_URLS, art, look, stage } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import type { BeastObs } from "./shape.tsx";
@@ -26,7 +28,11 @@ function fightsOf(act: number): { readonly first: readonly string[]; readonly la
   return { first, later: later.sort((a, b) => (at[a.tier] ?? 0) - (at[b.tier] ?? 0)).map((c) => String(c.id)) };
 }
 
-const thingsOf = (id: string): readonly string[] => [...new Set((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: unknown }[] }>>)[id]?.enemies.map((e) => look.figureArt(String(e.enemy))) ?? [])];
+/** The figures of a room's things, those that run in later among them. Regression (2026-12-22): the first fight's guard runs in after the moth, and his pictures were fetched behind the whole act's story. */
+const thingsOf = (id: string): readonly string[] => {
+  const room = game.content.cases[id as CaseId];
+  return room === undefined ? [] : [...new Set(roomOf(game, room).map((e) => look.figureArt(e)))];
+};
 
 /** A picture's files, kept: a story picture drawn in code is read for the figures it stands in it, and the list is asked for before each fetch. */
 const files = new Map<string, readonly string[]>();

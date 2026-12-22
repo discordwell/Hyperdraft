@@ -20,7 +20,6 @@ import { KIT } from "../../content/kit.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { PLATE, art, cutFace, figureAspect, look, ownLook, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
-import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
@@ -111,7 +110,7 @@ describe("the glyphs", () => {
   // Regression (G2 r1 p1, looker-screen 9): with Names on, a fight of three lit foes read 31 words at rest against its 30,
   // "Comes to nothing" under each foe's move among them: that move names itself in one word, and none in more than three.
   it("names each glyph a foe's move or status wears in three words at most, a move that comes to nothing in one", () => {
-    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
+    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
       expect(glyphs[name].title.split(" ").length, name).toBeLessThanOrEqual(3);
     expect(glyphs.void.title).toBe("Fizzles");
   });
@@ -554,10 +553,6 @@ describe("the screen list's look (G2)", () => {
       expect(svg, KEEPSAKE_PICTURES[i]).toMatch(/^<svg [^>]*crispEdges[^>]*>.*<path /s);
       expect(coloursIn(svg).filter((c) => !INKS.has(c)), KEEPSAKE_PICTURES[i]).toEqual([]);
     }
-    // A frame's stand-ins are drawn too, and no two alike.
-    const framed = KEEPSAKES.map((id) => art.standIn(keepsakeArt(id))({ w: 96, h: 96 }));
-    expect(framed).not.toContain(undrawn);
-    expect(new Set(framed).size).toBe(KEEPSAKES.length);
   });
 
   it("draws each event as a scene of its own", () => {

@@ -43,9 +43,12 @@ export function cannotPlay(face: HandCardView | null): string {
   return `You cannot play this now: ${why}.`;
 }
 
+/** How far down a card `w` wide its name ends: what stands on the card's top stands under this. */
+const underName = (w: number): number => (w < 136 ? 32 : 38);
+
 /**
- * Where a selected card's controls stand: on its top when the press that selected it landed on its lower half (the
- * spend band, the text), on its foot otherwise and for a key, so no control appears under the pointer.
+ * Where a selected card's controls stand: on its top, under its name, when the press that selected it landed on its lower
+ * half (the spend band, the text), on its foot otherwise and for a key, so no control appears under the pointer.
  */
 export function controlsAt(pressY: number | null, cardH: number): "top" | "foot" {
   return pressY !== null && pressY > cardH / 2 ? "top" : "foot";
@@ -133,6 +136,14 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
     m.live && face !== null && (face.miss !== null || face.deadSymbols.length > 0 || face.refused)
       ? { miss: face.miss, missPaid: m.enc.drinking.relief.missPaid, dead: face.deadSymbols, deadSpendsWild: m.enc.drinking.relief.deadSpendsWild, refused: face.refused }
       : undefined;
+  const controls = controlsAt(pressY.current, r.h);
+  const row = { position: "absolute", left: ctlLeft, width: ctlW, display: "flex", gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 } as const;
+  const reason =
+    control.kind !== "none" ? null : (
+      <span className="paper small" data-cannot-play={uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
+        <Words text={cannotPlay(face)} />
+      </span>
+    );
   const chooseKey = choosing ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
   return (
     <div
@@ -148,38 +159,38 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
       {selected && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
         // the hand since the stage shows the whole picture: the maintainer's ruling, 2026-12-03), and never where the
-        // press that selected it was: on its foot after a press on its upper half or a key, on its top after a press on
-        // its lower half, so the next click there cannot play it by accident. Regression (screen look 1, 2026-12-04):
-        // a press on the symbol band selected the card and put PLAY under the pointer.
-        <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controlsAt(pressY.current, r.h)} style={{ position: "absolute", ...(controlsAt(pressY.current, r.h) === "top" ? { top: 3 } : { bottom: 3 }), left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 }}>
-          {control.kind === "play" && (
-            <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
-              {keyWord}PLAY ▲
-            </ActionButton>
-          )}
-          {control.kind === "playOn" && (
-            <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
-              {keyWord}PLAY ON {m.enemyName(control.target).toUpperCase()}
-            </ActionButton>
-          )}
-          {control.kind === "aim" && (
-            <span style={{ flex: 1, display: "flex" }}>
-              <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid), ...(marks?.card === uid && snap.aiming !== uid ? { guide: "aim" } : {}) }}>
-                {snap.aiming === uid ? "PICK A TARGET" : "AIM ▲"}
+        // press that selected it was: on its foot after a press on its upper half or a key, over its picture after a
+        // press on its lower half, so the next click there cannot play it by accident. Regression (screen look 1,
+        // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Its name stays in
+        // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
+        <>
+          {reason !== null && controls === "foot" && <div style={{ ...row, top: underName(r.w) }}>{reason}</div>}
+          <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: underName(r.w) } : { bottom: 3 }) }}>
+            {control.kind === "play" && (
+              <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
+                {keyWord}PLAY ▲
+              </ActionButton>
+            )}
+            {control.kind === "playOn" && (
+              <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
+                {keyWord}PLAY ON {m.enemyName(control.target).toUpperCase()}
+              </ActionButton>
+            )}
+            {control.kind === "aim" && (
+              <span style={{ flex: 1, display: "flex" }}>
+                <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid), ...(marks?.card === uid && snap.aiming !== uid ? { guide: "aim" } : {}) }}>
+                  {snap.aiming === uid ? "PICK A TARGET" : "AIM ▲"}
+                </UiButton>
+              </span>
+            )}
+            {controls === "top" && reason}
+            {props.spendable && (
+              <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
+                SPEND ▸
               </UiButton>
-            </span>
-          )}
-          {control.kind === "none" && (
-            <span className="paper small" data-cannot-play={uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
-              <Words text={cannotPlay(face)} />
-            </span>
-          )}
-          {props.spendable && (
-            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
-              SPEND ▸
-            </UiButton>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
       {choosing && m.enc.pending !== null && m.enc.pending.choice !== "scryPlace" && (
         // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too. In a
