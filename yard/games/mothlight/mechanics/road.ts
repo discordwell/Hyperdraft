@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, emitMech, encSim, enemyDef, forecastTurn, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -17,6 +17,7 @@ import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Room } from "./foes.ts";
+import { firstBlows } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -292,8 +293,8 @@ function opensWith(game: Game, run: RunState, stop: MapStop): string {
   const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
   const at = { game, state, log: createLog(false) };
   startEncounter(at, { caseId: id, soured: false, street: null });
-  const { hits } = forecastTurn(encSim(at));
-  return hits === 0 ? "no damage on turn 1" : `${hits} damage on turn 1`;
+  const { least, most } = firstBlows(encSim(at));
+  return most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`;
 }
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */

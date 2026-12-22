@@ -3,7 +3,7 @@
 
 import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, healEnemy, mechState, settle, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
@@ -390,6 +390,28 @@ const others = (es: EncSim, e: EnemyState): EnemyState[] => es.enc.enemies.filte
 
 /** What a foe still to come costs, on the scale a foe on the board does: its health, and that it stands. */
 const costOf = (es: EncSim, enemy: EnemyId, hp?: number): number => 4 + 0.6 * (hp ?? healthOf(es, enemy));
+
+/**
+ * The least and the most a fight just begun can strike for as its first turn ends, by what its foes read of that turn:
+ * the energy and the cards kept, whether the last card was an attack, how many were played.
+ */
+export function firstBlows(es: EncSim): { readonly least: number; readonly most: number } {
+  const any = (...names: readonly TraitName[]): boolean => es.enc.enemies.some((e) => names.some((is) => traitOf(es, e, is) !== undefined));
+  const rounds = Math.max(1, ...es.enc.enemies.flatMap((e) => (traitOf(es, e, "dial") === undefined ? [] : [enemyDef(es.game.content, e.enemy).pattern.actions.length])));
+  const blows: number[] = [];
+  for (const energy of any("drinks", "fears") ? [es.enc.player.energy, 0] : [es.enc.player.energy])
+    for (const last of any("answers") ? [null, "attack"] as const : [null])
+      for (const held of any("tolls") ? [true, false] : [true])
+        for (let plays = 0; plays < rounds; plays++) {
+          const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), s = mechState(at, foes) as unknown as Fight;
+          Object.assign(s, { last, plays });
+          at.enc.player.energy = energy;
+          if (!held) at.enc.piles.hand = [];
+          show(at, s);
+          blows.push(forecastTurn(at).hits);
+        }
+  return { least: Math.min(...blows), most: Math.max(...blows) };
+}
 
 const mechanic: Mechanic<Fight & Json> = {
   id: "foes", role: "risk", secondWay: false, writes: ["enemies", "statuses", "hand"], tuning: {}, rules: [], check: () => [],
