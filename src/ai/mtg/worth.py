@@ -283,13 +283,13 @@ def in_play(obj: Any) -> float:
 # Lands and colours
 # ---------------------------------------------------------------------------
 
-_BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
+BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 _FETCHES = frozenset({"Fabled Passage", "Escape Tunnel", "Promising Vein", "Multiversal Passage"})
 
 
 def colours_of(land: Any, in_play: bool = False) -> frozenset[str]:
     """The colours a land makes: its basic land types, the ``{X}`` it adds, any for a land that becomes or fetches one."""
-    colours = {_BASIC[t] for t in land.characteristics.subtypes if t in _BASIC}
+    colours = {BASIC[t] for t in land.characteristics.subtypes if t in BASIC}
     if colours:
         return frozenset(colours)
     if land.name in _FETCHES:
@@ -445,14 +445,15 @@ def open_mana(game: Any, eye: Eye) -> float:
     state, seat = game.state, eye.seat
     foe = next(p for p in state.players if p != seat)
     armed = bool(state.zones[f"hand_{foe}"].objects)
-    worth = {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
+    near = getattr(_sight, "near", False)       # it answers a spell, and otherwise spends its cards in its own turn
+    worth = {"answer": 1.7 if armed else 0.0} if near else {"answer": 1.7 if armed else 0.0, "late": 1.1, "kill": 0.8}
     ready = []
     for oid in state.zones[f"hand_{seat}"].objects:
         obj = state.objects[oid]
         if oid not in eye.known:
             continue
         flash = CardType.INSTANT in obj.characteristics.types or has_ability(obj, "flash", state)
-        each = worth.get(note(obj.name).when, 0.6) if flash else 0.0
+        each = worth.get(note(obj.name).when, 0.0 if near else 0.6) if flash else 0.0
         if each:
             cost = ManaCost.parse(obj.characteristics.mana_cost or "")
             extra = 2 if obj.name == "Three Steps Ahead" else 0
@@ -500,7 +501,8 @@ class Score:
 
 
 SCORE = Score()
-NEAR = Score(strikes_back=False, thin=0.0)
+NEAR = Score(thin=0.0)
+BLIND = Score(strikes_back=False, thin=0.0)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
 
 

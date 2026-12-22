@@ -10,6 +10,7 @@
  * One move at a time: what is clicked while the last one is on its way has its turn after it.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play, type Preview } from './here';
 import type { GameModule } from './module';
 import { PRESS_MS, dataset, useReading } from './reading';
@@ -540,6 +541,23 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useEffect(() => {
     if (!mount) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The long press that opened a card's sheet, and what it put down for that. */
+    let opened: { press: Press; before: typeof live.current } | null = null;
+    /** On a slow page a finger that was up or away in time is heard of only after the sheet has opened: then it was no long press. */
+    const belated = (e: PointerEvent) => {
+      if (!opened || e.timeStamp - opened.press.at >= PRESS_MS) return;
+      const { press, before } = opened;
+      opened = null;
+      pressed.current = press;
+      flushSync(() => {
+        setLooking(null);
+        if (before.board !== live.current.board) return;
+        setHold(before.hold);
+        setBy(before.by);
+        setAim(before.aim);
+        setMark(before.mark);
+      });
+    };
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
@@ -562,6 +580,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setLooking(null);
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       acting.current = e.pointerId;
+      opened = null;
       const id = dataset(target, 'thing');
       const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
@@ -573,6 +592,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         timer = setTimeout(() => requestAnimationFrame(() => {
           if (id === null || pressed.current !== press || press.pulled) return;
           pressed.current = null;
+          opened = { press, before: live.current };
           drop();
           look(id, true);
         }), PRESS_MS);
@@ -625,6 +645,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (another(e)) return;
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
+      if (opened && Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) > SLACK) belated(e);
       const s = live.current;
       pull(e.clientX, e.clientY);
       if (live.current.by !== null && !s.ways && !s.sent && (live.current.by === 'drag' || !touch)) {
@@ -643,6 +664,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const up = (e: PointerEvent) => {
       if (another(e)) return;
       clearTimeout(timer);
+      belated(e);
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;

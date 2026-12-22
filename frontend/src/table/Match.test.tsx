@@ -390,6 +390,23 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
   });
 
+  // On a slow phone a tap opened the card's sheet, and the next tap only closed it again (2026-12-22).
+  it.each([['a tap', 90, 'tap'], ['a long press', 700, undefined]])('%s is known by when the finger went up, not by when the page hears of it', async (_, held, by) => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt'), t0 = performance.now();
+    const at = (type: string, on: Element | Window, ms: number) => {
+      const e = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 10, clientY: 200, button: 0, pointerType: 'touch', pointerId: 1 });
+      Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
+      fireEvent(on, e);
+    };
+    under(bolt);
+    at('pointerdown', bolt, 0);
+    await waitFor(() => expect(document.querySelector('.t-inspect')).not.toBeNull());
+    at('pointerup', window, held);
+    expect(document.querySelector('.t-inspect') === null).toBe(by !== undefined);
+    expect(bolt.dataset.held).toBe(by);
+  });
+
   // A fourth door before a cell slid back without a word (2026-12-22).
   it('a card let go over a place that will not have it says why', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('bolt-fire', { source: 'bolt', placement: 'fire', why_not: 'The fire is full' })] });
