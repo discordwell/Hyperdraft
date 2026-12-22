@@ -24,7 +24,7 @@
 // and 186 (Her Mark 4a, 2026-12-09): a glossary term its own rule names in bold, in a line past 20 words, points to
 // that rule.
 
-import { jobPayText, jobSays, sellsWords } from "@yard/core";
+import { jobPayText, jobSays } from "@yard/core";
 import type { Manual, ManualBlock, ManualSection } from "../manual.ts";
 import { cardsSection, enemiesSection, glossarySection, relicsSection, rulesInForce, scenesSection } from "../manual.ts";
 import type { Model } from "../model.ts";
@@ -85,22 +85,6 @@ function callersBlocks(model: Model): ManualBlock[] {
   const { days, list } = model.game.content.callers ?? { days: [], list: [] };
   const names = list.filter((c) => c.on === undefined && c.act === 1).map((c) => c.name);
   return [{ kind: "p", text: `On the mornings of days ${days.join(" and ")} of Act 1 somebody is in the office: two of ${names.length}, those your last run met coming last. You answer before you pick a lead, and it takes no day. Some answers come back in a later act.` }];
-}
-
-/** Who stands at the office door with one thing to sell, and what he wants for it. */
-function doorBlocks(model: Model): ManualBlock[] {
-  const { game } = model;
-  const door = game.content.door;
-  if (door === undefined) return [];
-  const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-  const rows = door.list.map((d) => {
-    const { sells, price } = sellsWords(game, d);
-    return [d.name, `${capital(sells)}${d.acts === undefined ? "" : ` (Acts ${d.acts.join(" and ")})`}`, price];
-  });
-  return [
-    { kind: "p", text: "On the other mornings somebody is at the office door with one thing to sell. You need not answer, buying takes no day, and he is gone when the day is." },
-    { kind: "table", head: ["At the door", "Sells", "For"], rows },
-  ];
 }
 
 /** Her Mark's manual, from the model. */
@@ -170,7 +154,6 @@ export function noirManual(model: Model): Manual {
         ...jobsBlocks(model),
         { kind: "h3", text: "Who calls at the office" },
         ...callersBlocks(model),
-        ...doorBlocks(model),
         { kind: "h3", text: "Rewards, the shop and upgrades" },
         rules("rewards"),
         { kind: "h3", text: "Difficulty" },

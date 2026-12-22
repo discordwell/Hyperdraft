@@ -96,18 +96,6 @@ export function atDoor(game: Game, run: RunState): { readonly who: DoorDef; read
   return now === undefined || now.sold === true || who === undefined ? null : { who, gift: now.gift, price: now.price };
 }
 
-/** What he sells and for how much, for a page that is about nobody's run. */
-export function sellsWords(game: Game, d: DoorDef): { readonly sells: string; readonly price: string } {
-  const eco = game.content.economy;
-  const each = (p: { readonly common: number; readonly uncommon: number; readonly rare: number }): string => {
-    const [a, b, c] = [p.common, p.uncommon, p.rare].map((n) => mulBps(n, game.content.door!.asks));
-    return `${a}, ${b} or ${c} gold, by rarity`;
-  };
-  if ("suits" in d.sells) return d.sells.suits === "card" ? { sells: "a card of the kind most of your own are, upgraded", price: each(eco.cardPrice) } : { sells: "a relic", price: each(eco.relicPrice) };
-  const price = d.price === "shop" ? `${mulBps(eco.removal.base, game.content.door!.asks)} gold, more after each card you've had removed` : `${d.price} gold`;
-  return { sells: giftWords(game, null, d.sells), price };
-}
-
 export const doorAct = (d: DoorDef): string => `door:${d.id}`;
 
 /** The common card a case pays anyway (run/callers.ts giftWorth). */
