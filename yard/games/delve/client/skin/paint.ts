@@ -2,6 +2,7 @@
 // short-lived marks of a blow.
 
 import type { StageProbe } from "../../../../packages/shell/src/game.ts";
+import type { Painted } from "../../../../packages/shell/src/art/coming.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
@@ -42,22 +43,49 @@ export const solid = cached(12, ink => {
   return surface(r);
 });
 
-export const shadow = cached(24, key => {
+const underfoot = cached(24, key => {
   const span = Number(key);
   const r = new Raster(span+6, Math.ceil(span/4)+6, { x: 0, y: Math.ceil(span/4), cell: 0 });
   r.box(0,0,0,span,1,9,I.coal,"bed",-8);
-  return surface(r);
+  return r;
 });
+export const shadow = (key: string) => surface(underfoot(key));
+const SHADE = .54;
+
+/** A figure and the shadow it stands on, each a raster and its place: cells of `unit`, its foot at (x, y). */
+function standing(key: string, pose: string, x: number, y: number, height: number, unit: number, rise = 0, ground = y) {
+  const r = onGrid(key,pose,Math.max(1,Math.round(height/unit)));
+  const s = underfoot(String(Math.round(r.w*.64)));
+  return {
+    r, box: { x: Math.round(x/unit-r.w/2)*unit, y: Math.round((y-rise)/unit-r.h)*unit, w: r.w*unit, h: r.h*unit },
+    s, under: { x: Math.round(x/unit-s.w/2)*unit, y: Math.round(ground/unit-s.h*.7)*unit, w: s.w*unit, h: s.h*unit },
+  };
+}
 
 export function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number, unit: number,
   light: Lighting = 0, alpha = 1, rise = 0, ground = y) {
-  const r = onGrid(key,pose,Math.max(1,Math.round(height/unit)));
-  const w = r.w*unit, h = r.h*unit;
-  const box = { x: Math.round(x/unit-r.w/2)*unit, y: Math.round((y-rise)/unit-r.h)*unit, w, h };
-  const s = shadow(String(Math.round(r.w*.64)));
-  stamp(s, Math.round(x/unit-s.width/2)*unit, Math.round(ground/unit-s.height*.7)*unit, s.width*unit, s.height*unit, alpha*.54);
-  stamp(surface(r, light), box.x, box.y, w, h, alpha);
+  const { r, box, s, under } = standing(key,pose,x,y,height,unit,rise,ground);
+  stamp(surface(s), under.x, under.y, under.w, under.h, alpha*SHADE);
+  stamp(surface(r, light), box.x, box.y, box.w, box.h, alpha);
   return box;
+}
+
+/** A scene with a figure in it as `drawFigure` stands it there, a pixel to a cell, made with no canvas: the title's before the page's script (theatre.tsx `Descent`). */
+export function flat(scene: Raster, key: string, pose: string, x: number, y: number, height: number): Painted {
+  const rgb = new Uint8Array(3*scene.w*scene.h);
+  function lay(r: Raster, left: number, top: number, alpha: number) {
+    r.pixels.forEach((ink, i) => {
+      const px = left+i%r.w, py = top+Math.floor(i/r.w);
+      if (!ink || px < 0 || px >= scene.w || py < 0 || py >= scene.h) return;
+      const color = parseInt(ink.slice(1), 16), at = 3*(py*scene.w+px);
+      [color >>> 16, (color >>> 8) & 255, color & 255].forEach((c, k) => { rgb[at+k] = Math.round(rgb[at+k]!+(c-rgb[at+k]!)*alpha); });
+    });
+  }
+  lay(scene,0,0,1);
+  const { r, box, s, under } = standing(key,pose,x,y,height,1);
+  lay(s,under.x,under.y,SHADE);
+  lay(r,box.x,box.y,1);
+  return { w: scene.w, h: scene.h, rgb };
 }
 
 // Contact marks are short-lived clusters of square chips. Use the director's
