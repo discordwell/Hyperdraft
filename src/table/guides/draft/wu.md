@@ -4,11 +4,11 @@ Creatures that do something as they enter, used twice, until they have nothing l
 
 ## What to keep
 
-Three lands and a creature for two mana. The first creature on your second turn wins clearly more often than on your third. Five lands lose seven times in ten; a hand of six cards is no worse than most of seven, so send five lands back when nothing in the hand is cheap.
+Three lands and a creature for two mana. With your first creature on the table by the second turn you win six in ten, later four in ten. Five lands lose two in three.
 
 ## The turns that decide it
 
-The third to the fifth. Soulherder or Blade Splicer on the third, onto a table with Wall of Omens, Thraben Inspector or Charming Prince: Soulherder uses one of them at the end of that same turn, and every turn after. With both on the table by the fifth turn you win three in four.
+The third to the sixth. Soulherder is the card that wins most, early or late: it uses Wall of Omens, Blade Splicer or Charming Prince at the end of the same turn it came, and every turn after. With one of them beside it by the sixth turn you win three in four.
 
 ## Lines
 
@@ -20,8 +20,8 @@ Kor Skyfisher picks up a tapped land, or a Journey to Nowhere to move it to a be
 
 ## What to fear
 
-Sacrifice: Zealous Conscripts takes your best blocker and hits you with it, Flametongue Kavu kills what you waited with. Heavyweights: Rancor makes your walls useless. Counters: Swords on Soulherder.
+Sacrifice: Zealous Conscripts takes your best blocker and hits you with it, and Flametongue Kavu kills what you waited with. Heavyweights: Rancor makes your walls useless. Counters: Swords to Plowshares on Soulherder.
 
 ## Traps
 
-Send away the Splicer, never the Golem: a token does not come back. A creature you stole with Keiga goes home to its owner, unless Restoration Angel did it: hers comes back to you. Cloudblazer looks like your best card and wins less than the cheap ones: be alive first, then draw.
+Send away the Splicer, never the Golem: a token does not come back. A creature you stole with Keiga goes home to its owner when Soulherder or Ephemerate sends it away; with Restoration Angel it comes back to you.

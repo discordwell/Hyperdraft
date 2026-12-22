@@ -38,7 +38,7 @@ async function packs(page, { seed, server, picks }) {
 }
 
 export async function cardGame(page, { id, recipe, server, all }) {
-  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready } = recipe;
+  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready, hide } = recipe;
   const seed = Number(process.env.SEED ?? recipe.seed ?? 7);
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -60,6 +60,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     await page.goto(`${server}/play/${match.id}`);
     await page.waitForSelector('.t-board [data-thing]', { state: 'attached', timeout: 90000 }); // the first of them may lie out of sight
     await page.mouse.move(2, 2);
+    if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
     if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
     taken.push({ name, score: things, png: await settled(page.locator('.t-board')) });

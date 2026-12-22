@@ -59,7 +59,7 @@ function Till({ pumping }: { pumping: boolean }) {
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
         <small data-now={air ? '' : undefined}>Borrow</small>
       </Place>
-      <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library < 4 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{board.you.library ? '!' : minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
+      <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
     </div>
   );
@@ -150,7 +150,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={pairs} />
       {rows.map(({ zone, at }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={at[i]} lay={lay} z={(zone === rows[1].zone ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
-      {board.phase === 'block' && table.yours && !play.hold && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
+      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}

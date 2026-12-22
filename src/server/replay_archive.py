@@ -28,11 +28,13 @@ import gzip
 import json
 import logging
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any, Optional
 
 log = logging.getLogger(__name__)
+_index_lock = threading.Lock()  # matches end in the server's thread and in the bot room's
 
 ARCHIVE_DIR = Path("storage/replays")
 INDEX_PATH = ARCHIVE_DIR / "index.json"
@@ -167,32 +169,35 @@ def _update_index_entry(
     are only written when non-None so legacy rows keep their compact shape.
     """
     try:
-        existing: list[dict[str, Any]] = []
-        if INDEX_PATH.exists():
-            with INDEX_PATH.open("r") as fh:
-                try:
-                    existing = json.load(fh) or []
-                except Exception:  # noqa: BLE001
-                    existing = []
-                if not isinstance(existing, list):
-                    existing = []
-        existing = [e for e in existing if e.get("match_id") != match_id]
-        row: dict[str, Any] = {
-            "match_id": match_id,
-            "game_mode": game_mode,
-            "winner": winner,
-            "total_turns": total_turns,
-            "total_frames": total_frames,
-            "archived_at": archived_at,
-        }
-        if model_id:
-            row["model_id"] = model_id
-        if git_sha:
-            row["git_sha"] = git_sha
-        if agent_runner:
-            row["agent_runner"] = agent_runner
-        existing.append(row)
-        with INDEX_PATH.open("w") as fh:
-            json.dump(existing, fh)
+        with _index_lock:
+            existing: list[dict[str, Any]] = []
+            if INDEX_PATH.exists():
+                with INDEX_PATH.open("r") as fh:
+                    try:
+                        existing = json.load(fh) or []
+                    except Exception:  # noqa: BLE001
+                        existing = []
+                    if not isinstance(existing, list):
+                        existing = []
+            existing = [e for e in existing if e.get("match_id") != match_id]
+            row: dict[str, Any] = {
+                "match_id": match_id,
+                "game_mode": game_mode,
+                "winner": winner,
+                "total_turns": total_turns,
+                "total_frames": total_frames,
+                "archived_at": archived_at,
+            }
+            if model_id:
+                row["model_id"] = model_id
+            if git_sha:
+                row["git_sha"] = git_sha
+            if agent_runner:
+                row["agent_runner"] = agent_runner
+            existing.append(row)
+            written = INDEX_PATH.with_suffix(".tmp")
+            with written.open("w") as fh:
+                json.dump(existing, fh)
+            written.replace(INDEX_PATH)  # whole at any moment for whoever reads it
     except Exception as e:  # noqa: BLE001
         log.warning("replay index update failed for match=%s: %s", match_id, e)
