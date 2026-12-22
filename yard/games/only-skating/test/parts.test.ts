@@ -419,14 +419,14 @@ describe("the parts at work", () => {
     expect(lineView(alone).sent).toEqual([]);
   });
 
-  it("Worn-In Deck: a reshuffle of the draw pile puts one of each kind missing on the bar", () => {
+  it("Worn-In Deck: a reshuffle of the draw pile puts one of each kind on the bar, held or not", () => {
     const s = edit(game, at(["worn_in_deck"], ["ollie"]), (es) => {
       es.enc.piles.discard.push(...es.enc.piles.window, ...es.enc.piles.unseen);
       es.enc.piles.window = [];
       es.enc.piles.unseen = [];
     });
     const r = endTurn(game, s, "ride");
-    expect(seen(r.events)).toContainEqual(["worn_in_deck", 1]);
+    expect(seen(r.events)).toContainEqual(["worn_in_deck", 4]);
   });
 
   it("Two-Tone Deck: two kinds on the bar add as much more as it says, one or three add what they did", () => {

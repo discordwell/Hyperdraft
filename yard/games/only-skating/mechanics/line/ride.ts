@@ -20,7 +20,7 @@ import { godOf } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
-import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
+import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
@@ -188,11 +188,9 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (es.enc.outcome !== null) return;
     const size = barSize(s.bar);
     const decay = decayOf(es, s);
-    // Folded Deck: a flip held more than itself.
-    const saved = KINDS.filter((k) => k !== "flip" && s.bar[k] > 0 && decay.takes[k] === 0).length;
-    if (saved > decay.flipsSpent && decay.flipsSpent > 0 && holds(es, "folded_deck")) partDid(es, "folded_deck", saved - decay.flipsSpent);
     applyDecay(s, decay);
     if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
+    else if (size > 0 && holds(es, "folded_deck")) partDid(es, "folded_deck", 1);
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
     for (let i = 0; i < lost; i++) fire(es, s, "shed");

@@ -5083,7 +5083,7 @@
   "name": "Worn-In Deck",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "When you shuffle your deck, put one of each kind you are missing on the bar.",
+  "text": "When you shuffle your deck, put one of each kind on the bar.",
   "job": "The lap starts the mix.",
   "enables": [
    "spin",

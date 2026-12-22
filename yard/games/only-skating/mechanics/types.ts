@@ -679,7 +679,6 @@ export type LineTuning = {
   /** The board parts' numbers (6.3), by what each does. */
   readonly parts: {
     readonly bellMetal: number;
-    readonly foldedDeck: number;
     readonly slateTape: number;
     readonly organTrucks: number;
     readonly wheelsShare: number;
