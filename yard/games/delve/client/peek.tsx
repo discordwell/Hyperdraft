@@ -20,7 +20,7 @@ import type { CardFaceView, Observation } from "../../../packages/core/src/index
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./card.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { tierName } from "../mechanics/course/words.ts";

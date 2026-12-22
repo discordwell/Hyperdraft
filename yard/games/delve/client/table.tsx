@@ -1588,7 +1588,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
   // Wall and Raise the Fold were one stack of blocks).
   if (data.wall !== undefined) return has("foldMend") ? "fold" : "wall";
-  // On the course every card wears its glyph (laidFace), so no two cards of the starter share one there (T7 r2 fixer,
+  // On the course every card wears its glyph where no picture can be drawn, so no two cards of the starter share one there (T7 r2 fixer,
   // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
   // twice as deep as the Pick, and the Chisel's hit reaches the farthest foe.
   // The Mattock wears its own head, never the lump of ore (G2 r2, looker-first-timer F5: read as a card about ore, and its

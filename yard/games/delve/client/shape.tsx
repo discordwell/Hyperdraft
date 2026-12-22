@@ -869,7 +869,7 @@ export type Look = {
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight's place. */
   backdrop(place: Place): string;
-  /** `CardFace.art` of a card by its content id, or null when the art run has no picture for it. */
+  /** `CardFace.art` of a card by its content id once a still of its act has been drawn (skin/stills.ts), else null. */
   cardArt(card: string): string | null;
 };
 

@@ -17,7 +17,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./card.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";

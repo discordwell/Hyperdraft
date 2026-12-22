@@ -18,7 +18,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./card.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
@@ -424,16 +424,6 @@ export const LAMP_WORDS = (name: string, flat: boolean): TipWords => ({
 });
 
 /**
- * A card laid on its blocks: one press lifts it back to the hand. Its window holds the card's glyph, not its picture: the
- * hand shows the picture, and the course stands in the figures' band, where five or six pictures in a row made the
- * composed fights busier than the screens the owner accepted (L57; T7 r1 fixer, 2026-12-09: the integrator's finding 1,
- * the Salt and the Noon Hall over the busy line at every width).
- */
-export function laidFace(f: Faced["face"]): Faced["face"] {
-  return { ...f, art: null };
-}
-
-/**
  * The box a laid card is laid out in, and the scale that fits it to its cell: never narrower than a card in the hand,
  * so a name that fits there fits on the course (T7 r3 fixer, 2026-12-09, looker-first-timer F2: at 1024 by 768 a block
  * is 93 px, three narrower than the hand's card, and "Light the Room" lost "Room" to a third line under its rare
@@ -461,9 +451,9 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
 }
 
 /**
- * A laid card's window on the card's own paper, its glyph in the card's ink: the shell's window is the night's ink, and a
- * dark box in every laid card was a point of the figures' band at 1024 by 768 (T7 r7 fixer, 2026-12-10, looker-screen
- * 1). The hand keeps the shell's window, so a card in the hand still reads apart from one laid.
+ * A laid card's window on the card's own paper, its glyph in the card's ink, until its picture is there: the shell's
+ * window is the night's ink, and a dark box in every laid card was a point of the figures' band at 1024 by 768 (T7 r7
+ * fixer, 2026-12-10, looker-screen 1).
  */
 export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
 
@@ -487,13 +477,17 @@ const HANDLED: Readonly<Record<"held" | "away" | "still", CSSProperties>> = {
   still: { pointerEvents: "none" },
 };
 
+/**
+ * A card laid on its blocks: one press lifts it back to the hand. It keeps the picture it had there. Regression (a fresh
+ * player, 2026-12-22): a card laid swapped its picture for a sign, and looked like another card.
+ */
 function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout; readonly listed: readonly Listed[]; readonly handled: Handled; readonly onDown: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
   const whole = rowFace(o, laid.uid);
   const names = useSnap().shell.settings.labels;
-  const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
+  const faced = whole === null ? null : { ...whole, face: faceFor(whole.face, names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
   // On a phone, under its words, the list of the blocks it covers (Course `coveredListed`); none on the desk.
   const said = useSaid(listedWords(laidWords(o, laid.uid, faced?.said ?? null), props.listed));
