@@ -403,6 +403,9 @@ function score(events: readonly Happened[], lead: number, tell: (l: Happened["li
         beat(at + 0.15, own("fell", e.who, MS.over), MS.over);
         end += 0.5;
         return;
+      case "own":
+        at += e.secs;
+        return;
       case "join":
         return;
     }

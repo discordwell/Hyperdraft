@@ -75,7 +75,9 @@ export type Event =
   | { readonly t: "food"; readonly n: number }
   | { readonly t: "hunt" }
   | { readonly t: "wind"; readonly who: FigureId; readonly to: FigureId; readonly n: number }
-  | { readonly t: "fell"; readonly who: FigureId };
+  | { readonly t: "fell"; readonly who: FigureId }
+  /** A toy's own, told to it as it plays (table.ts `Toy.sees`); what comes after it waits `secs`. */
+  | { readonly t: "own"; readonly what: string; readonly who: FigureId; readonly n: number; readonly secs: number };
 export type Happened = Event & { readonly lives: { readonly maren: number; readonly hunter: number; readonly food: number } };
 
 export const figOf = (x: { readonly id: number } | { readonly uid: number }): FigureId => ("id" in x ? `f${x.id}` : `e${x.uid}`);
@@ -394,7 +396,7 @@ export function endTurn<X>(f0: Fight<X>): Ended<X> {
 }
 
 /** Her turn starts: wounds wear off, new kin come, the mana is there again, and she draws two. */
-function begin(r: Run): void {
+export function begin(r: Run): void {
   const { f } = r;
   f.turn++;
   for (const x of f.fish) Object.assign(x, { damage: 0, tapped: false, fresh: false, pump: 0, order: { kind: "w" } });
