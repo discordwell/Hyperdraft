@@ -8,7 +8,7 @@ import { LIFT } from "./layout.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 
-const SMALL = "calc(12px * var(--k))", TAP = "calc(44px * var(--k))";
+const SMALL = "calc(12px * var(--k, 1))", TAP = "calc(44px * var(--k, 1))";
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
@@ -21,7 +21,7 @@ const CSS = `
 .ph-shade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.62) 30px, rgba(${NIGHT}, 0.86)); }
 
 /* The strip */
-.ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 2px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
+.ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
 .ph-strip > * { pointer-events: auto; min-height: ${TAP} !important; min-width: ${TAP} !important; }
 .ph-strip svg { filter: drop-shadow(0 0 2px rgb(${NIGHT})); }
 .ph-strip > button, .ph-bare { background: none !important; border: none !important; padding: 0 8px; min-width: ${TAP}; min-height: ${TAP}; display: inline-grid; grid-auto-flow: column; place-content: center; place-items: center; gap: 5px; color: inherit; }
@@ -103,6 +103,39 @@ const CSS = `
 .ph-end [data-falls] { color: #ff9aa4; }
 .ph .ph-warm { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
+
+/* A card read before it is taken */
+.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); animation: ph-sheet 120ms ease-out; }
+@keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
+.ph-read { flex: none; }
+[data-form="phone"] .card-kind { font-size: ${SMALL} !important; }
+[data-form="phone"] .deck-pile > .count { min-width: 32px; height: 24px; right: -8px; bottom: -10px; font-size: 15px; }
+[data-form="phone"] button.ph-card { display: block; padding: 0; border: none; background: none; min-height: 0; }
+.ph-becomes { flex: none; width: 58px; display: grid; justify-items: center; gap: 4px; color: rgb(${LAMP}); font-size: 13px; }
+.ph-becomes svg { width: 30px; height: 30px; }
+.ph-becomes path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ph-becomes small { font-size: 13px; }
+.ph-deeds { flex: none; align-self: flex-end; width: 136px; margin: 0 0 14px 8px; display: flex; flex-direction: column; gap: 12px; }
+.ph-sheet button { width: 100%; min-height: ${TAP}; border-radius: 999px; font-size: 17px; line-height: 1; }
+.ph-sheet button.go { min-height: 58px; background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
+.ph-sheet button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
+.ph-sheet button:disabled { opacity: 0.5; }
+/* A second tap in haste, meant for the card, finds no button under it yet. */
+.ph-deeds { animation: ph-wake 250ms; }
+@keyframes ph-wake { from, to { pointer-events: none; } }
+.ph-deed { display: inline-flex; align-items: center; gap: 4px; }
+
+/* The pages between fights */
+[data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }
+[data-form="phone"] .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.7), transparent); }
+[data-form="phone"] [data-region="drawer-deck"] { width: 86% !important; }
+[data-form="phone"] .shore { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
+[data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }
+[data-form="phone"] .shore .deal-card[data-gone] { opacity: 0.35; }
+[data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
+[data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
+[data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
 
 /* What a press says */
 .ph-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }

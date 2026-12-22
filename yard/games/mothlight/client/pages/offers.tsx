@@ -2,6 +2,7 @@
 // offered is the page, as large as the window lets it be; what it means stands beside it in a few words.
 
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, CardFace, Legal } from "../../../../packages/shell/src/game.ts";
@@ -14,7 +15,9 @@ import { ASKS, LanternStand } from "../lantern.tsx";
 import { lanternFire } from "../relic-art/lanterns.ts";
 import type { ShoreProps } from "../shore.tsx";
 import { Shore, unitOf } from "../shore.tsx";
-import { BAR_H, faceOf, upgradesOf } from "../table.tsx";
+import { plainFace } from "../phone/face.tsx";
+import { useReading } from "../phone/sheet.tsx";
+import { barOf, faceOf, upgradesOf } from "../table.tsx";
 
 type Box = ShoreProps["box"];
 /** What a page of a run is given: the shell's props and the run bar over it. */
@@ -60,15 +63,19 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
   return { face, gap, cols, size: least, scrolls: Math.ceil(n / cols) * (face.h * least + under + gap) - gap > room.h };
 }
 
+/** The width of each side of a phone's page: three cards stand between them on the narrowest (phone/style.ts). */
+export const PHONE_SIDE = 118;
+
 /** The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side, `lines` under its head. */
 export function roomOf(box: Box, sides: boolean, lines = 0): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
   const head = Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15 + lines * Math.max(18, 32 * u);
   const foot = Math.max(52, 88 * u);
-  return { w: box.size.w - 2 * (sides ? Math.max(124, 272 * u) : Math.max(12, 40 * u)), h: box.size.h - BAR_H - head - foot - Math.max(12, 34 * u) };
+  return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
 }
 
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode };
+/** `deed`, `now`: what a phone's sheet says takes the card, and the card as it is where the face is its upgrade (phone/sheet.tsx). */
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly deed?: ReactNode; readonly now?: CardFace | undefined };
 
 /** Cards laid out to choose from, each its own button. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
@@ -89,11 +96,18 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
 type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string };
 
 /** One of them: its tooltip says how to see it upgraded, where it can be. */
-function DealCard({ k, ...f }: FaceAt & { readonly k: ActionKey | null }) {
+function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under">) {
   const store = useStore();
   const better = (upgradesOf(f.face)?.length ?? 0) > 0;
   const touch = useInputKind() === "touch";
   const tip = useTip({ title: (k === null ? undefined : store.nameOf(k)) ?? f.face.title, line: "Right-click it to see it upgraded.", held: "" });
+  const read = useReading();
+  if (read !== null)
+    return (
+      <button type="button" className="deal-card" data-opens={k ?? undefined} aria-label={f.face.title} data-gone={k === null ? "" : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }} onClick={() => read({ face: f.face, now, k, deed: k === null ? undefined : (deed ?? "Take it") })}>
+        <Face {...f} face={plainFace(f.face)} />
+      </button>
+    );
   return (
     <ActionButton actionKey={k} className="deal-card" tip={better && !touch ? tip : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }}>
       <Face {...f} />
@@ -176,6 +190,10 @@ function Things(props: PageProps & { readonly choice: Choice }) {
   const lanterns = o?.screen.view === "reward" && o.screen.opening === true;
   const leave = legal.filter((l) => l.action.t !== "takeRelic");
   const one = choice.options.length === 1;
+  // Under a thumb a thing is picked first, its words there to read, and taken by the warm button.
+  const phone = props.box.form === "phone";
+  const [picked, setPicked] = useState<string | null>(null);
+  const taken = phone ? keyOf(legal, (a) => a.t === "takeRelic" && a.relic === picked) : null;
   return (
     <Shore
       {...props}
@@ -185,26 +203,32 @@ function Things(props: PageProps & { readonly choice: Choice }) {
       head={lanterns ? "Choose your lantern" : one ? "Something on the shore" : "Take one with you"}
       left={o === null ? null : <LanternStand o={o} told />}
       right={<Paid model={props.model} />}
-      foot={leave.map((l) => (
-        <OnButton key={l.key} k={l.key} moveOn="leave">
-          {lanterns ? "Go without" : "Leave it"}
-        </OnButton>
-      ))}
+      foot={
+        <>
+          {leave.map((l) => (
+            <OnButton key={l.key} k={l.key} moveOn="leave">
+              {lanterns ? "Go without" : "Leave it"}
+            </OnButton>
+          ))}
+          {taken !== null && <OnButton k={taken} moveOn="take" warm>{lanterns ? "Carry it" : "Take it"}</OnButton>}
+        </>
+      }
     >
       <div className="things" data-region="options" data-of={lanterns ? "lantern" : "relic"}>
         {choice.options.map((r) => (
-          <Thing key={r.relic} relic={r} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} asks={lanterns ? ASKS[r.relic] : undefined} />
+          <Thing key={r.relic} relic={r} {...(phone ? { picked: picked === r.relic, pick: () => setPicked(picked === r.relic ? null : r.relic) } : {})} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} asks={lanterns ? ASKS[r.relic] : undefined} />
         ))}
       </div>
     </Shore>
   );
 }
 
-function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined }) {
+function Thing(props: { readonly relic: { readonly relic: string; readonly name: string; readonly text: string }; readonly k: ActionKey | null; readonly asks?: string | undefined; readonly picked?: boolean; readonly pick?: () => void }) {
   const { relic, name, text } = props.relic;
   const tip = useTip({ title: `Take ${name}`, line: "It works for the rest of the run." }, { page: `r:${relic}` });
-  return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn="relic" className="thing" attrs={{ "data-offer": `relic/${relic}`, ...(lanternFire[relic] === undefined ? {} : { "data-fire": lanternFire[relic] }) }}>
+  const attrs = { "data-offer": `relic/${relic}`, ...(lanternFire[relic] === undefined ? {} : { "data-fire": lanternFire[relic] }) };
+  const body = (
+    <>
       <span className="thing-picture" aria-hidden="true">
         <Art artKey={`relic/${relic}`} w={300} h={300} fit="contain" />
       </span>
@@ -215,6 +239,17 @@ function Thing(props: { readonly relic: { readonly relic: string; readonly name:
         </span>
         {props.asks !== undefined && <span className="asks">{props.asks}</span>}
       </span>
+    </>
+  );
+  if (props.pick !== undefined)
+    return (
+      <button type="button" className="thing" aria-pressed={props.picked} data-picked={props.picked === true ? "" : undefined} data-opens={props.k ?? undefined} aria-label={name} onClick={props.pick} {...attrs}>
+        {body}
+      </button>
+    );
+  return (
+    <ActionButton actionKey={props.k} tip={tip} moveOn="relic" className="thing" attrs={attrs}>
+      {body}
     </ActionButton>
   );
 }
@@ -230,7 +265,7 @@ export function Study(props: PageProps) {
   const now = new Map(o.run.deck.map((c) => [c.uid, c]));
   const cards = upgrades.map((c): Dealt => {
     const was = now.get(c.uid);
-    return { face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) };
+    return { face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, now: was === undefined ? undefined : faceOf(was), deed: "Upgrade", k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) };
   });
   return (
     <Shore

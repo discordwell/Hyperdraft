@@ -31,6 +31,8 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   ...(dress === null ? {} : { frame: dress.frame }),
 });
 
+const READ_FIRST: ReadonlySet<string> = new Set(["takeCard", "takeRelic", "buyCard", "removeCard", "upgrade"]);
+
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
@@ -69,6 +71,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     // On a phone a card asked for is lifted first, and then goes at the page's own button.
     if (a.t === "chooseCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
+    // On a phone what is offered is read before it is taken: a tap on it brings the button that takes it (phone/sheet.tsx).
+    if (READ_FIRST.has(a.t)) return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-opens="${l.key}"]`] };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

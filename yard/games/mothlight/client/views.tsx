@@ -24,6 +24,8 @@ import { LanternItem } from "./lantern.tsx";
 import { Deck } from "./pages/deck.tsx";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
+import { Strip } from "./phone/strip.tsx";
+import { scaled } from "./phone/style.ts";
 import { Deal, OnButton, Reward, Study, fitCards, keyOf, roomOf } from "./pages/offers.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { Shore, unitOf } from "./shore.tsx";
@@ -41,6 +43,7 @@ function Bar(props: Dressed) {
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
   const dress = props.dress;
+  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} />;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
@@ -58,6 +61,15 @@ function Bar(props: Dressed) {
       }
       variant={o.run.tuning?.name ?? null}
     />
+  );
+}
+
+function PhoneBar({ o, hp, box, send }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number }) {
+  const health = <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />;
+  return (
+    <div className="ph" style={{ position: "absolute", left: 0, right: 0, top: 0, ...scaled(box) }}>
+      <Strip o={o} send={send} left={health} />
+    </div>
   );
 }
 
@@ -145,13 +157,14 @@ function Fence(props: Dressed) {
           cards={cards.map((c, i) => ({
             face: faceOf(c.card, 2000 + i),
             k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card),
+            deed: <>Buy <Glyph name="gold" size={18} />{c.price}</>,
             under: <span className="tag">{c.sold ? "Sold" : <><Glyph name="gold" size={Math.max(14, Math.round(24 * u))} />{c.price}</>}</span>,
           }))}
         />
         {!removalUsed && (
           <>
             <Price n={removalPrice} />
-            <Deal zone="remove" fit={fit(o.run.deck.length, room.h - upper - 2 * gap - 24)} cards={o.run.deck.map((c) => ({ face: faceOf(c), k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }))} />
+            <Deal zone="remove" fit={fit(o.run.deck.length, room.h - upper - 2 * gap - 24)} cards={o.run.deck.map((c) => ({ face: faceOf(c), deed: <>Remove <Glyph name="gold" size={18} />{removalPrice}</>, k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }))} />
           </>
         )}
       </div>

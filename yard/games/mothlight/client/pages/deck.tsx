@@ -5,6 +5,8 @@ import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { Model } from "../engine.tsx";
 import type { ShoreProps } from "../shore.tsx";
+import { plainFace } from "../phone/face.tsx";
+import { ReadFirst, useReading } from "../phone/sheet.tsx";
 import { faceOf } from "../table.tsx";
 
 const SIZE = { desk: { w: 168, h: 234 }, phone: { w: 132, h: 186 } } as const;
@@ -26,8 +28,13 @@ export function pilesOf(deck: readonly Owned[]): readonly Pile[] {
   return [...piles.values()].sort((a, b) => place(a) - place(b) || a.card.name.localeCompare(b.card.name) || a.card.tier - b.card.tier);
 }
 
-export function Deck({ model, box }: { readonly model: Model; readonly box: ShoreProps["box"] }) {
+type DeckProps = { readonly model: Model; readonly box: ShoreProps["box"] };
+
+export const Deck = (props: DeckProps) => <ReadFirst box={props.box}><Piles {...props} /></ReadFirst>;
+
+function Piles({ model, box }: DeckProps) {
   const { w, h } = SIZE[box.form === "phone" ? "phone" : "desk"];
+  const read = useReading();
   return (
     <div className="deck" data-zone="deck">
       {pilesOf(model.obs?.run.deck ?? []).map(({ card, uids }) => (
@@ -35,7 +42,13 @@ export function Deck({ model, box }: { readonly model: Model; readonly box: Shor
           {uids.slice(1, 4).map((uid, i) => (
             <span key={uid} className="under" style={{ transform: `translate(${(i + 1) * 4}px, ${(i + 1) * -5}px)`, zIndex: -1 - i } as CSSProperties} />
           ))}
-          <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />
+          {read === null ? (
+            <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />
+          ) : (
+            <button type="button" className="ph-card" aria-label={card.name} onClick={() => read({ face: faceOf(card), k: null })}>
+              <Card face={plainFace(faceOf(card))} w={w} h={h} zone="deck" />
+            </button>
+          )}
           {uids.length > 1 && (
             <span className="count" aria-label={`${uids.length} of them`}>
               ×{uids.length}

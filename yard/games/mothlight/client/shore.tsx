@@ -27,7 +27,9 @@ import type { Shape } from "./engine.tsx";
 import { LanternStand } from "./lantern.tsx";
 import { paintShore, spotsOf } from "./skin/shore.ts";
 import { installPageCss } from "./skin/pages.ts";
-import { BAR_H } from "./table.tsx";
+import { ReadFirst } from "./phone/sheet.tsx";
+import { scaled } from "./phone/style.ts";
+import { barOf } from "./table.tsx";
 
 installPageCss();
 
@@ -65,7 +67,8 @@ export function Shore(props: ShoreProps) {
   const left = props.left !== undefined ? props.left : o === null ? null : <LanternStand o={o} />;
   const still = levelOf(model.shell.settings.motion) === "off";
   return (
-    <div className="shore" data-region={props.region} data-act={act} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--bar": props.bar === undefined ? "0px" : `${BAR_H}px` } as CSSProperties}>
+    <ReadFirst box={box}>
+    <div className="shore" data-region={props.region} data-act={act} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--bar": props.bar === undefined ? "0px" : `${barOf(box)}px`, ...scaled(box) } as CSSProperties}>
       <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />
       {props.quiet === true && <div className="shore-quiet" />}
       <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined}>
@@ -77,6 +80,7 @@ export function Shore(props: ShoreProps) {
       </div>
       {props.bar}
     </div>
+    </ReadFirst>
   );
 }
 

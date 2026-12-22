@@ -5,12 +5,12 @@
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Layout, Placed } from "../table.tsx";
-import { HERO, enemyId } from "../table.tsx";
+import { HERO, barOf, enemyId } from "../table.tsx";
 
 const EDGE = 10, FOOT = 6, GAP = 8;
 
 /** The least side of anything pressed: 44 px of the glass, more of a box drawn smaller than it is laid out. */
-export const tapOf = (box: DesignBox): number => Math.ceil(44 / Math.min(1, box.scale));
+export const tapOf = barOf;
 
 export type PhoneFight = Layout & {
   readonly energy: Rect;
