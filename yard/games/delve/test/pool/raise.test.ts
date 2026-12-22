@@ -176,12 +176,12 @@ describe("what a raise adds to the cards that lift nothing, in the pack's fight 
     expect(TIERS.map((t) => press([["longshift", t]], WALL).fired("wall"))).toEqual([[1, 1], [1, 1], [1, 1], [1, 2], [1, 2], [1, 3]]);
   });
 
-  it("Set a Prop, Keld's Commission, Behind the Wall and Hold the Split give Guard M more, and Topple hits for M more", () => {
+  it("Set a Prop, Keld's Commission, Behind the Wall and Hold the Split give Guard M more, and Topple hits for M more and its wall once more a tier it gives", () => {
     const m = TIERS.map(M);
     expect(by(alone("prop"), (b) => b.guard)).toEqual(m);
     expect(by(alone("commission"), (b) => b.guard)).toEqual(m);
     // The wall to Topple's left is built at 10; the wall at the end of the row stands at 10 as Behind the Wall fires.
-    expect(by((t) => ["wall", ["topple", t]], (b) => b.hurt)).toEqual(m.map((n) => 10 + n));
+    expect(by((t) => ["wall", ["topple", t]], (b) => b.hurt)).toEqual(TIERS.map((t) => M(t) + 10 * (1 + stepsAt(LIFT, t))));
     expect(by(alone("behindwall"), (b) => b.guard, WALL)).toEqual(m.map((n) => 10 + n));
     expect(by(alone("holdsplit"), (b) => b.guard, [], 7)).toEqual(m.map((n) => 7 + n));
   });

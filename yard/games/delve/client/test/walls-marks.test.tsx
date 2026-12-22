@@ -146,9 +146,14 @@ describe("the walls' and stones' marks before Work", () => {
 
   it("the front foe's tag says what the Guard left hits it for after Get Behind the Wall, and not without it", () => {
     const { s, hand } = bear(["getbehind", "brace"], [["wall", 5, 90]]);
-    const page = render(act(s, KEY.lay(hand[0]!, 0)));
-    expect(page).toContain("data-after-guarded");
-    expect(page).toContain("Then the Guard you have left hits it for 5.");
+    const laid = act(s, KEY.lay(hand[0]!, 0));
+    // The Guard left is what the foe's own move leaves of it: read off the forecast, and held to what the press takes after the Work.
+    const { hp, guarded: left = 0 } = engine.observe(laid).turn!.after.foes[0]!;
+    expect(left).toBeGreaterThan(0);
+    const page = render(laid);
+    expect(numberOn(page, `data-after-guarded="`)).toBe(`-${left}`);
+    expect(page).toContain(`Then the Guard you have left hits it for ${left}.`);
+    expect(hp - foe(act(laid, KEY.work)).hp).toBe(left);
     expect(render(act(s, KEY.lay(hand[1]!, 0)))).not.toContain("data-after-guarded");
   });
 

@@ -39,6 +39,8 @@ export interface Cinema {
   titleHeight?:number;
   turn?:number;
   float?:number;
+  /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
+  blow?:number;
 }
 
 export function release(group: THREE.Object3D) {
@@ -193,7 +195,7 @@ function actor(key: string, style: Cinema) {
     streak.scale.set(2.2,.35,1);
     streak.material.opacity = attack * alpha;
     const power = Math.max(hit,guard);
-    flash.material.opacity = power;
+    flash.material.opacity = power * (hero ? style.blow ?? 1 : 1);
     flash.scale.setScalar((1 + power) * (1 + 1.6 * force));
     arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
     arc.material.opacity = power;

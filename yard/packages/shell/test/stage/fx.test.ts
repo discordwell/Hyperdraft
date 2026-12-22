@@ -44,6 +44,18 @@ function make(speed: "normal" | "instant" = "normal", level: MotionLevel = "ligh
 }
 
 describe("the effects layer", () => {
+  it("starts a figure's number where the page says its numbers are born, and over its plate where it says nothing", () => {
+    const born = (at?: Rect) => {
+      const { fx, play, page } = make();
+      if (at !== undefined) page.set('[data-numbers-of="e1"]', at);
+      play([{ e: "hurt", who: "e1", amount: 4 }]);
+      const pop = fx.active().find((it) => it.kind === "pop");
+      return pop?.kind === "pop" ? pop.at : null;
+    };
+    expect(born()).toEqual({ x: 900, y: 610 });
+    expect(born({ x: 700, y: 400, w: 200, h: 90 })).toEqual({ x: 800, y: 400 });
+  });
+
   it("flies a card from where it is drawn to the zone it goes to, landing on the cue's end, scaled to fit", () => {
     const { clock, fx, play } = make();
     play([{ e: "move", uid: 7, from: "hand", to: "discard" }, { e: "hurt", who: "e1", amount: 1 }]);

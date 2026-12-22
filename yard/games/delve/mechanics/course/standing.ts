@@ -7,6 +7,7 @@
 
 import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
 import { fedCount, onCourse, rise } from "./ops/counts.ts";
+import { stepsAt } from "./tiers.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
@@ -18,6 +19,16 @@ export const driveHits = (op: DriveOp, count: number): number => op.base + rise(
 export function driveTimes(op: DriveOp, c: CourseState, data: (card: string) => CourseCardData): number {
   return driveHits(op, fedCount(c, data, op.count));
 }
+
+/** What a hit for a count deals, `per` its size: that much for each, or with `climbs` that much more for each than for the one before. */
+export const perCount = (op: { readonly climbs?: true }, count: number, per: number): number => per * (op.climbs === true ? rise(count) : count);
+
+/**
+ * Topple's hits for the `walls` it throws, at its own metal: one a wall, each for the health of them all, and with a wall
+ * thrown one more for each step of its raise. Where a deal has it throw one wall (`toppleWalls`), a raise adds none.
+ */
+export const toppleHits = (op: Extract<CourseOp, { readonly op: "topple" }>, t: CourseTuning, walls: number, own: Tier): number =>
+  walls <= 0 ? 0 : walls + (t.toppleWalls === undefined ? stepsAt(op.again, own) : 0);
 
 /**
  * The Fold's steps (promise 28): its counted walls k are the walls of its kind standing from the `from`th on, so with
