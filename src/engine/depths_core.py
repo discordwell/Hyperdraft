@@ -35,7 +35,7 @@ FLAG_IDS = ("f0", "f1")  # the two Flagships, by side
 DEPTH_NAMES = ("Surface", "Periscope", "Mid", "Deep", "Crush")
 
 FLAG_STARTS = MID
-TORPEDOES = 2      # a turn, and DAWN_TORPEDOES more for each depth the light has sunk
+TORPEDOES = 3      # a turn, and DAWN_TORPEDOES more for each depth the light has sunk
 DAWN_TORPEDOES = 1
 SONAR = 2
 CAP = 10

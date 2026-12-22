@@ -6,12 +6,14 @@ as well as the other side can; then, for the best few ends of the turn, the othe
 """
 from __future__ import annotations
 
+import math
 import random
 from typing import Callable, NamedTuple, Optional
 
 from src.engine.depths_core import BOAT, CRUSH, FLAG_IDS, MINE, Boat, Held, Move, Sea, do, moves, to_move
 
 WIN = 1000.0
+FUSS = 0.08  # what each move of a line must be good for: no boat goes up and down for nothing
 
 
 class Effort(NamedTuple):
@@ -76,6 +78,8 @@ def value(sea: Sea, me: int) -> float:
                      + t.sonar * (min(side.sonar, 6) + 0.25 * max(0, side.sonar - 6)))
         for held in side.standing:
             totals[i] += 1.1 * (held.card.torpedoes + held.card.sonar) + held.card.worth
+        if side.unanswerable and sea.active == i:  # good only for the shots still to come this turn
+            totals[i] += 0.5 * sum(sea.power(b) for b in sea.boats.values() if b.side == i and b.loaded and not b.fresh)
     for boat in sea.boats.values():
         totals[boat.side] += boat_value(sea, boat)
     return totals[me] - totals[1 - me]
@@ -231,7 +235,7 @@ class Thinker:
                 break
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
-            judged.append((sum(worths) / len(worths), line))
+            judged.append((sum(worths) / len(worths) - FUSS * len(line), line))
         judged.sort(key=lambda j: -j[0])
         return [line + [Move("end")] for _, line in judged[:n]]
 
@@ -271,7 +275,7 @@ class Thinker:
                     key = _key(after)
                     if key not in met:
                         met.add(key)
-                        grown.append((value(after, me), line + [move], after))
+                        grown.append((value(after, me) - FUSS * (len(line) + 1), line + [move], after))
             if not grown:
                 break
             grown.sort(key=lambda g: -g[0])
@@ -296,3 +300,25 @@ class Thinker:
                 after = answered(after)
                 totals[i] += value(shots_back(after, 4), self.seat)
         return [listed[i] for i in sorted(range(len(listed)), key=lambda i: (-totals[i], i))]
+
+
+def play_out(sea: Sea, seat: int, turns: int = 8) -> float:
+    """``seat``'s chance to win from here: both sides take the best next move they see for ``turns`` turns, and what
+    then stands is judged. Uses ``sea`` up."""
+    until = sea.turn + turns
+    while sea.winner is None and sea.turn < until:
+        me = to_move(sea)
+        listed = different(sea, moves(sea)) if sea.shot is None else moves(sea)
+        now, best = value(sea, me) + 0.2, None
+        for move in listed:
+            if move.kind == "end":
+                continue
+            after = sea.copy()
+            do(after, move)
+            worth = value(answered(after), me)
+            if worth > now or sea.shot is not None and best is None:
+                now, best = worth, move
+        do(sea, best or Move("end"))
+    if sea.winner is not None:
+        return float(sea.winner == seat)
+    return 1 / (1 + math.exp(-value(sea, seat) / 10))

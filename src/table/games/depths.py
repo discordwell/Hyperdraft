@@ -7,6 +7,7 @@ from typing import Any, Optional
 from src.ai.core.port import Action
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, heard
+from src.ai.depths.think import play_out
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.engine import depths_core as C
 from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Sea
@@ -190,6 +191,9 @@ class Depths(TableGame):
 
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
+
+    def play_out(self, game: DepthsGame, seat: str, seed: int) -> float:
+        return play_out(game.sea, SIDE[seat])
 
     def lines(self, game: DepthsGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot, end = self.bot(seat, deck, "hard", seed), time.monotonic() + seconds
