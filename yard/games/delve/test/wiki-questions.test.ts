@@ -533,7 +533,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
       const rich: Setup = { seam: seam(90) };
@@ -542,7 +542,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(f.hurt()).toBeGreaterThan(0);
       expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
       const once = f.hurt();
-      expect(f.work("burst@1").hurt()).toBe(once);
+      const again = f.work("burst@1").hurt() - once;
+      expect(again).toBeLessThan(once);
+      // As much as laid twice in a fight with no dig at all.
+      const bare = fight(deck, rich).work("burst@1");
+      const first = bare.hurt();
+      expect(bare.work("burst@1").hurt() - first).toBe(again);
     },
   },
   "edge-on-the-face": {

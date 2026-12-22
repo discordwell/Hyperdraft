@@ -337,12 +337,13 @@ function promise22(m: Course): void {
   m.work(c, [lay(2, "muffle", 0)], muffled.port, r);
   expect([eventsOf(muffled.calls, "rang"), eventsOf(muffled.calls, "quiet")]).toEqual([[1], []]);
   // Burst the Vein counts its ore (A3 r1, LN167 R5: loose ore is ore beyond the seam's own, which it reads at its own
-  // size a count, P-lode's; 2026-12-22: each for its size more than the one before); the seam's own dug ore does not move.
+  // size a count, P-lode's; 2026-12-22: each for its size more than the one before), the one it shakes loose itself among
+  // them; the seam's own dug ore does not move.
   const burst = fakeFight([{}, {}]);
   m.work(c, [lay(3, "burst", 2)], burst.port, r);
-  expect([c.loose, c.beyond]).toEqual([3, 3]);
+  expect([c.loose, c.beyond]).toEqual([4, 4]);
   const per = KINDS.burst.course.ops.find((op) => op.op === "hitPer")!.per;
-  const each = 6 * (typeof per === "number" ? per : sizeAt(t, per, STONE));
+  const each = 10 * (typeof per === "number" ? per : sizeAt(t, per, STONE));
   expect(hitsBy(burst.calls, 3)).toEqual([each, each]);
   expect(c.dug).toBe(0);
   // While it stands each ore dug from the seam also hits every foe for 3.
