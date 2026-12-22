@@ -80,7 +80,7 @@ export const rngKeys = {
   /** An act's map (run/map.ts): its shape and kinds, try `attempt` (0, then more while a try breaks a promise). */
   map: (act: ActNo, attempt: number) => key(attempt === 0 ? `map/a${act}` : `map/a${act}/try${attempt}`),
   /** A prize stop's relics and card (run/map.ts), by the act and the stop. */
-  prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards") => key(`prize/a${act}/${stop}/${what}`),
+  prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards" | "thing") => key(`prize/a${act}/${stop}/${what}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
   mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */
@@ -94,7 +94,7 @@ export const rngKeys = {
   /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "opens", "boss", "midpoint", "late", "elites"; or the order its callers come in, "callers". */
   deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** What a caller's answer gives (content `Callers`), by the caller. */
-  caller: (id: string, what: "cards" | "relics" | "favor") => key(`caller/${id}/${what}`),
+  caller: (id: string, what: "cards" | "relics" | "favor" | "cut") => key(`caller/${id}/${what}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */

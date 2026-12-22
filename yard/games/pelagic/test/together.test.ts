@@ -45,7 +45,8 @@ describe("what sank", () => {
   });
   it("is what the Bit of Amber raises: the biggest that sank last turn, and no follower that never stood", () => {
     const w = at({ floor: ["krill"], hand: ["sinking"], spent: ["grouper"], deck: SAFE, keepsakes: ["bit-of-amber"] }).cast("sinking", { name: ["krill"] }).end();
-    expect(w.floor.map((f) => f.split(" ")[0])).toEqual(["krill"]);
+    // (Sinking's two fry stand there too.)
+    expect(w.floor.map((f) => f.split(" ")[0])).toEqual(["fry", "fry", "krill"]);
   });
 });
 
@@ -57,7 +58,8 @@ describe("a source laid again", () => {
   });
   it("does what it does as it is laid", () => {
     const w = at({ hand: ["squat-lobster+", "sinking"], sources: ["reef-edge"] }).cast("squat-lobster+", { name: ["reef-edge"] }).cast("sinking", { name: ["squat-lobster"] });
-    expect(w.floor).toEqual(["fry 1/1"]);
+    // Two of Sinking, one of the Reef Edge.
+    expect(w.floor).toEqual(["fry 1/1", "fry 1/1", "fry 1/1"]);
   });
 });
 

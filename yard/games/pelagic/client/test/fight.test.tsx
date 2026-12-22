@@ -250,7 +250,7 @@ describe("the fight page", () => {
     for (const box of [boxOf(1728, 934, "desk"), boxOf(932, 430, "phone")]) {
       const { html, obs } = drawn(isopods, box);
       const { fall } = mechOf(obs)!;
-      const water = html.slice(html.indexOf('data-region="water"'), html.indexOf('data-control="math"'));
+      const water = html.slice(html.indexOf('data-region="water"'), html.indexOf('data-zone="hand"'));
       const plates = new Map([...water.matchAll(/data-plate-of="([^"]+)"[\s\S]*?(?=data-plate-of=|$)/g)].map((x) => [x[1]!, x[0]]));
       expect(new Set(fall.kin.map((k) => k.name)), box.form).toEqual(new Set(["Isopod"]));
       for (const k of fall.kin) expect(plates.get(FIG.foe(k.uid)), `${box.form} ${k.name}`).toContain(`data-body="${k.plate.power}/${k.plate.toughness}"`);
@@ -486,7 +486,7 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
         const at = `${form} ${w}x${h}`;
         expect(top, at).toBeGreaterThanOrEqual(l.stage.y);
         expect(top, at).toBeLessThan(l.stage.y + 40);
-        expect(left, at).toBeGreaterThan(l.math.x + l.math.w);
+        expect(left, at).toBeGreaterThan(l.math === null ? l.stage.x : l.math.x + l.math.w);
       }
   });
 

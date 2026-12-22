@@ -488,7 +488,8 @@ describe("Act 3's rooms", () => {
     expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
     s = act(s, "endTurn:");
     expect(shows(s)).toEqual(["boot"]);
-    // What was paid over the price went nowhere.
+    // What was paid over the price goes to no step of the case after it, and on the lot beside it.
+    expect(seen(s).optional!.placed).toBeGreaterThan(0);
     expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
   });
 
@@ -525,6 +526,16 @@ describe("Act 3's rooms", () => {
       const s = start("five_chairs", SWEEP, [], 900, [relicId("float"), relicId("press_card")]);
       expect(found(s)).toBe(true);
       expect(names(s)).toContain("Alderman Ashworth");
+    });
+
+    it("the bishop forgives you after the razor, and the screen says so while you still have a choice", () => {
+      let s = start("five_chairs", SWEEP, [], 60);
+      const chair = seen(s).enemies.find((e) => e.name === "Red Sandals")!.uid;
+      s = act(act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.key.includes(`e${chair}`))!.key), "endTurn:");
+      const shown = seen(s);
+      const bishop = shown.enemies.find((e) => e.name === "Bishop Carrow")!;
+      expect([bishop.intent?.text, bishop.intent?.nothing]).toEqual(["Forgives You: heals 5", null]);
+      expect(act(s, "endTurn:").run.hp).toBe(s.run.hp - shown.incoming.afterBlock + 5);
     });
   });
 

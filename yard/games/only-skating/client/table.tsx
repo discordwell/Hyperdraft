@@ -28,13 +28,14 @@ import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
-import { cardFxOf, cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
+import { getsUpSays } from "../mechanics/line/habits.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
-import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import type { Span } from "./spans.ts";
@@ -60,6 +61,9 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 160, h: 186 } as const;
 /** The least size the words of a grown hand card are drawn at (Card `textLeast`): a hand is read without being pointed at. */
 export const HAND_WORDS = 14;
+/** The least a hand card's picture is tall, in design px, while its words can go down a step for it, and the size they stop at (hand-face.tsx). */
+export const PICTURE_LEAST = 47;
+export const HAND_WORDS_LEAST = 11;
 
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
@@ -517,6 +521,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   return f;
 };
 
+/** Where the words over a foe that fell stand: `up` of his height over his feet; he keeps his place, standing or not. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): { readonly x: number; readonly y: number } => {
+  const f = l.foes.find((x) => x.uid === fallen?.uid);
+  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
+};
+
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
@@ -635,11 +645,23 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?:
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
   const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
-  const icons: CardMark[] = kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  // Past four symbols, as many of each kind: each kind once and how many times ("Say Your Prayers+", eight).
+  const each = [...new Set(kinds)];
+  const times = kinds.length / Math.max(1, each.length);
+  const many = kinds.length > 4 && each.every((k) => kinds.filter((x) => x === k).length === times);
+  // Three of a kind or more are said once and counted, so a phone's spine has room left for the picture.
+  const counted = (k: Kind): CardMark[] => {
+    const n = kinds.filter((x) => x === k).length;
+    return n > 2 ? [{ glyph: kindGlyph(k) }, { text: `×${n}` }] : Array.from({ length: n }, () => ({ glyph: kindGlyph(k) }));
+  };
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? each.flatMap(counted) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
-  const beside = [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy), ...(g.more ? [{ text: "…" }] : [])];
-  return [line, beside].filter((row) => row.length > 0);
+  const rows = [line, [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy)]].filter((row) => row.length > 0);
+  if (!g.more) return rows;
+  // The "…" stands on the last number, where there is one: a row of its own took the picture's room.
+  const last = rows.at(-1)?.at(-1);
+  return last?.text === undefined ? [...rows, [{ text: "…" }]] : [...rows.slice(0, -1), [...rows.at(-1)!.slice(0, -1), { ...last, text: `${last.text}…` }]];
 }
 
 /** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
@@ -669,7 +691,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
     marks: cardMarks(c, her, uid),
-    cost: c.cost,
+    cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her),
     upgraded: plus > 0,
   } satisfies CardFace;
   VIEW_OF.set(face, c);
@@ -737,7 +759,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   const on = (glyph: GlyphName, tip: string): StatusChip => ({ glyph, n: 1, tip, shown: "none" });
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
-    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You can't ride, and you can land only on him.`)]),
+    ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
     ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
@@ -800,7 +822,14 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
   const framed = (mech?.line.cards ?? []).filter((c) => c.framed === (e.uid as number));
   const held = seized.filter((x) => x.by === (e.uid as number));
   const god = phone ? null : bailiffGod(e.enemy as string);
+  const seen = mech?.line.management.seen.find((x) => x.uid === (e.uid as number));
+  const fat = mech?.line.management.fat.find((x) => x.uid === (e.uid as number));
+  const up = mech?.line.management.getsUp.find((x) => x.uid === (e.uid as number));
   return [
+    // A boss's rule stands on his plate from the first turn (line/habits.ts).
+    ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
+    ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
+    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.with, tip: getsUpSays(`${up.with} health`) }]),
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
@@ -846,6 +875,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   frame: "framed",
   aim: "aim",
   collect: "collect",
+  pocket: "hook",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
 export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages", "aim"]);

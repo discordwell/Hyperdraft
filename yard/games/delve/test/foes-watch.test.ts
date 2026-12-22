@@ -8,6 +8,7 @@ import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import { saysOf } from "../mechanics/course/foes/index.ts";
+import { LOWERS } from "../mechanics/course/foes/watch.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { read } from "./helpers/course-fixture.ts";
@@ -59,6 +60,18 @@ describe("the Stair Watch's spear", () => {
     const still = turn([null, null, null, null, "pick"], {}, [{ ...WATCH, stilled: true }]);
     expect(still).toMatchObject({ spears: [], lamps: [], lost: 0 });
     expect(stateOfFoe(still.next, still.foes[0]!)).toMatchObject({ at: 4, next: 3 });
+  });
+
+  it("is up while he lowers it, his opening in Marl's Lamp: a card in his light draws nothing, standing or falling, and one does from the turn after", () => {
+    const opens = [{ ...WATCH, move: LOWERS }];
+    const first = turn(["pick", null, null, null, "pick"], {}, opens);
+    expect(first).toMatchObject({ spears: [], lamps: [4], lost: 0 });
+    expect(stateOfFoe(first.next, first.foes[0]!)).toMatchObject({ at: 3, next: 2 });
+    expect(stateOfFoe(first.next, first.foes[0]!)?.up).toBeUndefined();
+    expect(turn(["pick", null, null, "pick"], { before: lampOn(4) }, [{ ...opens[0]!, hp: 9 }, { key: "hod", move: "Shore Up" }])).toMatchObject({ spears: [], lost: 0 });
+    const lamp = game.content.cases["delve_a2_lamp" as never]!;
+    const shows = (hard: boolean) => read(encounterState(game, { caseId: lamp.id, difficulty: hard ? "hard" : "regular", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1)).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((x: { readonly id: string }) => x.id === e.intent!.action)!.name);
+    expect([shows(false), shows(true)]).toEqual([[LOWERS, "Bite"], [LOWERS, "Bite"]]);
   });
 
   it("has his Rise in it", () => {

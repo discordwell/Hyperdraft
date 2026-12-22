@@ -67,14 +67,14 @@ test("every card a reward offers shows its upgrades on a right click, and nothin
 test("a right click on an offered card shows the pack's upgraded face, and a click still takes the card", async ({ page }) => {
   await opened(page);
   test.skip(!(await rewardPage(page)), "no scripted frame offers cards");
-  // The pack's own word for what each offered card becomes (core's CardFaceView.upgrade), from the observation.
+  // The pack's own words for each offered card and for what it becomes (core's CardFaceView.upgrade), from the observation.
   const upgrades = await page.evaluate(() => {
-    const out: Record<string, string | null> = {};
+    const out: Record<string, { readonly now: unknown; readonly to: string | null }> = {};
     const walk = (v: unknown): void => {
       if (v === null || typeof v !== "object") return;
       if (Array.isArray(v)) return v.forEach(walk);
       const o = v as Record<string, unknown>;
-      if (typeof o["name"] === "string" && "upgrade" in o && "tierMark" in o) out[o["name"] as string] = (o["upgrade"] as { to: { text: string } } | null)?.to.text ?? null;
+      if (typeof o["name"] === "string" && "upgrade" in o && "tierMark" in o) out[o["name"] as string] = { now: o["text"], to: (o["upgrade"] as { to: { text: string } } | null)?.to.text ?? null };
       Object.values(o).forEach(walk);
     };
     walk((window as unknown as Win).__yard.observation());
@@ -84,7 +84,7 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
     const el = document.querySelector<HTMLElement>("[data-pick]")!;
     const part = el.querySelector<HTMLElement>(".card-window") ?? el;
     const r = part.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: el.getAttribute("data-card")! };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: el.getAttribute("data-card")!, says: (el.querySelector("[data-words=rules]")?.textContent ?? "").replace(/\s+/g, " ").trim() };
   });
   await page.mouse.click(card.x, card.y, { button: "right" });
   // A game may stand the better card beside the one pressed, in place of the held explanation (page.ts `ATTR.raisedOf`).
@@ -97,11 +97,13 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
     none: document.querySelector('[data-explain="1"] [data-upgrades-none]') !== null,
     any: document.querySelector(faces) !== null,
   }), own ? `[${ATTR.raisedOf}]` : '[data-explain="1"] [data-upgrade]');
-  const want = upgrades[card.name];
+  const pack = upgrades[card.name];
   if (!UPGRADES) expect(shown.any).toBe(false);
-  else if (want === null || want === undefined) expect(shown.none).toBe(true);
+  else if (pack === undefined || pack.to === null) expect(shown.none).toBe(true);
   // The next tier's words first; a game with more tiers shows those after it (one with three failed this until 2026-12-22).
-  else expect(shown.faces[0]).toBe(want.replace(/\s+/g, " ").trim());
+  else if (String(pack.now).replace(/\s+/g, " ").trim() === card.says) expect(shown.faces[0]).toBe(pack.to.replace(/\s+/g, " ").trim());
+  // A game that prints its cards in signs has the pack's words on none of them (2026-12-22): another card than the one held.
+  else expect(shown.faces[0]).not.toBe(card.says);
   // Closed, a plain click takes the card.
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await beside.count()) + (await chain(page)).length).toBe(0);
@@ -277,9 +279,15 @@ test("a right click during the foe's turn leaves the next click its own: END TUR
 /** A hand card with a target whose words hold a term (the aim fixture's Strike: "Deal 6 damage."): its word's centre, and the foe's. */
 async function aimFight(page: Page) {
   return fightWhere(page, () => {
+    const yard = (window as unknown as Win).__yard;
+    // The cards a legal play drags to a place of its own, not the open table.
+    const aimed = yard.legal().flatMap((l) => {
+      const g = yard.gesture(l.key);
+      return g?.kind === "drag" && !g.to.includes("stage") ? [...document.querySelectorAll(g.from)] : [];
+    });
     for (const w of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"] [data-term]')) {
       const card = w.closest<HTMLElement>("[data-card]")!;
-      if (card.closest('[data-control="aim"]') === null) continue;
+      if (card.closest('[data-control="aim"]') === null || !aimed.some((c) => c.contains(card) || card.contains(c))) continue;
       const r = w.getBoundingClientRect();
       const x = r.left + r.width / 2;
       const y = r.top + r.height / 2;

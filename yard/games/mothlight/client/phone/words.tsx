@@ -8,9 +8,15 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 
 export type Row = { readonly glyph?: string; readonly art?: string; readonly name: string; readonly line: string };
 
-function Rows({ rows }: { readonly rows: readonly Row[] }): ReactNode {
+/**
+ * Where in a fight the words of a thing stand: a foe's over Pip, and as far as it stands from him where it is alone; his,
+ * and those of the large card that lies over him, over the foes. The hand and End turn stay in sight (skin/phone.ts).
+ */
+export type Over = "pip" | "pip and more" | "foes";
+
+function Rows({ rows, over, all }: { readonly rows: readonly Row[]; readonly over: Over | undefined; readonly all: boolean }): ReactNode {
   return (
-    <ul className="ph-rows" data-listed="">
+    <ul className="ph-rows" data-listed={over ?? ""} data-all={all ? "" : undefined}>
       {rows.map((r, i) => (
         <li key={i}>
           {r.art !== undefined ? <Art artKey={r.art} w={24} h={24} fit="contain" style={{ width: 24, height: 24 }} /> : r.glyph !== undefined ? <Glyph name={r.glyph} size={18} /> : <span />}
@@ -24,7 +30,8 @@ function Rows({ rows }: { readonly rows: readonly Row[] }): ReactNode {
   );
 }
 
-export function listed(title: string, line: string, rows: readonly Row[]): TipWords {
+/** `all`: the rows say every word of the game's own on the thing, so no list of those stands under them (skin/phone.ts). */
+export function listed(title: string, line: string, rows: readonly Row[], over?: Over, all = false): TipWords {
   if (rows.length === 0) return { title, line };
-  return { title, line, extra: { key: rows.map((r) => `${r.name} ${r.line}`).join("|"), node: <Rows rows={rows} /> } };
+  return { title, line, extra: { key: rows.map((r) => `${r.name} ${r.line}`).join("|"), node: <Rows rows={rows} over={over} all={all} /> } };
 }

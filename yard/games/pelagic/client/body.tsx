@@ -7,7 +7,7 @@
 // damage on it is taken off its toughness; each stands on its own colour where it is more or less than the printed one.
 
 import type { CSSProperties } from "react";
-import type { Against, Body, PlateNumbers } from "../mechanics/fall/observe.ts";
+import type { Against, PlateNumbers } from "../mechanics/fall/observe.ts";
 import { BLOCK_WHY, bodyWord } from "../mechanics/fall/observe.ts";
 import type { KinView } from "./shape.tsx";
 
@@ -33,9 +33,6 @@ export function BodyNumbers(props: { readonly n: PlateNumbers; readonly size: nu
     </span>
   );
 }
-
-/** A printed body's numbers. */
-export const asPrinted = (b: Body): PlateNumbers => ({ ...b, powerIs: "printed", toughnessIs: "printed" });
 
 // ---- in words ----------------------------------------------------------------------------------------------------------
 

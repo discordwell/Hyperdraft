@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, wayPaid, waysHere } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mechValue, mechWonValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, staticTotal, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue } from "./lasting.ts";
@@ -601,7 +601,7 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
     for (const slot of kase.waves[i]?.enemies ?? []) {
       if (!slotComes(es.run, slot)) continue;
       const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
-      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyMaxHp(es.game, es.run, enemyDef(content, slot.enemy)) + w.enemyAlive;
     }
     return cost;
   };

@@ -22,7 +22,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
-import type { Shape } from "./shape.tsx";
+import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
 
@@ -73,6 +73,24 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   const left = gold - f.removalPrice;
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
+
+/**
+ * Whether buying this leaves nothing here she can pay for, so the visit ends with it (core run/fence.ts `leaveIfOneWay`):
+ * said under its price, as the clean-out says it. Regression (the player of 2026-12-22): the shop shut with no word on the
+ * last thing the catch would buy.
+ */
+export function buyEnds(o: PgObs, thing: FenceView["cards"][number] | FenceView["relics"][number]): boolean {
+  if (o.screen.view !== "fence" || !(onMap(game) || game.content.oneWay === "on")) return false;
+  const f = o.screen;
+  const left = o.run.gold - thing.price;
+  if (left < 0 || [...f.cards, ...f.relics].some((x) => x !== thing && !x.sold && x.price <= left)) return false;
+  // A card bought is one more that can be practised.
+  if (o.deck !== null && o.deck.practice <= left && ("card" in thing || practices(o).length > 0)) return false;
+  return f.removalUsed || f.noRemoval === true || f.removalPrice > left;
+}
+
+/** The word under what ends the visit. */
+const Ends = () => <span data-buy-ends="true" style={{ fontSize: "var(--fs-sm)" }}>{SHOP_WORDS.ends}</span>;
 
 /**
  * What a thing costs: the catch's mark and the number. Where it can be bought now, the claim the engine's step is held
@@ -133,11 +151,11 @@ function Stock(props: Page) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} head={<ShopTitle box={props.box} />}>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <><Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} />{buys[i] != null && buyEnds(o, c) && <Ends />}</> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
-            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} box={props.box} />
+            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} ends={keeps[i] != null && buyEnds(o, r)} box={props.box} />
           ))}
         </div>
       )}
@@ -177,7 +195,7 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
  * (LN2009); the whole of it the button that buys it.
  */
-function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly box: DesignBox }) {
+function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly ends: boolean; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
@@ -196,6 +214,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
             </span>
             {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
             <Price n={props.price} on={props.k === null ? [] : [props.k]} sold={props.sold} />
+            {props.ends && <Ends />}
           </span>
         </span>{" "}
         <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>

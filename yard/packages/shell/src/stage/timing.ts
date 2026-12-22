@@ -2,7 +2,7 @@
 // beats (timeline.ts); the stage moves the same beats inside these windows, so a heavy blow holds as long as the stage
 // takes to land it. Mapped over the shell's beat kinds, so a new kind fails to compile until it has a timing.
 
-import type { Beat, BeatKind, MotionLevel, Speed } from "../game.ts";
+import type { Beat, BeatKind, FallHow, MotionLevel, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
 import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
 
@@ -22,7 +22,7 @@ export type TimingCtx = {
    * How long a figure's going runs from its defeat beat's start until it is gone, in ms at Normal, as the stage runs it
    * (`Replayer.setGoing`): `kill` is the pause of the blow its fall lands on, or null. Absent or null with no stage.
    */
-  readonly going?: (who: string, how: "fall" | "flee", kill: number | null) => number | null;
+  readonly going?: (who: string, how: FallHow, kill: number | null) => number | null;
 };
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
@@ -32,6 +32,12 @@ export const RETURN_MS = 150;
 
 /** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
 export const MOVE_MS = 700;
+
+/** One that will get up again goes over (`fall`) and lies there: long enough to be seen down. */
+export const GOES_DOWN = { fall: 320, lies: 300 } as const;
+
+/** One that fell getting up where it lies, ending in the stamp of its feet. */
+export const GETS_UP_MS = 640;
 
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
@@ -77,8 +83,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
-  arrive: (_b, c) => fixed(c.level === "off" ? READ_MS : 350),
-  defeat: (b, c) => fixed(c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
+  arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : 350),
+  defeat: (b, c) => fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
   pose: (b, c) => {
     if (c.level === "off") return fixed(0);
