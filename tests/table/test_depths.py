@@ -740,7 +740,8 @@ def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it():
         boat.found = boat.known = True
     game = DepthsGame(s)
     end = next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "end")
-    assert GAME.try_line(game, "p1", [end], 1) == 0
+    assert GAME.try_line(game, "p1", [end], 1) > 0
+    assert next(w for w in best(GAME, game, "p1", "silent", 1.0, 1, own=[(end,)]) if w.line == (end,)).mean == 0
 
 
 def test_news_of_boats_the_deals_do_not_agree_on_says_that_they_may_be_gone():

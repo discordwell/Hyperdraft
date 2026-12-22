@@ -210,6 +210,11 @@ class TableGame:
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
 
+    def refuted(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side wins at once after ``line`` in the deal ``seed`` makes, though playing on did not see it: for a game
+        with a search for such a win, too slow for every try. None: playing on saw it too, or the game has no such search."""
+        return None
+
     def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
         """Make ``line`` in ``game``; whether the turn ran as the line has it. It stops where the deal has no such move."""
         for move in line:

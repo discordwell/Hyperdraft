@@ -26,7 +26,8 @@ LOOK = Effort(beam=10, ends=20, worlds=3, steps=12, rolls=120, wins=1500)  # for
 #: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
 AHEAD = 1
 SIGHT = 1000  # positions looked into for a win that a turn would leave them
-REPLY = 40  # the same after each try of a line, in that deal: it foresees 70 of 100 lost Flagships, the quick player 50
+REPLY = 40  # the same for a win they may have after a line, in one deal
+BLOW = 20  # hull that one turn of theirs may cost the Flagship: in lost matches 8 to 19 went in one
 GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
@@ -312,8 +313,25 @@ class Depths(TableGame):
     def try_line(self, game: DepthsGame, seat: str, line: Sequence[Action], seed: int) -> float:
         """On the core, and with the other side's answer to each shot: the port's way ends a line at its first shot that somebody
         may guard."""
+        until = game.sea.turn + (2 if game.sea.shot is None else 1)  # when its next turn begins, also for a line that does not end this one
+        sea = self._after(game, seat, line, seed)
+        return carry_on(sea, SIDE[seat], until - sea.turn)
+
+    def refuted(self, game: DepthsGame, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side sinks the Flagship right after ``line``, in a deal where the quick player does not see it. Of 100
+        Flagships lost next turn the quick player foresaw 50, the two together 70; but this look takes ten times as long."""
+        me = SIDE[seat]
+        if game.sea.boats[C.FLAG_IDS[me]].left > BLOW:
+            return None
+        sea = self._after(game, seat, line, seed)
+        while sea.winner is None and sea.active == me:
+            C.do(sea, quick_move(sea))
+        if sea.winner is not None or carry_on(sea.copy(), me, 1) == 0:
+            return None
+        return sea.shot is None and Win(sea, True).found(sea, REPLY, lambda: False)
+
+    def _after(self, game: DepthsGame, seat: str, line: Sequence[Action], seed: int) -> Sea:
         sea, me = game.sea.copy(), SIDE[seat]
-        until = sea.turn + (2 if sea.shot is None else 1)  # when its next turn begins, also for a line that does not end this one
         redeal(sea, me, random.Random(seed))
         for action in line:
             if C.to_move(sea) != me:
@@ -322,12 +340,7 @@ class Depths(TableGame):
             if move is None:
                 break
             C.do(sea, move)
-        while sea.winner is None and sea.active == me:
-            C.do(sea, quick_move(sea))
-        chance = carry_on(sea.copy(), me, until - sea.turn)
-        if chance and sea.winner is None and sea.shot is None and Win(sea, True).found(sea, REPLY, lambda: False):
-            return 0.0  # the quick player misses most kills of several moves, and our Hard does not
-        return chance
+        return sea
 
     def sure(self, game: DepthsGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         """Up to the first card that it turns up, and as if nobody stepped in: where somebody does, the win goes another way, and is

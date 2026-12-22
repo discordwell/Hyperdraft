@@ -29,6 +29,7 @@ MOST_MOVES = 40  # of one turn
 WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
+AGAIN = 0.3  # the share, before that, in which the best lines are looked at once more by a game that can refute them
 
 Line = tuple[Action, ...]
 
@@ -43,13 +44,17 @@ class Weighed:
     won: float = 0.0
     squares: float = 0.0
     sure: bool = False
+    looked: int = 0  # deals in which it was asked whether the other side has a win after it that playing on misses
+    struck: int = 0  # and has one
 
     def add(self, result: float) -> None:
         self.tries, self.won, self.squares = self.tries + 1, self.won + result, self.squares + result * result
 
     @property
     def mean(self) -> float:
-        return 1.0 if self.sure else self.won / self.tries if self.tries else 0.0
+        if self.sure or not self.tries:
+            return float(self.sure)
+        return self.won / self.tries * (1 - self.struck / max(1, self.looked))
 
     @property
     def margin(self) -> float:
@@ -123,6 +128,25 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-f.tries, -f.mean))
 
 
+def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], seed: int, *, until: float = 0.0, deals: int = 24) -> list[Weighed]:
+    """The first lines once more, best first: in how many ``deals`` the other side has a win after them that playing on missed."""
+    first, clock = fared[:SHOWN], _Clock(until)
+    if not all(w.tries for w in first):
+        return fared
+    for n in range(deals):
+        got = []
+        for w in first:
+            if not clock.starts():
+                break
+            got.append(rules.refuted(game, seat, w.line, seed + n))
+            clock.ended()
+        if len(got) < len(first) or n > 3 and all(w.looked == 0 for w in first):
+            break
+        for w, struck in zip(first, got):
+            w.looked, w.struck = w.looked + (struck is not None), w.struck + bool(struck)
+    return sorted(first, key=lambda w: -w.mean) + fared[SHOWN:]
+
+
 def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed: int, own: Sequence[Line] = ()) -> list[Weighed]:
     """The lines worth a look for ``seat``, best first, ``own`` among them, in most of ``seconds``."""
     until = time.monotonic() + seconds * PLAYING
@@ -134,7 +158,10 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
         ours = [w for w in by.values() if w.line not in [a.line for a in asked]]
         return sorted(asked + ours, key=lambda w: -w.tries)  # a search looks most at what it likes best
     lines = list(own) + [line for line in rules.lines(game, seat, deck, seconds * SEARCHING, seed) if line not in own]
-    return weigh(rules, game, seat, lines, seed, until=until, keep=own) if lines else []
+    if not lines:
+        return []
+    early = until - seconds * AGAIN if type(rules).refuted is not TableGame.refuted else until
+    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=early, keep=own), seed, until=until)
 
 
 def _done(line: Line) -> frozenset:
