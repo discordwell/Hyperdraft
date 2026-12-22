@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Json, MapRules, MapState, Mechanic, RunState, Sim } from "@yard/core";
 import { LAST_STOP, choosingAt, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { renderObservation } from "@yard/protocol";
 import { HABITS, makeBot, parseFlags, publicModel, splitFlags, stopActs } from "../src/index.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 
@@ -74,6 +75,12 @@ describe("a module's acts among a stop's choices", () => {
     expect([spent.run.day, spent.run.gold, spent.run.hp]).toEqual([2, 110, s.run.hp]);
     expect(stopActs(observe(game, spent))).toEqual([]);
     expect(observe(game, spent).legal.filter((l) => l.action.t === "travel")).toHaveLength(2);
+  });
+
+  // A test player of Mothlight's read "Before the next stop you can also: A warm bed" as a bed beside the rest (2026-12-22).
+  it("are said in the text game as choices beside the rest, and only the act that leaves the day as it was as one more thing", () => {
+    const text = renderObservation(observe(game, atRest(0.5, 100)));
+    expect(text).toContain("You choose one thing here: rest, or one of these:\n  Work the night for 10 (nothing)\n  Work the night for 5 (nothing)\nBefore the next stop you can also:\n  Pay beside the day (100 gold)\n");
   });
 
   it("the plain players rest when badly hurt and take an act when a rest would mend nothing; the bold one takes the act while it stands", () => {
