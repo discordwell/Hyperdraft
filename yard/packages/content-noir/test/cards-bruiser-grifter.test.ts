@@ -105,7 +105,7 @@ const table: Row[] = [
   { id: "stare_down", rarity: "common", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply Shaken equal to your Grit.", upgraded: "Apply Shaken to all enemies equal to your Grit." },
   { id: "lead_with_your_chin", rarity: "common", cost: 0, type: "skill", symbols: ["boot"], text: "Gain 3 Grit. Gain 2 Exposed.", upgraded: "Gain 3 Grit. Gain 2 Exposed. Apply 2 Exposed to all enemies." },
   { id: "stiff_arm", rarity: "common", cost: 1, type: "attack", symbols: ["key"], text: "Deal damage equal to your Block.", upgraded: "Gain 4 Block. Deal damage equal to your Block." },
-  { id: "short_fuse", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot"], text: "Gain 2 Grit. Each time you gain any Grit, deal 6 damage to all enemies.", upgraded: "Gain 2 Grit. Each time you gain any Grit, deal 2 damage to all enemies for each Grit you have." },
+  { id: "short_fuse", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot"], text: "Gain 2 Grit. Each time you gain any Grit, deal 6 damage to all enemies.", upgraded: "Gain 2 Grit. Each time you gain any Grit, deal 3 damage to all enemies for each Grit you have." },
   { id: "working_stiff", rarity: "uncommon", cost: 1, type: "habit", symbols: ["boot", "key"], text: "Whenever you spend a boot card, gain 2 Grit.", upgraded: "Gain 2 Grit. Whenever you spend a boot card, gain 2 Grit. Whenever you spend 2 or more cards and none fits, gain 2 Grit." },
   { id: "make_an_example", rarity: "uncommon", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 11 damage. If this defeats the target, apply 2 Shaken to all enemies.", upgraded: "Deal 11 damage. If this defeats the target, apply 2 Shaken and 2 Exposed to all enemies." },
   { id: "rope_a_dope", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "key"], text: "Gain 10 Block. Next turn, gain 3 Grit.", upgraded: "Gain 10 Block. Apply 2 Shaken to all enemies. Next turn, gain 3 Grit." },
@@ -353,7 +353,7 @@ describe("Bruiser, the doubled pool", () => {
     expect([hp(after, 1), me(after).block]).toEqual([200 - n, b + (u ? 4 : 0)]);
   });
 
-  it.each([[false, 194], [true, 196]])("Hothead (upgraded %s) costs 2, and its own 2 Grit leaves every enemy at %i, the Habit in play first (rule 5)", (u, left) => {
+  it.each([[false, 194], [true, 194]])("Hothead (upgraded %s) costs 2, and its own 2 Grit leaves every enemy at %i, the Habit in play first (rule 5)", (u, left) => {
     const s = play(G, begin("bg_arena", [at("short_fuse", u)]), 1);
     expect([where(s, 1), me(s).energy, me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual(["habits", 1, 2, left, left]);
   });
@@ -361,9 +361,9 @@ describe("Bruiser, the doubled pool", () => {
     const s = end(G, play(G, begin("bg_arena", ["short_fuse", "spit_on_your_hands"]), 1), [2]);
     expect([me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual([3, 188, 188]);
   });
-  it("Hothead upgraded: each gain hits every enemy for 2 a Grit, counted after the gain", () => {
+  it("Hothead upgraded: each gain hits every enemy for 3 a Grit, counted after the gain", () => {
     const s = end(G, play(G, begin("bg_arena", [at("short_fuse", true), "spit_on_your_hands"]), 1), [2]);
-    expect([me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual([3, 190, 190]);
+    expect([me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual([3, 185, 185]);
   });
 
   it.each([false, true])("Working Stiff (upgraded %s): each boot card spent gains 2 Grit, a wild card counting (rule 2); a key card gains none", (u) => {

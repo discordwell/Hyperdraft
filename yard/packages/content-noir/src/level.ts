@@ -20,14 +20,14 @@ type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1, hit: 1, asks: 1.15 },
-    hard: { hp: 1.25, hit: 1.1, asks: 1.2 },
-    boss: { hp: 1.2, hit: 1.05, asks: 1.15 },
+    ordinary: { hp: 1, hit: 1, asks: 1.1 },
+    hard: { hp: 1.2, hit: 1.1, asks: 1.2 },
+    boss: { hp: 1.15, hit: 1.05, asks: 1.15 },
   },
   3: {
-    ordinary: { hp: 1, hit: 1, asks: 1.15 },
-    hard: { hp: 1.5, hit: 1.2, asks: 1.3 },
-    boss: { hp: 1.4, hit: 1.2, asks: 1.2 },
+    ordinary: { hp: 1, hit: 1, asks: 1.1 },
+    hard: { hp: 1.4, hit: 1.15, asks: 1.25 },
+    boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
   },
 };
 
@@ -40,10 +40,10 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 0, waveEarlier: 1 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
-const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 7, 3: 12 };
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 6, 3: 9 };
 
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
-const ROOM = 1.6;
+const ROOM = 1.3;
 
 /** People with a level of their own, over their row's. */
 export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & { readonly meanwhile?: number }>> = {
@@ -58,9 +58,9 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Alone at the end, or slow to start: a deck has time for them.
-  benny_lusk: { hp: 1.5, hit: 1.3 }, gus: { hp: 1.5, hit: 1.3 }, mayor_hale: { hp: 1.5, hit: 1.25 }, graves: { hit: 1.4 },
+  benny_lusk: { hp: 1.4, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.1 }, graves: { hit: 1.3 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
-  ashworth_in_court: { hp: 1.2, hit: 1.6 }, ashworth_at_the_top: { hit: 1.6 },
+  ashworth_in_court: { hp: 1.1, hit: 1.4 }, ashworth_at_the_top: { hit: 1.4 },
 };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
@@ -126,14 +126,14 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   the_old_mans_last_box: { asks: 1.17 }, ten_cards: { asks: 1.08 },
   // Full rooms: a turn more in them costs a third of your health.
   rosa_hears_things: { asks: 1 }, the_breakwater_light: { asks: 1, grows: from(10000, 15000) }, knock_three_times: { asks: 1.1 }, nobody_move: { asks: 1.15 },
-  down_number_nine: { asks: 1, grows: from(10000, 14000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
-  the_leagues_free_clinic: { asks: 1 }, the_lamplighters_round: { asks: 1, grows: from(9000, 10000) }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
+  down_number_nine: { asks: 1, grows: from(8000, 12000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
+  the_leagues_free_clinic: { asks: 1 }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
-  the_powder_shed: { asks: 1.4 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
+  the_powder_shed: { asks: 1.25 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
   // Five witnesses are turns enough.
   pruitt_against_the_ashworth_trust: { asks: 1.15 },
-  // The last fight before each boss comes by itself, to whoever is left: it is no harder than it was.
-  union_hall_the_last_rally: { asks: 1.15, grows: from(10000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500) },
+  // The last fight before each boss comes by itself, to whoever is left: it takes little, so that the boss is met with a hand to play.
+  union_hall_the_last_rally: { asks: 1, grows: from(8000, 12000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500) },
 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */

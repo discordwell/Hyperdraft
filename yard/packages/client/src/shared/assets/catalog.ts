@@ -12,10 +12,10 @@ import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
 import { ALT_FIGURES, BUST_OF, CAST_AS, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
 import { looks } from "../../assets/acts/index.ts";
-import { BODIES, FACES, PEOPLE as PAINTED_PEOPLE, POSES } from "../../assets/arrived.gen.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./hub-art.ts";
+import { KNOWN } from "./known.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -86,20 +86,21 @@ const PAINTED: Readonly<Record<string, string | readonly string[]>> = Object.ass
 const ROOM_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.rooms ?? {}));
 const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
 const paintingOf = (id: string): string => namesOf(id)[0]!;
-const bodied: ReadonlySet<string> = new Set(BODIES);
-const faced: ReadonlySet<string> = new Set(FACES);
+/** The one pose somebody is ever seen in, where it is not his rest: under a towel in a barber's chair (assets/acts/ `keeps`). */
+const KEEPS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.keeps ?? {}));
+const { bodies: bodied, faces: faced } = KNOWN;
 
 /** Whether somebody of the new fights is painted, so his face is his own wherever a face is shown. */
-export const hasOwnFace = (id: string): boolean => faced.has(paintingOf(id));
+export const hasOwnFace = (id: string): boolean => KEEPS[id] === undefined && faced.has(paintingOf(id));
 
 /** The painting somebody of the new fights stands in, once he is painted: a fighter's rest, or the one of a person who stands by; null before. */
 export function ownPainting(id: string): string | null {
   const name = paintingOf(id);
-  return POSES[name] !== undefined ? `char.${name}.idle` : PAINTED_PEOPLE.includes(name) ? `person.${name}` : null;
+  return KNOWN.poses[name] !== undefined ? `char.${name}.idle` : KNOWN.people.has(name) ? `person.${name}` : null;
 }
 
 /** Whether an enemy fights in a body made from his own painting: until then he borrows another's (`ART_OF`). */
-export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paintingOf(id)}.idle`);
+export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paintingOf(id)}.${KEEPS[id] ?? "idle"}`);
 
 /** Of a kind painted as more than one person, those who have a body of their own; nobody for any other kind. */
 export const selvesOf = (id: string): readonly string[] => (namesOf(id).length < 2 ? [] : namesOf(id).filter(standsAsHimself));
@@ -126,6 +127,7 @@ export const artIdOf = (id: string): string => (standsAsHimself(id) ? paintingOf
 /** The painting of an enemy in a pose, without its ending. A boss painted with one blow gives it both times. */
 export function enemyFile(id: string, pose: string): string {
   const art = artIdOf(id);
+  if (KEEPS[id] !== undefined && standsAsHimself(id)) return `char.${art}.${KEEPS[id]}`;
   const blow = /^attack\d$/.test(pose) && !bodied.has(`char.${art}.${pose}`) && bodied.has(`char.${art}.attack`) ? "attack" : undefined;
   return `char.${art}.${POSE_FILE[art]?.[pose] ?? blow ?? pose}`;
 }

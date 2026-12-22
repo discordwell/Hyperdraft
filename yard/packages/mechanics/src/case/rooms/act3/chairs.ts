@@ -1,64 +1,52 @@
-// Five Chairs (fights.md 51): five men under hot towels, and one of them is the one you came for. A card pitched at a chair
-// lifts its towel, whoever is under it; what is on the tray tells you which chair. The order is dealt with the fight.
+// Five Chairs (fights.md 51): five men under hot towels, and one of them is the one you came for. Whose shoes stick out
+// says who is under each, and where each sits is dealt with the fight (content `EnemySlot.dealt`). The man nearest you
+// gets up at the end of every turn; any card spent on a chair lifts its towel now.
 
-import type { EncSim, EnemyId, EnemyUid, Json, StepKey } from "@yard/core";
-import { addEnemy, arrivalOrigin, defeatEnemies, defeatEnemy, foundOutLater, rngKeys, rouse, shuffled } from "@yard/core";
-import type { ActionId, Sym } from "@yard/core";
+import type { ActionId, EncSim, EnemyId, EnemyUid, StepKey, Sym } from "@yard/core";
+import { addEnemy, arrivalOrigin, defeatEnemy, rouse } from "@yard/core";
 import { didDeed } from "../../deeds.ts";
-import { keep, roomOf } from "../rule.ts";
+import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** The case's numbers: a man under a towel and what he does there, who the five are, the one you came for, the step that finds him, and who takes a symbol off your cards while he is up. */
-type Numbers = { readonly towel: EnemyId; readonly dozes: ActionId; readonly five: readonly EnemyId[]; readonly he: EnemyId; readonly find: StepKey; readonly judge: EnemyId; readonly silences: Sym };
+/** The case's numbers: who is under each towel, a man's two moves there, the one you came for, the step that finds him, and who takes a symbol off your cards while he is up. */
+type Numbers = { readonly under: { readonly [towel: string]: EnemyId }; readonly dozes: ActionId; readonly rises: ActionId; readonly he: EnemyId; readonly find: StepKey; readonly judge: EnemyId; readonly silences: Sym };
 const numbers = (es: EncSim): Numbers => roomOf(es).rule as unknown as Numbers;
 
-/** The chair each of them sits in, from the left. Kept once the first turn begins: what you bring can find him before it does. */
-type Chairs = { readonly [uid: string]: number };
-const chairs = (es: EncSim, s: Json): Chairs => (s as Chairs | null) ?? Object.fromEntries(towels(es).map((uid, i) => [uid, i]));
-
-/**
- * Who sits in a chair: worked out when a towel comes off and kept nowhere, so a test player's guess at the seed is a
- * guess at the chair.
- */
-const under = (es: EncSim, chair: number): EnemyId => shuffled(es.run.seed, rngKeys.calls(es.enc.key, 0), numbers(es).five)[chair]!;
+const chairs = (es: EncSim): readonly EnemyUid[] => es.enc.enemies.filter((e) => numbers(es).under[e.enemy] !== undefined).map((e) => e.uid);
+const isHere = (es: EncSim, who: EnemyId): boolean => es.enc.enemies.some((e) => e.enemy === who);
+/** What a chair does as the turn ends. */
+const move = (es: EncSim, chair: EnemyUid): ActionId => (chair === chairs(es)[0] ? numbers(es).rises : numbers(es).dozes);
 
 /** The towel comes off, and he sits up where he sat. */
-function lift(es: EncSim, foe: EnemyUid, who: EnemyId): void {
-  const at = es.enc.enemies.findIndex((e) => e.uid === foe);
+function lift(es: EncSim, chair: EnemyUid): void {
+  const at = es.enc.enemies.findIndex((e) => e.uid === chair);
+  const who = numbers(es).under[es.enc.enemies[at]!.enemy]!;
   addEnemy(es, who, { origin: arrivalOrigin(es, who), cast: null, ownStep: null, from: null, at: at + 1 });
-  defeatEnemy(es, foe, "fled");
+  defeatEnemy(es, chair, "fled");
 }
-
-const towels = (es: EncSim): readonly EnemyUid[] => es.enc.enemies.filter((e) => e.enemy === numbers(es).towel).map((e) => e.uid);
-const judged = (es: EncSim): boolean => es.enc.enemies.some((e) => e.enemy === numbers(es).judge);
 
 export const chairsRule: RoomRule = {
   id: "chairs",
   hooks: {
     turnStart: (es) => {
-      if (es.enc.turn !== 1) return;
-      keep(es, chairs(es, null));
-      // A towel can be lifted from the first turn on.
-      for (const uid of towels(es)) rouse(es, uid, numbers(es).dozes);
+      // From the first turn on they get up, and a towel can be lifted.
+      if (es.enc.turn === 1) for (const chair of chairs(es)) rouse(es, chair, move(es, chair));
+      // He got up by himself.
+      if (isHere(es, numbers(es).he)) didDeed(es, 1);
     },
   },
-  symbolsOf: (es, _s, _card, shows) => (judged(es) ? shows.filter((x) => x !== numbers(es).silences) : shows),
+  symbolsOf: (es, _s, _card, shows) => (isHere(es, numbers(es).judge) ? shows.filter((x) => x !== numbers(es).silences) : shows),
   foes: {
-    answered: (es, s, foe) => {
-      const who = under(es, chairs(es, s)[foe]!);
-      lift(es, foe, who);
-      if (who === numbers(es).he) didDeed(es, 1);
+    move: (es, _s, foe, picked) => (chairs(es).includes(foe) ? move(es, foe) : picked),
+    answered: (es, _s, chair) => {
+      lift(es, chair);
+      if (isHere(es, numbers(es).he)) didDeed(es, 1);
     },
   },
-  stepFilled: (es, s, step) => {
+  stepFilled: (es, _s, step) => {
     if (step !== numbers(es).find) return;
-    // The screen's own look ahead does not know the chair.
-    if (es.run.ahead === true) return foundOutLater(es, "case");
-    const sat = chairs(es, s);
-    const his = towels(es).find((uid) => under(es, sat[uid]!) === numbers(es).he);
-    if (his !== undefined) lift(es, his, numbers(es).he);
-    // The rest have heard enough, and go home in their sheets.
-    defeatEnemies(es, towels(es), "fled");
+    const his = es.enc.enemies.find((e) => numbers(es).under[e.enemy] === numbers(es).he);
+    if (his !== undefined) lift(es, his.uid);
   },
-  observe: (es): Json => (judged(es) ? { dead: [numbers(es).silences] } : null),
+  observe: (es) => (isHere(es, numbers(es).judge) ? { dead: [numbers(es).silences] } : null),
 };
