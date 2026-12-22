@@ -39,6 +39,7 @@ export const tankRule: RoomRule<Up | null> = {
     if (step === dataOf(es).up && def !== null) es.enc.progress.optional = { def, placed: 0, filled: false };
     if (unseen(es) === 0) keep(es, { up: true });
   },
+  carries: true,
   value: (es, s) => (s !== null ? -LEFT_BELOW * unseen(es) : A_BREATH * es.enc.player.energy),
   observe: (es, s) => ({ short: s !== null ? "Going up" : `${es.enc.player.energy} energy for the rest of the dive` }),
 };
