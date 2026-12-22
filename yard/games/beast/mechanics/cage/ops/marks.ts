@@ -14,7 +14,7 @@
 // - Spooked on the room (`spookLoose` n): n more stacks on every loose thing, one where n is 0, as `spook` adds one (B7,
 //   rules.ts).
 // - `findAll` (every hider found), `weld n` (no move takes bars down until n of his turns have started: the cage's `cut` point),
-//   `hushNext` (the next card this turn lands quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
+//   `hushNext` (the next n cards this turn land quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
 //   copy's added, F4).
 //
 // Load order: the registry (ops/index.ts) loads this file, and rules.ts, words.ts and value.ts load the registry. This
@@ -44,6 +44,8 @@ export type MarksState = {
   welded: number;
   /** Quiet on Set!: the card that made the next card quiet (its uid; -1 where the port names no card), or null. */
   hush: number | null;
+  /** The cards it still makes quiet, where they are more than one. */
+  hushLeft?: number;
   /** What the card being played took off its thing's hits (`uncount`); absent between cards. */
   softened?: number;
 };
@@ -129,10 +131,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       marksOf(s).welded = Math.max(marksOf(s).welded, n);
       port.emit("marks:welded", n);
       return;
-    case "hushNext":
-      marksOf(s).hush = port.card()?.uid ?? -1;
-      port.emit("marks:hush", 0);
+    case "hushNext": {
+      const m = marksOf(s);
+      // This card is itself one of the cards an earlier hush still makes quiet.
+      const left = Math.max(n, (m.hush === null ? 0 : (m.hushLeft ?? 1)) - 1);
+      m.hush = port.card()?.uid ?? -1;
+      delete m.hushLeft;
+      if (left > 1) m.hushLeft = left;
+      port.emit("marks:hush", left);
       return;
+    }
     case "drawMore":
       if (n <= 0) return;
       marksOf(s).drawMore += n;
@@ -178,7 +186,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       // No word of what stays or leaves ("move" is one to page.look-alike's reader): the guard's move is Cut the Bars.
       return `nothing can cut your bars ${until(k)}`;
     case "hushNext":
-      return "the next card you play this turn is quiet";
+      return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";
     case "drawMore":
       return `for the rest of the fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} at the start of each turn`;
     default:
@@ -254,7 +262,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BAR * n;
     // Its noise would have panicked the cage, a bar a point, as Duck's calm is priced.
     case "hushNext":
-      return BAR * 2 * k.caged;
+      return BAR * 2 * k.caged * Math.max(1, n);
     case "drawMore":
       return n * CARD * TURNS_LEFT;
     default:
@@ -357,6 +365,7 @@ export const marks: Family = {
       if (m === undefined) return;
       m.welded = Math.max(0, m.welded - 1);
       m.hush = null;
+      delete m.hushLeft;
       const board = new Set(port.things().map((th) => th.uid));
       for (const k of Object.keys(m.jittery)) if (!board.has(Number(k))) delete m.jittery[k];
       if (m.drawMore > 0) {
@@ -371,8 +380,12 @@ export const marks: Family = {
     },
     played: ({ s, card }) => {
       const m = s.fam?.marks;
-      if (m !== undefined && m.hush !== null && card !== null && card.uid !== m.hush) m.hush = null;
       if (m?.softened !== undefined) delete m.softened;
+      if (m === undefined || m.hush === null || card === null || card.uid === m.hush) return;
+      const left = (m.hushLeft ?? 1) - 1;
+      delete m.hushLeft;
+      if (left > 1) m.hushLeft = left;
+      if (left < 1) m.hush = null;
     },
     // A3 r2 (judge-sameness 1.3): under The Seeker's Lamp each Jittery counts its times (content/relics.ts).
     aim: ({ s, port, ctx, kit, th }) => {
@@ -387,7 +400,7 @@ export const marks: Family = {
   shown: (s, _ctx, say) => {
     const m = s.fam?.marks;
     if (m === undefined) return { fight: [], turn: [] };
-    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded > 0 ? [say("weld", m.welded)] : []), ...(m.hush !== null ? [say("hushNext", 1)] : [])] };
+    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded > 0 ? [say("weld", m.welded)] : []), ...(m.hush !== null ? [say("hushNext", m.hushLeft ?? 1)] : [])] };
   },
   // Jittery, for Never Seen This Before's and Prop Box's list (TT-0.4).
   marks: { names: ["Jittery"], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? ["Jittery"] : []) },

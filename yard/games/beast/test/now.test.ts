@@ -71,6 +71,9 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       c.bars = 11;
       c.noise = 8;
       c.drawn = 2;
+      // 2026-12-22: panic on no thing, which a calm takes too (Reaction Shot said its number without it), and a loud card before it (Encore).
+      c.own = 3;
+      c.loudest = 6;
       Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
       es.enc.player.block = 9;
       // A card came before it this turn: its number is its own work, and Creeped Out has landed.

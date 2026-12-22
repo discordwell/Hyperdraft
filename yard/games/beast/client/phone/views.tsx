@@ -36,7 +36,7 @@ import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
-import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
+import { ENDS_VISIT, OWN_SHELF, bonusTip, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidAll, paidLine, paidTitle, TIER_SAID, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -68,7 +68,7 @@ export function barNeedsOf(o: BeastObs, chapter: boolean): BarNeeds {
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, out: false, used: false, variant: (o.run.tuning?.name ?? null) !== null, chapter };
+  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, out: false, used: false, variant: (o.run.tuning?.name ?? null) !== null, chapter };
 }
 
 /**
@@ -97,6 +97,7 @@ export function PhoneBar(props: Dressed) {
             <PhoneHeld o={o} />
             <BehindItem o={o} />
             <OwedItem o={o} />
+            <AheadItem o={o} />
           </>
         }
         right={

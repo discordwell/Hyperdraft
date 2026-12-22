@@ -10,6 +10,10 @@ import type { BeastTuning, DareTuning } from "../types.ts";
 export type DareNumbers = DareTuning & {
   /** Prize Budget's price (A3 r1 synthesis 6.4, a draft number): every dare taken while it is held forfeits this much more health. */
   readonly budgetPrice: number;
+  /** What a won dare on bars to spare pays (Double Dare; the cards round, 2026-12-22). */
+  readonly tightPays: number;
+  /** The bars a won dare that says so puts up as the next fight starts (Last to Leave's better face; 2026-12-22). */
+  readonly aheadBars: number;
   /** What a dare on a clean break pays (clean.ts), before its card's more for each head. */
   readonly cleanPays: number;
 };
@@ -20,6 +24,8 @@ export const DARE_TUNING: DareNumbers = {
   // "Won: prize money by the bet's size" (6): 5 a head, round 1's number; A6 prices it against Nan's stock.
   paysPerHead: 5,
   budgetPrice: 2,
+  tightPays: 15,
+  aheadBars: 14,
   cleanPays: 10,
 };
 

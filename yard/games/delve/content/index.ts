@@ -209,4 +209,11 @@ const content: Content = {
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
  * its variants (variants/: as decided, and each fork T5 kept open) and its deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: withDeals(delveTunings(content), DEALS), statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  tunings: withDeals(delveTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

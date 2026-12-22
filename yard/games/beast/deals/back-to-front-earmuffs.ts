@@ -5,6 +5,7 @@
 import type { DealFile, TuningValue } from "../../../packages/core/src/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { KIND_KEYS, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { CAGE, LOUD_BY } from "../mechanics/types.ts";
 
 /** How loud a quiet card is: the number to turn. Too weak, 4. At 2 it is no big noise, and what reads the big noise goes blank. */
 const QUIET_IS = 3;
@@ -20,12 +21,16 @@ export const BACK_TO_FRONT_EARMUFFS: DealFile = {
         const def = cardDefOf(k);
         return TIERS.flatMap((t): [string, TuningValue][] => {
           const { effect } = def[t];
-          const last = effect[effect.length - 1]!;
-          const turned = last.op === "mech" && last.n === 0 ? QUIET_IS : 0;
-          // The noise is a face's last operation, and the card's data says it again (cage/data.ts holds the two equal).
+          const at = effect.length - 1;
+          const last = effect[at]!;
+          const printed = last.op === "mech" ? last.n : 0;
+          // A card whose own count makes its noise (Encore's better face, Jumble Sale) is a loud card: its count makes none here.
+          const counts = effect.flatMap((op, i) => (op.op === "mech" && op.id === CAGE && LOUD_BY.has(op.ev) ? [i] : []));
+          const turned = printed === 0 && counts.length === 0 ? QUIET_IS : 0;
           return [
-            [`cards.${def.id}.${t}.effect.${effect.length - 1}.n`, turned],
-            [`cards.${def.id}.mech.cage.loud.${t}`, turned],
+            ...counts.map((i): [string, TuningValue] => [`cards.${def.id}.${t}.effect.${i}.n`, 0]),
+            // The noise is a face's last operation, and the card's data says it again (cage/data.ts holds the two equal).
+            ...(turned === printed ? [] : [`cards.${def.id}.${t}.effect.${at}.n`, `cards.${def.id}.mech.cage.loud.${t}`].map((path): [string, TuningValue] => [path, turned])),
           ];
         });
       }),

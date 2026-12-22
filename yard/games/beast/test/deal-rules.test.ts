@@ -156,6 +156,23 @@ describe("Back-to-Front Earmuffs", () => {
     }
   });
 
+  // Encore's better face and Jumble Sale are as loud as a count of theirs makes them (2026-12-22): loud cards both.
+  it("a card made loud by its own count is quiet, and makes no noise when it is played", () => {
+    expect(words(dealt, "encore", 1)).toBe("Draw a card. Quiet.");
+    for (const tier of [0, 1]) expect(words(dealt, "jumble_sale", tier)).toMatch(/ Draw [a-z ]+\. Quiet\.$/);
+    const own = runOf("back-to-front-earmuffs", ["encore"]);
+    const encore = deckOf(own.state, "encore")[0]!;
+    own.state.run.deck[encore] = { ...own.state.run.deck[encore]!, tier: 1 };
+    const s = edit(fightIn(own.dealt, own.state, "guards"), (es) => {
+      for (const uid of [encore, deckOf(own.state, "put_up_bars")[0]!]) toHand(es, uid);
+    }, own.dealt);
+    const nerve = (at: GameState): number[] => read(at, own.dealt).enc.enemies.map((e) => e.hp);
+    // Put Up Bars is Loud 3 under the deal, so there is a loud card for Encore to be as loud as.
+    const after = playOne(own.dealt, s, "put_up_bars").state;
+    expect(nerve(after)).toEqual(nerve(s).map((n) => n - 3));
+    expect(nerve(playOne(own.dealt, after, "encore").state)).toEqual(nerve(after));
+  });
+
   it("the first hand of a fight still holds a Block card", () => {
     for (const room of ["moths", "guards", "drain"]) expect(handKinds(fightIn(dealt, state, room), dealt)).toContain("duck");
   });

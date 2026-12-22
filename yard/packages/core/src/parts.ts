@@ -20,6 +20,7 @@ import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
 import { mechEnemyOpText } from "./mechanic.ts";
+import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
@@ -157,8 +158,9 @@ function arrival(es: EncSim, enemy: EnemyId, count: number): ArrivalView {
   return { enemy, name: enemyDef(es.game.content, enemy).name, count };
 }
 
-function partOf(at: PartsAt, op: Op): PartView | null {
+function partOf(at: PartsAt, said: Op): PartView | null {
   const { es, ctx } = at;
+  const op = said.op === "attack" ? attackNow(es, said, ctx) : said;
   switch (op.op) {
     case "attack":
     case "damage": {

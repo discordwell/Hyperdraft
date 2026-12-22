@@ -272,6 +272,8 @@ export type ShownIntent = {
   action: ActionId;
   /** Rule 56: a card changed it to Hesitate for this one turn. */
   hesitate: boolean;
+  /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
+  unseen?: true;
 };
 
 export type EnemyState = {

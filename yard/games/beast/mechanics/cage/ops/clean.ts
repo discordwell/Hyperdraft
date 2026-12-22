@@ -145,7 +145,9 @@ const at: Points = {
   noisePanic: ({ s, card, big, rough }) => {
     const soft = peek(s)?.soft ?? 0;
     if (says(card, "softNoise") && !says(card, "amp" as PoolCardEv)) return 0;
-    return big && soft > 0 ? (rough * (1 + s.powers.amp - soft)) / (1 + s.powers.amp) : rough;
+    // Louder!'s counts are beside Make Some Noise!'s (rules.ts `noise`), and are as rough as the card's own.
+    const times = 1 + s.powers.amp + s.louder;
+    return big && soft > 0 ? (rough * (times - soft)) / times : rough;
   },
   ran: ({ s, kit }) => kit.addBars(peek(s)?.byRun ?? 0),
   played: ({ s }) => {

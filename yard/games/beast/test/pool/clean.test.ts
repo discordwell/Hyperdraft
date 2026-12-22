@@ -93,7 +93,8 @@ const LOUD_UP: Readonly<Record<string, { readonly down: (es: EncSim, c: CageStat
       c.louder = 1;
       famOf(c, "volume").loudUp = 3;
     },
-    quiet: 3 * 3 * 2,
+    // The counts add (rules.ts `noise`): its own landing, two of Make Some Noise! and one of Louder!.
+    quiet: 3 * (1 + 2 + 1),
   },
 };
 
@@ -449,6 +450,13 @@ describe("a noise that makes no panic is still noise", () => {
     const after = put(s, "lights_out").state;
     // The guard takes 14 of the 15, runs in, and has no panic; the moth that stood there has 5 of the card and 5 of the plain copy.
     expect([cagedOf(after), frights(after)[0], cageIn(after).noise]).toEqual([{ 1: 0, 2: 10 }, 15, 15]);
+  });
+
+  it("Louder! beside a better one adds its counts, and they panic as the card's own Loud does", () => {
+    const s = stand("mixed", ["lights_out"], { caged: { 2: 0 }, change: (_es, c) => void ((c.powers.amp = 1), (c.louder = 2), (famOf(c, "clean").soft = 1)) });
+    const after = put(s, "lights_out").state;
+    // Loud 5 lands four times, 20: the card's own and Louder!'s two are 15 of it.
+    expect([cagedOf(after)[2], cageIn(after).noise]).toEqual([15, 20]);
   });
 
   it("its own Loud 3 is of the big noise's size, so it counts once more already, and the extra makes no panic", () => {
