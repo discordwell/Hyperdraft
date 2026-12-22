@@ -41,8 +41,11 @@ export const WATER = {
   flash: "#fffbe0",
   hers: "#ffd9ea",
   theirs: "#d8fff4",
+  /** The hunter's own loss, as its bar is coloured. */
+  foeLoss: "#a6e6d6",
   /** Food that burns as it is vented, and light that mends. */
   hot: "#ffb36b",
+  cooled: "rgba(255,179,107,0)",
   mend: "#ffe3ee",
   /** The flat drawings' own: one dying, one in shadow. */
   pale: "#e2e8d0",
@@ -56,7 +59,10 @@ export const PLATE = {
   bar: "#0f2b23",
   going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
   shine: "inset 0 5px 0 rgba(255,255,255,.26)",
+  dark: "linear-gradient(90deg, rgba(24,16,38,0), rgba(24,16,38,.72) 60%)",
   aimed: { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)" },
+  /** The one of them the held card is over. */
+  landing: { border: "5px solid #c9f565", boxShadow: "0 0 0 4px rgba(27,65,53,.85), inset 0 0 30px rgba(201,245,101,.8)" },
   inked: { background: "#3a2450", color: "#fdeef6", borderColor: "#fdeef6", boxShadow: "0 0 0 3px #7d5a9c" },
 } as const;
 
@@ -577,10 +583,16 @@ export function threads(g: G, zone: { readonly l: number; readonly t: number; re
   g.restore();
 }
 
-/** The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield. */
-export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard", x: number, y: number, r: number, alpha: number, clock: number): void {
+/**
+ * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, or one
+ * struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
+ * 2026-12-22: the claw was white on the whale's white ribs).
+ */
+export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard", x: number, y: number, r: number, alpha: number, clock: number): void {
   if (alpha < 0.02) return;
   g.save();
+  g.shadowColor = "rgba(27,65,53,.9)";
+  g.shadowBlur = r * 0.34;
   g.globalAlpha *= alpha;
   g.translate(x, y);
   g.scale(r, r);
@@ -625,6 +637,13 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard", x: number,
     g.moveTo(0, -0.95); g.lineTo(0.86, -0.56); g.quadraticCurveTo(0.86, 0.5, 0, 0.98); g.quadraticCurveTo(-0.86, 0.5, -0.86, -0.56); g.closePath();
     g.moveTo(0, -0.6); g.lineTo(-0.5, -0.36); g.quadraticCurveTo(-0.5, 0.26, 0, 0.58); g.closePath();
     g.fill("evenodd");
+    if (kind === "noguard") for (const [col, w] of [[C.ink, 0.62], [LOSS, 0.32]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(-1.15, 1.05); g.lineTo(1.15, -1.05);
+      g.stroke();
+    }
   }
   g.restore();
 }

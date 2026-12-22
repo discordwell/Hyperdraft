@@ -404,7 +404,8 @@ export const FALL_EV = {
 export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `about.own` of each: whom it is about, the other side of it, what set it off, and a gone creature as it last stood. */
 /** `colour`: of a cloud, told once for each colour a card gives the ink. `was` also on a join: the size of what joined. */
-export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives };
+/** `strike`, of a `guard`, a `missed` and a `reaches`: which of the strikes shown it is of, and how hard that comes before any guard. */
+export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number } };
 /**
  * What `given` gives. A follower: strikes once more, can strike or act and still guard, Rise. She: a source more to lay,
  * strikes at her that miss, the next trick again, her next follower to sink back. A foe: its Sting off its strikes.

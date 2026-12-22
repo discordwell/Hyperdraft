@@ -8,8 +8,6 @@
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { TERM, terms } from "../content/terms.ts";
@@ -20,7 +18,7 @@ import { BAR_H, barHeight } from "./bar.tsx";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
 import { restOf } from "./board/stand.ts";
-import type { Depth, FightLayout, Model, StrikeRef } from "./shape.tsx";
+import type { Depth, FightLayout, Model } from "./shape.tsx";
 import { ART, DEPTH_OF_ACT, mechOf, pageObs } from "./shape.tsx";
 
 export { TERM };
@@ -29,38 +27,9 @@ export { TERM };
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
-  desk: { band: 200, left: 100, right: 352, card: { w: 120, h: 170 }, gap: 10, least: 5, toggle: 56, end: { w: 132, h: 120 }, undo: { w: 100, h: 40 }, math: { w: 84, h: 34 } },
-  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 50 }, gap: 4, least: 3, toggle: 54, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 60, h: PHONE.tap } },
+  desk: { band: 200, left: 100, right: 352, card: { w: 120, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
+  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 60, h: PHONE.tap } },
 } as const;
-
-/**
- * Each letter's width at the title's least size (11 px), in px, as the face draws a name (its display face, bold capitals):
- * the widths a sans-serif bold capital takes, held to the words the slice's fixer measured on the page ("Bosun" and
- * "Moray", 41 px each). One width for every letter (8.4 px, the widest's) read a narrow name as wide as a wide one (the
- * slice's p1 fixer, 2026-12-20). A fanned spine's step is still narrower than a cost and a long name: Rockfish shows no
- * name there, on a phone or a desk (open in the p1 fixer's report).
- */
-const LETTER_EM: Readonly<Record<string, number>> = {
-  I: 0.3, J: 0.55, F: 0.62, L: 0.6, T: 0.66, E: 0.65, S: 0.67, Z: 0.65, P: 0.7, B: 0.7, R: 0.72, K: 0.72, X: 0.7, Y: 0.68,
-  A: 0.72, C: 0.72, V: 0.7, G: 0.77, D: 0.77, H: 0.77, N: 0.78, O: 0.79, Q: 0.79, U: 0.76, M: 0.92, W: 1.0, "'": 0.25, "-": 0.4,
-};
-/** A word's width at the title's least size, with a twentieth to spare; a letter the table lacks takes the widest's room. */
-export function wordWidth(word: string): number {
-  return 1.05 * 11 * [...word.toUpperCase()].reduce((a, ch) => a + (LETTER_EM[ch] ?? 0.76), 0);
-}
-/** A face's edge as the shell's Card pads it: narrower under 136 px (Card.tsx `NARROW_UNDER`). */
-const facePad = (w: number): number => (w < 136 ? 5 : 7);
-
-/**
- * How much of a spine to keep its name in sight across (the shell's Card `inSight`): all it shows where its widest word
- * fits there beside the cost at the title's least size, else none, the name left to the peek (the slice's fixer,
- * 2026-12-20: "Rockfish" was cut on fanned spines at 1024 by 768 and on every phone face).
- */
-export function nameInSight(title: string, costW: number, inSight: number, w: number): number {
-  const widest = Math.max(...title.split(/\s+/).map(wordWidth));
-  const room = inSight - facePad(w) - (costW > 0 ? costW + 5 : 0) - 4;
-  return widest + 2 <= room ? inSight : 0;
-}
 
 /** The form a box is laid out for. */
 export const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
@@ -86,18 +55,16 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
     const y = bandTop + 5;
     const endTurn: Rect = { x: right - 6 - z.end.w, y, ...z.end };
     const undo: Rect = { x: endTurn.x - 6 - z.undo.w, y, ...z.undo };
-    const ink: Rect = { x: undo.x - 6 - z.toggle, y, w: z.toggle, h: 50 };
     const handX = win.x + z.left + 6;
-    return { stage, bandTop, math, verdict: null, endTurn, undo, ink, piles: null, sources: { x: win.x + 4, y, w: z.left - 4, h: 50 }, hand: { x: handX, y, w: ink.x - 8 - handX, h: z.card.h } };
+    return { stage, bandTop, math, verdict: null, endTurn, undo, piles: null, sources: { x: win.x + 4, y, w: z.left - 4, h: 50 }, hand: { x: handX, y: bandTop + 2, w: undo.x - 8 - handX, h: z.card.h } };
   }
   const x0 = right - z.right;
   const pad = 12;
   const endTurn: Rect = { x: right - pad - z.end.w, y: bandTop + z.band - pad - z.end.h, ...z.end };
   const undo: Rect = { x: right - pad - z.undo.w, y: bandTop + pad, ...z.undo };
   const verdict: Rect = { x: x0 + pad, y: bandTop + pad, w: undo.x - 8 - (x0 + pad), h: z.undo.h };
-  const ink: Rect = { x: endTurn.x - pad - z.toggle, y: undo.y + undo.h + pad, w: z.toggle, h: z.toggle };
-  const sources: Rect = { x: x0 + pad, y: undo.y + undo.h + pad, w: ink.x - pad - (x0 + pad), h: bandTop + z.band - pad - (undo.y + undo.h + pad) };
-  return { stage, bandTop, math, verdict, endTurn, undo, ink, sources, piles: { x: win.x + 12, y: bandTop + 16, w: z.left - 24, h: z.band - 32 }, hand: { x: win.x + z.left, y: bandTop + 16, w: win.w - z.right - z.left, h: z.card.h } };
+  const sources: Rect = { x: x0 + pad, y: undo.y + undo.h + pad, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - (undo.y + undo.h + pad) };
+  return { stage, bandTop, math, verdict, endTurn, undo, sources, piles: { x: win.x + 12, y: bandTop + 16, w: z.left - 24, h: z.band - 32 }, hand: { x: win.x + z.left, y: bandTop + 16, w: win.w - z.right - z.left, h: z.card.h } };
 }
 
 /** The layout of a fight page, or null off one. */
@@ -107,37 +74,31 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 }
 
 /**
- * The hand's rule past its cards' size: never side by side smaller (the shell's rule 2), straight to the fan. Rule 2 lays
- * the cards at 80 px down to where they no longer fit, then the fan draws them at full size again, so widening the
- * window past that point shrank seven cards from 118 to 81 px in one step and the resize sweep failed the fight (the
- * slice's integrator, 2026-12-20, B5.13-resize). Fanned at its step, a desk hand keeps each name in sight down to the
- * narrowest box (`NAME_IN_SIGHT`), and a phone's cards are at the least that reads already.
+ * Where a card of the hand stands. `brief`: too narrow for its words, so its picture, cost, name and numbers stand alone
+ * (the shell's Card `brief`); `less`: narrower than a card is drawn, so its whole face is shown when it is pointed at.
  */
-const ROW_RULE = { wholeMost: 0 } as const;
+export type HandSlot = Rect & { readonly brief: boolean; readonly less: boolean };
+
+/** The narrowest a card's words read on it; the narrowest a card is drawn, a finger's width. */
+const WORDS_LEAST = 92;
+const SLOT_LEAST = PHONE.tap;
 
 /**
- * The hand's slots for `n` cards inside the layout's hand (the shell's `handRow`: side by side while they fit, else
- * fanned). The row keeps `least` slots, so the cards keep their places as they are played and as the window is
- * resized; a card no card of the hand lies over, or only over its frame and its edge (two `facePad`s), rests whole: a
- * hand of three at 1024x768 rested as three spines 113 px apart, no picture and no rule on any, though nothing hid them
- * (T7 r2's looker-screen). Fewer slots where fewer fit moved every card 64 px as the window crossed that width (the
- * resize sweep).
+ * The hand's slots for `n` cards inside the layout's hand: always side by side, no card over another, as wide as leaves
+ * each its room, so every card shows its picture and a fish its numbers however many are held (Pelagic's screen,
+ * 2026-12-22: past eight on a desk the row was laid as a fan, and all but the last card were white strips). A desk's row
+ * keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the row scrolls
+ * along (fight.tsx), and says so.
  */
 export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSlot[] {
   const z = sizesOf(box);
-  // On a phone the cards rest side by side, as wide as leaves each its picture and its cost, never less than a tap: past
-  // that the hand scrolls along (fight.tsx).
-  if (formOf(box) === "phone") {
-    const w = Math.max(PHONE.tap + 6, Math.min(z.card.w, Math.floor((l.hand.w - z.gap * (n - 1)) / Math.max(1, n))));
-    return Array.from({ length: n }, (_, i) => ({ x: i * (w + z.gap), y: 0, w, h: z.card.h, spine: false, inSight: w }));
-  }
-  const laid = handRow(n, l.hand.w, z.card, z.gap, z.least, ROW_RULE);
-  const row = laid.map((s, i) => {
-    const next = i + 1 < n ? laid[i + 1] : undefined;
-    const under = next === undefined ? 0 : s.x + s.w - next.x;
-    return s.spine && under <= 2 * facePad(s.w) ? { ...s, spine: false, inSight: s.w } : s;
-  });
-  return row;
+  const phone = formOf(box) === "phone";
+  const k = phone ? Math.max(1, n) : Math.max(1, n, z.least);
+  const gap = 4;
+  const w = Math.max(SLOT_LEAST, Math.min(z.card.w, Math.floor((l.hand.w - gap * (k - 1)) / k)));
+  const between = k < 2 ? 0 : Math.max(gap, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
+  const x0 = phone ? 0 : Math.max(0, (l.hand.w - w * k - between * (k - 1)) / 2);
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, brief: phone || w < WORDS_LEAST, less: phone || w < z.card.w }));
 }
 
 // ---- the foes ---------------------------------------------------------------------------------------------------------
@@ -147,9 +108,6 @@ export const isBoss = (e: Pick<EnemyView, "enemy">): boolean => game.content.ene
 
 /** Whether a foe is the hunt's hunter (its fall data's role), not a kin. */
 export const isHunter = (e: Pick<EnemyView, "enemy">): boolean => foeOf(game, e.enemy)?.role === "hunter";
-
-/** The shown strike a guard stands against, by the foe that makes it: the hunter's `h`, else the kin's uid. */
-export const strikeOf = (e: Pick<EnemyView, "enemy" | "uid">): StrikeRef => (isHunter(e) ? "h" : (e.uid as number));
 
 /** The foes standing, the hunter first, then each kin in the order the engine lists them. */
 export function foesInOrder(enemies: readonly EnemyView[]): readonly EnemyView[] {
@@ -170,7 +128,7 @@ export function weightOf(enemy: string): Weight {
 /** A status's line for its tooltip: the game's own note (content statuses), else its name. */
 export const statusLine = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.note ?? (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** The statuses a figure holds, each with its count (`screen.glyphs`): Grown, Dazzled, Grabbed, Inked, Away. */
+/** The statuses a figure holds, each with its count (`screen.glyphs`): Grown, Stung, Dazzled. */
 export function statusChips(s: Statuses): StatusChip[] {
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
     const n = s[k];
@@ -197,7 +155,6 @@ export const FLAG_GLYPH: Readonly<Record<string, { readonly glyph: string; reado
   through: { glyph: "through", term: TERM.through },
   beckon: { glyph: "beckon", term: TERM.beckon },
   gape: { glyph: "gape", term: TERM.gape },
-  atGlow: { glyph: "at-glow", term: TERM.atGlow },
 };
 
 /** One part of a foe's intent as chips, each with its own words (a glyph and the engine's number). */
@@ -210,7 +167,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
         const g = FLAG_GLYPH[f.split(":")[0]!];
         return g === undefined ? [] : [{ glyph: g.glyph, n: null, times: 1, tip: termShort(g.term) }];
       });
-      return [strike, ...(p.hits > 1 ? [{ glyph: "twice", n: null, times: 1, tip: p.hits === 2 ? termShort(TERM.twice) : `It strikes ${p.hits} times.` }] : []), ...marks];
+      return [strike, ...marks];
     }
     case "mech":
       if (p.ev === "eat") return [{ glyph: "eat", n: p.n, times: 1, tip: `${said(p.text)} ${eatShown("It")} ${EAT_GONE}` }];
@@ -230,7 +187,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
 
 /**
  * A foe's intent as chips over its head (L74: a symbol and a number; its words in a tooltip): a strike's number and
- * its marks (Through, Beckon, Gape, Twice, At glow), an Eat, a Grow, a Wait, a Call. A dark foe's strike while the
+ * its marks (Through, Beckon, Gape), an Eat, a Grow, a Wait, a Call. A dark foe's strike while the
  * floor does not glow is the unread stamp (the module's `intentHidden`, promise 24). The facts read the same function.
  */
 export function foeIntent(e: EnemyView): Intent | null {

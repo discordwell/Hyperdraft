@@ -129,6 +129,14 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   second: "second",
   flee: "flee",
   deed: "silent",
+  // One that is another creature now swells into it.
+  becomes: "grow",
+  given: "pump",
+  // The engine's own `hp` tells it (`cueOf`).
+  heals: "silent",
+  // Nothing lands, and nothing more comes of it.
+  missed: "silent",
+  most: "silent",
 };
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------
@@ -190,6 +198,9 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   meterFull: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  favor: "silent",
+  answered: "silent",
+  stoodUp: "silent",
 };
 
 /** The cue of an event by its own values, or null for none. Never throws: an event not in the tables is not heard. */

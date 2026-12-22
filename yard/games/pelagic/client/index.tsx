@@ -10,7 +10,8 @@
 // the title and this one sentence; the intro's screens (intro.ts) say the rest.
 //
 // Drawn for the desk and for a phone held on its side (`forms`; LN2009): every view, the stage and the layouts branch on
-// `box.form`. No dress (dress.tsx), no sound yet (audio.ts; LN202 is the audio stage's), no game hooks.
+// `box.form`. No dress (dress.tsx), no game hooks. Its sound is
+// audio/play.ts's, told where the run stands by audio.ts.
 //
 // The shell's keywords, explanations and in-game wiki (LN2092, LN2094; T7 r2): the game's terms
 // (`GameWords.terms`, its wiki/terms.ts, the gameplay lane's and read unchanged, LN2087) with its things' names read
@@ -24,7 +25,9 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import manifest from "../game.json" with { type: "json" };
+import { pelagicAudio } from "../audio/play.ts";
 import { art, stage } from "./art.tsx";
+import { bedAt } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
@@ -70,7 +73,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   frames,
   facts,
-  audio: null,
+  audio: pelagicAudio<Shape>(bedAt(game)),
   hooks: null,
   forms: ["desk", "phone"],
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },

@@ -42,7 +42,7 @@ function modelOf(s: GameState): Model {
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
-    local: { aim: null, pick: null, scene: 0, removal: false, kept: null },
+    local: { hand: null, arms: [], act: null, pick: null, scene: 0, removal: false, kept: null },
     shell: { drawer: null } as unknown as ShellState,
   };
 }
@@ -168,7 +168,7 @@ describe("the catch on every page of the run", () => {
       for (const [m, html] of [
         [at, drawn(b, createElement(RunBar, { m: at, box: b, send }))],
         [at, runPage(b, at)],
-        [over, drawn(b, createElement(views.ending, { model: over, box: b, send }))],
+        [over, drawn(b, createElement(views.ending!, { model: over, box: b, send }))],
       ] as const) {
         const gold = [...html.matchAll(new RegExp(`data-value-of="${VALUE.gold}"[^>]*>(\\d+)<`, "g"))].map((x) => Number(x[1]));
         expect(gold).toEqual([m.obs!.run.gold]);
@@ -276,7 +276,7 @@ describe("the ending", () => {
       [lost, ENDING_PICTURE.lost],
     ] as const) {
       expect(routeName(m)).toBe("ending");
-      const html = drawn(DESK, createElement(views.ending, { model: m, box: DESK, send }));
+      const html = drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send }));
       expect(tagsWith(html, { "data-art": picture })).toHaveLength(1);
       expect(tagsWith(html, { "data-control": "to-title" })).toHaveLength(1);
       expect(tagsWith(html, { "data-value-of": VALUE.hp })).toHaveLength(1);
@@ -289,7 +289,7 @@ describe("the ending", () => {
       [won, ENDING_SAID.won],
       [lost, ENDING_SAID.lost],
     ] as const) {
-      const html = drawn(DESK, createElement(views.ending, { model: m, box: DESK, send }));
+      const html = drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send }));
       const words = [...html.matchAll(/<p[^>]*data-words="result"[^>]*>([^<]*)<\/p>/g)].map((x) => x[1]!.replace(/&#x27;|&#39;/g, "'"));
       expect(words).toEqual([said]);
     }

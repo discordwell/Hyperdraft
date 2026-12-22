@@ -45,7 +45,7 @@ function turnsOf(n: number): PgState[] {
         if (t !== null && t.spend === null && key.startsWith("endTurn:")) {
           const at = `${seed}/${i}`;
           const ways = Object.values(t.choices).reduce((a, cs) => a + cs.filter((c) => c.key !== null).length, 0);
-          if (at !== last) out.push({ s: { ...s, draft: { orders: [], ink: false, spend: [] } }, ways });
+          if (at !== last) out.push({ s: { ...s, draft: { orders: [], spend: [] } }, ways });
           last = at;
         }
         const r = engine.step(s, key);
@@ -131,7 +131,8 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
     for (const [i, x] of fish.entries()) {
       const t: TurnView = engine.observe(s).turn!;
       const from = JSON.stringify(t.draft);
-      const ways = (t.choices[x.id] ?? []).filter((c) => c.key !== null && nameOf(c.order) !== nameOf(t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" }));
+      // A fish told to rise has no place in the water yet, only its key.
+      const ways = (t.choices[x.id] ?? []).filter((c) => c.key !== null && c.order.kind !== "r" && nameOf(c.order) !== nameOf(t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" }));
       for (const [w, c] of ways.entries()) {
         const next = engine.step(s, c.key!);
         if (!next.ok) continue;
@@ -152,7 +153,7 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
               if (k > 0) await page.keyboard.press(String(i + 1));
               await page.keyboard.press("g");
             }
-          } else await page.keyboard.press({ s: "a", w: "w", e: "e", t: "t" }[c.order.kind as "s"]);
+          } else await page.keyboard.press({ s: "a", w: "w", e: "e", r: "r" }[c.order.kind as "s"]);
         } else if (how === "drag") {
           await down(a);
           await move(a, b);

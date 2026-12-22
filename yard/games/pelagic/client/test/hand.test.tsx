@@ -1,7 +1,7 @@
-// The hand as this client lays it (the shell's ui/hand.ts `handRow`, through table.tsx `slotsOf`; the T7 fight unit,
-// round 1, 2026-12-20): a hand of the most cards the game holds (its content's `economy.handCap`) stands inside the
-// hand's row at every size of both forms, each card whole and wide enough to read its name or a spine wide enough for
-// its marks (asks T7-fan-names, T7-names-width). A slot draws only a card (ask T7-hand-wells: a well the size of a card
+// The hand as this client lays it (table.tsx `slotsOf`; the T7 fight unit, round 1, 2026-12-20; side by side always since
+// 2026-12-22): a hand of the most cards the game holds (its content's `economy.handCap`) stands inside the hand's row at
+// every size of both forms, no card over another, each with its picture, its cost, its name whole and a fish its numbers.
+// A slot draws only a card (ask T7-hand-wells: a well the size of a card
 // read as a missing card). Each card that can be played says it leaves the hand on its plays, and the engine's step
 // holds it to that. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/hand.test.tsx
@@ -11,11 +11,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NEW_PROFILE } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { SPINE_LEAST, WHOLE_LEAST } from "../../../../packages/shell/src/ui/hand.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -24,6 +24,7 @@ import { engine } from "../engine.tsx";
 import { Fight, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { headOf } from "../cards.tsx";
 import { layoutFor, slotsOf } from "../table.tsx";
 
 type State = Shape["state"];
@@ -59,7 +60,7 @@ const GRIDS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonl
 ];
 
 describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of both forms, each card read by its name or its spine", () => {
+  it("stands inside its row at every size of both forms, side by side, no card over another and each a finger wide", () => {
     const m = storeOf(firstFight()).getSnapshot().model;
     const most = game.content.economy.handCap;
     for (const { form, sizes } of GRIDS)
@@ -74,13 +75,43 @@ describe("a hand of the most cards the game holds", () => {
           expect(s.x, at).toBeGreaterThanOrEqual(0);
           // A phone's hand scrolls along past the cards a finger can tell apart in its room.
           if (form === "desk") expect(s.x + s.w, at).toBeLessThanOrEqual(laid.hand.w + 0.5);
-          if (s.spine) expect(s.inSight, at).toBeGreaterThanOrEqual(SPINE_LEAST - 1);
-          else expect(s.w, at).toBeGreaterThanOrEqual(form === "desk" ? WHOLE_LEAST : PHONE.tap);
+          expect(s.w, at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        // Whole cards never lie one over another.
-        const whole = slots.filter((s) => !s.spine);
-        for (let i = 1; i < whole.length; i++) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
+        for (let i = 1; i < slots.length; i++) expect(slots[i]!.x, at).toBeGreaterThanOrEqual(slots[i - 1]!.x + slots[i - 1]!.w);
       }
+  });
+
+  it("shows every card's picture and every fish's numbers at every size of both forms, however many are held", () => {
+    // Regression (Pelagic's screen, 2026-12-22): with nine cards on a desk eight were white strips with a name and a cost,
+    // and a phone's cards ended under their names, with no picture and no 2/2.
+    const inner = structuredClone(firstFight().inner) as unknown as { screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[] } } } };
+    const { piles } = inner.screen.enc;
+    while (piles.hand.length < game.content.economy.handCap && piles.unseen.length > 0) piles.hand.push({ ...piles.hand[0]!, uid: piles.unseen.pop()! });
+    const s = { ...firstFight(), inner: inner as unknown as State["inner"] };
+    const m = storeOf(s).getSnapshot().model;
+    const obs = engine.observe(s);
+    const held = obs.screen.view === "encounter" ? obs.screen.hand : [];
+    expect(held.length).toBeGreaterThanOrEqual(game.content.economy.handCap);
+    let fish = 0;
+    for (const { form, sizes } of GRIDS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const store = storeOf(s);
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
+        const cards = html.split('data-slot="').slice(1).map((x) => x.split("data-region=")[0]!);
+        expect(cards.length).toBe(held.length);
+        held.forEach((c, i) => {
+          const at = `${c.name} on a ${form} at ${w}x${h}`;
+          expect(cards[i], at).toContain(`data-art="card/${c.card}"`);
+          expect(cards[i], at).not.toContain("visibility:hidden");
+          const body = headOf(c.card, c.tier)?.body;
+          if (body != null) {
+            expect(cards[i], at).toContain(`data-body="${body.power}/${body.toughness}"`);
+            fish++;
+          }
+        });
+      }
+    expect(fish).toBeGreaterThan(20);
   });
 });
 

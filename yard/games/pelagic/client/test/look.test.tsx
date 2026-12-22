@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
-import { STAND_IN_BOX } from "../../../../packages/shell/src/stage/actors.ts";
+import { STAND_IN_BOX } from "../../../../packages/shell/src/stage/drawing.ts";
 import { game } from "../../content/index.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
 import { subjectOf } from "../../skin/cast.ts";
