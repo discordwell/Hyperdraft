@@ -35,4 +35,9 @@ export const gnawer: Foe = {
     const oldest = byAge(x.c)[0];
     if (x.move === FELL && oldest !== undefined) x.throwDown(oldest.uid, "gnaws");
   },
+  works: ({ c, me }, thing) => {
+    const before = byAge(c).findIndex((b) => b.uid === thing.uid);
+    const gnawers = Object.values(c.foes ?? {}).filter((f) => f.ask === me.ask).length;
+    return before < 0 ? Infinity : Math.floor(before / gnawers) + 1;
+  },
 };

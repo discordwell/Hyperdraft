@@ -134,4 +134,18 @@ describe("what a foe holds, at the leaf", () => {
     // A Cairn raises the card after it besides, wherever the foe is.
     expect(lost("maren", "cairn", 4)).toBeGreaterThan(lost("bearer", "cairn", 4));
   });
+
+  it("a thing where the Great Digger comes up next, and the one a Root Gnawer brings down first, is worth the Works it has", () => {
+    const stand = (foe: string, ...at: number[]) => {
+      const row: Row = Array.from({ length: 5 }, (_, i) => (at.includes(i) ? { stands: { kind: "guide" as const, tier: 3 } } : null));
+      return worth(foeFight([{ key: foe, hp: 200, full: 200 }], row, { hard: true }).s);
+    };
+    expect(stand("delver", 0)).toBeGreaterThan(stand("delver", 1));
+    expect(stand("delver", 0)).toBeCloseTo(stand("delver", 2), 9);
+    expect(stand("noonman", 0)).toBeCloseTo(stand("noonman", 1), 9);
+    // Of two, the one it brings down second has a Work more than the first.
+    const second = (foe: string) => stand(foe, 0, 1) - stand(foe, 0) - (stand(foe, 0) - stand(foe));
+    expect(second("gnawer")).toBeGreaterThan(0);
+    expect(second("noonman")).toBeCloseTo(0, 9);
+  });
 });

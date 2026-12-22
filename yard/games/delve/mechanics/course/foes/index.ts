@@ -4,7 +4,7 @@
 
 import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
+import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
 import { workNoise } from "../../noise/index.ts";
@@ -418,8 +418,12 @@ export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; r
   return { blows, spent, raises };
 }
 
-/** Whether a foe that stands pushes the course along each turn. A foe that has fallen has left `c.foes`. */
-export const foesPush = (c: CourseState): boolean => Object.values(c.foes ?? {}).some((me) => FOES[me.ask]?.pushes === true);
+/** The Works each thing on the course has before a foe that stands has it down (`Foe.works`); null where no foe does so. */
+export function worksLeft(es: EncSim, c: CourseState): ((thing: Built) => number) | null {
+  const by: ((thing: Built) => number)[] = [];
+  each(es, c, "works", (hook, x) => void by.push((thing) => hook(x, thing)));
+  return by.length === 0 ? null : (thing) => Math.min(...by.map((f) => f(thing)));
+}
 
 /** The blocks a foe holds shut now: no card may be laid there. */
 export function shutBlocks(c: CourseState): ReadonlySet<number> {

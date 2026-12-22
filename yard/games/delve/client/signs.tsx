@@ -142,7 +142,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   gnaws: { as: "tag", glyph: "jaws", title: "Brought down", rank: 66 },
   bursts: { as: "ground", glyph: "broken", title: "Comes up here", rank: 28 },
   cracked: { as: "ground", glyph: "broken", title: "Cracked", rank: 28 },
-  cracks: { as: "ground", glyph: "broken", title: "Will crack", rank: 27 },
+  // On the card laid there: a Cairn on that block has one Work, and only this says so in time.
+  cracks: { as: "tag", glyph: "broken", title: "Will crack", rank: 27 },
   pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
   rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
   bite: { as: "tag", glyph: "jaws", title: "Bite", rank: 59, blow: true },

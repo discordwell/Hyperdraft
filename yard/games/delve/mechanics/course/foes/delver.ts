@@ -7,6 +7,8 @@ const HEAVE = "Heave";
 const BREAK_GROUND = "Break Ground";
 /** The block it cracks first, from 0; each time after, the one to its right, and after the last block 1. */
 const FIRST = 1;
+/** The block it cracks as it next goes under. */
+const next = ({ me, c, nth }: FoeCtx): number => Math.min(Number(me.own?.["next"] ?? FIRST + nth), c.len - 1);
 
 const isUnder = ({ me }: Pick<FoeCtx, "me">): boolean => me.under === true;
 
@@ -41,8 +43,12 @@ export const delver: Foe = {
       delete me.under;
       return;
     }
-    me.at = Math.min(Number(me.own?.["next"] ?? FIRST + x.nth), c.len - 1);
+    me.at = next(x);
     me.under = true;
     x.sign("cracks", { block: me.at });
+  },
+  works: (x, thing) => {
+    const at = isUnder(x) ? x.me.at! : next(x);
+    return thing.at <= at && at < thing.at + thing.width ? (isUnder(x) ? 1 : 2) : Infinity;
   },
 };
