@@ -1,72 +1,13 @@
-// Turns the painted cut-outs into what her arms and the Orders' ships are drawn from: for each picture a colour (WebP with alpha, the colour carried out past the edge so that no
-// dark halo shows) and a relief (four grey tiles: normal x, normal y, height, thinness). Needs ImageMagick with WebP.
-//   node prep.mjs <folder with webp/hand and webp/foe> [name ...]
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Turns the painted cut-outs of her arms and hands into what they are drawn from: for each picture a colour (WebP with alpha, the colour carried out past the edge so that no
+// dark halo shows) and a relief (four grey tiles: normal x, normal y, height, thinness). The ships of the others: craft.mjs. Needs ImageMagick with WebP.
+//   node prep.mjs <folder with webp/hand> [name ...]
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { hands, painter } from './hands.mjs';
-import { KITS, PIECES, ball, forge } from './stand.mjs';
-const here = dirname(fileURLToPath(import.meta.url)), art = join(here, '../art'), from = process.argv[2], only = process.argv.slice(3);
+import { art, blur, clamp, close, filled, im, inflate, load, put, resize, smooth } from './pix.mjs';
+import { ball, forge } from './stand.mjs';
+const from = process.argv[2], only = process.argv.slice(3);
 if (from === undefined) throw new Error('say where the pictures are');
-const im = (args, input) => execFileSync('convert', ['-limit', 'thread', '2', ...args], { input, maxBuffer: 1 << 29 });
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-
-function load(file, w, h, crop) {
-  const args = [file, ...(crop ? ['-crop', crop, '+repage'] : []), '-resize', `${w}x${h}!`, '-depth', '8', 'rgba:-'];
-  return { w, h, d: new Uint8ClampedArray(im(args)) };
-}
-const save = (file, { w, h, d }, q) => im(['-size', `${w}x${h}`, '-depth', '8', 'rgba:-', '-define', 'webp:exact=true', '-define', 'webp:method=5', '-define', 'webp:alpha-quality=90', '-quality', String(q), file], Buffer.from(d.buffer, d.byteOffset, d.byteLength));
-
-/** Three passes of a box: as good as a Gaussian of this radius. */
-function blur(src, w, h, r) {
-  if (r < 0.5) return src.slice();
-  let a = src.slice(), b = new Float32Array(a.length); const n = Math.max(1, Math.round(r * 0.97));
-  for (let k = 0; k < 3; k++) {
-    for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let i = -n; i <= n; i++) s += a[o + clamp(i, 0, w - 1)]; for (let x = 0; x < w; x++) { b[o + x] = s / (2 * n + 1); s += a[o + Math.min(w - 1, x + n + 1)] - a[o + Math.max(0, x - n)]; } }
-    for (let x = 0; x < w; x++) { let s = 0; for (let i = -n; i <= n; i++) s += b[clamp(i, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s / (2 * n + 1); s += b[Math.min(h - 1, y + n + 1) * w + x] - b[Math.max(0, y - n) * w + x]; } }
-  }
-  return a;
-}
-function resize(src, w, h, W, H) {
-  const out = new Float32Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const u = clamp((x + 0.5) * w / W - 0.5, 0, w - 1), v = clamp((y + 0.5) * h / H - 0.5, 0, h - 1), i = Math.floor(u), j = Math.floor(v), i1 = Math.min(w - 1, i + 1), j1 = Math.min(h - 1, j + 1), f = u - i, g = v - j;
-    out[y * W + x] = (src[j * w + i] * (1 - f) + src[j * w + i1] * f) * (1 - g) + (src[j1 * w + i] * (1 - f) + src[j1 * w + i1] * f) * g;
-  }
-  return out;
-}
-/** A mask blown up like a skin: the height of a round body with this outline, in pixels. */
-function inflate(mask, w, h) {
-  const levels = []; let lw = w, lh = h, m = mask;
-  while (Math.min(lw, lh) > 10) { levels.push([m, lw, lh]); const W = lw >> 1, H = lh >> 1; m = resize(blur(m, lw, lh, 0.8), lw, lh, W, H); lw = W; lh = H; }
-  let u = null, pw = 0, ph = 0;
-  for (const [mk, W, H] of levels.reverse()) {
-    u = u === null ? new Float32Array(W * H) : resize(u, pw, ph, W, H).map((x) => x * (W / pw) ** 2); pw = W; ph = H;
-    for (let k = 0; k < 70; k++) for (let c = 0; c < 2; c++) for (let y = 1; y < H - 1; y++) for (let x = 1 + ((y + c) & 1); x < W - 1; x += 2) {
-      const i = y * W + x; u[i] = mk[i] < 0.5 ? 0 : u[i] + 1.6 * ((u[i - 1] + u[i + 1] + u[i - W] + u[i + W] + 2) / 4 - u[i]); if (u[i] < 0) u[i] = 0;
-    }
-  }
-  return u.map((x) => Math.sqrt(x));
-}
-/** 1 where the outside does not reach: holes count as inside. */
-function filled(mask, w, h) {
-  const out = new Float32Array(w * h).fill(1), q = []; const go = (i) => { if (out[i] === 1 && mask[i] < 0.5) { out[i] = 0; q.push(i); } };
-  for (let x = 0; x < w; x++) { go(x); go((h - 1) * w + x); } for (let y = 0; y < h; y++) { go(y * w); go(y * w + w - 1); }
-  while (q.length) { const i = q.pop(), x = i % w; if (x > 0) go(i - 1); if (x < w - 1) go(i + 1); if (i >= w) go(i - w); if (i < (h - 1) * w) go(i + w); }
-  return out;
-}
-/** The colour of the edge carried outwards, and the edge itself cleared of the ground it was painted on. */
-function bleed(p, rounds = 5) {
-  const { w, h, d } = p; let W = new Float32Array(w * h); const c = [0, 1, 2].map((k) => { const f = new Float32Array(w * h); for (let i = 0; i < f.length; i++) { const a = d[i * 4 + 3] > 235 ? 1 : 0; f[i] = d[i * 4 + k] * a; W[i] = a; } return f; });
-  const keep = W.slice(), out = c.map((f) => f.slice()), done = W.slice();
-  for (let n = 0, r = 1; n < rounds + 3; n++, r *= 2) {
-    const bw = blur(W, w, h, r), bc = c.map((f) => blur(f, w, h, r));
-    for (let i = 0; i < W.length; i++) if (done[i] === 0 && bw[i] > 0.002) { for (let k = 0; k < 3; k++) out[k][i] = bc[k][i] / bw[i]; done[i] = 1; }
-  }
-  for (let i = 0; i < W.length; i++) if (keep[i] === 0 && done[i] === 1) { const a = d[i * 4 + 3] / 255, t = smooth(0.92, 0.35, a); for (let k = 0; k < 3; k++) d[i * 4 + k] = d[i * 4 + k] * (1 - t) + out[k][i] * t; }
-  return p;
-}
 /** Normal, height and thinness of a cut-out, out of its outline and its own light. `slab`: how thick at the most, in shares of its width: a hard thing with flat faces, not a round one. */
 function relief(p, { slab, fine = 1, scale = 2 } = {}) {
   const w = Math.round(p.w / scale), h = Math.round(p.h / scale), a = new Float32Array(p.w * p.h), lum = new Float32Array(p.w * p.h);
@@ -80,12 +21,12 @@ function relief(p, { slab, fine = 1, scale = 2 } = {}) {
     const round = slab ? slab * w * (1 - Math.exp(-H[i] / (slab * w))) : H[i], rib = Math.min(own[i], 14 * k) * 0.9; Z[i] = round; if (round > top) top = round;
     T[i] = round * 0.8 + rib * (H[i] - own[i] > 3 ? 1 : 0.2) + fine * k * (15 * (l1[i] - l2[i] / Math.max(0.2, wt[i]) * Math.min(1, wt[i])) + 26 * (l2[i] / Math.max(0.2, wt[i]) - l3[i] / Math.max(0.2, wt3[i])) * smooth(0.3, 0.9, wt[i]));
   }
-  const out = new Uint8ClampedArray(w * 2 * h * 2 * 4).fill(255), put = (tx, ty, x, y, v) => { const o = ((ty * h + y) * w * 2 + tx * w + x) * 4; out[o] = out[o + 1] = out[o + 2] = v; };
+  const out = new Uint8ClampedArray(w * 2 * h * 2 * 4).fill(255), set = (tx, ty, x, y, v) => { const o = ((ty * h + y) * w * 2 + tx * w + x) * 4; out[o] = out[o + 1] = out[o + 2] = v; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, e = (dx, dy) => T[clamp(y + dy, 0, h - 1) * w + clamp(x + dx, 0, w - 1)];
     const gx = (e(1, 0) - e(-1, 0)) / 2 + (e(1, 1) - e(-1, 1) + e(1, -1) - e(-1, -1)) / 8, gy = (e(0, 1) - e(0, -1)) / 2 + (e(1, 1) - e(1, -1) + e(-1, 1) - e(-1, -1)) / 8, sx = gx / 1.5, sy = gy / 1.5, n = Math.hypot(sx, sy, 1);
-    put(0, 0, x, y, 127.5 - (127 * sx) / n); put(1, 0, x, y, 127.5 + (127 * sy) / n); put(0, 1, x, y, (255 * Z[i]) / top);
-    put(1, 1, x, y, 255 * clamp(Math.exp(-(T[i] / k) / 26) * 0.75) * smooth(0.1, 0.6, A[i]));
+    set(0, 0, x, y, 127.5 - (127 * sx) / n); set(1, 0, x, y, 127.5 + (127 * sy) / n); set(0, 1, x, y, (255 * Z[i]) / top);
+    set(1, 1, x, y, 255 * clamp(Math.exp(-(T[i] / k) / 26) * 0.75) * smooth(0.1, 0.6, A[i]));
   }
   let peak = 0, px = 0.5, py = 0.5; for (let i = 0; i < Z.length; i++) { const x = (i % w) / w, y = ((i / w) | 0) / h, z = Z[i] * smooth(0.98, 0.75, y); if (z > peak) { peak = z; px = x; py = y; } }
   return { pic: { w: w * 2, h: h * 2, d: out }, top: top / w, palm: [px, py, peak / w] };
@@ -95,8 +36,6 @@ function wristOf({ w, h, d }, [, palmY, palmR]) {
   const row = (y) => { let a = -1, b = -1, best = [0, 0]; for (let x = 0; x <= w; x++) { const on = x < w && d[(y * w + x) * 4 + 3] > 128; if (on && a < 0) a = x; if (!on && a >= 0) { b = x; if (b - a > best[1] - best[0]) best = [a, b]; a = -1; } } return best; };
   let y = h - 1; while (y > h / 2 && row(y)[1] - row(y)[0] < w * 0.05) y--; y = Math.min(Math.max(0, y - Math.round(h * 0.05)), Math.round((palmY + Math.min(0.17, palmR) * 1.9) * h)); const [a, b] = row(y); return [(a + b) / 2 / w, y / h, (b - a) / 2 / w];
 }
-/** What is known of each picture; what is gone from the folder is forgotten. */
-const index = existsSync(join(art, 'index.json')) ? JSON.parse(readFileSync(join(art, 'index.json'), 'utf8')) : {};
 /** A picture that runs off both ends, seen as if it went on mirrored: so its shape does not close there. */
 function reliefOn(p, opts) {
   const pad = p.w >> 2, W = p.w + pad * 2, d = new Uint8ClampedArray(W * p.h * 4); for (let y = 0; y < p.h; y++) for (let x = 0; x < W; x++) { let u = x - pad; if (u < 0) u = -1 - u; if (u >= p.w) u = 2 * p.w - 1 - u; for (let k = 0; k < 4; k++) d[(y * W + x) * 4 + k] = p.d[(y * p.w + u) * 4 + k]; }
@@ -105,13 +44,10 @@ function reliefOn(p, opts) {
   return { ...r, pic: { w: w * 2, h: h * 2, d: o } };
 }
 function finish(kind, name, p, opts = {}) {
-  mkdirSync(join(art, kind), { recursive: true });
-  const r = opts.runs ? reliefOn(p, opts) : relief(p, opts), hand = kind === 'hand' && !name.startsWith('arm') ? { hand: [...wristOf(p, r.palm), ...r.palm].map((x) => +x.toFixed(4)) } : {}; bleed(p); save(join(art, kind, `${name}.webp`), p, opts.q ?? 84); save(join(art, kind, `${name}.relief.webp`), r.pic, opts.rq ?? 80);
-  index[`${kind}/${name}`] = { w: p.w, h: p.h, top: +r.top.toFixed(4), ...hand, ...(opts.say ?? {}) };
-  console.log(kind, name, p.w, p.h, [`${name}.webp`, `${name}.relief.webp`].map((f) => Math.round(statSync(join(art, kind, f)).size / 1024) + 'k').join(' '));
+  const r = opts.runs ? reliefOn(p, opts) : relief(p, opts), hand = kind === 'hand' && !name.startsWith('arm') ? { hand: [...wristOf(p, r.palm), ...r.palm].map((x) => +x.toFixed(4)) } : {};
+  put(kind, name, p, r.pic, { top: +r.top.toFixed(4), ...hand, ...(opts.say ?? {}) });
 }
 const wanted = (key) => only.length === 0 || only.some((o) => key.includes(o));
-const has = (f) => existsSync(join(from, f));
 /** A painting, as it was delivered; null while there is none. */
 const found = (kind, name) => [`webp/${kind}/${name}.webp`, `${kind}/${name}.png`].map((f) => join(from, f)).find((f) => existsSync(f)) ?? null;
 
@@ -168,30 +104,4 @@ for (const n of HANDS) for (const how of ['open', 'shut']) {
   else if (found('hand', `${n}-open`) !== null) { const hand = seatOf(n); finish('hand', name, P.shut(n, painting(`${n}-open`), hand.slice(3)), { say: { folded: true, hand } }); }
   else { const f = make?.()[n]; if (f !== undefined) finish('hand', name, f(how === 'shut' ? 1 : 0), { say: { made: true, hand: seatOf('plain') } }); }
 }
-// ---- the Orders' ships: cut to their outline, hard things with flat faces and an edge
-const bordered = (p) => { const m = Math.round(Math.max(p.w, p.h) * 0.03) * 2, w = p.w + m * 2, h = p.h + m * 2, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < p.h; y++) d.set(p.d.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((y + m) * w + m) * 4); return { w, h, d }; };
-/** A painting without the empty room round it. */
-const trimmed = (file) => im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim();
-/** Where a painted ship fires from, in shares of the painting, when it isn't the point of its bow: that is always down on the left. */
-const GUNS = { picket: [0.346, 0.501], tagalong: [0.124, 0.177], bumboat: [0.099, 0.795], usualChannels: [0.545, 0.60], bosun: [0.265, 0.485], knowYourStation: [0.245, 0.50], monitor: [0.10, 0.70], properDistance: [0.955, 0.24], thankYouForWaiting: [0.30, 0.20], tick: [0.27, 0.64], blockship: [0.315, 0.86], turretA: [0.034, 0.342], turretB: [0.034, 0.290], turretC: [0.037, 0.253], turretD: [0.040, 0.226], station: [0.09, 0.66], stationLit: [0.09, 0.66] };
-const bow = ({ w, h, d }) => { let best = -1e9, at = [0, h - 1]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 200 && y * 0.6 - x > best) { best = y * 0.6 - x; at = [x, y]; } return [(at[0] + w * 0.012) / w, (at[1] - h * 0.012) / h]; };
-const foes = [...new Set(['webp/foe', 'foe'].flatMap((f) => (has(f) ? readdirSync(join(from, f)).map((x) => basename(x, x.endsWith('.png') ? '.png' : '.webp')) : [])))];
-for (const [kind, name] of [...foes.map((n) => ['foe', n]), ...(has('webp/gear') ? readdirSync(join(from, 'webp/gear')).map((x) => ['gear', basename(x, '.webp')]) : [])]) {
-  const file = found(kind, name); if (!wanted(name) || file === null) continue;
-  const at = trimmed(file), [w, h] = at.split(/[x+]/).map(Number), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
-  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; const p = bordered(load(file, W, Hh, at)); /* they are small on a dark board */ for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; finish(kind, name, p, { slab: 0.05, fine: 1.2, say: { painted: true, gun: (GUNS[name] ?? bow(p)).map((x) => +x.toFixed(4)) } });
-}
-const Q = 640, whole = (name) => once(`ship ${name}`, () => { const at = trimmed(found('foe', name)), [w, h] = at.split(/[x+]/).map(Number), H = Math.round((Q * h) / w), p = load(found('foe', name), Q, H, at), d = new Uint8ClampedArray(Q * Q * 4); d.set(p.d.subarray(0, Q * Math.min(H, Q) * 4)); return { w: Q, h: Q, d, tall: H / Q }; });
-const pieceOf = (name) => { const [ship, ...ring] = PIECES[name], p = whole(ship); if (ring.length === 0) return { p, mx: 0.5, my: p.tall / 2, wide: 1 }; const tall = p.tall;
-  for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) { let inside = false; for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = x / Q, Y = y / Q; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; } if (!inside) p.d[(y * Q + x) * 4 + 3] = 0; }
-  const xs = ring.map((r) => r[0]), ys = ring.map((r) => r[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.min(tall, Math.max(...ys)); return { p, mx: (x0 + x1) / 2, my: (y0 + y1) / 2, wide: x1 - x0 }; };
-if (Object.values(PIECES).every(([ship]) => found('foe', ship) !== null)) for (const [name, { parts, gun, pale = 0 }] of Object.entries(KITS)) {
-  if (!wanted(name) || foes.includes(name)) continue;
-  const p = { w: Q, h: Q, d: new Uint8ClampedArray(Q * Q * 4) }; for (const part of parts) if (Array.isArray(part)) { const [piece, x, y, wide, turn = 0, flip = 1] = part, c = pieceOf(piece); lay(p, c.p, x, y, wide / c.wide, turn, { rx: c.mx, ry: c.my, flip }); } else lit(p, [part]);
-  for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = 255 * (p.d[i] / 255) ** 0.78; if (pale) grade(p, 'white', pale, 0.62, 1.25);
-  let x0 = Q, y0 = Q, x1 = 0, y1 = 0; for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) if (p.d[(y * Q + x) * 4 + 3] > 30) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
-  const w = (x1 - x0) & ~1, h = (y1 - y0) & ~1, d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) d.set(p.d.subarray(((y + y0) * Q + x0) * 4, ((y + y0) * Q + x0 + w) * 4), y * w * 4);
-  const out = bordered({ w, h, d }), m = (out.w - w) / 2; finish('foe', name, out, { slab: 0.05, fine: 1.2, say: { stand: true, gun: (gun ? [(gun[0] * Q - x0 + m) / out.w, (gun[1] * Q - y0 + m) / out.h] : bow(out)).map((v) => +v.toFixed(4)) } });
-}
-for (const k of Object.keys(index)) if (!existsSync(join(art, `${k}.webp`))) delete index[k];
-writeFileSync(join(art, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
+close();

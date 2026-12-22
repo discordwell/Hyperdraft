@@ -2,9 +2,9 @@
 import { pace } from "../ship/watch.ts";
 
 export type GL = WebGL2RenderingContext;
-export type Pic = { readonly w: number; readonly h: number; readonly top: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
+export type Pic = { readonly w: number; readonly h: number; readonly top?: number; readonly skin: WebGLTexture; readonly relief: WebGLTexture; readonly mean: readonly [number, number, number] };
 
-type Size = { readonly w: number; readonly h: number; readonly top: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[]; /** Where a ship fires from, in shares of the picture. */ readonly gun?: readonly number[] };
+type Size = { readonly w: number; readonly h: number; readonly top?: number; /** A hand's wrist (x, y, half its width) and palm (x, y, half its width), in shares of the picture. */ readonly hand?: readonly number[]; /** A ship: whose it is, where it fires from, and the places on it that show a state (x, y, radius), in shares of the picture. */ readonly people?: "drawn" | "poured" | "still" | "hollow"; readonly web?: boolean; readonly gun?: readonly number[]; readonly marks?: readonly (readonly number[])[] };
 const info: Readonly<Record<string, Size>> = Object.values(import.meta.glob<Record<string, Size>>("../art/index.json", { eager: true, import: "default" }))[0] ?? {};
 const files = import.meta.glob<string>("../art/{hand,foe,gear}/*.webp", { eager: true, query: "?url", import: "default" });
 /** The names of the pictures that have come, such as `hand/plain-open`. */
@@ -21,7 +21,7 @@ export function program(gl: GL, vertex: string, fragment: string): Program {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(`${gl.getShaderInfoLog(s)}`);
     gl.attachShader(it, s);
   }
-  gl.bindAttribLocation(it, 0, "at");
+  gl.bindAttribLocation(it, 0, "at"); gl.bindAttribLocation(it, 1, "piece");
   gl.linkProgram(it);
   if (!gl.getProgramParameter(it, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${gl.getProgramInfoLog(it)}`);
   const known = new Map<string, WebGLUniformLocation | null>();
@@ -44,6 +44,25 @@ export function grid(gl: GL, nx: number, ny: number): Grid {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, count: ix.length };
+}
+
+/** A sheet over 0..1, 0..1 that comes apart into leaves from its middle outwards: of each point also the middle of its leaf and the leaf's own number. */
+export function leaves(gl: GL, round: number): Grid {
+  const rings = [0, 0.24, 0.52, 0.86], at: number[] = [], ix: number[] = [], odd = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const point = (ring: number, turn: number): readonly [number, number] => { const r = (rings[ring] as number) * (ring === 0 || ring === 3 ? 1 : 0.86 + 0.28 * odd(ring * 31 + turn)), a = ((turn % round) + (ring === 3 ? 0 : 0.5 * (odd(turn % round) - 0.5))) * ((2 * Math.PI) / round); return [0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a)]; };
+  for (let i = 0; i < round; i++) for (let ring = 0; ring < 3; ring++) {
+    const four = [point(ring, i), point(ring + 1, i), point(ring + 1, i + 1), point(ring, i + 1)], x = four.reduce((n, p) => n + p[0], 0) / 4, y = four.reduce((n, p) => n + p[1], 0) / 4, own = 0.02 + 0.98 * odd(i * 7 + ring * 3 + 1), k = at.length / 5;
+    for (const [a, b] of four) at.push(a, b, x, y, own);
+    ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(at), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ix), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   return { vao, count: ix.length };
 }

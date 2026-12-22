@@ -1,4 +1,4 @@
-// The bench: their ships above, her side below, her arms between. By itself it is alive; ?t=3 with ?scene=fleet|caught|break|rest|hands stands still; &again: as in a second fight; &worn=0: the kinds of arm.
+// The bench: their ships above, her side below, her arms between. By itself it is alive; ?t=3 with ?scene=fleet|caught|fire|break|rest|hands stands still; &how=0..1 and &lights=n: how far on the ships are with what they do; &again: as in a second fight; &worn=0: the kinds of arm.
 import type { Reach } from "../client/fight/arms-types.ts";
 import type { Hull } from "../client/fight/hulls-types.ts";
 import { ready, takeArms, takeHulls } from "./ahead.ts";
@@ -6,22 +6,22 @@ import { HANDS } from "./arms.ts";
 import { hullPicture } from "./hulls.ts";
 
 const q = new URLSearchParams(location.search), num = (k: string, or: number): number => (q.has(k) ? Number(q.get(k)) : or), el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const scene = q.get("scene") ?? "fleet", fixed = q.has("t"), W = innerWidth, H = innerHeight, k = W / 1728; if (fixed) document.body.classList.add("still");
+const scene = q.get("scene") ?? "fleet", fixed = q.has("t"), W = innerWidth, H = innerHeight, k = W / 1728; if (fixed) document.body.classList.add("still"); if (q.get("arms") === "0") document.body.classList.add("bare");
 let hulls = takeHulls(el("stage"), "hulls"), arms = takeArms(el("stage"), "arms"); const fit = (): void => { for (const c of [hulls, arms]) c.size(W, H, Math.min(2, devicePixelRatio)); }; fit();
-const KINDS = (q.get("kinds") ?? "picket,greaser,bailiff,tagalong,bumboat,wrecker").split(","), count = KINDS.length, size = num("size", 32 * k), mouse = { x: W / 2, y: H * 0.3, down: false }, hurt = KINDS.map((_, i) => (fixed && scene === "fleet" ? i / Math.max(1, count - 1) : 0));
-const place = (i: number): { x: number; y: number } => ({ x: W * (0.12 + (0.76 * (i + 0.5)) / count), y: H * (0.17 + 0.05 * (i % 2)) }), radius = num("r", 92 * k);
+const KINDS = (q.get("kinds") ?? "picket,greaser,bailiff,tagalong,bumboat,wrecker").split(","), count = KINDS.length, size = num("size", 32 * k), mouse = { x: W / 2, y: H * 0.3, down: false }, hurt = KINDS.map((_, i) => (q.has("hurt") ? num("hurt", 0) : fixed && scene === "fleet" ? i / Math.max(1, count - 1) : 0));
+const place = (i: number): { x: number; y: number } => ({ x: W * (0.12 + (0.76 * (i + 0.5)) / count), y: H * (num("y", 0.17) + 0.05 * (i % 2)) }), radius = num("r", 92 * k);
 addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }); addEventListener("pointerdown", () => { mouse.down = true; }); addEventListener("pointerup", () => { mouse.down = false; });
 addEventListener("keydown", (e) => { const i = Number(e.key) - 1; if (hurt[i] !== undefined) hurt[i] = Math.min(1, (hurt[i] as number) + 0.2); });
 const broken = new Map<number, number>();
 function ships(now: number): Hull[] {
   return KINDS.map((kind, i): Hull => {
-    const at = place(i), held = fixed ? scene === "caught" && i % 2 === 1 : mouse.down && Math.hypot(at.x - mouse.x, at.y - mouse.y) < radius * 1.4, since = broken.get(i), wreck = since !== undefined, go = wreck ? Math.min(1, (now - since) * 0.8) : 0;
+    const at = place(i), held = fixed ? scene === "caught" && (q.has("all") || i % 2 === 1) : mouse.down && Math.hypot(at.x - mouse.x, at.y - mouse.y) < radius * 1.4, since = broken.get(i), wreck = since !== undefined, go = wreck ? Math.min(1, (now - since) * 0.8) : 0;
     const fight = held ? (fixed ? 1 : 0.9) : scene === "caught" && fixed ? 0.5 * Number(i % 4 === 2) : 0;
-    return { id: wreck ? `w${i}` : `f${i}`, kind, wreck, at: { x: at.x, y: at.y + go * H * 0.06 }, r: radius * (wreck ? 1 - 0.35 * go : 1), lean: 0, number: { x: at.x, y: at.y }, hurt: hurt[i] as number, gripped: fight, hands: held ? [{ x: at.x - radius * 0.7, y: at.y + radius * 0.5 }, { x: at.x + radius * 0.75, y: at.y + radius * 0.35 }] : [], aims: i % 3 === 0 && !wreck ? { x: W * 0.5, y: H * 0.6 } : null, shake: 0, lit: num("lit", -1) === i ? 1 : 0, alpha: 1 };
+    return { id: wreck ? `w${i}` : `f${i}`, kind, wreck, at: { x: at.x, y: at.y + go * H * 0.06 }, r: radius * (wreck ? 1 - 0.35 * go : 1), lean: 0, number: { x: at.x - 0.56 * radius, y: at.y - 0.66 * radius }, hurt: hurt[i] as number, gripped: fight, hands: held ? [{ x: at.x - radius * 0.7, y: at.y + radius * 0.5 }, { x: at.x + radius * 0.75, y: at.y + radius * 0.35 }] : [], aims: i % 3 === 0 && !wreck ? { x: W * 0.5, y: H * 0.6 } : null, shake: 0, lit: num("lit", -1) === i ? 1 : 0, alpha: 1, ...(q.has("how") ? { how: num("how", 0) } : {}), marks: Array.from({ length: 12 }, (_, n) => (n < num("lights", 0) ? 1 : 0)) };
   });
 }
 function reaches(now: number): Reach[] {
-  if (scene === "fleet" && fixed) return [];
+  if ((["fleet", "fire", "break"].includes(scene) && fixed) || q.get("arms") === "0") return [];
   const some = scene === "hands" ? HANDS.slice(num("from", 0), num("from", 0) + 8) : ["plain", "hook", "clamp", "seam", "claw"], n = some.length;
   return some.map((looks, i): Reach => {
     // her side is an ellipse here: the lowest of it at this x, and the way out

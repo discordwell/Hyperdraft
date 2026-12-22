@@ -236,83 +236,77 @@
   "made": true
  },
  "foe/picket": {
-  "w": 784,
-  "h": 658,
-  "top": 0.0383,
-  "painted": true,
+  "w": 880,
+  "h": 652,
+  "people": "drawn",
+  "web": true,
   "gun": [
-   0.346,
-   0.501
+   0.555,
+   0.48
   ]
  },
  "foe/greaser": {
-  "w": 784,
-  "h": 474,
-  "top": 0.0435,
-  "painted": true,
+  "w": 880,
+  "h": 444,
+  "people": "drawn",
+  "web": true,
   "gun": [
-   0.0924,
-   0.8952
+   0.5,
+   0.5
   ]
  },
  "foe/bailiff": {
-  "w": 784,
-  "h": 558,
-  "top": 0.0423,
-  "painted": true,
+  "w": 1000,
+  "h": 584,
+  "people": "hollow",
   "gun": [
-   0.0885,
-   0.9074
+   0.5,
+   0.5
   ]
  },
  "foe/tagalong": {
-  "w": 784,
-  "h": 584,
-  "top": 0.0487,
-  "painted": true,
+  "w": 1000,
+  "h": 480,
+  "people": "drawn",
   "gun": [
-   0.124,
-   0.177
+   0.09,
+   0.78
   ]
  },
  "foe/bumboat": {
-  "w": 784,
-  "h": 562,
-  "top": 0.0478,
-  "painted": true,
+  "w": 1000,
+  "h": 628,
+  "people": "hollow",
   "gun": [
-   0.099,
-   0.795
+   0.5,
+   0.5
   ]
  },
  "foe/wrecker": {
-  "w": 784,
-  "h": 544,
-  "top": 0.0453,
-  "painted": true,
+  "w": 976,
+  "h": 660,
+  "people": "hollow",
   "gun": [
-   0.0668,
-   0.9071
+   0.5,
+   0.5
   ]
  },
  "foe/limpet": {
-  "w": 784,
-  "h": 546,
-  "top": 0.0492,
-  "painted": true,
+  "w": 992,
+  "h": 648,
+  "people": "hollow",
   "gun": [
-   0.0656,
-   0.8067
+   0.5,
+   0.5
   ]
  },
  "foe/fireship": {
-  "w": 784,
-  "h": 550,
-  "top": 0.0484,
-  "painted": true,
+  "w": 1000,
+  "h": 672,
+  "people": "drawn",
   "gun": [
-   0.0668,
-   0.908
+   0.5,
+   0.5
   ]
  },
  "foe/usualChannels": {
@@ -608,53 +602,48 @@
   "made": true
  },
  "foe/boom": {
-  "w": 784,
-  "h": 548,
-  "top": 0.0477,
-  "painted": true,
+  "w": 1000,
+  "h": 452,
+  "people": "poured",
   "gun": [
-   0.1549,
-   0.8986
+   0.5,
+   0.5
   ]
  },
  "foe/bosun": {
-  "w": 784,
-  "h": 550,
-  "top": 0.0484,
-  "painted": true,
+  "w": 1000,
+  "h": 508,
+  "people": "poured",
   "gun": [
-   0.265,
-   0.485
+   0.5,
+   0.5
   ]
  },
  "foe/cutter": {
-  "w": 784,
-  "h": 556,
-  "top": 0.0445,
-  "painted": true,
+  "w": 1000,
+  "h": 468,
+  "people": "poured",
   "gun": [
-   0.0668,
-   0.9089
+   0.5,
+   0.5
   ]
  },
  "foe/kettle": {
-  "w": 784,
-  "h": 580,
-  "top": 0.0493,
-  "painted": true,
+  "w": 796,
+  "h": 804,
+  "people": "poured",
   "gun": [
-   0.0719,
-   0.9018
+   0.5,
+   0.5
   ]
  },
  "foe/loft": {
-  "w": 784,
-  "h": 640,
-  "top": 0.0496,
-  "painted": true,
+  "w": 624,
+  "h": 1000,
+  "people": "poured",
   "gun": [
-   0.0668,
-   0.8989
+   0.5,
+   0.5
   ]
  },
  "foe/pigeon": {

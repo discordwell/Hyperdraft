@@ -1,0 +1,41 @@
+// What can be seen on a ship of how far on it is with what it does: read off the acts the board shows, never off anything it does not say. `how` is one number; `marks` are the places on its
+// picture (`marks` in `art/index.json`, in that order). A ship that is not here shows only what is common to all: its wounds, her hands on it, and that it is about to fire.
+import type { Act, Fight, Foe } from "./seam.ts";
+
+export type Shows = { readonly how?: number; readonly marks?: readonly number[] };
+const clamp = (x: number): number => Math.max(0, Math.min(1, x));
+const first = (f: Foe, t: string): Act | undefined => f.acts.find((a) => a.t === t);
+const shots = (f: Foe): readonly Act[] => f.acts.filter((a) => a.t === "shot");
+const standing = (v: Fight, kind: string): number => (v.foes.some((f) => f.kind === kind) ? 1 : 0);
+/** So many of `of` places, from the first. */
+const row = (n: number, of: number): readonly number[] => Array.from({ length: of }, (_, i) => clamp(n - i));
+/** What our open wounds bleed. */
+const bleeding = (v: Fight): number => v.wounds.reduce((n, w, rib) => n + (v.arms.some((a) => a.on === `w${rib}`) ? 0 : w.n), 0);
+
+const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
+  // The line is drawn back in one turn and let go in the next.
+  picket: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : 0.15 }),
+  // Strands part, more of them every turn until all of it goes.
+  fireship: (f) => ({ how: clamp(1 - (first(f, "blast")?.in ?? 0) / 3) }),
+  // One leaf more on the heap for each wreck it has taken.
+  wrecker: (f) => ({ how: clamp(((shots(f)[0]?.n ?? 6) - 6) / 9) }),
+  // Its shot doubles: the cracks widen by the same step each time.
+  kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
+  bosun: () => ({ how: 1 }),
+  // Seven bladders. It drinks what our open wounds bleed.
+  tick: (_f, v) => ({ marks: row(bleeding(v) / 4, 7) }),
+  // A pore for every shot that is coming.
+  thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
+  // Its own dome is the last of the five.
+  knowYourStation: (_f, v) => ({ marks: [...["turretA", "turretB", "turretC", "turretD"].map((kind) => standing(v, kind)), 1] }),
+  turretA: () => ({ marks: [1] }), turretB: () => ({ marks: [1] }), turretC: () => ({ marks: [1] }), turretD: () => ({ marks: [1] }),
+  monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3) }),
+  // Open, or shut.
+  oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0 }),
+  ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),
+  // The leaf that is shut is what may not be done.
+  weDontDoThatHere: (f) => ({ marks: ["noThrowing", "noHolding", "noSqueezing"].map((t) => (first(f, t) === undefined ? 0 : 1)) }),
+  // He is there, or comes next, or is not.
+  station: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : first(f, "load") !== undefined || shots(f).length > 0 ? 0.3 : 0 }),
+};
+export const shows = (f: Foe, v: Fight): Shows => SHOWS[f.kind]?.(f, v) ?? {};
