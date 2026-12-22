@@ -25,8 +25,8 @@ The bridge is as wide as a market square, and one lamp is on in it. Outside the 
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Give one of the three** | Nothing. | One order of the three, drilled, in the first hand. | Una reads it, and reads it again. "We can do that. We've always been able to do that." |
-| **Open the drawer** (after a lost run) | Nothing. | The last order the last captain learned. | "That's the last captain's hand. It was going to be given in the morning." |
+| **Give one of the three** | Nothing. | One card of the three, drilled, in the first hand. | Una reads it, and reads it again. "We can do that. We've always been able to do that." |
+| **Open the drawer** (after a lost run) | Nothing. | The last card the last captain learned. | "That's the last captain's hand. It was going to be given in the morning." |
 | **Leave the desk as it is** | Nothing. | Nothing. | "Then we'll go with what she knows." |
 
 ## 2. Six Behind One
@@ -57,8 +57,8 @@ A yard is cut into the quay, and over it, on four cranes, hangs one of her guns.
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Pay what he asks** | 30 goodwill. | A small machine. | The breaker counts it, and then he takes a corner and helps to carry. |
-| **Let Teo try it once, where it hangs** | 2 lights. | One order drilled, and you say which. | Teo: "It's still in tune. Two streets have no glass. I've told them why." |
+| **Pay what he asks** | 30 goodwill. | A part. | The breaker counts it, and then he takes a corner and helps to carry. |
+| **Let Teo try it once, where it hangs** | 2 lights. | One card drilled, and you say which. | Teo: "It's still in tune. Two streets have no glass. I've told them why." |
 | **Take on the breaker's boy, who flies through it** | The next fight: one more of them, already astern. | Fighters come along. | Kit: "He does it in forty seconds with his eyes shut. His father's coming after us." |
 | **Leave it hanging** | Nothing. | 8 goodwill. | Teo: "Then the swallows can stay." Pipe Street had been afraid you would ask it to pay. |
 
@@ -93,7 +93,7 @@ A chain lies across the way out. There is a house on the middle link, with a gar
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Send a light back to them** | 2 lights. | A promise, kept in the Dark. | Sabine: "Kiln End and the Nurseries have said they'll sit in the dark. The lamps are going over now." |
-| **Ask her what she would do** | This fight: they go first. | An order seldom given. | "I'd have asked us first." Then she tells you what else, and it is good advice. The boats use the time. |
+| **Ask her what she would do** | This fight: they go first. | A rare card. | "I'd have asked us first." Then she tells you what else, and it is good advice. The boats use the time. |
 | **Go on** | Nothing. | Nothing. | At the house, somebody takes in the washing. |
 
 *When it is won.* She turns her side to a dead lamp and fires everything she has at something that isn't an enemy. Morning comes in at Lower Orchard. It is at the Steps when people come out in their coats, and they have had breakfast by the time it gets to Old Bakery.
@@ -117,7 +117,7 @@ Behind you the lamp is the size of a coin held out at arm's length. Ahead there 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Leave the stern lit all night** | The next fight: one more of them, already astern. | A promise, kept on the Last Mile. | Sabine: "West Ferry will sleep with the lights on. Everybody out here can see us now." |
-| **Send Kit back with a lamp to lead them** | 1 light. | An order seldom given. | Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
+| **Send Kit back with a lamp to lead them** | 1 light. | A rare card. | Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
 | **Lights out at ten** | Nothing. | Nothing. | In the morning there is nobody behind you. Kit saw them back as far as the lamp. |
 
 ## 7. The Boat That Circles
@@ -134,7 +134,7 @@ A lamp nobody has lit stands away from the road. It is black and round, and star
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Go around it with her, once** | The next fight: she starts faced away. | One order drilled, and you say which. | Una: "All the way round. The wheelhouse has never done it better. I can't tell you which way we're facing." |
+| **Go around it with her, once** | The next fight: she starts faced away. | One card drilled, and you say which. | Una: "All the way round. The wheelhouse has never done it better. I can't tell you which way we're facing." |
 | **Stop, hoist her aboard, and show her the one behind us** | The next fight: she starts stopped, and the wheel answers a turn later. | A small ship comes along. | She looks at it until her tea is cold. "So that's what it looks like," she says. "I'll come." |
 | **Leave her some tea** | Nothing. | Nothing. | Kit: "She's signaled thank you. She's gone round again." |
 
@@ -168,7 +168,7 @@ There is a sun ahead, and you didn't light it. It has the right color and gives 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Put out the windows they can see** | 2 lights. | One of them fewer in the last fight. | The mirrors go black. One boat thinks the day's work is done, and goes home. |
-| **Signal: the one behind us is real, come and look** | This fight: they go first. | A small machine. | Nobody answers. Afterward they send over their best mirror. Una turns it round, and it has one of our numbers on the back. |
+| **Signal: the one behind us is real, come and look** | This fight: they go first. | A part. | Nobody answers. Afterward they send over their best mirror. Una turns it round, and it has one of our numbers on the back. |
 | **Go on** | Nothing. | Nothing. | They keep the count. Nobody on the ropes looks up. |
 
 *When it is won.* The second lamp. The people on the ropes stand and look at it, and nobody counts. Then they turn the mirrors around, and there is morning on the road in places the lamp can't reach.
@@ -181,7 +181,7 @@ There is a sun ahead, and you didn't light it. It has the right color and gives 
 
 **If you let the six cross:** six tugs come up from astern, and none of them is small. The last still carries its own lamp. "You turned for us. It took us a year to catch you up." *Gives: A Tug comes along. 3 lights back.*
 
-**If you left the stern lit:** the thirty boats are four hundred now. They came by the lamps, and they have a school with them. "We found this in a wreck. It's addressed to you." *Gives: An old order.*
+**If you left the stern lit:** the thirty boats are four hundred now. They came by the lamps, and they have a school with them. "We found this in a wreck. It's addressed to you." *Gives: An old card.*
 
 The way is swept here, and the dead lamps have been polished. There is a mooring buoy with fresh paint on it and a line coiled on top. A board beside it says RESERVED, and a date. Under the date somebody has written "not yet", once a year. The board is taller than a house.
 
@@ -225,7 +225,7 @@ The last lamp is ahead, and it is dark. Seven small ships lie before it in one l
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Signal: we stopped for water, and it was warm** | This fight: they go first. | An old order. | "None of the others said that." She has kept an order of yours, in case it was wanted. She sends it over, and then she opens fire. |
+| **Signal: we stopped for water, and it was warm** | This fight: they go first. | An old card. | "None of the others said that." She has kept an order of yours, in case it was wanted. She sends it over, and then she opens fire. |
 | **Take the place in the line** | Nothing. | Nothing. | They let you come. Then all seven open their doors in the same second. |
 
 *When it is won.* She turns her side to the last lamp and sounds everything she has. Sabine reads twenty-four names, and has twenty-four answers. There is a sun in front of her and lamps behind, all the way back to one no larger than a spark, which is the harbor.

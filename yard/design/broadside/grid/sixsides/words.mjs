@@ -18,7 +18,10 @@ export const WORDS = {
     late: ['The watch is over', 'Those that are left go home, and there is no reward.'],
   },
   decks: { first: 'First deck', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].name])) },
-  cards: Object.fromEntries(Object.entries(N.cards).map(([id, c]) => [id, { name: c.name, text: c.text, goes: c.goes, when: c.when, tone: TONE[id], short: SHORT[id] }])),
+  cards: {
+    ...Object.fromEntries(Object.entries(N.cards).map(([id, c]) => [id, { name: c.name, text: c.text, goes: c.goes, when: c.when, tone: TONE[id], short: SHORT[id] }])),
+    petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'On the wheel, like any card', tone: '#66708a' }, // it comes on the road: ../../run/README.md
+  },
   parts: N.parts,
   kinds: {
     her: { name: 'She', text: 'Two spaces ahead every turn. Nothing slows her.' },

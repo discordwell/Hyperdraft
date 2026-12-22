@@ -18,6 +18,7 @@ export const WORDS = {
     echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN), deep: card('deepNote', VIOLET, { short: 'Deep' }),
     anchor: card('anchor', GOLD), winch: card('winch', VIOLET),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
+    petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: given.parts,
   kinds: {

@@ -93,14 +93,15 @@ export const STOPS = {
 export const SHIPS = { tug: ['Tug', 'Tug', 'Tug'], fighters: ['Fighters', 'Fighters', 'Fighters'], third: ['Bombers', 'Beacon', 'Bombers'] }
 
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
+/** What the page says of prices and gains. (The lead, 2026-12-22: a turn's actions are called orders in the fights, so here they are card, rare card, part, small ship, light, goodwill. "An order" for a card is said only by people.) */
 const COSTS = {
   lights: (n) => many(n, 'light'), goodwill: (n) => `${n} goodwill`, petition: () => 'A petition', carry: () => 'A place in the deck: the crate, which does nothing until it is handed over',
   next: (how) => `The next fight: ${NEXT[how]}`, now: (how) => `This fight: ${NEXT[how]}`,
 }
 const GIVES = {
-  lights: (n) => `${many(n, 'light')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One order drilled, and you say which', order: (r) => (r === 'old' ? 'An old order' : 'An order seldom given'), machine: (size) => `A ${size} machine`,
+  lights: (n) => `${many(n, 'light')} back`, goodwill: (n) => `${n} goodwill`, drill: () => 'One card drilled, and you say which', order: (r) => (r === 'old' ? 'An old card' : 'A rare card'), machine: () => 'A part',
   ship: (id) => `${{ tug: 'A Tug comes', fighters: 'Fighters come', third: 'A small ship comes' }[id]} along`, fewer: () => 'One of them fewer in the last fight',
-  promise: (id) => `A promise, kept ${ROADS.find((r) => r.id === PROMISES[id].road).where}`, desk: () => 'One order of the three, drilled, in the first hand', drawer: () => 'The last order the last captain learned',
+  promise: (id) => `A promise, kept ${ROADS.find((r) => r.id === PROMISES[id].road).where}`, desk: () => 'One card of the three, drilled, in the first hand', drawer: () => 'The last card the last captain learned',
 }
 const said = (verbs, what) => { const all = Object.entries(what).map(([v, x]) => verbs[v](x)); return all.length ? `${all.join('. ')}.` : 'Nothing.' }
 /** A choice, or a promise kept, as the page says it. */

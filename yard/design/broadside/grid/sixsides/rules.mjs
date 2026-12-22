@@ -60,6 +60,7 @@ export const LINEUPS = [
 export const CARDS = {
   charge: {}, shutter: { holds: 3, mute: true }, alarmBell: {}, volunteers: { mute: true }, duet: {}, drill: { now: true }, scattershot: {},
   winch: { now: true }, torpedo: { now: true }, longSwing: { wheel: true }, safeSwing: { wheel: true }, returnFire: { wheel: true, ahead: true }, spotter: { now: true, boat: true }, beacon: { now: true, boat: true },
+  petition: { now: true }, // it does nothing: somebody aboard has written (../../run/README.md). Like every card it can be put to the wheel
 }
 const of = (n, id) => Array(n).fill(id), DUET = 3, RINGS = 1, SPOTS = 2, FLIES = 5, TUG = 2
 export const DECKS = {
@@ -78,8 +79,25 @@ export const VOYAGE = {
   cards: [['returnFire', 'alarmBell', 'volunteers'], ['duet', 'winch', 'drill'], ['longSwing', 'safeSwing', 'beacon']], copies: { any: 2, drill: 1, beacon: 1 }, fresh: true,
   parts: [{ id: 'ironBow' }, { id: 'crew' }, { id: 'slipway' }, { id: 'over' }],
 }
+/** What the road she sails takes from this toy: ../../run/README.md. The lighter fights are the foes of Regular with the lights of Hard. A Tug and Fighters are with her in every fight here, so for now a Spotter comes along in their place. */
+const lighter = (id, name) => { const { about, foes } = LINEUPS.find((l) => l.id === id); return { id: `${id}.few`, name, about, foes } }
+export const ROAD = {
+  trades: ['All on One Side', 'The Crowd', 'Give It Back'],
+  cards: { duet: [0, 'plain'], winch: [0, 'plain'], drill: [0, 'seldom'], safeSwing: [1, 'plain'], longSwing: [1, 'seldom'], beacon: [1, 'seldom'], alarmBell: [2, 'plain'], volunteers: [2, 'plain'], returnFire: [2, 'seldom'] },
+  drilled: {},
+  ships: { tug: 'spotter', fighters: 'spotter', third: 'beacon' },
+  parts: { ironBow: 'small', slipway: 'small', crew: 'great' },
+  ways: ['over', 'longSwing'],
+  lineups: [lighter('first', 'Two Toll Boats and a Freighter'), lighter('rush', 'Five Toll Boats'), lighter('wide', 'A Freighter and an Icebreaker'), lighter('close', 'Three Chasers')],
+  fights: { first: ['first'], trades: [['wide.few'], ['rush.few'], ['close.few']] },
+  hard: [{ id: 'rush', part: 'slipway' }, { id: 'wide', part: 'ironBow' }],
+  last: ['close'],
+  next: ['tailed'],
+}
+/** A harder start: one Chaser more, already astern. */
+const TAIL = ['chaser', 0, 3]
 const PARTS = { ironBow: [[2.4, 0], 'plating'], crew: [[0.8, 0], 'twin'], slipway: [[-0.8, 0], 'hangar'], over: [[-2.4, 0], 'thruster'] } // where each stands on her, and what stands there
-export const NAMES = { charge: 'Charge', shutter: 'Shutter', alarmBell: 'Alarm Bell', volunteers: 'Volunteers', duet: 'Duet', drill: 'Gun Drill', scattershot: 'Scattershot', winch: 'Winch', torpedo: 'Torpedo', longSwing: 'Long Swing', safeSwing: 'Safe Swing', returnFire: 'Return Fire', spotter: 'Spotter', beacon: 'Beacon', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }
+export const NAMES = { charge: 'Charge', shutter: 'Shutter', alarmBell: 'Alarm Bell', volunteers: 'Volunteers', duet: 'Duet', drill: 'Gun Drill', scattershot: 'Scattershot', winch: 'Winch', torpedo: 'Torpedo', longSwing: 'Long Swing', safeSwing: 'Safe Swing', returnFire: 'Return Fire', spotter: 'Spotter', beacon: 'Beacon', petition: 'Petition', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }
 
 // ------------------------------------------------ the state
 const card = (c) => ({ ...c })
@@ -100,14 +118,14 @@ function brings(s, i) { let n = 0, k = 0; for (const c of s.side[i]) if (fires(c
 /** The sides told to fire that have something to fire. */
 const firing = (s) => { let m = 0; for (let i = 0; i < 6; i++) if (s.fires >> i & 1 && ready(s, i)) m |= 1 << i; return m }
 
-/** deck: one of DECKS, or on a voyage what she has by now: { deck, parts, lights: what is left of them }. */
+/** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck
-  const L = LINEUPS.find((l) => l.id === lineup), charges = (n) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
-  const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], wheelBy: null, helmBy: null, lost: 0, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], back: [], last: false, early: false, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
+  const L = [...LINEUPS, ...ROAD.lineups].find((l) => l.id === lineup), whole = has.of ?? HULL[difficulty] ?? 12, charges = (n) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
+  const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], wheelBy: null, helmBy: null, lost: 0, over: 0, left: ORDERS, hull: whole, whole, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], back: [], last: false, early: false, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
   // So far apart that one of the three courses is always free of them: half the lights of a voyage went to Hulks, "I saw them announced, but every other course looked worse" (a player, 2026-12-22). With 6 there are ways to shut all three.
   for (let n = 0, i = 0; i < HULKS && n < 900; n++) { const q = Math.floor(dice(s) * 31) - 15, r = Math.floor(dice(s) * 31) - 15; if (far(q, r) < 6 || s.foes.some((f) => far(f.q - q, f.r - r) < APART)) continue; i++; s.foes.push({ id: `i${s.next++}`, kind: 'hulk', q, r, h: 0, wait: 99, aim: false }) }
-  s.due = (difficulty === 'hard' && L.hard || L).foes.map(([kind, turn, from]) => ({ kind, turn, from, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
+  s.due = [...(difficulty === 'hard' && L.hard || L).foes, ...(has.next?.includes('tailed') ? [TAIL] : [])].map(([kind, turn, from]) => ({ kind, turn, from, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
   s.hull = has.lights ?? s.hull; arrive(s, 0, []); plan(s)
   for (const id of has.taken ?? []) { s.draw.splice(s.draw.indexOf(id), 1); s.hand.push(id) } // what she has just been given is in her first hand
   fill(s)
