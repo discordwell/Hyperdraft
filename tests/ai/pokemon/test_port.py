@@ -12,7 +12,9 @@ from src.ai.core.seeds import bot_rng
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS
 from src.cards.pokemon.printed.decks import DECKS
+from src.table.game import Setup
 from src.table.games.pokemon import GAME
+from src.table.match import UNSURE, Match
 
 
 def games(seed: int, n: int = 4):
@@ -56,3 +58,25 @@ def test_the_board_names_nothing_hidden_and_every_move_has_its_own_words():
         assert all(a.disabled_reason for a in moves if a.id not in {b.id for b in moves if not b.disabled_reason})
         assert {a.id for a in PORT.legal(g, d)} <= {a.id for a in moves if not a.disabled_reason}
         assert GAME.tell(json.loads(board))
+
+
+def test_a_preview_never_calls_a_coin_sure():
+    first, looked = ("bench", "opening", "opening_bench", "energy", "evolve"), 0
+    for seed in range(12):
+        match = Match("m", Setup("pokemon", ("Festival", "Charizard"), 0, "regular", seed))
+        for _ in range(60):
+            if match.ended or looked >= 12:
+                break
+            if match.bot_to_move:
+                match.foe_step()
+                continue
+            board = match.board()
+            foe, attacks = board["foe"]["active"], (board["cards"].get(board["you"]["active"]) or {}).get("attacks", ())
+            for i, a in enumerate(attacks):
+                can = any(m.id == f"attack|{i}" and not m.disabled_reason for m in match.legal())
+                if can and a["name"] == "Tumbling Attack" and a["now"] < a["now_most"]:
+                    assert match.preview(f"attack|{i}")["board"]["cards"][foe]["hp_left"] == UNSURE
+                    looked += 1
+            moves = [m for m in match.legal() if not m.disabled_reason]
+            match.act(min(moves, key=lambda m: (m.kind not in first, m.kind == "end")).id)
+    assert looked >= 8

@@ -16,4 +16,4 @@ Your printed numbers are small. Without a cat or two on the couch by round 6 the
 
 Two Dinners counts on both sides. Win him for the couch late or at their full bowl, where the second plate is the harm.
 
-Eclipse, The Yowling Stranger and One-Tooth Eduardo do not lead unseen. The first two are cats to lose.
+Eclipse, Hairball, Loud Kevin and One-Tooth Eduardo do not lead unseen. The first two are cats to lose.

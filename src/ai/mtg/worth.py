@@ -358,7 +358,7 @@ def open_mana(game: Any, eye: Eye) -> float:
             ready.append((each, cost.mana_value + extra, cost, obj))
     if not ready:
         return 0.0
-    mana = len(game.mana_system.get_untapped_mana_sources(seat))
+    mana = sum(source.most for source in game.mana_system.get_untapped_mana_sources(seat))
     total, share = 0.0, 1.0
     for each, size, cost, obj in sorted(ready, key=lambda r: (-r[0], r[1])):
         if size <= mana and game.mana_system.can_cast(seat, cost, for_card=obj):
