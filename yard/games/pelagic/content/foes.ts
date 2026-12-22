@@ -166,7 +166,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(1)], [light(2)], [light(3)], [light(3), light(2)], [light(3), light(2)], [light(4), light(2)]],
     frenzy: [[light(4), heavy(5)]] },
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
-  "a1-mackerel": { name: "Snake Mackerel", health: 28,
+  "a1-mackerel": { name: "Snake Mackerel", health: 30,
     own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
     turns: [[rest("Dive")], [light(4), light(3)], [rest("Dive")], [heavy(8), light(3), light(3), light(2)], [rest("Dive")], [heavy(9), light(4), light(3), light(2)], [rest("Dive")]],
     frenzy: [[heavy(9), light(4), light(4), light(3)], [rest("Dive")]] },
