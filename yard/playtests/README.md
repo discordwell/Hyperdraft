@@ -64,19 +64,3 @@ A player sees the game only through `pnpm play:session`:
 | `replay --dir D [--to LINE]` | Rebuilds the state from the seed and the log, checking every hash, and prints the screen after LINE. Exits 1 on a mismatch. |
 | `summary --dir D` | The result so far as JSON, from a replay: HP, deck, relics, and HP lost and turns per encounter. |
 | `check --dir D` | Validates `report.json` against the schema and the log. |
-
-## Readings
-
-`playtests/readings/<game>.md` says what the test players found in the build a game hosts, in at most ten plain lines:
-what the last change did (the build hosted before is played on the same seeds), how often each player wins and where its
-runs end, whether choosing cards well pays and a card nobody chose costs anything, how often each kind of deck wins when
-it is forced (three must), and a card to always take or leave. The kinds are those the game states in `Game.deckKinds`;
-where it states none they are guessed from how its cards are marked or filed, and the page ends by asking for them.
-`<game>.json` beside it holds the numbers. A reading advises; nothing waits for it.
-
-Nobody asks for one. `packages/sim/bin/readings-watch.ts` sees a release move on `main`, plays the build for about 35
-minutes, and pushes the page to the trunk. To read one build by hand:
-
-```
-node packages/sim/bin/reading.ts --game <game> --minutes 35 --rows <a folder for its runs> --to <a folder for the page>
-```

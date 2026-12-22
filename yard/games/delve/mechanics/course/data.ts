@@ -8,7 +8,6 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, M
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
-import { edgesApart } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
@@ -136,7 +135,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
 }
 
 /** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
-const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack", "body"] as const;
+const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep", "edgesAs", "comesBack"] as const;
 
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
@@ -159,7 +158,6 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
   if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
   const edgesAs = v["edgesAs"];
   if (edgesAs !== undefined && (kind !== "edge" || !(isInt(edgesAs) && edgesAs >= 2))) out.push(`${where}.edgesAs is a whole number from 2 on an edge, or absent`);
-  if (v["body"] !== undefined && (typeof v["body"] !== "string" || kind !== "stands" || v["wall"] === undefined)) out.push(`${where}.body is a foe's id on a wall that stands, or absent`);
   if (v["comesBack"] !== undefined && (v["comesBack"] !== true || kind === "stands" || kind === "spike" || v["usedUp"] === true)) out.push(`${where}.comesBack is true on a card that leaves its block and is not used up, or absent`);
 }
 
@@ -308,7 +306,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */

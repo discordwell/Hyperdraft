@@ -124,13 +124,11 @@ const TITLED: Readonly<Record<string, string>> = {
   Costs: "t:scrip",
   Sold: "t:shop",
   "Remove a card": "t:shop",
-  "A carriage picked up": "t:pick-up",
-  "No room for a carriage": "t:pick-up",
+  "A flatcar picked up": "t:pick-up",
+  "No room for a flatcar": "t:pick-up",
   Hidden: "t:smoke",
   Hit: "t:intent",
-  "Hits a carriage": "u:train.car-hit",
-  "Rides on carriage": "t:berth",
-  "Your carriages hit this one first": "t:aim",
+  "Hits a car": "u:train.car-hit",
   Acts: "t:intent",
   Arrives: "t:intent",
   "Left behind": "t:intent",
@@ -153,7 +151,7 @@ const NAMED: readonly Named[] = [
 
 /**
  * The wiki page of a thing on the game's screens by its tooltip's title: what `TITLED` says of it, else the first card,
- * fitting, foe or term the title names ("Carriage 3: empty" is the carriage's, "Put Brace on carriage 2" is Brace's). Null
+ * fitting, foe or term the title names ("Flatcar 3: free" is the flatcar's, "Put Brace on flatcar 2" is Brace's). Null
  * for a title that names none, and for one that names a foe the wiki keeps to itself.
  */
 export function thingPage(title: string): string | null {
@@ -225,7 +223,7 @@ export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card
   const lay = Math.max(LAY_LEAST, card.cost ?? 0);
   const free = flatcarCards(m).some((f) => f.coupled === null && f.marked === null);
   const left = `you have ${energy === 0 ? "none" : energy} left`;
-  if (card.type === "junk") return `${card.name} can't be played. ${energy < lay ? `Laying it costs ${lay} energy, and ${left}.` : free ? "It can't be laid now." : "It can be laid, but you have no empty carriage."}`;
+  if (card.type === "junk") return `${card.name} can't be played. ${energy < lay ? `Laying it costs ${lay} energy, and ${left}.` : free ? "It can't be laid now." : "It can be laid, but you have no free flatcar."}`;
   const cost = card.cost ?? 0;
   if (energy < cost) return `${card.name} costs ${cost} energy, and ${left}.`;
   return `${card.name} can't be played or laid now.`;
@@ -245,8 +243,8 @@ export function useWhyNot(card: HandCard, words: TipWords): TipWords {
 const SITS: Readonly<Record<"boarder" | "drag", string>> = { boarder: "sits out, a foe stands on it", drag: "sits out for Drag" };
 
 /**
- * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each carriage
- * and its card, Heat, Drag, energy, and each foe with its health, where it stands and its next move where it is read.
+ * The fight as a refused action's Why sends it, in the game's words and only what the page shows: the hand, each flatcar
+ * and its carriage, Heat, Drag, energy, and each foe with its health, where it stands and its next move where it is read.
  */
 export function why(m: Model): WhyState | null {
   const o = pageObs(m);
@@ -257,12 +255,12 @@ export function why(m: Model): WhyState | null {
   const train = flatcarCards(m).map((f) => {
     const on = f.coupled === null ? null : `${f.coupled.name}${f.coupled.sits === null ? "" : `, ${SITS[f.coupled.sits]}`}`;
     const laid = f.marked === null ? null : `${f.marked.name}, laid this turn`;
-    return `carriage ${f.flatcar}: ${[on, laid].filter((x) => x !== null).join("; ") || "empty"}`;
+    return `flatcar ${f.flatcar}: ${[on, laid].filter((x) => x !== null).join("; ") || "free"}`;
   });
   const foes = enc.enemies.map((e) => {
     const p = placeOf(e, m.view);
     const next = enc.intentsHidden || e.intentHidden === true ? null : (e.intent?.text ?? null);
-    return { name: e.name, health: `${e.hp} of ${e.maxHp}`, ...(e.block > 0 ? { block: e.block } : {}), stands: p.at === "aboard" ? `aboard carriage ${p.flatcar}` : p.at, next: next ?? "hidden in the smoke" };
+    return { name: e.name, health: `${e.hp} of ${e.maxHp}`, ...(e.block > 0 ? { block: e.block } : {}), stands: p.at === "aboard" ? `aboard flatcar ${p.flatcar}` : p.at, next: next ?? "hidden in the smoke" };
   });
   return { hand, table: { energy: fight.energy, heat: fight.train.heat, drag: fight.train.drag, highballCosts: fight.highballCost, train, foes } };
 }

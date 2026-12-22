@@ -11,7 +11,7 @@ import bossCheck from "../checks/content/boss-threatens.check.ts";
 import waits from "../plants/content/boss-waits.plant.ts";
 import walled from "../plants/content/boss-walled.plant.ts";
 import { bossReading, fightOf } from "../plants/content/boss-base.ts";
-import { plantLab } from "../plants/content/lab-base.ts";
+import { plantLab } from "../plants/content/census-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 

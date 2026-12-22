@@ -114,17 +114,4 @@ describe("the name of a tree", () => {
     write(repo, "yard/packages/core/src/new.ts", "export const x = 1;\n");
     expect(treeBuild(repo)).not.toBe(more);
   });
-
-  it("is not given where git cannot say what changed: a changed tree would pass for its commit", () => {
-    const broken = join(root, "broken");
-    mkdirSync(broken);
-    git(broken, ["init", "-q"]);
-    write(broken, "yard/packages/core/src/index.ts", "export const BUILD = 1;\n");
-    git(broken, ["add", "-A"]);
-    git(broken, ["commit", "-qm", "one"]);
-    const blob = git(broken, ["rev-parse", "HEAD:yard/packages/core/src/index.ts"]).trim();
-    write(broken, "yard/packages/core/src/index.ts", "export const BUILD = 2;\n");
-    rmSync(join(broken, ".git/objects", blob.slice(0, 2), blob.slice(2)), { force: true });
-    expect(() => treeBuild(broken)).toThrow(/git diff/);
-  });
 });

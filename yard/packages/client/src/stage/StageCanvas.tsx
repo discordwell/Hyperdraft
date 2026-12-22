@@ -10,17 +10,14 @@ import type { CardFaceView, CardId, EnemyId } from "@yard/core";
 import { needsTarget } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
-import { STAGE } from "../shared/app/parts.ts";
-import { useLater } from "../shared/app/later.tsx";
-import { tinyOf } from "../shared/assets/tiny.ts";
-import { SoftPlace } from "./SoftPlace.tsx";
 import type { Form, Rect } from "../shared/layout/screens.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { playPose } from "../shared/theme/poses.ts";
-import type { StageApp } from "./app.ts";
+import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { loadPlate, tinyOf } from "./plate.ts";
 import { stageReach } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
@@ -83,9 +80,9 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
  */
 const hooks = globalThis as { __yardStage?: { readonly session: number; readonly probe: () => unknown; readonly ready: () => Promise<void>; readonly draw: () => void; readonly covers: (points: readonly { readonly x: number; readonly y: number }[]) => Record<string, readonly boolean[]> } };
 
-/** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`), or with the stage's alone (`?hooks=stage`, gfx/line.ts). */
+/** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
 function hooked(): boolean {
-  return typeof location !== "undefined" && ["1", "stage"].includes(new URLSearchParams(location.search).get("hooks") ?? "");
+  return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
 }
 
 /** Whether the system asks for reduced motion (the setting's "system" follows it). */
@@ -96,6 +93,17 @@ function systemReduced(): boolean {
 /** A frozen page (`?hooks=1&frozen=1`, main.tsx): the stage holds its idles and the rain at rest. */
 function frozenPage(): boolean {
   return hooked() && new URLSearchParams(location.search).has("frozen");
+}
+
+/**
+ * The place as its small copy (shared/assets/tiny.ts), where the stage draws the painting over it: what the room shows while
+ * the painting, or the stage itself, is still on its way.
+ */
+function SoftPlace(props: { readonly scene: StageScene }) {
+  const s = props.scene;
+  const tiny = tinyOf(s.plateKey, s.act);
+  if (tiny === null) return null;
+  return <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }} />;
 }
 
 /** `form`: the design box's form; the phone's caps the buffer lower (resolution.ts). */
@@ -111,14 +119,13 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" });
   latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
 
-  // Where the stage's code has not come yet, the painting stands under the canvas first, and the code is asked for after
-  // it: together they halve the line between them.
-  const [painted] = useState(STAGE.got() === null && tinyOf(props.scene.plateKey, props.scene.act) !== null);
-  const [here, setHere] = useState(false);
-  const stage = useLater(STAGE, !failed && (here || !painted));
+  // The place is asked for before the drawing library is: on a slow line the library's parts took their turns first.
+  useEffect(() => {
+    if (!failed) void loadPlate(props.scene.plateKey, props.scene.act);
+  }, [failed, props.scene.plateKey, props.scene.act]);
 
   useEffect(() => {
-    if (failed || stage === null || canvas.current === null) return;
+    if (failed || canvas.current === null) return;
     const surface = street.current;
     const lost = () => setFailed(true);
     surface?.addEventListener("webglcontextlost", lost);
@@ -126,7 +133,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void stage.StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, form: () => latest.current.form, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, form: () => latest.current.form, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -155,7 +162,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through layout below.
-  }, [failed, stage]);
+  }, [failed]);
 
   // Before the browser paints, in the commit that laid the DOM out (the owner, 2026-12-06, BRIEF 5.13: resizing "just
   // kind of awkwardly pops in"): a passive effect ran after paint, so the old picture showed stretched over the new
@@ -167,7 +174,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
       {failed ? <StageFallback scene={props.scene} /> : <>
-        <SoftPlace place={props.scene} painted={painted} onHere={() => setHere(true)} />
+        <SoftPlace scene={props.scene} />
         {/* Never seen itself: the stage takes its picture up each frame (app.ts `castFrom`). */}
         <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden" }} />
         <canvas ref={canvas} style={{ position: "relative", width: props.rect.w, height: props.rect.h, display: "block" }} />

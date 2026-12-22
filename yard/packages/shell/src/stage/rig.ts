@@ -9,7 +9,6 @@
 
 import type { MotionLevel, Weight } from "../game.ts";
 import type { Rig } from "./director.ts";
-import { TURNED } from "./light.ts";
 import { MOTION } from "./weight.ts";
 
 export type { MotionLevel };
@@ -41,6 +40,9 @@ function footfall(t: number, w: Rig["walk"]): number {
 }
 
 /** A waiting figure sways 0.75 px either way over 5 s and breathes at half depth. */
+/** How far a figure that has acted lies over the way it faces (StageFigure.turned), in radians, and how much of its light it keeps. */
+export const TURNED = { lean: 0.62, light: 0.6 } as const;
+
 export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as const;
 
 const DEG = Math.PI / 180;

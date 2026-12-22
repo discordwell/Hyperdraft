@@ -12,7 +12,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { Tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { Card } from "../card.tsx";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardFrame } from "../skin.tsx";

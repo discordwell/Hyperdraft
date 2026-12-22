@@ -25,10 +25,6 @@ export const P = {
   stone: 0x434a51, steps: 0x606379, frost: 0x8897b0, mud: 0x59545b, war: 0x565565,
   chalk: 0x858780, tile: 0x476373, dome: 0x424b5d,
 };
-/** The undercity on the map: a hole torn in the street, lit from below, with its cords and its worn lip. */
-export const POCKET = { lamp: "#7d1f26", dim: "#30121a", dark: "#0a0c10", rim: "#05060a", cord: "#6d3440", cordFar: "#43232c", shade: "#000000", lip: "#b9a37a" };
-/** The red of a sign that forbids something: the undercity's people hang them. */
-export const SIGN_RED = "#ec5a45";
 export const css = (hex: number) => '#' + hex.toString(16).padStart(6, '0');
 export function random(seed: number) {
   return () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;

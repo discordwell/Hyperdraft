@@ -11,7 +11,6 @@ import type { Drafter } from "./drafter.ts";
 import { draftKey } from "./drafter.ts";
 import type { RunPolicy } from "./policy.ts";
 import type { RunVariant, Scored } from "./run-policy.ts";
-import { runPolicyFor } from "./own-table.ts";
 import { NO_VARIANT, RUN_POLICY, runChoice } from "./run-policy.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
 import { T2_DEFAULTS, decisionCounter, pendingChoice, resolvePending, searchTurn, takeChoice, takesOne } from "./turn-search.ts";
@@ -44,19 +43,35 @@ export interface Bot {
   decide(obs: Observation, model: PublicModel): Decision;
 }
 
+/**
+ * The fallible variant, a skill dial for fights: picks among turn plans within
+ * `epsilon` (HP-equivalents, eval.ts) of the best, uniformly, with a roll
+ * keyed by the public state. Run decisions stay the policy's best.
+ */
+export type Fallible = { readonly epsilon: number; readonly salt: number };
+
+/**
+ * The run's spread, a skill dial for the choices the model players' record
+ * fits (players.ts fitPicks): on a card reward (the skip among its options)
+ * and on a board day, each option is taken with probability proportional to
+ * exp(score / temp), temp in the run policy's units (HP-equivalents), by a
+ * roll keyed by the public state. The Fence, Study and relic screens stay the
+ * policy's best.
+ */
+export type RunSpread = { readonly temp: number; readonly salt: number };
+
 export type BotOptions = {
   readonly t2: T2Params;
   /** The run policy: its weights and play rates (run-policy.ts). */
   readonly run: RunPolicy;
   readonly variant: RunVariant;
+  readonly fallible: Fallible | null;
+  readonly spread: RunSpread | null;
   /** Who takes a card at a reward in the run policy's place (drafter.ts), or null for the run policy's own pick. */
   readonly draft: Drafter | null;
 };
 
-export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, draft: null };
-
-/** The defaults on a game: BOT_DEFAULTS, drafting by the table that is this game's (own-table.ts). */
-export const defaultsFor = (game: Game): BotOptions => ({ ...BOT_DEFAULTS, run: runPolicyFor(game) });
+export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null, spread: null, draft: null };
 
 /** The legal action a bot's choice is, or a throw: one the observation lists, or any answer to its pending scry. */
 export function legalFor(obs: Observation, action: Action): LegalAction {
@@ -70,12 +85,27 @@ export function legalFor(obs: Observation, action: Action): LegalAction {
   throw new Error(`bot chose ${key}, which is not legal`);
 }
 
-/** The run policy's decision: the best-scored action, or the drafter's card; `key` is the public state's (model.ts). */
+export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
+  const best = items[0]!;
+  if (f === null || items.length < 2) return best;
+  const top = value(best);
+  const near = items.filter((t) => value(t) >= top - f.epsilon);
+  return near[Math.floor(unit(mix(key, f.salt)) * near.length)]!;
+}
+
+/** The run policy's decision: the best-scored action, or with a spread a card reward's or board day's option drawn by its score; `key` is the public state's (model.ts). */
 export function runDecision(game: Game, obs: Observation, o: BotOptions, key: number): Decision {
   const ranked: Scored[] = runChoice(game, obs, o.run, o.variant);
   const drafted = o.draft === null ? null : draftKey(o.draft, obs, ranked[0]!.legal.key, key, o.run.weights);
   if (drafted !== null) return { key: drafted, steps: 0, search: null };
-  return { key: ranked[0]!.legal.key, steps: 0, search: null };
+  const d = o.spread;
+  const spread = obs.screen.view === "board" || (obs.screen.view === "reward" && obs.screen.choice.choice === "card");
+  if (d === null || d.temp <= 0 || !spread) return { key: ranked[0]!.legal.key, steps: 0, search: null };
+  const top = ranked[0]!.score;
+  const weights = ranked.map((s) => Math.exp((s.score - top) / d.temp));
+  let r = unit(mix(key, d.salt)) * weights.reduce((a, b) => a + b, 0);
+  const i = weights.findIndex((w) => (r -= w) < 0);
+  return { key: ranked[i < 0 ? 0 : i]!.legal.key, steps: 0, search: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -152,7 +182,7 @@ export class SearchBot implements Bot {
   private readonly game: Game;
   private readonly o: BotOptions;
   private readonly greedy: boolean;
-  constructor(game: Game, o: BotOptions = defaultsFor(game), greedy = false) {
+  constructor(game: Game, o: BotOptions = BOT_DEFAULTS, greedy = false) {
     this.game = game;
     this.o = o;
     this.greedy = greedy;
@@ -174,13 +204,13 @@ export class SearchBot implements Bot {
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
-    if (es.enc.pending !== null && takesOne(es)) return this.take(obs, es);
+    if (es.enc.pending !== null && takesOne(es)) return this.take(obs, model, es);
     if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es, this.params.exactScry === true)).key, steps: 0, search: null };
     const next = followPlan(this.rest, this.game, sample);
     if (next !== null) return { key: legalFor(obs, next).key, steps: 0, search: null };
     const counter: SearchCounter = decisionCounter(this.params);
     const result = searchTurn(this.game, sample, this.params, counter);
-    const chosen = result.plans[0]!;
+    const chosen = pickNear(result.plans, (p) => p.value, this.o.fallible, model.key);
     this.last = { plan: chosen, sample };
     const actions = planActions(chosen);
     // G1 looks again after every play; T2 keeps its plan.
@@ -189,12 +219,12 @@ export class SearchBot implements Bot {
   }
 
   /** A scry that takes one card (core Choice `take`): the card whose turn searches best, and that turn's plan kept to play. */
-  private take(obs: Observation, es: ReturnType<typeof simIn>): Decision {
+  private take(obs: Observation, model: PublicModel, es: ReturnType<typeof simIn>): Decision {
     const counter: SearchCounter = decisionCounter(this.params);
     const t = takeChoice(es, this.params, counter);
     this.rest = [];
     if (t.result !== null && !this.greedy) {
-      const chosen = t.result.plans[0]!;
+      const chosen = pickNear(t.result.plans, (p) => p.value, this.o.fallible, model.key);
       const actions = planActions(chosen);
       this.rest = [{ key: planKey(this.game, t.state), action: actions[0]! }, ...planRest(this.game, t.state, actions, counter)];
     }

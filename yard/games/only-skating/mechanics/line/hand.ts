@@ -21,8 +21,8 @@ export function handAt(t: LineTuning, tricks: number): Hand | null {
   return tricks < asks ? null : { greeting: tricks === asks ? "high_five" : "fist_bump", tricks, coin };
 }
 
-/** What the line would be given, landed now: its tricks are its cards that are not plain and were in no landing before. */
-export const handFor = (es: EncSim, s: LineState): Hand | null => handAt(lineTuning(es.game), s.cards.filter((c) => !c.plain && c.kept !== true).length);
+/** What the line would be given, landed now: its tricks are its cards that are not plain. */
+export const handFor = (es: EncSim, s: LineState): Hand | null => handAt(lineTuning(es.game), s.cards.filter((c) => !c.plain).length);
 
 /** Each greeting as a person says it. */
 export const GREETING: Readonly<Record<Greeting, string>> = { high_five: "high five", fist_bump: "fist bump" };

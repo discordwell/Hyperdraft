@@ -57,7 +57,7 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 type Lay = {
   readonly flag: keyof Laid;
   /** `inner` with `value` of the flag on top. `salt` is the run's; the rest of the flags are in `laid`. */
-  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot }) => Promise<Bot>;
+  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid }) => Promise<Bot>;
 };
 
 /**
@@ -67,10 +67,10 @@ type Lay = {
 const LAYS: readonly Lay[] = [
   {
     flag: "habits",
-    on: async (game, inner, name, { salt, make }) => {
+    on: async (game, inner, name) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
       if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
-      return new HabitBot(game, inner, name, { salt, make });
+      return new HabitBot(game, inner, name);
     },
   },
 ];
@@ -105,10 +105,8 @@ export async function playerOf(ask: Ask): Promise<Player> {
   const game = applyOverrides(base, config.overrides);
   const make = async (game: Game, salt: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
-    const { spec } = salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)]);
-    const under = (g: Game): Bot => makeBot(g, spec);
-    let bot = under(game);
-    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
+    let bot = makeBot(game, (salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)])).spec);
+    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.

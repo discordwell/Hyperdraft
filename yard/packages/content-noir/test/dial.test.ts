@@ -47,7 +47,7 @@ describe("the dial", () => {
   // The owner: "consistent double card rewards for elites ... having two makes elites really good."
   it("4. every elite case's take offers a power first, and its own card reward joins it (core closeCase)", () => {
     const elites = Object.values(noir.content.cases).filter((c) => c.tier === "elite");
-    expect(elites.length).toBeGreaterThanOrEqual(9);
+    expect(elites).toHaveLength(9);
     for (const c of elites) expect(c.onClose.filter((op) => op.op === "reward" && op.grant.grant === "card").map((op) => op.op === "reward" && op.grant.grant === "card" && op.grant.tier), c.id).toEqual(["power"]);
   });
 });

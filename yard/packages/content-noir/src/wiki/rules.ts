@@ -7,11 +7,6 @@
 // Owner, 2026-12-06: "you don't include the process of achieving it. You only write about the end result ... You want
 // to be both precise and concise."
 
-import { goldText } from "@yard/core";
-import { economy } from "../economy.ts";
-
-const GOLD = { normal: goldText(economy.gold.normal), elite: goldText(economy.gold.elite), boss: goldText(economy.gold.boss) };
-
 export const playerRules: Readonly<Record<number, string>> = {
   // Symbols and cards
   1: "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
@@ -82,7 +77,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   51: "The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; then a wave due on the next turn comes in (rule 177).",
   52: "Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, then it does its intent.",
   53: "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1 (rule 76), then every enemy and the Scene show their next intents.",
-  54: "Enemies that arrive join the right end of the row; a waiting one walks there. One that arrives during your turn is **just in**: it sits out the enemy turn that follows and shows at once its intent for the one after. One that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn. The enemies a case opens with are just in too, so nobody swings on turn 1, and a room that burns or floods starts on turn 2.",
+  54: "Enemies that arrive join the right end of the row; a waiting one walks there. One that arrives during your turn is **just in**: it sits out the enemy turn that follows and shows at once its intent for the one after. One that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
   55: "An arrival that says \"up to N\" brings enemies only until N of that enemy are on the board.",
   56: "A card that changes an intent replaces only that one action. The pattern then goes on as if the original action had happened.",
   57: "**Hesitate** is an intent that does nothing.",
@@ -161,7 +156,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between encounters and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal} gold. An elite case pays ${GOLD.elite} gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss} gold. A few cases pay by how they end, and say so.`,
+  100: "A case pays 15 gold. An elite case pays 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays 100 gold.",
   101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.

@@ -26,12 +26,12 @@
 // list has it (content/pool/skeleton.ts ROAD_POOL); with the lode's term at the leaf (`lodeTerm`) the same player lays it
 // beside a Burst of the Vein in 19 of 30.
 
-import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
+import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
 import { placeIndex } from "../../types.ts";
 import type { Family, FireCtx } from "./family.ts";
 import { is } from "./family.ts";
 import { atPoint } from "../keepsakes.ts";
-import { digAt, reachesSeam, sizeAt, standingTier, stepsAt } from "../tiers.ts";
+import { digAt, reachesSeam, sizeAt, stepsAt } from "../tiers.ts";
 
 // ---- the ore's books, as the counts read them ---------------------------------------------------------------------
 
@@ -44,12 +44,6 @@ export const oreBeyondOf = (c: CourseState): number => c.beyond ?? 0;
  * say only that.
  */
 export const oreDugOf = (c: CourseState): number => c.dug + c.loose;
-
-/** The ore this fight has won so far, paid as it is won: the seam's, the loose, and what a card put beside it. */
-export const oreWonOf = (c: { readonly dug: number; readonly loose: number; readonly extra?: number }): number => c.dug + c.loose + (c.extra ?? 0);
-
-/** What an event of the course adds to it as the Work plays (`take`, `shakeLoose`, `packOre`). */
-export const oreWonBy = (ev: string, n: number): number => (ev === "dug" || ev === "quiet" || ev === "loosed" || ev === "packed" ? n : 0);
 
 // ---- who digs, and where -------------------------------------------------------------------------------------------
 
@@ -90,11 +84,16 @@ const digger = (x: FireCtx, b: number): boolean => (x.slots[b]?.data.digs ?? 0) 
 /** Whether a Muffle to its left quiets the firing card's digs this Work (`muffle`, work.ts). */
 const quietHere = (x: FireCtx): boolean => x.b >= 0 && x.w.quiet[x.b] === true;
 
-/** Ore goes in the pack beside what was dug (Ore Cart, Lucky Find): paid as the fight is won, and said as it lands. */
-export function packOre(x: FireCtx, n: number, about: About): void {
-  if (n <= 0) return;
-  x.c.extra = (x.c.extra ?? 0) + n;
-  x.port.emit("packed", n, about);
+/** What each thing standing does to a seam ore dug, at its own metal: Ore Cart's ore in the pack, Mother Lode's count again. Copies add. */
+function riders(x: FireCtx): { readonly extra: number; readonly again: number } {
+  let extra = 0;
+  let again = 0;
+  for (const thing of x.c.built)
+    for (const op of x.r.data(thing.card).ops) {
+      if (op.op === "oreExtra") extra += stepsAt(op.n, thing.tier);
+      if (op.op === "oreAgain") again += stepsAt(op.n, thing.tier);
+    }
+  return { extra, again };
 }
 
 /**
@@ -109,12 +108,11 @@ function take(x: FireCtx, got: number, along: boolean): void {
   const before = c.dug;
   c.seam.ore -= got;
   c.dug += got;
-  let again = 0;
-  for (const thing of c.built) for (const op of x.r.data(thing.card).ops) if (op.op === "oreAgain") again += stepsAt(op.n, thing.tier);
+  const { extra, again } = riders(x);
   c.beyond = oreBeyondOf(c) + (along ? got : past(c.dug) - past(before)) + again * got;
   x.w.ore += got + again * got;
+  if (extra > 0) c.extra = (c.extra ?? 0) + extra * got;
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
-  for (const cart of c.built) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of [...c.built])
     for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who), () => op.per * got, { block: lode.at });
 }
@@ -136,9 +134,9 @@ export function shakeLoose(x: FireCtx, n: number): void {
   } else x.port.emit("quiet", n, about);
 }
 
-/** The ore more every dig takes while a thing with `digMore` stands (Prospector's Lamp), each at the tier it last fired at. Copies add. */
+/** The ore more every dig takes while a thing with `digMore` stands (Prospector's Lamp), each at its own tier. Copies add. */
 const digMore = (x: FireCtx): number =>
-  x.c.built.reduce((sum, b) => x.r.data(b.card).ops.reduce((n, op) => (op.op === "digMore" ? n + op.d * digAt(x.r.t, standingTier(b)) : n), sum), 0);
+  x.c.built.reduce((sum, b) => x.r.data(b.card).ops.reduce((n, op) => (op.op === "digMore" ? n + op.d * digAt(x.r.t, b.tier) : n), sum), 0);
 
 /**
  * The card on the face digs (2.9): `digs` x D at its tier, and what a Prospector's Lamp adds, up to the ore left. A keepsake may shake ore loose beside the

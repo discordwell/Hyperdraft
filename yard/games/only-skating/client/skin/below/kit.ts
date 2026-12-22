@@ -1,5 +1,4 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { soot, type Pt } from '../materials.ts';
 
 /**
@@ -67,8 +66,6 @@ export type Skin = {
   /** Moves a point at rest: GLSL that may change `p` (and `n`), given `time` and the uniforms `a` (attack), `h` (hit) and `dead`. */
   readonly bend?: string;
   readonly uniforms?: Record<string, T.IUniform>;
-  /** Declares those uniforms, in GLSL. */
-  readonly head?: string;
 };
 const tone = (hex: number) => new T.Color(hex).convertLinearToSRGB();
 const shared = () => ({ time: { value: 0 }, a: { value: 0 }, h: { value: 0 }, dead: { value: 0 }, grit: { value: soot() } });
@@ -96,7 +93,7 @@ export function flesh(s: Skin): T.ShaderMaterial {
       gl_Position=projectionMatrix*viewMatrix*at;
     }`,
     defines: s.bend ? { BENDS: 1 } : {},
-    fragmentShader: `${HEAD}${s.head ?? ''}
+    fragmentShader: `${HEAD}
     uniform vec3 dyeOf,deepOf; varying vec3 N,Q; varying float open,high;
     ${LIGHT}
     void main(){
@@ -105,35 +102,6 @@ export function flesh(s: Skin): T.ShaderMaterial {
       gl_FragColor=vec4(lightOf(dye,deep,wet,ao,n,Q,high)+lamp,1.);
     }`,
   });
-}
-
-/** A plain shape made ready for a skin here: it is in the open everywhere. */
-export const inOpen = (g: T.BufferGeometry): T.BufferGeometry => {
-  g.setAttribute('ao', new T.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1));
-  return g;
-};
-export const block = (w: number, h: number, d: number, round: number) => once(() => inOpen(new RoundedBoxGeometry(w, h, d, 3, round)));
-
-/**
- * An eyeball: a ball one unit big that looks along +z, its iris painted on it, so an eye looks about by being turned.
- * It keeps a little light of its own, for the white of an eye is the first thing seen in the dark.
- */
-export const ballOf = once(() => inOpen(new T.SphereGeometry(1, 26, 18)));
-/** An eyelid is half a shell over it, turned back when the eye is open: two of them shut it. */
-export const lidOf = once(() => inOpen(new T.SphereGeometry(1.09, 22, 9, 0, Math.PI*2, 0, Math.PI/2)));
-export const lidSkin = once(() => flesh({ dye: 0xa4505a, deep: 0x3a0f1c, wet: .9, mark: `dye*=.72+.5*texture2D(grit,Q.xy*.4+Q.z*.2).r;` }));
-export function eyeSkin(iris: number): T.ShaderMaterial {
-  return flesh({ dye: 0xf4ecdc, deep: 0xc98f86, wet: .9, uniforms: { irisOf: { value: tone(iris) } }, mark: `
-    vec3 q=normalize(Q); float r=acos(clamp(q.z,-1.,1.)),turn=atan(q.y,q.x);
-    float thread=smoothstep(.045,.0,abs(texture2D(grit,vec2(turn*.31,r*.22)).r-.5))*smoothstep(.62,1.15,r);
-    dye=mix(dye,vec3(.7,.07,.09),thread*.75);
-    dye=mix(dye,vec3(.62,.2,.2),.55*smoothstep(1.05,1.6,r));
-    float ray=.55+.9*texture2D(grit,vec2(turn*.9,r*.16)).g;
-    vec3 ring=irisOf*ray*(.45+1.1*smoothstep(.24,.5,r));
-    dye=mix(ring,dye,smoothstep(.6,.65,r));
-    dye*=mix(.18,1.,smoothstep(.015,.085,abs(r-.62)));
-    dye*=smoothstep(.23,.27,r);
-    lamp=dye*.3;` , head: 'uniform vec3 irisOf;' });
 }
 
 /** One worm: the curve it lies along at rest, and the one it crawls to as its owner dies. */

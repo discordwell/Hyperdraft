@@ -54,11 +54,6 @@ export const LINE_TUNING: LineTuning = {
     trenchWheels: 3,
     // The codex arm's Dark God's Wheels (attempts/codex/rules.json `parts`): 2 more energy on each fight's first turn.
     codexWheels: 2,
-    flatCost: 1,
-    strongbox: 1,
-    strongboxPer: 5,
-    bailCoin: 75,
-    bailHealth: 1,
   },
 };
 

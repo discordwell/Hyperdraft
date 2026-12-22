@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import type { CaseId, Game, GameState, LeadId, MapState, MapStop, MechanicId, Observation, RelicId, RngKey } from "@yard/core";
+import type { CaseId, Game, GameState, LeadId, MapState, MapStop, Observation, RelicId, RngKey } from "@yard/core";
 import { LAST_STOP, caseDef, leadDef, newRun, observe, rollBelow, seed } from "@yard/core";
 import type { Along, ChainInputs, Choice, FightAt, Leave, LossDist, RouteChain, Walk } from "../src/route-chain.ts";
 import { boardWalk, chainEconomy, lossDist, mapWalk, routeChain, startAt } from "../src/route-chain.ts";
@@ -306,23 +306,6 @@ describe("the map is read from the observation and the content alone", () => {
     expect(asked("travel:1a")).toEqual([{ tier: "normal", kind: "odd" }, { tier: "boss", passed: [{ kind: "hard", case: HARD[0] }] }]);
     expect(asked("travel:1b")).toEqual([{ tier: "elite", kind: "hard", case: HARD[0] }, { tier: "boss", passed: [] }]);
     expect(asked("travel:1c")).toEqual([{ tier: "normal", kind: "fight" }, { tier: "boss", passed: [{ kind: "hard", case: HARD[0] }] }]);
-  });
-
-  // Last Train's Pick-up and Offer are a module's own acts at a stop (core StopDoes "mech"): the walk knew no such stop,
-  // and with one on the act ahead no road of that game could be priced (2026-12-22).
-  it("goes through a stop of a module's own act as through an event, its kind told to what such a stop is worth", () => {
-    const rules = relicPlan.content.map!;
-    const pickUp = { does: { does: "mech", id: "train" as MechanicId, act: "pick-up" }, word: "Pick-up", weight: 0 } as const;
-    const game: Game = { ...relicPlan, content: { ...relicPlan.content, map: { ...rules, kinds: { ...rules.kinds, pickup: pickUp } } } };
-    const obs = observe(game, mapState(game, 60, [stopOf("1a", 0, 0, "pickup", ["2a"]), stopOf("1b", 0, 1, "shop", ["2a"]), stopOf("2a", 1, 0, LAST_STOP, [])]));
-    const root = asChoice(mapWalk(game, obs));
-    expect(root.ways.map((w) => [w.key, w.step])).toEqual([["travel:1a", { t: "event", kind: "pickup" }], ["travel:1b", { t: "fence" }]]);
-    const worth = (one: number): readonly number[] => {
-      const chain = routeChain({ ...inputsFor(game, obs, () => lossDist([10, 10, 10, "lost"]), () => 0.5), eventWorth: (kind) => (kind === "pickup" ? one : 0) });
-      return ["travel:1a", "travel:1b"].map((key) => valueOf(chain, root, startAt(60), key));
-    };
-    expect(worth(0)).toEqual([0.375, 0.375]);
-    expect(worth(0.125)).toEqual([0.5, 0.375]);
   });
 
   it("reads the heal after a fight with the relics held: one that stops it stops it in the chain", () => {

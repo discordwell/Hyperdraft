@@ -15,7 +15,7 @@ import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, EXAMPLE, card, fight } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { Namer } from "../mechanics/train/payload.ts";
-import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
+import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistlePrice, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
 import type { TrainCtx, Whistle } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
@@ -105,17 +105,18 @@ function reader(f: FakeFight): (typed: string) => number | null {
 // ---- the text ------------------------------------------------------------------------------------------------------
 
 describe("the payload's text", () => {
-  it("writes the lays in carriage order, then :hb", () => {
-    expect(payloadOf({ lays: [{ card: 17, flatcar: 3 }, { card: 12, flatcar: 1 }], highball: false })).toBe("12@1,17@3");
-    expect(payloadOf({ lays: [{ card: 12, flatcar: 1 }], highball: true })).toBe("12@1:hb");
-    expect(payloadOf({ lays: [], highball: true })).toBe(":hb");
-    expect(payloadOf({ lays: [], highball: false })).toBe("");
+  it("writes the lays in carriage order, then the lever: :hb for a highball, :wo for Wide open", () => {
+    expect(payloadOf({ lays: [{ card: 17, flatcar: 3 }, { card: 12, flatcar: 1 }], lever: "end" })).toBe("12@1,17@3");
+    expect(payloadOf({ lays: [{ card: 12, flatcar: 1 }], lever: "highball" })).toBe("12@1:hb");
+    expect(payloadOf({ lays: [{ card: 12, flatcar: 1 }], lever: "wide" })).toBe("12@1:wo");
+    expect((["end", "highball", "wide"] as const).map((lever) => payloadOf({ lays: [], lever }))).toEqual(["", ":hb", ":wo"]);
   });
 
   it("reads any order back, and refuses a card twice, a carriage twice, a carriage below 1 and other text", () => {
-    expect(parsePayload("17@3,12@1:hb")).toEqual({ lays: [{ card: 12, flatcar: 1 }, { card: 17, flatcar: 3 }], highball: true });
-    expect(parsePayload("")).toEqual({ lays: [], highball: false });
-    for (const bad of ["12@1,12@2", "12@1,17@1", "12@0", "12@-1", "0@1", "12@01", "12@1:hb:hb", "12", ",", "hb", "12@1 "]) expect(parsePayload(bad), bad).toBeNull();
+    expect(parsePayload("17@3,12@1:hb")).toEqual({ lays: [{ card: 12, flatcar: 1 }, { card: 17, flatcar: 3 }], lever: "highball" });
+    expect(parsePayload("17@3:wo")).toEqual({ lays: [{ card: 17, flatcar: 3 }], lever: "wide" });
+    expect(parsePayload("")).toEqual({ lays: [], lever: "end" });
+    for (const bad of ["12@1,12@2", "12@1,17@1", "12@0", "12@-1", "0@1", "12@01", "12@1:hb:hb", "12@1:hb:wo", ":x", "12", ",", "hb", "12@1 "]) expect(parsePayload(bad), bad).toBeNull();
   });
 });
 
@@ -255,6 +256,15 @@ describe("what the train takes, in its words", () => {
     expect(why(":hb")).toBe("a highball costs 2 energy: you have 1");
     x.f.energy = 2;
     expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 2 more: you have 2");
+    expect(why(":wo")).toBe("Wide open costs 3 energy: you have 2");
+    expect(why("13@3:wo")).toBe("laying Salvage Crew costs 1 energy and Wide open 3 more: you have 2");
+  });
+
+  it("refuses Wide open with no carriage to set alight, and takes it for the carriage laid that turn", () => {
+    const x = section9(1);
+    x.f.energy = 6;
+    expect(whistleProblem(x.ctx, ":wo", named(x.f))).toBe("Wide open sets your carriages alight: none holds a card");
+    expect(whistleProblem(x.ctx, `${CS}@1:wo`, named(x.f))).toBeNull();
   });
 
   it("takes a lay on a coupled carriage under Swing Coupling, and a highball for 1 with Bigger Whistle", () => {
@@ -266,6 +276,9 @@ describe("what the train takes, in its words", () => {
     x.f.energy = 1;
     expect(whistleProblem(x.ctx, ":hb", named(x.f))).toBeNull();
     expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
+    // Wide open is the highball and 1 more, so 2 with it.
+    x.f.energy = 2;
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb", ":wo"]);
   });
 });
 
@@ -279,6 +292,17 @@ describe("the menu, the search's seeds and growth in every order", () => {
     const dragged = section9(1);
     dragged.ctx.s.drag = 1;
     expect(whistleEnds(dragged.ctx)).toEqual(["", ":hb"]);
+  });
+
+  it("lists Wide open only where it is paid for and a carriage is not alight yet", () => {
+    const x = section9(3);
+    x.f.energy = 2;
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
+    x.f.energy = 3;
+    x.ctx.s.alight = { [CS]: 1, [SH]: 1 };
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb", ":wo"]);
+    x.ctx.s.alight = { [CS]: 1, [SH]: 1, [SC]: 1 };
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
   });
 
   // T4 r1 verifier, finding 1: the action list held the plays and the two plain ends, and no lay, so the text game never
@@ -296,7 +320,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
     expect(whistleMenu(fakeCtx(copies, { flatcars: 2 }))).toEqual(["", `${HB[0]}@1`, `${HB[0]}@2`]);
   });
 
-  it("seeds the menu, then each kind in the hand alone on each open carriage, the highball's after", () => {
+  it("seeds the menu, then each kind in the hand alone on each open carriage, the highball's after, then Wide open's", () => {
     const x = section9(1);
     const seeds = whistleSeeds(x.ctx, false);
     expect(seeds[0]).toBe("");
@@ -307,6 +331,10 @@ describe("the menu, the search's seeds and growth in every order", () => {
     const more = whistleSeeds(x.ctx, false);
     expect(more).toHaveLength(1 + 4 * 4 * 2);
     expect(more.slice(1 + 16).every((p) => p.endsWith(":hb"))).toBe(true);
+    x.f.energy = 4;
+    const most = whistleSeeds(x.ctx, false);
+    expect(most).toHaveLength(1 + 4 * 4 * 3);
+    expect(most.slice(1 + 32).every((p) => p.endsWith(":wo"))).toBe(true);
   });
 
   it("seeds the first of two copies only, and every copy with `all`", () => {
@@ -329,6 +357,9 @@ describe("the menu, the search's seeds and growth in every order", () => {
     expect(whistleGrow(ctx, `${CS}@1,${SH}@3`).sort()).toEqual([`${CS}@1,${SC}@2,${SH}@3`, `${CS}@1,${SH}@3,${SC}@4`].sort());
     // The highball rides along; what the energy cannot pay is not grown.
     expect(whistleGrow(ctx, `${CS}@1:hb`)).toEqual([]);
+    f.energy = 5;
+    expect(whistleGrow(ctx, `${CS}@1:wo`)).toContain(`${CS}@1,${SH}@2:wo`);
+    f.energy = 3;
     expect(whistleGrow(ctx, `${CS}@1,${SH}@2`)).toEqual([`${CS}@1,${SH}@2,${SC}@3`, `${CS}@1,${SH}@2,${SC}@4`]);
     expect(whistleGrow(ctx, `${CS}@1,${SH}@2,${SC}@3`)).toEqual([]);
   });
@@ -350,21 +381,38 @@ describe("the payload's name, read back", () => {
     const x = section9(1);
     expect(whistleName("", onScreen(x.f))).toBe("End turn");
     // Regression (ask T7-cold-words): "End turn and highball" did not read cold; it says what a highball does.
-    expect(whistleName(":hb", onScreen(x.f))).toBe("End turn and highball to run the whole train again");
+    expect(whistleName(":hb", onScreen(x.f))).toBe("End turn and highball to activate the whole train again");
+    expect(whistleName(":wo", onScreen(x.f))).toBe("End turn and go Wide open to set the whole train alight and activate it again");
     expect(whistleName(`${CS}@1`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1");
-    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and highball to run the whole train again");
-    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and Steam Hammer #12 on carriage 2, and highball to run the whole train again");
+    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and highball to activate the whole train again");
+    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and Steam Hammer #12 on carriage 2, and highball to activate the whole train again");
     expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1, Steam Hammer #12 on carriage 2 and Headbutt #1 on carriage 4");
+  });
+
+  it("names what the end costs on the fight: its energy, and one Cinder for every two carriages, rounded up", () => {
+    const x = section9(3);
+    x.f.energy = 9;
+    const name = (p: string): string => whistleName(p, onScreen(x.f), (w) => whistlePrice(x.ctx, w));
+    expect(name("")).toBe("End turn");
+    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (2 energy, 2 Cinders)");
+    expect(name(":wo")).toBe("End turn and go Wide open to set the whole train alight and activate it again (3 energy, 2 Cinders)");
+    expect(name(`${HB[0]}@3:hb`)).toContain("(3 energy, 2 Cinders)");
+    // A Spark Arrestor takes one off.
+    x.f.fittings.add("spark_arrestor");
+    expect(name(":hb")).toContain("(2 energy, 1 Cinder)");
   });
 
   it("reads every payload of section 9's turns back from its name, and by plain names, case and spacing loose", () => {
     for (const turn of [1, 2, 3, 4] as const) {
       const x = section9(turn);
+      x.f.energy = 6;
       for (const p of everyPayload(x.ctx)) expect(whistleRead(whistleName(p, onScreen(x.f)), reader(x.f)), p).toBe(p);
     }
     const x = section9(1);
     expect(whistleRead("end turn:   LAY coal shovel on carriage 1 and steam hammer on carriage 2, and highball", reader(x.f))).toBe(`${CS}@1,${SH}@2:hb`);
     expect(whistleRead("End turn, and highball", reader(x.f))).toBe(":hb");
+    expect(whistleRead("end turn and wide open", reader(x.f))).toBe(":wo");
+    expect(whistleRead("End turn: lay coal shovel on carriage 1 and go wide open (4 energy, 1 Cinder)", reader(x.f))).toBe(`${CS}@1:wo`);
     expect(whistleRead("end turn and highball to run the train again (2 energy, 1 Cinder)", reader(x.f))).toBe(":hb");
     expect(whistleRead("End turn: lay coal shovel on carriage 1 and highball to run the whole train again", reader(x.f))).toBe(`${CS}@1:hb`);
     expect(whistleRead("play Coal Shovel", reader(x.f))).toBeNull();
@@ -410,13 +458,15 @@ function promise16Faults(forecast: Forecast, fights: readonly Fight[]): string[]
   return faults;
 }
 
-/** Section 9's four whistles, and a Double Shift laid behind a Coal Shovel with energy for a highball. */
+/** Section 9's four whistles, a Double Shift laid behind a Coal Shovel with energy for a highball, and turn 3 with energy for Wide open. */
 function promise16Fights(): Fight[] {
   const works = section9(1);
   onFlatcar(works.ctx, works.f, 1, CS);
   works.f.hand = [DS, SH, HB[0]!];
   works.f.energy = 3;
-  return [section9(1), section9(2), section9(3), section9(4), works];
+  const wide = section9(3);
+  wide.f.energy = 6;
+  return [section9(1), section9(2), section9(3), section9(4), works, wide];
 }
 
 describe("promise 16: what the whistle will activate is shown before it is blown, and the whistle activates that", () => {
@@ -442,8 +492,14 @@ describe("promise 16: what the whistle will activate is shown before it is blown
     expect(forecastOn(copy(works).ctx, parsePayload(`${DS}@2:hb`)!)).toEqual([fire(DS, 2, 1), fire(CS, 1, 1), fire(CS, 1, 2), fire(DS, 2, 2), fire(CS, 1, 3)]);
   });
 
+  it("promise 16: Wide open is shown as it activates: the whole train, each carriage alight a second time", () => {
+    const fires = forecastOn(copy(promise16Fights()[5]!).ctx, parsePayload(":wo")!);
+    expect(spots(fires)).toEqual([`${CS}@1`, `${CS}@1`, `${SH}@2`, `${SH}@2`, `${SC}@4`, `${SC}@4`]);
+    expect(fires.map((x) => x.times)).toEqual([1, 2, 1, 2, 1, 2]);
+  });
+
   it("break: a forecast that leaves out the highball, caught by promise 16", () => {
-    const dropsHighball: Forecast = (ctx, w) => forecastOn(ctx, { ...w, highball: false });
+    const dropsHighball: Forecast = (ctx, w) => forecastOn(ctx, { ...w, lever: "end" });
     const faults = promise16Faults(dropsHighball, promise16Fights());
     expect(faults.length).toBeGreaterThan(0);
     expect(faults.join("\n")).toContain(`fight 3, ":hb": shown , activated ${CS}@1 ${SH}@2 ${SC}@4`);

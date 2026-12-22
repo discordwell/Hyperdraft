@@ -97,17 +97,17 @@ export const act1Leads: readonly LeadDef[] = [
   // --- Elites (story A1-9 to A1-11).
   {
     id: A1_9, act: 1, kind: "elite", title: "Big Sal's Back Office",
-    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: BIG_SAL_OFFICE }, reads: [RAGMAN_PAYING],
+    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: BIG_SAL_OFFICE }, reads: [],
   },
   {
     // Story. The late elite.
     id: A1_10, act: 1, kind: "elite", title: "Twelve Dollars and a Watch",
-    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: TWELVE_DOLLARS }, reads: [RAGMAN_PAYING],
+    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: TWELVE_DOLLARS }, reads: [],
   },
   {
     // Story. The Hard-only elite.
     id: A1_11, act: 1, kind: "elite", title: "The School on Cable Street",
-    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CABLE_STREET_SCHOOL }, reads: CALENDAR,
+    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CABLE_STREET_SCHOOL }, reads: [],
   },
 
   // --- Second texts for the pool cases, written in story section 8's voice.

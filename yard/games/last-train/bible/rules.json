@@ -35,7 +35,7 @@
     {
       "id": "train.leaves",
       "by": "train",
-      "text": "A carriage leaves the train only when it is destroyed, hooked, pulled off by a foe, or uncoupled by a card. The card of one destroyed or pulled off goes to your discard pile and comes round again.",
+      "text": "A carriage leaves the train only when it is knocked loose, hooked, pulled off by a foe, or uncoupled by a card. A carriage knocked loose or pulled off goes to your discard pile and comes round again.",
       "kind": "pile",
       "examples": [
         "loose-comes-round",
@@ -132,7 +132,7 @@
     {
       "id": "train.foes",
       "by": "train",
-      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage.",
+      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the carriage its intent names. A foe aboard climbs onto a carriage.",
       "kind": "behaviour",
       "examples": [
         "ahead-lays-drag",
@@ -143,7 +143,7 @@
     {
       "id": "train.car-hit",
       "by": "train",
-      "text": "A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to 10 of it and is destroyed, and you take the rest.",
+      "text": "A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to 10 of it and is knocked loose, and you take the rest.",
       "kind": "exact",
       "examples": [
         "hit-held",
@@ -155,7 +155,7 @@
     {
       "id": "train.smoke",
       "by": "train",
-      "text": "You can't see what a foe in the smoke will do until something hits it this turn.",
+      "text": "A foe in the smoke hides its intent until something hits it this turn.",
       "kind": "exact",
       "examples": [
         "smoke-lifts"
@@ -174,7 +174,7 @@
     {
       "id": "train.pick-up-cap",
       "by": "train",
-      "text": "A Pick-up at eight carriages brings no more. Its riders pay you 15 instead.",
+      "text": "A Pick-up at eight carriages brings no more. Its riders pay you 15 scrip instead.",
       "kind": "exact",
       "examples": [
         "pick-up-cap"
@@ -376,7 +376,7 @@
     },
     {
       "n": 12,
-      "text": "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",
+      "text": "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
       "rules": [
         "train.car-hit"
       ],
@@ -387,7 +387,7 @@
     },
     {
       "n": 13,
-      "text": "Dead Man's Switch activates every other carriage when it is destroyed, hooked or uncoupled.",
+      "text": "Dead Man's Switch activates every other carriage when it is knocked loose, hooked or uncoupled.",
       "rules": [
         "train.leaves"
       ],

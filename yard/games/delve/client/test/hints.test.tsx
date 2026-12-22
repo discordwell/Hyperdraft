@@ -86,7 +86,7 @@ function wordsAtRest(markup: string): string[] {
       continue;
     }
     if (VOID.has(tag!.toLowerCase()) || self === "/") continue;
-    skip.push(/\sdata-words=/.test(attrs!) || /role="tooltip"/.test(attrs!) || tag === "svg" || tag === "title" || tag === "style");
+    skip.push(/\sdata-words=/.test(attrs!) || /role="tooltip"/.test(attrs!) || tag === "svg" || tag === "title");
   }
   return out;
 }

@@ -1,17 +1,31 @@
 // The picture behind the fight, by the key the game's stage scene names: a picture from the art table (its stand-in
 // until the game has one), drawn to cover the stage, or a drawing made in code for the stage's size (a ground of
 // blocks, a room dug out), drawn again when the stage's size changes so it scales with the screen (4:3 shows more
-// ground). Both the WebGL stage and the no-WebGL fallback draw it from `backdropSource` (place.ts), so they draw the same
-// thing.
+// ground). Both the WebGL stage and the no-WebGL fallback draw it from `backdropSource`, so they draw the same thing.
 
 import type { Texture } from "pixi.js";
 import { Texture as PixiTexture } from "pixi.js";
-import type { Rect, Size } from "../game.ts";
-import { raster, svgUrl } from "./drawing.ts";
-import type { BackdropSource } from "./place.ts";
+import type { ArtTable, Rect, Size, StageTable } from "../game.ts";
+import { raster, svgUrl } from "./actors.ts";
 import type { ShadeStops } from "./shade.ts";
 import { shadeAt } from "./shade.ts";
 import { pixiColor } from "./effects.ts";
+
+/** What a backdrop key draws at a size: a picture's address, or a drawing's markup made for that size. */
+export type BackdropSource = { readonly kind: "picture"; readonly url: string } | { readonly kind: "drawn"; readonly svg: string };
+
+export function backdropSource(table: Pick<StageTable, "backdrop">, art: ArtTable, key: string, size: Size): BackdropSource {
+  const b = table.backdrop(key);
+  if ("drawn" in b) return { kind: "drawn", svg: b.drawn(size) };
+  const url = art.picture(b.picture);
+  return url === null ? { kind: "drawn", svg: art.standIn(b.picture)(size) } : { kind: "picture", url };
+}
+
+/** The drawing that stands in for a backdrop's picture while it comes, as an address; for a drawing, the drawing. */
+export function underBackdrop(table: Pick<StageTable, "backdrop">, art: ArtTable, key: string, size: Size): string {
+  const b = table.backdrop(key);
+  return svgUrl("drawn" in b ? b.drawn(size) : art.standIn(b.picture)(size));
+}
 
 /** The cache's key for a source: a picture by its address, a drawing by its markup (a drawing is its size's own). */
 export function sourceKey(s: BackdropSource): string {

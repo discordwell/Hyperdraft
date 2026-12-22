@@ -22,7 +22,6 @@ import { art, look, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { HYPE_INTO } from "./cage.tsx";
-import { UprightCover } from "./cover.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -32,12 +31,11 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
-import { nextPictures } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
-import { stills } from "./skin/site.tsx";
+import { stills } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
-import { faceOf, playedGame } from "./table.tsx";
+import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
@@ -114,7 +112,7 @@ export const words: GameWords = {
     Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
     Fright: "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage, and every point past it is panic.",
     nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
-    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: all of it, unless the card says how much stays.",
+    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: half of it with Duck, all of it with any other card.",
     push: "How hard what is in the cage pushes on the bars: each thing's own push, and its panic.",
     bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts, and what gets out breaks a bar for each point it hits before any of it reaches you.`,
     cage: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve. No card can aim at a thing in it, but every Loud card still reaches it.",
@@ -145,7 +143,6 @@ export const words: GameWords = {
     prize: MARKS.prize.tip,
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
     "Used up": "Once played, it's out until the fight ends.",
-    "Gone for good": "Once played, it's out of your deck for the rest of the run.",
     dare: "A bet on your next door. The next door that shuts judges it, held or not, and a burst before it loses it. Won, it pays the prize money it names. Lost, it takes the health it names at the start of your next turn.",
     forfeit: "What a lost dare costs you: health, taken at the start of your next turn.",
   },
@@ -184,7 +181,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // tooltip the shell draws from the game's words, and the first fight's guide (wiki.tsx).
   wiki: { cardFace, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
-  upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
+  upgradesOf: (face) => upgradesFor(face),
   tutorial,
   engine,
   skin: skins,
@@ -204,13 +201,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
-  nextPictures,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
-  // The title's own picture, on a phone held upright: the hall he films in, and him in it, waving.
-  cover: { scene: UprightCover },
 };
 
 /**

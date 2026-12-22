@@ -5,8 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, spendAction, step } from "@yard/core";
-import { noir } from "../verify/helpers.ts";
-import { A1_1B } from "../../src/index.ts";
+import { A1_1B, noir } from "../../src/index.ts";
 import { act, begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scryAllBack, scryDrop, spendLimit, st, windowOf } from "./fixture.ts";
 
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;

@@ -110,13 +110,13 @@ describe("spin", () => {
     const none = land(played(["red_mist", "one_foot"], "seer_pair"));
     expect([read(game, none).enc.piles.hand.length, read(game, none).enc.player.energy]).toEqual([5, 3]);
   });
-  it("Centrifuge: each spin past the second adds 2 more, and nothing up to it", () => {
+  it("Centrifuge: each spin past the second adds 1 more, and nothing up to it", () => {
     const times = (keys: readonly CardKey[]): number => {
       const s = played(keys);
       return landingOf(read(game, s), line(s), foeUid(s)).times;
     };
     expect(times(["centrifuge", "three_sixty"])).toBe(times(["three_sixty"]));
-    expect(times(["centrifuge", "nine_hundred", "three_sixty"]) - times(["nine_hundred", "three_sixty"])).toBe(8);
+    expect(times(["centrifuge", "nine_hundred", "three_sixty"]) - times(["nine_hundred", "three_sixty"])).toBe(4);
   });
   it("Eye of the Storm: with it in the line every symbol counts as a spin, so two spins and two others are a 720", () => {
     const s = played(["storm_eye", "kickflip", "one_foot"]);
@@ -187,24 +187,23 @@ describe("grind", () => {
     expect(blockOf(land(played(["wallride"])))).toBeGreaterThanOrEqual(12);
     expect(blockOf(land(played(["bail_out", "handrail"])))).toBe(0);
   });
-  it("Rot: every foe loses 5 for each grind on the bar as she rides, through Block", () => {
+  it("Rot: every foe loses 3 for each grind on the bar as she rides, through Block", () => {
     const s = edit(game, played(["rot", "handrail", "handrail"], "seer_pair"), (es) => void es.enc.enemies.forEach((e) => (e.block = 50)));
     const before = read(game, s).enc.enemies.map((e) => e.hp);
     const after = read(game, ride(s)).enc.enemies.map((e) => e.hp);
-    expect(before.map((hp, i) => hp - after[i]!)).toEqual([10, 10]);
+    expect(before.map((hp, i) => hp - after[i]!)).toEqual([6, 6]);
   });
-  it("Gravel Rash: Block gained hits the foe with the least health for as much", () => {
+  it("Gravel Rash: Block gained hits the foe with the least health for half as much", () => {
     const s = edit(game, at(["gravel_rash", "bail_out"], "seer_pair"), (es) => void (es.enc.enemies[1]!.hp = 20));
-    const end = playAll(s, ["gravel_rash", "bail_out"]);
-    const after = read(game, end).enc.enemies;
-    expect(after[1]!.hp).toBe(20 - blockOf(end));
+    const after = read(game, playAll(s, ["gravel_rash", "bail_out"])).enc.enemies;
+    expect(after[1]!.hp).toBe(15);
     expect(after[0]!.hp).toBe(read(game, s).enc.enemies[0]!.hp);
   });
-  it("Sparks: a foe that hits her takes 6 for each grind on the bar, through its Block or into her Block alike", () => {
+  it("Sparks: a foe that hits her takes 4 for each grind on the bar, through its Block or into her Block alike", () => {
     const s = played(["sparks", "handrail", "handrail"], "seer");
     const before = read(game, s).enc.enemies[0]!.hp;
     const after = ride(s);
-    const hits = (before - (read(game, after).enc.enemies[0]?.hp ?? 0)) / 12;
+    const hits = (before - (read(game, after).enc.enemies[0]?.hp ?? 0)) / 8;
     expect(hits).toBeGreaterThanOrEqual(1);
     expect(Number.isInteger(hits)).toBe(true);
   });
@@ -246,23 +245,23 @@ describe("hands", () => {
     const s = land(played(["yank"], "bite"));
     expect([line(s).grip, (read(game, s).enc.enemies[0]!.statuses as unknown as Record<string, number>)[FOE_STATUS.yanked] ?? 0]).toEqual([0, 0]);
   });
-  it("Crash Test: health lost gives 3 Grip, and one pays for the ride that cost it", () => {
+  it("Crash Test: health lost gives 2 Grip, and one pays for the ride that cost it", () => {
     const s = played(["crash_test", "kickflip"], "bite");
     const after = ride(s);
     expect(s.run!.hp - after.run!.hp).toBe(7);
     expect(mechEvents(endTurn(game, s, "ride").events).filter((e) => e.ev === LINE_EV.wipedOut)).toEqual([]);
-    // The closing-in hit and the foe's: six Grip, one spent on the ride.
-    expect(line(after).grip).toBe(5);
-    expect(line(played(["crash_test", "overrotate"])).grip).toBe(3);
+    // The closing-in hit and the foe's: four Grip, one spent on the ride.
+    expect(line(after).grip).toBe(3);
+    expect(line(played(["crash_test", "overrotate"])).grip).toBe(2);
   });
-  it("Hangtime: the closing-in hit is five times its size in points and no harm to her, each ride's bigger", () => {
+  it("Hangtime: the closing-in hit is three times its size in points and no harm to her, each ride's bigger", () => {
     const s = played(["hangtime", "bail_out", "bail_out", "kickflip"]);
     const once = ride(s);
     const twice = ride(once);
     expect(once.run!.hp).toBe(s.run!.hp);
     // On the second ride the foe's own hit gets through; the closing-in one is not in the health it takes.
     expect(mechEvents(endTurn(game, once, "ride").events).filter((e) => e.ev === LINE_EV.rode).map((e) => e.n)).toEqual([0]);
-    expect([line(once).trickPoints - 9, line(twice).trickPoints - 9]).toEqual([5 * 2, 5 * (2 + 4)]);
+    expect([line(once).trickPoints - 9, line(twice).trickPoints - 9]).toEqual([3 * 2, 3 * (2 + 4)]);
   });
   it("Ambidextrous: each Grip she holds adds 1 to the multiplier, named in the sum", () => {
     const s = played(["ambidextrous", "hang_on"]);
@@ -270,9 +269,9 @@ describe("hands", () => {
     expect(l.parts.find((p) => p.what === "grip")).toEqual({ what: "grip", n: 2, adds: 2 });
     expect(l.times).toBe(1 + l.parts.reduce((n, p) => n + p.adds, 0));
   });
-  it("Grudge: 20 points for each Grip spent, on Let Go's own", () => {
+  it("Grudge: 12 points for each Grip spent, on Let Go's own", () => {
     const s = played(["grudge", "hang_on", "let_go"]);
-    expect(line(s).trickPoints).toBe(3 + 7 * 3 + 20 * 3);
+    expect(line(s).trickPoints).toBe(3 + 7 * 3 + 12 * 3);
   });
 });
 

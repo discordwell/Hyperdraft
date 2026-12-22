@@ -36,8 +36,6 @@ export type DragState = {
   readonly h: number;
   /** The drop target under the pointer, or null. */
   readonly over: string | null;
-  /** Where that target stands, so a card wider than one place can go by where it lies on it, not by the pointer alone. */
-  readonly on?: Rect | null;
 };
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
@@ -54,21 +52,18 @@ function inside(r: Rect, x: number, y: number, slop: number): boolean {
  * The target a point drops on: one it is inside first (the last drawn wins, as it is on top), else the nearest whose
  * edge it is within `slop` of. Pure.
  */
-export function targetUnder(targets: readonly DropTarget[], x: number, y: number, slop = SLOP): DropTarget | null {
-  for (let i = targets.length - 1; i >= 0; i--) if (inside(targets[i]!.rect, x, y, 0)) return targets[i]!;
-  let best: { readonly t: DropTarget; readonly d: number } | null = null;
+export function dropUnder(targets: readonly DropTarget[], x: number, y: number, slop = SLOP): string | null {
+  for (let i = targets.length - 1; i >= 0; i--) if (inside(targets[i]!.rect, x, y, 0)) return targets[i]!.name;
+  let best: { readonly name: string; readonly d: number } | null = null;
   for (const t of targets) {
     if (!inside(t.rect, x, y, slop)) continue;
     const dx = Math.max(t.rect.x - x, 0, x - (t.rect.x + t.rect.w));
     const dy = Math.max(t.rect.y - y, 0, y - (t.rect.y + t.rect.h));
     const d = Math.hypot(dx, dy);
-    if (best === null || d < best.d) best = { t, d };
+    if (best === null || d < best.d) best = { name: t.name, d };
   }
-  return best?.t ?? null;
+  return best?.name ?? null;
 }
-
-/** The name of the target a point drops on (`targetUnder`). */
-export const dropUnder = (targets: readonly DropTarget[], x: number, y: number, slop = SLOP): string | null => targetUnder(targets, x, y, slop)?.name ?? null;
 
 /** The design box element and its scale on the window. */
 function appBox(): { readonly left: number; readonly top: number; readonly scale: number } | null {
@@ -170,7 +165,7 @@ const live = new Set<() => void>();
 
 /**
  * Takes every drag under way away, as a lost pointer does: a card lifted springs back and nothing is dropped. A layer
- * opened over the page mid-drag calls it (the in-game wiki, wiki/Layer.tsx), so no drop lands on the page under it.
+ * opened over the page mid-drag calls it (the in-game wiki, wiki/Panel.tsx), so no drop lands on the page under it.
  */
 export function cancelDrags(): void {
   for (const c of [...live]) c();
@@ -211,8 +206,8 @@ export function startDrag(opts: {
   /** The card's box in design pixels (`designRect` of the pressed card): its ghost is drawn at its size. */
   readonly card: Rect;
   readonly blocked: () => boolean;
-  /** What the drop means: the view sends the action whose key its model holds for this card on this target. `held` is the drag as it was let go. */
-  readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
+  /** What the drop means: the view sends the action whose key its model holds for this card on this target. */
+  readonly onDrop: (uid: number, target: string | null) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
   readonly store?: DragStore;
@@ -237,9 +232,9 @@ export function startDrag(opts: {
     targets = targetsOnPage();
     if (opts.from === "hand" || opts.away === true) hand = designRect(document.querySelector('[data-zone="hand"]'));
   };
-  const over = (point: { x: number; y: number }): Required<Pick<DragState, "over" | "on">> => {
-    const t = hand !== null && inside(hand, point.x, point.y, 0) ? null : targetUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
-    return { over: t?.name ?? null, on: t?.rect ?? null };
+  const over = (point: { x: number; y: number }) => {
+    if (hand !== null && inside(hand, point.x, point.y, 0)) return null;
+    return dropUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
   };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
@@ -265,7 +260,7 @@ export function startDrag(opts: {
       dragging = true;
       measure();
     }
-    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, ...over(p) });
+    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: over(p) });
   };
   // A new window size lays the page out again in the animation frame that reads it (app/viewport.ts), before this
   // one's: the box, the card in its place and the targets are read again here, and the ghost follows the pointer.
@@ -280,7 +275,7 @@ export function startDrag(opts: {
       const p = designPoint(client.x, client.y);
       const next = refit(s, el === null ? s : { w: el.offsetWidth, h: el.offsetHeight }, p);
       measure();
-      store.set({ ...next, ...over(p) });
+      store.set({ ...next, over: over(p) });
     });
   };
   const stop = () => {
@@ -311,8 +306,8 @@ export function startDrag(opts: {
     // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
-    const held: DragState = { ...s, ...point, ...over(point) };
-    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held);
+    const target = over(point);
+    if ((target === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {

@@ -14,8 +14,7 @@ import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { outOfBox, usedUp } from "./box.ts";
-import { holdsWholeDeck } from "./deals.ts";
-import { cageOps, hidersIn, thingDataOf } from "./data.ts";
+import { hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { cageSay } from "./words.ts";
 
@@ -93,7 +92,7 @@ export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (def.type === "junk") return { uid: card, kind: def.id, usedUp: false, aimed: false };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
-  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack", words: cageOps(face.effect).map((o) => o.ev) };
+  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust") || usedUpAsPlayed(es, card), aimed: def.type === "attack" };
 }
 
 /**
@@ -165,7 +164,6 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
     draw: (n) => {
-      if (holdsWholeDeck(es.game)) return 0;
       touch(n > 0);
       return Math.max(0, n);
     },
@@ -255,7 +253,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
     draw: (n) => {
-      const got = n > 0 && !holdsWholeDeck(es.game) ? drawBelowPutBack(es, n) : 0;
+      const got = n > 0 ? drawBelowPutBack(es, n) : 0;
       const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
       if (s !== undefined) s.drawn += got;
       return got;

@@ -212,17 +212,6 @@ describe("the drawers", () => {
     expect(html).not.toMatch(MAP_AHEAD);
   });
 
-  it("name the sponsor a video was shot under, after a reload too, and none on a video with none", () => {
-    const deal = engine.deals!.list[0]!;
-    const kept = (o: BeastObs) => readHistory(JSON.parse(JSON.stringify(writeHistory(historyAfter(NO_HISTORY, ending(o, "lost"), [])))));
-    const said = (h: History, video: number | null = null) => drawn(Videos, h, video).replaceAll("&#x27;", "'");
-    const under = kept(engine.observe(endingLost(deal.tuning)));
-    expect(said(under)).toContain(`with ${deal.name}.`);
-    expect(said(under, 0)).toContain(`${deal.name}: ${deal.face}`);
-    expect(said(kept(lostObs()))).not.toContain(" with ");
-    expect(said(kept(lostObs()), 0)).not.toContain("data-run-deal");
-  });
-
   it("open a video as its plans, with his route and the doors he shut, and no stop or path attribute", () => {
     const html = drawn(Videos, h(), 1);
     expect(html).toContain('data-past-video="2"');

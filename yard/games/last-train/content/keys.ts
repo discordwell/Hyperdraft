@@ -24,8 +24,11 @@ export const SAMPLE_KEYS = [
   "hot_box", "stokers_pride", "scalding_jet", "pressure_valve", "spark_shower", "blowdown",
 ] as const;
 
-export type CardKey = (typeof STARTER_KEYS)[number] | (typeof OWNER_KEYS)[number] | (typeof MENDED_KEYS)[number] | (typeof SAMPLE_KEYS)[number];
-export const CARD_KEYS: readonly CardKey[] = [...STARTER_KEYS, ...OWNER_KEYS, ...MENDED_KEYS, ...SAMPLE_KEYS];
+/** The nine new cards of `first`, at least one from each of the seven builds: fire, cows, and what hears a card played, a Cinder burned, a hit stopped. */
+export const FIRST_KEYS = ["well_done", "trip_hammer", "kitchen_car", "ash_blanket", "cow_tipping", "powder_car", "kerosene", "cowhand", "buckshot"] as const;
+
+export type CardKey = (typeof STARTER_KEYS)[number] | (typeof OWNER_KEYS)[number] | (typeof MENDED_KEYS)[number] | (typeof SAMPLE_KEYS)[number] | (typeof FIRST_KEYS)[number];
+export const CARD_KEYS: readonly CardKey[] = [...STARTER_KEYS, ...OWNER_KEYS, ...MENDED_KEYS, ...SAMPLE_KEYS, ...FIRST_KEYS];
 
 /** A card kind's id in the content. */
 export const card = (key: CardKey): CardId => cardId(key);

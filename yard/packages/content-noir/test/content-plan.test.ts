@@ -274,6 +274,12 @@ const leads = Object.values(content.leads).filter((l) => l.act === 1);
 const leadCases = (l: LeadDef) => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case));
 
 describe("Act 1: part 1 section 5's counts", () => {
+  it("10 regular enemy types, 3 elites and 1 boss, whose Debtor counts with him; Sorkin's runner counts with the Pickpocket, whose build he wears", () => {
+    const regular = enemies.filter((e) => e.role !== "elite" && e.role !== "boss" && e.id !== "debtor" && e.id !== "runner");
+    expect(regular.map((e) => e.name).sort()).toEqual(["Goon", "Jungle Buzzard", "Mack", "Mugger", "Nightbird", "Pickpocket", "Ragpicker", "Sewer Rat", "The Butler", "Yard Bull"]);
+    expect(enemies.filter((e) => e.role === "elite").map((e) => e.name).sort()).toEqual(["Big Sal", "The Peacoat", "The Professor"]);
+    expect(enemies.filter((e) => e.role === "boss").map((e) => e.name)).toEqual(["The Ragman"]);
+  });
 
   it("7 spine cases: 3 cold opens, the midpoint and 3 boss cases chosen by flags", () => {
     expect(act1SpineCases).toHaveLength(7);
@@ -287,6 +293,15 @@ describe("Act 1: part 1 section 5's counts", () => {
     expect([...spineIds].sort()).toEqual(act1SpineCases.map((c) => c.id).sort());
   });
 
+  it("12 variant cases, 3 of them elites, each reached from 1 or 2 lead texts", () => {
+    const spine = new Set(act1SpineCases.map((c) => c.id));
+    const variants = cases.filter((c) => !c.street && !spine.has(c.id));
+    expect(variants).toHaveLength(12);
+    expect(variants.filter((c) => c.tier === "elite").map((c) => c.name).sort()).toEqual(["Big Sal's Back Office", "The School on Cable Street", "Twelve Dollars and a Watch"]);
+    const variantLeads = leads.filter((l) => l.kind !== "street" && l.kind !== "midpoint");
+    for (const c of variants) expect([1, 2], c.name).toContain(count(variantLeads, (l) => leadCases(l).includes(c.id)));
+  });
+
   it("8 street cases, scaled for Act 1, each with one street lead; no Act 1 street case sets a flag", () => {
     const street = cases.filter((c) => c.street);
     expect(street).toHaveLength(8);
@@ -294,6 +309,12 @@ describe("Act 1: part 1 section 5's counts", () => {
     expect(streetLeads.flatMap(leadCases).sort()).toEqual(street.map((c) => c.id).sort());
     expect(act.street).toEqual(streetLeads.map((l) => l.id));
     expect(street.every((c: CaseDef) => !JSON.stringify(c).includes('"setFlag"'))).toBe(true);
+  });
+
+  it("lead texts: 16 for the variant cases, the midpoint's, and 8 on the street (plan: about 22 for the act)", () => {
+    expect(["pool", "followUp", "elite", "midpoint", "street"].map((k) => count(leads, (l) => l.kind === k))).toEqual([10, 3, 3, 1, 8]);
+    expect(act.pool).toHaveLength(10);
+    expect(act.elites).toHaveLength(3);
   });
 
   it("at most 2 chains (counted by the case that starts one, whose 2 lead texts start the same chain) and at most 2 consequence leads", () => {

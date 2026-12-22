@@ -9,16 +9,17 @@ import { assets, enc, render, s1, tagsWith } from "./helpers.ts";
 
 import { wiki } from "@yard/content-noir";
 
+const ruleText = (n: number): string => wiki.rules[n]!.replace(/\*\*/g, "");
+
 describe("the card face", () => {
   it("quotes the wiki's defining rule for each keyword a card prints", () => {
     const hits = keywordsIn("Gain 1 energy. Drink. Exhaust.");
     expect(hits.map((h) => h.keyword.name)).toEqual(["Drink", "Exhaust"]);
-    expect(hits[0]!.keyword.rules).toEqual([80]);
-    expect(hits[1]!.keyword.rules).toEqual([6]);
-    for (const h of hits) expect(h.keyword.short).toBe(wiki.terms.find((t) => t.name === h.keyword.name)!.short);
+    expect(hits[0]!.keyword.rules).toEqual([{ n: 80, text: ruleText(80) }]);
+    expect(hits[1]!.keyword.rules).toEqual([{ n: 6, text: ruleText(6) }]);
     expect(hits[1]!.keyword.page).toBe("glossary.html#t-exhaust");
     // Words with one defining rule the bible does not bold: Habit (rule 5) and Spent: (rule 10).
-    expect(keyword("Habit")!.rules).toEqual([5]);
+    expect(keyword("Habit")!.rules[0]).toEqual({ n: 5, text: ruleText(5) });
     expect(keywordsIn("Spent: Fill 1.").map((h) => h.keyword.name)).toEqual(["Spent", "Fill"]);
     // Statuses are defined too, and link to their glossary entry.
     expect(keyword("Shaken")!.page).toBe("glossary.html#t-shaken");

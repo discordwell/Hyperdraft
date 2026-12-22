@@ -10,7 +10,6 @@
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { castName } from "../said.ts";
 import { captionNeed } from "./fight.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
@@ -77,25 +76,21 @@ const BOARD_PAD = 8;
 export const PAST_LINE_PX = 13;
 const PAST_LINE_W = Math.ceil(textW("12 in a row on Regular. Best 12.".length, PAST_LINE_PX));
 
-/** The top right corner is the shell's, for PLAN A RUN and RULES (ui/RunBar.tsx `PageRules`): 254 px wide as measured. */
-const CORNER_W = 260;
-/** The least a mark is wide: its letters still read. */
-const MARK_LEAST = 88;
-
 /**
- * The poster on a phone: the place covering the box from its top, its rail on row 0.39; the logo at the top left, beside
- * the shell's corner; the engine on the rail; the two marks along the foot, as on the desk, a tap tall (a tap reads whose
- * they are). Regression (2026-12-22): the marks stood in the top corners, and the shell's buttons covered CowTrans. Then
- * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons in one row, and under them his
+ * The poster on a phone: the place covering the box from its top, its rail on row 0.39; the two marks a tap tall in the
+ * top corners (a tap reads whose they are); the logo between them; the engine on the rail. Then the board under the
+ * rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons in one row, and under them his
  * wins in a row beside the marks of his last runs (`marks` of them; none for a browser that finished no run).
  */
 export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number }): Page & { readonly past: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
   const { w: W, h: H } = size;
   const rail = Math.round(PLACE_PX.rail * PLACE_PX.h * Math.max(W / PLACE_PX.w, H / PLACE_PX.h));
   const markW = { railway: Math.round(TAP * LOGO_ASPECT.railway), authority: Math.round(TAP * LOGO_ASPECT.authority) };
-  const corner: Rect = { x: W - SIDE - CORNER_W, y: SIDE, w: CORNER_W, h: TAP };
-  const logoH = Math.min(H * 0.15, (corner.x - GAP - SIDE) / LOGO_ASPECT.title);
-  const logo: Rect = { x: SIDE, y: Math.max(FOOT, corner.y + (TAP - logoH) / 2), w: logoH * LOGO_ASPECT.title, h: logoH };
+  const railway: Rect = { x: SIDE, y: FOOT, w: markW.railway, h: TAP };
+  const authority: Rect = { x: W - SIDE - markW.authority, y: FOOT, w: markW.authority, h: TAP };
+  // The logo between the marks, as tall as their gap lets it stand, a sixth of the box at most.
+  const logoH = Math.min(H * 0.15, (authority.x - railway.x - railway.w - 2 * GAP) / LOGO_ASPECT.title);
+  const logo: Rect = { x: (W - logoH * LOGO_ASPECT.title) / 2, y: FOOT, w: logoH * LOGO_ASPECT.title, h: logoH };
   const engineH = Math.min(H * 0.17, rail - (logo.y + logo.h) - GAP);
   const engine: Rect = { x: (W - engineH * ENGINE_ASPECT) / 2, y: rail - engineH, w: engineH * ENGINE_ASPECT, h: engineH };
   // The board: its rows of buttons, each in one row, the widest row its width; the line and the notes wrapped across it.
@@ -104,9 +99,8 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const marks = need.marks ?? 0;
   const pastW = marks === 0 ? 0 : PAST_LINE_W + gap + marks * TAP;
   const under = rail + 2 * GAP;
-  // As wide as its widest row; where that stands too tall for the ground under the rail, all the marks leave it, if its words take fewer lines there.
-  const most = W - 2 * (SIDE + MARK_LEAST + GAP);
-  const least = Math.min(most, Math.max(320, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
+  // As wide as its widest row; where that stands too tall for the ground under the rail, the whole width, so its words take fewer lines.
+  const least = Math.min(W - 2 * SIDE, Math.max(320, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
   const laid = (bw: number) => {
     const inner = bw - 2 * BOARD_PAD;
     const lineLines = need.line === "" ? 0 : wrap(need.line, TITLE_LINE_PX, inner).lines;
@@ -116,16 +110,12 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
     return { bw, inner, lineLines, noteLines, lineHgt, bh };
   };
   const narrow = laid(least);
-  const wide = laid(most);
-  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= H - FOOT || wide.bh >= narrow.bh ? narrow : wide;
+  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= H - FOOT ? narrow : laid(W - 2 * SIDE);
   // Under the rail where the box has room; else as low as the box lets it stand.
   const by = Math.min(under, H - FOOT - bh);
   const board: Rect = { x: Math.round((W - bw) / 2), y: by, w: bw, h: bh };
-  const mark = (w: number): { readonly w: number; readonly h: number; readonly y: number } => ({ w: Math.min(w, board.x - GAP - SIDE), h: TAP, y: H - FOOT - TAP });
-  const railway: Rect = { x: SIDE, ...mark(markW.railway) };
-  const authority: Rect = { x: W - SIDE - mark(markW.authority).w, ...mark(markW.authority) };
   let y = by + BOARD_PAD;
-  const parts: Part[] = [part("place", "picture", { x: 0, y: 0, w: W, h: H }, { layer: -1 }), part("engine", "picture", engine, { layer: -1 }), part("logo", "picture", logo), part("the shell's corner", "control", corner), part("cowtrain", "explain", railway), part("cowtrans", "explain", authority), part("board", "area", board)];
+  const parts: Part[] = [part("place", "picture", { x: 0, y: 0, w: W, h: H }, { layer: -1 }), part("engine", "picture", engine, { layer: -1 }), part("logo", "picture", logo), part("cowtrain", "explain", railway), part("cowtrans", "explain", authority), part("board", "area", board)];
   const lineBox: Rect = { x: board.x + BOARD_PAD, y, w: inner, h: lineHgt };
   if (lineLines > 0) {
     parts.push(part("line", "words", lineBox, { in: "board", px: TITLE_LINE_PX }));
@@ -219,7 +209,7 @@ export function phoneShopLayout(size: Size, need: { readonly cards: number; read
   // Over LEAVE, the removal's one control; with the deck open, BACK in its place.
   const ways = phoneWays(f.column, need.removal ? 2 : 1);
   const remove = need.removal ? ways.ways[0]! : null;
-  const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - GAP - f.column.y, TRADER.h + GAP + (1 + wrap(`${castName("trader")}: ${need.line}`, 12, f.column.w).lines) * lineH(12))) };
+  const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - f.column.y, TRADER.h + GAP + wrap(need.line, 12, f.column.w).lines * lineH(12))) };
   const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : need.open ? "back" : "remove a card", "control", r, { px: WAY_PX }))];
   const room = { w: f.content.w, h: f.content.h - PRICE_H };
   const n = need.cards + need.relics;
@@ -287,6 +277,12 @@ export function phoneEndingLayout(size: Size, need: { readonly won: boolean; rea
 }
 
 // ---- notes over a page ---------------------------------------------------------------------------------------------------
+
+/** The rest's note over the fight on a phone: under the bar, centred, as wide as the box lets it be, 560 at most. */
+export function phoneRestNote(size: Size): Rect {
+  const w = Math.min(560, size.w - 2 * SIDE);
+  return { x: Math.round((size.w - w) / 2), y: BAR_H + GAP, w, h: size.h - FOOT - BAR_H - GAP };
+}
 
 /** The act seam's picture panel on a phone: the box under the bar, inside the sides. */
 export function phoneSeamPanel(size: Size): Rect {

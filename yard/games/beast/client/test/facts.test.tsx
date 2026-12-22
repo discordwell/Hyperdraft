@@ -91,8 +91,7 @@ describe("the scripted frames", () => {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as BeastState;
         expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as BeastState));
-        // The sponsors' frames play a deal of the game's; every other plays the variant asked for.
-        expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
+        expect(engine.variantOf(back), f.id).toBe(v);
         engine.present(back);
         const over = back.screen.screen === "over";
         expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
@@ -400,7 +399,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
     }
   });
 

@@ -136,7 +136,7 @@ export function lineCounts(): readonly CountDef<LineState>[] {
     kindCount(
       "hands",
       "Hands",
-      "Lead with four hand tricks and I can hang.",
+      "Lead with four Hands and I can hang.",
       // Dead Hang holds the closing-in hit as the turn ends (9.1).
       {
         raisedBy: ["card"],

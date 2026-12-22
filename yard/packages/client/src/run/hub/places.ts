@@ -5,8 +5,7 @@
 import type { ActNo, BoardView, CaseId, Content, LeadId, LeadView } from "@yard/core";
 import type { BuildingId, City, CityDistrict, Pt } from "@yard/content-noir";
 import { dayOffBuilding, noirCity, noirStory } from "@yard/content-noir";
-import type { Frame, Rect } from "../../shared/layout/screens.ts";
-import { spare } from "../../shared/layout/screens.ts";
+import type { Rect } from "../../shared/layout/screens.ts";
 import { PHONE } from "../../shared/layout/phone.ts";
 import { leadCases } from "../LeadCard.tsx";
 
@@ -157,21 +156,6 @@ export function containIn(box: { readonly w: number; readonly h: number }, w: nu
   const ph = h * k;
   const spare = box.h - ph;
   return { x: (box.w - pw) / 2, y: Math.min(spare, BAR + Math.max(0, spare - BAR) / 2), w: pw, h: ph };
-}
-
-/** The most a picture filling a wide box hides of its top, in design pixels: the sky over Harrow, the office's bare wall. */
-const TOP_CUT = 36;
-
-/**
- * Where a place's picture stands on its page: whole (`containIn`), but on a box wider than the picture's own shape it
- * fills the box from edge to edge at that shape, a little of its top cut and the rest from its foot. Nothing is stretched,
- * so whatever is measured on the picture keeps its place on it.
- */
-export function placeRect(frame: Frame, w: number, h: number): Rect {
-  const box = frame.size;
-  if (spare(frame) === 0 || box.w / box.h <= w / h) return containIn(box, w, h);
-  const ph = (box.w * h) / w;
-  return { x: 0, y: -Math.min(TOP_CUT, ph - box.h), w: box.w, h: ph };
 }
 
 /** A point of the picture in the box's pixels. */

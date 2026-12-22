@@ -6,8 +6,6 @@
 // `glyph` names the game's own symbol drawing (the client's symbol table).
 
 import type { WikiTerm } from "@yard/core";
-import { goldText } from "@yard/core";
-import { economy } from "../economy.ts";
 
 export const glossary: readonly WikiTerm[] = [
   // The five symbols and the wild
@@ -95,7 +93,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },
-  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: `A harder case ringed on its lead in red pencil. It pays ${goldText(economy.gold.elite)} gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.`, forms: ["elites?"], rules: [100, 112, 121, 132] },
+  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.", forms: ["elites?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
   { id: "cold-open", name: "Cold open", kind: "term", short: "Act 1's first case, on day 1.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },

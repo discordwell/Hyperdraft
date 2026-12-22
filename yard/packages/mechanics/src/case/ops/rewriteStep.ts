@@ -4,7 +4,7 @@
 // from the mirror" (4 of book)
 
 import type { EnemyUid, OpModule, RewriteStepOp, StepDef, StepKey, TextCtx } from "@yard/core";
-import { goesByName, caseSteps, enemyByUid, enemyDef, midSentence, progressSteps, wordsOf } from "@yard/core";
+import { caseSteps, enemyByUid, enemyDef, midSentence, progressSteps, wordsOf } from "@yard/core";
 import { rewriteStep as rewrite } from "../progress.ts";
 import { describeStep } from "../text.ts";
 
@@ -67,7 +67,7 @@ function actorName(tc: TextCtx): string {
   if (e.cast !== null) return e.cast;
   const def = enemyDef(tc.game.content, e.enemy);
   if (def.name.startsWith("The ")) return midSentence(def.name);
-  return goesByName(def) ? def.name : `the ${def.name}`;
+  return def.role === "elite" || def.role === "boss" ? def.name : `the ${def.name}`;
 }
 
 /**

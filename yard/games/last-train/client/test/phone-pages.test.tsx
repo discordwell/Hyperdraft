@@ -6,7 +6,6 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
-import { faceTexts } from "../../art/faces.ts";
 import { inputKind, setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { CONTROL, ZONE } from "../shape.tsx";
@@ -150,10 +149,8 @@ describe("the fight on a phone", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
     const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => attr(t, "data-tip-line") ?? "");
-    // Held, a tab says what its card does, whose words it has no room for. Regression (a player's run, 2026-12-22): it said
-    // how a card is played and never what it does.
-    expect(lines(touch).length).toBeGreaterThan(0);
-    for (const x of lines(touch)) expect(faceTexts().some((f) => x.startsWith(f.text)), x).toBe(true);
+    expect(lines(mouse).some((x) => x.startsWith("Drag it"))).toBe(true);
+    expect(lines(touch).some((x) => x.startsWith("Tap it"))).toBe(true);
     expect(lines(touch).some((x) => x.includes("Drag it"))).toBe(false);
     const free = (m: string) => tagsWith(m, { "data-free-flatcar": null }).map((t) => attr(t, "data-tip-line") ?? "");
     expect(free(mouse).every((x) => x.startsWith(FREE_FLATCAR_LINE.mouse))).toBe(true);
@@ -263,7 +260,7 @@ describe("the pages between fights on a phone", () => {
   // Pick-up) and nothing for a Fight, a Find, an Unknown or the line's end. The desk's key says all of them.
   it("gives every kind of stop in the open key its term, so the key held lists what each one is", () => {
     const seen = new Set<string>();
-    for (const id of ["run-ways", "run-offer", "rest", "seam-1"]) {
+    for (const id of ["run-ways", "run-offer", "rest"]) {
       const { model, box, store } = onPhone(id, PHONES[1]!, "touch");
       const map = chartWords(mapOf(pageObs(model)?.inner)!);
       const drawn = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(KeyLines, { map }))));

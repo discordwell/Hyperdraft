@@ -150,9 +150,7 @@ const act1: Scene[] = [
   // The cold opens: a run sees one. The dogs are the first fight every run meets (content/fights.ts): what they go for is
   // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
-    // What they do, in the order they do it (a player's run, 2026-12-22: "They always go for the back carriage." was said
-    // as both of them bit Daisy).
-    opening: say("stoker", "CowTrans heelers! First they bite, and then they go for the back carriage."),
+    opening: say("stoker", "CowTrans heelers! They always go for the back carriage."),
     close: say("stoker", "They've never chased anything that didn't stop.") },
   { key: "a1-first-irons", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Brand Crew", fight: true,
     opening: say("stoker", "Brand crew on the roof! They'll put the Boss's iron on every carriage we've got."),
@@ -214,10 +212,9 @@ const act1: Scene[] = [
     lines: [
       say("player", "I'm already dead."),
       say("boss-1", "Then I'll just take the train, one carriage at a time."),
+      say("ox", "He's writing something down.", { when: "as it closes, climbing back over the tender" }),
     ],
-    // It answers what Daisy told him as the fight began. Regression (a player's run, 2026-12-22): it was "That'll be
-    // 'empty'. He's never had to write that before.", to a line of Buck's that the fight never says.
-    close: say("stoker", "All those hangings, and he never had one who was dead already."),
+    close: say("stoker", "That'll be 'empty'. He's never had to write that before."),
   },
   // 8.2: the closing. It names what ended, in his mouth.
   {
@@ -522,7 +519,7 @@ const act3: Scene[] = [
 
   // ---- the pool (10) ----
   fight("a3-pack", 3, 2, "Coyotes",
-    say("yokemate", "Coyotes! They're after the roof of the back carriage, and they're the size of ponies."),
+    say("yokemate", "There are coyotes on the roof of the back carriage, and they're the size of ponies."),
     say("player", "I didn't know coyotes could ride a train.")),
   fight("a3-hounds", 3, 3, "The Hounds",
     say("stoker", "Those are his own hounds. They're faster than his horse."),
@@ -624,8 +621,8 @@ export const story: Bible = {
     { path: "loss/line", text: "Back in line, nine hundred and four.", story: true },
     { path: "loss/answer", text: "I'll take it again.", story: true },
     // 6.3: the trader at her stops, one line an act, and the stoker at a water tower.
-    { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain money, and I don't ask whose it was.", story: true },
-    { path: "shop/act-2", text: "I'm not meant to trade in the works, dear. We'll keep it quiet.", story: true },
+    { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain scrip, and I don't ask whose it was.", story: true },
+    { path: "shop/act-2", text: "Prices are up in the works, dear. Everything's dearer in a company town.", story: true },
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },
     { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },

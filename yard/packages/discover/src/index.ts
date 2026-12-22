@@ -30,6 +30,7 @@ export * from "./growth.ts";
 export * from "./boss.ts";
 export * from "./tiers.ts";
 export * from "./pool-seen.ts";
+export * from "./cruise.ts";
 export * from "./timing.ts";
 export * from "./standing.ts";
 export * from "./arm-standing.ts";

@@ -265,19 +265,19 @@ describe("Drunk costs what the deck's drinks build", () => {
 });
 
 describe("a table reads as it was fitted", () => {
-  it("the shipped table reads the deck; the prior one, which says nothing of it, does not", () => {
+  it("the shipped table reads the deck; the newcomer's, fitted to the players' picks on faces, does not", () => {
     expect(RUN_TABLE.readsDeck).toBe(true);
     expect(botOptions(parseFlags(["--skill", "expert"]).spec).run.readsDeck).toBe(true);
-    expect(botOptions(parseFlags(["--policy", "prior"]).spec).run.readsDeck).toBeUndefined();
+    expect(botOptions(parseFlags(["--skill", "newcomer"]).spec).run.readsDeck).toBeUndefined();
   });
 
-  it("a card reward someone else saw is scored as the policy reads it: in the deck for the shipped table, by faces for the prior one", () => {
+  it("a card reward someone else saw is scored as the policy reads it: in the deck for the shipped table, by faces for the newcomer's", () => {
     const held = [...STARTER, "dead_to_rights"].map((c) => [c, false] as const);
     const expert = botOptions(parseFlags(["--skill", "expert"]).spec).run;
-    const prior = botOptions(parseFlags(["--policy", "prior"]).spec).run;
+    const newcomer = botOptions(parseFlags(["--skill", "newcomer"]).spec).run;
     // Canvass's scry is Grit beside Dead to Rights, read in the deck; on its face it is a scry and no more.
     expect(rewardFeatures(noir, held, 3, [["canvass", false]], expert)[0]!["grit"]).toBeGreaterThan(0);
-    expect(rewardFeatures(noir, held, 3, [["canvass", false]], prior)[0]!["grit"]).toBeUndefined();
+    expect(rewardFeatures(noir, held, 3, [["canvass", false]], newcomer)[0]!["grit"]).toBeUndefined();
   });
 
   it("on a face alone an unnamed operation stays what the face tables were fitted on", () => {

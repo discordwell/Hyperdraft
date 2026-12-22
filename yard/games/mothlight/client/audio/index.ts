@@ -19,8 +19,7 @@ const seaOf = (act: number | null) => `sea.${actOf(act)}` as const;
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
   beds: BEDS,
-  mix: { crossfadeMs: 2200, groundUnder: 5, ringOn: true },
-  early: true,
+  mix: { crossfadeMs: 2200, ringOn: true },
   at: (obs) => {
     const part = keeperPart(obs);
     // Off a fight, a part means the run is over and won.
@@ -29,20 +28,16 @@ export const audio: GameAudio<Shape> = {
   },
   bed: (page, at): readonly BedName[] => {
     const sea = seaOf(at.act);
-    // The drowned choir sings wherever its keeper is not: her own is in another mode, and the two would jar.
-    const night: readonly BedName[] = actOf(at.act) === 2 ? [sea, "hymn"] : [sea];
     // The ferry's tune is for those setting out and those come home; a run lost has only the sea.
     if (page === "title" || page === "newRun" || (page === "ending" && at.part === 1)) return [sea, "ferry"];
     if (page === "fight" && at.boss) {
       const tune = `keeper.${actOf(at.act)}` as const;
       return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];
     }
-    return page === "rest" || page === "service" ? [...night, "cove"] : night;
+    return page === "rest" || page === "service" ? [sea, "cove"] : [sea];
   },
   // A keeper's music is ready long before he is: some seconds' drawing, done while the act's first fights are played.
-  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), ...(at.act === 2 ? ["hymn"] : []), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
+  soon: (_, at) => (at.act === null ? [] : [seaOf(at.act), "cove", `keeper.${actOf(at.act)}`, `keeper.${actOf(at.act)}.late`]),
   // A fight begun and a fight ended have their own.
-  page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
-  // A story's pages turn; what opens one has its own.
-  over: (from) => (from === null ? null : { sound: "page" }),
+  page: (from, to) => (to === "fight" || from === "fight" || from === "title" || to === "ending" ? null : { sound: "page" }),
 };

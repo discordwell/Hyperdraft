@@ -83,7 +83,12 @@ describe("the stops", () => {
     for (const step of run.steps) local = slice.onStep!(step, local);
     const rest = commit(run.state, "offDuty:rest" as ActionKey);
     local = slice.onStep!(rest.step, local);
-    expect(local.rest).toEqual({ heal: rest.step.after.inner.run.hp - rest.step.before.inner.run.hp });
+    // Where it went straight on to, if anywhere: the next row's one stop, a fight by name, any other by its kind's word.
+    const after = rest.step.after.inner;
+    const map = after.run.map!;
+    const moved = map.at !== rest.step.before.inner.run.map?.at ? map.stops.find((x) => x.id === map.at) : undefined;
+    const straight = after.screen.view === "encounter" ? { to: after.screen.case.name } : moved === undefined ? null : { to: map.kinds[moved.kind] };
+    expect(local.rest).toEqual({ heal: rest.step.after.inner.run.hp - rest.step.before.inner.run.hp, straight });
     const next = engine.observe(rest.state).legal[0]!;
     expect(slice.onStep!(commit(rest.state, next.key).step, local).rest).toBeNull();
   });
@@ -109,7 +114,7 @@ describe("the stops", () => {
     expect(c.step.after.inner.screen.view).toBe("board");
     const local = slice.onStep!(c.step, slice.init());
     expect(local.picked).toBeGreaterThanOrEqual(0);
-    expect(slice.model({ obs: c.step.after, shown: c.step.after, view: engine.present(c.state), legal: c.step.after.legal, local, shell: {} as ShellState, profile: engine.profiles.fresh }).picked).toBe(local.picked);
+    expect(slice.model({ obs: c.step.after, shown: c.step.after, view: engine.present(c.state), legal: c.step.after.legal, local, shell: {} as ShellState }).picked).toBe(local.picked);
     const next = engine.observe(c.state).legal[0]!;
     expect(slice.onStep!(commit(c.state, next.key).step, local).picked).toBeUndefined();
   });
@@ -127,8 +132,8 @@ describe("the act seam", () => {
   it("hands the views what a player may see and what the slice holds", () => {
     const s = start();
     const o = engine.observe(s);
-    const local: Local = { aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4 };
+    const local: Local = { aim: 5, rest: { heal: 4, straight: null }, seamAt: 1, picked: 4 };
     const shell = {} as ShellState;
-    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell, profile: engine.profiles.fresh })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4, shell });
+    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell, profile: engine.profiles.fresh })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4, straight: null }, seamAt: 1, picked: 4, shell });
   });
 });

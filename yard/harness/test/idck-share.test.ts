@@ -1,6 +1,6 @@
 // The ID check's plants for the share rule (harness unit ID, item 2; the check, yard/notes/harness-ID-check.md): the
 // checker's own numbers, not the builder's. A measure on a budget says "nobody wins" only where the runs it read bear
-// it (lab-result.ts `fewWins`): how often a sound starter (7 of 200, delve's) is faulted on a budgeted sample,
+// it (lab-result.ts `fewWins`): how often a sound starter (7 of 200, delve's census) is faulted on a budgeted sample,
 // how often a dead one (0 of 200) is missed, over twenty seeds of the checker's draw; and the readers fed samples the
 // builder's tests do not use.
 
@@ -9,9 +9,10 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import wins from "../checks/players/wins-through.check.ts";
+import census from "../checks/content/dud-census.check.ts";
 import growth from "../checks/balance/growth-pays.check.ts";
 import { fewWins, nobodyWins } from "../checks/content/lab-result.ts";
-import { plantLab } from "../plants/content/lab-base.ts";
+import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { soundGrowth } from "../plants/balance/growth-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
@@ -86,27 +87,33 @@ describe("the share rule on twenty seeds of the checker's draw", () => {
   });
 });
 
-/** A growth measure read on a budget: the starter taking no card played on `runs` runs, `won` of them won; full sample `full`. */
-function budgeted(won: number, runs: number, full: number) {
-  const r = soundGrowth(game, "stub", {});
-  const arms = r.arms.map((a) => (a.arm.id !== "strongest:draft:none" ? a : { ...a, runs: a.runs.slice(0, runs).map((x, i) => ({ ...x, result: i < won ? ("won" as const) : ("lost" as const) })) }));
+/** A sound census on a budget: the first player's starter on `runs` runs, `won` won, of a full `full`. */
+async function budgeted(won: number, runs: number, full: number) {
+  const r = await soundCensus(game, "stub");
+  const first = r.players[0]!.name;
+  const arms = r.arms.map((a) => (a.arm.id !== `${first}:base` ? a : { ...a, runs: a.runs.slice(0, runs).map((x, i) => (i < won ? { ...x, result: "won" as const, act: 3, bosses: [1, 2, 3] } : { ...x, result: "lost" as const, act: 2, bosses: [1] })) }));
   return { ...r, arms, seeds: { ...r.seeds, runs: full } };
 }
 
 describe("every reader passes the sample it read", () => {
-  it("wins-through: 3 of 40 and 4 of 100 of a full 200 fault nothing; 4 of 100 as the whole faults by the count", async () => {
+  it("wins-through and the dud census: 3 of 40 and 4 of 100 of a full 200 fault nothing; 4 of 100 as the whole faults by the count", async () => {
     for (const [won, runs] of [[3, 40], [4, 100]] as const) {
-      const c = plantLab(ctx, `idck-share-${won}-${runs}`, "growth", budgeted(won, runs, FULL));
+      const c = plantLab(ctx, `idck-share-${won}-${runs}`, "census", await budgeted(won, runs, FULL));
       const v = await wins.run(game, c);
       expect(v.faults ?? []).toEqual([]);
       expect(v.evidence).toContain(`wins ${won} of ${runs} runs, a sample of the full 200 too small`);
+      const d = await census.run(game, c);
+      expect(d.state).not.toBe("untrusted");
     }
-    const whole = plantLab(ctx, "idck-share-whole-100", "growth", budgeted(4, 100, 100));
+    const whole = plantLab(ctx, "idck-share-whole-100", "census", await budgeted(4, 100, 100));
     expect((await wins.run(game, whole)).faults!.map((f) => f.code)).toEqual(["players.nobody-wins"]);
+    const d = await census.run(game, whole);
+    expect(d.state).toBe("untrusted");
+    expect(d.evidence).toMatch(/untrusted: the measuring player wins 4 of 100 runs by the run's end/);
   });
 
   it("growth: every drafter 0 past the boss on 120 runs faults as the whole sample, and not as 120 of a full 200", async () => {
-    const r = soundGrowth(game, "stub", { "draft:first": -0.3, "draft:random": -0.2, "draft:judged": 0.15, "dead:1": -0.1, "live:1": 0.05 });
+    const r = soundGrowth(game, "stub", { "draft:first": -0.3, "draft:random": -0.2, "draft:table": 0.15, "dead:1": -0.1, "live:1": 0.05 });
     const lost = { ...r, arms: r.arms.map((a) => ({ ...a, runs: a.runs.map((x) => ({ ...x, result: "lost" as const, bosses: [] })) })) };
     const whole = await growth.run(game, plantLab(ctx, "idck-growth-whole", "growth", lost));
     expect(whole.state).toBe("untrusted");

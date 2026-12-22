@@ -82,11 +82,6 @@ export const TOWN = { Town: 1 };
 export const play = (label: string, target: string | null = null): Step => ({ act: { do: "play", card: label, target } });
 /** The end of the turn on a payload: each `{Label}@n` a lay on flatcar n, `:hb` last for a highball, "" the plain end. */
 export const end = (payload = ""): Step => ({ act: { do: "endTurn", payload } });
-const overKey = (label: string, flatcar: number) => ({ do: "hub", id: TRAIN, payload: `swing:{${label}}@${flatcar}` }) as const;
-/** A card laid over the carriage on a flatcar with Swing Coupling, inside the turn: it couples then, and the old card is back in the hand. */
-export const layOver = (label: string, flatcar: number): Step => ({ act: overKey(label, flatcar) });
-/** Whether the train takes that now. */
-export const canLayOver = (label: string, flatcar: number, is: boolean): MechCheck => ({ check: "can", do: overKey(label, flatcar), is });
 /** The checks after the last action, in one step. */
 export const now = (...checks: Extract<Step, { readonly expect: unknown }>["expect"]): Step => ({ expect: checks });
 /** What the train shows at a dotted path of its view (words.ts `TrainView`). */

@@ -1,7 +1,7 @@
 // A gate's job makes every long measure its checks read, before they run (harness unit HW, gap 2). A check that reads a
 // measure its gate's job does not make makes it in line, at the stage's end, on the stage end's own workers: slow, and
 // not on the second machine. The HX check found two such (balance.pool-seen and content.pool-seen-census read the pool
-// census) when they landed. This reads each check's own
+// census; balance.no-cruise reads the census and the player's cause) when they landed. This reads each check's own
 // source for the calls that make a measure in line and holds its registration (`Check.measures`) to them.
 
 import { readFileSync, readdirSync } from "node:fs";
@@ -31,7 +31,7 @@ describe("a gate's job makes what its checks read", () => {
   it("reads the calls that make a measure in line", () => {
     expect(measuresMadeBy(`const r = await readOrMake<M>(game, ctx, "pool-seen", "LN334"); const t = await readOrMakeTrust(ctx, game);`)).toEqual(["player-cause", "pool-seen"]);
     expect(measuresMadeBy(`await makeStrength(game, ctx); await makeTiers(game, ctx);`)).toEqual(["strength", "strength-tiers"]);
-    expect(measuresMadeBy(`readLab(game, ctx, "growth", "LN1")`)).toEqual([]);
+    expect(measuresMadeBy(`readLab(game, ctx, "census", "LN1")`)).toEqual([]);
   });
 
   it("states, for every check, each measure the check makes in line", async () => {
@@ -47,7 +47,7 @@ describe("a gate's job makes what its checks read", () => {
       const listed = new Set(checks.get(id)?.measures ?? []);
       for (const m of made) if (!listed.has(m)) missing.push(`${id} makes ${m} in line; its measures lack it`);
     }
-    expect(read).toBeGreaterThanOrEqual(6);
+    expect(read).toBeGreaterThanOrEqual(9);
     expect(missing).toEqual([]);
   });
 });

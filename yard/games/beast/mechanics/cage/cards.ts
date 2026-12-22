@@ -77,7 +77,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
   if ("topdeck" in o) return { op: "topdeck", n: o.topdeck } as Op;
   if ("scry" in o) return { op: "scry", n: o.scry } as Op;
   if ("giveAway" in o) return { op: "exhaustFromHand", n: o.giveAway } as Op;
-  if ("bet" in o) return { op: "mech", id: DARE, ev: o.as, n: o.bet } as Op;
+  if ("bet" in o) return { op: "mech", id: DARE, ev: "bet", n: o.bet } as Op;
   const needsTarget = aimed && AIMED_EVS.includes(o.cage);
   return { op: "mech", id: CAGE, ev: o.cage, n: o.n, ...(needsTarget ? { target: chosen } : {}) } as Op;
 }

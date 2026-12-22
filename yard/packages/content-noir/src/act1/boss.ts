@@ -32,9 +32,9 @@ const openTheLedger = action("open_the_ledger", "Call a Debtor", [{ op: "summon"
 // comment, elites.ts), and he is 220 (below).
 const callInADebt = action("call_in_a_debt", "Call Another Debtor", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2 }, apply("grit", 2, self)]);
 
-const hookedPole = action("hooked_pole", "Hooked Pole", [attack(13)], "hook");
-const countItTwice = action("count_it_twice", "Two Hooks", [attack(9, 2), apply("grit", 2, self)], "hook");
-const foreclose = action("foreclose", "Collect", [attack(5, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
+const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
+const countItTwice = action("count_it_twice", "Two Hooks", [attack(7, 2), apply("grit", 2, self)], "hook");
+const foreclose = action("foreclose", "Collect", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
 
 export const act1Boss: readonly EnemyDef[] = [
   {
@@ -82,7 +82,7 @@ export const act1Boss: readonly EnemyDef[] = [
     // "Shoves for 4. Leaves when Read the debts fills" (the step's on-fill
     // effect, spine.ts). Tuned: Shove 3, with the Ragman's numbers above.
     id: DEBTOR, name: "Debtor", acts: [1], role: "minion", hp: 8,
-    pattern: always("shove", "Shove", [attack(4)], "fist"),
+    pattern: always("shove", "Shove", [attack(3)], "fist"),
     triggers: [],
   },
 ];

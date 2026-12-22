@@ -33,7 +33,7 @@ export function faceWords(effect: readonly Op[]): OpWord[] {
   return effect.flatMap((o): OpWord[] => {
     if (o.op === "block" || o.op === "topdeck" || o.op === "scry") return [o.op];
     if (o.op === "exhaustFromHand") return ["giveAway"];
-    if (o.op === "mech" && o.id === DARE) return [o.ev as OpWord];
+    if (o.op === "mech" && o.id === DARE) return ["bet"];
     if (o.op === "mech" && o.id === CAGE) return o.ev === "aimed" || o.ev === "loud" ? [] : [o.ev as OpWord];
     return [o.op as OpWord];
   });

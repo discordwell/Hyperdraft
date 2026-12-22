@@ -31,9 +31,7 @@ export function arrivalsOf(content: Content, events: readonly LogEntry[]): Arriv
 
 /** What the player did, read from the screen the step started on and its action: a case closed, or a day off. */
 export function didOf(before: Observation, action: Action, last: EncounterResult | null): Did | null {
-  if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way ?? "cracked" } : null;
-  // Out of a case with nothing paid, there is no reward screen between it and the next day.
-  if (before.screen.view === "encounter" && last?.way === "unpaid") return { kind: "case", case: last.case, way: last.way };
+  if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way === "passed" ? "passed" : "cracked" } : null;
   if (before.screen.view === "study") return { kind: "dayOff", off: "study" };
   if (before.screen.view === "fence") return { kind: "dayOff", off: "fence" };
   if (action.t === "offDuty") return { kind: "dayOff", off: action.what };
@@ -105,7 +103,7 @@ export function toldFromState(story: Story, content: Content, s: StateFacts): Te
   if (s.day === 1) return { told: tell(story, { kind: "actStart" }, s.board.map((l) => ({ lead: l, why: arrivalWhy(content, l), soured: false })), s.flags, s.act, 1), place: null };
   const yesterday = s.day - 1;
   const did: Did | null =
-    s.lastOffDuty === yesterday ? { kind: "dayOff", off: "rest" } : s.last !== null && s.last.result === "victory" && s.closed.includes(s.last.case) ? { kind: "case", case: s.last.case, way: s.last.way ?? "cracked" } : null;
+    s.lastOffDuty === yesterday ? { kind: "dayOff", off: "rest" } : s.last !== null && s.last.result === "victory" && s.closed.includes(s.last.case) ? { kind: "case", case: s.last.case, way: s.last.way === "passed" ? "passed" : "cracked" } : null;
   const follow = new Set<LeadId>(did?.kind === "case" ? (content.cases[did.case]?.followUps ?? []) : []);
   const drawn = s.day === first ? 3 : 1;
   const recent = s.offered.slice(-(drawn + follow.size));

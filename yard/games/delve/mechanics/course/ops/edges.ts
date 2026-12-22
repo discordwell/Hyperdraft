@@ -103,13 +103,9 @@ function keep(x: WorkCtx, uid: number, b: number, n: number): void {
   x.port.emit("kept", n, b < 0 ? { card: uid } : { card: uid, block: b });
 }
 
-/**
- * After every fire of a card, a dig on the face and a fire from the hand among them: the tiers it gains each time it
- * fires, by its own words (Keld's Heirloom) and by what honed it (`CourseState.honed`), so its next fire is already higher.
- */
-export function honeAfter(x: WorkCtx, s: { readonly uid: number; readonly tier: Tier; readonly data: CourseCardData }, b: number): void {
-  const own = s.data.ops.reduce((n, op) => n + (op.op === "tierKeep" && op.at === "self" ? stepsAt(op.n, s.tier) : 0), 0);
-  const n = own + (x.c.honed?.[String(s.uid)] ?? 0);
+/** After a fire of a honed card (`CourseState.honed`): the tiers it gains each time it fires, so its next fire is already higher. */
+export function honeAfter(x: WorkCtx, s: { readonly uid: number }, b: number): void {
+  const n = x.c.honed?.[String(s.uid)] ?? 0;
   if (n > 0) keep(x, s.uid, b, n);
 }
 
@@ -151,14 +147,13 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer
   },
   // Hone and Keld's Heirloom (S15, cap 7; 2026-12-22): a tier after each fire, for the rest of the fight, with no top. Hone
   // gives the next card that, so a card that stands, or fires twice, climbs by itself; a second Hone on it adds another.
-  // The Heirloom is honed as it comes (`honeAfter`), so it climbs where it digs too: its fire in place of its hit gave it
-  // nothing, and its words say "each time it fires" (2026-12-22).
+  // The Heirloom is honed as it comes, by its own fire, so it keeps nothing where it digs.
   tierKeep: {
     part: "P-edge",
     fields: { at: is.oneOf(["next", "self"]), n: is.whole },
     fire: (op, x) => {
-      if (op.at === "self") return;
       const n = stepsAt(op.n, x.s.tier);
+      if (op.at === "self") return keep(x, x.s.uid, x.b, n);
       for (const b of x.reach(op.at, x.end)) {
         const s = x.slots[b];
         if (s === null || s === undefined) continue;

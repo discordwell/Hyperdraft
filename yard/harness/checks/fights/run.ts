@@ -4,7 +4,7 @@
 // - **Who plays.** The game's strongest player is the ladder's reference rung (the search with the game's own leaf and
 //   its fitted drafter) where the game has a fitted run policy, and the search on the prior run policy where it has
 //   none (harness/jobs/ladder.ts `rungsOf`). The careless player is the ladder's lowest rung, random play: in a game
-//   whose turn is one end payload every search player plays the same turn, so a loose search is no careless player
+//   whose turn is one end payload every search player plays the same turn, so a fallible dial is no careless player
 //   there.
 // - **The boards.** Every fight a run of the strongest player met on Hard, on confirm seeds (`fights.read-runs`), and
 //   every fight a person's recorded run met, for a game the shell draws: the only boards of a fight the sim's player

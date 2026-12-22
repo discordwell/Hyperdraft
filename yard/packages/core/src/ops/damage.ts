@@ -81,7 +81,7 @@ export const damage: OpModule<"damage"> = {
  * 0 still hits for its Grit (Stiff-Arm at 0 Block).
  */
 function land(es: EncSim, op: DamageOp, ctx: EffectCtx, target: UnitRef, amount: number): void {
-  const attack = isAttack(ctx.source, "damage", op.target);
+  const attack = isAttack(ctx.source, "damage");
   const attacker = actorOf(ctx);
   if (typeof op.amount !== "number" && amount <= 0) {
     const you = attack && attacker !== null ? statusesOf(es, attacker) : null;
@@ -119,7 +119,7 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   if (combat === null || landed === undefined || base === null) return null;
   const attacker = actorOf(combat.ctx);
   const you = attacker === null ? null : statusesOf(combat.es, attacker);
-  const attack = isAttack(combat.ctx.source, "damage", op.target);
+  const attack = isAttack(combat.ctx.source, "damage");
   const table = statusTableOf(combat.es.game);
   // A hit re-aimed after the chosen enemy fell (rule 70, where the game re-aims) is the plain text's only at the number
   // it prints for that enemy.
@@ -150,5 +150,5 @@ function shownHit(tc: TextCtx, target: Sel, n: number): number {
   const only = targets[0];
   const table = statusTableOf(es.game);
   const targetStatuses = only !== undefined && targets.length === 1 ? statusesOf(es, only) : noStatuses(table);
-  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage", target), hitFactors(es.game.content.tuning), table);
+  return computeHit(n, attacker === null ? null : statusesOf(es, attacker), targetStatuses, isAttack(ctx.source, "damage"), hitFactors(es.game.content.tuning), table);
 }

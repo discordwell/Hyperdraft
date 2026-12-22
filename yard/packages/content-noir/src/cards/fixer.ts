@@ -8,7 +8,7 @@
 
 import type { CardDef, Count, Effect, HabitFace, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifPaired, perAttacker } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifPaired } from "../dsl.ts";
 
 const rainyDayFund: Passives = {
   triggers: [{ on: "turnEnd", when: null, effect: [block({ base: 0, per: 3, of: { count: "energy" } })] }],
@@ -51,8 +51,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("sleeve_card"), name: "Sleeve Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key", "book"],
-    base: face(1, [block(perAttacker(6))], ["pocket"]),
-    upgraded: face(1, [block(perAttacker(9))], ["pocket"]),
+    base: face(1, [ifPaired([block(8)], [block(5)])], ["pocket"]),
+    upgraded: face(1, [ifPaired([block(11)], [block(7)])], ["pocket"]),
   },
   {
     // 2026-12-06, BRIEF 5.10 (scaling, in every deck): the Fixer's first Attack, paid for the Paired hand it holds and then
@@ -66,13 +66,13 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: { ...face(1, [draw(2)]), spent: nextTurn(raise) },
-    upgraded: { ...face(1, [draw(3)]), spent: nextTurn(raise) },
+    base: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(1)]),
+    upgraded: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(2)]),
   },
   {
     id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw({ base: 0, per: 1, of: paired })], ["pocket"]),
-    upgraded: face(0, [draw({ base: 1, per: 1, of: paired })], ["pocket"]),
+    base: face(0, [ifPaired([draw(2)])], ["pocket"]),
+    upgraded: face(0, [ifPaired([draw(3)])], ["pocket"]),
   },
   {
     id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],

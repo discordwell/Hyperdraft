@@ -1,4 +1,4 @@
-// `pnpm gfx:hand --game <id>`: the hand pass (the owner, 2026-12-12, for every game: a click never spends a card). In a
+// `pnpm gfx:hand --game <id>`: the hand pass (the owner, 2026-12-21, for every game: a click never spends a card). In a
 // real browser, on every scripted fight of a game the shell draws, at rest and with no choice pending, each card of the
 // hand is pressed twice in the same place, lifted and let go over the hand, and lifted and let go where nothing takes
 // it, and must still be there; then the ways that must still play it, a drag to its place and a pick and its place

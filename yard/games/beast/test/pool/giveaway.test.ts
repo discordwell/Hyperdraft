@@ -225,36 +225,6 @@ describe("P-giveaway in a fixture fight", () => {
     expect(usedPile(s)).toBe(2);
   });
 
-  // The cards round, 2026-12-22.
-  it("Gift Card's better face counts what was used up before it: 2 Block for each, twice that with Clearance Sale", () => {
-    const blockOf = (tier: 0 | 1, trophies: readonly "clearance"[]): number => {
-      let s = dealt("counting", [["gift_card", tier], ...surprises(10)], ["gift_card"], { trophies });
-      s = edit(s, (es) => {
-        for (const uid of es.enc.piles.unseen.slice(0, 3)) toExhausted(es, uid);
-      });
-      return read(play(s, inHand(s, "gift_card")[0]!).state).enc.player.block;
-    };
-    expect([blockOf(0, []), blockOf(1, []), blockOf(0, ["clearance"]), blockOf(1, ["clearance"])]).toEqual([6, 6 + 2 * 3, 6, 6 + 2 * 3 * GIVEAWAY_TROPHIES.clearance.times]);
-  });
-
-  it("Jumble Sale: he gives none, some or all of his hand, draws as many (one more on its better face), and it is as loud as he gave", () => {
-    const sale = (tier: 0 | 1, give: number): readonly number[] => {
-      const s0 = dealt("eyes_alone", [["jumble_sale", tier], ...surprises(14)], ["jumble_sale", "surprise", "surprise", "surprise", "surprise"]);
-      const eyes = thingAt(s0, 0);
-      let s = play(s0, inHand(s0, "jumble_sale")[0]!).state;
-      for (let i = 0; i < give; i++) s = act(s, `chooseCard:${inHand(s, "surprise")[0]!}`).state;
-      if (give < 4) s = act(s, "doneChoosing").state;
-      expect(read(s).enc.pending).toBeNull();
-      return [usedPile(s), read(s).enc.piles.hand.length, frightOf(s, eyes), cageIn(s).noise];
-    };
-    // Three given away make it one of the big noise's.
-    const big = (loud: number): number => (loud >= 3 ? loud : 0);
-    for (const give of [0, 1, 3, 4]) {
-      expect(sale(0, give), `${give} given`).toEqual([give, 4, give, big(give)]);
-      expect(sale(1, give), `${give} given, the better face`).toEqual([give, 5, give, big(give)]);
-    }
-  });
-
   it("Biggest Giveaway Ever hears itself and each card used up after it", () => {
     let s = dealt("eyes_alone", ["giveaway", "gift_card", ...surprises(8)], ["giveaway", "gift_card"]);
     const eyes = thingAt(s, 0);
@@ -382,8 +352,7 @@ describe("P-giveaway: words and worth", () => {
     for (const k of ["bargain_bin", "bars_house", "warehouse", "bury_tape"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
     // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time, so it says so, not the readers' "for each".
     for (const t of [0, 1]) expect([t, text("giveaway", t).includes("each time a card is used up")]).toEqual([t, true]);
-    // 2026-12-22: Gift Card's better face reads the count it makes.
-    for (const k of ["give_away", "gift_card", "clear_shelves"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, k === "gift_card" && t === 1]);
+    for (const k of ["give_away", "gift_card", "clear_shelves"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, false]);
   });
 
   it("Empty the Warehouse names the kept cards that stay; Biggest Giveaway Ever says when its Fright lands", () => {

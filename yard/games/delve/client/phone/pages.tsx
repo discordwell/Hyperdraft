@@ -16,44 +16,35 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- the run bar -------------------------------------------------------------------------------------------------
 
-/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals, the run's deal. */
-export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
+/** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals. */
+export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number };
 
 /**
  * Each bar item's width on a phone: its glyph (18) and its number at 13 px, a finger wide at least. Health holds
  * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
  * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
  */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
-/** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
-export const BAR_GAP = 4;
+export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, settings: TAP } as const;
+const BAR_GAP = 4;
 
-/**
- * The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). Where they are
- * more than its width holds, the ores fold to one chip, and then the depth goes: "This run" beside it says it too.
- */
-export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean; readonly depth: boolean } {
+/** The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). */
+export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean } {
   const left: [string, number, Part["kind"]][] = [["health", BAR_ITEM.health, "explain"]];
   if (need.rested) left.push(["rested", BAR_ITEM.rested, "explain"]);
   left.push(["gold", BAR_ITEM.gold, "explain"]);
   if (need.keepsakes > 0) left.push(["keepsakes", BAR_ITEM.keepsakes, "explain"]);
   if (need.keepers) left.push(["keepers", BAR_ITEM.keepers, "explain"]);
-  if (need.deal) left.push(["deal", BAR_ITEM.deal, "explain"]);
-  const right = (fold: boolean, depth: boolean): [string, number, Part["kind"]][] => [
-    ...(depth ? ([["depth", BAR_ITEM.depth, "explain"]] as [string, number, Part["kind"]][]) : []),
+  const right = (fold: boolean): [string, number, Part["kind"]][] => [
+    ["depth", BAR_ITEM.depth, "explain"],
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
     ["deck", BAR_ITEM.deck, "control"],
     ["stats", BAR_ITEM.stats, "control"],
-    // The shell's own two, last (RunBar.tsx): the "?" was left out of this sum, and a bar with a deal's mark, keepsakes and
-    // three metals pushed the settings past a phone's edge (2026-12-22).
-    ["rules", BAR_ITEM.rules, "control"],
     ["settings", BAR_ITEM.settings, "control"],
   ];
   const width = (xs: readonly [string, number, Part["kind"]][]): number => xs.reduce((a, [, w]) => a + w, 0) + Math.max(0, xs.length - 1) * BAR_GAP;
   const room = size.w - 2 * SIDE - 2 * BAR_GAP;
-  const oreFolded = need.ore > 1 && width(left) + width(right(false, true)) > room;
-  const depth = width(left) + width(right(oreFolded, true)) <= room;
-  const r = right(oreFolded, depth);
+  const oreFolded = need.ore > 1 && width(left) + width(right(false)) > room;
+  const r = right(oreFolded);
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
   let x = SIDE;
   for (const [name, w, kind] of left) {
@@ -65,7 +56,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
     parts.push(part(name, kind, { x, y: 0, w, h: BAR_H }, { in: "bar", px: 13 }));
     x += w + BAR_GAP;
   }
-  return { size, parts, oreFolded, depth };
+  return { size, parts, oreFolded };
 }
 
 // ---- a popout --------------------------------------------------------------------------------------------------------
@@ -147,7 +138,7 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
 
 /** The right column's width: a forge tile and the slab's room round it. */
 export const COL_W = 156;
-/** A forge tile on a phone (views.tsx `PHONE_TILE`): the card's picture, its name, the tier it rises to, the ore it costs. */
+/** A forge tile on a phone (views.tsx `TILE` is 150 by 60): the card's name, the tier it rises to, the ore it costs. */
 export const TILE = { w: 140, h: 52 } as const;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;

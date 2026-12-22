@@ -94,11 +94,11 @@ describe("the probe pack", () => {
     expect(c.starterDeck).toHaveLength(10);
   });
 
-  it("holds the parts as relics with no triggers of their own, each worded by the module that reads it", () => {
+  it("holds the fourteen parts as relics with empty passives, each worded by the module that reads it", () => {
     expect(Object.keys(c.relics).sort()).toEqual(PART_KEYS.map(part).sort());
     for (const k of PART_KEYS) {
       const r = c.relics[part(k)]!;
-      expect(r.passives.triggers, k).toEqual([]);
+      expect(r.passives, k).toEqual({ triggers: [], statics: [] });
       expect((moduleRelicText(game, r) ?? "").length, k).toBeGreaterThan(0);
     }
   });
@@ -114,7 +114,7 @@ describe("the probe pack", () => {
     ]);
     expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
     expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 2]);
-    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open", ownRelics: 1 });
+    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" });
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
       { common: 150, uncommon: 250, rare: 300 },

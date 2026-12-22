@@ -3,7 +3,7 @@
 // or where the count adds none to the amount printed.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardUid, EnemyUid, GameState, Op } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyUid, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, observe, partsNow } from "../../../packages/core/src/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
@@ -71,9 +71,6 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       c.bars = 11;
       c.noise = 8;
       c.drawn = 2;
-      // 2026-12-22: panic on no thing, which a calm takes too (Reaction Shot said its number without it), and a loud card before it (Encore).
-      c.own = 3;
-      c.loudest = 6;
       Object.assign(famOf(c, "turn"), { turn: 3, plays: 2, quiet: 4 });
       es.enc.player.block = 9;
       // A card came before it this turn: its number is its own work, and Creeped Out has landed.
@@ -86,8 +83,6 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
 }
 
 const cageOf = (es: ReturnType<typeof read>): CageState => es.enc.mech![CAGE] as unknown as CageState;
-
-const faceOps = (def: CardDef, tier: number): readonly Op[] => (def.type === "junk" ? [] : (tier > 0 ? def.upgraded : def.base).effect);
 
 /** What a clause of a hand card gives, its operations played on the fight as its floor starts: how far each thing it can change moved. */
 function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number[] {
@@ -130,10 +125,7 @@ describe("every card's number is what playing it gives", () => {
           it(`${def.name}${tier > 0 ? "+" : ""}${trophies.length > 0 ? ` under ${trophies.join(" and ")}` : ""}: ${a.n}`, () => {
             // Lean on It's two counts are said together: "(3 and 3 now)".
             expect(face(s, k)).toMatch(new RegExp(`\\((\\d+ and )?${a.n}( and \\d+)? now\\)`));
-            // Stage Dive's number is what it would do to a thing that can take it: its nerve is the most the target takes.
-            const target = read(s).enc.enemies[0]!;
-            const capped = def.type === "attack" && faceOps(def, tier).some((o) => o.op === "mech" && o.ev === "stopAtNerve");
-            expect(given(s, uid, a, def.type === "attack")).toContain(capped ? Math.min(a.n, target.hp) : a.n);
+            expect(given(s, uid, a, def.type === "attack")).toContain(a.n);
           });
         }
       }

@@ -2,15 +2,11 @@
 // a drawing made in code. Pixi screens use resolveAsset directly.
 
 import type { CSSProperties } from "react";
-import { useLater } from "../app/later.tsx";
-import { DRAWINGS } from "../app/parts.ts";
 import { resolveAsset } from "../assets/resolve.ts";
 import { tinyAt } from "../assets/tiny.ts";
 
 export function Art(props: { readonly assetKey: string; readonly act: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" }) {
   const r = resolveAsset(props.assetKey, props.act);
-  // A picture drawn in code comes with the drawings, asked for by the first that wants one.
-  useLater(DRAWINGS, r !== null && r.url === null && r.row.kind !== "scene");
   if (r === null || r.url === null) return null;
   // A place shows its small copy, blurred, until its painting has come (tiny.ts): never an empty frame. The copy goes then,
   // so none of it shows through a painting with a hole in it (the office's window).

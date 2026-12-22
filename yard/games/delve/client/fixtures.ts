@@ -37,25 +37,23 @@ const keepsake = (key: string, name: string, rarity: RelicRarity, says: string):
 });
 
 /**
- * Each is keyed by the pool's keepsake whose picture it wears (skin/keepsakes.ts).
- *
  * Mechanic synthesis 7.1's five drafts, named as this world's things (story section 12; VOICE.md, "What stays plain").
  * The three that lift a road are a boss's (rarity `boss`), so a boss's one of three is a road each. The two on the noise
  * are a harder fight's choice of two and a find's.
  */
 const KEEPSAKE_DEFS: readonly RelicDef[] = [
   // The cairn road: the Work spent building the first Cairn.
-  keepsake("mossy", "Waymark Stone", "boss", "Each fight opens with a Cairn on the first block."),
+  keepsake("waymark", "Waymark Stone", "boss", "Each fight opens with a Cairn on the first block."),
   // The mason: the same, for the first wall.
-  keepsake("plumb", "Waller's Line", "boss", "Each fight opens with a Drystone Wall on the first block."),
+  keepsake("line", "Waller's Line", "boss", "Each fight opens with a Drystone Wall on the first block."),
   // The smith: the ore for one step of Temper's count.
   // G2 r1 p1 (looker-first-timer F7): "stone edge" and "worked" were words no card or tooltip used.
-  keepsake("strap", "Bluesilver Band", "boss", "Your first Pick each fight is a tier higher."),
+  keepsake("band", "Bluesilver Band", "boss", "Your first Pick each fight is a tier higher."),
   // The noise's bill in later fights (B1.4-risk-relics: it softens the risk's cost).
   // G2 r1 p1 (looker-first-timer F7): "a spike's ring" and "the act's count" were shown nowhere before Act 1's end.
-  keepsake("vest", "Fleece Wrap", "uncommon", "Your walls make no noise."),
+  keepsake("fleece", "Fleece Wrap", "uncommon", "Your walls make no noise."),
   // The noise's upside (B1.4-risk-relics: it raises the risk's upside).
-  keepsake("listening", "Hazel Rod", "rare", "Shows the next two things your noise will wake, and ore you dig counts half again at the forge."),
+  keepsake("rod", "Hazel Rod", "rare", "Shows the next two things your noise will wake, and ore you dig counts half again at the forge."),
 ];
 
 /**

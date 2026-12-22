@@ -12,7 +12,6 @@
 import type { ActionId, Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
 import { fightId } from "../content/fights.ts";
-import { RISE } from "../content/statuses.ts";
 import type { FoeKey } from "../content/foes.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
@@ -196,32 +195,6 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       work(braces(14, 5)),
       // No second one comes.
       expect(noiseSaid(), { check: "enemies", are: ["Watch", "Crawler"] }),
-    ],
-  },
-  {
-    // noise.draws-in (2026-12-22). Six Works of Braces bring the bear no nearer to falling. Its own Roars, in turns 3 and
-    // 6, give it Rise 3 each; the dark's drawing in adds 1 as turn 7 starts, then 2 as turn 8 does. The Pick of turn 8's
-    // Work takes health off it, so nothing is added as turn 9 starts.
-    id: "draws-in",
-    title: "When six Works in a row bring no foe nearer to falling, every foe gains Rise as each turn starts, 1, then 2, until one is hurt",
-    teaches: [],
-    setup: fight(4, [...cards("Brace", "brace", 42), card("Pick", "pick"), ...cards("Brace", "brace", 11, 43)], { enemies: { Bear: 1 } }),
-    script: [
-      work(braces(1, 4)),
-      work(braces(7, 4)),
-      expect(heard("draws", null)),
-      work(braces(13, 4)),
-      // It shows three turns before it bites.
-      expect(heard("draws.turns", 3), heard("draws.rise", 1)),
-      work(braces(19, 4)),
-      work(braces(25, 4)),
-      expect(heard("draws.turns", 1), { check: "status", unit: "Bear", status: RISE, is: 3 }),
-      work(braces(31, 4)),
-      expect(heard("draws.turns", 1), heard("draws.rise", 2), { check: "status", unit: "Bear", status: RISE, is: 7 }),
-      work(braces(37, 4)),
-      expect(heard("draws.rise", 4), { check: "status", unit: "Bear", status: RISE, is: 9 }),
-      work(`{Pick}@0,${braces(43, 3, 1)}`),
-      expect(heard("draws", null), { check: "status", unit: "Bear", status: RISE, is: 9 }),
     ],
   },
   {

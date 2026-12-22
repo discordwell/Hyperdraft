@@ -85,13 +85,6 @@ function heardFrom(n: Node, out: Node, seen = new Set<Node>()): boolean {
   return n.outs.some((o) => heardFrom(o, out, seen));
 }
 
-/** The gain on the way from `n` to the output, down its first path. */
-function levelTo(n: Node, out: Node): number {
-  let level = 1;
-  for (let at: Node | undefined = n; at !== undefined && at !== out; at = at.outs[0]) level *= at.gain?.value ?? 1;
-  return level;
-}
-
 /** A recording world: the page's sound as a graph a test reads. `now` is the audio clock, moved by the test. */
 export class RecordingWorld implements AudioWorld {
   now = 0;
@@ -181,12 +174,6 @@ export class RecordingWorld implements AudioWorld {
     const el = { src, loop: true, preload: "auto", currentTime: 0, get paused() { return paused; }, get loads() { return loads; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true), load: () => void loads++ } as unknown as HTMLMediaElement;
     this.elements.push(el);
     return el;
-  }
-
-  /** How loud a bed heard now stands at the output, as a gain. */
-  bedLevel(bed: DrawnBed): number {
-    const b = this.bedNodes.find((x) => !x.stopped && x.what === bed);
-    return b === undefined || this.out === null ? 0 : levelTo(b.node, this.out);
   }
 
   /** The beds heard now: a drawn bed's object, or a file bed's address. */

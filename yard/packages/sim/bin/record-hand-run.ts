@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import type { CardUid, GameState, LegalAction, Observation } from "@yard/core";
 import { DEFAULT_GAME, gameArg, legalAction, newRun, observe, seed, step, withoutGame } from "@yard/core";
 import { actionNames, narrate, renderObservation } from "@yard/protocol";
-import { SearchBot, gameRefOf, loadGame, manifestOf, publicModel } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, gameRefOf, loadGame, manifestOf, publicModel } from "../src/index.ts";
 
 const manifest = manifestOf(gameArg(process.argv.slice(2)));
 const game = await loadGame(gameRefOf(manifest));
@@ -65,7 +65,7 @@ function steer(obs: Observation, state: GameState, s: Steer): LegalAction | unde
 
 function record(runSeed: number): { lines: string[]; narration: string[]; screens: string[]; state: GameState } {
   let state = newRun(game, { seed: seed(runSeed), difficulty: "regular" });
-  const bot = new SearchBot(game);
+  const bot = new SearchBot(game, BOT_DEFAULTS, false);
   bot.reset();
   const s: Steer = { studied: false, bothPlayed: false };
   const lines: string[] = [];

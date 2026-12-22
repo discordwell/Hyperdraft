@@ -49,7 +49,7 @@ describe("content.owner-numbers", () => {
 
   it("reads the game's own kept owner numbers, and none another check holds", () => {
     const row = (id: string, over: Partial<LedgerRow>): LedgerRow => ({ id, date: "2026-12-04", quote: "q", rule: "r", mark: "owner-number", binding: "kept", scope: "game:g", holder: { kind: "pending", unit: "D1", then: "check:gate:content.owner-numbers" }, proposed: [], ...over });
-    const rows = [row("a", {}), row("band", { holder: { kind: "pending", unit: "Z2", then: "check:advisory:balance.first-timer-on-regular" } }), row("loose", { binding: "loose", mark: "example" }), row("other", { scope: "game:h" }), row("every", { scope: "every-game" }), row("held", { holder: { kind: "check", id: "content.owner-numbers" } })];
+    const rows = [row("a", {}), row("band", { holder: { kind: "pending", unit: "Z2", then: "check:advisory:balance.newcomer-on-regular" } }), row("loose", { binding: "loose", mark: "example" }), row("other", { scope: "game:h" }), row("every", { scope: "every-game" }), row("held", { holder: { kind: "check", id: "content.owner-numbers" } })];
     expect(rowsRead(rows, "g", "content.owner-numbers").map((r) => r.id)).toEqual(["a", "held"]);
   });
 

@@ -2,7 +2,7 @@ import * as T from 'three';
 import { paint, type Pt } from '../materials.ts';
 import { P } from '../palette.ts';
 import { sculpt } from '../sculpt.ts';
-import { ballOf, ease, eyeSkin, flesh, lerp, once, reach, skinned, type Figure } from './kit.ts';
+import { ease, flesh, lerp, once, reach, skinned, type Figure } from './kit.ts';
 
 /** Old No is the undercity's municipal god, a wet hulk wearing the sign that made him. */
 const TALL = 190;
@@ -68,8 +68,7 @@ const faceRingBack = once(() => new T.TorusGeometry(47.5, 9.8, 8, 36));
 const faceRing = once(() => new T.TorusGeometry(47.5, 7.1, 8, 36));
 const throatRing = once(() => new T.TorusGeometry(30, 2.2, 7, 28));
 const throatGeo = once(() => sculpt({ k: 5, of: [{ at: [0, 0, 0], r: [39, 40, 5.6] }] }, { cell: 2.5, shade: 8 }));
-/** Two people's eyes, and a great many of them. */
-const LOOKS = [0xd9821c, 0x4fa04a].map((c) => once(() => eyeSkin(c)));
+const eyeGeo = once(() => new T.SphereGeometry(1, 12, 8));
 const toothGeo = once(() => new T.ConeGeometry(3.5, 12, 6));
 
 // Repeated street furniture shares its geometry. Their different scales and angles make the pile feel accumulated.
@@ -162,7 +161,7 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
   addMesh(face, faceRingBack(), new T.MeshBasicMaterial({ color: 0x06050b, side: T.DoubleSide }), [0, 0, 1]);
   const enamel = addMesh(face, faceRing(), red, [0, 0, 7]);
   const rustScars = new T.Group(); face.add(rustScars);
-  for (const [x, y, sx, sy, spin] of [[-42, 15, 1.1, .7, -.4], [30, 35, .8, 1.5, .2], [46, -17, 1.3, .65, .5], [-12, -46, .8, 1.2, -.15]] as const) {
+  for (const [x, y, sx, sy, spin] of [[-42, 147, 1.1, .7, -.4], [35, 171, .8, 1.5, .2], [47, 113, 1.3, .65, .5], [-12, 86, .8, 1.2, -.15]] as const) {
     const scar = addMesh(rustScars, barnacleGeo(), rust, [x, y, 9]); scar.scale.set(3.3 * sx, 2.1 * sy, 1.1); scar.rotation.z = spin;
   }
   // Teeth point toward the throat centre. The bar is deliberately a separate falling object.
@@ -172,10 +171,11 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
     const tooth = addMesh(teeth, toothGeo(), paint(P.bone), [Math.sin(a) * radius, Math.cos(a) * radius, 13]);
     tooth.rotation.z = a + Math.PI; tooth.scale.setScalar(i % 2 ? .86 : 1);
   }
-  // Whoever he has already said it to is looking out.
-  const eyes = ([[-13, 12, 12, 8.5], [10, 15, 10, 11], [17, -13, 12, 6.5], [-17, -12, 10, 5]] as const).map(([x, y, z, r], i) => {
-    const eye = skinned(face, ballOf(), LOOKS[i % 2]!(), x, y, z); eye.scale.setScalar(r);
-    return { eye, r, x };
+  const eyes = new T.Group(); face.add(eyes);
+  const eyePlaces: readonly [number, number, number][] = [[-14, 11, 14], [8, 17, 15], [24, -1, 14]];
+  eyePlaces.forEach(([x, y, z], i) => {
+    const eye = addMesh(eyes, eyeGeo(), paint(i === 1 ? 0xb38b43 : 0x8f6748), [x, y, z]); eye.scale.set(4.4, 4.4, 2.2);
+    const pupil = addMesh(eyes, eyeGeo(), paint(0x09070d), [x + (i - 1) * .5, y + 1, z + 2]); pupil.scale.set(1.1, 2.2, .8);
   });
   // The throat's trapped wind is geometry, invisible until the prohibition bar breaks.
   const windMat = new T.MeshBasicMaterial({ color: 0xa5e9ff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide });
@@ -184,8 +184,7 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
     const ray = addMesh(wind, new T.ConeGeometry(2.1 + i * .35, 25 + i * 4, 6), windMat, [(i - 2) * 7, (i % 2 ? 1 : -1) * (4 + i), 16]);
     ray.rotation.z = (i - 2) * .26; ray.rotation.x = Math.PI / 2;
   }
-  // Not the face's own: it falls off it, and lies where it lands.
-  const bar = new T.Group(); root.add(bar);
+  const bar = new T.Group(); face.add(bar);
   const barPath: Pt[] = [[-40, 23, 14], [40, -22, 14]];
   const barDark = new T.Mesh(new T.CylinderGeometry(9.2, 9.2, 1, 12), paint(P.tomb));
   barDark.position.set(0, .5, 17); barDark.scale.y = Math.hypot(barPath[1]![0] - barPath[0]![0], barPath[1]![1] - barPath[0]![1]);
@@ -279,12 +278,6 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
       }
     }
 
-    eyes.forEach(({ eye, r, x }, i) => {
-      const look = Math.sin(Math.floor(time * .7 + i * .37) * 5.3 + i * 2);
-      eye.rotation.set(.12 * look, lerp(.35 * look, -.45, Math.max(attack, .4)), 0);
-      eye.scale.set(r, r * Math.max(.08, 1 - hit - Math.max(0, Math.sin(time * .9 + i * 2.1)) ** 40 - ease(.3, .5, dying)), r);
-      eye.position.x = x + .6 * Math.sin(time * .8 + i);
-    });
     const gong = hit * Math.sin(time * 35);
     face.position.set(-1 - 8 * attack + 10 * hit + 18 * roll, 132 - 116 * roll, 47 + 8 * attack + gong * .45);
     face.rotation.set(1.43 * roll + gong * .012, .12 * roll, .12 * hit + .17 * roll);
@@ -292,9 +285,10 @@ export const oldNo = { tall: TALL, make(rank: number): Figure {
     wind.scale.set(1 + 2.8 * roll, 1 + 2.2 * roll, 1 + 3.5 * roll);
     wind.position.z = 12 * roll;
     windMat.opacity = .78 * ease(.2, .55, dying) * (1 - ease(.8, 1, dying));
-    const off = Math.min(1, Math.max(0, (dying - .08) / .2)), hop = Math.sin(Math.PI * Math.min(1, Math.max(0, (dying - .28) / .12)));
-    bar.position.set(-1 - 8 * attack + 10 * hit - 6 * off, lerp(132, 10, off * off) + 16 * hop, 47 + 8 * attack + gong * .45 + 16 * off);
-    bar.rotation.z = lerp(gong * .008 + .12 * hit, 1.03, off * off) + .2 * hop;
+    const barDrop = ease(.06, .38, dying);
+    bar.position.set(0, -165 * barDrop, 0);
+    bar.rotation.z = .12 * barDrop + gong * .008;
+    bar.scale.set(1 - .12 * barDrop, 1 - .08 * barDrop, 1);
     enamel.scale.setScalar(1 + .025 * hit + .02 * Math.sin(time * 29) * hit);
   } };
 } };

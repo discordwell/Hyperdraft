@@ -69,7 +69,7 @@ export function foeParts(id: string): OwnPart[] {
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
     lines.push(`Each turn it builds ${one(model)}, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
-    lines.push(`With ${numberWord(t.townModels)} standing, it hits you and your back carriage for ${d.town.shell} each instead.`);
+    lines.push(`With ${numberWord(t.townModels)} standing, it hits you and your rear carriage for ${d.town.shell} each instead.`);
     lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
@@ -80,7 +80,7 @@ export function foeParts(id: string): OwnPart[] {
   }
   if (d.role === "hangman") {
     const hook = FOES.hook_car.name;
-    lines.push(`${foe.name} takes a carriage off your train late in Act ${foe.act}. Beat it, and the carriage comes back.`);
+    lines.push(`${foe.name} takes your back car late in Act ${foe.act}. Beat it, and the back car comes home.`);
     lines.push(`Each carriage the ${hook} takes off your train gives ${inside(foe.name)} ${t.hangmanStep} Strength, until you beat the ${hook}.`);
   }
   return [{ title: "On the line", lines }];
@@ -103,7 +103,7 @@ export function fightParts(id: string): OwnPart[] {
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
-        ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes back."] : []),
+        ...(data?.bringsBackCar === true ? ["Win, and your back car comes home."] : []),
       ],
     },
   ];
@@ -133,12 +133,12 @@ const OFFER_ACT = kind("deal").acts?.[0];
 
 /** The map's kinds of stop, each with what it holds: the key the glossary shows, and the front page's links to it. */
 export const STOPS: readonly OwnStop[] = [
-  { id: "fight", name: kind("fight").word, line: `A fight. It pays ${pays("normal")} money and a card.`, said: [] },
-  { id: "hard-fight", name: kind("hard").word, line: `A harder fight. It pays ${pays("elite")} money, a card and a fitting.`, said: [] },
-  { id: "pick-up", name: kind("pickup").word, line: "One more carriage for your train.", said: [] },
+  { id: "fight", name: kind("fight").word, line: `A fight. It pays ${pays("normal")} scrip and a card.`, said: [] },
+  { id: "hard-fight", name: kind("hard").word, line: `A harder fight. It pays ${pays("elite")} scrip, a card and a fitting.`, said: [] },
+  { id: "pick-up", name: kind("pickup").word, line: "One more flatcar for your train.", said: [] },
   { id: "find", name: kind("find").word, line: `${cap(numberWord(FITTINGS_FOUND))} fittings. You take one, or leave both.`, said: [] },
   { id: "water", name: kind("water").word, line: "Heal, or make a card better.", said: [] },
-  { id: "shop", name: kind("shop").word, line: "Cards and fittings for money. For money it also takes a card out of your deck.", said: [] },
+  { id: "shop", name: kind("shop").word, line: "Cards and fittings for scrip. For scrip it also takes a card out of your deck.", said: [] },
   { id: "unknown", name: MAP.unknown ?? "Unknown", line: `You see what it is when you reach it. In Act ${OFFER_ACT} it is ${inside(kind("deal").word)}.`, said: ["Unknown"] },
 ];
 
@@ -155,15 +155,15 @@ export function runParts(): OwnPart[] {
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
         `The first row is always a fight. The last is always Water.`,
         `Each act has ${counted("pickup")} Pick-ups. Acts ${and(HARD_ACTS.map(String))} have ${counted("hard")} hard fights each. Act ${OFFER_ACT} has The Offer.`,
-        `On row ${rowOf("a1-switch")} of Act 1 you get one carriage, whichever stop you take.`,
-        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes a carriage off your train. It comes back when you beat it.`,
+        `On row ${rowOf("a1-switch")} of Act 1 you get one flatcar, whichever stop you take.`,
+        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back car. You are one flatcar short until you beat it.`,
       ],
     },
     {
       title: "After a fight",
       lines: [
         `Win a fight, and you heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
-        `A fight pays ${pays("normal")} money, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
+        `A fight pays ${pays("normal")} scrip, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
         `Some cards you are offered are already better ones, marked +: ${and(better)}.`,
@@ -177,10 +177,10 @@ export function runParts(): OwnPart[] {
     {
       title: "The shop",
       lines: [
-        `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.${(eco.fence.attacks ?? 0) > 0 ? " At least one of the cards is an attack." : ""}`,
-        `A common card costs ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
+        `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.`,
+        `A common card costs ${eco.cardPrice.common} scrip, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
-        `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
+        `Taking a card out of your deck costs ${eco.removal.base} scrip the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
       ],
     },
     {

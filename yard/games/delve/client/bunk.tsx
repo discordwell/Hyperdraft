@@ -17,7 +17,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card } from "./card.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
@@ -30,8 +30,7 @@ import type { DelveObs, Model, Msg, NightWork, Shape } from "./shape.tsx";
 import { CONTROL, HERO, VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import { RestYard } from "./skin/theatre.tsx";
-import { neverRaised } from "../mechanics/course/words.ts";
-import { faceFor, faceOf, playedGame } from "./table.tsx";
+import { faceFor, faceOf } from "./table.tsx";
 import type { Faced } from "./table.tsx";
 import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeShort, forgeTop, pageObs, raisedCard, runForge, runParts, smallLayout } from "./views.tsx";
 
@@ -80,7 +79,7 @@ export const NIGHT_LINE = "You have one night at home.";
 /** Each choice by its name, and what it gives in a line under it. */
 export const NIGHT_WORDS = {
   sleep: { title: "Sleep", line: null },
-  sit: { title: "Sit up with Keld", line: "She raises a card you pick, for nothing." },
+  sit: { title: "Sit up with Keld", line: "She raises any card you pick, for nothing." },
   burn: { title: "Burn a card", line: "It's out of your deck for good." },
 } as const satisfies Readonly<Record<"sleep" | NightWork, { readonly title: string; readonly line: string | null }>>;
 
@@ -91,10 +90,7 @@ export const sleepLine = (heals: number): string => (heals > 0 ? `You get back $
 export function workLine(work: NightWork, o: DelveObs, cards: number): string {
   if (work === "burn") return cards > 0 ? "Pick a card and put it on the fire. You get no sleep, so no health back." : "No card in your deck can burn.";
   const top = forgeTop(o.inner);
-  const g = playedGame(o.inner);
-  const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
-  const not = never.length === 0 ? "" : ` No forge raises ${never.join(" or ")}.`;
-  return cards > 0 ? `Pick a card below ${metalName(top)} and Keld raises it as the forge does, for no ore. You get no sleep, so no health back.${not}` : `No card in your deck can go higher here.${not}`;
+  return cards > 0 ? `Pick any card and Keld raises it one tier, up to ${metalName(top)} here. It takes no ore. You get no sleep, so no health back.` : "No card in your deck can go higher here.";
 }
 
 /** The heading over an open list. */

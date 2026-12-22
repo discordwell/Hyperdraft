@@ -14,7 +14,7 @@ import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGUR
 import { looks } from "../../assets/acts/index.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
-import { HUB_ART } from "./hub-art.ts";
+import { HUB_ART } from "./draw/hub.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -268,7 +268,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     // Acts 2 and 3 stage a case on the plate content names (a district, an Act 1 picture reused, the Bell for Benny's
     // envelope): its picture is that plate's. Act 1 keeps its settings, where a district case has a picture of its own.
     const named = PLATE_ALIAS[c.place.plate] ?? c.place.plate;
-    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : named.startsWith("bg/case/") && named !== `bg/case/${c.id}` ? named : null;
+    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : null;
     rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
   }
   // The plates content names that are no case's own (Under Crown Hill, both its forms'; Ashworth's gate, the Act 3 painting).
@@ -373,8 +373,6 @@ export type ArtStatus = {
   readonly real: Readonly<Record<string, string>>;
   /** Stand-ins present, by stand-in name, with the act recolours (`_red`, `_green`) as their own names. */
   readonly standins: Readonly<Record<string, string>>;
-  /** Each real file's name in a build: a hash of the painting it was made from and how (scripts/pictures.ts). The build's alone. */
-  readonly made?: Readonly<Record<string, string>>;
 };
 
 /** A character's entry in the finals' manifest.json (tools/art/finals.ts `CharacterEntry`). */

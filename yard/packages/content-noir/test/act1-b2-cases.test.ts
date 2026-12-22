@@ -10,7 +10,8 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EncounterView, GameState } from "@yard/core";
 import { observe, spendAction } from "@yard/core";
-import { act, edit, enc, end, flatEvents, gameWith, play, start, noir } from "./verify/helpers.ts";
+import { noir } from "../src/index.ts";
+import { act, edit, enc, end, flatEvents, gameWith, play, start } from "./verify/helpers.ts";
 
 const screen = (s: GameState, game = noir): EncounterView => {
   const o = observe(game, s);
@@ -110,7 +111,7 @@ describe("The Jungle Under the Viaduct (encounter v2 6.6, the midpoint's set pie
     expect(onBoard(s)).toEqual(["jungle_buzzard", "the road kid"]);
     expect(targets(s)).toEqual(uids(s));
     // The kid jostles on enemy turn 1 (lint 16); the Buzzard swigs and passes you the bottle.
-    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 6"]);
+    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 5"]);
   });
 
   it("talking in sends both off, which clears the room: the first yard bull comes through the arch at once, and the bedroll and the way out open together", () => {
@@ -248,7 +249,7 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
     // Standing at the chalk on the tower's left leg, turned to it (screen A4, 2026-12-05).
     expect(augie(s)).toMatchObject({ at: 0.36, pose: "look", faces: "left" });
     // The Ragpicker hooks on enemy turn 1 while the bull lanterns up (lint 16).
-    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 8"]);
+    expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Raise the Lantern: gains 8 Block", "Hook 6"]);
   });
 
   it("the fence is through the gate bull or over it: the bull put down before its beat opens fills it as the beat opens (rules 35, 37), on the reverse shot", () => {

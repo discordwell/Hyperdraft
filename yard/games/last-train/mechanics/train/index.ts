@@ -1,33 +1,20 @@
-// The defining module, `train` (unit `module` fills it; synthesis 6.1, the contract's members member by member). It
-// assembles the units' functions; its own work is the fight's state, the moments the engine calls, and the context
-// every function is given (`ctxOf`).
+// The defining module, `train`: the units' functions as core's `Mechanic`. Its own work is the fight's state, the moments
+// the engine calls, and the acts a player takes inside a turn. Every member works on port.ts `ctxOf`.
 //
-// - `init`: `fightFlatcars` from the run state, Heat 0, Drag 0, no cars, the tallies fresh. Each Berth's card (the run
-//   state's `berths`) is moved to the top of the draw pile, so the opening hand holds it (it may order the pile, never
-//   change it: core `initEncMech`; LN284). `berthsDone` false.
-// - `hooks.turnStart`: the turn's tally fresh (`run.ts` `freshTurn`).
-// - `hooks.afterDraw` (core's member after the draw, ask T3-run-after-draw): `turn.drawn` is the hand's size; on the
-//   fight's first turn the Berths' cards in the hand couple on their flatcars at no cost (`whistle.ts` `couple`, no
-//   first fire: the run fires them), `berthsDone`; the cars that hear `thirdDraw` hear it once 3 are drawn, as the run
-//   would hear it, so a car that sits out the run hears nothing (`acts.ts` `hearOpeningDraw`); then the
-//   run (`run.ts` `runTrain` "run"); then `settleFoes`.
-// - `hooks.turnEnd`: `whistle.ts` `whistle` on the parsed payload.
-// - `canPlay`: a Cinder cannot be played (the chassis already refuses junk; this says it in the train's words).
-// - `cardOp`: `play` does `acts.ts` `playCard` with the card's target, then `settleFoes`; `turn.played` + 1.
-// - `enemyOp`, `beforeBlock`, `hitWords`, `intentHidden`: `foes.ts`. `endTurn`: `payload.ts` `trainPayloads`.
-// - `fellToWin`: the Company Town while it stands, whose fall alone wins the fight (LN284), so the goal line names it
-//   and not a count of its models (core's member, ask T4-fell-to-win; T4 r1 verifier, finding 6).
-// - `standing`: the coupled cards (they stand in the exhausted pile). `value`: `value.ts`. `counts`: `counts.ts`.
-// - `cardWorth`: `worth.ts`, what a card is worth to a deck as the run policy prices a face (T5 r1 finding 1).
-// - `cardText`, `rules`, `tell`, `observe`, `narrate`: `words.ts`. `scales`: `scales.ts`. `check`: `data.ts`.
-// - `run`: `runstate.ts`. `hub`: `runstate.ts` `trainHub` (the Berths, and the acts of the Pick-up and The Offer stops).
-// - `draw`: Long Siding's "draw 1 fewer card a turn" (8.3), the turn's draw less `LONG_SIDING_DRAW` while it is bolted on.
-// - `progress` is not stated (6.1: a share of the foes' health falls when a model arrives). `secondWay` false: the train
-//   cannot end a fight by itself.
-// - `writes`: its own id and the chassis parts it writes through core's verbs: "hand", "piles", "energy", "block",
-//   "health", "statuses" (the Hangman's Strength), "arrivals" (the Town's models).
-//
-// Every member works on port.ts `ctxOf`, the train's context on the fight it is given.
+// - `init`: each Berth's card is moved to the top of the draw pile, so the opening hand holds it (it may order the pile,
+//   never change it).
+// - `hooks.turnStart`: the turn's tally fresh, and the cars the foes' shown intents name.
+// - The draw (`draw`): the chassis's, less Long Siding's card, and the cards kept as the last turn ended (`next`). It is
+//   asked by every reader of the coming draw, so it writes nothing: `next` is spent after the draw.
+// - `hooks.afterDraw`: the kept energy (core has set the turn's by now); on the fight's first turn the Berths' cards
+//   couple at no cost, and the named cars are read again, for the foes' intents name them; then the third card is heard,
+//   the train runs, and the foes are settled.
+// - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`.
+// - `acts`: `swing:<card>@<flatcar>`, a card laid over a loaded carriage (Swing Coupling), and `aim:<foe>`, the sight
+//   (`aim.ts`). The menu lists the sight's moves only; a page that offers a swing asks `problem`.
+// - `fellToWin`: each boss whose fall ends the fight now, so the goal line names it and not a count of its helpers.
+// - `progress` is not stated (a share of the foes' health falls when a model arrives). `secondWay` false: the train cannot
+//   end a fight by itself.
 //
 // `endTurn`'s members are `trainPayloads` over the fight's game. The members core calls with no fight (`name` without
 // one, `cards`, `read`) are given a game that throws on any read, so a payload member that needs the game says so.
@@ -36,13 +23,14 @@
 // assignable to it); the members are written against the train's own types and cast once, here.
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { cardDef, defOf } from "../../../../packages/core/src/index.ts";
-import type { TrainRun, TrainState } from "../types.ts";
+import { cardDef, defOf, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
-import { namerOf, parsePayload, swingName, swingProblem, trainPayloads } from "./payload.ts";
-import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "./foes.ts";
+import { parsePayload, swingOf, swingProblem, trainPayloads } from "./payload.ts";
+import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
+import { carHit, endsTheFight, enemyOpApply, enemyOpText, flatcarNamed, hitStopped, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
 import { trainCardWorth } from "./worth.ts";
 import { TRAIN_COUNTS } from "./counts.ts";
@@ -50,7 +38,7 @@ import type { ObservedCard } from "./words.ts";
 import { cardWords, trainNarrate, trainObserve, trainRules, trainTell } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
-import { carsAimed, ctxOf, kindOf, portOf } from "./port.ts";
+import { ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
 import { couple, swing, whistle } from "./whistle.ts";
 import { hearOpeningDraw, playCard } from "./acts.ts";
@@ -63,7 +51,7 @@ const runOf = (es: EncSim): TrainRun | null => (es.run.mech?.[TRAIN] ?? null) as
 
 /** A fight's train as it starts: no car, no Heat, no Drag, the tallies fresh. */
 function freshTrain(flatcars: number): TrainState {
-  return { flatcars, cars: {}, holds: {}, heat: 0, drag: 0, boarders: {}, hook: [], aim: null, weakest: false, built: 0, run: freshRun(), turn: freshTurn(), lastRun: {}, berthsDone: false };
+  return { flatcars, cars: {}, holds: {}, heat: 0, drag: 0, boarders: {}, hook: [], aim: null, alight: {}, cows: {}, cab: 0, next: { draw: 0, energy: 0 }, built: 0, run: freshRun(), turn: freshTurn(), lastRun: {}, berthsDone: false };
 }
 
 /** Each Berth's card on top of the draw pile, the first flatcar's topmost (LN284): the pile's order changes, never its cards. */
@@ -76,6 +64,23 @@ function berthsOnTop(es: EncSim, cards: readonly number[]): void {
 
 /** The Berths that start this fight: those whose flatcar the train has. */
 const berthsIn = (es: EncSim, s: TrainState) => berthCards(es.run, runOf(es)).filter((b) => b.flatcar <= s.flatcars);
+
+/** The cars the foes' shown intents name, kept for the turn (`turn.named`). */
+function readNamed(ctx: TrainCtx): void {
+  ctx.s.turn.named = [...new Set(ctx.port.foes().flatMap((f) => f.names))].sort((a, b) => a - b).map(at);
+}
+
+/** A foe as the screens name it (core `Words.foeNumbers`): its cast name or its kind's, with its number where the game numbers every foe or a twin stands beside it. */
+function foeLabel(es: EncSim, uid: number): string {
+  const e = enemyByUid(es, uid as EnemyUid);
+  if (e === null) return `foe ${uid}`;
+  const shown = (x: { readonly cast: string | null; readonly enemy: typeof e.enemy }) => x.cast ?? enemyDef(es.game.content, x.enemy).name;
+  const twin = es.enc.enemies.some((o) => o.uid !== e.uid && shown(o) === shown(e));
+  return es.game.words?.foeNumbers === "twins" && !twin ? shown(e) : `${shown(e)} ${uid}`;
+}
+
+/** The sight's move typed as its name says it, or with "aim" alone before the foe. */
+const AIM_TYPED = /^(?:set the sight on|aim(?: at)?) (.+)$/i;
 
 /** The coupled cards and the hooked ones, by uid, with their names, kinds and tiers: what the view names. */
 function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
@@ -137,22 +142,28 @@ const typed: Mechanic<TrainState, TrainRun> = {
   run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
   hub: trainHub,
   hooks: {
-    turnStart: (_es, s) => {
+    turnStart: (es, s) => {
       s.turn = freshTurn();
+      const ctx = ctxOf(es, s);
+      settleFoes(ctx);
+      readNamed(ctx);
     },
     afterDraw: (es, s) => {
       const ctx = ctxOf(es, s);
+      ctx.port.gainEnergy(s.next.energy);
+      s.next = { draw: 0, energy: 0 };
       s.turn.drawn = es.enc.piles.hand.length;
       if (!s.berthsDone) {
         const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));
         for (const b of berthsIn(es, s)) if (hand.has(b.card) && s.cars[at(b.flatcar)] === undefined) couple(ctx, { card: b.card, flatcar: b.flatcar });
         s.berthsDone = true;
+        readNamed(ctx);
       }
       hearOpeningDraw(ctx);
       runTrain(ctx, "run");
       settleFoes(ctx);
     },
-    turnEnd: (es, s, end) => whistle(ctxOf(es, s), parsePayload(end.payload) ?? { lays: [], highball: false }),
+    turnEnd: (es, s, end) => whistle(ctxOf(es, s), parsePayload(end.payload) ?? { lays: [], lever: "end" }),
   },
   canPlay: (es, _s, card) => (portOf(es).card(card).cinder ? CINDER_REFUSED : null),
   cardOp: {
@@ -161,7 +172,6 @@ const typed: Mechanic<TrainState, TrainRun> = {
       const ctx = ctxOf(es, s);
       playCard(ctx, played.card, played.target);
       settleFoes(ctx);
-      s.turn.played += 1;
     },
     text: () => "does what its words say",
   },
@@ -174,12 +184,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
     return hitWords(flag, at === undefined || s === undefined ? undefined : flatcarNamed(s, "car:mine", at.enemy));
   },
   beforeBlock: (es, s, hit) => carHit(ctxOf(es, s), { amount: hit.amount, flags: hit.flags, source: hit.source.src === "enemy" ? hit.source.enemy : null }, es.enc.player.block),
+  afterHit: (es, s) => hitStopped(ctxOf(es, s)),
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
-  fellToWin: (es) => portOf(es)
-    .foes()
-    .filter((f) => f.role === "town")
-    .map((f) => f.uid as EnemyUid),
-  draw: (es, _s, chassis) => (portOf(es).fittings().has("long_siding") ? Math.max(0, chassis - LONG_SIDING_DRAW) : chassis),
+  fellToWin: (es) => endsTheFight(portOf(es).foes()).map((f) => f.uid as EnemyUid),
+  draw: (es, s, chassis) => (portOf(es).fittings().has("long_siding") ? Math.max(0, chassis - LONG_SIDING_DRAW) : chassis) + s.next.draw,
   endTurn: {
     none: (es) => payloadsIn(es.game).none(es),
     menu: (es) => payloadsIn(es.game).menu(es),
@@ -193,12 +201,26 @@ const typed: Mechanic<TrainState, TrainRun> = {
       grow: (es, payload) => payloadsIn(es.game).search.grow?.(es, payload) ?? [],
     },
   },
-  // A card laid over a loaded carriage (Swing Coupling). Unlisted, as every lay but the menu's own is, so the searches play as they did.
   acts: {
-    menu: () => [],
-    problem: (es, s, payload) => swingProblem(ctxOf(es, s), payload),
-    name: (es, _s, payload) => swingName(payload, namerOf(es)),
-    apply: (es, s, payload) => swing(ctxOf(es, s), payload),
+    menu: (es, s) => aimMenu(ctxOf(es, s)),
+    problem: (es, s, payload) => (payload.startsWith("aim:") ? aimProblem(ctxOf(es, s), payload, (foe) => foeLabel(es, foe)) : swingProblem(ctxOf(es, s), payload)),
+    name: (es, _s, payload) => {
+      const foe = aimedAt(payload);
+      if (foe !== null) return `Set the sight on ${foeLabel(es, foe)}`;
+      const lay = swingOf(payload);
+      return lay === null ? payload : `Lay ${defOf(es.game, es.run, lay.card as CardUid).name} over the card on carriage ${lay.flatcar}`;
+    },
+    read: (typed, at) => {
+      const named = AIM_TYPED.exec(typed.trim());
+      if (named === null) return null;
+      const foe = at.foe(named[1]!);
+      return foe === null ? { refused: `${named[1]!} is not a foe in this fight` } : aimPayload(foe);
+    },
+    apply: (es, s, payload) => {
+      const foe = aimedAt(payload);
+      if (foe === null) swing(ctxOf(es, s), payload);
+      else setAim(ctxOf(es, s), foe);
+    },
   },
   standing: (_es, s) =>
     Object.keys(s.cars)
@@ -210,7 +232,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   cardText: (game, card, tier) => cardWords(game, card, tier),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

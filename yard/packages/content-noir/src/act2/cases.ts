@@ -26,6 +26,7 @@ export const BENNYS_ENVELOPE = caseId("bennys_envelope");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
+const aimed = (enemy: EnemyId, step: string, name?: string): EnemySlot => ({ enemy, cast: name === undefined ? null : { cast: "fixed", name }, ownStep: stepKey(step) });
 /** Rule 185 from day 9: "Every ordinary case with people brings a Torpedo on turn 2, told a turn ahead." */
 const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 
@@ -98,7 +99,8 @@ const backRoom: Place = { plate: "bg/case/rosa_hears_things", mirror: false, way
 
 /**
  * Rosa pours every other turn, the jungle's bottle made a person (2026-12-04, drinking's third design: "a choice and
- * not a tax"). Beat 3's line is Hale on the radio behind Rosa's bar (run-whole.md R3): the third plant of "Hale is one man",
+ * not a tax"). The Bouncer bars the tell and the Bookkeeper cooks the figure on turn 1, where the player can see who
+ * did it. Beat 3's line is Hale on the radio behind Rosa's bar (run-whole.md R3): the third plant of "Hale is one man",
  * and the words his Act 3 intents are named from.
  */
 export const rosaHearsThings: CaseDef = {
@@ -106,7 +108,7 @@ export const rosaHearsThings: CaseDef = {
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
-  enemies: [slot(BOUNCER), slot(BOOKKEEPER), cast(PRECINCT_DICK, "the sergeant"), later(SPECIAL_POLICE, BOOTLEGGER)],
+  enemies: [aimed(BOUNCER, "read_his_tell"), aimed(BOOKKEEPER, "the_payroll_figure"), cast(PRECINCT_DICK, "the sergeant"), later(SPECIAL_POLICE, BOOTLEGGER)],
   // Lint 8 (a wave on its own): Coyle's boys are a Torpedo and a Bootlegger; two Torpedoes spraying show 32.
   waves: [day9Torpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(SPECIAL_POLICE, TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
   scene: {
@@ -138,7 +140,7 @@ export const hillAccount: CaseDef = {
   place: bank,
   opening: null,
   people: [],
-  enemies: [cast(BOUNCER, "the night man"), slot(PRECINCT_DICK), { ...cast(FLATFOOT, "the beat cop"), ifFlag: SPECIAL_POLICE }],
+  enemies: [aimed(BOUNCER, "the_deposit_books", "the night man"), slot(PRECINCT_DICK), { ...cast(FLATFOOT, "the beat cop"), ifFlag: SPECIAL_POLICE }],
   waves: [day9Torpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(SPECIAL_POLICE, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { via: SIDE_DOOR })],
   scene: { name: "The Savings Bank", pattern: null },
   // In order: the books are in the cage, and the name is in the books.
@@ -189,8 +191,8 @@ const bellFloor: Place = { plate: "bg/case/last_call_at_the_gilded_bell", mirror
 /**
  * Act2-staged.md section 4, with run-whole.md R2 (2026-12-06), as story v2 C3 moves it to the pool: its numbers as built,
  * and Dot gone from it. The coat check is worked at the coat room's half door at the left, where Rosa's briefcase is.
- * Benny stands at the front door, a bystander with no line (R2). The raid comes in the
- * front, a Flatfoot on turn 2 and the raid's muscle with Coyle's gun on turn 4 or 5.
+ * Benny stands at the front door, a bystander with no line (R2). The Bouncer bars the back way on turn 1; the raid comes
+ * in the front, a Flatfoot on turn 2 and the raid's muscle with Coyle's gun on turn 4 or 5.
  */
 export const lastCallAtTheGildedBell: CaseDef = {
   id: LAST_CALL_AT_THE_GILDED_BELL, name: "Last Call at the Gilded Bell", act: 2, tier: "normal", street: false,
@@ -199,7 +201,7 @@ export const lastCallAtTheGildedBell: CaseDef = {
   // it (client LineBubble.tsx); here the bouncer at the coat room's half door says what he wants (BUILD-WORDS W2).
   opening: { who: { by: "enemy", enemy: BOUNCER }, says: "Coat room's closed, pal." },
   people: [{ who: BENNY, at: { x: 0.96, lift: 0.1 } }],
-  enemies: [slot(BOUNCER), cast(PRECINCT_DICK, "the dry squad dick")],
+  enemies: [{ enemy: BOUNCER, cast: null, ownStep: stepKey("out_the_back") }, { enemy: PRECINCT_DICK, cast: { cast: "fixed", name: "the dry squad dick" }, ownStep: null }],
   waves: [
     wave([slot(FLATFOOT)], 2, undefined, { via: FRONT_DOOR }),
     wave([slot(FLATFOOT), slot(TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: FRONT_DOOR }),
@@ -224,7 +226,7 @@ export const deaconsFurnace: CaseDef = {
   place: furnace,
   opening: { who: { by: "enemy", enemy: COYLE }, says: "Put every page in the fire, boys." },
   people: [],
-  enemies: [cast(BOOTLEGGER, "the stoker"), slot(BOOKKEEPER), slot(PRECINCT_DICK)],
+  enemies: [cast(BOOTLEGGER, "the stoker"), aimed(BOOKKEEPER, "the_pages_that_havent_burned"), slot(PRECINCT_DICK)],
   waves: [wave([slot(COYLE)], 2, undefined, { waits: { x: 0.9, lift: 0.1 } }), wave([cast(TORPEDO, "his choir"), slot(TORPEDO)], LAST_WAVE_TURN.elite)],
   scene: { name: "The Bottling Plant", pattern: null },
   beats: [

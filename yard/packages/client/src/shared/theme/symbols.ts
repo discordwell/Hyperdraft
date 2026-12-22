@@ -247,22 +247,6 @@ export const SYMBOLS = {
     title: "Leaves",
     line: "Walks out of the fight.",
   },
-  cuff: {
-    family: "board",
-    // Two open rings on a chain, the near one's jaw up: about to close.
-    svg: `<circle cx="6.6" cy="15.4" r="4.4" ${S} stroke-width="2.6"/><path d="M21.4 10.4a4.4 4.4 0 1 1-6-2.6" ${S} stroke-width="2.6"/><path d="M10.4 14.4l3.6-1.6" ${S} stroke-width="2.2"/><path d="M15.4 7.8l3.8-4.6" ${S} stroke-width="2.6"/>`,
-    name: "A cuff",
-    title: "Closes a cuff",
-    line: "Unless you put something on the case and play no Attack this turn.",
-  },
-  owed: {
-    family: "reward",
-    // A calling card, somebody's name on it.
-    svg: `<rect x="1.8" y="5" width="20.4" height="14" rx="1.6"/><path d="M5.6 10h9M5.6 14h5.4" ${CUT(2)}/><circle cx="17.4" cy="13.6" r="1.8" ${CUT(1.6)}/>`,
-    name: "Owes you one",
-    title: "{who} owes you one",
-    line: "Ask once, any time on your turn, for nothing.",
-  },
   junk: {
     family: "board",
     // 2026-12-04 (screen look 1, defect 10): a card crossed out, a dead card put in your pile, never the lightning a crack read as.
@@ -620,7 +604,7 @@ export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
+  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "clock", "justIn", "advance", "rewrite", "swap", "heal", "clue", "coin"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
@@ -661,10 +645,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "call":
       return "arrive";
     case "flees":
-    case "getOut":
       return "flee";
-    case "cuff":
-      return "cuff";
     case "junk":
       return "junk";
     case "card":
@@ -676,9 +657,7 @@ export function partSymbol(p: PartView): SymbolName {
     // Rule 60 (Her Mark 4b, K5): the water a Scene raises hurts the kinds it names, drawn as the water's hit; a drain
     // takes boxes off the red track, drawn as its advance with a minus.
     case "harm":
-      return p.how === undefined ? "water" : HOW_SYMBOL[p.how];
-    case "hesitate":
-      return "hesitate";
+      return "water";
     case "drain":
       return "advance";
     case "rewrite":
@@ -688,7 +667,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "flag":
       return "clue";
     case "reward":
-      return p.grant.grant === "gold" ? "coin" : p.grant.grant === "favor" ? "owed" : "clue";
+      return p.grant.grant === "gold" ? "coin" : "clue";
     case "tip":
       return p.gold === null ? "tip" : "coin";
     case "heal":

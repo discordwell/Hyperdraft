@@ -52,11 +52,11 @@ describe("where a measure stands, in lines", () => {
     const dir = join(root, "runs", "probe");
     mkdirSync(join(dir, "lab"), { recursive: true });
     writeFileSync(join(dir, "lab", "growth.progress.json"), JSON.stringify(base));
-    writeFileSync(join(dir, "lab", "boss.progress.json"), JSON.stringify({ ...base, tool: "discover:boss", state: "done", done: 200 }));
+    writeFileSync(join(dir, "lab", "census.progress.json"), JSON.stringify({ ...base, tool: "discover:census", state: "done", done: 200 }));
     expect(readProgress(join(dir, "lab", "growth.progress.json"))?.done).toBe(199);
     const lines = measuresNow(dir, [], NOW);
     expect(lines[0]).toBe("- discover:growth: 199 of 200 chunks done (12 from the cache); oldest running growth:temper:1990-1999 (with Temper, seeds 1990 to 1999) for 5.2 h (lab/growth.progress.json)");
-    expect(lines.some((l) => l.includes("boss"))).toBe(false);
+    expect(lines.some((l) => l.includes("census"))).toBe(false);
   });
 });
 

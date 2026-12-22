@@ -9,7 +9,7 @@
 // control away. Every number here is the engine's own end of the turn played on a copy; the page adds none.
 
 import type { CSSProperties } from "react";
-import type { ActionKey, PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { PlateModel, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -19,11 +19,8 @@ import { pageObs } from "./shape.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
 
-/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, and the highball. */
-export type End = { readonly lays: readonly Lay[]; readonly highball: boolean; readonly swing?: Lay; readonly play?: ActionKey };
-
-/** A card held where it would be laid, or where it would be played: the action a release there makes. */
-export type Held = { readonly lay: Lay } | { readonly play: ActionKey };
+/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling), and the highball. */
+export type End = { readonly lays: readonly Lay[]; readonly highball: boolean; readonly swing?: Lay };
 
 type Reader = (e: End) => TurnAhead | null;
 const READERS = new WeakMap<FightObs, { readonly read: Reader; readonly had: Map<string, TurnAhead | null> }>();
@@ -33,28 +30,25 @@ export function keepAhead(fight: FightObs, read: Reader): void {
   READERS.set(fight, { read, had: new Map() });
 }
 
-/** What another end of this turn would do: a card held over a carriage or a foe, before it is let go. Null for one the train refuses. */
+/** What another end of this turn would do: a card held over a carriage, before it is laid. Null for one the train refuses. */
 export function aheadWith(fight: FightObs, e: End): TurnAhead | null {
   const r = READERS.get(fight);
   if (r === undefined) return null;
-  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.play ?? ""}|${e.highball}`;
+  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.highball}`;
   let a = r.had.get(key);
   if (a === undefined) r.had.set(key, (a = r.read(e)));
   return a;
 }
 
-/**
- * What the pointer or the focus rests on, that changes what is shown: a control that ends the turn, a carriage, a foe.
- * HIGHBALL is rested on in one turn (`turn`): it goes as it is pressed, and the next turn's is another button.
- */
-export type Rest = { readonly on: "highball"; readonly turn: number } | { readonly on: "carriage"; readonly flatcar: number } | { readonly on: "foe"; readonly uid: number };
+/** What the pointer or the focus rests on, that changes what is shown: a control that ends the turn, a carriage, a foe. */
+export type Rest = { readonly on: "highball" } | { readonly on: "carriage"; readonly flatcar: number } | { readonly on: "foe"; readonly uid: number };
 
 /**
  * The turn the page shows now: the one being played out once it is ended (its numbers stay until the player's next
- * choice), else a card held over a carriage, a foe or the ground as if it were let go there, else HIGHBALL's while the
- * player rests on it, else END TURN's. Null while something else plays, and off a turn.
+ * choice), else a card held over a carriage as if it were laid, else HIGHBALL's while the player rests on it, else END
+ * TURN's. Null while something else plays, and off a turn.
  */
-export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupled: (flatcar: number) => boolean): TurnAhead | null {
+export function shownAhead(m: Model, rest: Rest | null, held: Lay | null, coupled: (flatcar: number) => boolean): TurnAhead | null {
   // While a card he played plays out, what the turn leaves is already the turn with it played. Regression (played,
   // 2026-12-21): the plate of a dog his Headbutt had just felled went on saying it would be left with 4.
   const o = m.ending === undefined && m.shell.busy && m.shell.replayKind === "own" ? m.obs : pageObs(m);
@@ -64,10 +58,10 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupl
   const newest = m.obs?.inner.screen.view === "encounter" ? m.obs.inner.screen.turn : null;
   if (newest === null || m.view?.inner.encounter?.turn !== newest || (m.shell.busy && m.shell.replayKind !== "own")) return null;
   if (held !== null) {
-    const a = "play" in held ? aheadWith(f, { lays: o.lays, highball: false, play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, highball: false, swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], highball: false });
+    const a = coupled(held.flatcar) ? aheadWith(f, { lays: o.lays, highball: false, swing: held }) : aheadWith(f, { lays: [...o.lays, held], highball: false });
     if (a !== null) return a;
   }
-  return rest?.on === "highball" && rest.turn === newest && f.highball !== null ? f.highball : f.end;
+  return rest?.on === "highball" && f.highball !== null ? f.highball : f.end;
 }
 
 // ---- the plates -------------------------------------------------------------------------------------------------------
@@ -148,7 +142,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the highball", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As it couples", highball: "In the highball", foes: "As a carriage is lost", pass: "Next turn's pass" };
 
 /** One carriage's working in words, for its tooltip: each time it activates, and what that does. */
 export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
@@ -219,10 +213,8 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
   ];
 }
 
-/** The working's table: the most it is wide (the longest name whole: "The Hangman Express"), its row's height, and its height for `n` rows. */
-export const COMES = { w: 400, row: 24, pad: 8 } as const;
-/** About how wide it stands for these rows: its longest name, and its four columns. */
-export const comesWidth = (rows: readonly ComesRow[]): number => Math.min(COMES.w, Math.max(90, ...rows.map((r) => r.from.length * 8.4)) + 34 * 3 + 64 + 4 * 6 + 22);
+/** The working's table: its row's height, and its height for `n` rows. */
+export const COMES = { w: 300, row: 24, pad: 8 } as const;
 export const comesHeight = (rows: number): number => (rows === 0 ? 0 : COMES.row * (rows + 1) + 2 * COMES.pad);
 
 /** The most rows drawn; the rest are summed in a last one. */
@@ -239,7 +231,7 @@ export function Comes(props: { readonly rows: readonly ComesRow[]; readonly rect
   const head: CSSProperties = { display: "inline-flex", justifyContent: "flex-end", alignItems: "center" };
   const dim = (n: number): CSSProperties => (n === 0 ? { opacity: 0.35 } : {});
   return (
-    <div data-region="comes" role="table" aria-label="What comes at Daisy this turn" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: "max-content", maxWidth: COMES.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)", display: "grid", gridTemplateColumns: "minmax(90px, max-content) 34px 34px 64px 34px", columnGap: 6, gridAutoRows: COMES.row, alignItems: "center", fontSize: 16, lineHeight: 1 }}>
+    <div data-region="comes" role="table" aria-label="What comes at Daisy this turn" className="plate" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, padding: `${COMES.pad}px 10px`, boxSizing: "border-box", borderRadius: 6, zIndex: "var(--z-live)", display: "grid", gridTemplateColumns: "1fr 34px 34px 64px 34px", columnGap: 6, gridAutoRows: COMES.row, alignItems: "center", fontSize: 16, lineHeight: 1 }}>
       <span />
       <span style={head}><Glyph name="hit" size={16} title="The hit" /></span>
       <span style={head}><Glyph name="guard" size={16} title="Block takes" /></span>

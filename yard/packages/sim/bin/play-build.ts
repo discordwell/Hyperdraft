@@ -10,7 +10,7 @@
 //                      strongest with the kit's whole set of habits. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab"
 //   --habits NAME      lay these habits on the player (src/habits.ts)
-//   --route priced --route-numbers FILE   lay the priced route on the player (rows name FILE by a hash of what it holds)
+//   --route priced --route-numbers FILE   lay the priced route on the player
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own)
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --regular          Regular difficulty (default Hard)
@@ -20,11 +20,6 @@
 //                      same player guessing otherwise at what it cannot see (default 1)
 //   --workers W        processes at once (default: the machine's worker slots)
 //   --limit MIN        give a run up after this many minutes by the clock (default 60)
-//   --minutes M        end the whole command M minutes after it began: no run starts after that, and those under way are
-//                      given up. The last line says how many of how many runs were played, why it stopped and which runs it
-//                      gave up. The rows written are good, and the same command goes on from them, a run given up from its
-//                      beginning: one that needs longer than M never ends so. The runs given up are more often long ones, and
-//                      a run that wins is long: a share won from few rows cut off so reads too low
 //   --out FILE         rows are appended, each as its run ends. A run whose row is there is skipped, so a stopped command
 //                      goes on where it was. A run that failed is a line of FILE.bad, and is tried again next time
 //   --check            lays the kit on the build of every hosted game (or the one named) and plays a short run of each
@@ -32,7 +27,7 @@
 //
 // A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, gitTry } from "../../../harness/run/lanes.ts";
@@ -43,10 +38,10 @@ import { atEnd } from "../../tmp/src/index.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
-import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
+import { CannotPlay, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { mendBuild } from "../src/kit-mend.ts";
-import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
+import { seedsOf } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -55,7 +50,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "out"];
 const SWITCHES = ["tree", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -153,7 +148,6 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
   let base: Omit<Start, "salt">[];
   if (dir !== undefined) {
     const clash = ["seeds", "from", "runs", "regular"].find((k) => a[k] !== undefined);
-    if (statSync(dir, { throwIfNoEntry: false })?.isDirectory() !== true) throw new Say(`there is no folder ${dir}`);
     if (clash !== undefined) throw new Say(`--starts takes each run's seed and difficulty from its log: --${clash} has no place beside it`);
     // A log names its game by the content's own name, which need not be the manifest's id.
     const content = ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, { readonly content?: { readonly name?: string } }>)[pack.export]?.content;
@@ -164,10 +158,7 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
   } else {
     const pool = text(a, "seeds") ?? "dev";
     if (pool !== "dev" && pool !== "confirm") throw new Say("--seeds takes dev or confirm");
-    const [runs, from] = [count(a, "runs", 20), count(a, "from", 0, 0)];
-    const most = SEED_POOLS[pool].length;
-    if (from + runs > most) throw new Say(`the ${pool} seeds are ${most}: --from ${from} --runs ${runs} goes past them`);
-    base = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
+    base = seedsOf(pool, count(a, "runs", 20), count(a, "from", 0, 0)).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
   }
   // Every start once before any twice, so a command stopped early leaves whole passes.
   return Array.from({ length: count(a, "salts", 1) }, (_, salt) => base.map((s) => ({ ...s, salt }))).flat();
@@ -179,8 +170,6 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   const route = text(a, "route");
   const numbers = text(a, "route-numbers");
   if (route !== undefined && route !== "priced") throw new Say(`--route takes priced; a route of the sim's own goes with the player: --player "strongest --route ${route}"`);
-  if (numbers !== undefined && route === undefined) throw new Say("--route-numbers goes with --route: without it the player does not read them");
-  if (numbers !== undefined && statSync(numbers, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${numbers}`);
   const laid: Laid = {
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
     ...(route === undefined ? {} : { route }),
@@ -189,6 +178,10 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   };
   return { game, pack, player, laid };
 }
+
+/** The player as rows name it: as asked for, with what is laid on it. */
+const nameOf = (a: Args, player: string): string =>
+  [player, ...["habits", "route", "draft"].flatMap((k) => (a[k] === undefined ? [] : [`--${k} ${text(a, k)}`]))].join(" ").replace(/\s+/g, " ").trim();
 
 /** One command at a time writes a file: a second would play the same runs again. */
 function holdFile(out: string): void {
@@ -236,21 +229,15 @@ function told(rows: readonly KitRow[]): string {
   return `won ${won} of ${rows.length} (${percent((100 * won) / rows.length)}, 95% interval ${percent(lo)} to ${percent(hi)}); lost ${lostIn.join(", ") || "none"}${capped === 0 ? "" : `; ${capped} cut off with no end`}. Seconds a run: ${mean.toFixed(1)} on average, ${s.at(-1)!.toFixed(1)} at most${began}`;
 }
 
-const startName = (s: Start): string => `seed ${s.seed}, salt ${s.salt}`;
-
 async function play(a: Args): Promise<void> {
   const game = text(a, "game");
   const player = text(a, "player");
   const file = text(a, "out");
   if (game === undefined || player === undefined || file === undefined) throw new Say("--game, --player and --out are needed (or --check); the flags are listed at the top of packages/sim/bin/play-build.ts");
-  if (player.trim() === "") throw new Say("--player names nobody: strongest, expert, habits, or flags of the build's sim");
-  const minutes = text(a, "minutes");
-  if (minutes !== undefined && !(/^\d+(\.\d+)?$/.test(minutes) && Number(minutes) > 0)) throw new Say(`--minutes needs a number above 0, not ${minutes}`);
   const out = resolve(file);
   const build = buildOf(a, game);
   const pack = packOf(build.yard, game);
-  const ask = askOf(a, game, pack, player);
-  const name = nameOf(ask);
+  const name = nameOf(a, player);
   const starts = await startsOf(a, game, build, pack);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
@@ -272,13 +259,11 @@ async function play(a: Args): Promise<void> {
   const tick = (): void => {
     if (++ended % every === 0 || ended === todo.length) console.error(`${ended} of ${todo.length}`);
   };
-  const timeUp = await playAll({
+  await playAll({
     yard: build.yard,
     kit: build.kit,
-    ask,
+    ask: askOf(a, game, pack, player),
     starts: todo,
-    // The command's own minutes: what it took to copy the build and to wait for a worker's slot is in them.
-    ...(minutes === undefined ? {} : { forMs: Number(minutes) * 60_000 - performance.now() }),
     workers: count(a, "workers", capacity()),
     limitMs: count(a, "limit", 60) * 60_000,
     onRow: (r, start) => {
@@ -293,7 +278,7 @@ async function play(a: Args): Promise<void> {
     onBad: (s, why) => {
       bad++;
       appendFileSync(`${out}.bad`, `${JSON.stringify({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, ...(s.log === undefined ? {} : { start: s.log.id }), why, kit })}\n`);
-      console.error(`${startName(s)}: ${why.split("\n")[0]}`);
+      console.error(`seed ${s.seed}, salt ${s.salt}: ${why.split("\n")[0]}`);
       tick();
     },
   });
@@ -302,7 +287,6 @@ async function play(a: Args): Promise<void> {
     console.log(`${bad} runs failed: ${file}.bad says why. Run the command again to try them again.`);
     process.exitCode = 1;
   }
-  if (timeUp !== null) console.log(`stopped by --minutes ${minutes}: ${mine.length} of ${starts.length} runs played${bad === 0 ? "" : `, ${bad} failed`}, ${timeUp.givenUp.length} given up under way${timeUp.givenUp.length === 0 ? "" : ` (${timeUp.givenUp.map(startName).join("; ")})`}. The same command goes on from here.`);
 }
 
 // ---- the check ----------------------------------------------------------------------------------------------------
@@ -349,7 +333,7 @@ async function check(a: Args): Promise<void> {
             onBad: (_, why) => lacking(why),
           });
         } catch (e) {
-          if (!(e instanceof CannotPlay || e instanceof WorkersDied)) throw e;
+          if (!(e instanceof CannotPlay)) throw e;
           lacking(e.message);
         }
         for (const l of lines) console.log(`  ${player.padEnd(10)} ${l}`);
@@ -366,7 +350,7 @@ try {
   else if (a["check"] === true) await check(a);
   else await play(a);
 } catch (e) {
-  if (!(e instanceof Say || e instanceof CannotPlay || e instanceof WorkersDied)) throw e;
-  console.error(e instanceof CannotPlay ? `this build cannot play it: ${e.message}` : e instanceof WorkersDied ? `${e.message}. The machine may be short of memory: run the command again, with fewer --workers.` : e.message);
+  if (!(e instanceof Say || e instanceof CannotPlay)) throw e;
+  console.error(e instanceof CannotPlay ? `this build cannot play it: ${e.message}` : e.message);
   process.exitCode = 1;
 }

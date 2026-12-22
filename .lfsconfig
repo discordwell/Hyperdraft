@@ -1,6 +1,2 @@
 [lfs]
   url = https://hyperdraft-lfs.fly.dev/discordwell/Hyperdraft.git/info/lfs
-  # Folders of page screenshots and proofs of Only Skating: 232 of their pictures never reached the store, which answers
-  # 404 for them, so a fresh clone failed there. A clone now leaves these folders as pointers; no build reads them. Take
-  # this line out once they are uploaded (git lfs push --object-id, from the machine that made them).
-  fetchexclude = art-runs/yard-only-skating/final/vigil/scenes,art-runs/yard-only-skating/final/vigil/screens,art-runs/yard-only-skating/style/vigil/proof,art-runs/yard-only-skating/style/vigil/scenes,art-runs/yard-only-skating/style/vigil/screens,art-runs/yard-only-skating/style/vigil/sizes

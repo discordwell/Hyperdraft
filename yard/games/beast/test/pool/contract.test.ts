@@ -13,7 +13,7 @@ import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { FAMILY_PART, PARTS as PART_NAMES } from "../../mechanics/cage/ops/family.ts";
 import { families, familyOf, poolMarkNames } from "../../mechanics/cage/ops/index.ts";
 import type { CageCardEv } from "../../mechanics/types.ts";
-import { CARD_GROUPS, DARE_CARD_EVS, FAMILY_IDS, POOL_CARD_EVS, POOL_WORDS, ROUTES, ROUTE_ROLES, TROPHY_KEYS } from "../../mechanics/types.ts";
+import { CARD_GROUPS, FAMILY_IDS, POOL_CARD_EVS, POOL_WORDS, ROUTES, ROUTE_ROLES, TROPHY_KEYS } from "../../mechanics/types.ts";
 import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import { fakeRoom } from "../helpers/fake-room.ts";
 import { game } from "../../content/index.ts";
@@ -74,7 +74,7 @@ describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 
       for (const k of sp.trophies) expect([r, k, k in TROPHIES]).toEqual([r, k, true]);
     }
     expect(Object.keys(SPIKES).sort()).toEqual([...ROUTES].sort());
-    const core = ["block", "topdeck", "scry", "giveAway", ...DARE_CARD_EVS];
+    const core = ["block", "topdeck", "scry", "giveAway", "bet"];
     for (const k of cardKeys) for (const w of [...CARDS[k].base, ...CARDS[k].better]) expect([k, w, core.includes(w) || familyOf(w) !== undefined || !POOL_CARD_EVS.includes(w as never)]).toEqual([k, w, true]);
     for (const [k, m] of Object.entries(MARKS)) for (const w of m.words) expect([k, w, cardKeys.some((c) => [...CARDS[c].base, ...CARDS[c].better].includes(w as never))]).toEqual([k, w, true]);
   });
@@ -109,7 +109,7 @@ describe("the registry: every pool word has one family, the one its part builds"
       r.playing.card = null;
     };
     play(1, "eleven", [["loudUp", 3]], 0);
-    play(2, "quiet_set", [["hushNext", 1]], 0);
+    play(2, "quiet_set", [["hushNext", 0]], 0);
     const before = r.fright(1);
     play(3, "hello", [], 4);
     expect(r.fright(1) - before).toBe(0);
