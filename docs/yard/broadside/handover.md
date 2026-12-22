@@ -1,0 +1,66 @@
+# Broadside: where it stands, for whoever goes on with it
+
+Written 2026-12-22 by the lead of this game. If the branch and this page disagree, the branch is right.
+
+## What it is for
+
+The owner, 2026-12-22: "I want to capture the feeling of being in command of something that's almost unimaginably huge, powerful, ponderous." That stands above every other wish.
+Huge is comparison: people, boats and towns beside her. Powerful is a full side that takes a row away, never a small sum. Ponderous is an order given early that arrives late.
+The world is played straight, with awe: `world-ship/bible.md`. The working name is LAMPLIGHTER. The look and every name are our own; nothing of the company behind Battlefleet Gothic is used, in words or in shapes.
+
+## What there is to play
+
+Everything stands on `broadside/main`, in `yard/design/broadside/grid/`. Each toy is one built page, `<toy>/index.html`, and opens from the disk.
+
+| Toy | In one line | Its rules |
+|---|---|---|
+| `fullside` | Squares. Five guns a side fire together; what a side wrecks it flies on through | [design](grid/full-side.md), `fullside/README.md` |
+| `sixsides` | Hexes. She goes on by herself; the rows at the left are the futures you can still choose | [design](grid/six-sides.md), `sixsides/` |
+| `shadow` | Squares without an edge. The black in front of her is where she will be; what cannot leave it is crushed | [design](grid/her-shadow.md), `shadow/` |
+
+All three have the refresher, a voyage of three fights with one deck, three strong decks, two real ships, the first look at the start and the first lamp at the end.
+The owner picks one, and the game moves onto it. In reserve is [The Narrows](grid/narrows/design.md), where the small ships are the game; it exists as a model with its players, without a page.
+Not chosen: [The Long Side](grid/long-side.md).
+
+Behind the address of a toy: `#fight` skips the refresher, `#look` is the first look, `#dawn` the first lamp, `#speed` says what a picture costs, `?ship=dam` is the asleep ship.
+
+## How to work on it
+
+From `yard/design/broadside/`:
+
+- `node grid/board/build.mjs grid/<toy>` builds a page. Build all four after a change to `grid/board/`, `grid/pieces/`, `grid/organ/` or `grid/her/`.
+- `node --test grid/<folder>/test.mjs` runs the tests of a folder: orders, rules, board, lesson, players, fullside, sixsides, shadow.
+- `node _bench/hand.mjs open|shot|click|drag|key|eval|errors|close <session> ...` is a hand on a page. It draws in software, a few pictures a second.
+- `node grid/players/table.mjs grid/<toy>/proof.mjs` (Her Shadow: `grid/shadow/rules.mjs`) is the table of the test players: THREE looks three turns ahead, HIDE, TAIL, PARK and RUN are the dull ones, NOW looks at this turn only.
+- `node grid/pieces/dawn.check.mjs <toy>` and `<toy>#look` hold the two films: nothing of the table on the stage, and a changed window breaks nothing.
+- On a merge, a conflict in a built `index.html` means nothing: take either and build again.
+
+Shared by all three: `board/` (the table, the scene, the voyage, the refresher), `rules/`, `orders/`, `players/`, `pieces/` (small ships, crowd, the two films), `organ/` and `her/` (the two ships), `names/`.
+
+## What was decided, and why
+
+- **A hit must have waited.** Any card that hits without having been loaded, aimed or held lets a player win who looks at this turn only. It was found in every toy: a torpedo, an anchor, fighters, a card for the wheel. The cure each time was the order before the need, or once a fight, never a smaller number.
+- **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 40 of 100 hard fights; now 1. Three turns ahead wins 88.
+- **Her Shadow has no edge.** With one, hiding in a corner won 23 of 100; without, 6.
+- **Passing a card pays nothing.** The owner: "adding a card that's kind of mid is a cost." The count for it: a deck half way through a run, real offers, and the middle card of each added. It should cost something in most offers. Six Sides stands at 55 to 65 of 100 offers, by a rough count.
+- **One deck of three may eat anything** (Give It Back). That is a character and not a fault.
+- **The first deck asks a question.** Twelve times the same card made every reward right.
+- **Every way to move is earned, costs something of another kind, and is never needed to win.**
+- **No film holds anybody up.** Any key or press ends it and does its work on the board.
+
+## What is weak today
+
+- Six Sides: with a strong deck, this turn only still wins almost half of the hard fights. Two Sides wins far less than The Crowd.
+- Full Side and Her Shadow: the count of the middle card is not finished.
+- Nobody has listened to the sound, and no speed is measured on a real graphics card.
+- The asleep ship's town is plainer than the instrument's.
+
+## What comes next
+
+1. What fresh players say of their voyages goes before anything new.
+2. When the owner has picked, in this order: say so to the lead of the harness, who moves `yard/games/broadside/rules/` to `packages/run` with the ship's words taken out; nobody here touches that folder meanwhile. Then the new folder `yard/games/<id>/`, with `"rules": "own"` in its `game.json` and its colours in skin files.
+3. From its first day every pool, chance, price and count of stops of the new game stands in one table, which the game and `wiki/plan.ts` both read: the wiki a run is planned from (`docs/yard/BRIEF.md` 5.103, `docs/yard/coordinators.md` of 2026-12-22, 08:20 and 09:01). That page never says what goes well with what.
+4. Each kind of stop decides for itself whether you choose, are given or find, with the world's reason: a yard offers, a wreck gives what it had, a town asks. No "always one of three" by habit.
+5. A run: `run.md` holds what the closed game knew of its length, its coins and its aims.
+
+The closed game before this one, Student Driver, is whole on `student-driver/main`. Nobody works on it.

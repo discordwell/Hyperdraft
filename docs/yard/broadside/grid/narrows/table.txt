@@ -1,0 +1,85 @@
+THREE    rush    won 23/30 turns 11.1 hull lost 9.2 cards knocked 1.4 honks 2.4 caught 11.3 empty 0.0 | nearest: level-left 39 ahead 26 level-right 26 ahead-right 5 ahead-left 5 astern 1 | all: ahead 25 ahead-right 20 ahead-left 20 level-left 17 level-right 16 astern 1 | ALONG 88 ACROSS 12 | send 1.8 load 0.8 order 0.7 beep 0.6 wheel 0.1 look 0.0
+83.0s 1629936 sims
+THREE    school  won 21/30 turns 9.7 hull lost 8.1 cards knocked 1.4 honks 1.9 caught 9.3 empty 0.0 | nearest: ahead 36 level-right 28 level-left 24 ahead-right 7 ahead-left 4 astern-left 1 | all: ahead 30 level-left 19 ahead-right 17 level-right 17 ahead-left 16 astern 1 | ALONG 83 ACROSS 17 | send 1.4 beep 0.9 load 0.7 order 0.7 wheel 0.2 look 0.0
+59.2s 1248520 sims
+THREE    slow    won 23/30 turns 10.8 hull lost 8.2 cards knocked 1.8 honks 2.0 caught 7.6 empty 0.0 | nearest: level-right 41 level-left 25 ahead 15 astern 9 ahead-right 7 ahead-left 2 | all: astern 38 level-right 14 ahead 13 level-left 12 ahead-right 11 ahead-left 9 | ALONG 87 ACROSS 13 | send 1.8 load 0.8 beep 0.8 order 0.8 wheel 0.1 look 0.0
+86.4s 1569543 sims
+HIDE     rush    won  0/30 turns 19.3 hull lost 13.2 cards knocked 5.5 honks 3.9 caught 5.0 empty 0.5
+HIDE     school  won  0/30 turns 7.3 hull lost 10.9 cards knocked 1.1 honks 1.2 caught 1.6 empty 0.0
+HIDE     slow    won  1/30 turns 18.0 hull lost 22.8 cards knocked 5.4 honks 3.5 caught 3.3 empty 1.1
+HIDE     ALL     won  1/90 turns 14.9 hull lost 15.6 cards knocked 4.0 honks 2.9 caught 3.3 empty 0.5
+HIDEplus rush    won  0/30 turns 19.5 hull lost 12.4 cards knocked 4.3 honks 4.4 caught 8.7 empty 0.1
+HIDEplus school  won  0/30 turns 6.4 hull lost 10.9 cards knocked 0.9 honks 1.1 caught 1.6 empty 0.0
+HIDEplus slow    won  1/30 turns 17.9 hull lost 19.3 cards knocked 4.1 honks 3.9 caught 5.3 empty 0.4
+HIDEplus ALL     won  1/90 turns 14.6 hull lost 14.2 cards knocked 3.1 honks 3.1 caught 5.2 empty 0.2
+TAIL     rush    won  1/30 turns 13.7 hull lost 20.6 cards knocked 3.7 honks 1.8 caught 3.4 empty 0.2
+TAIL     school  won  0/30 turns 9.1 hull lost 16.7 cards knocked 1.6 honks 0.7 caught 1.7 empty 0.0
+TAIL     slow    won  1/30 turns 15.0 hull lost 23.7 cards knocked 4.3 honks 2.1 caught 2.6 empty 0.3
+TAIL     ALL     won  2/90 turns 12.6 hull lost 20.3 cards knocked 3.2 honks 1.5 caught 2.6 empty 0.2
+PARK     rush    won  0/30 turns 19.6 hull lost 15.6 cards knocked 4.3 honks 3.5 caught 5.9 empty 0.2
+PARK     school  won  0/30 turns 6.5 hull lost 10.7 cards knocked 0.8 honks 1.1 caught 1.6 empty 0.0
+PARK     slow    won  0/30 turns 18.9 hull lost 17.5 cards knocked 4.1 honks 3.3 caught 4.6 empty 0.3
+PARK     ALL     won  0/90 turns 15.0 hull lost 14.6 cards knocked 3.1 honks 2.6 caught 4.0 empty 0.2
+RUN      rush    won  0/30 turns 14.7 hull lost 26.8 cards knocked 4.4 honks 1.5 caught 2.8 empty 0.1
+RUN      school  won  0/30 turns 8.1 hull lost 17.8 cards knocked 1.8 honks 0.7 caught 1.0 empty 0.1
+RUN      slow    won  1/30 turns 16.2 hull lost 22.3 cards knocked 4.6 honks 1.9 caught 3.6 empty 0.3
+RUN      ALL     won  1/90 turns 13.0 hull lost 22.3 cards knocked 3.6 honks 1.4 caught 2.5 empty 0.2
+SWARM    rush    won  0/30 turns 16.2 hull lost 28.9 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+SWARM    school  won  0/30 turns 6.4 hull lost 13.3 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+SWARM    slow    won  0/30 turns 16.4 hull lost 26.5 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+SWARM    ALL     won  0/90 turns 13.0 hull lost 22.9 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+ZIGZAG   rush    won  0/30 turns 14.5 hull lost 27.0 cards knocked 3.8 honks 1.3 caught 2.8 empty 0.1
+ZIGZAG   school  won  0/30 turns 8.4 hull lost 15.9 cards knocked 1.0 honks 0.7 caught 1.8 empty 0.0
+ZIGZAG   slow    won  9/30 turns 13.4 hull lost 17.7 cards knocked 2.1 honks 1.5 caught 4.1 empty 0.0
+ZIGZAG   ALL     won  9/90 turns 12.1 hull lost 20.2 cards knocked 2.3 honks 1.2 caught 2.9 empty 0.0
+CLOCK    rush    won  1/30 turns 16.6 hull lost 26.0 cards knocked 2.5 honks 2.3 caught 9.4 empty 0.2
+CLOCK    school  won  3/30 turns 14.5 hull lost 24.2 cards knocked 2.0 honks 2.1 caught 7.7 empty 0.3
+CLOCK    slow    won  1/30 turns 16.8 hull lost 30.8 cards knocked 3.3 honks 2.1 caught 5.3 empty 0.5
+CLOCK    ALL     won  5/90 turns 16.0 hull lost 27.0 cards knocked 2.6 honks 2.2 caught 7.5 empty 0.3
+374.4s 4249395 sims
+TWO      rush    won  4/8 turns 13.6 hull lost 16.6 cards knocked 4.4 honks 2.1 caught 8.4 empty 0.0
+TWO      school  won  3/8 turns 13.3 hull lost 22.3 cards knocked 3.3 honks 2.4 caught 11.0 empty 0.0
+TWO      slow    won  4/8 turns 12.1 hull lost 18.3 cards knocked 4.6 honks 1.6 caught 4.1 empty 0.0
+TWO      ALL     won 11/24 turns 13.0 hull lost 19.0 cards knocked 4.1 honks 2.0 caught 7.8 empty 0.0
+51.1s 433337 sims
+CLOCK3   rush    won  1/8 turns 18.1 hull lost 29.8 cards knocked 3.1 honks 2.3 caught 15.1 empty 0.0
+CLOCK3   school  won  5/8 turns 11.0 hull lost 12.0 cards knocked 1.4 honks 1.4 caught 6.4 empty 0.0
+CLOCK3   slow    won  6/8 turns 10.1 hull lost 8.4 cards knocked 1.1 honks 1.4 caught 3.5 empty 0.0
+CLOCK3   ALL     won 12/24 turns 13.1 hull lost 16.7 cards knocked 1.9 honks 1.7 caught 8.3 empty 0.0
+138.0s 1645442 sims
+noWheel  rush    won  2/8 turns 16.9 hull lost 25.1 cards knocked 5.6 honks 3.4 caught 9.9 empty 0.0
+noWheel  school  won  0/8 turns 9.1 hull lost 16.8 cards knocked 2.4 honks 1.9 caught 5.8 empty 0.1
+noWheel  slow    won  5/8 turns 12.8 hull lost 13.3 cards knocked 3.3 honks 2.5 caught 5.9 empty 0.0
+noWheel  ALL     won  7/24 turns 12.9 hull lost 18.4 cards knocked 3.8 honks 2.6 caught 7.2 empty 0.0
+147.2s 1869454 sims
+noLoad   rush    won  1/8 turns 17.1 hull lost 30.6 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+noLoad   school  won  0/8 turns 13.5 hull lost 26.3 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+noLoad   slow    won  1/8 turns 15.5 hull lost 25.4 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+noLoad   ALL     won  2/24 turns 15.4 hull lost 27.4 cards knocked 0.0 honks 0.0 caught 0.0 empty 0.0
+282.8s 3563363 sims
+noShips  rush    won  0/8 turns 8.9 hull lost 19.5 cards knocked 5.5 honks 0.6 caught 1.3 empty 0.0
+noShips  school  won  0/8 turns 6.6 hull lost 17.3 cards knocked 2.5 honks 0.8 caught 2.6 empty 0.0
+noShips  slow    won  0/8 turns 5.0 hull lost 13.8 cards knocked 2.4 honks 0.1 caught 0.4 empty 0.0
+noShips  ALL     won  0/24 turns 6.8 hull lost 16.8 cards knocked 3.5 honks 0.5 caught 1.4 empty 0.0
+2.3s 63361 sims
+noOrder  rush    won  0/8 turns 19.1 hull lost 33.1 cards knocked 5.8 honks 3.1 caught 19.4 empty 0.0
+noOrder  school  won  0/8 turns 17.8 hull lost 25.8 cards knocked 5.9 honks 2.5 caught 15.5 empty 0.0
+noOrder  slow    won  0/8 turns 18.3 hull lost 42.8 cards knocked 6.5 honks 2.5 caught 14.0 empty 0.0
+noOrder  ALL     won  0/24 turns 18.4 hull lost 33.9 cards knocked 6.0 honks 2.7 caught 16.3 empty 0.0
+60.8s 1222665 sims
+noTorpedo rush    won  2/8 turns 16.9 hull lost 21.4 cards knocked 4.0 honks 3.3 caught 21.0 empty 0.0
+noTorpedo school  won  0/8 turns 16.9 hull lost 33.9 cards knocked 6.6 honks 2.4 caught 12.8 empty 0.0
+noTorpedo slow    won  2/8 turns 16.0 hull lost 23.4 cards knocked 4.6 honks 2.5 caught 12.1 empty 0.0
+noTorpedo ALL     won  4/24 turns 16.6 hull lost 26.2 cards knocked 5.1 honks 2.7 caught 15.3 empty 0.0
+240.7s 2410957 sims
+noBeep   rush    won  4/8 turns 11.8 hull lost 11.8 cards knocked 2.6 honks 2.1 caught 8.5 empty 0.0
+noBeep   school  won  0/8 turns 7.4 hull lost 14.1 cards knocked 3.8 honks 0.6 caught 2.1 empty 0.0
+noBeep   slow    won  2/8 turns 15.1 hull lost 24.0 cards knocked 6.6 honks 1.8 caught 10.1 empty 0.0
+noBeep   ALL     won  6/24 turns 11.4 hull lost 16.6 cards knocked 4.3 honks 1.5 caught 6.9 empty 0.0
+79.8s 1030615 sims
+noGuard  rush    won  5/8 turns 12.0 hull lost 15.5 cards knocked 3.6 honks 2.0 caught 9.1 empty 0.0
+noGuard  school  won  3/8 turns 11.8 hull lost 17.5 cards knocked 4.0 honks 1.9 caught 8.3 empty 0.0
+noGuard  slow    won  3/8 turns 14.1 hull lost 24.6 cards knocked 5.3 honks 1.9 caught 8.1 empty 0.0
+noGuard  ALL     won 11/24 turns 12.6 hull lost 19.2 cards knocked 4.3 honks 1.9 caught 8.5 empty 0.0
+87.4s 979266 sims
+done
