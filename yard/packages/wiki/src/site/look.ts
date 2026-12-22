@@ -132,9 +132,6 @@ table.sortable tr:nth-child(even) td { background: ${faint(page.text, 5)}; }
 .lead-tile .lt-pic { position: absolute; right: 28px; top: 12px; bottom: 12px; width: 280px; background: none; border: 0; }
 .lt-pic img { object-fit: contain; }
 .filters .f-check input { accent-color: ${box.mark}; }
-/* The plan's map: a chance's cell stays under its light number, and past the half it is light under a dark one. */
-.pl .pl-cell { background: color-mix(in srgb, var(--pl-bar) calc(6% + var(--p, 0) * 34%), var(--pl-panel)); }
-.pl .pl-cell.deep { background: color-mix(in srgb, var(--pl-bar) calc(55% + var(--p, 0) * 40%), var(--pl-panel)); }
 ::placeholder { color: ${page.soft}; opacity: 1; }
 
 ${HEADS.map(([px, of]) => `${of} { font-size: ${px}px; }`).join("\n")}

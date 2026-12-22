@@ -165,7 +165,7 @@ export const own: OwnPlan = {
         if (a.t !== "mech") return false;
         const [verb, piece = "", at] = a.payload.split(":");
         if (verb !== "way") return true;
-        const { get } = UNKNOWN_WAYS[piece]![Number(at)]!.gain;
+        const get = UNKNOWN_WAYS[piece]![Number(at)]?.gain.get;
         return get === "heal" || get === "catch" || get === "practise";
       });
       return may[pick(may.length)]!;

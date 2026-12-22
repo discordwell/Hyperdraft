@@ -14,5 +14,5 @@ export const PASS_IT_DOWN: DealFile = {
     "firstChoice.cards": (["swing", "hone", "cast", "heaped"] as const).map(kindId),
   },
   // What points to its right in words of its own, which the swap would leave with nothing to say.
-  leaves: (["grain", "counting", "foot"] as const).map(kindId),
+  leaves: (["grain", "counting"] as const).map(kindId),
 };

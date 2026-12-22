@@ -16,7 +16,7 @@ import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
+import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
@@ -108,6 +108,11 @@ export function startPlayerTurn(es: EncSim): void {
   if (enc.outcome === null) {
     runLines(es, due);
     drive(es);
+  }
+  if (enc.outcome === null && hearsTurnBegun(es.game)) {
+    // A choice holds the rest of the turn's start: the hook goes under everything that waits for its answer.
+    if (enc.pending === null) runTurnBegun(es);
+    else enc.pending.stack.unshift({ effect: [], next: 0, ctx: { source: { src: "case" }, target: null, subject: null, paired: false }, done: { done: "turnBegun" } });
   }
   log.close();
 }

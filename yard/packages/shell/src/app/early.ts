@@ -51,6 +51,8 @@ export type EarlyTitles = {
   readonly schema: number;
   /** The game's content hash as each variant plays it, by the variant's name ("" the engine's own word for none). */
   readonly contentHash: Readonly<Record<string, string | null>>;
+  /** Whether the game carries a run over from an earlier build (engine.ts `migrateSave`): the title offers it here, and the script finds out the few it cannot. */
+  readonly carries: boolean;
   /** The skin they were drawn in. */
   readonly skin: string;
   readonly forms: readonly Form[];
@@ -148,7 +150,7 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (storage === null) return { save: false, runs: 0, streak: false, device: null };
   const { skin } = readSettings(storage, t.ns);
   if (skin !== null && skin !== t.skin) return null;
-  const slot = openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null });
+  const slot = openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null, ...(t.carries ? { migrateSave: (state) => state } : {}) });
   if (slot.kind === "stale") return null;
   // A lost run's save is its ending's, and the title does not offer it.
   const save = slot.kind === "ok" && (slot.envelope.run?.end === undefined || slot.envelope.won === true);

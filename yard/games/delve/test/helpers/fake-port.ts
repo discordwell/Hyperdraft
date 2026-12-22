@@ -52,8 +52,6 @@ export type FakeFight = {
   hand: InHand[];
   /** The noise's marks this fight. */
   marks: number;
-  /** The arrivals told and not yet in, and how many of them were never held back. */
-  called: { n: number; fresh: number };
   /** The foes that arrived this fight. */
   readonly arrived: FoeRef[];
 };
@@ -150,12 +148,10 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       reachToWalls: (card) => pool("reachToWalls", card),
       marks: () => f.marks,
       hush: (n) => pool("hush", n),
-      called: () => f.called,
       holdBack: () => pool("holdBack"),
       arrived: () => f.arrived.filter((a) => f.foes.some((x) => x.uid === a && x.hp > 0)),
     },
     stacks: new Map(),
-    called: { n: 0, fresh: 0 },
     hand: [],
     ore: 0,
     marks: 0,

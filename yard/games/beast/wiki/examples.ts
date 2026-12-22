@@ -49,6 +49,7 @@ function doorSentence(d: Json | null): string | null {
   if (Number(d["short"]) > 0) parts.push(`the bars ${n(Number(d["short"]), "bar", "bars")} short`);
   parts.push(PRESS[String(d["press"])] ?? String(d["press"]));
   if (typeof d["hold"] === "number") parts.push(`holding the door costs ${d["hold"]} health`);
+  else if (d["keepsNobody"] === true) parts.push("holding the door is not offered, as it would keep nobody in");
   else if (typeof d["holdOff"] === "number") parts.push(`holding the door is not offered, as its ${d["holdOff"]} health would end the run`);
   if (Number(d["takes"]) > 0) parts.push(`the door takes ${n(Number(d["takes"]), "bar", "bars")}`);
   return `The door: ${parts.join("; ")}.`;

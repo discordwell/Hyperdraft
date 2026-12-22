@@ -80,6 +80,19 @@ Each frame it asks `director.actAt(rig, now)` for the act (ask `plays` before yo
 `act.to.across * rig.height` px across. When the act is gone, draw it at its last offset times `director.awayAt(rig, now)`,
 which goes from 1 to 0 on the way home.
 
+Draw one picture a frame. Several things ask for one on the same frame: your clock's round, a cue that lands, the scene the
+page writes. Give them all `frameEnd` (`packages/shell/src/stage/frame-end.ts`):
+
+```ts
+const end = frameEnd(draw);                                       // `draw` begins with `end.drew()`
+replay.subscribe((cue) => { driver.onCue(cue); end.ask(); });     // a cue asks, and never draws
+clock.loop(() => { end.ask(); return active; });
+onApi({ probe: () => { end.settle(); return facts; }, ... });     // what a test reads is drawn first
+```
+
+A press that skips a foe's turn lands every cue that is left at once. A stage that drew for each drew 37 pictures before
+the page answered.
+
 ## See it
 
 - `?sharp=0.4` in the address draws the stage at less than half its size, for a machine with no graphics card.
