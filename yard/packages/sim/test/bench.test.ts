@@ -5,10 +5,12 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { caseDef } from "@yard/core";
-import { testDir } from "../../tmp/src/test.ts";
 import { noir } from "./fixtures/first-game.ts";
+import { ownLock } from "./own-lock.ts";
 import type { BenchBuild } from "../src/index.ts";
 import { BENCH, BENCH_EARLIER, BENCH_SCALE, BOT_DEFAULTS, SearchBot, benchBuild, benchGame, benchMean } from "../src/index.ts";
+
+ownLock();
 
 const bench = benchGame(noir);
 
@@ -50,10 +52,7 @@ describe("the bench's fights", () => {
 describe("pnpm sim:bench", () => {
   it("says it is a stand-in on every heading it prints", () => {
     const bin = fileURLToPath(new URL("../bin/sim-bench.ts", import.meta.url));
-    // A lock folder of its own: on a busy machine the command waited past this test's time for one of the machine's slots.
-    const { YARD_LOCK_COVER: _cover, ...rest } = process.env;
-    const env = { ...rest, YARD_LOCK_DIR: testDir("yard-bench-lock-") };
-    const out = execFileSync("node", [bin, "--starter", "--workers", "1", "--bench-samples", "1", "--bench-skill", "greedy", "--out", "/dev/null"], { encoding: "utf8", env });
+    const out = execFileSync("node", [bin, "--starter", "--workers", "1", "--bench-samples", "1", "--bench-skill", "greedy", "--out", "/dev/null"], { encoding: "utf8" });
     const headings = out.split("\n").filter((l) => l.length > 0 && !l.startsWith("  ") && !l.startsWith("builds") && !l.startsWith("JSON"));
     expect(headings.length).toBeGreaterThan(2);
     for (const h of headings) expect(h).toContain("STAND-IN BENCH");
