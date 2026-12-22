@@ -33,6 +33,8 @@ export interface About {
   text?: string;
   /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
   announced?: string | null;
+  /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
+  glance?: boolean;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;

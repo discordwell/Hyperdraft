@@ -3,7 +3,7 @@ import type { Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS } from './signs';
-import type { MagicBoard } from './shape';
+import { has, type MagicBoard } from './shape';
 import { blowOf } from './strikes';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
@@ -36,10 +36,10 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by'>): string {
 export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies'> = {
   terms: TERMS,
   signs: withSigns,
-  about: (card) => ({
-    text: card.text.replace(/ ?\([^)]*\)/g, ''), line: card.line,
-    terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())),
-  }),
+  about: (card) => {
+    const text = card.text.replace(/ ?\([^)]*\)/g, '');
+    return { text, line: card.line, glance: !text && has(card, 'Land'), terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+  },
   beat: blowOf,
   tell,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
