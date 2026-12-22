@@ -15,7 +15,7 @@ Everything in `../players/README.md`, and of that:
 | | |
 |---|---|
 | `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers or a list of them, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button (`hot`: its letter on the keyboard), which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
-| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
+| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck, `falls` for what is on its way to her (below) |
 | events | the kernel's, and `{ t: 'shot', id, cells, at }` from a foe that fires: its whole line, and where it landed, or null. Say it when it hits nobody too. `{ t: 'draw' }` when a card is drawn within the turn: what was seen cannot be undone |
 | orders | `give(s, { what: 'wheel', by, text }, ...)`. `text` is what stands under Next turn. `what` finds the words her people answer with in `../orders/orders.json` |
 | also | `DECKS`, `start(seed, lineup, difficulty, deck)`. `make('square' or 'hex')` puts the choice of a board in the menu |
@@ -37,6 +37,11 @@ Everything in `../players/README.md`, and of that:
   goes on at 0.82 of the swing, so nobody waits longer than before.
 - With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
 
+**What falls on her** (`../pieces/blows.js`). A blow that is told turns before it strikes is a thing that comes. A toy says so in `see`: `falls: [{ id, by, kind, in, cells, at }]`, and the picture does the rest, in every toy the same way.
+`in` counts from 3 (a hint) over 2 (nearly there) to 1 (this END); `cells` is where, `at` the middle of it. `kind` is who sends it or the blow itself: `ferry` or `chain`, two chains out of the ice along the band; `depot`, `laden` or `ice`, a berg on its
+way through the air; `gunbarge` or `shell`, a gun ahead whose shot goes along `cells` from end to end. `id` has to stay the same from turn to turn: Her Shadow takes who sends it and the turn it lands in. When it is there, the rules say
+`{ t: 'shot', id, cells, at, falls: that id }`, whether she lies there or not, and the hits after it as ever: with a hit on her it closes on her, without one on empty ice. If its sender is gone first, it sinks back. What the page paints and writes on the cells is the toy's own.
+
 **When a picture is drawn** (`pulse.js`). On a card that keeps up, at every picture of the screen. On a machine that needs more than a fifth of a second for one, the clock goes on by itself in steps of a tenth, so a turn lasts as long as anywhere and is
 shown in fewer pictures; and three seconds after the last stir, while nothing goes on, a picture is drawn only after five times what it needs. Whatever changes the board has to go through `draw()` in `table.js`, or be a press or a move of the pointer: that is what stirs it.
 
@@ -51,7 +56,8 @@ in the table's place, under everything else; `table.scene.cast(false)` takes the
 For a toy with marks of its own: `options.marks(table, future)` is called at the end of every drawing (`future` is null while a turn plays) and draws with `table.tag(place, height, html, class)`,
 `table.outline` and `table.scene`; `table.seen`, `table.sides` and `table.over` (the key under the finger) say what stands. `options.land(what, data, table)` is told of every act as it begins
 (`'act'`) and of every hit, wreck and order as it lands; return true and the table does not show it itself. A `gun` event with `shot`, a strength, is one row of her side that fires alone; a side
-whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.
+whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it. `options.rests(table)` is called after every drawing and once more when the picture has come to rest: labels are set
+apart there. On an open board where the camera keeps its distance the picture moves over when somebody would lie under a card or a button.
 
 `words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
 and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`). A fight with a `deck` picks that deck when it is chosen.
@@ -63,7 +69,7 @@ on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
 that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers,
 hexes or squares (`../shadow` is on squares). **The hand keeps its places.** A card that is laid leaves its own place empty, and the others stay where they are, under the pointer and under their numbers, until the pointer has been in the hand
-again and left it with nothing, or the next turn begins. `refuses(state, uid)` gives the places that do not take a card, `[{ to: { own | cell }, why }]`: a press there says why. `to.beside` are more places on the board where the card may be dropped.
+again and left it with nothing, or the next turn begins. `refuses(state, uid)` gives the places that do not take a card, `[{ to: { own | cell }, why }]`: a press there says why, and after a card went back the reason stands a while longer. Whom a card can go to (`to: { id }`) is named at the rim when it lies outside the picture, and the name takes the card. `to.beside` are more places on the board where the card may be dropped.
 
 A label made with `tag(place, height, html, class, true)` is never
 hidden: when its place is out of the picture or under a card, a button or the line over the hand, it stands beside that with `data-rim` (left, right, top, bottom), and `--to` is the way to its place. `.tight` and `.low`

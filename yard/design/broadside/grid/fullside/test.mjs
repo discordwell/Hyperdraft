@@ -115,3 +115,12 @@ test('her own side fires past the Torpedo it has sent', () => { // 22 December: 
   s.pieces = s.pieces.filter((p) => p.side === 'mine'); s.guns.R = [load(), load(), load(), load(), load()]; s.hand = [{ uid: 'x', id: 'torpedo' }]
   assert.equal(rules.step(rules.step(s, 'card:x:R1').state, 'fire:starboard').state.pieces.filter((p) => p.kind === 'torpedo').length, 1)
 })
+
+test('the shot of a Gun Barge ahead is told from two turns before, and keeps its name until it is there', () => { // the picture follows it by that name (../board/README.md)
+  let told = 0, struck = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed < 4; seed++) { let s = { ...rules.start(seed, id, 'hard'), hull: 99 }, last = new Map(); for (let i = 0; i < 12 && !rules.over(s); i++) {
+    const now = new Map(rules.see(s).falls.map((c) => [c.id, c])); for (const [name, c] of now) { told++; if (last.has(name)) assert.equal(c.in, last.get(name).in - 1) }
+    const { state, events } = rules.step(s, 'end'); for (const e of events.filter((q) => q.falls)) { struck++; assert.equal(now.get(e.falls)?.in, 1); assert.equal(events.filter((q) => q.t === 'hit' && q.by === e.id && q.to === 'me').length, 5) } last = now; s = state
+  } }
+  assert.ok(told > 20 && struck > 5, `${told} ${struck}`)
+})

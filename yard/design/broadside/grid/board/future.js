@@ -29,6 +29,13 @@ export function future(rules, state, ends = 2) {
   return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state) }
 }
 
+/** The futures the wheel can choose from, for the rows beside the board. Each says where all stand (V), what the END after it brings (F), how it ends (over), and what hit her on the way because she ran over it (crash).
+ *  F goes on from `lived`, where the toy gives it: a turn that is the end of her does not make the turn after it look free. */
+export const rowsOf = (rules, state) => rules.deals(state).map((d) => {
+  const on = d.lived ?? d.state
+  return { ...d, over: rules.over(d.state), V: rules.see(d.state), before: rules.before(d.state), shut: rules.shut?.(d.state), F: rules.over(on) ? null : future(rules, on, 1), crash: d.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.who) }
+})
+
 /** What each side would take if it were told to fire now: { port: shot, starboard: shot }, for the sides that may. */
 export function sides(rules, state) {
   const out = {}, seen = rules.see(state)

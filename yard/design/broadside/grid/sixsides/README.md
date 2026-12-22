@@ -39,22 +39,27 @@ The player with 12 dropped what pays two turns later. It said that Volunteers is
 
 Counted 2026-12-22 with 48 boards.
 
-| Player | Come home | First fight | Second | Third |
+| Player | Come home, of 100 | First fight | Second | Third |
 |---|---|---|---|---|
-| THREE | 68 of 100 (Give It Back 22 of 33, All on One Side 23 of 34, The Crowd 23 of 33) | 95 won, 9.3 lights left | 84, 7.1 left | 85, 6.5 left |
-| NEXT | 31 of 100 | 78, 8.3 left | 53, 7.3 left | 76, 5.5 left |
-| NOW | none of 100 | 2 | 0 | |
+| THREE | 49 (Give It Back 15 of 33, All on One Side 21, The Crowd 13) | 95 won, 9.2 lights left | 76, 6.3 left | 69, 4.6 left |
+| NEXT | 14 | 78, 8.2 left | 35, 5.6 left | 52, 3.3 left |
+| NOW | none | 2 | 0 | |
 
-The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. So Hard is too easy, and the second and the third fight are being made to ask for more foresight. The Freighter already does: THREE wins 77 of 100 there and NEXT 36.
-Of 395 fights that were won, 5 were won without the wheel.
+By fight, THREE and NEXT: the first 95 and 78, Morning Tolls 74 and 32, The Freighter 76 and 37, Close Behind 69 and 52 (only who came so far). None of the 332 fights that were won was won without the wheel.
+
+The bar: THREE 50 to 55, NEXT under 20, NOW none, and 6 to 9 lights left after a fight that is won. The gap between the two matters more than the height. A test player who read the page lost The Freighter by one light and called it fair, so it stays as it is.
+Until the evening of 2026-12-22 it was 68 and 31. What changed it: Morning Tolls has one heavy ship more and two Toll Boats fewer, and Close Behind a second Freighter and one Chaser fewer. A Freighter needs a full side, and that is two turns of orders.
+Small ones hurt both players alike. Morning Tolls alone, 48 fights from 10 lights, THREE and NEXT: with four Toll Boats and three Freighters 79 and 50, and with two Toll Boats, three Freighters and an Icebreaker 83 and 29.
+
+What follows was counted with the fights before that change, so read each number beside its "none".
 
 THREE, whole voyages after a first fight that is won, with this card or part and nothing else (48 each, give or take 7). "Used" is how often it does what its own words say in the very next fight.
 
 | Card, taken twice | Come home, of 100 | Used | Part | Come home, of 100 | Used |
 |---|---|---|---|---|---|
 | none | 63 | | none | 58 | |
-| Gun Drill | 88 | 1.2 | Slipway | 77 | 2.2 |
-| Beacon | 75 | 1.3 | Second Crew | 67 | 2.7 |
+| Beacon | 75 | 1.3 | Slipway | 77 | 2.2 |
+| Gun Drill (96 voyages; none was 66) | 74 | 0.9 | Second Crew | 67 | 2.7 |
 | Duet | 73 | 1.1 | Iron Bow | 65 | 1.1 |
 | Long Swing | 73 | 1.3 | Set Her Over | 63 | 1.1 |
 | Return Fire | 71 | 1.1 | | | |
@@ -75,6 +80,7 @@ Each was counted on 2026-12-22 with 48 voyages or 48 fights a deck, so 7 of 100 
 | A Beacon that burns two turns, or three | 71 and 77 of 100 voyages, where none was 44. It burns one |
 | The first Beacon, which called the small ones and did not keep them from shooting | 35 of 100, where none was 44 |
 | Scattershot in the offers | 35 of 100, where none was 44, and used 0.7 times a fight. Two are in the first deck. If it counts every foe on the board, 65 of 100 come home with the first deck alone |
+| Gun Drill that lets every side fire first | With 48 boards: 88 of 100, where none was 63. In any deck it was the best card. Now it asks for a side with three cards that fire |
 | Long Swing that also costs no lights | 73 of 100, where none was 44 |
 | Alarm Bell that counts nothing when it rings | 38 of 100, where none was 44 |
 | Stand: once a fight she stands still | 33 of 100, and no part at all is 31. The Slipway has its place |
