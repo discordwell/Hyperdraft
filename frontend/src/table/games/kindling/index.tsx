@@ -1,0 +1,33 @@
+/** Kindling: small paper creatures on a table at night. What each may become stands as a shadow on the wall, and you feed it light. */
+import { defineGame } from '../../module';
+import { beat } from './beat';
+import { Lights, Shadows } from './Screens';
+import { Slip } from './Slip';
+import { KinTable } from './Table';
+import type { KinBoard } from './types';
+import { TERMS, about, modeName, tell } from './words';
+import './kindling.css';
+
+export default defineGame<KinBoard>({
+  id: 'kindling',
+  name: 'Kindling',
+  line: 'Feed a small creature light, and it grows into what it was fed.',
+  theme: {
+    '--t-ground': '#4b615d', '--t-ink': '#f3ead3', '--t-panel': '#fbf3df', '--t-panel-ink': '#2b2f4a', '--t-accent': '#a8363c', '--t-accent-ink': '#fff6e2',
+    '--t-good': '#2f7d4a', '--t-bad': '#a92a3b', '--t-can': '#fff0b8', '--t-aim': '#b8323f', '--t-radius': '8px',
+    '--t-display': "'Young Serif', Georgia, serif", '--t-font': "'Alegreya', Georgia, serif",
+  },
+  fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
+  Board: KinTable,
+  Face: Slip,
+  intro: [
+    { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
+    { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
+  ],
+  terms: TERMS,
+  about,
+  beat,
+  tell,
+  modeName,
+  dies: (from, to) => /front|bench/.test(from) && to === null,
+});
