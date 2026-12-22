@@ -30,15 +30,16 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? 176 : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
-  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * 178 : ((i + 1) % 3) * 178 + 40), y: y(i < 3 ? 604 : 494) }));
+  const eat = m.phone ? 208 : 178;
+  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
-  const near = deep ? m.front + (m.phone ? 372 : 300) : n > 0 ? m.front + 150 : m.front - 110;
+  const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
   const rows = [
     { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
-    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * 178 : near },
+    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near },
   ];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
@@ -85,7 +86,8 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const at = i === undefined ? undefined : SIX[i];
   if (at === undefined) return { x: m.wait.x, y: m.wait.y };
   const [col, row] = at;
-  const top = TOP + 48;
+  // Under the MATH button, which is a finger high on a phone.
+  const top = TOP + (m.phone ? 82 : 48);
   const high = (m.H - 5 - top) / 3;
   // A body and the numbers under it, in the middle of its share of the column.
   return { x: m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
@@ -239,7 +241,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + (m.phone ? 70 : 92) + 44 * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
