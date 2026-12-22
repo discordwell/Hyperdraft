@@ -66,3 +66,18 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     assert page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3
     assert [row["won"] + row["lost"] for row in page["table"]] == [3] * 4 and len(page["decks"]) == 3
     assert client.post(f"{run}/play").status_code == 409
+
+
+def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
+    """It and its match answered 500 at every look, and the page asked the person to try again for ever."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    match = client.post(f"{run}/play").json()["match"]
+    gone = page["deck"]["spells"][0]
+    for path in (draft._folder() / f"{page['id']}.json", store.FOLDER / f"{match}.json"):
+        path.write_text(path.read_text().replace(gone, "A Card of Last Month"))
+    restart()
+    assert client.get(f"/api/table/{match}").status_code == 410
+    assert client.get(run).status_code == 410

@@ -14,17 +14,18 @@ from src.ai.draft import combat
 from src.ai.draft.value import DEAD, in_hand, permanent_value, value
 from src.engine import draft_core as D
 
+#: ``near``: it does not see what its attack leaves open, nor the other side's next attack at all.
 #: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
 #: deals of its hand.
 LEVELS = {
     "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2, "plays": 0, "lines": 6, "trust": 6,
              "surely": 9.0, "turns": 40},
-    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0},
+    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0, "near": True},
 }
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
 PASS = D.PASS
 #: What only ever answers something: never used at leisure in one's own main phase.
-WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One"}
+WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One", "Falkenrath Aristocrat"}
 
 
 class Mind:
@@ -86,8 +87,9 @@ class Mind:
         foe = 1 - seat
         able = D.can_attack(h, seat)
         home = combat.ready_blockers(h, seat)
-        _, group, _ = combat.strike(combat.units(h, able), combat.ready_blockers(h, foe), h.life[foe], h.life[seat],
-                                    (combat.next_attackers(h, foe), home), D.must_attack(h))
+        back = None if self.level.get("near") else (combat.next_attackers(h, foe), home)
+        _, group, _ = combat.strike(combat.units(h, able), combat.ready_blockers(h, foe), h.life[foe], h.life[seat], back,
+                                    D.must_attack(h))
         ids = {u.id for u in group}
         return tuple(i for i in able if i in ids)
 
@@ -163,6 +165,8 @@ class Mind:
         if h.over is not None:
             return points - 0.01 * h.turn * (1 if points > 0 else -1)
         seat = h.active
+        if seat != self.seat and self.level.get("near"):
+            return points
         come = combat.units(h, D.can_attack(h, seat))
         if come:
             got = combat.strike(come, combat.ready_blockers(h, 1 - seat), h.life[1 - seat], h.life[seat], effort=14)[0]

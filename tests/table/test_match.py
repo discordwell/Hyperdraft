@@ -144,7 +144,7 @@ def test_a_match_with_nothing_left_that_works_ends_and_nobody_lost(monkeypatch):
     monkeypatch.setattr(match.rules.port, "apply", lambda game, a: 1 / 0)
     while match.ended is None:
         match.act(enabled(match)[0].id)
-    assert match.ended.winner is None and match.steps[-1].kind == "over"
+    assert match.ended.winner is None and match.broke and match.steps[-1].kind == "over"
 
 
 def test_agreed_keeps_what_every_deal_shares():

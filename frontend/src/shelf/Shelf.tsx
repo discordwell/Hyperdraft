@@ -16,6 +16,7 @@ import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, OLDER, doorOf } from '../routes';
 import { NOT_OPENED, useOpening } from '../table/opening';
+import { YourRecord } from '../table/YourRecord';
 import { sorted } from './cards';
 import { begin, useLeft } from './matches';
 import { Picture } from './Picture';
@@ -83,8 +84,9 @@ const emphasised = (text: string): ReactNode[] => text.split(/\*([^*]+)\*/g).map
 
 /* ─── The card games ─── */
 
-/** Columns that leave no row nearly empty, and how many of them a narrower window has. */
-const columns = (games: number) => ({ '--columns': games > 5 ? Math.ceil(games / 2) : Math.max(3, games), '--fewer': games > 4 ? 3 : 2 }) as CSSProperties;
+/** Columns that keep every number of games up to twelve on one screen of 1728 by 934, in two rows at most; and how many
+ * a narrower window has. */
+const columns = (games: number) => ({ '--columns': games < 6 ? Math.max(3, games) : Math.max(4, Math.ceil(games / 2)), '--fewer': games > 4 ? 3 : 2 }) as CSSProperties;
 
 function CardGames({ linked = false }: { linked?: boolean }) {
   const { boxes, older } = sorted();
@@ -102,7 +104,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
       <div className="shelf-small" style={columns(boxes.length)}>
         {boxes.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
-            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>
+            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /><YourRecord game={g.id} few /></Link>
             <div className="shelf-words">
               <h3>{g.name}</h3>
               <p>{failed === g.id ? <span role="alert">{NOT_OPENED}</span> : g.line}</p>

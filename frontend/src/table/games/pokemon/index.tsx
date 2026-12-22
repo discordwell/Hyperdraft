@@ -1,5 +1,6 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
 import type { CSSProperties, ReactNode } from 'react';
+import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
@@ -16,6 +17,7 @@ import './pokemon.css';
 
 const PRIZES = 6;
 const BENCH = 5;
+const LOW = 5; // cards left in a deck: who cannot draw loses
 
 function Face({ card, size }: FaceProps<Card>) {
   if (!card?.name) return <Back />;
@@ -70,11 +72,11 @@ function Front({ who, side }: { who: Who; side: Side }) {
     : <div className="pk-front" data-who={who}>{inside}</div>;
 }
 
-function Piles({ who }: { who: Who }) {
+function Piles({ who, side }: { who: Who; side: Side }) {
   const whose = who === 'you' ? 'Your' : 'Their';
   return (
     <div className="pk-piles" data-who={who}>
-      <Pile of={`${who}.deck`} label={`${whose} deck`}><Back /></Pile>
+      <Pile of={`${who}.deck`} label={`${whose} deck`} className={side.deck <= LOW ? 'pk-low' : ''}><Back /></Pile>
       <Pile of={`${who}.discard`} label={`${whose} discard pile`} />
     </div>
   );
@@ -141,8 +143,8 @@ function Table({ board }: BoardProps<PokemonBoard>) {
         <Bench who="you" side={board.you} />
         <Front who="foe" side={board.foe} />
         <Front who="you" side={board.you} />
-        <Piles who="foe" />
-        <Piles who="you" />
+        <Piles who="foe" side={board.foe} />
+        <Piles who="you" side={board.you} />
       </div>
       <PokemonHand />
       <div className="pk-end"><Once side={board.you} /><Controls /></div>
@@ -158,8 +160,9 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const name = card(step.source)?.name ?? 'a card';
   const at = was(step.targets[0])?.name;
   const beats = step.beats as unknown as PkBeat[];
+  const hits = beats.filter((b) => ['damage', 'counters', 'recoil'].includes(b.kind) && b.n).map((b) => `${b.n} to ${was(b.on)?.name}`);
   const out = beats.filter((b) => b.kind === 'ko').map((b) => was(b.on)?.name).filter(Boolean);
-  const tail = out.length ? ` and Knocks Out ${out.join(' and ')}` : '';
+  const tail = `${hits.length ? `: ${hits.join(', ')}` : ''}${out.length ? `${hits.length ? ',' : ''} and Knocks Out ${out.join(' and ')}` : ''}`;
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
@@ -168,10 +171,7 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     case 'play': return `plays ${name}${at ? ` on ${at}` : ''}${tail}`;
     case 'stadium': return `uses ${name}`;
     case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at ? ` on ${at}` : ''}${tail}`;
-    case 'attack': {
-      const blows = beats.filter((b) => b.kind === 'damage').map((b) => `${b.n} to ${was(b.on)?.name}`);
-      return `attacks with ${step.label.split(':')[0]}${blows.length ? `: ${blows.join(', ')}` : ''}${tail}`;
-    }
+    case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}`;
     case 'pick': case 'part': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
       if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}`;
@@ -208,6 +208,8 @@ export default defineGame<PokemonBoard>({
   Board: Table,
   Face,
   terms: TERMS,
+  wiki: true,
+  emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
   about: (card) => ({
     line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
     text: [
@@ -215,6 +217,7 @@ export default defineGame<PokemonBoard>({
       card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`,
       card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.'),
     ].filter(Boolean).join('\n'),
+    wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   intro: [

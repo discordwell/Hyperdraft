@@ -1,11 +1,13 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { MagicFace, Pip } from '../../../magic';
+import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { Wrap } from '../wrap';
 import { draft, type Picking } from './api';
-import { Colours, Stacks } from './piles';
+import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { Cards, fit, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { Window, countOf } from './Window';
 
 const LEAVE_MS = 380;
 const opened = (run: Picking) => `hyperdraft:draft:opened:${run.id}:${run.round}`;
@@ -73,14 +75,14 @@ export function Pick({ run, does, show }: PartProps<Picking>) {
       onDrop={(name, place) => {
         if (run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
       }}>
-      <div ref={root} className="dr-pick-in" data-leaving={leaving ? '' : undefined} data-few={!sealed && run.pack.length <= 7 ? '' : undefined}>
-        <Around run={run} sealed={sealed} />
-        {sealed ? <Packet run={run} onOpen={open} />
-          : <Pack run={run} taken={taken} phone={phone} />}
-        <Mine run={run} taken={taken} phone={phone}>
-          <button type="button" className="t-button t-main dr-pass" data-to={last ? undefined : run.passing} disabled={!ready && !sealed} onClick={() => (sealed ? open() : void pass())}>
-            {sealed ? 'Open the pack' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? <><i aria-hidden>{run.passing === 'left' ? '←' : '→'}</i> Pass to {whom}</>
-              : taken.length ? 'Take one more' : `Take ${run.take === 1 ? 'one' : 'two'}`}
+      <div ref={root} className="dr-car dr-pick-in" data-leaving={leaving ? '' : undefined} data-few={!sealed && run.pack.length <= 7 ? '' : undefined}>
+        <PeopleDefs />
+        <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
+        {sealed ? <Packet run={run} onOpen={open} /> : <Pack run={run} taken={taken} phone={phone} />}
+        <Mine run={run} taken={taken} phone={phone} sealed={sealed}>
+          <button type="button" className="dr-go" disabled={!ready && !sealed} onClick={() => (sealed ? open() : void pass())}>
+            <Disc green={ready || sealed} />
+            <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
           </button>
         </Mine>
       </div>
@@ -119,24 +121,43 @@ function handOn(root: HTMLElement | null, toward: number | null, passing: 'left'
   }
 }
 
-/** The three others across the table: what they have taken, their colours once those can be seen, and the pack each holds. */
-function Around({ run, sealed }: { run: Picking; sealed: boolean }) {
+type Seat = Picking['around'][number];
+/** The way the packs go, from this place on. */
+const Way = ({ to }: { to: 'left' | 'right' | 'up' | 'down' }) => <svg className="dr-way" data-to={to} viewBox="0 0 34 18" aria-hidden><path d="M2 2L9 9L2 16M12 2L19 9L12 16M22 2L29 9L22 16" fill="none" stroke="currentColor" strokeWidth="4.5" /></svg>;
+
+/** Somebody at the table: what they have taken lies in front of them, their colours once those can be seen, and the pack they hold. */
+function Who({ one, run, sealed, flip }: { one: Seat; run: Picking; sealed: boolean; flip?: boolean }) {
   return (
-    <div className="dr-around">
-      {run.around.map((one) => (
-        <div key={one.seat} className="dr-seat" data-seat={one.seat}>
-          <div className="dr-seat-who">
-            <b>{one.name}</b>
-            <span className="dr-seat-colours">{[...one.colours].map((c) => <Pip key={c} of={c} />)}</span>
-          </div>
-          <span className="dr-seat-pile" aria-label={`${one.taken} cards taken`}>
-            {Array.from({ length: Math.ceil(one.taken / 2) }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
-          </span>
-          <span key={run.picks.made} className="dr-packet" data-packet={one.seat} data-sealed={sealed ? '' : undefined} aria-hidden><b>{sealed ? '' : run.pack.length}</b></span>
-        </div>
-      ))}
+    <div className="dr-who" data-seat={one.seat}>
+      <span className="dr-bust"><Person name={one.name} flip={flip} /></span>
+      <span className="dr-who-is"><b>{one.name}</b><span>{[...one.colours].map((c) => <Pip key={c} of={c} />)}</span>
+        <span className="dr-who-pile" aria-label={`${one.taken} cards taken`}>{Array.from({ length: Math.ceil(one.taken / 2) }, (_, i) => <i key={i} />)}</span>
+      </span>
+      <span key={run.picks.made} className="dr-packet" data-packet={one.seat} aria-hidden>{sealed ? <Booster nth={run.round} /> : <><Back /><b>{run.pack.length}</b></>}</span>
     </div>
   );
+}
+
+/** The window with two of them beside it. It already shows the colours the card you hold would bring. */
+function Table({ run, taken, lit, phone, sealed }: { run: Picking; taken: string[]; lit: boolean; phone: boolean; sealed: boolean }) {
+  const names = useHeld(run, taken).names;
+  const count = countOf(names, run.cards);
+  const who = (k: number) => <Who one={run.around[k]} run={run} sealed={sealed} flip={k === 0} />;
+  return (
+    <>
+      <Cloth at={Object.values(count).join()} />
+      <Window count={count} lit={lit} left={phone ? undefined : who(0)} right={phone ? undefined : who(1)} />
+      {!phone && <><Way to={run.passing === 'left' ? 'up' : 'down'} /><Way to={run.passing === 'left' ? 'down' : 'up'} /></>}
+    </>
+  );
+}
+
+/** Your cards, with those taken from this pack and the one held over them. */
+function useHeld(run: Picking, taken: string[]): { names: string[]; over: string | null } {
+  const carried = useCarried();
+  const names = [...run.pool, ...taken];
+  const over = carried !== null && carried.over === 'mine' && !names.includes(carried.name) ? carried.name : null;
+  return { names: over ? [...names, over] : names, over };
 }
 
 /** A packet as it is bought. Pull across it, or tap it, and it is open. */
@@ -156,7 +177,6 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
         aria-label="Tear the pack open">
         <Wrap nth={run.round as 1 | 2 | 3} />
       </button>
-      <p>Tear it open</p>
     </div>
   );
 }
@@ -203,26 +223,19 @@ function Pack({ run, taken, phone }: { run: Picking; taken: string[]; phone: boo
   );
 }
 
-/** What is yours so far, in front of you: it already shows what the card you hold would make of it. */
-function Mine({ run, taken, phone, children }: { run: Picking; taken: string[]; phone: boolean; children: React.ReactNode }) {
-  const own = useRef<HTMLDivElement>(null);
-  const room = useRoom(own);
+/** What is yours so far, in front of you, with the card you hold over it already in its place. */
+function Mine({ run, taken, phone, sealed, children }: { run: Picking; taken: string[]; phone: boolean; sealed: boolean; children: React.ReactNode }) {
   const carried = useCarried();
-  const names = [...run.pool, ...taken];
-  const over = carried !== null && carried.over === 'mine' && !names.includes(carried.name) ? carried.name : null;
+  const { names, over } = useHeld(run, taken);
   const { plan } = run;
+  const near = run.around[2];
   return (
     <div className="dr-mine" data-drop="mine" data-over={carried?.over === 'mine' ? '' : undefined}>
-      <Colours names={names} cards={run.cards} more={over} />
-      <div ref={own} className="dr-mine-cards">
-        <Stacks names={names} cards={run.cards} fresh={taken} ghost={over} width={phone ? (room.w - 5 * 4) / 6 : Math.min(150, (room.w - 50) / 6)} height={room.h} />
-        {names.length === 0 && !over && <p className="dr-empty">Your cards lie here, by what they cost.</p>}
-      </div>
-      <div className="dr-side">
-        {plan ? <p className="dr-plan"><span>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} <b>{plan.name}</b></span>{plan.line}</p>
-          : <p className="dr-plan">Two colours make a deck. See what comes.</p>}
-        {children}
-      </div>
+      <Slices names={names} cards={run.cards} fresh={taken} ghost={over} across={!phone} />
+      {plan && <p className="dr-plan"><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name}</Tag>{!phone && <span>{plan.line}</span>}</p>}
+      {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
+      {children}
+      {!phone && <><Way to={run.passing} /><Who one={near} run={run} sealed={sealed} /></>}
     </div>
   );
 }
