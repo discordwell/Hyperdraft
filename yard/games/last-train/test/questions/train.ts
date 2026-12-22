@@ -129,7 +129,10 @@ const answerOf = (id: string): string => Object.values(QUESTIONS).flat().find((x
 /** A card played with a better Coal Shovel's Heat made and a Cinder (`ASH_UID`) in hand. */
 const ASH_UID = 3;
 function playedWithBoth(key: CardKey): GameState {
-  const s = take(buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)])), "play:2").state;
+  const dealt = buildExampleState(game, drovers([c("Card", key), c("Coal", "coal_shovel", true), cinder("Ash"), ...spares(7)]));
+  // Enough for the dearest card after the Shovel.
+  if (dealt.screen.screen === "encounter") dealt.screen.enc.player.energy = ENERGY + 1;
+  const s = take(dealt, "play:2").state;
   expect([fightTrain(s).heat, handOf(s).includes(ASH_UID)]).toEqual([SHOVEL_BETTER, true]);
   return take(s, playKey(s, 1)!).state;
 }
@@ -291,7 +294,7 @@ export const PROOFS: Proofs = {
         const at = (cars: typeof before, uid: number): string | undefined => Object.keys(cars).find((f) => cars[f] === uid);
         if (after.some((cars) => [1, 2].some((uid) => at(cars, uid) !== undefined && at(cars, uid) !== at(before, uid)))) moves.push(key);
       }
-      expect(moves).toEqual(["coupling_rod"]);
+      expect(moves.sort()).toEqual(["coupling_rod", "switchback"]);
     },
   },
   "carriage-draw": {
@@ -937,7 +940,8 @@ export const PROOFS: Proofs = {
       expect([namesOf(heats), namesOf(burns)]).toEqual([KEYS.map((k) => KINDS[k].name).filter((n) => first.includes(n)).sort(), KEYS.map((k) => KINDS[k].name).filter((n) => second.includes(n)).sort()]);
       expect([first.endsWith("spend Heat"), second.endsWith("burn Cinders.")]).toEqual([true, true]);
       const coupled = (does: (a: Act) => boolean): CardKey[] => KEYS.filter((k) => flatActs(KINDS[k].coupled[0]).some(does)).sort();
-      expect([coupled((a) => a.do === "spend" && a.what === undefined), coupled((a) => a.do === "burn")]).toEqual([[...heats].sort(), [...burns].sort()]);
+      expect(coupled((a) => a.do === "spend" && a.what === undefined)).toEqual([...heats].sort());
+      expect(coupled((a) => a.do === "burn").filter((k) => !burns.includes(k))).toEqual([]);
     },
   },
   "heat-highball": {

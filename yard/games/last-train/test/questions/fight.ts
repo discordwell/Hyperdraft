@@ -13,7 +13,7 @@ import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } fro
 import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
-import { FOES, startOf } from "../../content/foes.ts";
+import { FOES, RATTLED, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
@@ -23,6 +23,7 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { terms } from "../../wiki/terms.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
@@ -243,7 +244,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-why": {
     says: "fact",
-    shows: `A Highball with a carriage throws one, and so does Wide open. Open Her Up played throws them as its Highball does, and Blowdown played throws ${BLOWS}. As carriages, each of the two throws one as it couples and one in the pass. No other card of the pack, played or laid, throws any, and no foe in any fight does.`,
+    shows: `A Highball with a carriage throws one, and so does Wide open. Open Her Up played throws them as its Highball does, and Blowdown played throws ${BLOWS}. As carriages, each of the two throws one as it couples and one in the pass. The cards that throw any, played or laid, are those the answer names, and no foe in any fight throws one.`,
     plays: [
       ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("thrown:1", "landed:1"), cindersAre(1))] })),
       { setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), end(), now(ashEvents("thrown:1", "landed:1"), cindersAre(1))] },
@@ -259,9 +260,11 @@ export const PROOFS: Proofs = {
       for (const key of Object.keys(KINDS) as CardKey[]) {
         const dealt = buildExampleState(game, fightOf("a2_town", TOWN, [c("Card", key), ...spare(14)]));
         const played = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
-        for (const s of [take(dealt, "endTurn:1@1").state, ...(played === undefined ? [] : [take(take(dealt, played).state, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0) throws.add(key);
+        const mid = played === undefined ? null : take(dealt, played).state;
+        for (const s of [take(dealt, "endTurn:1@1").state, ...(mid === null ? [] : [mid, take(mid, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0) throws.add(key);
       }
-      expect([...throws].sort()).toEqual(["blowdown", "open_her_up"]);
+      const { a } = QUESTIONS["t:cinder"]!.find((q) => q.id === "cinder-why")!;
+      expect([...throws].sort()).toEqual((Object.keys(KINDS) as CardKey[]).filter((k) => a.includes(KINDS[k].name)).sort());
       for (const [room, foes] of Object.entries(ROOMS)) {
         let s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(15)));
         for (let turn = 1; turn <= 6 && s.screen.screen === "encounter"; turn++) {
@@ -492,7 +495,7 @@ export const PROOFS: Proofs = {
   },
   "block-dodge": {
     says: "no",
-    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold. Of two Heelers, the one beaten first never bites.`,
+    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold, and a quarter less from a foe you Rattled, and what the Cinders in your hand burn you for. Of two Heelers, the one beaten first never bites.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), ...spare(8)]),
@@ -509,7 +512,10 @@ export const PROOFS: Proofs = {
         const way = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const s = way === undefined ? dealt : take(dealt, way).state;
         const up = s.screen.screen === "encounter" ? s.screen.enc.player.block : 0;
-        expect(take(s, "endTurn:").state.run.hp, key).toBe(HP - (blow("drover", 1) - up));
+        const rattled = s.screen.screen === "encounter" && (s.screen.enc.enemies[0]!.statuses[RATTLED] ?? 0) > 0;
+        const cinders = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.filter((x) => cardsOf(s, CINDER).includes(x.uid)).length : 0;
+        const hit = rattled ? Math.floor((blow("drover", 1) * 3) / 4) : blow("drover", 1);
+        expect(take(s, "endTurn:").state.run.hp, key).toBe(s.run.hp - (hit - up) - ash.burn * cinders);
       }
     },
   },
