@@ -4,8 +4,8 @@ from src.engine.hearthstone_core import CARDS, Deck
 
 LISTS: dict[str, dict[str, int]] = {
     "Mage": {"moon_spark": 2, "echo": 2, "cloud_reader": 2, "star_charts": 2, "cold_moon": 2, "sky_dancer": 2,
-             "falling_star": 2, "moonlit_warden": 2, "mirror_twin": 2, "scroll_keeper": 2, "rising_tide": 1,
-             "moon_queen": 2, "red_sky_dragon": 1, "lantern_goblin": 2, "coal_thrower": 2, "temple_guardian": 2},
+             "falling_star": 2, "moonlit_warden": 2, "mirror_twin": 2, "scroll_keeper": 2, "rising_tide": 2,
+             "moon_queen": 1, "red_sky_dragon": 1, "lantern_goblin": 2, "coal_thrower": 2, "temple_guardian": 2},
     "Warrior": {"smelt": 2, "finishing_cut": 2, "hammer_ring": 2, "shield_rush": 2, "forge_maiden": 2, "pour": 2,
                 "red_mask": 1, "ember_blade": 2, "iron_wall": 1, "temple_guardian": 1, "anvil_brute": 2, "last_one_standing": 1,
                 "forge_master": 2, "wounded_general": 1, "red_sky_dragon": 2, "old_river": 1, "ashborn_falconer": 2,
@@ -20,10 +20,10 @@ LISTS: dict[str, dict[str, int]] = {
                 "hearth_keeper": 2},
     "Priest": {"bell_ringer": 2, "paper_ward": 2, "ash_reader": 2, "burning_prayer": 2, "soul_theft": 2, "last_rites": 2,
                "mercy_turned": 2, "call_back": 1, "open_heart": 1, "ash_speaker": 1, "whisper": 1, "morning_star": 1,
-               "wandering_healer": 1, "coal_thrower": 1, "temple_guardian": 2, "smoke_drinker": 2, "stone_breaker": 1, "cellar_scorpion": 2, "red_sky_dragon": 1, "ash_gleaner": 1},
+               "wandering_healer": 1, "coal_thrower": 1, "temple_guardian": 2, "smoke_drinker": 2, "stone_breaker": 1, "cellar_scorpion": 1, "lantern_goblin": 1, "red_sky_dragon": 1, "ash_gleaner": 1},
     "Rogue": {"first_strike": 2, "sleight": 2, "red_cut": 2, "smoke_bomb": 2, "ring_of_blades": 2,
               "night_smuggler": 2, "roof_runner": 2, "twin_knives": 2, "lone_shadow": 2, "strike_force": 2,
-              "throat_cutter": 2, "grandmaster": 1, "lantern_goblin": 1, "red_sky_dragon": 1, "mirror_maiden": 1,
+              "throat_cutter": 2, "grandmaster": 1, "lantern_goblin": 1, "red_sky_dragon": 1, "ashborn_falconer": 1,
               "coal_thrower": 1, "silver_lancer": 1, "hearth_keeper": 1, "stone_breaker": 1},
     "Shaman": {"thunder_bolt": 2, "clear_sky": 2, "wind_drummer": 2, "tide_walker": 2, "fox_spirits": 2,
                "frog_song": 2, "black_storm": 2, "four_winds": 1, "hearth_keeper": 1, "stone_elder": 2, "sun_shaman": 2, "five_stars": 2,
