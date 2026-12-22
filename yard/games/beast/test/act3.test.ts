@@ -496,15 +496,15 @@ describe("A Hundred Days at the gate (LN746)", () => {
 
   // Regression (A4 r3, the fixer; LN746: "an elite of Act 2 or 3 still stands after a turn of 150 to 250 Fright"): the
   // owner's engine decks landed 157 to 432 Fright on their big turns at the gate and shut an Act 3 Hard room in 1 to 3
-  // turns, where its SCP stood at 50 to 58 nerve. Read as the fight starts, on both difficulties: each Hard room's SCP
-  // has more nerve than such a turn lands, so not even all of it on that one thing runs it in.
-  it("stands each Hard room's SCP past a drawing deck's big turn of Act 3, on both difficulties", () => {
-    for (const difficulty of ["regular", "hard"] as const)
-      for (const p of ACT_THREE_PIECES.filter((x) => x.kind === "hard")) {
-        const s = encounterState(joined, { caseId: pieceCaseId(p) as CaseId, difficulty, soured: false, deck: [{ card: kindId("surprise"), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 }, 1);
-        const lead = sim(s).enc.enemies.find((e) => e.enemy === foeId(p.things[0]!))!;
-        expect([difficulty, p.key, lead.hp > ELITE_TURN]).toEqual([difficulty, p.key, true]);
-      }
+  // turns, where its SCP stood at 50 to 58 nerve. Read as the fight starts on Hard (on Hard only since 2026-12-22, the
+  // Hard tuning): each Hard room's SCP has more nerve than such a turn lands, so not even all of it on that one thing
+  // runs it in.
+  it("stands each Hard room's SCP past a drawing deck's big turn of Act 3 on Hard", () => {
+    for (const p of ACT_THREE_PIECES.filter((x) => x.kind === "hard")) {
+      const s = encounterState(joined, { caseId: pieceCaseId(p) as CaseId, difficulty: "hard", soured: false, deck: [{ card: kindId("surprise"), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 }, 1);
+      const lead = sim(s).enc.enemies.find((e) => e.enemy === foeId(p.things[0]!))!;
+      expect([p.key, lead.hp > ELITE_TURN]).toEqual([p.key, true]);
+    }
   });
 });
 
