@@ -53,8 +53,8 @@ PRINTINGS: dict[str, str] = {
 
 DECKS: dict[str, dict[str, int]] = {
     "Charizard": {
-        "Charmander": 4, "Charmeleon": 1, "Charizard ex": 3, "Pidgey": 2, "Pidgeot ex": 2,
-        "Duskull": 2, "Dusclops": 1, "Dusknoir": 1, "Fezandipiti ex": 1, "Chi-Yu": 3,
+        "Charmander": 4, "Charmeleon": 1, "Charizard ex": 4, "Pidgey": 1, "Pidgeot ex": 1,
+        "Duskull": 2, "Dusclops": 1, "Dusknoir": 1, "Fezandipiti ex": 1, "Chi-Yu": 4,
         "Arven": 4, "Iono": 3, "Boss's Orders": 2, "Professor's Research": 3,
         "Buddy-Buddy Poffin": 4, "Rare Candy": 4, "Ultra Ball": 4, "Nest Ball": 2, "Super Rod": 1,
         "Night Stretcher": 1, "Counter Catcher": 1, "Unfair Stamp": 1,
@@ -69,15 +69,15 @@ DECKS: dict[str, dict[str, int]] = {
         "Artazon": 2, "Water Energy": 13,
     },
     "Miraidon": {
-        "Miraidon ex": 4, "Iron Hands ex": 2, "Raikou": 1, "Zapdos": 2, "Iron Thorns ex": 1, "Latias ex": 1, "Squawkabilly ex": 1, "Fezandipiti ex": 1,
-        "Arven": 4, "Professor's Research": 4, "Boss's Orders": 3, "Iono": 1,
-        "Electric Generator": 4, "Nest Ball": 4, "Switch": 2, "Energy Switch": 1, "Super Rod": 1,
-        "Night Stretcher": 1, "Maximum Belt": 1,
-        "Bravery Charm": 2, "Rescue Board": 1, "Beach Court": 1, "Battle Cage": 2, "Lightning Energy": 15,
+        "Miraidon ex": 4, "Iron Hands ex": 2, "Raikou": 1, "Iron Thorns ex": 1, "Latias ex": 1,
+        "Squawkabilly ex": 1, "Fezandipiti ex": 1, "Bloodmoon Ursaluna ex": 1,
+        "Arven": 4, "Professor's Research": 4, "Boss's Orders": 4, "Iono": 2,
+        "Electric Generator": 4, "Nest Ball": 4, "Switch": 2, "Energy Switch": 1,
+        "Night Stretcher": 1, "Prime Catcher": 1, "Bravery Charm": 3, "Battle Cage": 3, "Lightning Energy": 15,
     },
     "Gardevoir": {
         "Ralts": 4, "Kirlia": 4, "Gardevoir ex": 3, "Drifloon": 1, "Munkidori": 2,
-        "Flutter Mane": 1, "Lillie's Clefairy ex": 1, "Mimikyu": 1,
+        "Scream Tail": 1, "Mimikyu": 1, "Manaphy": 1,
         "Arven": 3, "Iono": 4, "Boss's Orders": 3, "Professor's Research": 2,
         "Buddy-Buddy Poffin": 4, "Ultra Ball": 3, "Nest Ball": 1, "Earthen Vessel": 3,
         "Super Rod": 1, "Night Stretcher": 1, "Counter Catcher": 1, "Secret Box": 1,
@@ -87,9 +87,9 @@ DECKS: dict[str, dict[str, int]] = {
     "Dragapult": {
         "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 3, "Bloodmoon Ursaluna ex": 1,
         "Arven": 3, "Crispin": 3, "Iono": 3, "Boss's Orders": 3, "Professor's Research": 1,
-        "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 2, "Rare Candy": 2, "Night Stretcher": 2,
+        "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 3, "Rare Candy": 2, "Night Stretcher": 2,
         "Super Rod": 1, "Counter Catcher": 1, "Earthen Vessel": 2, "Switch": 2,
-        "Sparkling Crystal": 1, "Technical Machine: Evolution": 2, "Artazon": 2,
+        "Sparkling Crystal": 1, "Technical Machine: Evolution": 1, "Artazon": 2,
         "Fire Energy": 5, "Psychic Energy": 5,
     },
     "Festival": {
