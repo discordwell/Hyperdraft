@@ -18,10 +18,13 @@ const dir = testDir("yard-own-table-");
 const prior = loadTable("prior");
 const spec = (...flags: string[]) => parseFlags(flags).spec;
 
-/** A table written to disk: the prior with these cards priced, and what else it says. */
-const written = (name: string, cards: readonly string[], more: Partial<PolicyTable> = {}): string => {
+/** The prior without its word that it was fitted on no game. */
+const { fitted: _, ...unsaid } = prior;
+
+/** A table written to disk: `table` with these cards priced. */
+const written = (name: string, cards: readonly string[], table: PolicyTable = unsaid): string => {
   const path = join(dir, `${name}.json`);
-  writeFileSync(path, JSON.stringify({ ...prior, ...more, weights: { ...prior.weights, ...Object.fromEntries(cards.map((c) => [`card.${c}`, 1])) } }));
+  writeFileSync(path, JSON.stringify({ ...table, weights: { ...table.weights, ...Object.fromEntries(cards.map((c) => [`card.${c}`, 1])) } }));
   return path;
 };
 const some = (game: Game, n: number): string[] => Object.keys(game.content.cards).slice(0, n);
@@ -91,27 +94,26 @@ describe("the table a player drafts by when it names none", () => {
 describe("a table a player names", () => {
   it("is refused when it says it was fitted on another game, with what to do", () => {
     expect(() => makeBot(scaffold, spec("--policy", "run-policy"))).toThrow(/run-policy is not this game's .*it was fitted on four-dollars.*Leave --policy out.*--policy prior/);
-    const other = written("other", [], { fitted: { game: "elsewhere", name: "elsewhere" } });
+    const other = written("other", [], { ...prior, fitted: { game: "elsewhere", name: "elsewhere" } });
     expect(() => makeBot(noir, spec("--policy", other))).toThrow(/fitted on elsewhere/);
   });
 
   it("is refused when it says nothing and most of the cards it prices are not this game's", () => {
     const theirs = some(scaffold, 6).filter((c) => !Object.hasOwn(noir.content.cards, c));
-    const path = written("theirs", [...theirs, ...some(noir, 1)], { fitted: undefined });
+    const path = written("theirs", [...theirs, ...some(noir, 1)]);
     expect(() => makeBot(noir, spec("--policy", path))).toThrow(new RegExp(`1 of the ${theirs.length + 1} cards it prices are this game's`));
     expect(() => makeBot(scaffold, spec("--policy", path))).not.toThrow();
   });
 
   it("is refused when nothing in it says whose it is, as the first game's own table did not before 2026-12-22", () => {
-    const { fitted: _, ...old } = RUN_TABLE;
-    const path = join(dir, "old-shipped.json");
-    writeFileSync(path, JSON.stringify(old));
+    const { fitted: _said, ...old } = RUN_TABLE;
+    const path = written("old-shipped", [], old);
     for (const game of [scaffold, noir]) expect(() => makeBot(game, spec("--policy", path))).toThrow(/old-shipped.json is not this game's .*does not say which game it was fitted on/);
   });
 
   it("is played by when most of its cards are this game's, or it is the prior or a copy of it", () => {
-    expect(() => makeBot(noir, spec("--policy", written("retuned", [...some(noir, 5), "a_card_since_cut"], { fitted: undefined })))).not.toThrow();
-    for (const p of ["prior", written("prior-copy", [])]) expect(() => makeBot(scaffold, spec("--policy", p))).not.toThrow();
+    expect(() => makeBot(noir, spec("--policy", written("retuned", [...some(noir, 5), "a_card_since_cut"])))).not.toThrow();
+    for (const p of ["prior", written("prior-copy", [], prior)]) expect(() => makeBot(scaffold, spec("--policy", p))).not.toThrow();
   });
 });
 
