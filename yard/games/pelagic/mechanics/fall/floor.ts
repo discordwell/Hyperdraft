@@ -60,6 +60,9 @@ const toNumber = (x: unknown): number => (typeof x === "number" ? x : x === true
 /** A static of one body alone, its guests left out; 0 without. */
 export const ownStatic = (es: EncSim, s: FallState, f: Follower, name: string): number => valueOf(es, s, wordsNow(es, f), name, f);
 
+/** A static of its card, which holds for a young one too. */
+export const cardStatic = (es: EncSim, s: FallState, f: Follower, name: string): number => valueOf(es, s, wordsOf(es.game, f.key, f.tier), name, f);
+
 /** A static of this creature by name, its guests' counted; 0 where none has it. */
 export function staticOf(es: EncSim, s: FallState, f: Follower, name: string): number {
   const top = topOf(s, f);

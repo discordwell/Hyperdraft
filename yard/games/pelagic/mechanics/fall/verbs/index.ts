@@ -242,7 +242,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (quick) f.quick = true;
     if (isFoe(of)) {
       const { growth } = foeRead(c.s, of.uid);
-      Object.assign(f, { key: "kin", tier: 0, power: kinPower(c.es, c.s, of) - growth, toughness: of.maxHp - growth, growth });
+      Object.assign(f, { key: of.enemy, tier: 0, power: kinPower(c.es, c.s, of) - growth, toughness: of.maxHp - growth, growth });
       return;
     }
     Object.assign(f, { key: of.key, tier: of.tier, power: of.power, toughness: of.toughness, growth: of.growth, young: of.young });
