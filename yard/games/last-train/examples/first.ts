@@ -101,7 +101,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
             "burned:1/Ash",
             "held:1",
             "highball:2",
-            // The Drovers crack the whip at your front carriage, which is the Headbutt's now. The next turn's pass finds no carriage.
+            // The Drovers go for your middle carriage, and the Headbutt's is the only one now. The next turn's pass finds no carriage.
             "loose:0@1/Butt",
             "run:0",
           ),

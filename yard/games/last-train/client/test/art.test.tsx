@@ -26,6 +26,7 @@ import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts
 import { isSkip, skipAs } from "../../../../tools/art/jobs.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { drawnAs } from "../../content/keys.ts";
 import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
@@ -184,7 +185,7 @@ describe("the finals", () => {
 describe("the figures", () => {
   it("draws Daisy as hero and as player, and every foe of the pack in its idle, attack and hit", () => {
     for (const key of ["hero", "player"]) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(key, pose), `char.player.${pose}`), `${key} ${pose}`).toBe(true);
-    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${id}.${pose}`), `${id} ${pose}`).toBe(true);
+    for (const id of ENEMIES) for (const pose of ["idle", "attack", "hit"]) expect(isFinal(art.figure(`enemy/${id}`, pose), `char.${drawnAs(id)}.${pose}`), `${id} ${pose}`).toBe(true);
   });
 
   it("draws the train's own figures by their bare ids", () => {
@@ -327,8 +328,8 @@ describe("the stand-ins", () => {
     expect(new Set(kinds.values()).size).toBe(kinds.size);
   });
 
-  it("gives no two foes the same stand-in, and paints a car's machine in its card's paint", () => {
-    const foes = ENEMIES.map((id) => art.standIn(`enemy/${id}`)(STAND_IN_BOX));
+  it("gives no two foes the same stand-in, but twins, and paints a car's machine in its card's paint", () => {
+    const foes = ENEMIES.filter((id) => drawnAs(id) === id).map((id) => art.standIn(`enemy/${id}`)(STAND_IN_BOX));
     expect(new Set(foes).size).toBe(foes.length);
     const paint = (CARDS["coal_shovel"]!.mech![TRAIN] as CardData).paint;
     expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());

@@ -3,7 +3,7 @@
 
 import type { FoeCar, FoeView, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
-import { byRole, foeOwn } from "../foes.ts";
+import { byRole, foeOwn, holds } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { holding } from "../holds.ts";
 import { LIT_BY_FOE, leave, light, newChain, standing } from "../run.ts";
@@ -24,9 +24,12 @@ function board(ctx: TrainCtx, { by, car }: Said): void {
   if (stood !== flatcar) happens(ctx, "boarded", { card: s.cars[at(flatcar)]!, flatcar, foe: by }, newChain("hand"));
 }
 
-function hook(ctx: TrainCtx): void {
+function hook(ctx: TrainCtx, { by }: Said): void {
   const rear = foesCar(ctx, "rear", null);
-  if (rear === null || leave(ctx, rear, "hook") === null) return;
+  const keeps = by === null ? undefined : foeOwn(ctx, by)?.keeps;
+  const card = rear === null ? null : leave(ctx, rear, "hook");
+  if (card === null) return;
+  if (keeps !== undefined) return holds(ctx, card, by!);
   const engine = byRole(ctx.port.foes(), "hangman")[0];
   if (engine !== undefined) ctx.port.strength(engine.uid, ctx.t.hangmanStep);
   if (ctx.t.hook === "flatcar") ctx.s.flatcars -= 1;
@@ -52,8 +55,10 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
   const next = buildsNow(ctx, by, ctx.port.foes());
   if (by === null || next === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
   if (next !== null) {
+    const { model, harder = 0 } = foeOwn(ctx, by)!.town!;
     ctx.port.pay(by, next);
-    ctx.port.addFoe(foeOwn(ctx, by)!.town!.model, next);
+    const came = ctx.port.addFoe(model, next);
+    if (harder * ctx.s.built > 0) ctx.port.strength(came, harder * ctx.s.built);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
     return;
@@ -96,7 +101,8 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   hook: {
     does: hook,
     // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
-    says: () => `takes your back carriage off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage taken, until the Hook Car falls`,
+    // It names neither foe: the Hangman Express has a Hook Car, and his widow two hooks of her own (`keeps`).
+    says: () => `takes your back carriage off the train and holds it until it falls, and the foe it works for gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage held`,
     names: (ctx) => foesCar(ctx, "rear", null),
   },
   pull: {

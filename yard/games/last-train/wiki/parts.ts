@@ -153,7 +153,7 @@ export function runParts(): OwnPart[] {
         `Each act is a map of ${rows} rows of stops, and its boss stands past the last. You take one stop a row, and the lines from it show which stops you can take next.`,
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
         `The first row is always a fight. The last is always Water.`,
-        `Each act has ${counted("pickup")} Pick-ups. Acts ${and(HARD_ACTS.map(String))} have ${counted("hard")} hard fights each. Act ${OFFER_ACT} has The Offer.`,
+        `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}. Act ${OFFER_ACT} has The Offer.`,
         `On row ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
         `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
       ],

@@ -111,7 +111,8 @@ const onFoe = (es: EncSim, role: FoeRole, n: number): Readonly<Record<number, nu
 /**
  * The hook's cards set to n: under n, the last taken drop to the discard pile and the engine loses the Strength each gave
  * (as the hook car's fall drops them, `foes.ts` `settleFoes`); over it, the rear car is hooked by the hook's own word
- * (`foes.ts` `enemyOpApply` "hook"), while a car is coupled.
+ * (`foes.ts` `enemyOpApply` "hook"), while that word still takes one: a carriage that can't be destroyed, or that burns up
+ * as this turn ends, stays coupled under it.
  */
 function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined): void {
   const want = whole(n);
@@ -123,7 +124,10 @@ function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined
     const engine = ctx.port.foes().find((f) => f.role === "hangman");
     if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep);
   }
-  while (s.hook.length < want && coupled(s).length > 0) enemyOpApply(ctx, "hook", 0, hookCar ?? null);
+  for (let left = Infinity; s.hook.length < want && coupled(s).length < left; ) {
+    left = coupled(s).length;
+    enemyOpApply(ctx, "hook", 0, hookCar ?? null);
+  }
 }
 
 /** The hardest car's damage last run set to n: the car that dealt the most (the front car on a tie or none) dealt n, and no car more. */

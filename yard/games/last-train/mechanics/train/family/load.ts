@@ -12,7 +12,7 @@ import type { Doing } from "../acts.ts";
 import { aboutOf, amount, capped, cowsFor, doAll, fromOf } from "../acts.ts";
 import { counted, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
-import { cowsAboard, holding, reaches } from "../holds.ts";
+import { cowsAboard, goOut, holding, reaches } from "../holds.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { climb, leave, light, newChain } from "../run.ts";
@@ -301,20 +301,6 @@ function lightThere(a: ActOf<"light">, _w: Saying, p: Place): Part | null {
   const lit = (a.who === "sides" ? (["ahead", "behind"] as const) : (["ahead"] as const)).flatMap((side) => reach(side, p) ?? []);
   if (lit.length === 0) return alone(`no carriage ${a.who === "sides" ? "either side of it" : SIDE.ahead} to set alight`);
   return clause(`set ${lit.length === 1 ? "carriage" : "carriages"} ${lit.join(" and ")} alight`);
-}
-
-/** The carriages whose fire goes out when their time is up, as the train stands: those that can't be destroyed or never burn up, and the next few that a `spareFires` lets off. By their cards. */
-function goOut(ctx: TrainCtx): ReadonlySet<number> {
-  const { s } = ctx;
-  const lit = coupledFlatcars(ctx).flatMap((flatcar) => {
-    const card = s.cars[at(flatcar)]!;
-    const ends = s.alight[String(card)];
-    return ends === undefined ? [] : [{ flatcar, card, ends }];
-  });
-  const kept = lit.filter((x) => reaches(ctx, "safe", x.flatcar) || reaches(ctx, "fireproof", x.flatcar));
-  const spare = Math.max(0, holding(ctx, "spareFires", 0) - (s.fight.used["spareFires"] ?? 0));
-  const next = lit.filter((x) => !kept.includes(x)).sort((a, b) => a.ends - b.ends || a.flatcar - b.flatcar);
-  return new Set([...kept, ...next.slice(0, spare)].map((x) => x.card));
 }
 
 /** What a carriage's words where it stands are said with, by its number (view.ts): the cows that count on it, and whether its fire goes out and leaves it. */

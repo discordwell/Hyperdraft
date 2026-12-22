@@ -7,13 +7,13 @@ import { foeOwn } from "../foes.ts";
 import { happens } from "../hear.ts";
 import { reaches } from "../holds.ts";
 import { leave, newChain } from "../run.ts";
-import { loadedCars } from "../who.ts";
-import { boardsAt, foesCar } from "./cars.ts";
+import { TRAIN_TUNING } from "../tuning.ts";
+import { boardsAt, foesCar, metCars } from "./cars.ts";
 import { FIRST_WORDS } from "./first.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
 
 /** The carriages ahead of a flatcar, the nearest first: those laid this turn too, which stand there before any foe moves. */
-const ahead = (ctx: TrainCtx, flatcar: number): number[] => Object.keys(loadedCars(ctx)).map(Number).filter((f) => f < flatcar).reverse();
+const ahead = (ctx: TrainCtx, flatcar: number): number[] => Object.keys(metCars(ctx)).map(Number).filter((f) => f < flatcar).reverse();
 
 function tip(ctx: TrainCtx, { by }: Said): void {
   const flatcar = foesCar(ctx, "mine", by);
@@ -24,7 +24,7 @@ function tip(ctx: TrainCtx, { by }: Said): void {
 const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? null : foesCar(ctx, "rear", null));
 
 /** Whether the kicker, on this flatcar (null: on none), has nowhere left to go but the cab. */
-const throwsTheBrake = (ctx: TrainCtx, on: number | null): boolean => (on === null ? Object.keys(ctx.s.cars).length === 0 : ahead(ctx, on).length === 0);
+const throwsTheBrake = (ctx: TrainCtx, on: number | null): boolean => (on === null ? Object.keys(metCars(ctx)).length === 0 : ahead(ctx, on).length === 0);
 
 /**
  * It kicks the carriage it stands on off the train and steps onto the nearest ahead it can board: one no other foe stands
@@ -93,7 +93,7 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   },
 };
 
-export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then">, FoeTraitRow>> = {
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps">, FoeTraitRow>> = {
   mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
   herd: {
     says: ({ herd }) =>
@@ -101,4 +101,5 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   },
   calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
   then: { says: ({ then }, nameOf) => `When it falls the fight goes on: ${nameOf(then!.foe)} comes in its place with ${then!.hp} health${then!.strength === undefined ? "" : ` and ${then!.strength} Strength`}.` },
+  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
 };

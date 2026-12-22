@@ -3,7 +3,7 @@
 // says otherwise.
 //
 // A foe's hit is read with the Strength its earlier moves gave it (`blow`). Two of a kind start a move apart, so of two
-// Heelers or two Committee Men the second is a move ahead of the first, and of two Rustlers the first is.
+// Heelers the second is a move ahead of the first, and of two Rustlers the first is.
 
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, Game, MechCheck } from "../../../../packages/core/src/index.ts";

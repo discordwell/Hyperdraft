@@ -381,7 +381,7 @@ describe("the narration's lines", () => {
     expect([trainTell(ev("burned", 1), CHASSIS_WORDS), trainTell(ev("held", 2), CHASSIS_WORDS)]).toEqual(["A Cinder burns.", "You still held 2 Cinders as your turn ended."]);
     expect([trainTell(ev("later", 1), CHASSIS_WORDS), trainTell(ev("laterEnergy", 1), CHASSIS_WORDS)]).toEqual(["You draw 1 more card next turn.", "You have 1 more energy next turn."]);
     expect(trainTell(ev("couple", 0, 1), CHASSIS_WORDS)).toBe("A card couples on carriage 1.");
-    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS)).toBe("The Hangman's hook takes carriage 4.");
+    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS)).toBe("The hook takes carriage 4.");
     expect(train.tell?.(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Carriage 3 activates: 12 damage.");
   });
 
@@ -389,7 +389,7 @@ describe("the narration's lines", () => {
     expect(trainTell(ev("couple", 0, 1), CHASSIS_WORDS, "Coal Shovel")).toBe("Coal Shovel couples on carriage 1.");
     expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS, "Brace")).toBe("Carriage 2 is destroyed, and Brace goes to your discard pile.");
     expect(trainTell(ev("uncouple", 0, 3), CHASSIS_WORDS, "Brace")).toBe("Brace is uncoupled from carriage 3.");
-    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS, "Brace")).toBe("The Hangman's hook takes Brace from carriage 4.");
+    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS, "Brace")).toBe("The hook takes Brace from carriage 4.");
     expect(trainTell(ev("pull", 0, 1), CHASSIS_WORDS, "Steam Hammer")).toBe("The Devil pulls Steam Hammer off carriage 1.");
     expect(trainTell(ev("fire", 6, 1), CHASSIS_WORDS, "Steam Hammer")).toBe("Carriage 1 activates: 6 damage.");
   });
@@ -496,7 +496,7 @@ describe("what the player sees of the train", () => {
       "  Carriage 2: Steam Hammer (azure). Sits out: a foe stands on it.",
       "  Carriage 3: empty.",
       "  Carriage 4: Salvage Crew (jade). Sits out: Drag.",
-      "  On the Hangman's hook: Brace.",
+      "  On the hook: Brace.",
       "  Models the Company Town has built: 2.",
     ]);
     // The tallies the train counts are said when there are any: a car's damage last pass, cows, repeats, cards drawn past the hand.

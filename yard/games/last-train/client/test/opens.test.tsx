@@ -243,11 +243,17 @@ describe("a scene over the chart", () => {
 });
 
 describe("the last boss's fall", () => {
-  it("is told after what he says as he falls", () => {
-    let s = start("a3_devil", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { foeHp: 3 });
-    const key = keysOf(s).find((k) => k.startsWith("play:"))!;
-    const { events, state } = told(s, key);
-    s = state;
+  // Off his horse he is on the train, and the fight goes on (foes/act3.ts `then`).
+  it("is told after what he says as he falls, and off his horse he says nothing yet", () => {
+    const s = start("a3_devil", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { foeHp: 3 });
+    const butt = (at: typeof s): string => keysOf(at).find((k) => k.startsWith("play:"))!;
+    const thrown = told(s, butt(s));
+    expect(thrown.events.map((e) => e.e)).toContain("defeated");
+    expect(thrown.events.map((e) => e.e)).not.toContain("words");
+    const aboard = thrown.state;
+    const { screen } = aboard.inner;
+    if (screen.screen !== "encounter") throw new Error("the fight ended with him off his horse");
+    const { events } = told({ ...aboard, inner: { ...aboard.inner, screen: { ...screen, enc: { ...screen.enc, enemies: screen.enc.enemies.map((e) => ({ ...e, hp: 3 })) } } } }, butt(aboard));
     const said = events.findIndex((e) => e.e === "words");
     const fell = events.findIndex((e) => e.e === "defeated");
     expect(fell).toBeGreaterThan(0);

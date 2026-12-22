@@ -12,8 +12,7 @@
 // - core row 10 (story 11): one Water every line runs through, so the boss is met rested or with a card made better.
 //   Several Water stops there would each be the only way on from their stop, a choice of one (WORDS rule 8).
 //
-// The kinds, by the story's key (bible/story.ts strings chart/key): Fight; Hard fight (Acts 1 and 3: Act 2's pack has
-// none, synthesis 12.5), which pays a fitting; Pick-up, where the damned climb aboard (the train's act `pick-up`: one more
+// The kinds, by the story's key (bible/story.ts strings chart/key): Fight; Hard fight, which pays a fitting; Pick-up, where the damned climb aboard (the train's act `pick-up`: one more
 // flatcar, or at the cap their scrip; promise 22); The Offer (Act 2, shown as Unknown until reached: the train's act
 // `offer`, a card left on the siding for its price, or none; promise 24); Find, a car left on a siding, a choice of two
 // fittings, one taken or both left (LN325: a thing mostly upside is one of a couple the player picks between); Water, a
@@ -31,7 +30,8 @@ import { story } from "../bible/story.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { ACTS, OWN_ROWS } from "./fights.ts";
-import { DEALT_FIGHTS, FIGHTS, fight } from "./keys.ts";
+import type { ActNo } from "./keys.ts";
+import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
 import { ROW_SCENES, rowPictures } from "./seams.ts";
 
 /** A word of the chart's key, by its story path (bible/story.ts strings `chart/key/<key>`). */
@@ -61,6 +61,9 @@ export type ChartKind = "open" | "fight" | "hard" | "pickup" | "deal" | "find" |
  */
 const WEIGHTS: Readonly<Record<Exclude<ChartKind, "open">, number>> = { fight: 10, hard: 3, pickup: 3, deal: 1, find: 2, water: 3, shop: 2 };
 
+/** The acts with a hard fight written for them: a chart draws one in no other. */
+const HARD_ACTS = ([1, 2, 3] as const).filter((act: ActNo) => FIGHT_KEYS.some((k) => FIGHTS[k].kind === "hard" && FIGHTS[k].act === act));
+
 /** The plain fights the charts deal: every one but the acts' cold opens. */
 const PLAIN: readonly CaseId[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].kind === "plain").map(fight);
 
@@ -68,9 +71,8 @@ const KINDS: Readonly<Record<ChartKind, StopKindDef>> = {
   // The act's cold open, the chart's first row: the run's own in Act 1 (core `run.coldOpen`).
   open: { does: { does: "fight", tier: "normal", cases: ACTS.flatMap((a) => a.coldOpens) }, word: keyWord("fight"), weight: 0 },
   // The act's plain fights, dealt as the chart is made, so each shows where its trouble comes from from the act's start.
-  // Named, so the Slag Run, which is opened alone, is on no chart.
   fight: { does: { does: "fight", tier: "normal", cases: PLAIN }, word: keyWord("fight"), weight: WEIGHTS.fight },
-  hard: { does: { does: "fight", tier: "elite" }, word: keyWord("hard-fight"), weight: WEIGHTS.hard, acts: [1, 3] },
+  hard: { does: { does: "fight", tier: "elite" }, word: keyWord("hard-fight"), weight: WEIGHTS.hard, acts: HARD_ACTS },
   pickup: { does: { does: "mech", id: TRAIN, act: TRAIN_ACTS.pickUp }, word: keyWord("pick-up"), weight: WEIGHTS.pickup },
   deal: { does: { does: "mech", id: TRAIN, act: TRAIN_ACTS.offer }, word: sceneOf("a2-deal").title, weight: WEIGHTS.deal, hidden: true, acts: [2] },
   find: { does: { does: "prize", relics: 2 }, word: keyWord("find"), weight: WEIGHTS.find },

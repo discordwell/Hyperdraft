@@ -279,6 +279,9 @@ describe("the train's counts: one for each count a fight shows", () => {
     expect(trainOf(none).hook).toEqual([]);
     expect(strength(none)).toBe(0);
     expect(read(none).enc.piles.discard).toEqual(expect.arrayContaining([X(1), X(2)]));
+    // Regression: the hook's word takes no carriage that burns up as the turn ends, and the set asked for one without end.
+    const burning = edit(hang, (_es, t) => void (t.alight[String(X(0))] = 1));
+    expect([trainOf(set("hook", 3, burning, hookCar)).hook, trainOf(set("hook", 3, burning, hookCar)).cars]).toEqual([[X(2), X(1)], { "1": X(0) }]);
     // Models built, on the Town.
     const town = scene("a2_town", []);
     expect(readCount(game, set("built", 3, town, foeAt(town, 0)), ref("built"))).toEqual({ [foeAt(town, 0)]: 3 });

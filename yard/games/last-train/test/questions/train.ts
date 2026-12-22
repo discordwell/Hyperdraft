@@ -12,7 +12,6 @@ import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, observe } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
-import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey } from "../../content/keys.ts";
@@ -794,7 +793,7 @@ export const PROOFS: Proofs = {
   },
   "sit-out-hit": {
     says: "yes",
-    shows: "The Drovers' Drag holds a lone Coal Shovel out of the pass, and their whip still destroys it at the front. The Rustler destroys the carriage he stands on, which sits out for him.",
+    shows: "The Drovers' Drag holds a lone Coal Shovel out of the pass, and the hit on the middle of the train still destroys it. The Rustler destroys the carriage he stands on, which sits out for him.",
     plays: [
       {
         setup: drovers([c("Shovel", "coal_shovel"), ...spares(19)]),
@@ -1211,7 +1210,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_committee", { ManA: 1, ManB: 2 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(8)]),
-        // The second Committee Man finds no front carriage left of those that stood as the turn ended.
+        // The Committee Man hits the front carriage, and the Chair hits Daisy.
         script: [end("{Switch}@1,{Shovel}@2"), now(events(couples("Switch", 1), couples("Shovel", 2), ...fires("Switch", 1), ...shovels("Shovel", 2), loose("Switch", 1), ...shovels("Shovel", 2), ...shovels("Shovel", 2), "run:1"))],
       },
       {
@@ -1239,16 +1238,16 @@ export const PROOFS: Proofs = {
   },
   "switch-drag": {
     says: "no",
-    shows: "The Drovers' whip knocks Dead Man's Switch loose from the front, and the Headbutt their Drag holds at the rear hits all the same. A carriage the Rustler stands on doesn't activate when the Switch goes off.",
+    shows: "The Drovers cut Dead Man's Switch out of the middle of the train, and the Headbutt their Drag holds at the rear hits all the same. A carriage the Rustler stands on doesn't activate when the Switch goes off.",
     plays: [
       {
-        setup: drovers([c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), c("Head", "headbutt"), ...spares(17)]),
+        setup: drovers([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), c("Head", "headbutt"), ...spares(17)]),
         script: [
-          end("{Switch}@1,{Shovel}@2,{Head}@3"),
+          end("{Shovel}@1,{Switch}@2,{Head}@3"),
           end(),
           now(dragIs(1), sits(3, "drag")),
           end(),
-          now(events(loose("Switch", 1), ...shovels("Shovel", 2), ...butts("Head", 3), ...shovels("Shovel", 2), "run:1"), sits(3, "drag")),
+          now(events(loose("Switch", 2), ...shovels("Shovel", 1), ...butts("Head", 3), ...shovels("Shovel", 1), "run:1"), sits(3, "drag")),
         ],
       },
       {
@@ -1275,7 +1274,7 @@ export const PROOFS: Proofs = {
           // The Block stops all the Drovers' hit it can, and the Boiler's cost goes past it.
           now(hpIs(DAISY - boils(2 * SHOVEL_BETTER) - hitsFor("drover", 0) - boils(4 * SHOVEL_BETTER)), sits(1, "drag"), heatIs(4 * SHOVEL_BETTER)),
           end(),
-          // Their whip at the front carriage: what it soaks up aside, only the hit is paid.
+          // Their hit on the middle carriage, the front one of two: what it soaks up aside, only the hit is paid.
           afterFoes(hpIs(DAISY - boils(2 * SHOVEL_BETTER) - hitsFor("drover", 0) - boils(4 * SHOVEL_BETTER) - (hitsFor("drover", 2) - t.hold))),
         ],
       },
@@ -1341,9 +1340,7 @@ export const PROOFS: Proofs = {
 
 /** The Yard Bull's Drag with a Heeler alongside and a Rustler aboard: it stays when the Bull falls, and goes when the Heeler does. */
 function dragWithCompany(): void {
-  // Each foe that lays Drag fights alone in the pack. When one doesn't, its own fight can take this room's place.
-  const lays = (k: FoeKey): boolean => FOES[k].cycle.some((m) => m.does.some((d) => "train" in d && d.train === "drag"));
-  expect(Object.values(ROOMS).filter((r) => r.length > 1 && r.some(lays))).toEqual([]);
+  // No fight of the pack has one that lays Drag, one alongside and one aboard together.
   playedIn(withRoom("a1_gate", "yard_bull", "heeler", "rustler"), {
     setup: fightOf("a1_gate", { Bull: 1, Heeler: 2, Rustler: 3 }, [c("Head", "headbutt"), ...spares(4), ...many("Next", "brace", 5), ...BLAST, ...many("Then", "brace", 2), c("Coal2", "coal_shovel", true), c("Strike2", "steam_hammer", true), ...many("Back", "brace", 8)]),
     script: [

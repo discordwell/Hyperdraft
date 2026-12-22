@@ -166,7 +166,7 @@ describe("the fight on a phone", () => {
   it("says a finger's gesture to touch and the desk's to a mouse", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
-    const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => attr(t, "data-tip-line") ?? "");
+    const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => (attr(t, "data-tip-line") ?? "").replace(/&#x27;/g, "'"));
     // Held, a tab says what its card does, whose words it has no room for. Regression (a player's run, 2026-12-22): it said
     // how a card is played and never what it does.
     expect(lines(touch).length).toBeGreaterThan(0);

@@ -5,9 +5,10 @@
 //   it in the intent, both ways of the Company Town's, so what the intent shows is what happens.
 // - `smoked` (the module's `intentHidden`): a foe in smoke that nothing has hit this turn, unless something sees through it.
 // - `settleFoes`, after anything that can fell a foe: a boarder gone frees his car; the hook car fallen, or gone with its
-//   engine, drops what it holds; a boss's helpers leave with it (the Town's models, the Hangman's hook car), which ends
-//   the fight; the foe in the sight gone, the sight is loosed; no foe Ahead or Alongside, no Drag. Under the hook fork's
-//   other arms the hook car leaves with what it holds, for the run's close.
+//   engine, drops what it holds, and so does a foe with a hook of its own (`keeps`); a boss's helpers leave with it (the
+//   Town's models, the Hangman's hook car), which ends the fight; the foe in the sight gone, the sight is loosed; no foe
+//   Ahead or Alongside, no Drag. Under the hook fork's other arms the hook car leaves with what it holds, for the run's
+//   close.
 // - `kinFell`, in `settleFoes` and after each hit that fells a foe: what the fall of one of its kind sets off (`mad`,
 //   `herd`), and the fight won once only a herd stands. A herd nobody needs to fell is so gone before the next carriage of
 //   the pass can hit it.
@@ -59,7 +60,8 @@ export function settleFoes(ctx: TrainCtx): void {
   const hookCar = byRole(foes, "hook");
   const alone = [...(town === undefined ? byRole(foes, "model") : []), ...(engine === undefined ? hookCar : [])];
   const drops = t.hook === "fight" ? engine === undefined || hookCar.length === 0 : engine !== undefined && hookCar.length === 0;
-  if (s.hook.length > 0 && drops) dropHook(ctx, engine);
+  if (s.hook.some((card) => holderOf(ctx, card) === null) && drops) dropHook(ctx, engine);
+  settleHeld(ctx);
   if (alone.length > 0) sendOff(ctx, alone);
   kinFell(ctx);
   foes = port.foes();
@@ -138,12 +140,47 @@ export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
 
 /** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */
 function dropHook(ctx: TrainCtx, engine: FoeView | undefined): void {
-  const held = ctx.s.hook.length;
-  if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep * held);
-  for (const uid of ctx.s.hook) ctx.port.toDiscard(uid);
-  if (ctx.t.hook === "flatcar") ctx.s.flatcars += held;
-  ctx.s.hook = [];
-  ctx.port.emit("drop", held);
+  const held = ctx.s.hook.filter((card) => holderOf(ctx, card) === null);
+  if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep * held.length);
+  for (const uid of held) ctx.port.toDiscard(uid);
+  if (ctx.t.hook === "flatcar") ctx.s.flatcars += held.length;
+  ctx.s.hook = ctx.s.hook.filter((card) => !held.includes(card));
+  ctx.port.emit("drop", held.length);
+}
+
+/** What `fight.notes` calls a card that a foe's own hook holds (`keeps`), with the foe that holds it; and the Strength a foe has for all that is held for it. */
+const HELD = { by: (card: number): string => `held:${card}`, gives: (foe: number): string => `heldFor:${foe}` } as const;
+
+/** The foe whose own hook holds a card (`keeps`); null for a card the Hook Car holds. */
+const holderOf = (ctx: TrainCtx, card: number): number | null => ctx.s.fight.notes[HELD.by(card)] ?? null;
+
+/** A foe's own hook (`keeps`) has just taken this card, and holds it: `settleHeld` gives the Strength. A boxcar is no card, and nothing of it is held. */
+export function holds(ctx: TrainCtx, card: number, by: number): void {
+  if (ctx.s.hook.includes(card)) ctx.s.fight.notes[HELD.by(card)] = by;
+}
+
+/** What the foes' own hooks hold: what one that has fallen held drops into the discard pile, and each foe that carriages are kept for has Strength for the ones held now, and no more. */
+function settleHeld(ctx: TrainCtx): void {
+  const { s, port, t } = ctx;
+  const { notes } = s.fight;
+  if (s.hook.every((card) => holderOf(ctx, card) === null)) return;
+  const fell = s.hook.filter((card) => {
+    const by = holderOf(ctx, card);
+    return by !== null && foeOwn(ctx, by) === null;
+  });
+  s.hook = s.hook.filter((card) => !fell.includes(card));
+  for (const card of fell) {
+    delete notes[HELD.by(card)];
+    port.toDiscard(card);
+  }
+  if (fell.length > 0) port.emit("drop", fell.length);
+  for (const f of port.foes()) {
+    const gives = t.hangmanStep * s.hook.filter((card) => foeOwn(ctx, holderOf(ctx, card) ?? 0)?.keeps === f.key).length;
+    const more = gives - (notes[HELD.gives(f.uid)] ?? 0);
+    if (more === 0) continue;
+    notes[HELD.gives(f.uid)] = gives;
+    port.strength(f.uid, more);
+  }
 }
 
 export const byRole = (foes: readonly FoeView[], role: FoeRole): FoeView[] => foes.filter((f) => f.role === role);

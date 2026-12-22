@@ -61,6 +61,8 @@ export type FoeKey = keyof typeof ACT1_FOES | keyof typeof ACT2_FOES | keyof typ
 /** Every foe's row at Hard's numbers, with the act it is met in. */
 export const FOE_ROWS = byAct<FoeRow>([ACT1_FOES, ACT2_FOES, ACT3_FOES]) as Readonly<Record<FoeKey, FoeRow & { readonly act: ActNo }>>;
 export const FOE_KEYS = Object.keys(FOE_ROWS) as readonly FoeKey[];
+/** The foe whose pictures a foe is drawn with: its own, or its twin's (rows.ts `drawnAs`). */
+export const drawnAs = (foe: string): string => FOE_ROWS[foe as FoeKey]?.drawnAs ?? foe;
 export const foe = (key: FoeKey): EnemyId => enemyId(key);
 
 export type FightKey = keyof typeof ACT1_FIGHTS | keyof typeof ACT2_FIGHTS | keyof typeof ACT3_FIGHTS;
@@ -76,5 +78,5 @@ export const FIGHT_KEYS = Object.keys(FIGHTS) as readonly FightKey[];
 /** The fights a run meets on the chart. */
 export const DEALT_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].kind !== "alone");
 
-/** Section 9's example fight: The Rail Gang, 99 health on Regular, against Daisy at 80 with four flatcars and the starter and the owner's three. */
-export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 99, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };
+/** Section 9's example fight: The Rail Gang, 102 health on Regular, against Daisy at 80 with four flatcars and the starter and the owner's three. */
+export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 102, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };

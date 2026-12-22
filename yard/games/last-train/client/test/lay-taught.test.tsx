@@ -25,7 +25,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { drawnAt, frameOf } from "./page-at.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { closingOf } from "../said.ts";
-import { wonOfTag } from "../slice.tsx";
+import { wonOfTag, wonTag } from "../slice.tsx";
 import client from "../index.tsx";
 
 /** A scripted frame loaded as the graphics loop loads it, and its page's markup at 1440 by 900. */
@@ -161,10 +161,12 @@ describe("a card that can be laid over a loaded carriage", () => {
 describe("the reward after a fight", () => {
   it("says the fight's closing line under its name, by who says it", () => {
     const won = wonOfTag(frameOf("reward").tags.find((t) => t.startsWith("won:"))!.slice("won:".length))!;
-    const beaten = Object.values(game.content.cases).find((c) => c.name === won.fight)!;
-    const close = closingOf(beaten.id as string)!;
-    const m = unescape(drawn("reward"));
-    expect(m).toContain('data-said="close"');
-    expect(m).toContain(close.text);
+    const page = (fight: string) => unescape(drawnAt("reward", { w: 1440, h: 900 }, "desk", "mouse", (st) => client.frames.place([wonTag({ ...won, fight })], (i) => st.send(i))).markup);
+    const fights = Object.values(game.content.cases).map((c) => ({ name: c.name, close: closingOf(c.id as string) }));
+    const spoken = fights.find((f) => f.close !== null)!;
+    expect(page(spoken.name)).toContain('data-said="close"');
+    expect(page(spoken.name)).toContain(spoken.close!.text);
+    // One whose close the picture carries has no line.
+    expect(page(fights.find((f) => f.close === null)!.name)).not.toContain('data-said="close"');
   });
 });

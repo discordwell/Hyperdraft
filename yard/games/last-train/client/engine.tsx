@@ -44,6 +44,7 @@ import { fight } from "../content/keys.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
+import { foeDataOf } from "../mechanics/train/data.ts";
 import { aimAhead, layAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
@@ -60,7 +61,6 @@ import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, Shape, Started, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
-import { foeRole } from "./table.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -376,7 +376,8 @@ function soaks(entries: readonly LogEntry[]): LogEntry[] {
 }
 
 /**
- * What the last boss says as he falls, told just before his fall (shape.tsx `WordsEvent`), wherever in the step it comes.
+ * What the last boss says as he falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
+ * comes: on his horse he is only thrown onto the train (`then`), and says nothing yet.
  * Regression (a player's look, 2026-12-21): he smiled, tipped his hat and was gone, and the end page stood there within
  * two seconds.
  */
@@ -384,11 +385,13 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   const enc = before.screen.view === "encounter" ? before.screen : null;
   const said = enc === null ? null : lastWordsOf(enc.case.id as string);
   if (enc === null || said === null) return [...entries];
-  const his = new Set(enc.enemies.filter((e) => foeRole(String(e.enemy)) === "devil").map((e) => e.uid));
+  const kinds = new Map<number, string>(enc.enemies.map((e) => [e.uid as number, String(e.enemy)]));
+  const goesOn = (uid: number): boolean => foeDataOf(game, kinds.get(uid) as never)?.then !== undefined;
   const walked = (xs: readonly LogEntry[]): LogEntry[] =>
     xs.flatMap((x): LogEntry[] => {
       if ("block" in x) return [{ ...x, children: walked(x.children) }];
-      return x.e === "defeated" && his.has(x.enemy) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
+      if (x.e === "arrived") kinds.set(x.enemy as number, String(x.def));
+      return x.e === "defeated" && !goesOn(x.enemy as number) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
     });
   return walked(entries);
 }
