@@ -46,4 +46,6 @@ export const CARDS = {
 
   leak: { rarity: "curse", build: "curse", job: "hurts while it is in hand", cost: null, does: [{ v: "leak", n: 2 }], up: [] },
   ballast: { rarity: "curse", build: "curse", job: "takes a place in the hand", cost: null, does: [], up: [] },
+  bag: { rarity: "curse", build: "curse", job: "is kept for somebody who comes back for it", cost: null, does: [], up: [], bound: true },
+  yellow: { rarity: "curse", build: "curse", job: "is made out to Gloria, and waits for her", cost: null, does: [], up: [], bound: true },
 } as const satisfies Record<string, C>;

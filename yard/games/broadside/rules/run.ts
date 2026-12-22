@@ -11,8 +11,8 @@ import type { FightAct } from "./fight-door.ts";
 import { type Observation, observe } from "./observe.ts";
 import { asked, berthsOf, lookOf, pickable, rulesOf } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
-import { artifactsOf, cardsAfter, cardsAt, layShelf } from "./stock.ts";
-import type { Act, Ask, Berth, CardInDeck, Difficulty, Group, Rank, Refused, RunEvent, RunState, Stepped, StopKind, Tally, Use } from "./types.ts";
+import { artifactsOf, cardsAfter, cardsAt, layShelf, leftBehind } from "./stock.ts";
+import type { Act, Ask, Begin, Berth, CardInDeck, Difficulty, Group, Happening, Rank, Refused, RunEvent, RunState, Stepped, StopKind, Tally, Use } from "./types.ts";
 
 export type Run = {
   newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
@@ -29,6 +29,8 @@ type AskOf<K extends Ask["ask"]> = Extract<Ask, { ask: K }>;
 
 /** The least an artifact or an event can leave of the hull: ships are lost in fights. */
 const AFLOAT = 1;
+/** How many cards left on the road are remembered. */
+const LEFT = 12;
 
 const newTally = (): Tally => ({
   stops: { fight: 0, hard: 0, shop: 0, dock: 0, unknown: 0, find: 0, boss: 0 },
@@ -112,7 +114,7 @@ export function runOf(book: Book): Run {
         difficulty, dice: newDice(seed), act: 1, chart: { stops: [] }, boss: "", path: [], place: { at: "chart" }, asks: [],
         hull: numbers.start.hull, hullMax: numbers.start.hull, gold: numbers.start.gold,
         deck: book.starter.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0 })), artifacts: [],
-        rare: numbers.rare.start, removals: 0, shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(),
+        rare: numbers.rare.start, removals: 0, begins: [], promises: [], left: [], chosen: [], shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       w.s.asks.push({ ask: "offer", from: "opening", gold: 0, gained: null, cards: null, pass: null, artifacts: artifactsOf(book, w.s, "opening", 3) });
@@ -147,6 +149,7 @@ class Work {
         const ask = s.asks[0] as AskOf<"offer">;
         const { id, level } = ask.cards?.find((c) => c.id === a.card) as { id: string; level: number };
         this.addCard(id, level, true);
+        this.leaveBehind(ask, id);
         ask.cards = null;
         this.moment("cardTaken");
         return this.answered();
@@ -154,6 +157,7 @@ class Work {
       case "pass": {
         const ask = s.asks[0] as AskOf<"offer">;
         s.tally.passed++;
+        this.leaveBehind(ask, null);
         this.earn(ask.pass?.gold ?? 0);
         this.hands.hull(ask.pass?.hull ?? 0);
         ask.cards = null;
@@ -181,7 +185,9 @@ class Work {
         return this.berth(berth.does);
       }
       case "choose": {
-        const choice = book.events[(s.place as { id: string }).id]?.choices.find((c) => c.id === a.id);
+        const event = (s.place as { id: string }).id;
+        const choice = book.events[event]?.choices.find((c) => c.id === a.id);
+        s.chosen.push({ event, choice: a.id });
         this.leave();
         const gain = choice?.gain ?? [];
         this.say(choice?.price ?? []);
@@ -189,7 +195,9 @@ class Work {
         if (s.place.at === "fight") return void (s.place.then = gain);
         return this.say(gain);
       }
-      case "leave": return this.leave();
+      case "leave":
+        if (s.place.at === "event") s.chosen.push({ event: s.place.id, choice: null });
+        return this.leave();
       case "on": {
         const mend = Math.round((s.hullMax - s.hull) * book.numbers.mend[s.difficulty]);
         this.beginAct(s.act + 1);
@@ -206,9 +214,12 @@ class Work {
     const { s, book } = this;
     if (s.place.at !== "fight" || s.place.fight !== null || s.asks.length > 0) return;
     const { group, rank } = s.place;
+    const last = rank === "boss" && s.act === book.numbers.acts;
+    const begins = s.begins.filter((b) => b !== "late" || last);
+    s.begins = s.begins.filter((b) => !begins.includes(b));
     s.place.fight = book.door.start({
       seed: whole(die(s.dice, "fight"), 1, 2 ** 31), act: s.act, rank, group, foes: (book.groups[group] as Group).foes,
-      deck: s.deck, artifacts: s.artifacts, hull: s.hull, hullMax: s.hullMax, rules: rulesOf(book, s),
+      deck: s.deck, artifacts: s.artifacts, hull: s.hull, hullMax: s.hullMax, rules: rulesOf(book, s), begins,
     });
     this.log.push({ e: "fightBegun", group, rank });
   }
@@ -240,12 +251,15 @@ class Work {
     let met: StopKind | "event" = kind;
     if (kind === "unknown") {
       const d = die(s.dice, "events");
-      const event = this.nextEvent();
-      const turned = weigh(d, { ...this.book.numbers.unknown, ...(event === null ? { event: 0 } : {}) });
+      const due = s.promises.find((p) => p.act < s.act)?.id;
+      const event = due ?? this.nextEvent();
+      const other = weigh(d, { ...this.book.numbers.unknown, ...(event === null ? { event: 0 } : {}) });
+      const turned = due === undefined ? other : "event";
       s.tally.met[turned]++;
       met = turned;
       if (turned === "event" && event !== null) {
         s.shown.events.push(event);
+        s.promises = s.promises.filter((p) => p.id !== event);
         s.place = { at: "event", id: event };
       }
     }
@@ -264,10 +278,14 @@ class Work {
     }
   }
 
-  /** An event this run has not shown, or null when none is left for this act. */
+  /** An event this run has not shown, or null when none is left for this act. Once an act has made a promise, none that could make another comes in it. */
   nextEvent(): string | null {
     const { s, book } = this;
-    const pool = Object.keys(book.events).filter((id) => !s.shown.events.includes(id) && (book.events[id]?.acts ?? [s.act]).includes(s.act));
+    const promised = s.promises.some((p) => p.act === s.act);
+    const pool = Object.keys(book.events).filter((id) => {
+      const e = book.events[id] as Happening;
+      return !s.shown.events.includes(id) && e.after === undefined && (e.acts ?? [s.act]).includes(s.act) && !(promised && e.choices.some((c) => c.gain.some((u) => u.v === "promise")));
+    });
     return pool.length > 0 ? pick(die(s.dice, "events"), pool) : null;
   }
 
@@ -437,7 +455,12 @@ class Work {
       this.log.push({ e: "hullMax", n });
     },
     repair: (share) => this.hands.hull(Math.round(share * this.s.hullMax)),
-    card: (id) => this.addCard(id, 0, false),
+    card: (id, level) => this.addCard(id, level, false),
+    lose: (id) => {
+      const { s } = this;
+      for (const c of s.deck.filter((x) => x.id === id)) this.log.push({ e: "card", what: "removed", uid: c.uid, id, level: c.level });
+      s.deck = s.deck.filter((x) => x.id !== id);
+    },
     pick: (why, n) => {
       if (pickable(this.book, this.s, why).length > 0) this.s.asks.push({ ask: "pick", why, left: n, price: 0, back: false, rest: null });
     },
@@ -447,10 +470,23 @@ class Work {
       const cards = rarity === null ? cardsAfter(book, s, "fight", n) : cardsAt(book, s, rarity, n);
       s.asks.push({ ask: "offer", from: "event", gold: 0, gained: null, cards, pass: null, artifacts: null });
     },
+    salvage: () => {
+      const { book, s } = this;
+      const cards = leftBehind(book, s, rulesOf(book, s).offer);
+      s.asks.push({ ask: "offer", from: "event", gold: 0, gained: null, cards, pass: null, artifacts: null });
+    },
+    next: (how: Begin) => void (this.s.begins.includes(how) || this.s.begins.push(how)),
+    promise: (id) => void this.s.promises.push({ id, act: this.s.act }),
     artifact: () => this.offerArtifact("event"),
     gain: (id) => this.gain(id),
     fight: (rank) => this.meet(rank),
   };
+
+  /** What was offered after a fight and not taken stays on the road. */
+  leaveBehind(ask: AskOf<"offer">, taken: string | null): void {
+    const { s } = this;
+    if (ask.from !== "event") s.left = [...(ask.cards ?? []).filter((c) => c.id !== taken), ...s.left].slice(0, LEFT);
+  }
 
   offerArtifact(from: "find" | "event"): void {
     const { s, book } = this;

@@ -2,7 +2,7 @@
 // and foes, and gives back the hull, what was earned and what the artifacts count. The run never looks inside its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
+import type { Begin, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
 
 export type FightSetup = {
   readonly seed: number;
@@ -17,6 +17,8 @@ export type FightSetup = {
   readonly hullMax: number;
   /** The numbers as the artifacts and the difficulty bend them: energy, cards a turn, how hard foes hit. */
   readonly rules: Rules;
+  /** What was done at the last stops changes how it begins. */
+  readonly begins?: readonly Begin[];
 };
 
 /** Something the player may do. `moves`: it changes where something of theirs will be, or points. */
@@ -67,11 +69,15 @@ export interface FightDoor<F = unknown> {
 export const pocket = (earned: Use[], hull: Pick<Hands, "hull" | "hullMax" | "repair">): Hands => ({
   ...hull,
   gold: (n) => void earned.push(n < 0 ? { v: "pay", n: -n } : { v: "gold", n }),
-  card: (id) => void earned.push({ v: "card", id }),
+  card: (id, level) => void earned.push({ v: "card", id, ...(level > 0 ? { up: level } : {}) }),
+  lose: (id) => void earned.push({ v: "lose", id }),
   pick: (why, n) => void earned.push({ v: why, n }),
   draft: (rarity) => void earned.push({ v: "draft", rarity }),
   artifact: () => void earned.push({ v: "artifact" }),
   gain: (id) => void earned.push({ v: "gain", id }),
+  salvage: () => void earned.push({ v: "salvage" }),
+  next: (how) => void earned.push({ v: "next", how }),
+  promise: (id) => void earned.push({ v: "promise", id }),
   fight() {
     throw new Error("a fight cannot start another");
   },
