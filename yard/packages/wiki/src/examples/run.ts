@@ -381,7 +381,7 @@ export const kitTopUp: RunExample = {
   id: "kit-top-up",
   title: "The last boss tops up a thin kit",
   teaches: [192, 193],
-  setup: { difficulty: "regular", seed: 1, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
+  setup: { difficulty: "regular", seed: 5, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
   script: [
     expect({ check: "kit", pieces: ["The Trust's books", "The gate bell", "A hall candle"] }, { check: "playing", case: caseId("the_ashworth_house_bell_candle") }),
   ],

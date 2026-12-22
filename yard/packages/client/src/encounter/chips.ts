@@ -208,6 +208,16 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "cuff":
         out.push(plain("harm", p.n > 1 ? "2" : "1", { title: `${i.name} · ${p.n > 1 ? "The second cuff" : "A cuff"}`, line: `${words("cuff").line} ${p.n > 1 ? "It is the second: you sleep in the cell, and nothing is paid." : "With one on you, you spend one card a turn."}` }));
         break;
+      case "energy":
+        out.push(plain("case", `+${p.n}`, { title: `${i.name} · ${p.n} energy`, line: p.n === 0 ? "Your next card costs nothing, so there is nothing in it for you." : `You have ${p.n} more energy next turn.` }));
+        break;
+      case "tag":
+        if (p.relic === null) break;
+        out.push(plain("harm", null, { title: `${i.name} · ${p.name}`, line: p.leaves ? `He leaves with ${p.name}, and the case pays nothing.` : `${p.name} is off for this fight.` }));
+        break;
+      case "untag":
+        out.push(plain("case", null, { title: i.name, line: "Every tag comes off your relics." }));
+        break;
       case "flees":
         out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
         break;

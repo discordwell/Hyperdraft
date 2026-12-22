@@ -75,6 +75,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     },
     enemies: enc.enemies.map(cloneEnemy),
     ...(enc.down === undefined ? {} : { down: enc.down.map((d) => ({ ...d, enemy: cloneEnemy(d.enemy) })) }),
+    ...(enc.tagged === undefined ? {} : { tagged: [...enc.tagged] }),
     ...(enc.rack === undefined ? {} : { rack: [...enc.rack] }),
     arrived: [...enc.arrived],
     defeated: [...enc.defeated],
