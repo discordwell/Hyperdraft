@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, getsIn, saysOf, seenInDark } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, getsIn, saysOf, seenInDark, shutBlocks } from "./foes/index.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -408,7 +408,7 @@ function example(es: EncSim, c: CourseState): string | null {
 function observe(es: EncSim, s: Json): Json {
   const c = st(s);
   const r = workRules(es.game, c.place);
-  const free = freeBlocks(c, es.enc.turn, r);
+  const free = freeBlocks(c, es.enc.turn, r), shut = shutBlocks(c);
   const face = faceOf(c);
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
@@ -462,7 +462,8 @@ function observe(es: EncSim, s: Json): Json {
     at: i,
     stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
-    rime: b === null && free[i] !== true,
+    rime: b === null && free[i] !== true && !shut.has(i),
+    ...(b === null && shut.has(i) ? { shut: true as const } : {}),
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
     ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
