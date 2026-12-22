@@ -111,7 +111,9 @@ function WaitingPanel(props: { readonly m: EncounterModel; readonly e: Extra }) 
   return (
     <Inspect title={(e.cast ?? e.name).toUpperCase()} page={`e:${e.id}`} place={placeOf(m, "plates")}>
       {e.cast !== null && <div>{e.name}</div>}
-      <div>{standerWords(e).line}</div>
+      <div>
+        <Words text={standerWords(e).line} />
+      </div>
       {pattern !== null && (
         <div style={{ marginTop: 6 }}>
           <PatternRow pattern={pattern} now={null} u={Math.min(1, m.layout.u)} ctx={ctx} />
@@ -164,7 +166,9 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   const optional = m.enc.optional?.key === s.key;
   return (
     <Inspect title={s.name.toUpperCase()} page={optional ? "t:optional-step" : "t:step"} place={placeOf(m, "hand")}>
-      <div>{s.text}</div>
+      <div>
+        <Words text={s.text} />
+      </div>
       {s.onFill !== null && (
         <div style={{ marginTop: 6 }}>
           <Emphasis text={s.onFill} />

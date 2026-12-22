@@ -10,6 +10,7 @@
 
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import type { EncounterModel } from "./model.ts";
 import { atFoot } from "./place.ts";
 
@@ -58,7 +59,7 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
           {words.title}
         </span>
         <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>
-          {words.line}
+          <Words text={words.line} />
         </span>
       </span>
       {done !== null && (

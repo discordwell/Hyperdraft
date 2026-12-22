@@ -27,6 +27,7 @@ import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
@@ -197,7 +198,7 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
           </span>
           <span className="nm">{props.name}</span>
           <span className="tx" data-words="rules">
-            {props.text}
+            <Words text={props.text} />
           </span>
         </span>
       </ActionButton>

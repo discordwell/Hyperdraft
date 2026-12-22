@@ -29,7 +29,8 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
+import { tips, useHoldUnder, useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
@@ -44,9 +45,6 @@ import type { PennantState } from "./pulp.tsx";
 import { PennantArt } from "./pulp.tsx";
 
 const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
-
-/** A finger held this long on END TURN opens its forecast instead of ending the turn (Tip.tsx's long-press). */
-const LONG_PRESS_MS = 400;
 
 /**
  * END TURN's face: skin A's ruled box prints the label alone; skin B paints its pennant behind the label (owner
@@ -69,10 +67,42 @@ function EndFace(props: { readonly label: string; readonly state: PennantState; 
   );
 }
 
-/** The whole forecast, standing on the clip's top edge over the stage's lower right: END TURN's tooltip. */
-function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonly staged: readonly CardUid[] }) {
+const FORECAST = "At the end of this turn";
+
+type Planned = { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonly staged: readonly CardUid[] };
+
+/** The forecast's rows, the rules' words in them marked. */
+function ReceiptRows(props: Planned) {
   const { plan, m } = props;
   const spends = [...props.staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
+  return receiptRows(plan, m.enc, props.staged, spends, m.enemyName).map(([head, body]) => (
+    <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
+      <b style={{ width: 54, flex: "none" }}>{head}</b>
+      <span>
+        <Words text={body} />
+      </span>
+    </div>
+  ));
+}
+
+/** The forecast held, as END TURN's explanation: its words can be gone in to, and its page is one step away. */
+const forecastWords = (p: Planned): TipWords => ({
+  title: FORECAST,
+  line: "",
+  page: "t:turn",
+  extra: {
+    key: "forecast",
+    node: (
+      <div data-region="end-turn-forecast" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
+        <ReceiptRows {...p} />
+      </div>
+    ),
+  },
+});
+
+/** The whole forecast, standing on the clip's top edge over the stage's lower right: END TURN's tooltip. */
+function Receipt(props: Planned) {
+  const { m } = props;
   return (
     <div
       data-region="end-turn-forecast"
@@ -82,14 +112,9 @@ function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel
       style={{ position: "absolute", left: m.layout.clip.x - 48, width: m.layout.clip.w + 48, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
     >
       <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
-        AT THE END OF THIS TURN
+        {FORECAST.toUpperCase()}
       </div>
-      {receiptRows(plan, m.enc, props.staged, spends, m.enemyName).map(([head, body]) => (
-        <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
-          <b style={{ width: 54, flex: "none" }}>{head}</b>
-          <span>{body}</span>
-        </div>
-      ))}
+      <ReceiptRows {...props} />
     </div>
   );
 }
@@ -235,18 +260,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const [open, setOpen] = useState(false);
-  const press = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const longPressed = useRef(false);
-  const swallowUntil = useRef(0);
-  // A long-press's forecast stays until the next tap anywhere.
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") setOpen(false);
-    };
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
-  }, [open]);
+  const endTurn = useRef<HTMLDivElement>(null);
   const { m, plan: f, after, reduced } = props;
   const { enc, layout } = m;
   const u = layout.u;
@@ -255,6 +269,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // only when the pointer comes back to END TURN, so the next turn's board is not hidden under it.
   useEffect(() => setOpen(false), [snap.revision]);
   const staged = snap.staging.spend;
+  // Held by a right click or a finger (which does not end the turn; a tap still does), it stays with its words to go in
+  // to, in the hover's place.
+  const hold = useHoldUnder(() => {
+    if (f === null || pending || endTurn.current === null) return null;
+    setOpen(false);
+    return { words: forecastWords({ plan: f, m, staged }), el: endTurn.current };
+  });
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
@@ -293,7 +314,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-      End without spending? Your hand is discarded.
+      <Words text="End without spending? Your hand is discarded." />
     </span>
   );
   return (
@@ -354,7 +375,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         ) : null}
         {snap.status !== null && (
           <div className="small" data-region="status" data-words="prompt" role="status" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-            {snap.status}
+            <Words text={snap.status} />
           </div>
         )}
         {layout.phone !== true && question}
@@ -368,30 +389,14 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       )}
       <UndoButton m={m} reduced={reduced} />
       <div
+        ref={endTurn}
         data-region="end-turn"
         data-waiting={pending ? "true" : undefined}
         data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
         style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
-        onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+        onPointerEnter={(e) => e.pointerType === "mouse" && tips.get()?.pinned !== true && setOpen(true)}
         onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-        onPointerDown={(e) => {
-          // A finger's long-press opens the forecast, END TURN's tooltip (ui-v2 section 8), and does not end the turn;
-          // the next tap anywhere closes it. A tap still ends the turn.
-          if (e.pointerType === "mouse") return;
-          if (press.current !== null) clearTimeout(press.current);
-          longPressed.current = false;
-          press.current = setTimeout(() => {
-            longPressed.current = true;
-            setOpen(true);
-          }, LONG_PRESS_MS);
-        }}
-        onPointerUp={() => {
-          if (press.current !== null) clearTimeout(press.current);
-          press.current = null;
-          // The click the long-press's release makes goes nowhere.
-          if (longPressed.current) swallowUntil.current = performance.now() + 600;
-          longPressed.current = false;
-        }}
+        {...hold}
         onFocus={(e) => {
           // Focus from the keyboard opens it at once; a press's focus leaves it to the pointer, as at every tooltip
           // (Tip.tsx). Regression (the hosted phone build, 2026-12-20): a tap on END TURN focused it, so the forecast
@@ -400,8 +405,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         }}
         onBlur={() => setOpen(false)}
         onClickCapture={(e) => {
-          // SPEC §6.8: a press right after a drop never ends the turn; nor does the release of a long-press.
-          if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS || performance.now() < swallowUntil.current) {
+          // SPEC §6.8: a press right after a drop never ends the turn. (Nor does the release of a hold: Tip.tsx takes it.)
+          if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS) {
             e.preventDefault();
             e.stopPropagation();
           }
@@ -435,7 +440,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             </ActionButton>
           </div>
         ) : (
-          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
+          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
             {/* A choice pending keeps the ready cloth: the turn goes on after the choice (the owner's first game,
                 2026-12-06: the slate "off" cloth under the scry tray read as the turn being over). */}
             <EndFace label={label} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />

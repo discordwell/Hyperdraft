@@ -18,6 +18,7 @@ import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines } from "../hub/parts.tsx";
 import { useCardWords } from "../LeadCard.tsx";
+import { Words } from "../../shared/ui/Words.tsx";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -76,7 +77,11 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       return (
         <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
           <div className="col" style={{ gap: 8 }}>
-            {obs.run.relics.length === 0 ? <p className="serif">No relics yet. A case can pay one, and the shop sells them.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
+            {obs.run.relics.length === 0 ? (
+              <p className="serif">
+                <Words text="No relics yet. A case can pay one, and the shop sells them." />
+              </p>
+            ) : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
           </div>
         </Drawer>
       );
@@ -92,7 +97,9 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
             </div>
           )}
           {obs.run.flags.length === 0 ? (
-            <p className="serif">Nothing yet. When you learn something that changes a later case, it goes here.</p>
+            <p className="serif">
+              <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
+            </p>
           ) : (
             <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
               {[...obs.run.flags].reverse().map((f) => (
@@ -137,6 +144,9 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   }
 }
 
+/** A line of the log that is the story's: somebody's speech, or what the casebook writes. */
+const SAID = /“|^In the casebook: /;
+
 /**
  * The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. A turn
  * starts at a rule, with no number (screen look 1, defect 8; the owner: "I don't want a timer"). A cutscene's picture with
@@ -161,7 +171,7 @@ function Log() {
           ) : l.text === TURN_RULE ? (
             <hr key={l.k} data-log-turn="true" aria-label="A new turn" style={{ border: "none", borderTop: "var(--stroke-hair) solid currentColor", opacity: 0.5, margin: "6px 0" }} />
           ) : (
-            <div key={l.k}>{l.text}</div>
+            <div key={l.k}>{SAID.test(l.text) ? l.text : <Words text={l.text} />}</div>
           ),
         )}
         <div ref={end} />
@@ -273,7 +283,7 @@ function Help() {
                 {k}
               </td>
               <td className="serif" style={{ padding: "6px 0" }}>
-                {v}
+                <Words text={v} />
               </td>
             </tr>
           ))}

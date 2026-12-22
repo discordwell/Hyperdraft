@@ -27,6 +27,7 @@ import { phoneFenceShelf, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
@@ -211,7 +212,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                         <span className="relic-tag on-paper">
                           <span className="nm">{r.name}</span>
                           <span className="tx" data-words="rules">
-                            {r.text}
+                            <Words text={r.text} />
                           </span>
                         </span>
                       </span>

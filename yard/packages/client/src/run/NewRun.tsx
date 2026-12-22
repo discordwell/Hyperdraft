@@ -22,6 +22,7 @@ import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
 import { TitleBackdrop } from "./Title.tsx";
@@ -79,7 +80,7 @@ export function NewRun() {
         </div>
         {env !== null && (
           <Replaces>
-            A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
+            <Words text={`A new run throws away the one you're on: Act ${env.state.run.act}, day ${env.state.run.day}, HP ${env.state.run.hp} of ${env.state.run.maxHp}.`} />
           </Replaces>
         )}
         {/* A saved run this build can't open is still in the slot, and the new run takes its place (the hosted phone build,

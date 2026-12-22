@@ -20,6 +20,7 @@ import { Card } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
@@ -168,7 +169,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           )}
           {control.kind === "none" && (
             <span className="paper small" data-cannot-play={uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
-              {cannotPlay(face)}
+              <Words text={cannotPlay(face)} />
             </span>
           )}
           {props.spendable && (

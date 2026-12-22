@@ -32,8 +32,6 @@ export function ActionButton(props: {
    */
   readonly keyboardOnly?: boolean;
   readonly children: ReactNode;
-  /** Shown under a disabled control. */
-  readonly reason?: string | undefined;
   /** The id of words drawn at rest that say why the control is disabled (aria-describedby), while it is. */
   readonly whyId?: string | undefined;
   readonly danger?: boolean | undefined;
@@ -70,7 +68,7 @@ export function ActionButton(props: {
       data-suggested={props.suggested === true || (legal && snap.suggested === key) ? "true" : undefined}
       aria-label={name}
       disabled={!legal}
-      title={!legal ? (props.reason ?? look?.closed ?? undefined) : undefined}
+      title={!legal ? (look?.closed ?? undefined) : undefined}
       aria-describedby={!legal ? props.whyId : undefined}
       onFocus={(e) => {
         props.tip?.onFocus(e);

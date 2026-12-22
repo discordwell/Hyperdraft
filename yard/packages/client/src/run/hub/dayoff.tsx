@@ -138,7 +138,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
   return (
     // A disabled button takes no pointer and no focus, so a closed sign's words ride the span around it.
     <span {...tip} className="dayoff-sign" data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`}>
-      <ActionButton actionKey={null} className={props.className ?? "sign"} reason={d.whyNot}>
+      <ActionButton actionKey={null} className={props.className ?? "sign"}>
         <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
         {d.title}
         <span className="closed-mark" data-padlock="true" aria-hidden="true">

@@ -15,6 +15,7 @@ import { isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { Words } from "../../shared/ui/Words.tsx";
 import { morning } from "../account.ts";
 import { CasePicture } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
@@ -197,7 +198,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       ))}
       {quiet && (
         <div className="teaser" data-region="quiet">
-          No leads here today.
+          <Words text="No leads here today." />
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}

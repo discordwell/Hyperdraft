@@ -16,6 +16,7 @@ import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
 import { dragOf, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
@@ -226,7 +227,7 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
         )}
         {control.kind === "none" && (
           <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
-            {cannotPlay(face)}
+            <Words text={cannotPlay(face)} />
           </span>
         )}
         {props.spendable && !aiming && (
