@@ -33,6 +33,14 @@ class Paint extends T.Mesh {
       for (let j = 0; j < n; j++) { const s = (j + (dash ? 0.22 : 0)) / n, e = (j + (dash ? 0.78 : 1)) / n, p = [a[0] + dx * s, a[1] + dz * s], q = [a[0] + dx * e, a[1] + dz * e]; this.tri([p[0] + nx, p[1] + nz], [p[0] - nx, p[1] - nz], [q[0] - nx, q[1] - nz], y, k); this.tri([p[0] + nx, p[1] + nz], [q[0] - nx, q[1] - nz], [q[0] + nx, q[1] + nz], y, k) }
     }
   }
+  /** slanting bars across a convex cell: they are read on a ship full of lamps, where a tint is lost */
+  hatch(pts, color, k, y, { every = 9, w = 3.2 } = {}) {
+    const at = pts.map(([x, z]) => (x + z) * Math.SQRT1_2)
+    for (let i = Math.floor(Math.min(...at) / every); i * every < Math.max(...at); i++) {
+      const cut = []; for (let j = 0; j < pts.length; j++) { const a = pts[j], b = pts[(j + 1) % pts.length], u = at[j] - i * every, v = at[(j + 1) % pts.length] - i * every; if (u * v < 0) { const q = u / (u - v); cut.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]) } }
+      if (cut.length === 2) this.line(cut, w, color, k, { y })
+    }
+  }
   tip([x, z], a, s, color, k, y = 0.7) { const c = Math.cos(a), n = Math.sin(a), at = (u, v) => [x + (u * c - v * n) * s, z + (u * n + v * c) * s]; this.poly([at(0.5, 0), at(-0.5, 0.5), at(-0.2, 0), at(-0.5, -0.5)], color, k, y) }
   done() { this.geometry.dispose(); this.geometry = new T.BufferGeometry(); this.geometry.setAttribute('position', new T.Float32BufferAttribute(this.P, 3)); this.geometry.setAttribute('color', new T.Float32BufferAttribute(this.C, 4)); this.visible = this.P.length > 0 }
 }

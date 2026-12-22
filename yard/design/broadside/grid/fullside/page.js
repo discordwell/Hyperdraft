@@ -37,7 +37,7 @@ function marks(t, future) {
 /** One gun: empty, open since it fired, laid and ready next turn, or ready. */
 function gun(t, g, struck, out) {
   const sc = t.scene
-  if (!g.id) { if (g.open && performance.now() < speaks) return; const at = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(at, '#ff6673', 0.35, sc.UP + 0.3); else at.forEach((q, i) => sc.high.line([q, at[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); if (g.open) t.tag(sc.flat(g.cell), sc.UP, 'open', 'bare'); return }
+  if (!g.id) { if (g.open && performance.now() < speaks) return; const at = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(at, '#ff2d62', 0.35, sc.UP + 0.3); else at.forEach((q, i) => sc.high.line([q, at[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); if (g.open) t.tag(sc.flat(g.cell), sc.UP, 'open', 'bare'); return }
   const w = cards[g.id]
   t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`).style.setProperty('--tone', w.tone)
 }
