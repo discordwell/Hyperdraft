@@ -54,7 +54,7 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf } from "../mechanic.ts";
+import { mechHidesIntent, payloadsOf, uncompared } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
@@ -214,10 +214,10 @@ export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent
 
 /** What follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
 export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
-  const told = playEnd(es, opts, SPARE);
+  const told = uncompared(() => playEnd(es, opts, SPARE));
   if (told.lost < es.run.hp || es.game.rules.mechanics.defining.keepsUp === undefined) return told;
   // A module may keep her up as she falls (only-skating's Bail Money), which only her real health shows.
-  const { lost, foes } = playEnd(es, opts.payload === undefined ? {} : { payload: opts.payload }, 0);
+  const { lost, foes } = uncompared(() => playEnd(es, opts.payload === undefined ? {} : { payload: opts.payload }, 0));
   return lost < es.run.hp ? { ...told, lost, foes } : told;
 }
 

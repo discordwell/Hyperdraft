@@ -1118,6 +1118,17 @@ export function compareRiskWrites(on: boolean): void {
   comparing = on;
 }
 
+/** `body` without the L62 comparison, for a copy that is thrown away: what a hook wrote there it writes again in the fight itself, where it is compared. */
+export function uncompared<T>(body: () => T): T {
+  const was = comparing;
+  comparing = false;
+  try {
+    return body();
+  } finally {
+    comparing = was;
+  }
+}
+
 /** The risk hook running now, by the defining state it must leave (L62): what that state was, moved on by the defining module's own writes in it (`ownWrite`). */
 let held: { readonly enc: EncounterState | null; before: string } | null = null;
 
