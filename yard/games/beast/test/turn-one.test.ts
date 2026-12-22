@@ -100,6 +100,21 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
   });
 });
 
+// 2026-12-22: a room where a run lost most of its health on turn two, as everything in it struck together.
+describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
+  it.each([
+    ["barricade", [0, 15, 21]],
+  ] as const)("%s has one more thing strike each turn", (key, hits) => {
+    const came: number[] = [];
+    let s = enter(key, difficulty);
+    for (let t = 0; t < 3; t++) {
+      came.push(signs(s).reduce((n, x) => n + x.hits, 0));
+      s = endTurn(s);
+    }
+    expect(came).toEqual(hits);
+  });
+});
+
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");

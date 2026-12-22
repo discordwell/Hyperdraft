@@ -164,7 +164,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The guard riding the front chair, the second chair beside it.
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
   // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
-  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
+  // 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The second hits on turn three now: on the
+  // same boards the room costs 7 health on Hard where it cost 10.
+  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], inTurn: true, then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
