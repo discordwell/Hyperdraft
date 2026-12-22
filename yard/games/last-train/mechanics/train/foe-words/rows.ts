@@ -21,6 +21,8 @@ export type FoeWordRow = {
   readonly says: (n: number, car: FoeCar | null) => string;
   /** The flatcar it is about now, which the screen brackets while the word is shown. Absent: it is about none. `foes`: the board. */
   readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
+  /** Its number is a hit's (core `Mechanic.enemyOp.hits`): the intent shows it with the foe's Strength in it, as it lands. */
+  readonly hits?: true;
   readonly unbuilt?: true;
 };
 

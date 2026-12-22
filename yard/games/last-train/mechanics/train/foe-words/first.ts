@@ -88,6 +88,7 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   },
   town: {
     does: town,
+    hits: true,
     // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
     says: (n) => `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your back carriage for ${n}`,
     // It shells the rear car once its models stand at their most.

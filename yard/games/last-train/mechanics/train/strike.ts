@@ -5,6 +5,7 @@ import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { aboutOf, amount, cowsOf, doAll, tally } from "./acts.ts";
 import { aimOf } from "./aim.ts";
+import { kinFell } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
 
@@ -53,7 +54,7 @@ function hitOne(ctx: TrainCtx, d: Doing, n: number): boolean {
   while (left > 0 && !ctx.port.over()) {
     const foe = past.length === 0 ? targetOf(ctx, d) : aimOf(ctx, past);
     if (foe === null) break;
-    const took = strike(ctx, d, foe, left);
+    const took = strike(ctx, d, foe, left, true);
     if (standing(ctx, foe)) break;
     felled = true;
     if (d.at.face !== "coupled" || ctx.t.overflow !== "carry") break;
@@ -73,14 +74,17 @@ function hitEach(ctx: TrainCtx, d: Doing, to: Foes, n: number): boolean {
     strike(ctx, d, foe, n);
     felled = !standing(ctx, foe) || felled;
   }
+  // Once it has landed on them all: a herd it reaches is hit by it, whoever fell first.
+  if (felled) kinFell(ctx);
   return felled;
 }
 
 /**
  * One hit, through the port: the foe is marked hit this turn (the smoke lifts), and a car's adds what it took to its damage
- * this run. A car's hit is heard, and so is a foe that falls.
+ * this run. A car's hit is heard, and so is a foe that falls. `only`: it is a hit on one foe, so what its fall sets off
+ * (foes.ts `kinFell`) comes before anything that hears it: an answer never hits a herd the fall has spared.
  */
-export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number): number {
+export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = false): number {
   const { s } = ctx;
   const car = d.at.face === "coupled" ? d.at : null;
   const took = ctx.port.hit(foe, car === null ? n : n + holding(ctx, "hitsMore", 0), d.at.face === "bolted" ? d.at.key : d.at.card, true);
@@ -91,6 +95,9 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number): number 
     happens(ctx, "hits", { ...aboutOf(d), foe, n: took }, d.chain);
   }
   d.dealt += took;
-  if (!standing(ctx, foe)) happens(ctx, "felled", { ...aboutOf(d), foe }, d.chain);
+  if (!standing(ctx, foe)) {
+    if (only) kinFell(ctx);
+    happens(ctx, "felled", { ...aboutOf(d), foe }, d.chain);
+  }
   return took;
 }

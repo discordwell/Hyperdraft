@@ -32,7 +32,7 @@ import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, lif
 import { standsWith } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked, standsAgain } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpHits, enemyOpText, roomEmpties, settleFoes, smoked } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -167,6 +167,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   enemyOp: {
     apply: (es, s, ev, n, by) => enemyOpApply(ctxOf(es, s), ev, n, by),
     text: (ev, n) => enemyOpText(ev, n),
+    hits: enemyOpHits,
   },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;
@@ -178,7 +179,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   keepsHand: (es, s) => (holdsNow(ctxOf(es, s), "keepHand") ? es.enc.piles.hand.map((h) => h.uid) : []),
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
   fellToWin: (es, s) => endsTheFight(ctxOf(es, s)).map((f) => f.uid as EnemyUid),
-  cleared: { most: 1, say: (es, s) => standsAgain(ctxOf(es, s), es.enc.defeated.map((d) => d.enemy)) },
+  cleared: { most: 1, say: (es, s) => roomEmpties(ctxOf(es, s), es.enc.defeated.map((d) => d.enemy)) },
   draw: (es, s, chassis) => drawNow(ctxOf(es, s), chassis),
   endTurn: {
     none: (es) => payloadsIn(es.game).none(es),

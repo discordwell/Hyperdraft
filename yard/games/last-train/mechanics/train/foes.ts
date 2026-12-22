@@ -8,7 +8,11 @@
 //   engine, drops what it holds; a boss's helpers leave with it (the Town's models, the Hangman's hook car), which ends
 //   the fight; the foe in the sight gone, the sight is loosed; no foe Ahead or Alongside, no Drag. Under the hook fork's
 //   other arms the hook car leaves with what it holds, for the run's close.
-// - `standsAgain`, as no foe stands and the fight would be won (core `cleared`): one that becomes another (`then`) does.
+// - `kinFell`, in `settleFoes` and after each hit that fells a foe: what the fall of one of its kind sets off (`mad`,
+//   `herd`), and the fight won once only a herd stands. A herd nobody needs to fell is so gone before the next carriage of
+//   the pass can hit it.
+// - `roomEmpties`, as no foe stands and the fight would be won (core `cleared`): a herd felled with the last foe
+//   stampedes first, and one that becomes another (`then`) does.
 
 import type { FoeData, FoeRole, FoeView, TrainCtx } from "../types.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
@@ -20,6 +24,12 @@ export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | 
   if (said === null) throw new Error(`the train takes no enemy word "${ev}"`);
   foeWordRow(said.word).does(ctx, { n, by, car: said.car });
   settleFoes(ctx);
+}
+
+/** Whether a word's number is a hit's. */
+export function enemyOpHits(ev: string): boolean {
+  const said = foeWordOf(ev);
+  return said !== null && foeWordRow(said.word).hits === true;
 }
 
 /** Its words in an intent, a clause. */
@@ -47,10 +57,9 @@ export function settleFoes(ctx: TrainCtx): void {
   const alone = [...(town === undefined ? byRole(foes, "model") : []), ...(engine === undefined ? hookCar : [])];
   const drops = t.hook === "fight" ? engine === undefined || hookCar.length === 0 : engine !== undefined && hookCar.length === 0;
   if (s.hook.length > 0 && drops) dropHook(ctx, engine);
-  if (alone.length > 0) {
-    sendOff(ctx, alone);
-    foes = port.foes();
-  }
+  if (alone.length > 0) sendOff(ctx, alone);
+  kinFell(ctx);
+  foes = port.foes();
   const stands = (uid: number): boolean => foes.some((f) => f.uid === uid);
   for (const k of Object.keys(s.boarders)) if (!stands(s.boarders[k]!)) delete s.boarders[k];
   if (s.aim !== null && !stands(s.aim)) s.aim = null;
@@ -64,20 +73,62 @@ function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
   ctx.port.sendOff(helpers.map((f) => f.uid));
 }
 
+/** What `fight.notes` calls a foe whose kind's falls set something off, while it stands: "stood:coyote:101". */
+const STOOD = "stood:";
+
+/**
+ * What the fall of one of its kind sets off, read against the foes that stood at the last look: each one left goes `mad`
+ * for each that fell, and a `herd` that fell runs Daisy down. Then the herd that is left, once no other foe stands: it is
+ * spared, and goes.
+ */
+export function kinFell(ctx: TrainCtx): void {
+  const { port } = ctx;
+  const { notes } = ctx.s.fight;
+  const foes = port.foes();
+  // The notes are true before anything follows: a loss of health can settle the fight, and this is asked again.
+  const fell = Object.keys(notes).flatMap((k) => {
+    const [kind, uid] = k.startsWith(STOOD) ? k.slice(STOOD.length).split(":") : [];
+    if (kind === undefined || foes.some((f) => f.uid === Number(uid))) return [];
+    delete notes[k];
+    return [{ kind, uid: Number(uid) }];
+  });
+  for (const f of foes) {
+    const own = ctx.foe(f.key);
+    if (own?.mad !== undefined || own?.herd !== undefined) notes[`${STOOD}${f.key}:${f.uid}`] = 1;
+  }
+  for (const { kind, uid } of fell) {
+    const own = ctx.foe(kind);
+    if (own?.mad !== undefined) for (const f of foes) if (f.key === kind) port.strength(f.uid, own.mad);
+    if (own?.herd !== undefined) {
+      port.emit("stampede", own.herd.stampede, { foe: uid });
+      port.loseHp(own.herd.stampede, null);
+    }
+  }
+  if (foes.length === 0 || port.over() || foes.some((f) => f.role !== "herd")) return;
+  const cows = foes.reduce((n, f) => n + (ctx.foe(f.key)?.herd?.spared ?? 0), 0);
+  notes["spared"] = (notes["spared"] ?? 0) + cows;
+  for (const f of foes) delete notes[`${STOOD}${f.key}:${f.uid}`];
+  port.emit("spared", cows);
+  port.sendOff(foes.map((f) => f.uid));
+}
+
 /** The part of each boss's helpers, and of a boss that has none. */
 const HELPERS: Readonly<Partial<Record<FoeRole, FoeRole | null>>> = { town: "model", hangman: "hook", devil: null };
 
-/** The bosses whose fall alone ends the fight now: each one every other foe standing is a helper of, and that becomes no other. */
+/** The foes whose fall ends the fight now while others stand: a boss every other foe standing is a helper of, and that becomes no other; or beside a herd, every foe but the herd. */
 export function endsTheFight(ctx: TrainCtx): FoeView[] {
   const foes = ctx.port.foes();
+  if (byRole(foes, "herd").length > 0) return foes.filter((f) => f.role !== "herd");
   return foes.filter((b) => {
     const helper = b.role === null ? undefined : HELPERS[b.role];
     return helper !== undefined && ctx.foe(b.key)?.then === undefined && foes.every((f) => f === b || (helper !== null && f.role === helper));
   });
 }
 
-/** The foe that one of the fallen becomes comes in, at its health and Strength. `fallen`: the foes felled so far, by kind. */
-export function standsAgain(ctx: TrainCtx, fallen: readonly string[]): void {
+/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength. `fallen`: the foes felled so far, by kind. */
+export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
+  kinFell(ctx);
+  if (ctx.port.health() <= 0) return;
   const then = fallen.flatMap((key) => ctx.foe(key)?.then ?? [])[0];
   if (then !== undefined) ctx.port.strength(ctx.port.addFoe(then.foe, then.hp), then.strength ?? 0);
 }

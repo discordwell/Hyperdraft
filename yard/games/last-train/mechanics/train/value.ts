@@ -24,7 +24,7 @@
 //   the Town's models as it falls, the hook car under fork F6's arms `run` and `flatcar`), so the runs end where the
 //   fight does; and between runs the Company Town makes its one move (foes.ts `town`: its next model, bigger than the
 //   last, while fewer than `townModels` stand). While the Town stands, a run's hits on a model take nothing the fight
-//   needs (`replaced`: the Town builds another), a model the next run fells sheds its `FOE_ALIVE`, and a felled model
+//   needs (`needless`: the Town builds another), a model the next run fells sheds its `FOE_ALIVE`, and a felled model
 //   stays down for the rest of its run, so the car's next hit lands where the train aims next: a model stands in the way
 //   (`FoeView.inWay`), so on the Town once no model does.
 // - Heat at what the spenders make of it: the train's in the runs, and the hand's each turn after its run, at the share
@@ -139,12 +139,13 @@ export function blockShare(block: number, hits: number, typicalHits: number): nu
 }
 
 /**
- * Whether a standing foe's health is not the fight's: a Company Town's model while the Town stands (promise 20: they
- * leave with it; `townModels`). The Town builds another as they fall, so a hit on one takes nothing the fight needs.
- * `standing`: the foes standing now.
+ * Whether a standing foe's health is not the fight's, so a hit on it takes nothing the fight needs: a Company Town's model
+ * while the Town stands (promise 20: they leave with it, and the Town builds another as they fall; `townModels`), and a
+ * herd, which is spared once the others have fallen (`herds`). `standing`: the foes standing now.
  */
-export function replaced(standing: readonly FoeView[], uid: number): boolean {
-  return standing.some((f) => f.uid === uid && f.role === "model") && standing.some((f) => f.role === "town");
+export function needless(standing: readonly FoeView[], uid: number): boolean {
+  const role = standing.find((f) => f.uid === uid)?.role;
+  return role === "herd" || (role === "model" && standing.some((f) => f.role === "town"));
 }
 
 /** A foe on the copy: its health and Block, and the turns it is Flagged for. */
@@ -158,8 +159,8 @@ type Tallies = { ran: Ran; hand: HandCard[]; discard: number[]; drawn: number; t
 /**
  * A port that reads the fight through `real` and writes nothing: every write lands in the copy's own foes, hand and
  * tally. Its foes are those standing, with the health the copy has left them; a hit meets a foe's Block, then its health,
- * and a foe at 0 is down. A hit on a `replaced` foe takes nothing tallied, though a fell is tallied. A foe sent off
- * leaves, tallied as felled; one brought in (the Town's next model) stands where its train data says (`foe`). The
+ * and a foe at 0 is down. A hit on a `needless` foe takes nothing tallied, though a model's fall is tallied. A foe sent off
+ * leaves, tallied as felled but for a herd, which the leaf charges nothing for (`herds`); one brought in (the Town's next model) stands where its train data says (`foe`). The
  * Cinders a turn's end burns in the hand cost `burn` health each, as the ash bills them. Nobody has seen the draw pile, so
  * it has no top card here; the money the runs bring, and what they do to a foe's hits, are not priced.
  */
@@ -170,6 +171,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       return x.hp > 0 ? [{ ...f, hp: x.hp, flagged: x.flagged > 0 }] : [];
     }));
   const none = (): void => {};
+  const herdOf = (uid: number): boolean => foes.some((f) => f.uid === uid && f.role === "herd");
   return {
     foes: views,
     names: real.names,
@@ -195,10 +197,10 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       const met = Math.min(x.block, lands);
       x.block -= met;
       const took = Math.min(x.hp, lands - met);
-      if (!replaced(views(), uid)) at.ran.dmg += took;
+      if (!needless(views(), uid)) at.ran.dmg += took;
       x.hp -= took;
       at.seen = null;
-      if (x.hp === 0) at.ran.felled += 1;
+      if (x.hp === 0 && !herdOf(uid)) at.ran.felled += 1;
       return took;
     },
     gainBlock: (n) => {
@@ -263,7 +265,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
         if (x === undefined || x.hp <= 0) continue;
         x.hp = 0;
         at.seen = null;
-        at.ran.felled += 1;
+        if (!herdOf(uid)) at.ran.felled += 1;
       }
     },
     emit: (ev, n) => {
@@ -325,16 +327,16 @@ const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.ener
  */
 export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number } {
   const foes = base.port.foes();
-  const health = foes.reduce((n, f) => (replaced(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0);
+  const health = foes.reduce((n, f) => (needless(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0);
   const c = copyOf(base, leaf, foes, (f) => f.hp);
   const perTurn = leaf.hand.plays * leaf.hand.dmg;
   /** The plays a turn the train hears, none where nothing of it listens for one. */
   const heard = listens(base, "played") ? Math.round(leaf.hand.plays) : 0;
-  /** Where the hand's hits land: where the train's do, but past a model to its Town, where a played attack is aimed (promise 18). */
+  /** Where the hand's hits land: where the train's do, but past a model to its Town, where a played attack is aimed (promise 18), and past a herd to a foe that must fall. */
   const handAim = (): number | null => {
     const foe = aimOf(c.ctx);
     const now = c.ctx.port.foes();
-    return foe === null || !replaced(now, foe) ? foe : (now.find((f) => f.role === "town")?.uid ?? null);
+    return foe === null || !needless(now, foe) ? foe : (now.find((f) => !needless(now, f.uid))?.uid ?? null);
   };
 
   /** The hand's damage on the foes it aims at, in turn; returns what it took. */
@@ -592,11 +594,20 @@ export function townModels(foes: readonly FoeView[], foeBlock: (uid: number) => 
   return foes.reduce((v, f) => (f.role === "model" && f.hp > 0 ? v + FOE_HP * (f.hp + FOE_BLOCK * foeBlock(f.uid)) : v), 0);
 }
 
+/**
+ * A herd nobody needs to fell, at nothing while another foe stands: this gives back all the leaf charged for it, its
+ * health and its standing, so a hit on it takes nothing off the price of the fight and its fall is only the health it
+ * costs, which the search sees as it stampedes.
+ */
+export function herds(foes: readonly FoeView[], foeBlock: (uid: number) => number): number {
+  return foes.reduce((v, f) => (f.role === "herd" && f.hp > 0 ? v + FOE_ALIVE + FOE_HP * (f.hp + FOE_BLOCK * foeBlock(f.uid)) : v), 0);
+}
+
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
   const carried = runWorth * hooked(es, s, ctx.t);
   if (es.enc.outcome !== null) return carried;
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
-  return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data)) + townModels(ctx.port.foes(), block);
+  return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block);
 }
