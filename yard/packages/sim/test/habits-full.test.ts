@@ -67,6 +67,23 @@ describe("--habits full: rests and hard fights", () => {
     expect([low, near(low!, 0.7), hurt, near(hurt!, 0.25), full]).toEqual([low, true, hurt, true, 0]);
   });
 
+  it("takes what is for sale beside a rest for no gift, though an act in the rest's place gives nothing", () => {
+    const game = withModule(eitherRest, {
+      id: "forge",
+      hub: {
+        menu: (g: Game, run: RunState): HubOffer[] => [
+          { payload: "raise", name: "Raise a card", price: "2 ore", gives: "a better card" },
+          ...(choosingAt(g, run) === null ? [] : [{ payload: "burn", name: "Burn a card", price: "nothing", instead: true as const }]),
+        ],
+        apply: () => null,
+      },
+    } as unknown as Partial<Mechanic> & { readonly id: string });
+    const never: Bot = { name: "never buys", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.key !== "mech:forge:raise") ?? obs.legal[0]!).key, steps: 0, search: null }) };
+    const bot = new HabitBot(game, never, "full", { make: () => never });
+    expect(observe(game, onMap(game, "rest", ["fight"], 1)).legal.map((l) => l.key)).toEqual(expect.arrayContaining(["mech:forge:raise", "mech:forge:burn"]));
+    expect(decide(bot, game, onMap(game, "rest", ["fight"], 1))).not.toBe("mech:forge:raise");
+  });
+
   it("takes the hard fight at 86 of 100 forks, however hurt, and has no say where every way is hard", () => {
     const bot = player(stubMap, "--bot greedy --habits full");
     for (const share of [0.1, 1]) {

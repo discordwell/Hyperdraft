@@ -96,10 +96,10 @@ type Offered = { readonly gifts: readonly HubView[]; readonly backs: readonly Hu
  */
 function offeredAt(game: Game, obs: Observation, held: ReadonlySet<string>): Offered {
   const { screen } = obs;
-  const hub = screen.view === "board" || screen.view === "reward" ? (screen.hub ?? []) : [];
+  // An act in a rest's place is one side of the rest: no gift, and no way out of one.
+  const hub = (screen.view === "board" || screen.view === "reward" ? (screen.hub ?? []) : []).filter((h) => h.instead !== true);
   const mayLeave = (by: string): boolean => hub.some((h) => h.by === by && h.gives === undefined) || modulesOf(game).find((m) => m.id === by)?.hub?.leave !== undefined;
-  // An act in a rest's place is one side of the rest, and no gift.
-  const offers = hub.filter((h) => h.gives !== undefined && h.instead !== true && mayLeave(h.by));
+  const offers = hub.filter((h) => h.gives !== undefined && mayLeave(h.by));
   const handsBack = (h: HubView): boolean => !held.has(h.name) && [...held].some((name) => ` ${h.name} `.includes(` ${name} `));
   return { gifts: offers.filter((h) => !handsBack(h)), backs: offers.filter(handsBack) };
 }
