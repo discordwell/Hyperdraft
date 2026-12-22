@@ -24,6 +24,16 @@ function before(caseId: string, filled: boolean): Observation {
   return { ...o, screen: { ...o.screen, optional: { ...o.screen.optional, filled } } };
 }
 
+describe("the receipt says what the case paid", () => {
+  it("counts what the step that closes the case pays as it fills (the Tin Derby's odds)", () => {
+    const s = firstTurnSession(noir, "the_tin_derby");
+    const closing = [
+      { block: "turnEnd", label: "end", children: [{ e: "stepFilled", step: "honest_mistake", optional: false }, { e: "gold", delta: 42 }, ...won(false)] } as unknown as EventBlock,
+    ];
+    expect(receiptOf(closing, s.obs(), s.obs())?.gold).toBe(42);
+  });
+});
+
 describe("the receipt keeps the optional step's pay", () => {
   it("a step filled on an earlier turn, or by the closing step, is on the receipt with its pay; one left empty is not", () => {
     for (const caseId of ["rosa_hears_things", "the_jungle_under_the_viaduct", "a_truck_off_pier_nine_act1"]) {
