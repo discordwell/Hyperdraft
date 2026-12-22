@@ -45,7 +45,7 @@ Everything works from `board()` and the port, with nothing to write. A game make
 - **Where the words get long**: `changes(before, after)` (what a move did), `listed(moves)` (the moves with their handles) and `news(game)` (whether a line stops at what was just turned up) each have a default that a game with a board of its own shortens.
 - **`TableGame.lets`**: the other side's answers in the middle of a turn after which a line goes on as planned (Depths: they let the shot hit).
 - **`TableGame.glance(game, seat)`**: how many times four seconds a decision is worth (Magic: two in a main phase, where a turn can go many ways, one elsewhere). A turn with one line to choose is not thought about for long in any game.
-- **`TableGame.trust(game, seat)`**: as many won tries the line your own bot would play is taken to have had, so that a handful of lucky deals do not put another before it (Magic: 1.5, and 12 for its rule about the opening hand).
+- **`TableGame.trust(game, seat)`**: as many won tries the line your own bot would play is taken to have had, so that a handful of lucky deals do not put another before it (Magic: 1.5, and 3 for its rule about the opening hand).
 - **`TableGame.waves`** and **`replies`**: the ids of answers with which a line of the AI's own goes on (Magic: they pass, they block nothing), and in how many deals the other side's answer to the best line is looked at (none in Magic: a match has too many answers to name one).
 - **`TableGame.library(game, seat)`**: the names left in a deck, for the chances. The default reads the shared engine's zones; a game with a core of its own writes three lines.
 - **`TableGame.bot`** if its registry is not `src/ai/<id>/registry.py`.
