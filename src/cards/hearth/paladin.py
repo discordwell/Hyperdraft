@@ -23,8 +23,17 @@ minion(P, "banner_bearer", "Banner Bearer", 2, 2, 2,
 spell(P, "muster", "Muster", 3, "Summon three Retainers. Ember: Summon a Retainer.", "kamigawa/imperial_recovery_unit",
       lambda g, me, src, t: g.summon(me, R, 3), ember=lambda g, me, card, t: g.summon(me, R))
 
-minion(P, "drill_captain", "Drill Captain", 4, 4, 4, "When played: Give your Retainers +1/+1.", "kamigawa/asari_captain",
-       play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)])
+def _arrives(atk, hp, kw):
+    """What a Retainer gets as it is summoned."""
+    def do(g, me, it, seat, info):
+        if seat == me and info["minion"].key == R:
+            g.buff(info["minion"], atk, hp, kw)
+    return do
+
+
+minion(P, "drill_captain", "Drill Captain", 4, 4, 4,
+       "When played: Give your Retainers +1/+1. Glow: Your Retainers arrive with +1 Health.", "kamigawa/asari_captain",
+       play=lambda g, me, m, t: [g.buff(x, 1, 1) for x in retainers(g, me)], glow={"summoned": _arrives(0, 1, 0)})
 
 minion(P, "candle_priestess", "Candle Priestess", 3, 2, 4,
        "At the end of your turn, restore 2 Health to your hero. Glow: The same.", "kamigawa/greater_kami_wakening",
@@ -87,18 +96,9 @@ minion(P, "sworn_brothers", "Sworn Brothers", 5, 3, 3, "Shield. When played: Sum
        "kamigawa/brothers_yamazaki", "Shield", play=lambda g, me, m, t: g.summon(me, "sworn_brothers"))
 
 
-def _marshal(g, me, m, seat, info):
-    if seat == me and info["minion"].key == R:
-        info["minion"].kw |= 2 | 8  # Rush, Shield
-
-
-def _rally(g, me, m, t):
-    for x in retainers(g, me):
-        x.kw |= 2
-
-
-minion(P, "field_marshal", "The Field Marshal", 6, 5, 5, "Your Retainers have Rush and arrive with Shield.",
-       "kamigawa/general_fumiko", play=_rally, on={"summoned": _marshal}, worth=2)
+minion(P, "field_marshal", "The Field Marshal", 6, 5, 5,
+       "Your Retainers arrive with Rush and Shield. Glow: They arrive with Rush.", "kamigawa/general_fumiko",
+       on={"summoned": _arrives(0, 0, 2 | 8)}, glow={"summoned": _arrives(0, 0, 2)}, worth=2)
 
 minion(P, "castle_lord", "Lord of the Castle", 8, 6, 6, "When played: Fill your side with Retainers. They gain Shield.",
        "kamigawa/konda_lord_of_eiganjo",
