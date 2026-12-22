@@ -11,13 +11,14 @@ import type { KitFight, KitRow } from "./kit-row.ts";
 export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type Fight = Omit<Mutable<KitFight>, "ends"> & { ends?: NonNullable<KitFight["ends"]>[number][] };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
 
 const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => blocks.flatMap((x) => ("block" in x ? flatten(x.children) : [x]));
 
 export class RunRecord {
   private readonly game: Game;
-  private readonly fights: Mutable<KitFight>[] = [];
+  private readonly fights: Fight[] = [];
   private fighting = false;
   /** The cards on offer now follow a fight won, and not a prize or the run's opening choice. */
   private paid = false;
@@ -37,6 +38,7 @@ export class RunRecord {
   /** One step: the screen it was taken on, the action, the state after, and the events `step` returned. */
   step(before: GameState, obs: Observation, action: Action, after: GameState, events: readonly EventBlock[]): void {
     if (obs.screen.view !== "encounter") this.between(before, obs, action);
+    this.ended(before, action, after);
     let hp = before.run.hp;
     for (const e of flatten(events)) {
       if (e.e === "hp" && e.unit.unit === "player") hp = e.after;
@@ -69,6 +71,16 @@ export class RunRecord {
       deck: deck.map((c) => `${c.card}${tierOf(c) > start ? "+" : ""}`),
       relics: [...run.relics],
     };
+  }
+
+  /** An end of the turn that is not the plain one, where the game gives several. */
+  private ended(before: GameState, action: Action, after: GameState): void {
+    const how = action.t === "endTurn" ? /:([a-z]+)$/i.exec(action.payload)?.[1] : undefined;
+    const f = this.fights.at(-1);
+    if (how === undefined || f === undefined || !this.fighting || before.screen.screen !== "encounter") return;
+    const { enemies } = before.screen.enc;
+    const now = after.screen.screen === "encounter" && after.screen.enc.caseId === before.screen.enc.caseId ? after.screen.enc.enemies : [];
+    (f.ends ??= []).push({ turn: f.turns, how, foes: sum(enemies, (e) => e.hp), left: sum(now, (e) => e.hp), of: sum(enemies, (e) => e.maxHp) });
   }
 
   private open(id: string, hp: number, at: GameState): void {
@@ -170,6 +182,7 @@ export class RunRecord {
   }
 }
 
+const sum = <T>(xs: readonly T[], f: (x: T) => number): number => xs.reduce((n, x) => n + f(x), 0);
 const unique = (xs: readonly string[]): string[] => [...new Set(xs)];
 
 /** The actions that go on with the day: along a map's paths, or after a lead, off duty or round the beat on a board of them. */

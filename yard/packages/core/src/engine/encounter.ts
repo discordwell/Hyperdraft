@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechRefusal, runCardPlayed, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechRefusal, runCardDone, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -283,11 +283,7 @@ export function needsTarget(face: CardFace): boolean {
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
   const twice = es.enc.turnState.nextPlayTwice === true;
   delete es.enc.turnState.nextPlayTwice;
-  const { hand } = es.enc.piles;
-  const at = hand.findIndex((h) => h.uid === uid);
-  const next = at === -1 ? null : (hand[at + 1]?.uid ?? null);
   const { face, ctx } = startCardPlay(es, uid, target, how);
-  runCardPlayed(es, uid, next);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
   const effect = playedEffect(es, face);
@@ -308,7 +304,8 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
 
 /**
  * playCard up to its effect: the card leaves the hand, energy is paid, a miss
- * is read off the card and Both is recorded. Returns the face and the context
+ * is read off the card, Both is recorded, and the modules' own step of a play
+ * runs (a room rule that pitches the card beside it). Returns the face and the context
  * its effect runs with, so the screen can show a hand card's numbers, and its
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
  * rolled here (rule 170): the marks were rolled as the card was drawn.
@@ -320,6 +317,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
+    runCardPlayed(es, uid, null);
     return { face, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
   const def = defOf(es.game, es.run, uid);
@@ -331,6 +329,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const dead = held.dead === true;
   const misses = def.type === "attack" && willMiss(es, uid);
   const cost = playCost(es, uid, face);
+  const next = enc.piles.hand[at + 1]?.uid ?? null;
   removeFromHand(es, uid);
   if (cost !== 0) {
     enc.player.energy -= cost;
@@ -343,7 +342,8 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     if (paired) enc.turnState.bothPaired.push(uid);
     if (dead) enc.turnState.bothDead.push(uid);
   }
-  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, ...(how === undefined ? {} : { how }), subject: null, paired };
+  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
+  runCardPlayed(es, uid, next);
   return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
 }
 
@@ -403,6 +403,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
+  runCardDone(es, uid, ctx.target);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */
@@ -429,11 +430,13 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   }
   const gone = [...removed];
   // Ask T3-zero-say: a game whose module keeps them at 0 removes them itself (defeatEnemies).
-  for (const dead of staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0)) {
-    defeatEnemy(es, dead.uid, "killed");
-    gone.push(dead.uid);
+  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0);
+  for (const e of dead) {
+    defeatEnemy(es, e.uid, "killed");
+    gone.push(e.uid);
   }
   if (gone.length > 0) gone.push(...fleeWithBoss(es));
+  for (const e of dead) runFoeFell(es, e);
   es.game.rules.goals.settle(es);
   checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;

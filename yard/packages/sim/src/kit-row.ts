@@ -21,6 +21,11 @@ export type KitFight = {
   readonly turns: number;
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
+  /**
+   * Each end of a turn made another way than the plain one, where the game gives more than one: how (what its payload
+   * says last, after a colon), the turn, and the foes' health standing before it and after, of what they began with.
+   */
+  readonly ends?: readonly { readonly turn: number; readonly how: string; readonly foes: number; readonly left: number; readonly of: number }[];
 };
 
 export type KitRow = {

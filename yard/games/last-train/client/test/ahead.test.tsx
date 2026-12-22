@@ -192,7 +192,7 @@ describe("the turn the page shows", () => {
     const after = press(s, "endTurn:");
     const step = { key: "endTurn:" as never, action: { t: "inner" as const, action: { t: "endTurn" as const, payload: "" } }, before: client.engine.observe(s), after: client.engine.observe(after), shown: [], lines: [], ended: null };
     const local = client.slice.onStep!(step, client.slice.init());
-    const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" } });
+    const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, profile: client.engine.profiles.fresh, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" } });
     expect(shownAhead(m, null, null, () => false)).toEqual(before);
     expect(client.slice.onSettle!(step.after, local).ending).toBeUndefined();
   });

@@ -29,11 +29,15 @@ const LOST_IN_A_ROW = 5;
 /** The longest wait a timer can hold; it fires at once for a longer one. */
 const LONGEST_MS = 2 ** 31 - 1;
 
-/** What a player's name says of each thing laid on it. A file is named by what it holds: with other numbers in it, it is another player. */
+/** A file's name for a player it is laid on: by what it holds. With other numbers in it, it is another player. */
+const heldIn = (file: string): string => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8);
+
+/** What a player's name says of each thing laid on it. */
 const NAMED: { readonly [K in keyof Laid]-?: (value: string) => string } = {
+  cards: (file) => `--cards ${heldIn(file)}`,
   habits: (v) => `--habits ${v}`,
   route: (v) => `--route ${v}`,
-  routeNumbers: (file) => `--route-numbers ${createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8)}`,
+  routeNumbers: (file) => `--route-numbers ${heldIn(file)}`,
   draft: (v) => `--draft ${v}`,
 };
 
