@@ -14,7 +14,7 @@
 // joins it.
 
 import type { Json } from "../../../../../packages/core/src/index.ts";
-import type { Built, Count, CourseCardData, CourseState, FoeRef, LaidCard, OpOf, PoolOp, PoolPort, Size, StatusUnit, StatusWord, Tier, Where, Who, WorkPort, WorkRules } from "../../types.ts";
+import type { Built, Count, CourseCardData, CourseState, FoeRef, InHand, LaidCard, OpOf, PoolOp, PoolPort, Size, StatusUnit, StatusWord, Tier, Where, Who, WorkPort, WorkRules } from "../../types.ts";
 import { COUNTS, FEED_KINDS, STATUS_WORDS } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Reading } from "../value.ts";
@@ -112,6 +112,8 @@ export type WorkScratch = {
   readonly firedAt: (Tier | null)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
+  /** 2026-12-22: the tiers next turn's card gains on each block left empty this Work (`sand`): the Work sands them once it is done. */
+  sand: number;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
   readonly again: number[];
   /** Things built this Work, in the order built. */
@@ -183,6 +185,11 @@ export type FireCtx = WorkCtx & {
    * after them. A fight that ends in the Work does none of them.
    */
   readonly later: (act: () => void) => void;
+  /**
+   * A card of the hand fires from it, `up` tiers higher (Bright as Day): on no block, so its words find no block beside it
+   * and no seam is under it. It fires at its own metal, with the tiers it keeps and those the keepsakes give every card.
+   */
+  readonly fireFromHand: (card: InHand, up: Tier) => void;
 };
 
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */
@@ -270,7 +277,7 @@ export const QUIET_POOL_PORT: PoolPort = {
   fromDiscard: () => null,
   reveal: () => undefined,
   drawNext: () => undefined,
-  keep: () => undefined,
+  hand: () => [],
   returnNext: () => undefined,
   pull: () => undefined,
   mend: () => undefined,

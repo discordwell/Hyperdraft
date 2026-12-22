@@ -14,7 +14,7 @@ import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
  */
 export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising" };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
-import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
+import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, InHand, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";
 import type { FellRead } from "../../mechanics/course/work.ts";
 
@@ -50,6 +50,8 @@ export type FakeFight = {
   readonly discard: { readonly uid: number; readonly card: string; readonly tier: Tier }[];
   /** Ore in the pack, all metals. */
   ore: number;
+  /** The cards in the hand, left to right (types.ts `InHand`): none until a test gives them. */
+  hand: InHand[];
   /** The noise's marks this fight. */
   marks: number;
   /** The foes that arrived this fight. */
@@ -87,7 +89,10 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       },
       stone: (foe) => (f.calls.push({ k: "stone", foe }), stones),
       built: (card) => void f.calls.push({ k: "built", card }),
-      usedUp: (card) => void f.calls.push({ k: "usedUp", card }),
+      usedUp: (card) => {
+        f.calls.push({ k: "usedUp", card });
+        f.hand = f.hand.filter((h) => h.uid !== card);
+      },
       toppled: (card) => void f.calls.push({ k: "toppled", card }),
       emit: (ev, n, about) => void f.calls.push(about === undefined ? { k: "emit", ev, n } : { k: "emit", ev, n, about }),
       fired: (at, card, tier, times) => void f.calls.push({ k: "fired", at, card, tier, times }),
@@ -127,7 +132,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       },
       reveal: () => pool("reveal"),
       drawNext: (n) => pool("drawNext", n),
-      keep: (n) => pool("keep", n),
+      hand: () => f.hand,
       returnNext: (card) => pool("returnNext", card),
       pull: (foe) => {
         pool("pull", foe);
@@ -135,7 +140,12 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         if (i > 0) f.foes.unshift(...f.foes.splice(i, 1));
       },
       mend: (n) => pool("mend", n),
-      exhaustJunk: () => (pool("exhaustJunk"), 0),
+      exhaustJunk: () => {
+        const junk = f.hand.filter((h) => h.junk).length;
+        f.hand = f.hand.filter((h) => !h.junk);
+        pool("exhaustJunk");
+        return junk;
+      },
       ore: () => f.ore,
       spendOre: (n) => {
         if (f.ore < n) return false;
@@ -151,6 +161,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
     },
     stacks: new Map(),
     discard: [],
+    hand: [],
     ore: 0,
     marks: 0,
     arrived: [],

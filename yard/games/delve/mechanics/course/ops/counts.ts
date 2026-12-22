@@ -13,14 +13,15 @@
 //   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
 //     seam's own, and Mother Lode's second count in both), `marks` the noise's marks, `foes` the foes standing,
 //     `statuses` and `cracksFront` the front foe (all through the port), and `kinds` the five kinds of L28 among the
-//     cards laid this Work and the things standing.
+//     cards laid this Work and the things standing;
+//   - `hand` is the cards left in the hand (`leftInHand`, 2026-12-22): those not laid this Work, junk among them.
 //
 // This file value-imports nothing that reads the pack (data.ts, words.ts, scales.ts, value.ts, ops/index.ts): work.ts
 // and standing.ts import it first, and a cycle through the registry would read this family before it is defined. The
 // leaf's price of a point of health and the measure's words are written out here, and test/pool/counts.test.ts holds
 // each equal to its source.
 
-import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, OpOf, Tier } from "../../types.ts";
+import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, InHand, OpOf, Tier } from "../../types.ts";
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
@@ -142,7 +143,7 @@ export const VARIETY = ["cairn", "wall", "edge", "light", "cracks"] as const;
 export type Variety = (typeof VARIETY)[number];
 
 /** The ops a card fires, its `onBuild`, `onFace` and a `spendOre`'s `then` among them. */
-function allOps(d: CourseCardData): CourseOp[] {
+export function allOps(d: CourseCardData): CourseOp[] {
   const out: CourseOp[] = [];
   const walk = (ops: readonly CourseOp[]): void => {
     for (const op of ops) {
@@ -180,6 +181,9 @@ const kindsAmong = (ds: readonly CourseCardData[], edge = false): number => new 
 
 // ---- the count, in a Work and outside one ------------------------------------------------------------------------------
 
+/** The cards left in the hand (2026-12-22), left to right: those not laid this Work (a laid move stays in the hand until the turn's end). */
+export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] => x.port.hand().filter((h) => !x.w.laidNow.has(h.uid));
+
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
   const f = x.port.foes()[0];
@@ -207,6 +211,8 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
       return front(x, (f) => x.port.statuses(f));
     case "cracksFront":
       return front(x, (f) => x.port.stacks(f, "cracks"));
+    case "hand":
+      return leftInHand(x).length;
     case "kinds":
       return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
@@ -220,7 +226,7 @@ export type LeafFight = { readonly foes: number };
 /**
  * A count as the leaf reads it on the course as it stands (value.ts `opYield`), `n` the reading thing's own number. No
  * Work is running there, so no footing and no edge laid counts, and the counts the port alone knows (the noise's marks,
- * the front foe's statuses and Cracks) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
+ * the front foe's statuses and Cracks, the hand) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
  * did would need the leaf's `Reading` to carry it. `foes` reads `fight` when given.
  */
 export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardData, count: Count, n: number, fight?: LeafFight): number {
@@ -243,6 +249,7 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
     case "marks":
     case "statuses":
     case "cracksFront":
+    case "hand":
       return 0;
   }
 }
@@ -297,6 +304,8 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "cracksFront":
       return ["Cracks on the front foe", "Cracks on the front foe"];
+    case "hand":
+      return ["card left in your hand", "cards left in your hand"];
     case "own":
       return ["time it has fired this fight", "times it has fired this fight"];
   }
@@ -328,6 +337,7 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   statuses: "course:different statuses on the front foe",
   kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
+  hand: "course:cards left in the hand",
 };
 
 /** What an op that reads `count` grows with: its count's word; a thing's own number is the spike's `turns`, not the op's. */

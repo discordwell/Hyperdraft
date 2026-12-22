@@ -8,7 +8,7 @@
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
-import { COURSE, TIER_NAMES } from "../types.ts";
+import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
@@ -239,6 +239,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (op.op === "hitStatus" && op.who === before.who && op.who === "front" && op.status === before.status && typeof op.per === "object" && "m" in op.per) return `. Hit it once for ${say.n(op.per)} for each ${statusName(op.status)} it holds`;
   }
   if (before.op === "strip" && before.gain === true && op.op === "hit" && op.who === before.who) return `. Then hit it for ${say.n(op.size)}`;
+  if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
   if (op.op === "guard" && (before.op === "guardPer" || before.op === "guardFrom")) return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
   return null;
@@ -560,6 +561,12 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `The seam gains ${n} ore.`;
     case "thawed":
       return n === 1 ? "A frozen block thaws." : `${n} frozen blocks thaw.`;
+    case "sanded":
+      return n === 1 ? "A block you left empty is sanded for next turn." : `${n} blocks you left empty are sanded for next turn.`;
+    case "gapped":
+      return n === 1 ? "A card counts an empty block to its right." : `A card counts ${n} empty blocks to its right.`;
+    case "stayed":
+      return n === 1 ? "A card stays in your hand for next turn." : `${n} cards stay in your hand for next turn.`;
     case "drew":
       return n === 1 ? "You draw a card more next turn." : `You draw ${n} cards more next turn.`;
     case "spent":
@@ -647,12 +654,16 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
     case "beside":
       return a.block === undefined ? `${card} moves off the course and stands beside it.` : `${card} leaves block ${a.block + 1} and stands beside the course.`;
+    // Leave a Gap (2026-12-22): the blocks it counts, and what they give.
+    case "gapped":
+      return `${card}${at} counts ${n === 1 ? "an empty block" : `${n} empty blocks`} to its right: the card past ${n === 1 ? "it" : "them"} fires ${n === 1 ? "once" : n === 2 ? "twice" : `${n} times`} more.`;
     case "nothing":
       return `${card}${at}: nothing is in the next block for it to change.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its
-    // right and no edge among them names the edges (T5 r6 F3: it said nothing was there).
+    // right and no edge among them names the edges (T5 r6 F3: it said nothing was there); Read the Grain with one card
+    // there and no tier for it (2026-12-22).
     case "alone":
-      return n === 0 || a.edges === undefined ? `${card}${at}: nothing is to its right for it to change.` : `${card}${at}: no ${a.edges} is to its right for it to change.`;
+      return n === 0 ? `${card}${at}: nothing is to its right for it to change.` : a.edges === undefined ? `${card}${at}: it changes nothing with ${n === 1 ? "one card" : `${n} cards`} to its right.` : `${card}${at}: no ${a.edges} is to its right for it to change.`;
     default:
       return null;
   }
@@ -666,7 +677,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
 export function fireText(card: string, block: number, tier: number, times: number, own: number, byTier: boolean): string {
   const again = times > 1 ? " again" : "";
   // A thing beside the course fires as the Work starts, from no block (T4 round 4: Temper; WorkPort `fired` at -1).
-  const where = block < 0 ? "Beside the course" : `Block ${block + 1}`;
+  const where = block === FROM_HAND ? "From your hand" : block < 0 ? "Beside the course" : `Block ${block + 1}`;
   if (!byTier) return `${where}: ${card} fires${again}.`;
   const up = tier - own;
   return `${where}: ${card} fires${again}${up > 0 ? ` ${tiers(up)} up,` : ""} at ${tierName(tier)}.`;
@@ -674,7 +685,7 @@ export function fireText(card: string, block: number, tier: number, times: numbe
 
 /** The line of what a card does after this Work (port.ts `acts`): the block, the card, and the tier it fired at where its numbers come from it. */
 export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
-  `After this Work, ${block < 0 ? "beside the course" : `block ${block + 1}`}: ${card}${byTier ? `, at ${tierName(tier)}` : ""}.`;
+  `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the course" : `block ${block + 1}`}: ${card}${byTier ? `, at ${tierName(tier)}` : ""}.`;
 
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in
@@ -721,6 +732,8 @@ export type BlockView = {
   readonly free: boolean;
   readonly rime: boolean;
   readonly face: boolean;
+  /** 2026-12-22 (Sand the Blocks): the tiers the card laid there this turn gains, on a sanded block. */
+  readonly sand?: number;
 };
 
 /** The course's view (index.ts `observe`): what the module shows of its state, and what the text game prints. */
@@ -736,6 +749,8 @@ export type CourseView = {
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
+  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
+  readonly lost: number;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (`CourseState.beyond`), what Burst the Vein counts. The
    * view's builder (course/index.ts, P-rules's) gives it; absent, the page says no count of it.
@@ -843,7 +858,7 @@ const firedLine = (n: number, grows: number): string | null => (grows > 0 && n >
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the face)" : "";
-  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : "free"}${face}`;
+  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
   const fired = s.edgesUp !== undefined && s.edgesUp > 0 ? `your edges fire ${s.edgesUp === 1 ? "a tier" : `${s.edgesUp} tiers`} higher by it` : firedLine(s.n, s.grows);

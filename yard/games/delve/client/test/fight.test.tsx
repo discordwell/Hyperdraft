@@ -243,10 +243,11 @@ describe("the forecast over each block", () => {
 });
 
 /** A turn's spots: a one-wide card 1 lays on blocks 0 to 3 but 2 (frozen); a two-wide card 2 lays on 0 to 2. */
-const turnOf = (): Pick<CourseTurn, "spots" | "widths"> => {
+const turnOf = (): Pick<CourseTurn, "spots" | "moves" | "widths"> => {
   const spot = (uid: number, at: number, why: string | null): Spot => (why === null ? { key: KEY.lay(uid, at) } : { why });
   return {
     widths: { 1: 1, 2: 2 },
+    moves: {},
     spots: {
       1: [spot(1, 0, null), spot(1, 1, null), spot(1, 2, "block 3 is frozen"), spot(1, 3, null)],
       2: [spot(2, 0, null), spot(2, 1, null), spot(2, 2, null), spot(2, 3, "Mattock does not fit there")],
@@ -1091,12 +1092,13 @@ describe("a drop and a key", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
     const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    expect(drop(1, "block:1")).toBe("taken");
+    const held = (over: string | null) => ({ uid: 1, over, grab: { x: 10 }, w: 100 });
+    expect(drop(held("block:1"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1)]);
-    expect(drop(1, "block:2")).toBe("none");
+    expect(drop(held("block:2"))).toBe("none");
     expect(said).toEqual([["block 3 is frozen", 2]]);
-    expect(drop(1, "hand")).toBe("none");
-    expect(drop(1, null)).toBe("none");
+    expect(drop(held("hand"))).toBe("none");
+    expect(drop(held(null))).toBe("none");
     expect(acted).toHaveLength(1);
     expect(said).toHaveLength(1);
   });

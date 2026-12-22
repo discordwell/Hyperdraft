@@ -153,7 +153,7 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
   });
 
   it("a standing rider gives Cracks at the tier its own block fires at this Work: Read the Grain to its left lifts Brittle Ground", () => {
-    const { f } = packWork([lay(1, "grain", 0), lay(2, "brittle", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
+    const { f } = packWork([lay(1, "grain", 0), lay(4, "brace", 1), lay(2, "brittle", 2), lay(3, "pick", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
     expect(cracksOn(f, 100)).toBe(1 + 2 * M(STONE_TIER + 1));
   });
 

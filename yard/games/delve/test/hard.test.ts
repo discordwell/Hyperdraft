@@ -3,9 +3,8 @@
 // And how much one blow may take, on both difficulties.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, Difficulty, EnemyDef, Op } from "../../../packages/core/src/index.ts";
+import type { ActionId, CaseDef, Difficulty, EnemyDef, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
-import { ACT_ONE } from "../content/act1/index.ts";
 import { ENEMIES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
@@ -17,6 +16,9 @@ const hits = (ops: readonly Op[]): number[] =>
   ops.flatMap((op) => (op.op === "attack" ? Array.from({ length: Number(op.times) }, () => Number(op.amount)) : op.op === "if" ? [...hits(op.then), ...hits(op.else)] : []));
 
 const movesOf = (e: EnemyDef, difficulty: Difficulty) => e.pattern.actions.map((a) => hits(actionDef(e.pattern, a.id, difficulty).effect));
+
+/** Every foe a fight brings, its waves too. */
+const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
 
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
 
@@ -68,19 +70,22 @@ describe("Hard's foes", () => {
     }
   });
 
-  it("hit harder in every fight of Acts 2 and 3, and at every harder fight and boss", () => {
+  it("hit harder in every fight of Acts 2 and 3", () => {
     for (const c of Object.values(game.content.cases)) {
-      if (c.act === 1 && c.tier === "normal") continue;
-      const foes = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
+      if (c.act === 1) continue;
+      const foes = foesOf(c);
       expect(foes.some((e) => JSON.stringify(movesOf(e, "hard")) !== JSON.stringify(movesOf(e, "regular"))), c.name).toBe(true);
     }
   });
 
-  it("are Regular's own in the run's first fights, which stay kind to a starter deck: Act 1's cold opens and its middle", () => {
-    const first = [...ACT_ONE.coldOpens, ACT_ONE.middle].map((id) => game.content.cases[id]!);
-    for (const e of first.flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).map((s) => game.content.enemies[s.enemy]!)) {
+  // 2026-12-10 and 2026-12-22, as asked: Act 1's balance is right as it is, so Hard grows nothing there, its harder fights
+  // and its boss included. Regression: with those three grown, 16 of 55 runs with his habits ended in act one, 5 of 31 without.
+  it("are Regular's own in every fight of Act 1, its harder fights and its boss too", () => {
+    const first = Object.values(game.content.cases).filter((c) => c.act === 1);
+    expect(first.some((c) => c.tier !== "normal")).toBe(true);
+    for (const e of first.flatMap(foesOf)) {
       expect(movesOf(e, "hard"), e.name).toEqual(movesOf(e, "regular"));
-      expect(enemyMaxHp(game, run("hard"), e), e.name).toBe(e.hp);
+      expect(e.hardBaseHp, e.name).toBeUndefined();
     }
   });
 });
