@@ -863,6 +863,14 @@ describe("which runs are played", () => {
     expect(fitting(14, 2 * min, [...took, ...took])).toBe(1);
   });
 
+  it("where too few runs drew cards to name one to try, the time that is left goes to whatever has the fewest runs", () => {
+    const deck = (name: string, runs: number): Chunk => ({ file: name, arm: { ...PLAIN, arm: "deck", deck: name }, seeds: "confirm", from: 0, runs });
+    const given: Chunk[] = [{ file: "x", arm: PLAIN, seeds: "confirm", from: 0, runs: 48 }, { file: "y", arm: { ...PLAIN, arm: "drawn", take: SHAPE.take }, seeds: "dev", from: 0, runs: 5 }, deck("ember", 44), deck("tide", 41)];
+    const ask = (more: readonly Chunk[]) => next({ whos: ["strongest"], kinds: KINDS.slice(0, 2), given: [...given, ...more], played: plain("strongest", 10, 10), pilot: { quick: false, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 }, alike: { is: "no" }, before: false, known: () => 0, byDrawn: false, design: { who: "strongest", cards: [], size: 1 }, gone: 0.8 });
+    expect(ask([])).toMatchObject({ arm: { arm: "deck", deck: "tide" }, from: 41 });
+    expect(ask([deck("tide", 10)])).toMatchObject({ arm: { arm: "deck", deck: "ember" }, from: 44 });
+  });
+
   it("both players get as many plain runs, and one that cannot play gets none", () => {
     const w: World = { base: 0, habits: 0, rewards: 3, seconds: 1, cards: [{ id: "a", worth: 0 }] };
     const { played } = readWorld(w, 200, seeds(7));

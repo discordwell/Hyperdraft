@@ -226,30 +226,31 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   }
   const { quick } = a.pilot;
 
+  type Part = { readonly has: number; readonly most: number; readonly until: number; readonly chunk: () => Chunk };
+  const its = (arm: "plain" | "before", most: number): Part[] => a.whos.map((w) => ({ has: asIs(arm, w, quick), most, until: SHAPE.plainUntil, chunk: () => asItIs(arm, w, quick, most) }));
+  const [now, then] = [count(given("drawn")), count(thenDrawn)];
+  const before: Part[] = !a.before
+    ? []
+    : !a.byDrawn
+      ? its("before", SHAPE.beforeEach)
+      : (["before", "drawn"] as const).map((arm) => ({ has: arm === "drawn" ? now : then, most: SHAPE.beforeEach, until: SHAPE.plainUntil, chunk: () => drawing(arm, quick, SHAPE.beforeEach) }));
+  const who = a.whos[0]!;
+  const kinds = (a.kinds.length > 1 ? a.kinds : []).map((k): Part => {
+    const from = count(given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name && !c.arm.again));
+    const like = rows("deck").length > 0 ? rows("deck") : rows("plain", who, quick);
+    return { has: from, most: SHAPE.deckEach, until: SHAPE.deckUntil, chunk: () => ({ file: `deck-${k.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who, quick, deck: k.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) }) };
+  });
+  const plain = its("plain", SHAPE.plainEach);
+  /** The best of them once more, as soon as there is one to name: it stays that one. */
+  const once = given("deck").flatMap((c) => (c.arm.arm === "deck" && c.arm.again ? [c] : []));
+  const best = once[0]?.arm.arm === "deck" ? once[0].arm.deck : kinds.length > 0 && kinds.every((k) => k.has >= SHAPE.first) ? bestDeck(deckFacts(a.played, quick, a.own), kinds.length) : null;
+  const from = count(once);
+  const again: Part[] = best === null ? [] : [{ has: from, most: SHAPE.again, until: 1, chunk: () => ({ file: `deck-again-${from}`, arm: { arm: "deck", who, quick, deck: best, again: true }, seeds: "confirm", from: SHAPE.againFrom + from, runs: Math.min(SHAPE.again - from, SHAPE.deckChunk, chunkSize(rows("deck"))) }) }];
+  /** Until the best is known no kind gets more: a reading that ends there has runs to name it by and none to say what it wins. */
+  const more = best === null ? [] : [...kinds, ...again];
+  const behind = (ps: readonly Part[], enough: number): Part | undefined => ps.filter((p) => p.has < Math.min(enough, p.most)).sort((x, y) => x.has - y.has)[0];
+
   if (a.design === null && (a.byDrawn || given("drawn").length === 0)) {
-    type Part = { readonly has: number; readonly most: number; readonly until: number; readonly chunk: () => Chunk };
-    const its = (arm: "plain" | "before", most: number): Part[] => a.whos.map((w) => ({ has: asIs(arm, w, quick), most, until: SHAPE.plainUntil, chunk: () => asItIs(arm, w, quick, most) }));
-    const [now, then] = [count(given("drawn")), count(thenDrawn)];
-    const before: Part[] = !a.before
-      ? []
-      : !a.byDrawn
-        ? its("before", SHAPE.beforeEach)
-        : (["before", "drawn"] as const).map((arm) => ({ has: arm === "drawn" ? now : then, most: SHAPE.beforeEach, until: SHAPE.plainUntil, chunk: () => drawing(arm, quick, SHAPE.beforeEach) }));
-    const who = a.whos[0]!;
-    const kinds = (a.kinds.length > 1 ? a.kinds : []).map((k): Part => {
-      const from = count(given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name && !c.arm.again));
-      const like = rows("deck").length > 0 ? rows("deck") : rows("plain", who, quick);
-      return { has: from, most: SHAPE.deckEach, until: SHAPE.deckUntil, chunk: () => ({ file: `deck-${k.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who, quick, deck: k.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) }) };
-    });
-    const plain = its("plain", SHAPE.plainEach);
-    /** The best of them once more, as soon as there is one to name: it stays that one. */
-    const once = given("deck").flatMap((c) => (c.arm.arm === "deck" && c.arm.again ? [c] : []));
-    const best = once[0]?.arm.arm === "deck" ? once[0].arm.deck : kinds.length > 0 && kinds.every((k) => k.has >= SHAPE.first) ? bestDeck(deckFacts(a.played, quick, a.own), kinds.length) : null;
-    const from = count(once);
-    const again: Part[] = best === null ? [] : [{ has: from, most: SHAPE.again, until: 1, chunk: () => ({ file: `deck-again-${from}`, arm: { arm: "deck", who, quick, deck: best, again: true }, seeds: "confirm", from: SHAPE.againFrom + from, runs: Math.min(SHAPE.again - from, SHAPE.deckChunk, chunkSize(rows("deck"))) }) }];
-    /** Until the best is known no kind gets more: a reading that ends there has runs to name it by and none to say what it wins. */
-    const more = best === null ? [] : [...kinds, ...again];
-    const behind = (ps: readonly Part[], enough: number): Part | undefined => ps.filter((p) => p.has < Math.min(enough, p.most)).sort((x, y) => x.has - y.has)[0];
     if (a.alike.is === "same") return (behind(kinds, SHAPE.first) ?? behind(again, SHAPE.first) ?? behind([...kinds, ...again], SHAPE.plainLeast))?.chunk() ?? null;
     const next =
       behind(plain, SHAPE.first) ??
@@ -268,7 +269,9 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   if (a.design === null) return "design";
   const { cards, size } = a.design;
   const set = given("set").length;
-  if (cards.length === 0 || set * size >= SHAPE.set) return null;
+  // Where too little was drawn to name a card, the time that is left goes to whatever has the fewest runs.
+  if (cards.length === 0) return behind([...plain, ...before, ...kinds, ...again], Infinity)?.chunk() ?? null;
+  if (set * size >= SHAPE.set) return null;
   // Two mixes that follow one another are opposites, and are played on the same seeds.
   const table = mixes(cards);
   return { file: `set-${set}`, arm: { arm: "set", who: a.design.who, quick, ...table[set % table.length]! }, seeds: "confirm", from: SHAPE.setFrom + (set >> 1) * size, runs: size };
