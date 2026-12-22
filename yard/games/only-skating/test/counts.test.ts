@@ -17,13 +17,11 @@ import { lineNarrate } from "../mechanics/line/observe.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { act, edit, fightOf, inHand, play, read } from "./helpers/fight.ts";
-import { FX, NO_ADDS, fixture, foesOn, lineState, plantHand, withTuning } from "./helpers/fixture.ts";
+import { FX, fixture, foesOn, lineState, plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 type Id = (typeof LINE_COUNT_IDS)[number];
-// The positions read each count with the line's additions off (LN665, T5 r7): with them a landing at the fixture's hard
-// fight fells its foes with or without the count taken away, and the step shows nothing of it.
-const game: Game = withTestFoes(withTuning(NO_ADDS, fixture));
+const game: Game = withTestFoes(fixture);
 
 const ref = (id: Id): CountRef => countRefs(game).find((c) => c.key === `${LINE}.${id}`)!;
 const def = (id: Id) => lineCounts().find((c) => c.id === id)!;
@@ -101,17 +99,24 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     () => ({ s: line(FX.carry, ["fifty_fifty", "fifty_fifty"], ["dig_in"]), key: `play:${inHand(game, line(FX.carry, ["fifty_fifty", "fifty_fifty"], ["dig_in"]), "dig_in")[0]}`, shows: "guards at card" }),
     // Four grinds leading ride: Last Rail keeps her Block through her next turn's start.
     () => ({ s: line(FX.hard, ["long_rail", "fifty_fifty", "brace"]), key: "endTurn:ride", shows: "guards at turn-start" }),
-    // Four spins and a grind landed: the signature line's fifth.
+    // One grind landed: its part of the multiplier, on a line too small to fell the foe either way.
     () => {
-      const s = line(FX.hard, ["frontside_180", "five_forty", "fifty_fifty"]);
+      const s = line(FX.hard, ["fifty_fifty"]);
       return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
+    },
+    // The same landing fells a foe only with the grind's part of the multiplier: felled, it lands no hit on her.
+    () => {
+      const s = line(FX.hard, ["fifty_fifty"]);
+      const dealt = read(game, s).enc.enemies[0]!.hp - (read(game, act(game, s, `endTurn:land:${foe(s)}`).state).enc.enemies[0]?.hp ?? 0);
+      const near = edit(game, s, (es) => void (es.enc.enemies[0]!.hp = dealt));
+      return { s: near, key: `endTurn:land:${foe(near)}`, shows: "guards at turn-end" };
     },
   ],
   hands: [
     // Four Hands leading ride with no Block: Dead Hang holds the closing-in hit as the turn ends.
     () => ({ s: line(FX.floor, ["hang_on", "indy"]), key: "endTurn:ride", shows: "guards at turn-end" }),
     () => {
-      const s = line(FX.hard, ["frontside_180", "five_forty", "tail_grab"]);
+      const s = line(FX.hard, ["tail_grab"]);
       return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
     },
   ],

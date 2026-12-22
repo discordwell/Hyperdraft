@@ -194,7 +194,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
  * A fight of the probe pack, as the parts and cards read it: her turns; landings and rides (she rides on 37% of turn
  * ends, 2.4); tricks a turn; the trick points and spins a landing holds; spins and grinds played; Ultimates and
  * three-kind landings; rides paid for before a landing; blessings awake; the share of a spin's landings it helps to a
- * 720; how often a kind sits beside a lead of four; Block she holds. The draft's reading; A3 and T5 measure it.
+ * 720; Block she holds. The draft's reading; A3 and T5 measure it.
  */
 export const A_FIGHT = {
   turns: 4,
@@ -215,7 +215,6 @@ export const A_FIGHT = {
   paidRides: 0.4,
   blessings: 1,
   seven20Share: 0.25,
-  beside: 0.2,
   block: 6,
   /** A fight's chance of a wipe-out (Death Grip). */
   wipeOuts: 0.5,
@@ -239,14 +238,13 @@ function spinWorth(t: LineTuning): number {
 /** A Grip in health: the wipe-out it saves on the share of turns she rides (energy at a card's worth). */
 const gripHp = (t: LineTuning): number => RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP);
 
-/** One symbol of a kind on a landing, in foe health: its job (spin's step, grind's kept Block, a Grip, a save) and the signature line's fifth beside a lead. */
+/** One symbol of a kind on a landing, in foe health: its job (spin's step, grind's kept Block, a Grip, a save). */
 function symbolWorth(t: LineTuning, k: Kind): number {
-  const signature = t.signature.arm === "off" ? 0 : A_FIGHT.beside * t.signature.step * A_FIGHT.line * usualTimes(t);
   const mix = mixWorth(t);
   if (k === "spin") return mix + spinWorth(t);
-  if (k === "grind") return mix + signature + (RIDE_SHARE * A_FIGHT.block * BLOCK_HP) / (t.seven20 * FOE_HP);
-  if (k === "hands") return mix + signature + gripHp(t) / FOE_HP;
-  return mix + signature + (RIDE_SHARE * spinWorth(t)) / 2;
+  if (k === "grind") return mix + (RIDE_SHARE * A_FIGHT.block * BLOCK_HP) / (t.seven20 * FOE_HP);
+  if (k === "hands") return mix + gripHp(t) / FOE_HP;
+  return mix + (RIDE_SHARE * spinWorth(t)) / 2;
 }
 
 /** What a reader's count is at a landing of the deck it is meant for: about one and a half of its kind beside it, two kinds, a paid ride in three, the Block of the grind tricks in the line, a blessing, a debt let go. */
