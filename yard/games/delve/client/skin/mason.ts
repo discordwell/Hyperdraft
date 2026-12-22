@@ -96,13 +96,12 @@ export class Mason extends Boss {
     this.courses = count(this.courses, coursesAt(k.guard));
   }
 
-  override does({ move, t, dur, to, spots }: Doing) {
+  override does({ move, lands, t, dur, to, spots }: Doing) {
     if (move === MASON_HAULS) this.hauled = { t0: t, ms: dur/OWN_MOVES[MASON_HAULS]!.held };
     if (move === MASON_RINGS) this.rung = t;
-    if (move === MASON_SPEARS) this.bar = { t0: t, t1: t+dur+BAR };
+    if (move === MASON_SPEARS) this.bar = { t0: t, t1: (lands.at(-1) ?? t+dur)+BAR };
     if (move === MASON_BREAKS) this.crack = { t0: t+dur, from: to, to: spots.at(-1) ?? to };
   }
-  override landed(t: number, dur: number) { if (this.bar !== null) this.bar = { ...this.bar, t1: t+dur+BAR }; }
   override enters(who: FigureId, t: number) { this.comes.set(who, { t0: t, home: null }); }
 
   override moving(now: number): boolean {
