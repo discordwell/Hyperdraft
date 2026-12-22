@@ -2,6 +2,7 @@
 
     python scripts/table/learn.py play draft OUT --seconds 300 --procs 3       positions of quick matches
     python scripts/table/learn.py fit draft OUT... [--to FILE]                  needs numpy and scipy
+    python scripts/table/learn.py net depths OUT... [--to FILE]                 the same: a small net on top of that judge
 
 A game's ``judge.py`` names what a position holds (``features``: name to size, as the side to move has it over the
 other) and weighs it with ``judge.json``. A play-out may then stop after a few turns and ask the judge: far less is left to
@@ -22,6 +23,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts" / "cube")]
 
 Row = tuple[int, dict[str, float]]  # whose turn it is, and the position
 KEEP = 0.4  # of the turns: neighbours in one match say much the same
+EPOCHS = 24  # of learning a net
 FEWEST = 30  # positions with a name in them, or the name is left out
 
 
@@ -195,13 +197,13 @@ def _play(job: tuple[int, argparse.Namespace]) -> tuple[int, int]:
     return matches, kept
 
 
-def fit(ask: argparse.Namespace) -> None:
+def _read(files: list[str]) -> tuple[Any, Any, list[str], Any]:
+    """The positions as rows of a sparse table, who won, the names of its columns, and which rows are kept back to test with."""
     import numpy as np
-    from scipy.optimize import minimize
     from scipy.sparse import csr_matrix
     index: dict[str, int] = {}
     at, much, starts, won = [], [], [0], []
-    for part in ask.files:
+    for part in files:
         for line in open(part):
             y, row = json.loads(line)
             won.append(y)
@@ -210,36 +212,89 @@ def fit(ask: argparse.Namespace) -> None:
                 much.append(x)
             starts.append(len(at))
     n = len(won)
-    X, y = csr_matrix((np.array(much, np.float64), np.array(at), np.array(starts)), shape=(n, len(index))), np.array(won, float)
-    X = X @ csr_matrix(np.diag((np.bincount(at, minlength=len(index)) >= FEWEST).astype(float)))
+    X = csr_matrix((np.array(much, np.float64), np.array(at), np.array(starts)), shape=(n, len(index)))
+    often = np.bincount(at, minlength=len(index)) >= FEWEST
     test = np.arange(n) % 5000 >= 4500  # a match lies together: these are whole matches, but for a few at the edges
+    return X[:, often], np.array(won, float), [name for name, i in index.items() if often[i]], test
+
+
+def _told(z: Any, y: Any) -> str:
+    import numpy as np
+    return f"loss {np.mean(np.logaddexp(0, z) - y * z):.4f} (0.693 is knowing nothing), right {100 * np.mean((z > 0) == (y > 0)):.1f} of 100"
+
+
+def fit(ask: argparse.Namespace) -> None:
+    import numpy as np
+    from scipy.optimize import minimize
+    X, y, names, test = _read(ask.files)
     A, b = X[~test], y[~test]
 
     def f(w: Any) -> tuple[float, Any]:
         z = A @ w
         return float(np.sum(np.logaddexp(0, z) - b * z) + 0.5 * ask.ridge * w @ w), A.T @ (1 / (1 + np.exp(-np.clip(z, -40, 40))) - b) + ask.ridge * w
 
-    w = minimize(f, np.zeros(len(index)), jac=True, method="L-BFGS-B", options={"maxiter": 500}).x
-    z = X[test] @ w
-    print(f"{n} positions, {len(index)} names; in matches not learned from: loss {np.mean(np.logaddexp(0, z) - y[test] * z):.4f} (0.693 is "
-          f"knowing nothing), right {100 * np.mean((z > 0) == (y[test] > 0)):.1f} of 100; learned from: {f(w)[0] / len(b):.4f}")
+    w = minimize(f, np.zeros(len(names)), jac=True, method="L-BFGS-B", options={"maxiter": 500}).x
+    print(f"{len(y)} positions, {len(names)} names; in matches not learned from: {_told(X[test] @ w, y[test])}; learned from: {f(w)[0] / len(b):.4f}")
     to = Path(ask.to or ROOT / GAMES[ask.game][1] / "judge.json")
-    to.write_text(json.dumps({k: round(float(w[i]), 4) for k, i in sorted(index.items()) if abs(w[i]) >= 5e-4}, indent=0) + "\n")
+    to.write_text(json.dumps({k: round(float(x), 4) for k, x in sorted(zip(names, w)) if abs(x) >= 5e-4}, indent=0) + "\n")
+
+
+def net(ask: argparse.Namespace) -> None:
+    """What the judge's sum leaves out: a layer of units that count only above nought, added to it. The mean of ``--nets`` of them,
+    each from other first weights, tells a little better than one."""
+    import numpy as np
+    X, y, names, test = _read(ask.files)
+    home = ROOT / GAMES[ask.game][1]
+    judge = json.loads((home / "judge.json").read_text())
+    X, y, base = X.toarray().astype(np.float32), y.astype(np.float32), np.float32(X @ np.array([judge.get(name, 0.0) for name in names]))
+    size = np.maximum(X.std(0), 0.05)
+    X /= size
+    A, b, sums, units, told = X[~test], y[~test], base[~test], [], []
+    for nth in range(ask.nets):
+        rng = np.random.default_rng(nth)
+        W = [rng.normal(0, X.shape[1] ** -0.5, (X.shape[1], ask.units)), np.zeros(ask.units), rng.normal(0, 0.05, ask.units), np.zeros(1)]
+        W = [w.astype(np.float32) for w in W]
+        first, second, step = [np.zeros_like(w) for w in W], [np.zeros_like(w) for w in W], 0
+        for epoch in range(EPOCHS):
+            order = rng.permutation(len(b))
+            for i in range(0, len(b), 512):
+                rows = order[i:i + 512]
+                x, step = A[rows], step + 1
+                on = np.maximum(x @ W[0] + W[1], 0)
+                off = (1 / (1 + np.exp(-(on @ W[2] + W[3] + sums[rows]))) - b[rows]) / len(rows)
+                back = np.outer(off, W[2]) * (on > 0)
+                for w, g, m, v in zip(W, (x.T @ back, back.sum(0), on.T @ off, np.array([off.sum()])), first, second):  # Adam
+                    m += 0.1 * (g - m)
+                    v += 0.001 * (g * g - v)
+                    w -= 1e-3 * (1 - epoch / EPOCHS) * (m / (1 - 0.9 ** step) / (np.sqrt(v / (1 - 0.999 ** step)) + 1e-8) + 0.2 * w)
+        units.append(W)
+        told.append(np.maximum(X[test] @ W[0] + W[1], 0) @ W[2] + W[3] + base[test])
+    print(f"{len(y)} positions, {len(names)} names; in matches not learned from: {_told(sum(told) / ask.nets, y[test])}; the judge alone: {_told(base[test], y[test])}")
+    into, always = np.concatenate([W[0] / size[:, None] for W in units], 1).T, names.index("turn") if "turn" in names else None
+    bias = np.concatenate([W[1] for W in units])
+    if always is not None:  # it is 1 in every position
+        bias, into = bias + into[:, always], np.delete(into, always, 1)
+    short = lambda row: [round(float(x), 4) for x in row]
+    (Path(ask.to) if ask.to else home / "net.json").write_text(json.dumps({
+        "names": [name for name in names if name != "turn"], "in": [short(row) for row in into], "bias": short(bias),
+        "out": short(np.concatenate([W[2] for W in units]) / ask.nets), "c": round(float(sum(W[3][0] for W in units)) / ask.nets, 4)}) + "\n")
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("play", "fit"))
+    p.add_argument("what", choices=("play", "fit", "net"))
     p.add_argument("game", choices=GAMES)
     p.add_argument("files", nargs="+")
     p.add_argument("--seconds", type=float, default=300)
     p.add_argument("--procs", type=int, default=3)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--ridge", type=float, default=10.0)
+    p.add_argument("--units", type=int, default=16)
+    p.add_argument("--nets", type=int, default=2)
     p.add_argument("--to")
     ask = p.parse_args()
-    if ask.what == "fit":
-        return fit(ask)
+    if ask.what != "play":
+        return fit(ask) if ask.what == "fit" else net(ask)
     with Pool(ask.procs) as pool:
         parts = pool.map(_play, [(n, ask) for n in range(ask.procs)])
     print(sum(m for m, _ in parts), "matches,", sum(r for _, r in parts), "positions")

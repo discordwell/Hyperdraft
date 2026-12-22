@@ -326,14 +326,15 @@ def quick_move(sea: Sea) -> Move:
     return best or END
 
 
-def carry_on(sea: Sea, seat: int, turns: int) -> float:
-    """``seat``'s chance to win when both sides make the best next move they see for ``turns`` turns. Uses ``sea`` up."""
+def carry_on(sea: Sea, seat: int, turns: int, last: Callable[[Sea, int], float] = JUDGE.value) -> float:
+    """``seat``'s chance to win when both sides make the best next move they see for ``turns`` turns; ``last`` tells what the
+    position is worth then. Uses ``sea`` up."""
     until = sea.turn + turns
     while sea.winner is None and sea.turn < until:
         do(sea, quick_move(sea))
     if sea.winner is not None:
         return float(sea.winner == seat)
-    return chance(JUDGE.value(sea, seat))
+    return chance(last(sea, seat))
 
 
 def play_out(sea: Sea, seat: int) -> float:

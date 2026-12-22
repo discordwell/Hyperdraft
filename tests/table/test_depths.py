@@ -16,6 +16,7 @@ from src.table.games.depths import GAME, board, tell
 from src.table.game import Setup
 from src.table.guest import Guest, Seat
 from src.table.match import Match, agreed
+from src.table.thinking import best, think
 
 
 def sea(mine: dict[str, int] = {}, theirs: dict[str, int] = {}, hand: tuple[str, ...] = (), torpedoes=10, sonar=10) -> C.Sea:
@@ -620,3 +621,20 @@ def test_a_line_that_stops_at_a_look_is_judged_after_their_answer_too():
     game = DepthsGame(s)
     look, end = (next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("look:Stalker", "end"))
     assert GAME.try_line(game, "p1", [end], 1) == GAME.try_line(game, "p1", [look], 1) == 0
+
+
+def test_a_guest_is_told_first_of_a_win_that_nothing_can_stop():
+    """Its lines were weighed with guesses at their guards, so a sure win stood among the others with some of a hundred."""
+    match = Match("0" * 16, Setup("depths", ("silent", "wolfpack"), None, "hard", 3, guest=0))
+    s = match.game.sea
+    s.sides[0].hand.append(Held("a90", CARDS["Heavy Torpedo"]))
+    s.sides[0].torpedoes = s.sides[0].sonar = 9
+    s.boats["f1"].damage, s.boats["f1"].depth = s.boats["f1"].card.hull - 5, s.boats["f0"].depth
+    for name, id_ in (("Hammerhead", "b90"), ("Long Hunter", "b91")):
+        s.put(1, CARDS[name], s.boats["f0"].depth, id_)
+    s.boats["f1"].found = s.boats["f1"].known = True
+    match.now = replace(match.now, moves=PORT.legal(match.game, PORT.decision(match.game)))
+    chair = Seat(match, Guest("BCDF-2345"))
+    first, *others = best(GAME, match.game, chair.seat, chair.deck, 1.0, 1)
+    assert first.sure and not others and first.line[0].id == "play:a90:f1"
+    assert "1. WINS THIS TURN whatever they hold or answer: Play Heavy Torpedo" in think(chair, 1.0)
