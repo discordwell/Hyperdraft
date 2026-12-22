@@ -128,8 +128,8 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
  */
 export const plateMarks = (x: Pick<CageThing, "marks">): readonly ThingMark[] => x.marks.filter((m) => m.id !== "behind");
 
-/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -313,6 +313,17 @@ export type Local = {
   readonly removing?: boolean;
 };
 
+/** The signs of a machine that has worked on a card of his. */
+export const MADE_SIGNS = ["refines", "doubles", "wrecks", "halves", "leaves"] as const satisfies readonly FoeSign["kind"][];
+export type MadeSign = (typeof MADE_SIGNS)[number];
+export const isMade = (kind: FoeSign["kind"]): kind is MadeSign => (MADE_SIGNS as readonly string[]).includes(kind);
+/** The card in a machine that works on the last one aimed at it (SCP-914), and the sign it will give as the turn ends; null where it will give none: on 1:1, or with its move lost. */
+export type Works = { readonly card: number; readonly kind: MadeSign | null };
+export function worksOf(x: Pick<CageThing, "uid" | "foe">, ends: readonly FoeSign[]): Works | null {
+  const card = x.foe?.card;
+  return card === undefined ? null : { card, kind: ends.flatMap((s) => (s.foe === x.uid && isMade(s.kind) ? [s.kind] : []))[0] ?? null };
+}
+
 /**
  * Who the cage holds as a step's replay has told it so far, over the page's observation of before the step: the things
  * that ran in since it began, and whether the cage burst since (letting out what was in it). Null off a replay. The
@@ -337,6 +348,8 @@ export type CageTold = {
    * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
    */
   readonly shut?: number;
+  /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
+  readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -635,6 +648,11 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   tomorrow: "waits",
   swells: "push",
   copies: "push",
+  refines: "raised",
+  doubles: "deck",
+  wrecks: "exhausted",
+  halves: "cut",
+  leaves: "discard",
   winds: "winds",
   windsLong: "winds",
 };

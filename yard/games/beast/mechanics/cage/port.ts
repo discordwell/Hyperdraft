@@ -15,6 +15,7 @@ import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../typ
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, holdsWholeDeck } from "./deals.ts";
+import { remake } from "./made.ts";
 import { cageOps, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { SIGN, signText } from "./foes/words.ts";
@@ -279,6 +280,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     cardName: real.cardName,
     hand: real.hand,
     take: () => touch(true),
+    remake: () => (touch(true), true),
     give: (cards) => touch(cards.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
@@ -421,6 +423,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),
+    remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     give: (cards) => {
       for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
     },

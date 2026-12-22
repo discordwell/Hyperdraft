@@ -35,11 +35,11 @@ import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
+import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, ThisFight, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, keepWords, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -803,10 +803,12 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
   const now = faceOf(props.card, props.card.uid, props.o);
   const face = props.shown && raised !== null ? raised.face : now;
   const better = raised === null || (props.shown && raised !== null) ? "" : ` Made better: ${raised.face.text}`;
-  const tip = useSaid({ title: face.title, line: `${face.text}${better}` }, { acts: false });
+  const fight = forThisFight(props.o, props.card.uid);
+  const tip = useSaid({ title: face.title, line: `${face.text}${fight === null ? "" : ` ${fight.line}`}${better}` }, { acts: false });
   return (
     <span {...tip} role="img" aria-label={face.title} data-card-uid={props.card.uid} data-copies={props.n} style={{ ...box(props.r), ...TAB, display: "flex" }}>
       <TabBody face={face} card={props.shown && raised !== null ? { ...props.card, tier: props.card.tier + 1 } : props.card} o={props.o} w={props.r.w - (props.n > 1 ? 18 : 0)} />
+      {fight !== null && <ThisFight tag={fight.tag} style={{ position: "absolute", right: 3, top: -8 }} />}
       {props.n > 1 && (
         <span className="display" style={{ position: "absolute", right: 6, bottom: 4, fontSize: 12 }}>
           ×{props.n}
@@ -825,9 +827,10 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
 export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "draw" | "discard"; readonly w: number }) {
   const m = props.model;
   const o = m.obs;
-  const groups = deckGroups(pileCards(m, props.pile));
-  const out = props.pile === "discard" ? deckGroups(presentedHand(m)?.out ?? []) : [];
-  const used = props.pile === "discard" ? deckGroups(usedCards(m)) : [];
+  const now = (c: { readonly uid: number }): string | undefined => forThisFight(o, c.uid)?.line;
+  const groups = deckGroups(pileCards(m, props.pile), now);
+  const out = props.pile === "discard" ? deckGroups(presentedHand(m)?.out ?? [], now) : [];
+  const used = props.pile === "discard" ? deckGroups(usedCards(m), now) : [];
   const empty = (
     <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
       {PILE_EMPTY[props.pile]}

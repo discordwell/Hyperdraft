@@ -35,6 +35,7 @@ import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
+import { madeFace, madeOf, unmake } from "./made.ts";
 import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
@@ -388,6 +389,7 @@ export const cage: Mechanic = {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
       const won = es.enc.outcome === "victory";
       if (s !== null && cageOf(s).foes !== undefined) foesClose(pointOf(es, cageOf(s)));
+      unmake(es.run);
       // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
@@ -638,6 +640,8 @@ export const cage: Mechanic = {
     return own === undefined ? poolRelicText(game, k) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
+  // What a thing has made of a card of his for this fight (made.ts), wherever its face is read.
+  face: (run, _card, face, uid) => madeFace(face, madeOf(run, uid)),
   // A4 r1 (the fixer): the room's optional step beside the cage's own view (steps.ts `stepView`).
   // A4 r3: the front gate's chain beside it (gate.ts `gateView`: its stage, and the turn of it, for the captions).
   foePuts: (game, enemy) => {

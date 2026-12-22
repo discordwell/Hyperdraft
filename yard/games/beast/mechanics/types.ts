@@ -690,6 +690,15 @@ export type CageState = {
 };
 
 /**
+ * What a card of his is for this fight alone (cage/made.ts; 2026-12-22): half of its numbers so many times over, Loud so
+ * much more, one tier up from the one it was (`was`, which it is again as the fight closes), a second one that is his
+ * until then (`copy`), and one used up by the thing and not by him (`gone`).
+ */
+export type MadeCard = { readonly halved?: number; readonly louder?: number; readonly was?: number; readonly copy?: true; readonly gone?: true };
+/** What may be made of one: a tier better, two of it each Loud `n` more, used up, or half its numbers. */
+export type Remade = "better" | "twice" | "gone" | "half";
+
+/**
  * The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. `owed`: the last fight's
  * step on offer in place of its prize money (`StepOwed`), absent when there is none. `extra`: what the last fight won paid
  * beside its cells, absent for nothing: a trophy's money (`trophy`) and its step's (`step`), less than none where the step
@@ -697,6 +706,8 @@ export type CageState = {
  */
 export type CageRun = {
   cells: Cell[];
+  /** What a thing's rule has made of his cards in the fight under way, by uid (cage/made.ts); gone as the fight closes. Absent: nothing. */
+  made?: { readonly [uid: string]: MadeCard };
   owed?: StepOwed;
   extra?: readonly PaidExtra[];
   /** Under Enormous Trousers: the cards played and not yet back in his hand, by uid, as the last fight ended (cage/deals.ts). */
@@ -837,6 +848,11 @@ export type CagePort = {
   readonly hand: () => readonly CardInfo[];
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
   readonly take: (card: number) => void;
+  /**
+   * A thing makes something else of a card of his for this fight (cage/made.ts), and it goes to his discard pile, or for
+   * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
+   */
+  readonly remake: (card: number, to: Remade, n: number) => boolean;
   /** Cards things took go back to his hand, or past a full hand to his discard pile. */
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
@@ -916,6 +932,8 @@ export type FoeState = {
   holds?: readonly number[];
   /** The thing it goes with, by uid. */
   with?: number;
+  /** The last card he aimed at it this turn, by uid, for one whose rule works on that card (cage/foes/scp_914.ts). */
+  card?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
   /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), or it fell off whoever ran in, and that move is gone (scp_035.ts). */
@@ -963,6 +981,11 @@ export const ACT_KINDS = [
   "tomorrow",
   "swells",
   "copies",
+  "refines",
+  "doubles",
+  "wrecks",
+  "halves",
+  "leaves",
   "winds",
   "windsLong",
 ] as const;
