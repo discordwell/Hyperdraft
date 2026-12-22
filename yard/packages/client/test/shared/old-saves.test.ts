@@ -136,9 +136,9 @@ describe("a save of the build hosted before the doubled pool", () => {
     expect(noir.retired).toContainEqual({ name: null, contentHash: hashes["hosted"] });
     expect(pool.cards.filter((id) => !Object.hasOwn(noir.content.cards, id))).toEqual([]);
     expect(pool.relics.filter((id) => !Object.hasOwn(noir.content.relics, id))).toEqual([]);
-    // The pool it is carried onto holds 100 cards and 23 relics that build did not.
-    expect(Object.keys(noir.content.cards).filter((id) => !pool.cards.includes(id))).toHaveLength(100);
-    expect(Object.keys(noir.content.relics).filter((id) => !pool.relics.includes(id))).toHaveLength(23);
+    // The pool it is carried onto holds 100 cards and 23 relics that build did not, and what the acts have added since.
+    expect(Object.keys(noir.content.cards).filter((id) => !pool.cards.includes(id)).length).toBeGreaterThanOrEqual(100);
+    expect(Object.keys(noir.content.relics).filter((id) => !pool.relics.includes(id)).length).toBeGreaterThanOrEqual(23);
   });
 
   for (const where of Object.keys(WHERE)) {

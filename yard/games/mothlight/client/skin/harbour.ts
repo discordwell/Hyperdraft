@@ -9,5 +9,6 @@ export const harbourStyle = `
 .harbour nav button { min-height: max(44px, calc(56 * var(--u))); padding: 0 calc(24 * var(--u)); border: none; border-radius: 999px; background: none; color: #cfdee6; font-size: max(18px, calc(29 * var(--u))); transition: color 140ms, background 140ms; }
 .harbour nav button.first { background: #ffcf78; color: #1a1c33; margin: 0 0 calc(8 * var(--u)) calc(22 * var(--u)); padding: 0 max(20px, calc(38 * var(--u))); box-shadow: 0 0 calc(40 * var(--u)) #ffb94f4d; }
 .harbour nav button:not(.first):hover { color: #ffd489; }
+.harbour .before { display: grid; justify-items: start; gap: max(4px, calc(10 * var(--u))); min-height: calc(60 * var(--u)); color: #a9c3d0; font-size: max(14px, calc(20 * var(--u))); }
 .harbour nav button.first:hover { background: #ffe0a4; }
 `;

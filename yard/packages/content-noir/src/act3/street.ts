@@ -8,9 +8,9 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../people.ts";
+import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../act1/people.ts";
 import { LAUNDRY_DRIVER, MARKED_MAN } from "../act2/people.ts";
-import { SNEAKY_PETE } from "../cards/given.ts";
+import { SNEAKY_PETE } from "../act1/cards.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, inOrder, later, player, rewrite, rewritten, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";

@@ -12,6 +12,7 @@ import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
+import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { figure, titleSky } from "../art.tsx";
 import { Harbour } from "../crossing.tsx";
@@ -56,6 +57,10 @@ export function Title({ box, model, send }: Props) {
             Settings
           </TipButton>
         </nav>
+        <div className="before">
+          <StreakLine />
+          <LastRuns />
+        </div>
         {save.kind === "stale" && <SaveRefused save={save} />}
       </div>
     </div>
@@ -83,7 +88,7 @@ export function NewRun(props: Props) {
     { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
   ];
   const notes: ReactNode[] = [];
-  if (save.kind === "ok") notes.push(<p key="save" data-region="replaces-save">Starting a new run gives up the run you have saved.</p>);
+  if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
   return (
     <Shore
@@ -121,6 +126,7 @@ export function NewRun(props: Props) {
               ))}
             </div>
           )}
+          <StreakLine difficulty={difficulty} style={{ marginTop: "0.9em", textAlign: "center", fontSize: "1.15em" }} />
           {notes.length > 0 && <div className="ways-notes">{notes}</div>}
         </div>
       </div>

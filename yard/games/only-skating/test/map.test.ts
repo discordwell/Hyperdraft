@@ -4,8 +4,8 @@
 // the spacing, the hard fights, the pieces each kind deals and the follow-ups, the scenes by row; and the two breaks
 // the gate's checks catch, a page with a fault (`content.map-made`) and one whose hard fights never stand beside a
 // plain one (`content.board-ways`). Maps only, on the harness's scaffold with this page and the story's fights, so the
-// test reads this unit's data alone: whole runs are pack.test.ts's. Act 4's Last Park has no page (LN613) and stands on
-// none here.
+// test reads this unit's data alone: whole runs are pack.test.ts's. Act 4 is one road (LN613; content/park.ts), so the
+// page's promises are read on the first three.
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Game, MapRules, MapState } from "../../../packages/core/src/index.ts";
@@ -19,14 +19,15 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import { page, story } from "../bible/story.ts";
 import { caseDefOf, firstsOf } from "../content/act1.ts";
-import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, NEWCOMER, fight } from "../content/keys.ts";
+import { act4 } from "../content/park.ts";
 import { AGAIN, FIRSTS, FOLLOWS, HARD, MAP, OWN_ROWS, PEOPLE, PLAIN, SCENES, STORY_ROWS, WEIGHTS, rowOfDay } from "../content/map.ts";
 
-/** The three acts on a page: the story's fights as cases (their rooms are the pack's), each act's first fights and boss. */
+/** The four acts: the story's fights as cases (their rooms are the pack's), each act's first fights and boss, and Act 4's one road. */
 function onPage(rules: MapRules): Game {
-  const cases: CaseDef[] = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act !== 4).map((k) => caseDefOf(k, []));
+  const cases: CaseDef[] = FIGHT_KEYS.map((k) => caseDefOf(k, []));
   const acts = ([1, 2, 3] as const).map((a) => ({ ...scaffold.content.acts[0], act: a, coldOpens: firstsOf(a), boss: { variants: [], fallback: fight(`a${a}-boss`) } }));
-  return { ...scaffold, content: { ...scaffold.content, cases: indexById(cases), people: indexById(PEOPLE), acts: [acts[0]!, acts[1]!, acts[2]!], map: rules } };
+  return { ...scaffold, content: { ...scaffold.content, cases: indexById(cases), people: indexById(PEOPLE), acts: [acts[0]!, acts[1]!, acts[2]!, act4().act], map: rules } };
 }
 
 const game = onPage(MAP);
@@ -82,7 +83,8 @@ describe("the page is made on dev seeds, as content.map-made reads it", () => {
   it("break: a page whose hard fights may stand only past the last row of stops makes maps with a fault, as content.map-made's census reads them", () => {
     const broken = onPage({ ...MAP, caseRows: { ...OWN_ROWS, ...Object.fromEntries(HARD.map((c) => [c, MAP.rows - 1])) } });
     const c = mapCensus(broken, 3);
-    expect(c.faulty).toBe(c.maps);
+    // Every act with a page; Act 4's one road holds no hard fight.
+    expect(c.faulty).toBe(ACTS.length * c.runs);
     expect(c.firstFault!.faults.join("; ")).toMatch(/is a hard with no case|is a fight with no case/);
   });
 
@@ -190,12 +192,12 @@ describe("the fights each kind deals (story 7)", () => {
     expect([...FIRSTS].sort()).toEqual(pageKeys((k) => FIGHTS[k]!.first));
     expect([...HARD].sort()).toEqual(pageKeys((k) => page[k]!.stop === "hard-fight"));
     const follows = story.scenes.filter((s) => s.follows !== undefined).map((s) => s.key);
-    expect(follows).toHaveLength(6);
+    expect(follows).toHaveLength(7);
     expect([...AGAIN].sort()).toEqual(byKey(follows));
-    expect([...PLAIN].sort()).toEqual(pageKeys((k) => page[k]!.stop === "fight" && !FIGHTS[k]!.first && !follows.includes(k)));
+    expect([...PLAIN].sort()).toEqual(pageKeys((k) => page[k]!.stop === "fight" && !FIGHTS[k]!.first && k !== NEWCOMER && !follows.includes(k)));
   });
 
-  it("deals a follow-up only after its first piece, the story's six pairs, on a stop dealt as it is entered", () => {
+  it("deals a follow-up only after its first piece, the story's seven pairs, on a stop dealt as it is entered", () => {
     expect(FOLLOWS).toEqual(Object.fromEntries(story.scenes.filter((s) => s.follows !== undefined).map((s) => [fight(s.key), fight(s.follows!)])));
     expect(MAP.follows).toBe(FOLLOWS);
     expect(MAP.kinds["again"]!.dealt).toBe("entered");
@@ -224,6 +226,8 @@ describe("the fights each kind deals (story 7)", () => {
   it("meets each fight once on a road: no stop holds a case its road met, and a follow-up's stop deals a fresh piece while one may stand there", () => {
     expect(MAP.once).toBe(true);
     const twice: string[] = [];
+    // This game's fights open on nobody (the pack fills them), so each is its own foes, as core reads it.
+    const foesIn = (c: string): string => game.content.cases[c as keyof typeof game.content.cases]!.enemies.map((e) => e.enemy as string).sort().join(" ") || c;
     for (const [n, a, map] of MAPS) {
       const byId = new Map(map.stops.map((s) => [s.id, s]));
       const pool = kindPools(game, a, MAP).get("again")!;
@@ -246,6 +250,7 @@ describe("the fights each kind deals (story 7)", () => {
         let run = initialRun(game, { seed: seed(n), difficulty: "regular" });
         let m: MapState = { ...map, taken: [], dealt: {} };
         const met = new Set<string>();
+        let last: string | null = null;
         // Pieces a follow-up's stop dealt with none fresh that may stand there: the act's pieces at its row are all met or
         // ahead, so the road meets one again where the pool runs out, and nowhere else.
         const forced = new Set<string>();
@@ -257,11 +262,16 @@ describe("the fights each kind deals (story 7)", () => {
             c = dealOnEntry(game, run, m, s)!;
             m = { ...m, dealt: { ...m.dealt, [id]: c } };
             const later = ahead(id);
-            const fresh = pool.filter((x) => (OWN_ROWS[x] ?? 0) <= s.row && (FOLLOWS[x] === undefined || run.closed.includes(FOLLOWS[x]!)) && !met.has(x) && !later.has(x));
+            // A piece with the foes she has just fought, or meets next, is no fresh one (`MapRules.apart`).
+            const next = (t: string): string[] => (byId.get(t)!.case === null ? byId.get(t)!.to.flatMap(next) : [byId.get(t)!.case!]);
+            const near = new Set([...(last === null ? [] : [last]), ...s.to.flatMap(next)].map(foesIn));
+            const fresh = pool.filter((x) => !near.has(foesIn(x)) && (OWN_ROWS[x] ?? 0) <= s.row && (FOLLOWS[x] === undefined || run.closed.includes(FOLLOWS[x]!)) && !met.has(x) && !later.has(x));
             if ((met.has(c) || later.has(c)) && fresh.length > 0) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} deals ${c}, and ${fresh[0]} was fresh`);
             if (fresh.length === 0) forced.add(c);
           } else if (c !== null && met.has(c) && !forced.has(c)) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} holds ${c} again`);
           if (c === null) continue;
+          if (last !== null && foesIn(last) === foesIn(c)) twice.push(`seed ${n} act ${a} ${road.join(">")}: ${id} holds ${c}, the foes of ${last} just fought`);
+          last = c;
           met.add(c);
           run = { ...run, closed: [...run.closed, c] };
         }
@@ -273,7 +283,7 @@ describe("the fights each kind deals (story 7)", () => {
 
   it("stands each piece no lower than its own row, the story's row for it", () => {
     for (const [k, p] of Object.entries(page)) {
-      if (FIGHTS[k]!.first) continue;
+      if (FIGHTS[k]!.first || k === NEWCOMER) continue;
       const s = story.scenes.find((x) => x.key === k)!;
       expect(OWN_ROWS[fight(k)], k).toBe(rowOfDay(s.day));
       expect(p.stop === "hard-fight" ? MAP.kinds["hard"] : MAP.kinds["fight"]).toBeDefined();
@@ -294,6 +304,7 @@ describe("the scenes by row (story 7)", () => {
       ["a3-home", 3, 1],
       ["a3-mid", 3, 5],
       ["a3-late", 3, 8],
+      ["a4-rest", 4, 0],
     ]);
     expect(MAP.scenes).toBe(SCENES);
   });
