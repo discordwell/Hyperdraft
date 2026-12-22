@@ -85,7 +85,7 @@ class Seated:
         except Exception:
             log.exception("match %s could not be written down", self.match.id)
             now = self.match.now
-        if len(now.seen[self.match.you]) >= len(self.now.seen[self.match.you]):  # two may save at once and return in any order
+        if now.n >= self.now.n:  # two may save at once and return in any order
             self.now = now
 
     async def until(self, ready: Callable[[], bool], seconds: float) -> None:
