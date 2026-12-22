@@ -111,7 +111,15 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
     const dial = foeFight(["scp_914"], ["surprise"]);
-    expect([stance(dial), stance(playIn(dial, 0, 0)), stance(foeFight([{ key: "scp_914", move: "Rough" }], ["duck"]))]).toEqual([["ajar"], ["gapes"], [null]]);
+    expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
+  });
+
+  // Regression (2026-12-22): off 1:1 its dial went to and fro between 1:1 and Fine, so on Rough it still pointed at the
+  // one setting its rule is about.
+  it("has SCP-914's dial at the setting of its next move", () => {
+    const moves = game.content.enemies["beast_a2_scp_914" as keyof typeof game.content.enemies]!.pattern;
+    const order = moves.then.kind === "cycle" ? moves.then.order.map((id) => moves.actions.find((a) => a.id === id)!.name) : [];
+    expect(order.map((move) => [move, ...stance(foeFight([{ key: "scp_914", move }], ["duck"]))])).toEqual([["1:1", "ajar"], ["Fine", "fine"], ["Very Fine", "veryFine"], ["Rough", "rough"], ["Coarse", "coarse"]]);
   });
 
   it("is as big as the push its rule has given it", () => {

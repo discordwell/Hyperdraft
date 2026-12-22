@@ -59,6 +59,9 @@ export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.s
 /** The encounter the page draws, or null off a fight. */
 export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
 
+/** How SCP-914 stands for the move it makes next: its dial at that setting (skin/elites2.ts), by the moves' names (content/act2/things.ts). */
+const DIAL: Readonly<Record<string, Stance>> = { [EVEN]: "ajar", [COPIES]: "gapes", Fine: "fine", "Very Fine": "veryFine", Rough: "rough", Coarse: "coarse" };
+
 /** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them; acts.ts `gameAt`). */
 export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
@@ -690,7 +693,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.misses === true ? "hides" : null;
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
-          return move == null || move.hesitate ? null : move.name === EVEN ? "ajar" : move.name === COPIES ? "gapes" : null;
+          return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
         }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
