@@ -52,6 +52,7 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { called } from "./called.ts";
 import { READINGS } from "./readings.ts";
 import { STOPS, pct, said } from "./run.ts";
 
@@ -133,10 +134,10 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits Wren for the number beside it. Her Guard takes the hit first, then her walls." },
   guard: { title: "Guard", line: "It gains the number beside it in Guard. A hit on it takes its Guard before its health." },
   arrive: { title: "Calls one in", line: "As many more foes as the number beside it come into the fight." },
-  // A foe's mend, drawn as the fight screen draws it (client/table.tsx: a heal part's glyph is "act").
-  act: { title: "Mends", line: "It mends the number beside it: it gets back that much health, never above its most." },
+  // A foe's mend, drawn as the fight screen draws it (client/table.tsx `partsOf`).
+  health: { title: "Mends", line: "It mends the number beside it: it gets back that much health, never above its most." },
 };
-const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "act" };
+const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
 /**
  * What a fight's own data sets, on its page (L84: what makes the fight what it is): its place, with the course's length
@@ -403,6 +404,8 @@ export const wikiData: PackWikiData = {
   people: PEOPLE,
   glyphs: GLYPHS,
   partGlyphs: PART_GLYPHS,
+  // The King's mend is the course's own part of his moves (mechanics/course/index.ts `enemyOp`), drawn as any mend.
+  mechChips: (op) => (op.ev === "mends" && typeof op.n === "number" ? [{ glyph: PART_GLYPHS["heal"]!, n: String(op.n), family: "self" }] : []),
   // What the game takes from elsewhere, the same list its credits page draws (../audio/credits.ts).
   credits: CREDIT_PARTS,
   exampleWords,
@@ -419,6 +422,6 @@ export const wikiData: PackWikiData = {
     // W1 r1 p1 (looker-rules F14): the kit's pieces by whom they are taken from, not the engine's flags. 2026-12-22: the
     // title stands in the open, and the King is told behind a press.
     // W1 r1 p1 (looker-rules F20, LN370): no story pages, so the page is who you meet, not "the people of the story".
-    lines: { flags: "Taken from the keepers", people: "Who you meet on the way.", examples: "Fights played move by move, every random result stated, each showing a few of the rules." },
+    lines: { called, flags: "Taken from the keepers", people: "Who you meet on the way.", examples: "Fights played move by move, every random result stated, each showing a few of the rules." },
   },
 };

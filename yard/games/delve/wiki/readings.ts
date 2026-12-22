@@ -5,16 +5,20 @@
 
 import type { ReadAt, Readings } from "../../../packages/wiki/src/own.ts";
 import type { CourseState, FoeState } from "../mechanics/types.ts";
-import { COURSE } from "../mechanics/types.ts";
+import type { NoiseFight } from "../mechanics/noise/index.ts";
+import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 
 const courseAt = ({ enc }: ReadAt): CourseState => enc.mech![COURSE] as unknown as CourseState;
+/** So many Works in a row have brought no foe nearer to falling (rule noise.draws-in). */
+const drawnAt = ({ enc }: ReadAt): boolean => ((enc.mech![NOISE] as unknown as NoiseFight | null)?.still ?? 0) >= NOISE_TUNING.drawsInAfter;
 const foeAt = (at: ReadAt): FoeState => courseAt(at).foes![at.uid]!;
 
 export const READINGS: Readings = {
   // What hit it and when is in no state but the foe's own record of it. It climbs out before it does either.
   "It Scratches in a turn when anything of yours has hit it.": (at) => foeAt(at).own?.["hit"] === at.enc.turn,
   "It Drops when it is over block 1 as its turn comes.": (at) => foeAt(at).at === 0,
-  "It does this whenever something of yours stands on the course as your Work ends.": (at) => courseAt(at).built.some((b) => b.at >= 0 && b.flat !== true),
+  "It does this while something of yours stands on the course as your Work ends, until the dark has drawn in.": (at) => courseAt(at).built.some((b) => b.at >= 0 && b.flat !== true) && !drawnAt(at),
   // A light it has eaten is off the course. The starting deck's only light is the Lamp.
   "It Feeds whenever a light of yours is left for it as your Work ends.": (at) => courseAt(at).built.some((b) => courseAt(at).lightsSet?.includes(b.uid) === true),
   // The noise of one Work alone is in no state but the foe's own record of it.
