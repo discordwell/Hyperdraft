@@ -318,11 +318,18 @@ export function drawnFigure(id: string, pose: string): string | null {
   return Object.hasOwn(FOES, id) ? page(LADLE.w, LADLE.h, 1, `<g transform="translate(${LADLE.w} 0) scale(-1 1)">${slagLadle(pose)}</g>`) : null;
 }
 
-/** A card's picture: its load at work, close to, on the act's first night, with the speed of the line behind it. 2 to 1. */
+/**
+ * A card's picture: its load at work, close to, on the act's first night, with the speed of the line behind it. 2 to 1.
+ * A card with many words shows only the top of its picture, so a low load is lifted until its head is in that strip.
+ */
 export function drawnCard(kind: string): string | null {
   if (!Object.hasOwn(LOADS, kind)) return null;
   const g = NIGHT[1];
   const s = hashId(kind);
+  const l = load(kind);
+  const y = 26 - Math.max(0, Math.min(130, Math.round(26 + l.tops.attack * 1.1 - 56)));
+  const deck = y + Math.round(DECK * 1.1);
+  const board = `M0 ${deck}H1152V${deck + 46}H0Z`;
   const streaks = Array.from({ length: 9 }, (_, i) => bare(`M${Math.round(pick(s, i, -100, 900))} ${40 + i * 62}h${Math.round(pick(s, i + 20, 180, 420))}`, i % 3 === 0 ? DRAW.white : g.low, 10, 0.5)).join("");
-  return page(1152, 576, 0.625, `<rect width="1152" height="576" fill="${g.sky}"/><circle cx="880" cy="190" r="150" fill="${DRAW.moon}"/>${streaks}<rect y="506" width="1152" height="70" fill="${g.foot}"/>${moved(load(kind).attack, -58, 26, 1.1)}<path d="M0 ${26 + Math.round(DECK * 1.1)}H1152V${26 + Math.round(DECK * 1.1) + 46}H0Z" fill="${PAINT[load(kind).paint]}" ${LINE} stroke-width="8"/><path d="M0 ${26 + Math.round(DECK * 1.1)}H1152V${26 + Math.round(DECK * 1.1) + 46}H0Z" fill="url(#lit)"/>`);
+  return page(1152, 576, 0.625, `<rect width="1152" height="576" fill="${g.sky}"/><circle cx="880" cy="190" r="150" fill="${DRAW.moon}"/>${streaks}<rect y="${deck + 20}" width="1152" height="${576 - deck - 20}" fill="${g.foot}"/>${moved(l.attack, -58, y, 1.1)}<path d="${board}" fill="${PAINT[l.paint]}" ${LINE} stroke-width="8"/><path d="${board}" fill="url(#lit)"/>`);
 }
