@@ -6,7 +6,7 @@ import { sound } from './sound.js'
 import { BOATS, body, chips, clamp, COLD, FLOE, ice, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
 
 /** what the rules of the toys call them -> which ship that is */
-export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
+export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
 export const has = (kind) => kind in BOATS
 /** the seconds a shot is on its way to her, and how long the next one waits when another shoots after it */
 export const FLY = 0.55, NEXT = 0.34
