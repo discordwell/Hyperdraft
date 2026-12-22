@@ -39,7 +39,7 @@ import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { drawnPicture } from "./skin/pictures.ts";
-import { CAST_REACH } from "./skin/reach.ts";
+import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
@@ -186,6 +186,9 @@ export function figureScale(key: string): number {
  * canvas's, which holds every pose and so overstates the idle's.
  */
 export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === null;
+
+/** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
+export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
 
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
@@ -402,6 +405,12 @@ function terminal(l: FigureLook): Drawing {
   return { box: "0 0 198 158", body: desk + screen + book + seat + legs + coat + badge + arm + face + hair + eye };
 }
 
+/** A heap in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
+function hopped(d: Drawing): Drawing {
+  const [x, y, w, h] = d.box.split(" ").map(Number) as [number, number, number, number];
+  return { box: d.box, body: `<g opacity="0.45">${flat(ellipse(x + w / 2, y + h * 0.95, w * 0.3, h * 0.04), PALETTE.ink)}</g><g transform="translate(${n(x + w * 0.14)} ${n(y)}) scale(0.72)">${d.body}</g>` };
+}
+
 /** Anything else: a soft heap with two eyes, its ink by its key. Faces left. */
 function heap(l: FigureLook): Drawing {
   const mass = inked("M10 120C6 80 24 40 60 34C96 28 120 60 120 96C120 108 118 116 116 120Z", l.main);
@@ -469,6 +478,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   ...actThings({
     beast_third_chair: [0.62, PALETTE.green, PALETTE.hedge, PALETTE.cream],
     beast_shoes: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
+    beast_shoes_up: [0.32, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
     beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
     beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
@@ -550,7 +560,7 @@ function drawingOf(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
   if (l.family === "terminal") return terminal(l);
-  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : heap(l);
+  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0 ? hopped(heap(l)) : heap(l);
 }
 
 /**

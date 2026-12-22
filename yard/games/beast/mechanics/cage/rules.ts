@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -336,7 +336,6 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
     }
     if (!moved) return;
     const ran = caged(s, port).filter((th) => !was.includes(th.uid));
-    if (s.foes !== undefined) foesRanIn(pointCtx(s, port, ctx));
     if (s.powers.echo <= 0) continue;
     for (const r of ran) frightenLoose(s, port, ctx, shareFloor(r.nerve, s.powers.echo), true);
   }

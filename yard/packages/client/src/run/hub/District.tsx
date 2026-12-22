@@ -15,6 +15,7 @@ import { WIDE, isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { Words } from "../../shared/ui/Words.tsx";
 import { morning } from "../account.ts";
 import { CasePicture } from "../LeadCard.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -83,7 +84,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
   const l = props.pin.lead;
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
-  const tip = useTip({ title: l.title, line: hook });
+  const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
   const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   const doorH = props.w * DOOR_ASPECT;
@@ -195,7 +196,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       ))}
       {quiet && (
         <div className="teaser" data-region="quiet">
-          No leads here today.
+          <Words text="No leads here today." />
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}
