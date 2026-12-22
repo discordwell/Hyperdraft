@@ -9,16 +9,16 @@
 //   --out DIR       where all of it goes, outside any checkout: a person's play is theirs, and the repository is public.
 //                   EXAM.md is the page, more.md the numbers behind it, bare/ what is played and its rows
 //   --game ID       only this game; repeatable
-//   --player P      a player to examine: any of play-build.ts (--player="--bot t2" for one that begins with a flag), or told:
-//                   the strongest, told what each card is worth on that
-//                   build by a table that some 400 quick runs make. Repeatable (default: strongest and told)
+//   --player P      a player to examine: any of play-build.ts (--player="--bot t2" for one that begins with a flag), or
+//                   told: the strongest, told what each card is worth on that build by a table that some 400 quick runs
+//                   make. Repeatable (default: strongest and told)
 //   --deck-runs N   runs of each player on each build, about: each start is played as often as that takes (default 40)
 //   --minutes M     for all of it. When the time is up it says what it has, and how much of the exam that is. Run again,
 //                   it goes on from its rows. 0 plays nothing (default: until it is done)
 //   --workers W     processes at once (default: the machine's worker slots)
 //   --play DIR      only plays: DIR is a bare/ folder, copied here. It holds builds, seeds and lists of card ids, and
 //                   nothing of a person or of how a run of theirs went. Copy its rows/ back and run the first form again
-//   --only TEXT     only jobs whose name holds TEXT ("only-skating", ".plain"); repeatable. Jobs are named in jobs.json
+//   --only TEXT     only jobs whose name holds TEXT (a game, ".hard.plain"); repeatable. Jobs are named in jobs.json
 //
 // What the numbers mean is said once in src/exam.ts, and what is played, in what order, in src/exam-plan.ts.
 
