@@ -51,7 +51,7 @@ import { CHALK, PALETTE } from "./skin.tsx";
 import { countedWhy } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
-import { signText } from "../mechanics/cage/foes/words.ts";
+import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -241,6 +241,27 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
 /** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
+/**
+ * What the things in the cage ask of the bars at the door (mechanics/cage/foes `bars`; 2026-12-22), one chip for each
+ * ask, beside the bars and the push it is judged on: at most so many to spare, or a wall at least so tall. `met`: the door
+ * at this turn's end would hold it. With a card held, as the cage stands after it, and those it runs in with them.
+ */
+export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): readonly { readonly key: string; readonly words: string; readonly met: boolean; readonly tip: TipWords }[] {
+  const door = pv?.door ?? cage.door;
+  const [bars, push] = [door.then?.bars ?? pv?.bars ?? cage.bars, door.then?.push ?? pv?.push ?? cage.push];
+  const out = new Map<string, { readonly key: string; readonly words: string; readonly met: boolean; readonly tip: TipWords }>();
+  for (const x of cage.things) {
+    const asked = x.foe?.bars;
+    const inside = door.then?.inside.includes(x.uid) ?? pv?.things[String(x.uid)]?.inCage ?? x.inCage;
+    if (asked === undefined || !inside) continue;
+    const spare = "spare" in asked;
+    const key = spare ? `spare-${asked.spare}` : `wall-${asked.wall}`;
+    const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${bars === 1 && !spare ? "is" : "are"} ${now} now.` } });
+  }
+  return [...out.values()];
+}
+
 /** Who is in the cage, for the push's hover. */
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
@@ -285,6 +306,9 @@ export function CagePlate(props: CagePlateProps) {
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, thenOf(c, pv)?.push ?? pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
       {/* With a card held it shows only what the card would make it, so the chips stay in one row on a phone. */}
       {(c.own > 0 || ownThen !== null) && <Count glyph="panic" chip n={ownThen === null ? c.own : null} field={VALUE.own} size={14} ghost={ownThen} tip={{ title: `The cage's own panic: ${c.own > 0 ? c.own : (ownThen ?? 0)}`, line: says("own") }} />}
+      {askedOfBars(c, pv).map((a) => (
+        <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
+      ))}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
     </div>
@@ -294,7 +318,7 @@ export function CagePlate(props: CagePlateProps) {
 // ---- a thing's line (T3-cage-screen (2), (3), (5); T4-cage-marks; T3-noise-count (3)) ----------------------------------------
 
 /** What a thing asks of him, first in every hover that names it (mechanics/cage/foes; 2026-12-22): nothing for one that asks nothing. */
-export const asksOf = (x: CageThing | null): string => (x?.foe === undefined ? "" : `${x.foe.says} `);
+export const asksOf = (x: CageThing | null): string => (x === null ? "" : asksText(x).map((line) => `${line} `).join(""));
 
 /** A thing's Fright, said for its bar's hover: what it asks, then where it stands against its nerve, and what is past it. */
 export const frightLine = (x: CageThing): string => `${asksOf(x)}${frightStands(x)}`;

@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foesDone, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foesDone, foesDrew, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -359,7 +359,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
-    dig(s, port, 1);
+    dig(s, port, ctx, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
   return landed;
@@ -395,20 +395,28 @@ function forget(s: CageState, uids: readonly number[]): void {
   for (const u of uids) {
     delete s.panic[key(u)];
     delete s.cornered[key(u)];
+    delete s.gotOut?.[key(u)];
   }
 }
 
 type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly hundred: boolean };
 
+/** How often a thing gets out of the cage by a thing's rule in one fight, so that no fight goes round for ever. */
+export const OUT_MOST = 2;
+
+/** Whether a thing has got out as often as it can: no door lets it out again. */
+export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(uid)] ?? 0) >= OUT_MOST;
+
 /**
  * A thing gets out of the cage with no burst, `by` a thing's own rule, which the log says (cage/foes; 2026-12-22): loose at
  * half its nerve, rounded down, or the Fright it has where that is less, with no panic, the push it gathered gone, and as
  * Cornered as it was. Its marks stay, Creeped Out halved. It has got out for a step that asks that nothing does; it is no
- * burst for a card that counts them.
+ * burst for a card that counts them. One worn out stays in. Returns whether it got out.
  */
-function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): void {
+function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): boolean {
   const th = viewOf(port, uid);
-  if (th === undefined || !inCage(s, uid)) return;
+  if (th === undefined || !inCage(s, uid) || wornOut(s, uid)) return false;
+  (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
   s.escaped = (s.escaped ?? 0) + 1;
@@ -417,6 +425,24 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
   const p = pointCtx(s, port, ctx);
   if (acts("out")) at.out({ ...p, th });
   foeFalls(p, uid, "out");
+  return true;
+}
+
+/**
+ * The last cell shut is burned open (cage/foes; 2026-12-22): it is a cell no more, so it pays nothing and counts for no
+ * step, and what was in it comes in like a new arrival, at half its nerve, with no panic and no marks, and makes no move
+ * this turn. Returns the place the cell had, or null with none to open.
+ */
+function openCell(s: CageState, port: CagePort): number | null {
+  const cell = s.cells.pop();
+  if (cell === undefined) return null;
+  for (const { uid, turn } of port.letOut(cell.kinds)) {
+    s.arrived[key(uid)] = turn;
+    s.opened = [...(s.opened ?? []), uid];
+    port.emit("arrived", 1, uid);
+    port.loseNerve(uid, Math.floor((viewOf(port, uid)?.nerve ?? 0) / 2));
+  }
+  return s.cells.length;
 }
 
 /**
@@ -424,7 +450,7 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
  * here. A Hundred Days holds the thing it takes.
  */
 export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHow): readonly { readonly uid: number; readonly kind: OutKind }[] =>
-  s.foes === undefined || how.hundred ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid });
+  s.foes === undefined || how.hundred ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
 
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
@@ -466,6 +492,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
   s.cells.push(cell);
   forget(s, who);
+  if (s.opened !== undefined) s.opened = s.opened.filter((uid) => !who.includes(uid));
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last
   // thing closes the fight inside `cage` (G3, LN248).
   const one = views[0];
@@ -613,16 +640,17 @@ function tallied(s: CageState, port: CagePort, of: TallyOf, n: number): void {
 }
 
 /** Draw n cards after the turn's deal, a card's draw or a trophy's: a thing may count them. */
-function dig(s: CageState, port: CagePort, n: number): number {
+function dig(s: CageState, port: CagePort, ctx: RuleCtx, n: number): number {
   const got = n > 0 ? port.draw(n) : 0;
+  if (got > 0 && s.foes !== undefined) foesDrew(pointCtx(s, port, ctx));
   tallied(s, port, "drawn", got);
   return got;
 }
 
 /** Draw n cards a card makes him draw. `deal`: they are the turn's deal, which no thing counts. */
-function draw(s: CageState, port: CagePort, n: number, deal = false): void {
+function draw(s: CageState, port: CagePort, ctx: RuleCtx, n: number, deal = false): void {
   if (n <= 0) return;
-  const got = deal ? port.draw(n) : dig(s, port, n);
+  const got = deal ? port.draw(n) : dig(s, port, ctx, n);
   if (got === 0) idle(port, "noCard");
 }
 
@@ -682,7 +710,7 @@ function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
     if (p.ev === "barsByCalm") addBars(s, port, ctx, shareFloor(c.taken, p.n));
     else if (p.ev === "blockByCalm") {
       if (c.taken > 0) port.block(c.taken * p.n);
-    } else if (p.n > 0) draw(s, port, Math.floor(c.taken / p.n));
+    } else if (p.n > 0) draw(s, port, ctx, Math.floor(c.taken / p.n));
   }
 }
 
@@ -709,9 +737,9 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
-    draw: (n) => draw(s, port, n),
-    dig: (n) => dig(s, port, n),
-    deal: (n) => draw(s, port, n, true),
+    draw: (n) => draw(s, port, ctx, n),
+    dig: (n) => dig(s, port, ctx, n),
+    deal: (n) => draw(s, port, ctx, n, true),
     calm: () => calm(s, port, ctx),
     calmHardest: () => {
       const uid = pickLock(s, port, ctx);
@@ -721,6 +749,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     runIn: () => runIn(s, port, ctx),
     goIn: (uid) => goIn(s, port, ctx, uid),
     getOut: (uid, by) => getOut(s, port, ctx, uid, by),
+    openCell: () => openCell(s, port),
     noise: (n) => landNoise(s, port, ctx, { ...n, stray: true }),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
     aimAgain: (uid) => {
@@ -855,7 +884,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       addHype(s, port, ctx, n);
       return;
     case "draw":
-      draw(s, port, n);
+      draw(s, port, ctx, n);
       return;
     case "calm":
       calm(s, port, ctx, n);
@@ -950,7 +979,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // Turn It Up (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
       // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
       if (n > 0 && hypeRead(s, ctx) < n) idle(port, hypeRead(s, ctx) === 0 ? "noHype" : "fewHype");
-      if (n > 0) draw(s, port, Math.floor(hypeRead(s, ctx) / n));
+      if (n > 0) draw(s, port, ctx, Math.floor(hypeRead(s, ctx) / n));
       return;
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
@@ -960,7 +989,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     }
     case "drawByHeads":
       if (s.inCage.length === 0) idle(port, "emptyCage");
-      draw(s, port, n * headsIn(s, port, ctx));
+      draw(s, port, ctx, n * headsIn(s, port, ctx));
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");

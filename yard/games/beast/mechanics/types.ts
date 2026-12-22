@@ -651,6 +651,10 @@ export type CageState = {
   whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number | null; readonly landed: number; readonly rough: number };
+  /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
+  gotOut?: { [uid: string]: number };
+  /** The things a burned cell let back in, by uid, while they are on the board (cage/foes `openCell`): the run has counted them as shut in. */
+  opened?: readonly number[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
   /** The front gate's chain (`CaseData.gate`; A4 r3, cage/gate.ts): absent in any other room. */
@@ -808,6 +812,14 @@ export type CagePort = {
   readonly useUpTop: (n: number) => number;
   /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`); the fight waits for him. */
   readonly askHand: (ev: PoolCardEv, n: number) => void;
+  /** The cards of his hand, in its order. */
+  readonly hand: () => readonly CardInfo[];
+  /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
+  readonly take: (card: number) => void;
+  /** Cards things took go back to his hand, or past a full hand to his discard pile. */
+  readonly give: (cards: readonly number[]) => void;
+  /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
+  readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
   /** The cards of the box go back to his hand (box.ts). */
   readonly fromBox: (uids: readonly CardUid[]) => void;
 };
@@ -888,8 +900,16 @@ export type FoeState = {
 };
 
 /** The ways a thing gets out of the cage with no burst (rules.ts `getOut`), each a sign: the thing it is on is loose again. */
-export const OUT_KINDS = ["slips", "stepsOver"] as const;
+export const OUT_KINDS = [
+  "slips",
+  "stepsOver",
+] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
+
+/** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
+export const ACT_KINDS = [
+] as const;
+export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 
 /**
  * What a thing does by a rule of its own, said once, as it does it: the event `sign` carries it whole, the log words it
@@ -898,7 +918,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 export type FoeSign = {
   /** Who does it. */
   readonly foe: number;
-  readonly kind: OutKind;
+  readonly kind: SignKind;
   /** What it does it to: a thing or a card by its uid, the cage's bars, or a cell by its place among this fight's. */
   readonly on: { readonly thing: number } | { readonly card: number } | { readonly bars: number } | { readonly cell: number };
   /** The number that will happen. */

@@ -542,7 +542,10 @@ export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooke
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
-export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = { slips: "burst", stepsOver: "burst" };
+export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
+  slips: "burst",
+  stepsOver: "burst",
+};
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
 
