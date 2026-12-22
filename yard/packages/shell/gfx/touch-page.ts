@@ -51,7 +51,8 @@ export function touchPage(): void {
   const HAND = '[data-card-zone="hand"], [data-zone="hand"]';
   const COPY = "[data-drag-ghost], [data-drag-back]";
   const CARD = "[data-card-uid], [data-card]";
-  const PRESS = 'button, a[href], input, select, summary, [role="button"], [role="switch"], [role="tab"], [role="radio"], [data-control], [data-action-key], [data-card-uid][tabindex]';
+  // A named part that calls itself a picture is one to read or to drag, and a group is what holds the controls.
+  const PRESS = 'button, a[href], input, select, summary, [role="button"], [role="switch"], [role="tab"], [role="radio"], [data-control]:not([role="img"], [role="group"]), [data-action-key], [data-card-uid][tabindex]';
   const BUTTON = 'button, a[href], [role="button"], input, select, summary, [data-action-key]';
   const trimmed = (s: string | null | undefined): string => (s ?? "").trim().replace(/\s+/g, " ");
   const shown = (el: Element): boolean => {
