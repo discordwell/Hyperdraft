@@ -37,7 +37,7 @@ import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
-import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./foes/index.ts";
+import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
@@ -291,7 +291,11 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
   return sent === null || !AIMED_EVS.includes(ev) ? [target] : sent;
 }
 
-const askedOf = (es: EncSim, s: Json, foe: EnemyUid): ReturnType<typeof foeAt> => (cageOf(s).foes?.[foe] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe));
+/** A thing and its rule, where it has the one asked for. That is looked up before the point is made: every read of a thing's hit asks here. */
+const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "shows" | "blow" | "acts" | "after"): ReturnType<typeof foeAt> => {
+  const own = cageOf(s).foes?.[foe];
+  return own === undefined || FOES[own.ask]?.[k] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe);
+};
 
 /** What a thing does by a rule of its own around its move (core `FoeRules`), answered by the table (cage/foes). */
 const FOE_RULES: FoeRules = {
@@ -302,21 +306,21 @@ const FOE_RULES: FoeRules = {
   move: (es, s, foe, picked) => {
     // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
     if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "shows");
     if (a?.foe.shows === undefined) return picked;
     const actions = enemyDef(es.game.content, es.enc.enemies.find((e) => e.uid === foe)!.enemy).pattern.actions;
     return moveNamed(es, foe, a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name));
   },
   attack: (es, s, foe, as) => {
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "blow");
     return a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
   },
   acts: (es, s, foe) => {
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "acts");
     return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
   },
   acted: (es, s, foe) => {
-    const a = askedOf(es, s, foe);
+    const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
   },
 };
