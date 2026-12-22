@@ -22,7 +22,7 @@ describe("the shell's stub", () => {
     expect(r.status, r.stdout + r.stderr).toBe(0);
     const p = JSON.parse(readFileSync(out, "utf8")) as Playable;
     expect([p.findings, p.machine]).toEqual([[], null]);
-    expect(p.said).toMatch(/^60 of 60 runs to an end at real health; 12 with it held, the furthest to act 1; its client builds; a run played in a browser: (won|lost) in \d+ actions/);
+    expect(p.said).toMatch(/^60 of 60 runs to an end at real health; 12 with it held, the furthest to act 1; its client built as the site builds; a run played in a browser: (won|lost) in \d+ actions/);
 
     // A panel a game draws over the page it came to is pressed past, as a person would. Regression (2026-12-21): the
     // Beast's heal between acts read as a page with no way on.
