@@ -50,7 +50,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(game)) return usage("--game <id> is needed");
   const runs = resolve(values.runs ?? join(YARD, "runs"));
   const dir = join(runs, game);
-  if (!existsSync(join(dir, "run.json"))) return usage(`no run at ${dir}; \`pnpm yard new\` starts one`);
+  if (!existsSync(join(dir, "run.json"))) return usage(`no run at ${dir}; \`pnpm yard stage-new\` starts one`);
   const places = { dir, ledger: resolve(values.ledger ?? join(HARNESS, "ledger", "rows.json")), carry: resolve(values.carry ?? CARRY) };
   const at = new Date(values.now ?? new Date().toISOString()).toISOString();
 

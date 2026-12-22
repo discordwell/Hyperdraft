@@ -295,11 +295,6 @@ describe("cards with part 4 vocabulary", () => {
     expect(energy(s)).toBe(4);
     expect(exhausted(s)).toEqual(expect.arrayContaining([1, 2, 3]));
   });
-  it("Clear Your Head after Double Shift, Exhausting none: 1 energy", () => {
-    let s = play(play(begin("v4_post", ["double_shift", "clear_your_head"]), 1), 2);
-    s = done(s);
-    expect(energy(s)).toBe(2);
-  });
 
   // "Take 2 boxes off the rival's meter. Draw 2 cards."
   it("Beat Him to It: meter 2 to 0 and draws 2", () => {

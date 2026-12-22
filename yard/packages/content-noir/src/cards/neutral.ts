@@ -17,15 +17,13 @@ const spentFace = (cost: number, effect: Effect, spent: Effect, keywords: readon
 const habitFace = (cost: number, passives: Passives): HabitFace => ({ ...face(cost, []), passives });
 
 const exhausted: Count = { count: "exhausted" };
+const spentSoFar: Count = { count: "spentThisEncounter" };
 
 const oldPartner: Passives = {
   triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "energy" }, atLeast: 1 }, effect: [fill(1)] }],
   statics: [],
 };
-const nightShift: Passives = {
-  triggers: [],
-  statics: [{ mod: "drawPerTurn", delta: 1 }, { mod: "spendLimitAlways", delta: -1 }],
-};
+const nightShift: Passives = { triggers: [], statics: [{ mod: "blockStays" }, { mod: "spendLimitAlways", delta: -1 }] };
 
 // The doubled pool's (plan 2026-12-19, section 4, Drinks and Neutral).
 const drunk: Count = { count: "drunk" };
@@ -183,8 +181,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("double_shift"), name: "Double Shift", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["wild"],
-    base: face(1, [{ op: "spendLimit", delta: 2, lasts: "turn" }], ["exhaust"]),
-    upgraded: face(0, [{ op: "spendLimit", delta: 2, lasts: "turn" }], ["exhaust"]),
+    base: face(1, [{ op: "twice" }]),
+    upgraded: face(0, [{ op: "twice" }]),
   },
   {
     id: cardId("snap_judgment"), name: "Snap Judgment", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["lens"],
@@ -198,8 +196,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("night_shift"), name: "Night Shift", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["boot"],
-    base: habitFace(1, nightShift),
-    upgraded: habitFace(0, nightShift),
+    base: habitWith(1, nightShift),
+    upgraded: habitWith(1, nightShift, [block(10)]),
   },
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" The doubled pool's 8 drinks (U11).
   {
@@ -284,8 +282,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("settle_the_score"), name: "Settle the Score", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["lips"],
-    base: face(1, [exhaustFromHand(2), apply("bleeding", per(exhausted))]),
-    upgraded: face(1, [exhaustFromHand(2), apply("bleeding", per(exhausted), allEnemies)]),
+    base: face(1, [apply("bleeding", per(spentSoFar))]),
+    upgraded: face(1, [apply("bleeding", per(spentSoFar, 2))]),
   },
   {
     id: cardId("clean_slate"), name: "Clean Slate", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],

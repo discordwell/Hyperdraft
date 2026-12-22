@@ -117,16 +117,16 @@ export const greasePalm: RunExample = {
   title: "A spend limit raised for one turn",
   teaches: [24],
   setup: inCase(NINTH, {
-    deck: [card("Grease", "grease_palm"), card("JabA", "jab"), card("SweetTalk", "sweet_talk"), card("JabB", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+    deck: [card("Chaser", "chaser"), card("JabA", "jab"), card("SweetTalk", "sweet_talk"), card("JabB", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
     shuffles: [
-      ["Grease", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
-      ["Grease", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
+      ["Chaser", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
+      ["Chaser", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
     ],
     enemies: ninthFoes,
   }),
   script: [
     expect({ check: "spendLimit", is: 2 }),
-    play("Grease"),
+    play("Chaser"),
     expect({ check: "spendLimit", is: 3 }),
     endTurn("JabA", "SweetTalk", "JabB"),
     after({ check: "case", steps: ["done", [1, 5]] }),
@@ -220,11 +220,11 @@ export const stackTheDeck: RunExample = {
     // Gumshoe goes in front, and Sweet Talk, kept by the first scry, is discarded now.
     scry("Gumshoe", "Snoop", "CaseFile"),
     expect({ check: "pile", pile: "window", is: ["Gumshoe", "Snoop", "CaseFile"] }, { check: "pile", pile: "discard", is: ["PeepholeA", "SweetTalk", "PeepholeB"] }),
+    // Two of the hand go back on top, the last one picked the first you draw.
     play("Stack"),
-    expect({ check: "scry", window: ["Gumshoe", "Snoop", "CaseFile"], revealed: ["RoughUp", "Shot", "JabB"] }),
-    scry("Gumshoe", "Snoop", "CaseFile", "RoughUp", "Shot", "JabB"),
     act({ do: "choose", card: "Jab" }),
-    expect({ check: "pile", pile: "window", is: ["Jab", "Gumshoe", "Snoop", "CaseFile", "RoughUp", "Shot", "JabB"] }, { check: "hand", is: ["Duck"] }),
+    act({ do: "choose", card: "Duck" }),
+    expect({ check: "pile", pile: "window", is: ["Duck", "Jab", "Gumshoe", "Snoop", "CaseFile"] }, { check: "hand", is: [] }),
   ],
 };
 

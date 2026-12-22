@@ -18,15 +18,15 @@ export const defeatStep: RunExample = {
   // Which cart asks 5, so Double Shift lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
     // An upgraded Haymaker (20) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05) down in one hit.
-    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file")],
-    shuffles: [["Haymaker", "CaseFile", "Snoop", "Shift", "CaseFileB"]],
+    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file")],
+    shuffles: [["Haymaker", "CaseFile", "Snoop", "Chaser", "CaseFileB"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     expect({ check: "case", steps: [[0, 5], "open"] }),
     play("Haymaker", "Ragpicker"),
     expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 5], "open"] }),
-    play("Shift"),
+    play("Chaser"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 115 }),
   ],
@@ -40,15 +40,15 @@ export const lastHit: RunExample = {
   teaches: [67, 69],
   setup: inCase("the_ragmans_cart_act1", {
     deck: [
-      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file"),
+      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file"),
       card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
-    shuffles: [["JabA", "CaseFile", "Snoop", "Shift", "CaseFileB", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
+    shuffles: [["JabA", "CaseFile", "Snoop", "Chaser", "CaseFileB", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
-    play("Shift"),
+    play("Chaser"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
     after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 12 }),
     // Shot of Rye's energy pays for Rough Up and Dragnet (tune-attrition, 2026-12-05: the Ragpicker holds 18 HP).

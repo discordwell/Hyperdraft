@@ -23,6 +23,21 @@ export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tun
   return 0;
 }
 
+/** A Hunch of so many wilds is had: said, and what watches for one happens. Placing the wilds is the caller's. */
+function haveHunch(es: EncSim, wilds: number): void {
+  es.log.emit({ e: "hunch", wilds });
+  fireAtOnce(es, { on: "hunch" });
+}
+
+/** Deduce: a Hunch with no symbols spent for it, its wilds placed at once. None where Hunch is off (V29). */
+export function getHunch(es: EncSim): void {
+  const hunch = hunchRule(es);
+  if (hunch.threshold > 5) return;
+  const wilds = hunch.wilds + staticTotal(es, "hunchBonus");
+  haveHunch(es, wilds);
+  if (es.enc.outcome === null) fillWilds(es, wilds);
+}
+
 /** Rule 26 as in force: the tuning's threshold, or the largest hunchThreshold static (V29). */
 export function hunchRule(es: EncSim): Tuning["hunch"] {
   const base = es.game.content.tuning.hunch;
@@ -116,13 +131,11 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) putAway(es, c.uid);
+  if (block) enc.spent = (enc.spent ?? 0) + cards.length;
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
-  if (hunch > 0) {
-    log.emit({ e: "hunch", wilds: hunch });
-    fireAtOnce(es, { on: "hunch" });
-  }
+  if (hunch > 0) haveHunch(es, hunch);
   const pooled = enc.turnState.pooledWilds ?? 0;
   enc.turnState.pooledWilds = null;
 

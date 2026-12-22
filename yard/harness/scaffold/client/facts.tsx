@@ -17,6 +17,7 @@ import { game } from "../content/index.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
+import { eventOf } from "./event.tsx";
 import { HERO, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
@@ -251,13 +252,22 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-played", s);
       }
     } else if (v === "board" && o.run.map !== undefined) {
-      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled.
-      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled. At an
+      // event the board is the event's page, on the day of the map before it, and has its own frame (below).
+      if (eventOf({ obs: o as Tried, shown: null }) === null) push(`run-map-${o.run.act}-${o.run.day}`, s);
       // A prize stop on the way, taken aside once: its relic offered, and the run bar once it is taken.
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
       if (at !== null) relicFrames(pastScenes(at));
+      // Each event a stop on the way holds, once.
+      for (const l of o.legal) {
+        const there = l.action.t === "travel" ? after(g, s, l.action) : null;
+        const id = there === null ? null : (eventOf({ obs: observe(g, pastScenes(there)) as Tried, shown: null })?.def.id ?? null);
+        if (id === null || seen.has(`event-${id}`)) continue;
+        seen.add(`event-${id}`);
+        push(`event-${id}`, pastScenes(there!));
+      }
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");

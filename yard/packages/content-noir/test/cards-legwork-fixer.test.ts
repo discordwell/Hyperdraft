@@ -76,7 +76,6 @@ const designed: Record<string, readonly [string, string]> = {
   police_whistle: ["Scry 2. If your window holds 2 or more cards, apply 2 Exposed to all enemies.", "Scry 2. Apply 2 Exposed to all enemies. If your window holds 2 or more cards, apply 2 Shaken to all enemies."],
   plant_a_tail: ["Scry 2. Next turn, draw 2 cards.", "Scry 2. Next turn, draw 2 cards. Spent: next turn, draw 1 card."],
   casing_the_joint: ["At the end of your turn, deal 3 damage to all enemies for each card in your window.", "Scry 3. At the end of your turn, deal 3 damage to all enemies for each card in your window."],
-  every_move_he_makes: ["Whenever you scry, apply 1 Exposed to all enemies.", "Apply 2 Exposed to all enemies. Whenever you scry, apply 1 Exposed to all enemies."],
   legman: ["The front card of your window may be one of the cards you spend.", "Scry 1. The front card of your window may be one of the cards you spend. Whenever you scry, scry 1 more."],
   second_look: ["Scry 2. Scry 2.", "Scry 2. Scry 2. Scry 2."],
   read_his_moves: ["Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, change an enemy's intent to Hesitate and apply 3 Shaken. Exhaust."],
@@ -378,13 +377,6 @@ describe("Legwork, the doubled pool", () => {
     expect([where(s, 1), windowOf(s).length, hp(s, 1)]).toEqual(["habits", w + (up ? 3 : 0), 200]);
     s = end(g, s);
     expect([hp(s, 1), hp(s, 2)]).toEqual([200 - dmg, 200 - dmg]);
-  });
-
-  it.each([[false, 0, 1], [true, 2, 3]])("Every Move He Makes (upgraded %s): %i Exposed on every enemy as it lands, then 1 more for each scry", (up, first, after) => {
-    let s = play(g, withCard("every_move_he_makes", up), 1);
-    expect([where(s, 1), statusOn(s, 1, "exposed"), statusOn(s, 2, "exposed")]).toEqual(["habits", first, first]);
-    s = scryAllBack(play(g, s, 3)); // Snoop
-    expect([statusOn(s, 1, "exposed"), statusOn(s, 2, "exposed")]).toEqual([after, after]);
   });
 
   it("Legman: the window's front card may be one of the two cards spent, and no other window card; the limit stays 2", () => {

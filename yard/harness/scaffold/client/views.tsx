@@ -1,11 +1,11 @@
 // The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
-// grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the two
-// services (the Fence and Study), the ending, the deck and map drawers, and a scene the run plays over any of them.
+// grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the
+// services (the Fence, Study and an event, event.tsx), the ending, the deck and map drawers, and a scene the run plays over any of them.
 // Plain pages from the shell's parts: a T7 replaces each with the game's own, one at a time. Every legal action has one
 // control on its page.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { onMap } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -19,12 +19,14 @@ import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -256,38 +258,42 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
 
+/** The shop, and over it the deck to take a card out of (the shell's TakeOut), which leaves the page under it out of reach. */
 function Fence(props: Dressed) {
   const [taking, setTaking] = useState(false);
+  const shut = useCallback(() => setTaking(false), []);
   const o = pageObs(props.model);
   const legal = props.model.legal;
   if (o === null || o.screen.view !== "fence") return null;
   const shop = o.screen;
   const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
-  const remove = (uid: number) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
+  const remove = (uid: unknown) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
   const can = !shop.removalUsed && o.run.gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, o.run.gold);
-  if (taking && can)
-    return (
-      <>
-        <Bar {...props} />
-        <Body region="fence" window={windowOf(props)}>
-          <Heading line={removalEnds(shop, o.run.gold) ? "It is the last thing you can pay for here." : undefined}>Take a card out of your deck for {shop.removalPrice} gold</Heading>
-          <Offered zone="remove" cards={eachOnce(o.run.deck).map((c) => ({ face: c, key: remove(c.uid as unknown as number), uid: c.uid as unknown as number }))} small />
-          <TipButton words={{ title: "Back", line: "Back to the shop, your deck as it is." }} data-control="keep-deck" onClick={() => setTaking(false)}>BACK</TipButton>
-        </Body>
-      </>
-    );
+  const open = taking && can;
   return (
     <>
-      <Bar {...props} />
-      <Body region="fence" window={windowOf(props)}>
-        <Heading>Shop</Heading>
-        <Offered zone="shop" cards={shop.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />
-        <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-          <TakeOut price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
-          <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
-        </div>
-      </Body>
+      <div inert={open} style={{ display: "contents" }}>
+        <Bar {...props} />
+        <Body region="fence" window={windowOf(props)}>
+          <Heading>Shop</Heading>
+          <Offered zone="shop" cards={shop.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />
+          <div className="row" style={{ gap: 16, justifyContent: "center" }}>
+            <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
+            <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+          </div>
+        </Body>
+      </div>
+      {open && (
+        <TakeOut
+          top={framedOf(props.dress, props.box, o)?.bar ?? BAR_H}
+          zone="remove"
+          cards={o.run.deck.map((c) => ({ uid: c.uid, face: faceOf(c), key: remove(c.uid) }))}
+          words={{ ask: "Which one goes?", gone: ends ? "Gone for good. Nothing else here is in your reach, so your visit ends." : "Gone for the rest of the run.", take: "Take it out" }}
+          price={<><Glyph name="gold" size={18} />{shop.removalPrice}</>}
+          onBack={shut}
+        />
+      )}
     </>
   );
 }
@@ -298,11 +304,11 @@ export function tileOf(deck: readonly { readonly uid: unknown; readonly name: st
   return (deck.find((x) => x.name === c?.name && x.text === c?.text)?.uid as number | undefined) ?? uid;
 }
 
-/** The way to the page that takes a card out: its price, and whether the visit ends with it. */
-function TakeOut(props: { readonly price: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
-  const tip = useTip({ title: `Take a card out: ${props.price} gold`, line: props.used ? "Done here once already." : !props.can ? "You can't pay for it." : props.ends ? "Then nothing here is left that you can pay for, so your visit ends." : "Pick one card of your deck. It is gone for the rest of the run." });
+/** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
+function OpenDeck(props: { readonly price: number; readonly can: boolean; readonly used: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
+  const tip = useTip({ title: `Take a card out: ${props.price} gold`, line: props.used ? "Done here once already." : !props.can ? "You can't pay for it." : props.ends ? "Then nothing here is left that you can pay for, so your visit ends." : "Look through your deck and pick one. Looking is free." });
   return (
-    <UiButton control="take-out" tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
+    <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${props.price} gold`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>
       <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}><Glyph name="junk" size={20} />TAKE A CARD OUT <Glyph name="gold" size={18} />{props.price}</span>
     </UiButton>
   );
@@ -343,6 +349,20 @@ function Study(props: Dressed) {
         {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
         {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
+      </Body>
+    </>
+  );
+}
+
+/** Something on the road, and a choice with a price (event.tsx). */
+function Event(props: Dressed) {
+  const at = eventOf(props.model);
+  if (at === null) return null;
+  return (
+    <>
+      <Bar {...props} />
+      <Body region="event" window={windowOf(props)}>
+        <EventPage at={at} phone={props.box.form === "phone"} heading={(name, says) => <Heading line={says}>{name}</Heading>} />
       </Body>
     </>
   );
@@ -434,6 +454,7 @@ function RestedOver(props: Dressed) {
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
+  if (eventOf(m) !== null) return { view: "service", service: "event" };
   switch (v) {
     case "encounter":
       return { view: "fight" };
@@ -482,7 +503,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     fight: at(Fight),
     reward: at(Reward),
     rest: at(Rest),
-    services: { fence: at(Fence), study: at(Study) },
+    services: { fence: at(Fence), study: at(Study), event: at(Event) },
     ending: at(Ending),
     drawers: { deck: Deck, map: MapDrawer, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
     route,
