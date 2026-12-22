@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
 import { Gem } from './Gem';
+import { kilnJob } from './jobs';
 import { beds, type Box, type Layout, type Trough } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
 import { Mark } from './signs';
@@ -76,7 +77,7 @@ export function Fire() {
 
 export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   const { board, hold, aim, note, open, preview } = usePlay<Hearthstone>();
-  const k = useScale(), { w, h } = layout.kiln, got = useBaked({ what: 'kiln', w, h, k });
+  const { w, h } = layout.kiln, got = useBaked(kilnJob(layout, useScale()));
   const mine = board.active === 'you' && board.phase === 'main', takes = mine && side.burns_left > 0;
   const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = mine ? side.burns_left : 0;
   // It flares when it has taken something.

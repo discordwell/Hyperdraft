@@ -2,6 +2,7 @@
  *  when something is lit or goes dark. */
 import { useEffect, useRef } from 'react';
 import { baked, bake, type Job } from './bake';
+import { fieldJob } from './jobs';
 import { beds, type Box, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import { known, type Hearthstone } from './types';
@@ -18,7 +19,7 @@ export function Light({ l, board }: { l: Layout; board: Hearthstone }) {
     const put = (job: Job, box: Box, much: number) => all.push({ job, box, much });
     for (const who of ['you', 'foe'] as const) {
       const side = board[who], edge = who === 'you' ? 'warm' as const : 'cool' as const, now = board.active === who, hero = board.cards[side.hero];
-      put({ what: 'field', whose: who, w: l.half[who].w, h: l.half[who].h, k, rise: who === 'foe' ? l.window.rise : 0, quarry: l.quarry }, l.half[who], now ? 0.8 : 0.35);
+      put(fieldJob(l, who, k), l.half[who], now ? 0.8 : 0.35);
       if (hero) put(jobOf(hero.art, 'hero', edge, k, [l.hero[who].w, l.hero[who].h]), l.hero[who], now ? 1 : 0.45);
       const step = Math.min(l.pane[0] + 20, l.window.w / Math.max(1, side.minions.length)), middle = l.window.x + l.window.w / 2;
       side.minions.forEach((id, i) => {

@@ -7,7 +7,8 @@ import { Blows } from './Blows';
 import { Held } from './Face';
 import { Gem } from './Gem';
 import { Kiln, Stones, at } from './Hearth';
-import { layout, openings, type Layout } from './layout';
+import { discJob, dotsOf, fieldJob, roomJob } from './jobs';
+import { layout, type Layout } from './layout';
 import { Light } from './Light';
 import { Lit, Picture, Scale, useScale } from './Pane';
 import { Shards } from './Shards';
@@ -16,11 +17,7 @@ import { known, type Hearthstone } from './types';
 
 const DESK = layout(1728, 894);
 
-function Wall({ l }: { l: Layout }) {
-  const k = l.phone ? Math.min(2, l.u * 1.6) : Math.min(1.25, l.u);
-  const got = useBaked({ what: 'room', w: l.W, h: l.H, k, openings: openings(l), table: l.table, phone: l.phone });
-  return <Picture of={got?.on} className="hs-wall" />;
-}
+const Wall = ({ l }: { l: Layout }) => <Picture of={useBaked(roomJob(l))?.on} className="hs-wall" />;
 
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
 function HandCard({ id }: { id: string }) {
@@ -64,18 +61,19 @@ function Ask({ board }: { board: Hearthstone }) {
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
-  if (board.phase === 'mulligan') return <div className="hs-ask">Tap the cards you do not want</div>;
-  if (hold?.picked.length && !sent) return <div className="hs-ask">{hold.source && card(hold.source)?.name}: choose a target</div>;
+  if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards you do not want</div> : null;
+  const asks = hold?.source ? card(hold.source) : undefined;
+  if (hold?.picked.length && !sent && asks) return <div className="hs-ask"><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
   if (away) return <div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>;
   return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
 }
 
 function End({ board, l }: { board: Hearthstone; l: Layout }) {
-  const k = useScale(), size = l.phone ? 96 : 164;
+  const k = useScale();
   return (
     <span className="hs-disc" data-sun={board.active}>
-      <Lit job={{ what: 'disc', w: Math.round(size * k) }} />
+      <Lit job={discJob(l, k)} />
     </span>
   );
 }
@@ -102,15 +100,11 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     const table = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${l.u}px`], ['--t-card-w', `${l.card[0] * l.u}px`], ['--pane-w', String(l.pane[0])]]) table?.style.setProperty(name, value);
   }, [l]);
-  const dpr = typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1, k = Math.round(l.u * dpr * 100) / 100;
+  const k = dotsOf(l);
   const mulligan = board.phase === 'mulligan';
   const { window: w, half, pane } = l;
   const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
-  const field = (whose: 'you' | 'foe') => (
-    <Lit
-      className="hs-field" job={{ what: 'field', whose, w: half[whose].w, h: half[whose].h, k, rise: whose === 'foe' ? w.rise : 0, quarry: l.quarry }}
-    />
-  );
+  const field = (whose: 'you' | 'foe') => <Lit className="hs-field" job={fieldJob(l, whose, k)} />;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
     <Scale.Provider value={k}>
@@ -118,7 +112,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
         <Wall l={l} />
         <Light l={l} board={board} />
         {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
-        <Place name="table" className="hs-window" style={at(w)} label="The window">
+        <Place name="table" exact className="hs-window" style={at(w)} label="The window">
           <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side">{field('foe')}
             <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
           </Place>

@@ -266,6 +266,7 @@
 /* ---- said on the iron between the rows */
 .hs-ask { left: 50%; top: calc(106 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
+.hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 .hs-lie { position: static !important; }
 .hs-ask ~ .hs-unsure { top: calc(148 * var(--u)); }

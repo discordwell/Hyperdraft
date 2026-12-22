@@ -4,7 +4,7 @@ import type { Baked, Job } from './paint/worker';
 
 export type { Baked, Job };
 
-const HANDS = 2;
+const HANDS = typeof navigator === 'undefined' ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency ?? 4) - 2));
 const canBake = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
 interface Order {
