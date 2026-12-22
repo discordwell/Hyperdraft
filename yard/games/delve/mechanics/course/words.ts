@@ -121,8 +121,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const per = typeof op.per === "number" ? op.per : n(op.per);
       // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
       // One that climbs says its first three counts, as the Fold and Drive Home do.
-      const each = op.climbs === true ? `${perCount(op, 1, per)} with one ${countWords(op.count)}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
-      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
+      const each = op.climbs === true ? `${perCount(op, 1, per)} with one${op.burns === true ? "" : ` ${countWords(op.count)}`}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
+      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}${op.burns === true ? "blow up its ore: " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
@@ -579,6 +579,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `${n} ore is shaken loose.`;
     case "packed":
       return `${n} more ore is yours when you win.`;
+    case "burnt":
+      return `${n} ore goes up in the blast.`;
     case "rang":
       return "A spike rings.";
     case "walled":
@@ -736,6 +738,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} shakes ${n} ore loose.`;
     case "packed":
       return `${card}${at} finds ${n} more ore, yours when you win.`;
+    case "burnt":
+      return `${card}${at} blows up ${n} ore.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -886,6 +890,8 @@ export type CourseView = {
   readonly loose: number;
   /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
   readonly extra?: number;
+  /** 2026-12-22: ore dug that went up in Burst the Vein's blast, paid no more. Absent: none. */
+  readonly burnt?: number;
   /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
   readonly lost: number;
   /** The health it took from her walls. */
@@ -1049,8 +1055,8 @@ export function courseLines(view: Json): string[] {
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
-  const found = v.extra ?? 0;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${dug + found > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const found = v.extra ?? 0, burnt = v.burnt ?? 0;
+  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

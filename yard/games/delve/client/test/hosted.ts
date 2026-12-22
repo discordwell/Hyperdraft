@@ -1,5 +1,5 @@
 // The saves a hosted head registers (ADDENDUM-15, 2026-12-20): every PLAYABLE head is hosted as soon as it is written,
-// and a run saved on it must open on every later head. make-saves.test.tsx writes a head's own saves, made with its own
+// and a run saved on it must open on every later head. A tool wrote each head's own saves until 2026-12-22, made with its own
 // code, into fixtures/hosted-<commit>/; hosted-heads.test.tsx and hosted-heads-moved.test.tsx read every folder it wrote.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -43,7 +43,7 @@ export const fileOf = (variant: string | null, moment: Moment): string => `${var
 export type Made = {
   /** The commit whose code made them. */
   readonly commit: string;
-  /** Its content hash by variant ("default": the pack's own), as engine.tsx RELEASED lists them. */
+  /** Its content hash by variant ("default": the pack's own). */
   readonly hashes: Readonly<Record<string, string>>;
   readonly seed: number;
   readonly difficulty: "hard";
@@ -77,10 +77,10 @@ export const waiting = (s: DelveState): string | null => {
   return event !== undefined && event.chose === null ? event.id : null;
 };
 
-/** A folder of saves make-saves.test.tsx wrote: its name, how they were made, what each showed, and its files. */
+/** A folder of a head's own saves: its name, how they were made, what each showed, and its files. */
 export type Hosted = { readonly name: string; readonly dir: string; readonly made: Made; readonly facts: Readonly<Record<string, Facts>>; readonly saves: readonly string[] };
 
-/** Every folder of fixtures/ that make-saves.test.tsx wrote (it holds made.json), by name. */
+/** Every folder of fixtures/ with a head's own saves (it holds made.json), by name. */
 export function hostedFolders(): readonly Hosted[] {
   return readdirSync(FIXTURES)
     .filter((name) => existsSync(join(FIXTURES, name, "made.json")))

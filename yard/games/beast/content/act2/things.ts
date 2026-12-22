@@ -23,8 +23,10 @@
 // `strings`), each with what it is known for as its rule. SCP-914, the one before the middle room (LN729), is the
 // smallest room:
 // - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its dial
-//   turns one setting a move, in that order, round and round. On 1:1 it copies what is put to it: a card he aims at it
-//   that turn puts out a wrong copy of him (a call), and left alone it rebuilds itself (a mend). Safe, as the wiki has it.
+//   turns one setting a move, in that order, round and round. It works on what is put to it, as in the entry: the last
+//   card he aims at it each turn is upgraded on Fine, two on Very Fine, gone on Rough and half on Coarse, for this fight
+//   (2026-12-22), and on 1:1 it puts out a wrong copy of him (a call), or left alone rebuilds itself (a mend). Safe, as
+//   the wiki has it.
 // - SCP-049, the Plague Doctor: he cures what he calls the Pestilence, and the cured get up as his patients. His second
 //   move cures one more, who comes into the fight; his touch is his big hit. Euclid.
 // - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every hit of his cuts bars off the cage,
@@ -144,8 +146,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
   // SCP-914 (LN703), the Hard room before the middle: found on 1:1, and its dial turns one setting a move, Fine, Very
-  // Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on 1:1 it rebuilds itself, or puts
-  // out a wrong copy of him where he aimed at it (mechanics/cage/foes/scp_914.ts). 0 on the first turn, then 9, 12, 8, 4.
+  // Fine, Rough, Coarse and 1:1, round and round. What each makes of the last card he aimed at it is its rule's
+  // (mechanics/cage/foes/scp_914.ts). On Coarse it takes the cage apart too; on 1:1, with no card in it, it rebuilds
+  // itself. 0 on the first turn, then 9, 12, 8, 4.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
   // 2026-12-22, the Hard tuning: 155 to 137 (151 on Hard, just past that turn), hits 14, 10 and 5 to 12, 8 and 4.
   // 50 arrivals: 86% won to 90%, 18 health lost to 17.

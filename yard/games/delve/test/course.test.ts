@@ -937,6 +937,8 @@ describe("promises 1 and 7 through the engine", () => {
     };
     const whole = withTuning({ seamPays: "whole" });
     expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 4 } });
+    // 2026-12-22: what went up in Burst the Vein's blast is not paid.
+    expect(close(fixture, { dug: 2, loose: 1, burnt: 3 })).toEqual({ ore: { 2: 1 } });
     expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 2 } });
     expect(close(whole, { dug: 4, loose: 1, seam: { metal: 2, ore: 0, start: 4 } })).toEqual({ ore: { 2: 6 } });
   });

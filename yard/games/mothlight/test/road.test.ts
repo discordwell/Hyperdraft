@@ -274,16 +274,22 @@ it("the lantern's line names the Flame the next fight really starts with", () =>
   expect(flameOf(2, game)).toBe(screen.statuses["grit"]);
 });
 
-it("sells a warm bed at a cove in place of its two choices, to someone hurt who can pay", () => {
+it("sells one night in a warm bed at a cove, as good as a rest, and the cove's choice is still there", () => {
   const { state, stop } = first(1, s => s.kind === "cove");
   state.run.day = stop.row + 1;
   const keys = (at: GameState) => observe(game, at).legal.map(l => l.key);
   expect(keys(state)).toContain("mech:wick:bed");
   const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
   const slept = act(at({ hp: 20, maxHp: 64, gold: 100 }), "mech:wick:bed");
-  expect([slept.run.hp, slept.run.gold]).toEqual([64, 100 - 44 * BED.each]);
+  expect([slept.run.hp, slept.run.gold]).toEqual([39, 100 - 19 * BED.each]);
   expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
-  expect(keys(slept).every(key => key.startsWith("travel:"))).toBe(true);
+  expect(keys(slept)).toEqual(keys(state).filter(key => key !== "mech:wick:bed"));
+  const rested = act(slept, "offDuty:rest");
+  expect(rested.run.hp).toBe(58);
+  expect(keys(rested).every(key => key.startsWith("travel:"))).toBe(true);
+  // One hurt by less than a night pays for what is missing.
+  const near = act(at({ hp: 60, maxHp: 64, gold: 100 }), "mech:wick:bed");
+  expect([near.run.hp, near.run.gold]).toEqual([64, 100 - 4 * BED.each]);
   // As far as the gold goes, and an odd coin stays.
   const short = act(at({ hp: 20, maxHp: 64, gold: 10 * BED.each + 1 }), "mech:wick:bed");
   expect([short.run.hp, short.run.gold]).toEqual([30, 1]);

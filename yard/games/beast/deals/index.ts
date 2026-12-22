@@ -8,6 +8,7 @@
 // folder, the list and the flags to it.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
+import { A_CELL_FOR_TWO } from "./a-cell-for-two.ts";
 import { BACK_TO_FRONT_EARMUFFS } from "./back-to-front-earmuffs.ts";
 import { ENORMOUS_TROUSERS } from "./enormous-trousers.ts";
 import { ONE_MORE_CRISP } from "./one-more-crisp.ts";
@@ -18,4 +19,5 @@ export const DEALS: Readonly<Record<string, DealFile>> = {
   "same-again-porridge": SAME_AGAIN_PORRIDGE,
   "back-to-front-earmuffs": BACK_TO_FRONT_EARMUFFS,
   "one-more-crisp": ONE_MORE_CRISP,
+  "a-cell-for-two": A_CELL_FOR_TWO,
 };

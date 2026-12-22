@@ -182,9 +182,12 @@ describe("what is set for next turn", () => {
 describe("cards of the hand", () => {
   it("asks for a card and takes no refusal where the choice must be made", () => {
     const took: CardUid[] = [];
-    const { es } = open([card("a", face(1, [])), card("b", face(1, []))], { handChoice: { take: (_es, _s, _ev, uid) => void took.push(uid), words: () => ({ pick: "", done: "" }), pick: () => null } });
+    const { es, game } = open([card("a", face(1, [])), card("b", face(1, []))], { handChoice: { take: (_es, _s, _ev, uid) => void took.push(uid), words: () => ({ pick: "", done: "" }), pick: () => null } });
     beginModuleChoice(es, { id: "own", ev: "burn" }, 1, true);
     expect(handChoiceOptions(es.enc).map((x) => x.t)).toEqual(["chooseCard", "chooseCard"]);
+    // Regression (ask mothlight, 2026-12-22): the text page said "up to 1", and three people looked for a way to take none.
+    const o = observe(game, es.state);
+    expect(o.screen.view === "encounter" && o.screen.pending).toMatchObject({ must: true });
     chooseCard(es, es.enc.piles.hand[0]!.uid);
     expect([took.length, es.enc.pending]).toEqual([1, null]);
   });
