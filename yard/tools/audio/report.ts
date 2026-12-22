@@ -82,7 +82,7 @@ export type AudioTable = {
   /**
    * The game's bed build, each a command run from yard/: `offline` builds every bed from the downloads kept in
    * `sourceDir` alone; `online` first downloads what is not kept, refusing a file without its pinned sha256. Either with
-   * a bed's id after it builds that bed alone (the site's build, tracks.ts). Absent: the beds are built with the game's
+   * a bed's id after it builds that bed alone (the site's build, site-beds.ts). Absent: the beds are built with the game's
    * client, as the first game's are, and a bed not built here is the report's fault.
    */
   readonly bedBuild?: { readonly offline: readonly string[]; readonly online: readonly string[] };

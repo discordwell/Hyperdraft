@@ -4,6 +4,8 @@ import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
+/** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
+const UNIT = .92, MIDDLE = .53;
 /** How long a shown page waits for graphics the browser took away, and the most one frame of the wait counts, in ms. */
 const AWAY_MS = 4000, FRAME_MS = 100;
 
@@ -20,7 +22,9 @@ export function makeStage(style:Cinema) {
     const surface = canvas.current;
     if (failed || !surface) return;
     const {clock,replay,table} = latest.current;
-    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true});
+    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
+      plays:(who,name)=>scene.plays(who,name),
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;
@@ -62,16 +66,18 @@ export function makeStage(style:Cinema) {
           }
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
-        const size = rig.height * .92;
+        const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,force);
+        const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
-        return {id:rig.who,pose:pose.pose,x:pose.x,y:pose.y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
-          box:{x:pose.x-size*.5,y:pose.y-size,w:size,h:size}};
+        const [across,aloft] = scene.stands(rig.who);
+        const x = pose.x+across*size, y = pose.y-aloft*size;
+        return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+          box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.draw(time,jolt);
