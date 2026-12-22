@@ -15,7 +15,7 @@ import { runPushed } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 
 /** The most times one person goes down in a fight before he stays there. */
-export const FALLS_MOST = 40;
+export const FALLS_MOST = 12;
 
 /** The health he stands up with. */
 export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp">): number {
