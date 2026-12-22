@@ -27,10 +27,10 @@ export type Measured = {
 /** The box a stand-in is drawn for: a figure about twice as tall as it is wide. */
 export const STAND_IN_BOX = { w: 240, h: 480 } as const;
 
-/** Whether a figure's pictures are drawn left for right: the scene has it face the other way than it is painted (game.ts `ArtTable.paintedFacing`). */
-export function turnsAbout(art: Pick<ArtTable, "paintedFacing">, key: string, faces: StageFigure["faces"] | undefined): boolean {
-  const painted = art.paintedFacing?.(key) ?? null;
-  return painted !== null && faces !== undefined && painted !== faces;
+/** Whether a figure's pictures are drawn left for right: the scene has it face the other way than they do (game.ts `ArtTable.drawnFacing`). */
+export function turnsAbout(art: Pick<ArtTable, "drawnFacing">, key: string, faces: StageFigure["faces"] | undefined): boolean {
+  const way = art.drawnFacing?.(key) ?? null;
+  return way !== null && faces !== undefined && way !== faces;
 }
 
 /** A drawing made in code as an image's address. */

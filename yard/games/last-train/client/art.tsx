@@ -389,7 +389,7 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
-  paintedFacing: (key) => PAINTED[figureId(key) ?? ""] ?? null,
+  drawnFacing: (key) => PAINTED[figureId(key) ?? ""] ?? null,
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);

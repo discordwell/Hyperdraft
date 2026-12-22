@@ -582,6 +582,12 @@ describe("the Town's models on the line ahead", () => {
       expect(spot([town, model(2), model(3)], 2).feet.x, `${name}: the first keeps its place`).toBeCloseTo(alone, 1);
       expect(spot([town, model(2), model(3)], 3).feet.x, `${name}: the second comes up on its left`).toBeLessThan(alone);
     }
+    // Daisy's plate hangs between the two, over neither one's arms, in a window tall enough for them to stand over a foe's own height.
+    for (const kinds of [["town_model", "town_model"], ["slag_ladle", "slag_ladle"]])
+      for (const [w, h] of [[1728, 934], [1440, 900], [1920, 1080]] as const) {
+        const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 4, cars: {}, foes: kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "ahead" } })) }, aspectOf);
+        for (const f of l.foes) expect(f.box.y, `${w}x${h} ${f.art}`).toBeGreaterThanOrEqual(l.hero.plate.y + l.hero.plate.h - 1);
+      }
     expect(facesOf({ place: { at: "ahead" }, feet: { x: 100, y: 0 } }, 300)).toBe("right");
     expect(facesOf({ place: { at: "ahead" }, feet: { x: 500, y: 0 } }, 300)).toBe("left");
     expect(facesOf({ place: { at: "alongside" }, feet: { x: 100, y: 0 } }, 300)).toBe("left");

@@ -79,10 +79,9 @@ export const HERO_HOLD = 24;
  * stand taller: `tall` times a foe's height at most, tried down to 1 where the width is short; the track never so high that
  * the engine at the train's largest leaves less than `sky` of the height over it; their feet at most `sunk` px behind their
  * plates for the sake of that. `lead`: how far the train stands back from the window's left, a share of the width, so they
- * are ahead of it. `gap`: between two of them; `step`: the least between two middles, however crowded the ground. `plate`:
- * Daisy's plate's height there, its two rows and no more, for it hangs over the arms of those either side of it.
+ * are ahead of it. `gap`: between two of them; `step`: the least between two middles, however crowded the ground.
  */
-export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, lead: 0.05, gap: 20, step: 40, plate: 62 } as const;
+export const NEAR = { tall: [1.25, 1.18, 1.11, 1.05, 1], sky: 0.05, sunk: 20, lead: 0.05, gap: 20, step: 40 } as const;
 /** The most flatcars a train runs (Long Siding, LN290). */
 export const FLATCARS_MOST = 10;
 
@@ -296,7 +295,11 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const { H } = o;
   const tall = o.tall * FOE * H;
   const row = o.bandTop - FEET_OVER_BAND;
-  const over = INTENT.rail + INTENT.h + INTENT.gap;
+  // Two of them stand either side of Daisy's plate, and reach under it. Regression (a player's look, 2026-12-22): it lay over
+  // the models' arms and a ladle's handle.
+  const under = o.line.length < 2 ? 0 : PLATE.gap + PLATE.h;
+  const meant = INTENT.rail + INTENT.h + INTENT.gap;
+  const over = Math.max(meant, under);
   // With one aboard the track stays: he needs all of the sky over it.
   const least = o.aboard ? RAIL * H : BAR_H + NEAR.sky * H + o.engine.h;
   const rail = Math.round(Math.min(RAIL * H, Math.max(least, row - over - tall)));
@@ -311,7 +314,7 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const to = centres.at(-1)! + ws.at(-1)! / 2;
   const alongs = o.beside.map(width).reduce((n, w, i) => n + w * (i === 0 ? 1 : ALONG_SEEN), 0);
   const end = o.HI - (alongs === 0 ? 0 : alongs + NEAR.gap);
-  const fits = to <= end && (o.tall <= 1 || rail + over + tall <= row + NEAR.sunk);
+  const fits = to <= end && (o.tall <= 1 || (rail + meant + tall <= row + NEAR.sunk && rail + under + tall <= row));
   if (to <= end || ws.length === 1) return { tall, rail, centres, heroFrom, to: Math.min(to, end), fits };
   const last = Math.max(first + NEAR.step * (ws.length - 1), end - ws.at(-1)! / 2);
   const k = (last - first) / (centres.at(-1)! - first);
@@ -433,7 +436,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     HI,
     PLATE_GAP,
   );
-  const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: ahead === null ? PLATE.h : NEAR.plate };
+  const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE.h };
   const rowPlate = new Map(rowFoes.map((f, i) => [f.uid, { x: row[i + 1]!.x, y: rowY, w: row[i + 1]!.w, h: PLATE.h } satisfies Rect]));
   const rowChip = new Map(boardedCars.map((n, i) => {
     const r = row[1 + rowFoes.length + i]!;

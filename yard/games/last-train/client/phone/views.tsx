@@ -5,7 +5,7 @@
 // thing that only explains) or a hold (a thing that acts), the shell's rule. views.tsx sends a phone's box here.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Difficulty, ViewProps, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
@@ -32,7 +32,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, trainNow, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
+import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, trainNow, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -61,6 +61,41 @@ const Abs = (props: { readonly r: { readonly x: number; readonly y: number; read
 const SCROLLS_DOWN: CSSProperties = { overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-x pan-y" };
 /** A row that scrolls sideways by finger. */
 const SCROLLS_ALONG: CSSProperties = { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain", touchAction: "pan-x pan-y", flexWrap: "nowrap" };
+
+/**
+ * A row that scrolls sideways by finger. While things stand past its right edge a mark there says how many, and a press
+ * of it goes on to them; `past`: how many at first. Regression (a player's look,
+ * 2026-12-22): the shop's two fittings stood off the edge at 844 by 390 with nothing to say so.
+ */
+function Along(props: { readonly past: number; readonly zone?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
+  const row = useRef<HTMLDivElement | null>(null);
+  const [past, setPast] = useState(props.past);
+  const tip = useTip({ title: `${past} more`, line: "Swipe the row, or press here." });
+  const count = () => {
+    const el = row.current;
+    if (el === null) return;
+    const edge = el.getBoundingClientRect().right;
+    setPast([...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.left + r.width / 2 > edge).length);
+  };
+  useEffect(count);
+  return (
+    <div style={{ position: "relative", alignSelf: "stretch" }}>
+      <div ref={row} data-zone={props.zone} onScroll={count} style={{ display: "flex", gap: GAP, ...props.style, ...SCROLLS_ALONG }}>
+        {props.children}
+      </div>
+      {past > 0 && (
+        <button type="button" {...tip} tabIndex={-1} aria-label={`${past} more to the right`} data-control="scroll-more" data-scroll-more="along" className="display" onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.8, behavior: "smooth" })} style={{ position: "absolute", right: 0, bottom: 0, width: ALONG_W, height: TAP, minWidth: 0, minHeight: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, fontSize: 15, borderRadius: TAP / 2 }}>
+          +{past}
+          <svg width={14} height={14} viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+/** The mark's width: "+3" and its chevron. */
+const ALONG_W = 58;
 
 /** A way on at the column's foot: the page's action, a tap tall and the column wide. */
 function Way(props: { readonly r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly actionKey: ActionKey; readonly tip: { readonly title: string; readonly line: string }; readonly moveOn: string; readonly children: ReactNode }) {
@@ -291,11 +326,11 @@ export function PhoneReward(props: Props) {
             {won.heal > 0 && <PaidHeal n={won.heal} />}
           </div>
         )}
-        <div data-zone={ZONE.reward} style={{ display: "flex", gap: GAP, justifyContent: L.scrolls ? "flex-start" : "center", ...SCROLLS_ALONG }}>
+        <Along past={0} zone={ZONE.reward} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
           {choice.options.map((c, i) => (
             <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
           ))}
-        </div>
+        </Along>
         {berth.length > 0 && <PhoneBerth berth={berth} o={o} />}
       </div>
       {set !== "" && (
@@ -323,6 +358,9 @@ export function PhoneReward(props: Props) {
   );
 }
 
+/** How far the land fades out before the column of words. */
+const COLUMN_FADE = 28;
+
 /**
  * Where fittings are found, on a phone (find.tsx): the place over the whole page, the carriage with the fittings on it in
  * the content's column, and in the column at the right what the page is and who says it, over LEAVE.
@@ -347,7 +385,8 @@ function PhoneFind(props: Props) {
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0 }}>
         <FindPlace l={l} picture={backdropOf(o.inner.run.act)} cars={trainNow(o)} found={found} finder={false} phone />
-        <div aria-hidden="true" style={{ position: "absolute", left: col.x - GAP, right: -spread, top: 0, bottom: 0, background: "color-mix(in srgb, var(--ground) 88%, transparent)" }} />
+        {/* The words' ground at the right, the land going under it with no hard edge. */}
+        <div aria-hidden="true" style={{ position: "absolute", left: col.x - GAP - COLUMN_FADE, right: -spread, top: 0, bottom: 0, background: `linear-gradient(to right, transparent, color-mix(in srgb, var(--ground) 88%, transparent) ${COLUMN_FADE}px)` }} />
       </div>
       <Abs r={words} style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 6 }}>
         <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.2 }}>
@@ -403,6 +442,9 @@ function CratePrice(props: { readonly n: number; readonly h: number; readonly on
 /** The width a fitting of the crate is drawn at on a phone: the shell's offer row, its picture beside its words. */
 const CRATE_RELIC_W = 240;
 
+/** The removal's control in the column. */
+const REMOVE_PHONE: CSSProperties = { minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4, textAlign: "center" };
+
 /** The Cash Cow's shop on a phone: the crate in a row that scrolls sideways; her line, the removal and LEAVE in the column. */
 export function PhoneShop(props: Props) {
   const m = props.model;
@@ -413,13 +455,14 @@ export function PhoneShop(props: Props) {
   const leave = key("leaveFence", () => true);
   const removal = removalOf(m);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
-  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removal !== null, line: said.map((x) => x.text).join(" ") });
+  // The removal keeps its place while the scrip does not reach it, as on a desk.
+  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: !s.removalUsed, line: said.map((x) => x.text).join(" ") });
   const f = L.frame;
   const named = (n: string) => L.parts.find((p) => p.name === n)?.r;
   return (
     <WithRemoval {...props} top={BAR_H}>
       <div data-region="shop" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-          <div style={{ display: "flex", gap: GAP, alignItems: "flex-start", ...SCROLLS_ALONG }}>
+          <Along past={s.cards.length + s.relics.length - L.parts.filter((p) => p.name.startsWith("price")).length} style={{ alignItems: "flex-start" }}>
             {s.cards.map((c, i) => {
               const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
               return (
@@ -442,7 +485,7 @@ export function PhoneShop(props: Props) {
                 </div>
               );
             })}
-          </div>
+          </Along>
       </div>
       <Abs r={L.lineBox} region="shop-line" style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 4 }}>
         <TraderPicture />
@@ -454,7 +497,7 @@ export function PhoneShop(props: Props) {
           <span data-words="story">{bible(`shop/act-${o.run.act}`)}</span>
         </p>
       </Abs>
-      {removal !== null && <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} style={{ ...at(named("remove a card")!), minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4 }} />}
+      {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} style={{ ...at(named("remove a card")!), ...REMOVE_PHONE }} /> : !s.removalUsed && <RemovalDim price={s.removalPrice} gold={o.run.gold} style={{ ...at(named("remove a card")!), ...REMOVE_PHONE }} />}
       {leave !== null && (
         <Way r={named("leave")!} actionKey={leave} tip={{ title: "Leave", line: `${W.leaveShop[0]!.toUpperCase()}${W.leaveShop.slice(1)}, and roll on.` }} moveOn="leave">
           LEAVE

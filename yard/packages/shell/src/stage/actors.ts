@@ -4,8 +4,8 @@
 // Every pose comes through the game's art table: its picture in that pose (`ArtTable.figure`), else its stand-in, the
 // drawing made in code that stands in for it (`ArtTable.standIn`), the same for every pose, leaning as the pose would
 // (rig.ts). A drawing has its alpha measured once at load: the feet go on the middle of the bottom rows, and one scale
-// per figure, from its idle, makes it the height the scene gives it. A picture is drawn as painted, or left for right
-// where the scene has the figure face the other way than it is painted (`ArtTable.paintedFacing`).
+// per figure, from its idle, makes it the height the scene gives it. A picture is drawn as it is, or left for right
+// where the scene has the figure face the other way than its picture does (`ArtTable.drawnFacing`).
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
@@ -62,7 +62,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
 
 /** Loads every pose of the figures named, through the same table the stage draws from (`ShellParts.load`); one that may stand facing either way, both ways. */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
-  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.paintedFacing?.(key) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
+  for (const key of figures) for (const pose of game.stage.poses(key)) for (const faces of game.art.drawnFacing?.(key) == null ? (["left"] as const) : (["left", "right"] as const)) void loadPose(game.art, key, pose, faces);
 }
 
 /** The outline's width round a figure, in the stage's pixels: thin. */

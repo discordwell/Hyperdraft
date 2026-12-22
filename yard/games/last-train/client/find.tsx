@@ -97,6 +97,12 @@ export function findLayout(a: { readonly w: number; readonly h: number; readonly
   };
 }
 
+/**
+ * How tall a fitting of that `aspect` stands on the deck over a ticket `w` wide: a wide one shorter, so all of them are
+ * drawn at about one size. Regression (a player's look, 2026-12-22): at one height an Ash Pan was three Spark Arrestors wide.
+ */
+export const fittingH = (l: Pick<FindLayout, "stand">, w: number, aspect: number): number => Math.min(l.stand / Math.max(1, Math.sqrt(aspect)), (w * STAND.wide) / aspect);
+
 export type Found = { readonly relic: string; readonly name: string; readonly text: string; readonly key: ActionKey | null; readonly take: { readonly title: string; readonly line: string } };
 
 /** The place, its siding and the fittings on it, filling the area it stands in (`findLayout`, of that area); `finder`: who says so is there too. */
@@ -152,7 +158,7 @@ function Thing(props: { readonly f: Found; readonly l: FindLayout; readonly at: 
   const tip = useTip(f.take, { page: `r:${f.relic}` });
   const art = `relic/${f.relic}`;
   const aspect = aspectDrawn(art);
-  const h = Math.min(l.stand, (props.at.w * STAND.wide) / aspect);
+  const h = fittingH(l, props.at.w, aspect);
   const column: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "stretch" };
   return (
     <div data-offer={art} style={{ position: "absolute", left: props.at.x, width: props.at.w, top: l.deck - h, bottom: 2, pointerEvents: "none", ...column }}>

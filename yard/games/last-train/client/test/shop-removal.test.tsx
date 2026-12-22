@@ -12,7 +12,7 @@ import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { gestures } from "../gestures.tsx";
-import { REMOVE_WORDS, RemoveCard, Shop } from "../pages.tsx";
+import { REMOVE_WORDS, RemovalDim, RemoveCard, Shop } from "../pages.tsx";
 import { PhoneShop } from "../phone/views.tsx";
 import type { Model } from "../shape.tsx";
 import { SEL, ZONE, pageObs } from "../shape.tsx";
@@ -94,6 +94,21 @@ describe("the shop's card removal (LN539)", () => {
       expect(after.model.legal.map((l) => l.key)).toEqual(model.legal.map((l) => l.key));
       expect(tagsWith(after.markup, { "data-region": "take-out" })).toEqual([]);
       expect(tagsWith(after.markup, { "data-control": TAKE_OUT.open }).length).toBe(1);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-22): it went once the scrip ran short, and the land under it jumped up.
+  it("keeps its place, dim and no control, while the scrip does not reach it", () => {
+    for (const [form, size] of BOXES) {
+      const where = `${form} ${size.w}x${size.h}`;
+      const before = drawnAt("shop", size, form);
+      const obs = before.model.obs as unknown as { readonly inner: { readonly run: object } };
+      const model = { ...before.model, shown: null, legal: before.model.legal.filter((l) => !removeKeys(before.model).includes(l.key)), obs: { ...obs, inner: { ...obs.inner, run: { ...obs.inner.run, gold: 10 } } } } as unknown as Model;
+      const view = form === "desk" ? Shop : PhoneShop;
+      const page = view({ model, box: before.box, send: () => undefined }) as ReactElement;
+      expect(elementsOf(page).filter((e) => e.type === RemoveCard), where).toEqual([]);
+      const dim = elementsOf(page).filter((e) => e.type === RemovalDim) as ReactElement<{ readonly gold: number }>[];
+      expect(dim.map((e) => e.props.gold), where).toEqual([10]);
     }
   });
 });

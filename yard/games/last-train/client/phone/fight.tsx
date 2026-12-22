@@ -20,6 +20,7 @@
 // (title.tsx `PLACE_PX`), so the rect is as tall as puts that row on the layout's rail; the app clips what falls under
 // the box. Pure: no React, no DOM.
 
+import type { CSSProperties } from "react";
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
@@ -43,6 +44,11 @@ export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 export const PLATE_H = TAP;
 /** A plate as tall as it is drawn with its second line: what the turn leaves it, or its statuses. */
 export const PLATE_FULL_H = 55;
+/**
+ * A plate that stands on the hand's edge takes its second line upward, over its foe's feet. Regression (a player's look,
+ * 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
+ */
+export const plateGrows = (plate: Rect, band: Rect): CSSProperties => (plate.y + PLATE_FULL_H > band.y ? { transform: `translateY(calc(${plate.h}px - 100%))` } : {});
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
 /** Between two plates of one row, and between a plate and the feet or rail over it. */
