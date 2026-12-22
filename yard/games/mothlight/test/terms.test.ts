@@ -1,5 +1,5 @@
 // The wiki in the page keeps what the game keeps for the player to find (wiki/index.ts, wiki/terms.ts): who waits past
-// the first beacon, what a boss turns into as it falls, and what is in the dark water. And a line of its terms that
+// the first beacon, the page of what rises as a boss falls, and what is in the dark water. And a line of its terms that
 // speaks of every card holds for every card.
 // From yard/: node_modules/.bin/vitest run --config vitest.config.ts games/mothlight/test/terms.test.ts
 
@@ -13,7 +13,7 @@ import { wikiData } from "../wiki/index.ts";
 const file = (await askFor(readManifest("mothlight")))!;
 const foes = Object.values(game.content.enemies);
 /** What a boss alone turns into: the Choristers a fallen boss calls have fights of their own in her act. */
-const shapes = new Set(Object.values(wikiData.comesBack!.as).flat().filter((id) => !file.later!.some((p) => p.id === `e:${id}`)));
+const shapes = new Set(Object.values(wikiData.comesBack!).flat().filter((id) => !file.later!.some((p) => p.id === `e:${id}`)));
 const open = JSON.stringify(file.pages);
 const named = (names: readonly string[], text: string): string[] => names.filter((n) => new RegExp(`\\b${n}\\b`).test(text));
 
@@ -25,9 +25,13 @@ describe("the wiki in the page", () => {
     expect(file.later!.map((p) => p.id).sort()).toEqual(later.map((f) => `e:${f.id}`).sort());
   });
 
-  it("names what a boss turns into once that has stood in front of the player, and has its page then", () => {
+  // Its plate says so from the start, and its page with it (the lead of Mothlight, 2026-12-22).
+  it("says on a boss's own page alone that it comes back, and has the page of what rises once that has stood in front of the player", () => {
     expect(shapes.size).toBeGreaterThan(5);
-    expect(named(foes.filter((f) => shapes.has(f.id)).map((f) => f.name), JSON.stringify([file.pages, file.later]))).toEqual([]);
+    const bosses = foes.filter((f) => wikiData.comesBack![f.id] !== undefined);
+    const pageOf = (id: string) => file.later!.find((p) => p.id === `e:${id}`)!;
+    expect(named(foes.filter((f) => shapes.has(f.id)).map((f) => f.name), JSON.stringify([file.pages, file.later!.filter((p) => !bosses.some((b) => p.id === `e:${b.id}`))]))).toEqual([]);
+    for (const b of bosses) expect(pageOf(b.id).text, b.name).toContain(`Comes back: ${b.traits!.find((t) => t.id === "returns")!.says}`);
     for (const id of shapes) expect(file.met!.find((p) => p.id === `e:${id}`)?.met, id).toEqual([`e:${id}`]);
   });
 
