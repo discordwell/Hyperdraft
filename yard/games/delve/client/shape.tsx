@@ -457,6 +457,8 @@ export type Local = {
    * on its choice (`CONTROL.sit`, `CONTROL.burn`), closed by its Back, Escape or any step, with the night still to spend.
    */
   readonly night?: NightWork | null;
+  /** The card picked from Keld's list while it is open (its uid), its raise beside it to press (2026-12-22). Absent: none. */
+  readonly nightPick?: number | null;
   /**
    * G2: the card whose next tier is shown on its peek (peek.tsx), by the uid the page draws it under: opened by a
    * right-click or a long press on the card (L118, the owner: "when I right-click on a card, I should be able to see the
@@ -513,8 +515,8 @@ export type Msg =
   | { readonly t: "credits" }
   // The deck opened at the trader's to take a card out, or shut with nothing taken.
   | { readonly t: "removing"; readonly open: boolean }
-  // The bunk's list opened for one of its nights, or shut with the night still to spend.
-  | { readonly t: "night"; readonly open: NightWork | null };
+  // The bunk's list opened for one of its nights, or shut with the night still to spend; `pick`, a card of Keld's picked.
+  | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
 
 /**
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
@@ -574,6 +576,7 @@ export type Model = {
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
   readonly night?: NightWork | null;
+  readonly nightPick?: number | null;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
   readonly hintsDone?: readonly HintId[];
