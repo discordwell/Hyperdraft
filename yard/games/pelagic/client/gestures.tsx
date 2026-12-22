@@ -16,7 +16,9 @@
 //   pack mech:fall:act:…            drag the follower to the seabed's second       board/water.tsx `Acting`
 //                                   button; one that names a thing then waits,
 //                                   and a press on the thing is it
-//   pack mech:fall:stones:…         press the button of those colours              fight.tsx `Stones`
+//   pack mech:fall:ink:c5.c9g…      press each card, then Maren, or, of a card     ink.tsx (or drag each onto her)
+//                                   with no colour, the one of her three it is
+//   pack mech:fall:stones:…         press a pearl of each colour in turn           stones.tsx (or drag each into its stone)
 //   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
 //   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
 //   removeCard (the cleaners)       press the clean-out, then the card             shop.tsx `CleanOut` (LN539, LN2089)
@@ -126,6 +128,8 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   }
   const mine = actOf(key);
   if (mine?.act === "act") return actGesture(obs, key, mine);
+  if (mine?.act === "stones") return inTurn(mine.colours.map((c): Gesture => ({ kind: "click", at: sel.control(`stone:${c}`) })));
+  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: sel.control(`ink:${c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)}`) }]));
   const a = packOf(l);
   if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };
