@@ -60,18 +60,18 @@ describe("the Clerk", () => {
     expect(cuts(playIn(playIn(f, 0), 1))).toEqual([1]);
   });
 
-  it("its number is the hit as it lands: softer Starstruck, harder Cornered", () => {
+  // Regression (the foes' critic, 2026-12-22): one Cornered by a burst cut for 5 under a sentence that says 2.
+  it("cuts for the number it says, whatever is on it: Starstruck, or Cornered by a burst", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { hard: true });
     const starred = edit(f.s, (es) => void Object.assign(es.enc.enemies[0]!.statuses, { starstruck: 1 }), f.game);
     const soft = playIn(playIn({ ...f, s: starred }, 0), 1);
-    expect([cuts(soft), hits(soft)]).toEqual([[1], [1]]);
+    expect([cuts(soft), hits(soft)]).toEqual([[2], [2]]);
     const burst = press(foeFight([{ key: "clerk", in: true }, "security"], [], { hard: true, pile: ["put_up_bars", "duck", "duck", "duck", "duck"] })).after;
     expect(lineOf(burst, 0).out).toBe(1);
     const es = read(burst.s, burst.game);
     const held = (kind: string) => es.enc.piles.hand.find((h) => es.run.deck[h.uid]!.card === `beast_${kind}`)!.uid;
     const hard = playIn(playIn({ ...burst, hand: [held("put_up_bars"), held("duck")] }, 0), 1);
-    expect(cuts(hard)).toEqual(hits(hard));
-    expect(hits(hard)[0]).toBeGreaterThan(2);
+    expect([cuts(hard), hits(hard)]).toEqual([[2], [2]]);
   });
 
   it("a cut can end the run, and the fight stops there", () => {

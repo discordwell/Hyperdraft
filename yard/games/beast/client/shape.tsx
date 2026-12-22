@@ -299,7 +299,8 @@ export type Msg =
   | { readonly t: "drop" }
   | { readonly t: "rested"; readonly heal: number }
   | { readonly t: "restSeen" }
-  | { readonly t: "scene" }
+  /** On to a scene's next picture, or to picture `to` (past its last: the scene is left, as SKIP does). */
+  | { readonly t: "scene"; readonly to?: number }
   /** G2: the deck drawer's toggle between each card's face and its raised face. */
   | { readonly t: "raised" }
   /** G2: a past video opened in its drawer, by its place in the list, or back to the list (null). */
@@ -559,6 +560,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   sits: "lost",
   types: "loud",
   barks: "loud",
+  rolls: "scare",
   forgets: "calm",
   caps: "exact",
   pulled: "burst",

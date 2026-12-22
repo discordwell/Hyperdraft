@@ -91,12 +91,10 @@ export type ThingData = {
   readonly allOne?: number;
   /** The Hard tuning (2026-12-22): its nerve is this many equal parts, and his cards take at most one a turn (cage/parts.ts). */
   readonly parts?: number;
-  /** It checks the bag (cage/gate.ts `checkBag`): each card in the deck past `free` makes every hit of its `hit` harder and its nerve `nerve` more. */
-  readonly bag?: Bag;
+  /** It checks his bag as it comes in (cage/bag.ts): each card of the deck past this many makes every hit of it 1 harder. */
+  readonly bag?: number;
 };
 
-/** What a thing makes of his deck: each card past the `free` ones is `hit` on every hit and `nerve` on its nerve. */
-export type Bag = { readonly free: number; readonly hit: number; readonly nerve: number };
 
 /**
  * The front gate's chain (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711, LN723): the enemy ids of
@@ -770,6 +768,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
   readonly strike: (by: number, amount: number) => void;
+  /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
+  readonly strikeFlat: (by: number, amount: number) => void;
   /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
   readonly blowOf: (by: number, amount: number) => number;
 
@@ -911,6 +911,7 @@ export const ACT_KINDS = [
   "sits",
   "types",
   "barks",
+  "rolls",
   "forgets",
   "caps",
   "takes",

@@ -8,10 +8,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActNo, CaseId, Check, DeckEntry, Difficulty, EnemyDef, ExampleSetup, ExampleStep, GameState, Json, MechAction, MechCheck, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, ownStatus, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { fightId, trophyId } from "../content/keys.ts";
+import { ACT_THREE_THINGS } from "../content/act3/things.ts";
+import { BAG, fightId, trophyId } from "../content/keys.ts";
+import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageState } from "../mechanics/types.ts";
@@ -31,6 +33,7 @@ const fight = (room: ExampleSetup["case"], enemies: Readonly<Record<string, numb
 const TENANT = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "tenant" }), { Moth: 1 }, deck);
 const play = (c: string, target: string | null = null): Step => ({ act: { do: "play", card: c, target } });
 const end = (payload: "press" | "hold" = "press"): Step => ({ act: { do: "endTurn", payload } });
+const DUCKS = (n: number): readonly DeckEntry[] => Array.from({ length: n }, (_, i) => card(`Duck${i + 1}`, "duck"));
 const seen = (at: string, is: Json): MechCheck => ({ check: "observed", id: CAGE, at, is });
 const events = (...are: string[]): MechCheck => ({ check: "events", id: CAGE, are });
 /** The thing at a place in board order: its Fright, panic and push, and whether it is in the cage. */
@@ -123,6 +126,9 @@ const answer = (id: string): string => Object.values(QUESTIONS).flat().find((x) 
 const HELLOS = [card("Hello1", "hello"), card("Hello2", "hello"), card("Bars1", "put_up_bars")];
 const HELLO_AND_SURPRISE = [card("Surprise", "surprise"), card("Hello", "hello"), card("Bars1", "put_up_bars")];
 
+/** The last boss's first hit, with nothing over in the bag. */
+const GATE_HIT = ACT_THREE_THINGS.gate_one.moves[0].hit;
+
 const PROOFS: Readonly<Record<string, Proof>> = {
   "break-exact": {
     says: "fact",
@@ -173,6 +179,32 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         script: [play("Hello1"), play("Hello2"), play("Bars1"), now(...thing(0, { panic: 0, push: 4, inCage: true })), play("Hello3"), now(events("panicked:2/Hello3"), ...thing(0, { panic: 2, push: 6, inCage: true }))],
       },
     ],
+  },
+  "bag-size": {
+    says: "fact",
+    shows: `At the last boss, a deck of ${FREE_CARDS} meets its own first hit, and one of ${FREE_CARDS + 3} meets it 3 harder.`,
+    plays: [0, 3].map((over) => ({
+      setup: { ...fight(room("a3_gate"), { B: 1 }, DUCKS(FREE_CARDS + over)), act: 3 as const },
+      script: [now({ check: "status", unit: "B", status: ownStatus(BAG), is: over }), end(), now(hp(70 - GATE_HIT - over))],
+    })),
+  },
+  "bag-lower": {
+    says: "fact",
+    shows: "The Shop takes a card out for prize money, and the deck has one fewer. A card skipped leaves it as it is. Lose Count played on the boss leaves what he counted.",
+    plays: [
+      {
+        setup: { ...fight(room("a3_gate"), { B: 1 }, [card("Lose", "lose_count"), ...DUCKS(FREE_CARDS + 1)]), act: 3 },
+        script: [now({ check: "status", unit: "B", status: ownStatus(BAG), is: 2 }), play("Lose", "B"), now({ check: "status", unit: "B", status: ownStatus(BAG), is: 2 })],
+      },
+    ],
+    holds: () => {
+      const cards = (s: GameState): number => Object.keys(s.run.deck).length;
+      const shop = onto("shop", { with: (run) => void (run.gold = 60) });
+      const out = take(shop, (a) => a.t === "removeCard");
+      expect([cards(out) - cards(shop), out.run.gold < shop.run.gold]).toEqual([-1, true]);
+      const paid = won(onto("fight"));
+      expect(cards(take(paid, (a) => a.t === "skipCard"))).toBe(cards(paid));
+    },
   },
   "hits-count": {
     says: "fact",

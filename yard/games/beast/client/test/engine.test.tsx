@@ -305,6 +305,9 @@ function afterPlay(a: Act, was: BeastObs) {
     push: view.push,
     pays: view.pays,
     door: view.door,
+    // What a thing does by a rule of its own, as the card is played and as the turn then ends (mechanics/cage/foes): nothing in this room.
+    does: [],
+    signs: [],
     hp: a.after.run.hp,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).

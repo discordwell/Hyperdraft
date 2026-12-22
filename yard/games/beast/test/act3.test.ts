@@ -22,6 +22,8 @@ import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TUR
 import { FIGHT_TURNS, LAST_TURN, PORTAL_SAYS, SCRIPT, UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
+import { BAG, COUNTED } from "../content/keys.ts";
+import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import { cageCheck, caseDataOf, queueOf } from "../mechanics/cage/data.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { CAGE_RULES } from "../mechanics/cage/words.ts";
@@ -320,6 +322,39 @@ describe("the front gate", () => {
     }
     expect(board(s)).toEqual([CHAIN.risen]);
     expect(cageOf(s).gate?.stage).toBe("two");
+  });
+});
+
+// The owner, 2026-12-22: "Skip is already a meaningful choice in a normal deck builder because adding a card that's kind of
+// mid is a cost." The last boss of every run makes it one (mechanics/cage/bag.ts).
+describe("the Doorman's look into the bag", () => {
+  /** The gate's fight with a deck this large: the starter's ten, and the rest quiet cards. */
+  const withDeck = (n: number): GameState => gateFight([], Array.from({ length: n - 10 }, () => "duck"));
+  const statusOf = (s: GameState, enemy: string, status: string): number => (sim(s).enc.enemies.find((e) => e.enemy === enemy)!.statuses as Record<string, number>)[status] ?? 0;
+  /** What his turn takes from a player with no Block. */
+  const turnTakes = (s: GameState): number => {
+    const c = cageThese(s, []);
+    sim(c).enc.player.block = 0;
+    return c.run.hp - actTold(c, "endTurn:press").state.run.hp;
+  };
+
+  it("lets the free cards in, and makes every hit of his 1 harder for each card past them", () => {
+    const [first] = ACT_THREE_THINGS.gate_one.moves;
+    expect([10, FREE_CARDS, FREE_CARDS + 1, FREE_CARDS + 5].map((n) => turnTakes(withDeck(n)))).toEqual([0, 0, 1, 5].map((over) => first.hit + over));
+  });
+
+  it("does it in both his forms, apart from what his second counts by", () => {
+    const one = withDeck(FREE_CARDS + 4);
+    expect([statusOf(one, ONE, BAG), statusOf(one, ONE, COUNTED)]).toEqual([4, 0]);
+    const two = shutAndEnd(one, [ONE]).state;
+    expect([statusOf(two, CHAIN.risen, BAG), statusOf(two, CHAIN.risen, COUNTED)]).toEqual([4, 0]);
+    const later = shutAndEnd(two, []).state;
+    expect([statusOf(later, CHAIN.risen, BAG), statusOf(later, CHAIN.risen, COUNTED)]).toEqual([4, ACT_THREE_THINGS.gate_two.counts]);
+  });
+
+  it("is said by him, with the number of cards he lets in", () => {
+    for (const k of ["gate_one", "gate_two"] as const) expect(ACT_THREE_THINGS[k].traits!.map((t) => t.says).filter((x) => x === '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."'), k).toHaveLength(1);
+    expect(FREE_CARDS).toBe(25);
   });
 });
 

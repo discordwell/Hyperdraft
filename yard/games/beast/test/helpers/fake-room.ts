@@ -137,6 +137,11 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   const events: Emitted[] = [];
   const signs: FoeSign[] = [];
   const hero: Hero = { health: opts.health ?? 70, block: opts.block ?? 0, hand: 0, pile: opts.pile ?? 30, used: opts.used ?? 0 };
+  const strikeHim = (_by: number, n: number): void => {
+    const stopped = Math.min(n, hero.block);
+    hero.block -= stopped;
+    hero.health -= n - stopped;
+  };
   const thing = (uid: number): FakeThing => {
     const x = all.find((t) => t.uid === uid);
     if (x === undefined) throw new Error(`no thing ${uid}`);
@@ -212,11 +217,8 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     sign: (sign) => {
       signs.push(sign);
     },
-    strike: (_by, n: number) => {
-      const stopped = Math.min(n, hero.block);
-      hero.block -= stopped;
-      hero.health -= n - stopped;
-    },
+    strike: strikeHim,
+    strikeFlat: strikeHim,
     blowOf: (_by, n: number) => n,
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,

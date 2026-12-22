@@ -21,7 +21,8 @@ import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
 import { chapterAct, seamActAt, seamAt, seamOf, seamPictures } from "../seam.ts";
 import { slice } from "../slice.tsx";
-import type { BeastObs, BeastState, Shape } from "../shape.tsx";
+import { scenesNow } from "../views.tsx";
+import type { BeastObs, BeastState, Msg, Shape } from "../shape.tsx";
 
 const RUTH = Object.values(game.content.people)[0]!;
 const HELD = flagId("seam_test_held");
@@ -174,6 +175,30 @@ describe("a seam on a slow line", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("a scene of more than one picture", () => {
+  // Regression (a first-time player, 2026-12-22): the opening had a SKIP and the scenes after it had none.
+  it("has the opening's SKIP until its last picture, and the press leaves the whole scene", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture(JSON.parse(JSON.stringify(atAct(packRun({ seed: 7, difficulty: "regular", variant: null }), 2))) as BeastState);
+    const b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box at 1440 by 900");
+    const seam = { ended: 1, began: 2, name: "The Offices", closing: 1, pictures: ["scene/a1-close", "scene/a2-open"].map((picture) => ({ picture, lines: [] })) };
+    const at = (scene: number) => ({ ...store.getSnapshot().model, seam, scene }) as never;
+    const sent: { readonly msg: Msg }[] = [];
+    const props = (scene: number) => ({ model: at(scene), send: (x: never) => sent.push(x), box: b.box }) as never;
+    const html = (scene: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.over(at(scene))!.view as never, props(scene))));
+    const skip = (page: string): string => /<span[^>]*>(?=<button[^>]*data-control="scene-skip")/.exec(page)![0];
+    expect(skip(html(0))).not.toContain("hidden");
+    const last = scenesNow(at(0)).length - 1;
+    expect(last).toBeGreaterThan(0);
+    expect(skip(html(last))).toContain("visibility:hidden");
+    type Drawn = { readonly type: (p: unknown) => Drawn; readonly props: { readonly onSkip?: () => void } };
+    const over = (client.views.over(at(0))!.view as unknown as (p: unknown) => Drawn)(props(0));
+    over.type(over.props).props.onSkip!();
+    expect(client.views.over(at(slice.update({ scene: 0 } as never, sent[0]!.msg, null).scene))).toBeNull();
   });
 });
 

@@ -37,7 +37,7 @@ import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presenc
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
+import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
@@ -49,7 +49,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
-import { countedWhy } from "./table.tsx";
+import { ENDS_UNDER, countedWhy } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -441,7 +441,7 @@ export function thingPick(cage: CageView, card: string | null, uid: number, tier
  * (screen.truth, T7 r10, 2026-12-14): the Counting Man's chip said "grit", his count's id, where the facts said
  * "counted", so every frame of his room read his count held and not drawn.
  */
-export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
+export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted", [BAG]: "deck" };
 
 /**
  * A thing's statuses as its line draws them, by the ids its chips carry (`data-status`): the state's, with Cornered
@@ -847,7 +847,7 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
   const arrived = useArrived(HERO);
   const shown = underShown(props.o);
   return (
-    <span style={{ width: "100%", height: UNDER_H, display: "flex", alignItems: "flex-start", justifyContent: "center", flex: "none" }}>
+    <span style={{ width: "100%", height: ENDS_UNDER, display: "flex", alignItems: "flex-start", justifyContent: "center", flex: "none" }}>
       <span data-end-under={props.o.payload} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 6, rowGap: 1, maxWidth: "100%", minHeight: 24, boxSizing: "border-box", ...(shown ? { padding: "0 4px", borderRadius: 12, border: "var(--stroke-hair) solid color-mix(in srgb, var(--chip) 40%, transparent)" } : {}), ...arrivedStyle(arrived) }}>
         {props.children}
       </span>
@@ -863,8 +863,6 @@ export const HOLD_WORDS = "HOLD DOOR";
 export const GO_IN_WORDS = "GO IN";
 
 const LABEL_H = 28;
-/** Room under an end for two rows of its chips: a long forecast takes a second row and stays in its own column (`EndUnder`). */
-const UNDER_H = 44;
 const GAP = 6;
 
 const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
@@ -943,7 +941,7 @@ export function Ends(props: EndsProps) {
   if (press === null && hold === null && enter === null) return null;
   const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.54);
   const holdW = b.w - discW - GAP;
-  const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
+  const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}

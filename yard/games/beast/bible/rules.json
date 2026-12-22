@@ -217,6 +217,15 @@
       ]
     },
     {
+      "id": "cage.bag",
+      "by": "cage",
+      "text": "The last boss checks your bag: it counts the cards in your deck each time it comes in, and 25 are free. For each card over that, each of its hits lands 1 harder until it is shut in. No card takes that off it.",
+      "kind": "exact",
+      "examples": [
+        "bag-checked"
+      ]
+    },
+    {
       "id": "cage.picks",
       "by": "cage",
       "text": "A card you aim can go on any loose thing, and something else may step in front of it. One that acts on it twice or more counts each time as a card you aim at it, and its Loud lands once. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
