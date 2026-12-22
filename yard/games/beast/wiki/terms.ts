@@ -804,9 +804,9 @@ export const terms: GameTerms = {
       page: [
         "A thing's intent shows what it does on its next move.",
         "A hider's intent shows from the moment a card is aimed at it.",
-        // The signs the client draws and no page named (client/glyphs.tsx `cut`, `lost`); the hit, the door and the question mark are its questions'.
+        // The signs the client draws and no page named (client/glyphs.tsx `cut`, `mend`, `lost`); the hit, the door and the question mark are its questions'.
         "An hourglass is a thing winding up: it hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so.",
-        "The other signs over a thing: two bars with a cross between them cut that many of your bars, and a spiky mark with a line through it is a move lost.",
+        "The other signs over a thing: two bars with a cross between them cut that many of your bars, a column with an arrow going up takes that much Fright off the thing itself, and a spiky mark with a line through it is a move lost.",
       ],
       rules: ["cage.hider", "cage.winds"],
     }),

@@ -8,8 +8,8 @@
 // the small office things from the Hall Moth and the Office Chair, the Hard rooms' things from the Hall Monitor and
 // the Thing with a Thousand Eyes, and O-5 from the Counting Man (68/23 with two moths -> 96/28 with two guards,
 // her room's nerve 138 against Act 1's 84 times one and a half, 126). A room's first turn hits no harder than its
-// opening hand can answer: no thing's first move is past 10 alone, and the boss's, the Head of the Table's and SCP-914's
-// first moves call one more in and hit nothing. Every number is a draft's; A6 tunes them.
+// opening hand can answer: no thing's first move is past 10 alone, the boss's and the Head of the Table's first moves
+// call one more in and hit nothing, and SCP-914's hits nothing. Every number is a draft's; A6 tunes them.
 //
 // A4 r3, the fixer (2026-12-21; LN746): O-5 and the three Hard rooms' SCPs are sized past a drawing deck's big turn
 // (`BIG_TURN`), not from Act 1: O-5 200/30, SCP-914 155/20, SCP-049 160/24, SCP-106 170/30. The Hard tuning (2026-12-22)
@@ -22,17 +22,18 @@
 // SCPs! ... Obviously these should scale in power"): three entries of the SCP Wiki (credited in bible/story.ts
 // `strings`), each with what it is known for as its rule. SCP-914, the one before the middle room (LN729), is the
 // smallest room:
-// - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its first
-//   move puts out a wrong copy of him (a call); then its dial turns one setting a move, in that order, round and round.
-//   On 1:1 again it rebuilds itself (a mend): a 1:1 copy of what is in it. Safe, as the wiki has it.
+// - SCP-914, the Clockworks: a machine with a dial, Rough, Coarse, 1:1, Fine, Very Fine. It is found on 1:1, and its dial
+//   turns one setting a move, in that order, round and round. On 1:1 it copies what is put to it: a card he aims at it
+//   that turn puts out a wrong copy of him (a call), and left alone it rebuilds itself (a mend). Safe, as the wiki has it.
 // - SCP-049, the Plague Doctor: he cures what he calls the Pestilence, and the cured get up as his patients. His second
 //   move cures one more, who comes into the fight; his touch is his big hit. Euclid.
-// - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every move he makes cuts bars off the cage,
+// - SCP-106, the Old Man: everything he touches rots, the cage's bars too. Every hit of his cuts bars off the cage,
 //   so a cage never holds him for long (fights.boss-acts: no old wall holds a Hard room's thing for good). Keter. Alone.
 //
 // Patterns. Each thing moves in a fixed order the screen shows (no move fires on a turn's number, nothing counts down):
 // an opener once, then a cycle. A thing that calls one more in calls in its opener only, so its intent never says
 // "calls one more in" on a turn it calls nothing (mechanics/cage/index.ts `call`: each of the case's calls comes once).
+// SCP-914 calls by its rule instead, as often as he aims at it on 1:1 (the case's `again`).
 // Every move that hits says how it lands (core `HowDone`); a move that only calls has none.
 //
 // The cage's enemy words: `cut` (bars down: SCP-914 on Coarse, SCP-106's rot), bounded by the starter's bars
@@ -47,6 +48,7 @@ import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
+import { hitOf, waitOf } from "../things.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
@@ -61,8 +63,8 @@ type Move = {
   readonly how: HowDone | null;
   readonly hit: number;
   readonly times: number;
-  /** The cage's word it also says: `cut` n bars, or `call` the case's nth call (mechanics/types.ts `CageEnemyEv`). */
-  readonly cage?: { readonly ev: "cut" | "call" | "burn"; readonly n: number };
+  /** The cage's word it also says: `cut` n bars, `call` the case's nth call, or `winds` for a next move of n (mechanics/types.ts `CageEnemyEv`). */
+  readonly cage?: { readonly ev: "cut" | "call" | "burn" | "winds"; readonly n: number };
   /** Nerve it mends on itself. */
   readonly mend?: number;
 };
@@ -78,6 +80,8 @@ type ThingTwo = {
   readonly moves: NonEmpty<Move>;
   /** Moves the cycle never comes to, which only its own rule puts in (mechanics/cage/foes `puts`). */
   readonly apart?: readonly Move[];
+  /** The name of the turn it waits out where its room has it (index.ts `Piece.inTurn`), with its first move said over it. */
+  readonly waits?: string;
   readonly hides?: true;
   readonly counts?: number;
 };
@@ -88,6 +92,9 @@ const cuts = (name: string, how: HowDone, n: number, bars: number): Move => ({ n
 const calls = (name: string, nth: number, how: HowDone | null = null, n = 0): Move => ({ name, how, hit: n, times: 1, cage: { ev: "call", n: nth } });
 /** A move that hits and cuts n bars off the cage, or hits several times and cuts. */
 const rots = (name: string, how: HowDone, n: number, times: number, bars: number): Move => ({ name, how, hit: n, times, cage: { ev: "cut", n: bars } });
+
+/** A move said over the thing for a whole turn before it comes: the turn it winds up, by that turn's name, then the move. */
+const woundUp = (name: string, m: Move): readonly [Move, Move] => [{ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(m) } }, m];
 
 /**
  * The big first turn a drawing deck lands on Act 2's boss and Hard rooms (A4 r3, the fixer, 2026-12-21; LN746, from the
@@ -103,7 +110,7 @@ export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 /** Each kind, draft numbers (A6 tunes them). Nerve is the enemy's `hp`; push is what it pushes the bars with in the cage. */
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The guards with nets: a shot of the net gun, then a swing of the bolt cutters. 7, 10. The net is in mechanics/cage/foes/security.ts.
-  security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)] },
+  security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)], waits: "Load the Net Gun" },
   // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6. What each asks is in
   // mechanics/cage/foes/clerk.ts (2026-12-22).
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
@@ -128,20 +135,21 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     moves: [hit("Full Grown", "bite", 20)],
   },
   // The thing in the white room, waiting for one more day (mechanics/cage/foes/white.ts): a small nerve and a big push,
-  // which he has a night to get ready for.
-  white: { name: "The Thing in the White Room", role: "regular", nerve: 12, push: 20, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
+  // which he has a night to get ready for. At 20, with its panic on top, a deck that had found no bars beyond its first
+  // three cards of them could not be ready, and holding the door took 14 to 47 health (the players' runs, 2026-12-22).
+  white: { name: "The Thing in the White Room", role: "regular", nerve: 12, push: 14, cls: "keter", moves: [hit("Scratch a Mark", "reach", 5), hit("Pace", "fist", 3, 2), hit("Stare at the Door", "reach", 9)] },
   // The thing that eats every sound: it eats his noise on its own side of the bars (mechanics/cage/foes/quiet.ts).
   quiet: { name: "The Quiet Thing", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [hit("Eat the Noise", "reach", 4), hit("Hush", "reach", 9)] },
-  // SCP-914 (LN703), the Hard room before the middle: found on 1:1, it puts out a wrong copy of him; then its dial turns
-  // one setting a move, Fine, Very Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on
-  // 1:1 again it rebuilds itself. 0 on the first turn (its copy hits), then 9, 12, 8, 4 and nothing.
+  // SCP-914 (LN703), the Hard room before the middle: found on 1:1, and its dial turns one setting a move, Fine, Very
+  // Fine, Rough, Coarse and 1:1, round and round. On Coarse it takes the cage apart; on 1:1 it rebuilds itself, or puts
+  // out a wrong copy of him where he aimed at it (mechanics/cage/foes/scp_914.ts). 0 on the first turn, then 9, 12, 8, 4.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 40/15 to 155/20, the smallest Hard room of the act.
   // 2026-12-22, the Hard tuning: 155 to 137 (151 on Hard, just past that turn), hits 14, 10 and 5 to 12, 8 and 4.
   // 50 arrivals: 86% won to 90%, 18 health lost to 17.
   scp_914: {
     name: "SCP-914", role: "elite", nerve: 137, push: 20, cls: "safe",
-    opener: [calls("1:1", 0)],
-    moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
+    moves: [{ name: "1:1", how: null, hit: 0, times: 1, mend: 8 }, hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3)],
+    apart: [calls("A Wrong Copy", 0)],
   },
   // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. Either hits with half of
   // his biggest scare of the turn (mechanics/cage/foes/copy.ts), so 4, the least it does, is all that is written here
@@ -160,14 +168,18 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. It steps in front of him, and
   // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
-  // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
-  // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
+  // SCP-106 (LN703), alone: every hit rots bars off the cage. Out of the wall first, then corrosion, a turn his pocket
+  // opens, his pocket dimension and the rot, round and round. 7, 8, none, 14, 9; 2, 3, none, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
   // 2026-12-22, the Hard tuning: kept. 47 arrivals: 81% won, and all 26 at 35 health or more, for 19 health.
+  // 2026-12-22, the players' runs: he ended 8 of the 33 that met him. The 14 of his pocket dimension did it: in 18 of the
+  // 40 turns it came no play kept its loss to 5. So it is said a whole turn ahead, as the first blows of Act 1 are.
+  // At those runs' own doors, four shuffles each, he costs who comes in with 45 health or more 15 where he cost 21, and
+  // ends none of 60 fights where he ended 8. Under 45 he ends 15 of 72 where he ended 27.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
     opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
-    moves: [rots("Corrode", "reach", 4, 2, 3), rots("Pocket Dimension", "reach", 14, 1, 2), rots("Rot the Bars", "reach", 9, 1, 4)],
+    moves: [rots("Corrode", "reach", 4, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 14, 1, 2)), rots("Rot the Bars", "reach", 9, 1, 4)],
   },
   // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside, and
   // brings the shutters down. She counts (12.4): each move she makes or loses, every hit after it is 1 more.
@@ -209,6 +221,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     effect: effectOf(m),
     ...(m.how === null || m.hit === 0 ? {} : { how: m.how }),
   }));
+  const waits = t.waits === undefined ? [] : [waitOf(`a2_${key}`, t.waits, t.moves[0])];
   const opened = t.opener?.length ?? 0;
   const cycle = actions.slice(opened, opened + t.moves.length).map((a) => a.id);
   const data: ThingData = { push: t.push, cls: t.cls, ...(t.hides === true ? { hides: true as const } : {}), ...(t.counts === undefined ? {} : { counts: t.counts }) };
@@ -218,7 +231,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
     acts: [2],
     role: t.role,
     hp: t.nerve,
-    pattern: { actions: nonEmpty(actions, `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
+    pattern: { actions: nonEmpty([...actions, ...waits], `${key}'s moves`), opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: nonEmpty(cycle, `${key}'s cycle`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
   };

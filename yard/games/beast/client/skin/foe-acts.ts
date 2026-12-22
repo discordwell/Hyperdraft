@@ -150,8 +150,11 @@ const answers: FoeAct = {
   at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
 };
 
+/** SCP-914 on any setting but 1:1. */
+const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
+
 /**
- * How a thing stands for as long as its rule holds it so, `t` ms after it began to, by the word behind the `+` of its art
+ * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
  * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
  */
 export const STANCES = {
@@ -163,17 +166,107 @@ export const STANCES = {
   holds: (t: number): FoePose => ({ spin: 2.5 * ease(t, 0, 360), tip: -0.16 * ease(t, 60, 360), attack: 0.55 * ease(t, 100, 420) + 0.08 * sin(t / 260) }),
   // The Little Bear squeezes the one it hugs, and sways with it.
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
+  // The Fence Walker stands back over a stilt held up at him (act3.ts raises it) while its next move will land on him.
+  stalks: (t: number): FoePose => ({ tip: -0.07 * ease(t, 0, 350) + 0.012 * sin(t / 520) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
+  // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
+  // the copy (the door is elites2.ts's). It shuts as the dial turns on.
+  ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),
+  gapes: (t: number): FoePose => ({ tall: 1 + 0.06 * ease(t, 0, 240) + 0.014 * sin(t / 45), wide: 1 + 0.02 * ease(t, 0, 240) }),
+  // The Doorman in both forms, before each of his moves (`DOORMAN_READY`): his limbs, his doors and his bell are doorman.ts's.
+  bows: (t: number): FoePose => ({ tip: 0.06 * ease(t, 0, 360), tall: 1 - 0.04 * ease(t, 0, 360) }),
+  flaps: (t: number): FoePose => ({ tip: 0.05 * ease(t, 0, 300) + 0.03 * sin(t / 100) * ease(t, 200, 400) }),
+  winds: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 360) + 0.012 * sin(t / 30) * ease(t, 300, 500), across: 0.09 * ease(t, 0, 360), tall: 1 + 0.09 * ease(t, 0, 360) }),
+  rings: (t: number): FoePose => ({ tip: 0.05 * sin(t / 110) * ease(t, 100, 400), tall: 1 + 0.05 * ease(t, 0, 300) }),
+  reaches: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 360) + 0.02 * sin(t / 300), across: -0.05 * ease(t, 0, 360) }),
+  opens: (t: number): FoePose => ({ tip: -0.05 * ease(t, 0, 360), wide: 1 + 0.07 * ease(t, 0, 360), tall: 1 - 0.05 * ease(t, 0, 360) }),
+  // Off 1:1 it sits down on its feet with its doors shut, its dial at the setting it is on (elites2.ts turns it there).
+  fine: satDown,
+  veryFine: satDown,
+  rough: satDown,
+  coarse: satDown,
+
+  // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
+  // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
+  // What has wings hangs off the floor with them open and up (cast.ts, act3.ts).
+  spreads: (t: number): FoePose => ({ up: 0.05 * ease(t, 0, 320), tip: -0.1 * ease(t, 0, 320) }),
+  // What stands on wheels is tipped right back on them.
+  rears: (t: number): FoePose => ({ attack: -0.75 * ease(t, 0, 320), tip: -0.1 * ease(t, 0, 320), across: 0.1 * ease(t, 0, 320) }),
+  // What has something in its hand has it back over its shoulder, its weight on its back foot.
+  cocks: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 320), across: 0.1 * ease(t, 0, 320) }),
+  // What shoots has it up on its shoulder, braced.
+  aims: (t: number): FoePose => ({ tip: -0.1 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320), tall: 1 - 0.04 * ease(t, 0, 320) }),
+  // The Typewriter's carriage is drawn right over, and it leans back after it (act2.ts).
+  winds_on: (t: number): FoePose => ({ tip: -0.16 * ease(t, 0, 320), up: 0.09 * ease(t, 0, 320) }),
+  // Left Shoes are back on their heels (act1.ts).
+  heels: (t: number): FoePose => ({ across: 0.1 * ease(t, 0, 320), wide: 1 + 0.02 * sin(t / 200) }),
+  // What goes on four feet is down on its haunches.
+  crouches: (t: number): FoePose => ({ tall: 1 - 0.16 * ease(t, 0, 320), wide: 1 + 0.06 * ease(t, 0, 320), across: 0.12 * ease(t, 0, 320) }),
+  // What reaches has its arms drawn right back.
+  draws: (t: number): FoePose => ({ attack: -0.9 * ease(t, 0, 320), tip: -0.12 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320) }),
 } as const;
 export type Stance = keyof typeof STANCES;
-/** A thing's art key as it stands, and back: the figure alone, and how it stands. */
-export const stanced = (key: string, stance: Stance | null): string => (stance === null ? key : `${key}+${stance}`);
-export const unstanced = (key: string): readonly [key: string, stance: Stance | null] => {
-  const [bare, stance] = key.split("+") as [string, string | undefined];
-  return [bare, stance !== undefined && Object.hasOwn(STANCES, stance) ? (stance as Stance) : null];
+/**
+ * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
+ * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before
+ * his hardest hit, his door pulled shut and all of him leaning back from it.
+ */
+export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
+  "After You": "bows",
+  "Mind the Door": "flaps",
+  "Closing Time": "winds",
+  "Ring for Service": "rings",
+  "Past, Present, Future": "reaches",
+  "Key to Every Lock": "opens",
+  "All Doors Open": "opens",
+  "Every Door at Once": "winds",
+};
+/**
+ * How each common thing stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
+ * of body. By the move's name where two of its blows start from different places.
+ */
+export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Stance>>>> = {
+  moth: "spreads",
+  chair: "rears",
+  guard: "cocks",
+  hands: "draws",
+  clerk: "cocks",
+  security: "aims",
+  specimen: "crouches",
+  shoes: "heels",
+  lab_rat: "crouches",
+  typewriter: "winds_on",
+  fence_walker: "stalks",
+};
+/** The posture a thing has before a move of its own that will hit him; null for one that has none (the Hard rooms' and the bosses'). */
+export function readyFor(key: string, move: string): Stance | null {
+  const row = READY[key];
+  return row === undefined ? null : typeof row === "string" ? row : (row[move] ?? null);
+}
+/** One way a thing stands or is leaving (`on` false): how far into it it is, 0 to 1, and since when it stands so, in ms. */
+export type Way = { readonly so: Stance; readonly on: boolean; readonly into: number; readonly ms: number };
+/**
+ * The pose of a thing that stands every way of `ways` at once, `blow` of the way into its blow on him, 0 to 1: it strikes
+ * out of how it stood. Null where it stands as it was built.
+ */
+export function standing(ways: readonly Way[], blow: number): FoePose | null {
+  if (ways.length === 0) return null;
+  const out = { attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1 };
+  for (const { so, on, into, ms } of ways) {
+    const pose: FoePose = STANCES[so](on ? ms : 1000), part = (on ? 1 : into) * (1 - blow);
+    for (const k of ["attack", "across", "up", "spin", "tip"] as const) out[k] += (pose[k] ?? 0) * part;
+    for (const k of ["tall", "wide"] as const) out[k] *= 1 + ((pose[k] ?? 1) - 1) * part;
+  }
+  return { ...out, attack: out.attack + blow };
+}
+/** A thing's art key as it stands, and back: the figure alone, and every way it stands. */
+export const stanced = (key: string, ...stances: readonly (Stance | null)[]): string => [key, ...stances.filter((x) => x !== null)].join("+");
+export const unstanced = (key: string): readonly [key: string, stances: readonly Stance[]] => {
+  const [bare, ...stances] = key.split("+") as [string, ...string[]];
+  return [bare, stances.filter((x): x is Stance => Object.hasOwn(STANCES, x))];
 };
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);

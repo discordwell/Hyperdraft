@@ -5,6 +5,7 @@ import type { Form } from "../layout/screens.ts";
 import type { Act } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { drawFaint } from "./faint.ts";
 
 /** A figure of the stage. */
 export interface Cast {
@@ -23,6 +24,11 @@ export interface Cast {
    * and the shell leaves its own step out, lunge and lean out while it runs.
    */
   plays?(name:string): boolean | "goes";
+  /**
+   * Goes on as another key where that is the same figure standing another way, and answers whether it did. Without it, or
+   * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
+   */
+  becomes?(key:string): boolean;
 }
 
 export interface Cinema {
@@ -145,7 +151,7 @@ function actor(key: string, style: Cinema) {
   const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
   shade.scale.set(1.85,.22,1);
   shade.position.set(0,-.48,-.51);
-  shade.material.opacity = style.float === 0 ? .96 : .3;
+  const dark = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, ...lit, depthWrite:false }));
@@ -186,6 +192,7 @@ function actor(key: string, style: Cinema) {
     const aloft = 1 / (1 + Math.max(0,up));
     shade.position.x = across;
     shade.scale.set(1.85 * aloft,.22 * aloft,1);
+    shade.material.opacity = dark * alpha;
     flash.position.set(across,up,.6);
     arc.position.set(across,up,.58);
     moves.bob.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
@@ -213,7 +220,8 @@ function actor(key: string, style: Cinema) {
     }
     return [across,up] as const;
   }
-  return { group, animate, key, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number] };
+  const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
+  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -273,6 +281,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0) {
     seen.add(id);
     let figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
     if (figure?.key !== key) {
       if (figure) release(figure.group);
       figure = actor(key,style);
@@ -281,8 +290,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     const group = figure.group;
     group.position.set(left,up,attack * .75);
+    figure.alpha = Math.min(1,alpha);
     group.visible = alpha > .01;
-    group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
+    group.scale.setScalar(scale);
     const [across,rise] = figure.stands = figure.animate(time,attack,hit,guard,alpha,light,act,away,force);
     // One that went to whom it strikes is drawn in front of it.
     group.position.z = Math.max(attack,Math.min(1,Math.abs(across) - .5)) * .75;
@@ -314,7 +324,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
-    renderer.render(actors,camera);
+    drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;

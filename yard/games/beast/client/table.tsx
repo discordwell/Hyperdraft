@@ -28,13 +28,15 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
+import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, readyFor, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -57,6 +59,9 @@ export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.s
 
 /** The encounter the page draws, or null off a fight. */
 export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
+
+/** How SCP-914 stands for the move it makes next: its dial at that setting (skin/elites2.ts), by the moves' names (content/act2/things.ts). */
+const DIAL: Readonly<Record<string, Stance>> = { [EVEN]: "ajar", [COPIES]: "gapes", Fine: "fine", "Very Fine": "veryFine", Rough: "rough", Coarse: "coarse" };
 
 /** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them; acts.ts `gameAt`). */
 export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
@@ -674,7 +679,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
-    // How a thing stands for as long as its rule holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
+    // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
@@ -687,14 +692,33 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
+        case "scp_914": {
+          const move = enc.enemies.find((e) => e.uid === uid)?.intent;
+          return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
+        }
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        // What he does next, on his body as well as over his head.
+        case "gate_one":
+        case "gate_two": {
+          const next = standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent;
+          return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
+        }
         default:
           return null;
       }
+    };
+    // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
+    // not one it hides, has lost, or is shut in before, and not once its blow has landed.
+    const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
+      const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
+      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate) return null;
+      if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
+      if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
+      return readyFor(keyOf(enemy), move.intent.name);
     };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
@@ -714,7 +738,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand));
         figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }
@@ -1321,10 +1345,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
- * status, a word to the cage (a cut of the bars), a call. The frames' facts read the intent from the observation,
- * so a part of any other kind (none of beast's things has one) is not drawn. `waiting`: the line behind the Doorman's
- * doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning, 2026-12-22): that part drew
- * nothing, so no page said on the turn before that anyone was coming in.
+ * status, a word to the cage (a cut of the bars), Fright off itself, a call. The frames' facts read the intent from the
+ * observation, so a part of any other kind (none of beast's things has one) is not drawn. Regression (2026-12-22):
+ * SCP-682's sign went out while its next move was to grow back 15, since Fright off drew nothing. `waiting`: the line
+ * behind the Doorman's doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning,
+ * 2026-12-22): that part drew nothing, so no page said on the turn before that anyone was coming in.
  */
 export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = [], counted: string | null = null): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -1349,6 +1374,10 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
+    // Regression (2026-12-22): a move that only mends drew nothing, so SCP-914 stood on 1:1, the turn its rule is about, with no sign over it.
+    case "mend":
+      // The part's number is what it would take off now, so none while no Fright is on it.
+      return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1, tip: said(p.amount === 0 ? "it takes Fright off itself, and has none on it now" : `it takes ${p.amount} Fright off itself`) }];
     case "arrives":
     case "call":
       return [{ glyph: "call", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length === 1 ? "one more comes" : `${p.arrivals.length} more come`} in`) }];
@@ -1402,6 +1431,12 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
  * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`); else each part. Null for a thing with none.
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
+  const i = intentSays(e, caught, g, waiting, lost);
+  const name = e.enemy === undefined ? "" : g.content.enemies[e.enemy]!.name;
+  return i === null ? null : { ...i, chips: i.chips.map((c) => ({ ...c, tip: asWho(name, c.tip) })) };
+}
+
+function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
@@ -1419,7 +1454,7 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
  */
 export function movesLine(enemy: string, g: Game = game): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : foeOrder(g, def, ON_LAST_TURN, true);
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true));
 }
 
 /**
@@ -1430,7 +1465,7 @@ export function movesLine(enemy: string, g: Game = game): string | null {
 export function traitsLine(enemy: string, g: Game = game): string | null {
   const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
   if (traits.length === 0) return null;
-  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]$/.test(t.says) ? "." : ""}`).join(" ");
+  return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

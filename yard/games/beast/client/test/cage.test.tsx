@@ -21,7 +21,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
-import { plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -695,6 +695,27 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     }
     expect(told.filter((n) => n > 0).length).toBeGreaterThan(5);
     expect(cuts).toBeGreaterThan(0);
+  });
+
+  // 2026-12-22: SCP-079's hits break bars with nothing in the cage and past a door that shuts, where only a burst's did.
+  it("say before the press the bars SCP-079's hits break, whatever the door does, as the press plays it", () => {
+    for (const [bars, chips] of [[2, 'data-door-breaks="2"'], [8, 'data-door-breaks="5"']] as const) {
+      const f = foeFight([{ key: "scp_079", move: "Out." }, "crawler"], [], { bars });
+      const t = turn(f.s);
+      const press = t.ends.find((o) => o.payload === "press")!;
+      const broke = Math.min(5, bars);
+      expect([press.does, press.hits.bars, press.barsLeft, press.hits.afterBlock]).toEqual(["none", broke, bars - broke, 10 - broke]);
+      const line = endLine(press);
+      expect(line).toContain(`SCP-079's hits break ${broke} bars first, one for each point${bars > broke ? `, and ${bars - broke} bars stay up` : ", every bar the cage had"}.`);
+      expect(line).not.toContain("so its bars stay up");
+      expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain(chips);
+      const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
+      expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
+    }
+    const burst = foeFight([{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }], [], { bars: 5 });
+    const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
+    expect([press.does, press.hits.bars]).toEqual(["burst", 5]);
+    expect(endLine(press)).toContain("Getting out, its hits and SCP-079's break 5 bars first");
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets

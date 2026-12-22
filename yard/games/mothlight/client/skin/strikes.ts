@@ -61,7 +61,7 @@ export function shine(c: Cut, [x, y]: P, reach: number, power: number, t: Tint) 
   if (power > 0.02) c.sky.glows.push({ x, y, z: 0.5, reach, power, color: color(t) });
 }
 export function ripple(c: Cut, x: number, ms: number, power: number) {
-  if (ms < 900) c.sky.rings.push({ x, z: 0.1, r: 0.15 + ms / 420, power: power * fade(ms / 900) });
+  if (ms >= 0 && ms < 900) c.sky.rings.push({ x, z: 0.1, r: 0.15 + ms / 420, power: power * fade(ms / 900) });
 }
 
 /** Bits thrown from a point, falling as they go. */
@@ -125,7 +125,7 @@ function smoke(c: Cut, x: number, y: number, size: number, alpha: number, salt =
 function splash(c: Cut, x: number, ms: number, high: number, t: Tint = C.moon) {
   const p = ms / 520, g = c.spots.ground;
   ripple(c, x, ms, 1);
-  if (p >= 1) return;
+  if (p < 0 || p >= 1) return;
   for (let i = 0; i < 9; i++) {
     const f = (i - 4) / 4 + 0.12 * (rnd(i, 6) - 0.5), h = high * (1 - 0.55 * abs(f)) * (0.6 + 0.6 * rnd(i, 4)) * sin(Math.PI * min(1, p * 1.12) ** 0.6), lean = f * 0.55 * high;
     c.pen.band(trail(7, (u) => [x + f * 0.24 * high + lean * u * u, g + h * u]), (u) => 0.075 * high * (1 - u * 0.75) * (0.6 + 0.7 * rnd(i, 8)), i % 2 ? t : C.foam, (u) => (1 - p) * (0.85 - 0.6 * u), "water", 0.3);
@@ -595,13 +595,73 @@ const wards: Readonly<Record<Blow["plan"], Gift>> = {
 export const wardOf = (plan: Blow["plan"]): Gift => wards[plan];
 
 const STUFF: Readonly<Record<Blow["plan"], Tint>> = { glow: C.gold, guard: C.glass, ash: C.fire, brine: C.brine, tide: C.moon, wing: C.dust };
-/** Cards drawn come in as small moths, energy goes into the lantern, a card burned goes up beside Pip. */
+/** Moths out of the lantern and once round Pip, `n` of them, `far` times Pip's size out: they turn the way they fly. */
+export function flock(c: Cut, ms: number, n: number, far: number) {
+  const p = clamp(ms / GIFT_MS), { x, y, size } = c.pip;
+  const place = (i: number, v: number): P => {
+    const a = i * 2.4 + v * (3.4 + rnd(i, 2)), r = size * far * (0.55 + 0.6 * rnd(i, 3)) * out(v * 1.8), u = out(v * 2.2);
+    return [mix(c.from[0], x + cos(a) * r * 1.25, u), mix(c.from[1], y + 0.12 + sin(a) * r * 0.72 + 0.55 * v * v, u)];
+  };
+  for (let i = 0; i < n; i++) {
+    const v = clamp((p - 0.16 * rnd(i, 4)) / 0.84), q = place(i, v), after = place(i, v + 0.02);
+    moth(c, q[0], q[1], 0.3 + 0.2 * rnd(i, 5), heading(q, after) - Math.PI / 2, 0.95 * min(1, v * 9) * fade(max(0, v - 0.5) / 0.5), i, i % 3 === 0 ? C.gold : i % 3 === 1 ? C.silk : C.dust, i % 4 ? 3 : -1);
+  }
+  shine(c, [x, y + 0.2], 2.4, 0.8 * sin(p * Math.PI) ** 0.6, C.silk);
+}
+/** What a card with no blow in it does round Pip, by its plan, so that no card is played and nothing seen. */
+const givings: Readonly<Record<Blow["plan"], Gift>> = {
+  // The lantern throws its light out in spokes.
+  glow(c, ms) {
+    const p = ms / 760, [x, y] = c.from, open = out(p * 1.6);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.5 * p, long = (i % 2 ? 1.1 : 0.7) * open, r = 0.28 + 0.75 * open; c.pen.put("streak", x + cos(a) * r, y + sin(a) * r, long, 0.1, a, i % 2 ? C.gold : C.warm, 0.95 * fade(p)); }
+    for (let i = 0; i < 2; i++) { const q = clamp(p * 1.4 - 0.25 * i); c.pen.put("ring", x, y, 0.5 + 2.1 * out(q), 0.5 + 2.1 * out(q), 0, C.gold, 0.8 * sin(q * Math.PI), 1, 0.06, -1); }
+    shine(c, [x, y], 2.6, 1.1 * fade(p), C.warm);
+  },
+  // Panes of glass, once round the lantern.
+  guard(c, ms) {
+    const p = ms / 820, [x, y] = c.from, up = out(p * 3);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 2.6 * out(p), r = 0.72 * up; pane(c, x + cos(a) * r, y + sin(a) * r * 0.8, 0.42, a * 0.4, 0.95 * up * fade(max(0, p - 0.35) / 0.65), clamp(p * 1.8 - i * 0.1), C.glass, sin(a) > 0.2 ? -1 : 3); }
+    c.pen.put("star", x, y, 1.6 * fade(p), 1.1 * fade(p), 0, C.pale, 0.9);
+    shine(c, [x, y], 2.2, 0.9 * fade(p), C.glass);
+  },
+  // Fire along the water, round Pip's feet, and sparks off it.
+  ash(c, ms) {
+    const p = ms / 820, { x, size } = c.pip, g = c.spots.ground, up = sin(clamp(p * 1.05) * Math.PI) ** 0.6;
+    for (let i = 0; i < 7; i++) { const f = i / 6 - 0.5; flames(c, x + f * size * 1.25, g + 0.05 - 0.12 * cos(f * Math.PI), 0.46, (0.3 + 0.35 * cos(f * Math.PI) + 0.3 * rnd(i, 2)) * up, 0.9 * up, i); }
+    scatter(c, "ember", [x, g + 0.3], ms, { n: 16, far: size * 0.6, size: 0.06, tint: C.fire, up: 1.8, fall: -0.4, life: 820 });
+    shine(c, [x, g + 0.4], 2.2, 0.9 * up, C.ember);
+  },
+  // Salt: it comes up off the water in grains and hangs a moment.
+  brine(c, ms) {
+    const p = ms / 820, { x, y, size } = c.pip, g = c.spots.ground;
+    for (let i = 0; i < 18; i++) { const v = clamp(p * 1.4 - 0.4 * rnd(i, 1)), f = rnd(i, 2) - 0.5, s = 0.1 + 0.14 * rnd(i, 4); c.pen.put("shard", x + f * size * 1.5, mix(g, y + size * (0.7 * rnd(i, 3) - 0.1), out(v)), s, s * 1.5, i + v * 3, i % 3 ? C.brine : C.pale, 0.95 * sin(v * Math.PI) ** 0.5, 0.6); }
+    ripple(c, x, ms, 0.7);
+    shine(c, [x, y - 0.2], 2, 0.8 * fade(p), C.brine);
+  },
+  // The water lifts under Pip, a ring at a time.
+  tide(c, ms) {
+    const p = ms / 820, { x, size } = c.pip, g = c.spots.ground;
+    for (let i = 0; i < 3; i++) { const q = clamp(p * 1.5 - 0.2 * i); c.pen.put("ring", x, g + 0.5 * size * out(q), size * (0.8 + 0.8 * q), size * (0.22 + 0.16 * q), 0, i % 2 ? C.foam : C.moon, 0.9 * sin(q * Math.PI), 1, 0.12); }
+    scatter(c, "drop", [x, g + 0.2], ms, { n: 14, far: size * 0.6, size: 0.1, tint: C.foam, up: 2.2, fall: 3, life: 780, way: Math.PI / 2, spread: 2 });
+    ripple(c, x, ms, 1);
+    shine(c, [x, g + 0.5], 2, 0.8 * fade(p), C.moon);
+  },
+  // A gust, and moths in it.
+  wing(c, ms) {
+    const p = ms / 760, { x, y, size } = c.pip;
+    flock(c, ms, 11, 0.75);
+    for (let i = 0; i < 2; i++) c.pen.put("slash", x, y + 0.1, size * (1.5 + 0.5 * p), size * (1.2 + 0.4 * p), i * Math.PI + p * 1.6, C.silk, 0.75 * fade(p), 0.8, 0.3 + 0.7 * out(p * 2));
+  },
+};
+/** Cards drawn come up out of the hand as moths, energy goes into the lantern, a card burned goes up beside Pip. */
 export function gifts(b: Blow): Gift {
   return (c, ms) => {
     const p = ms / 760, { x, y } = c.pip, [lx, ly] = c.from, t = STUFF[b.plan];
-    if (b.marks.has("draw")) for (let i = 0; i < 4; i++) {
-      const v = clamp(p * 1.5 - i * 0.12), q = over([x - 1.6, c.spots.ground - 1.2 - 0.2 * i], [x - 0.1, y + 0.1], soft(v), 0.35 - 0.2 * i);
-      moth(c, q[0], q[1], 0.28, -0.7 + v, 0.95 * sin(v * Math.PI) ** 0.5, i, t);
+    if (b.form === "gift" || b.plan === "wing") givings[b.plan](c, ms);
+    if (b.marks.has("draw")) for (let i = 0; i < 5; i++) {
+      const from: P = [x + 0.5 * (i - 2), c.spots.ground - 0.5], v = clamp(p * 1.35 - i * 0.08), fly = (u: number): P => over(from, [lx, ly], soft(u), 0.5 - 0.22 * i), q = fly(v), w = sin(v * Math.PI) ** 0.5;
+      c.pen.band(trail(8, (u) => fly(max(0, v - 0.28 * (1 - u)))), (u) => 0.035 * u, t, (u) => 0.7 * u * w);
+      moth(c, q[0], q[1], 0.42, heading(q, fly(min(1, v + 0.03))) - Math.PI / 2, w, i, t);
     }
     if (b.marks.has("energy") || b.marks.has("flame") || b.form === "gift") {
       gather(c, [lx, ly], p * 1.4, 14, 0.9, t);

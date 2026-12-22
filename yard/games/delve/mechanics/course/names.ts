@@ -39,11 +39,13 @@ export function cameIn(g: Game, enc: Pick<EncounterState, "caseId" | "arrived" |
 
 /**
  * Each foe's name for the whole of its fight, from its first line to its last: its cast name or its kind's, with its
- * number (its uid) where it has a twin. A kind the fight as written brings twice or more (its room and its waves) numbers
- * every foe of it from the fight's first line, the one standing alone included, so two that stand together read "Starving
- * Wolf 1" and "Starving Wolf 2" and neither is renamed when the other comes or falls. A foe no line of the fight foresees
- * (a summons, the noise's arrival) is numbered when a foe of its name came in before it. No foe is ever renamed. Chosen
- * by the A16 agent as the rule a player reads most easily (ADDENDUM-16 item 2); not the owner's words.
+ * number where it has a twin: its place among those of its name, in the order they came. A kind the fight as written
+ * brings twice or more (its room and its waves) numbers every foe of it from the fight's first line, the one standing
+ * alone included, so two that stand together read "Starving Wolf 1" and "Starving Wolf 2" and neither is renamed when
+ * the other comes or falls. A foe no line of the fight foresees (a summons, the noise's arrival) is numbered when a foe
+ * of its name came in before it. No foe is ever renamed. Chosen by the A16 agent as the rule a player reads most easily
+ * (ADDENDUM-16 item 2). Regression (a first-time player, 2026-12-22): the number was a foe's place among all that came,
+ * so the first Crawler to come in behind a Stair Watch was Crawler 2.
  */
 export function foeNames(g: Game, caseId: string, came: readonly Came[]): FoeName[] {
   const kase = g.content.cases[caseId as keyof Game["content"]["cases"]];
@@ -53,7 +55,7 @@ export function foeNames(g: Game, caseId: string, came: readonly Came[]): FoeNam
   return came.map((c) => {
     const name = shown(c);
     const twin = (written.get(c.enemy) ?? 0) > 1 || came.some((d) => d.uid < c.uid && shown(d) === name);
-    return { ...c, name: twin ? `${name} ${c.uid}` : name };
+    return { ...c, name: twin ? `${name} ${1 + came.filter((d) => d.uid < c.uid && shown(d) === name).length}` : name };
   });
 }
 
