@@ -353,6 +353,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     if (m.sign !== null && kind === m.sign.kind) return { glyph: `no-${m.sign.kind}`, says: `\u2212${m.sign.hits}` };
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
+    if (m.long?.left === 0) return { glyph: "long", says: `\u2212${m.long.hits}` };
     if (stale !== null && kind === stale) return { glyph: "heckled", says: "0" };
   }
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null };

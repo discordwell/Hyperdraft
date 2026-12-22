@@ -23,7 +23,7 @@ import { isChip } from "./chipper.ts";
 import { costsNothing, eats, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
-import { hushedNow, trickAgainstSign } from "./habits.ts";
+import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
@@ -99,6 +99,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
+  if (trick) trickTooMany(es, s);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first");

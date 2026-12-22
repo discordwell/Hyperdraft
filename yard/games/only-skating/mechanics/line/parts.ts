@@ -91,8 +91,8 @@ const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "
 /** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
 const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
 const plus = (n: number): string => `+${n}`;
-/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and as much again each time over. */
-export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatPer * (1 + over);
+/** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
+export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
@@ -238,7 +238,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- the eight a player notices most ------------------------------------------------------------------------------------
   flat_bar: {
     works: (c) => costOf(c) >= 2,
-    says: (p) => `Every card costs ${p.flatCost}.`,
+    says: (p) => `Whatever a card costs, you pay ${p.flatCost}.`,
     did: (n) => `Costs ${n}`,
     // A hand of dear cards all played: about an energy a turn once she drafts for it.
     worth: (w) => w.turns * w.energy,
@@ -517,7 +517,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   hat_on_the_ground: {
     now: (h, p) => (h.over === null ? null : hatPays(h.over, p)),
     nowSays: (n) => `Last fight: +${n} coin`,
-    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatPer}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],
