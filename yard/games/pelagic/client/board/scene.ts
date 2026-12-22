@@ -126,7 +126,7 @@ export class Scene {
   /** What has already played out this turn. */
   readonly past = { attack: false, hunt: false, met: new Set<number>(), struck: new Set<number>(), fed: new Set<FigureId>(), tended: new Set<number>(), dead: new Set<FigureId>() };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; two: boolean } = { v: {}, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
-  readonly nudge: { id: number | null; k: number } = { id: null, k: 0 };
+  readonly nudge: { id: number | null; k: number; met: Pt | null } = { id: null, k: 0, met: null };
   /** When a hand was last on the stage; a new player's first turn stirs a fish if none comes. */
   touched = 0;
   begun = 0;
@@ -618,8 +618,13 @@ export class Scene {
     const table = atTable(b.fish, this.spots, m);
     // On a run's first turn, if no hand comes, a waiting fish stirs toward where it could go.
     const idle = b.planning && hand === null && b.turn === 1 && this.hover === null && !this.calm && b.fish.every((f) => sameKind(f.order, "w")) ? this.clock - this.touched - 2.4 : -1;
-    this.nudge.id = null;
-    this.nudge.k = 0;
+    // Reached for as it stirs, it stays where the pointer met it: it never slips out from under a hand that comes for it.
+    if (this.nudge.id === null || this.nudge.id !== this.hover || hand !== null || !b.planning) {
+      Object.assign(this.nudge, { id: null, k: 0, met: null });
+    } else {
+      const a = this.actor(FIG.follower(this.nudge.id));
+      this.nudge.met ??= a === undefined ? null : { x: a.x, y: a.y };
+    }
     if (idle > 0 && waiting.length > 0) {
       this.nudge.id = waiting[Math.floor(idle / 3.6) % waiting.length]!.id;
       this.nudge.k = Math.sin(Math.PI * smooth(0, 2.2, idle % 3.6)) ** 1.2;
@@ -647,6 +652,7 @@ export class Scene {
           g.x = lerp(g.x, to.x, 0.88 * k);
           g.y = lerp(g.y, to.y, 0.88 * k);
           g.rot = (f.fresh ? 0 : -0.24) * k;
+          if (this.nudge.met !== null) Object.assign(g, this.nudge.met);
           if (k > 0.25) g.z = 5;
         }
       }
