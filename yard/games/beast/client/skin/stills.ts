@@ -6,7 +6,7 @@ import type { Still, Stills } from "../../../../packages/shell/src/cinema/use-st
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { actNamed } from "./acts.ts";
 import { makeCast } from "./cast.ts";
-import { ROOM, type Room } from "./hero.ts";
+import { ROOM, type Room } from "./places.ts";
 import { Piece, gloss, ink, navy, steel, white } from "./kit.ts";
 import { MOTIONS } from "./motions.ts";
 import { GROUNDS, HIGH, TAU, WIDE, darken, drawMarks, type Pen } from "./paint.ts";
