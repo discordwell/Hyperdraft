@@ -149,14 +149,16 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 
 /** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
 function standClear(box: HTMLElement, about: DOMRect[]) {
-  Object.assign(box.style, { animation: 'none', left: '', top: '', right: '', bottom: '', translate: '' });
+  const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
+  for (const { a } of comes) a.currentTime = 1e5;
+  Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
   const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()); // its words may be wider than it is, or hang out of its face
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
   const strip = box.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
   const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: window.innerHeight - strip - 14 });
   if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
-  box.style.animation = '';
+  for (const { a, at } of comes) a.currentTime = at;
 }
 
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
@@ -166,10 +168,16 @@ export function Announce() {
   const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
   // What it is aimed at, now and in all that comes of it, is seen beside the card and not under it.
   useLayoutEffect(() => {
-    if (!box.current || !coming || !shows) return;
+    const held = box.current;
+    if (!held || !coming || !shows) return;
     const inside = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat).flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
-    const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []);
-    standClear(box.current, about.filter((e) => !e.closest('[data-hand]')).map((e) => e.getBoundingClientRect()).filter((r) => r.width));
+    const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
+    const stand = () => standClear(held, about.map((e) => e.getBoundingClientRect()).filter((r) => r.width));
+    stand();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(stand); // it grows once its picture is there
+    watch.observe(held);
+    return () => watch.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming, shows?.id]);
   if (!coming) return null;

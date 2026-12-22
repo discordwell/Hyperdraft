@@ -37,7 +37,8 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const inside = blow && before && !blow.source ? insideOf(blow, before, game, page) : [];
   const hits = over.won === null ? [] : inside.filter((line) => line.hurt.includes(over.won ? 'foe' : 'you'));
   const did = inside.filter((line) => line.says.includes(over.cause)).pop() ?? null;
-  const told = !blow || !before ? null : blow.source ? tell(blow, before) : did?.says ?? (hits.slice(-3).map((line) => line.says).join(', ') || inside.pop()?.says) ?? null;
+  const blows = hits.length > 3 && blow && before && !/^(end|pass|done)/.test(blow.kind) ? tell(blow, before) : hits.slice(-3).map((line) => line.says).join(', '); // of many, the step says how much it was
+  const told = !blow || !before ? null : blow.source ? tell(blow, before) : did?.says ?? (blows || inside.pop()?.says) ?? null;
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>

@@ -125,6 +125,8 @@
 
 /* The last blow is seen before the word about it. */
 .t-end-shade, .t-end-shade > .t-over { animation-delay: .9s; animation-fill-mode: backwards; }
+.t-end-shade { animation: t-in .16s .9s backwards, t-deaf 1.3s; } /* who still presses "Next" does not leave by a button nobody has seen */
+@keyframes t-deaf { from, to { pointer-events: none; } }
 .t-over { width: min(460px, 100%); align-items: center; text-align: center; padding: 28px; }
 .t-over h2 { font-size: 44px; line-height: 1; }
 .t-over[data-won=true] h2 { color: var(--t-good); }
