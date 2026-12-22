@@ -45,13 +45,13 @@ class Tier:
     aims: int           # targets tried for each thing that has some
     picks: int          # selections tried for each choice
     attack: int         # the attack search's budget (``combat._Work``)
-    score: W.Score      # how far it looks when it weighs a fight
+    far: bool           # whether it looks past this turn: their next attack, what a card goes on doing, an instant kept
     seconds: float      # one decision at most, when the table's clock runs
 
 
 TIERS = {
-    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, score=W.SCORE, seconds=4.0),
-    "regular": Tier(nodes=8, width=1, depth=3, aims=1, picks=4, attack=800, score=W.NEAR, seconds=2.0),
+    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, far=True, seconds=4.0),
+    "regular": Tier(nodes=8, width=1, depth=2, aims=1, picks=3, attack=800, far=False, seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
@@ -84,6 +84,10 @@ class Bot:
     # -- one decision --------------------------------------------------------
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
+        with W.sight(self.tier.far):
+            return self._decide(game, decision, port)
+
+    def _decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         self.spent, self.nodes = 0, self.tier.nodes
         self.until = None if self.clock is None else self.clock() + self.tier.seconds
         kind = decision.kind
@@ -119,7 +123,7 @@ class Bot:
 
     def _value(self, world: Any, eye: W.Eye) -> float:
         self.spent += 1
-        return W.value(world, eye, score=self.tier.score)
+        return W.value(world, eye, score=self._score())
 
     # -- its own turn --------------------------------------------------------
 
@@ -158,7 +162,7 @@ class Bot:
         if step.kind != "cast" or not _only_arrives(game, step):
             return False
         snapshot = W.grown(combat.snapshot_of(best.world, self.seat), best.world.state, True)
-        if not W._planned(snapshot, 400, self.tier.score).attacks:
+        if not W._planned(snapshot, 400, self._score()).attacks:
             return False
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
@@ -234,7 +238,7 @@ class Bot:
                 child = mold.cast()
                 if not P.PORT.apply(child, option).ok:
                     continue
-                worth = W.value(child, eye, score=self.tier.score) if P.PORT.decision(child) is None or world.state.pending_choice is not None else 0.0
+                worth = W.value(child, eye, score=self._score()) if P.PORT.decision(child) is None or world.state.pending_choice is not None else 0.0
                 self.spent += 1
                 if best is None or worth > best[0] + 1e-6:
                     best = (worth, child)
@@ -292,7 +296,7 @@ class Bot:
             return obj.zone == ZoneType.HAND and world.stack.is_empty()
         if when == "fight":
             return a.kind == "act"
-        if when == "late" and obj.zone == ZoneType.HAND and not (self.pressed and a.targets):
+        if when == "late" and self.tier.far and obj.zone == ZoneType.HAND and not (self.pressed and a.targets):
             state = world.state
             lands = [o for o in state.zones["battlefield"].objects if state.objects[o].controller == self.seat
                      and CardType.LAND in state.objects[o].characteristics.types]
@@ -355,7 +359,7 @@ class Bot:
         return Action("block:" + ",".join(f"{b}>{a}" for b, a in blocks), label, "block", blocks=tuple(blocks))
 
     def _score(self) -> Any:
-        return self.tier.score
+        return W.SCORE if self.tier.far else W.NEAR
 
     # -- answers -------------------------------------------------------------
 
@@ -364,7 +368,7 @@ class Bot:
         moment = self._moment(game)
         legal = port.legal(game, Decision(self.seat, "respond"))
         passing = next(a for a in legal if a.id == "pass")
-        if moment is None:
+        if moment is None or not (self.tier.far or moment == "theirs"):
             return passing
         state = game.state
         groups: dict[Any, list[Action]] = {}

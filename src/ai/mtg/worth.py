@@ -19,13 +19,15 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 from collections import Counter
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Iterator, Optional
 
 from src.engine.mana import ManaCost
-from src.engine.queries import has_ability, is_creature
+from src.engine.queries import get_power, has_ability, is_creature
 from src.engine.steady import steady
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType
@@ -36,6 +38,7 @@ UNSEEN = 2.4
 LAND_AT = (4.5, 4.5, 4.0, 3.2, 2.2, 1.4, 0.8, 0.5, 0.3)     # what the first, second, ... land in play is worth
 LAND_HELD = 0.75        # a land in hand, of what it will be worth in play
 CROWDED = (1.0, 1.0, 1.0, 0.9, 0.8, 0.7, 0.6)      # the first, second, ... best spell in a hand, of its worth: the more wait, the later
+DRY = 0.4               # with no land in hand, what a new card is worth on top for each land short of four
 LOOKED = 0.4            # what each further card looked at adds to the one taken
 WALKER = 3.0            # a planeswalker, beside a point for each loyalty
 WARPED = 0.92           # a card its warp has exiled or will, of what it is worth in hand
@@ -104,8 +107,22 @@ COUNTERS_STAY = {"quest": 0.5}
 MANA_BODIES = re.compile(r"\{T\}[^:]*: Add ")
 
 
+_sight = threading.local()
+
+
+@contextmanager
+def sight(far: bool) -> Iterator[None]:
+    """Inside, a card counts for what it goes on doing (``far``), or only for its body and its cost."""
+    before, _sight.near = getattr(_sight, "near", False), not far
+    try:
+        yield
+    finally:
+        _sight.near = before
+
+
 def note(name: str) -> Note:
-    return NOTES.get(name.removesuffix(" Token"), NOTHING)
+    told = NOTES.get(name.removesuffix(" Token"), NOTHING)
+    return Note(when=told.when) if getattr(_sight, "near", False) else told
 
 
 def life_value(life: int) -> float:
@@ -192,13 +209,20 @@ def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str
     few = {p: 0.01 * max(0, 60 - n) + 1.5 * max(0, 5 - n) for p, n in left.items()}     # milling yourself is no gain
     if min(left.values()) > 16:
         return few
-    rate = dict.fromkeys(left, 1)
+    rate, power = dict.fromkeys(left, 1), dict.fromkeys(left, 1)
     for oid in state.zones["battlefield"].objects:
-        if (obj := state.objects[oid]).name in DRAWS_EACH_TURN:
+        obj = state.objects[oid]
+        if obj.name in DRAWS_EACH_TURN:
             rate[obj.controller] += 1
-    out = {p: 2 * (left[p] // rate[p]) + (p == state.active_player) for p in left}
-    first = min(out.values())
-    return {p: few[p] + 14.0 * 0.85 ** out[p] * (1.0 if out[p] == first else 0.25) for p in left}
+        if is_creature(obj, state):
+            power[obj.controller] += max(0, get_power(obj, state))
+    turns = {p: left[p] // rate[p] for p in left}
+    out = {p: 2 * turns[p] + (p == state.active_player) for p in left}
+    first = min(out, key=lambda p: out[p])
+    foe = next(p for p in left if p != first)
+    # Out first is lost, unless the other side falls in the turns that are left: its life against what can strike it.
+    late = min(1.0, max(0, state.players[foe].life) / (power[first] * max(1, turns[first])))
+    return {p: few[p] + 14.0 * 0.85 ** out[p] * (late if p == first else 0.25) for p in left}
 
 
 def printed_body(obj: Any) -> float:
@@ -359,16 +383,17 @@ def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> floa
     foe = next(p for p in state.players if p != seat)
     to_come = TO_COME * min(4, len(state.zones[f"hand_{foe}"].objects))     # for one sweeper: a second has less to do
     worth, land_cards, cards = 0.0, 0, []
-    for oid in state.zones[f"hand_{seat}"].objects:
-        obj = state.objects[oid]
-        if oid not in eye.known:
-            cards.append(eye.taken.get(oid, UNSEEN))
+    hand = [state.objects[oid] for oid in state.zones[f"hand_{seat}"].objects]
+    dry = 0 if any(o.id in eye.known and CardType.LAND in o.characteristics.types for o in hand) else max(0, 4 - lands)
+    for obj in hand:
+        if obj.id not in eye.known:
+            cards.append(eye.taken.get(obj.id, UNSEEN) + DRY * dry)
         elif CardType.LAND in obj.characteristics.types:
             worth += land_in_hand(lands, land_cards)
             land_cards += 1
         else:
             cost = obj.characteristics.mana_cost
-            far = mana_value(cost) - lands - bodies
+            far = mana_value(cost) - lands - bodies + (dry > 0)
             told = in_hand(obj)
             if obj.name in SWEEPERS:
                 told, to_come = told + to_come, 0.0
