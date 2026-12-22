@@ -86,6 +86,13 @@ export type FoeRules<S = Json> = {
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
 
+/**
+ * A move a foe's own rule puts in the place of its order's (`FoeRules.move`, and `showMove` in the middle of a turn), and
+ * when, in the foe's own words: `hard` where Hard's are others. The wiki's order line is these words, and its check holds
+ * them in play (packages/wiki `Claim` "put").
+ */
+export type FoePut = { readonly move: ActionId; readonly says: string; readonly hard?: string };
+
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
 
@@ -638,6 +645,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
    */
   readonly foeBody?: (game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }) => string | null;
+  /** The move a kind of foe's own rule puts in the place of its order's, and when; null for a kind that makes its order's alone. */
+  readonly foePuts?: (game: Game, enemy: EnemyId) => FoePut | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
@@ -1653,6 +1662,15 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined, a
     }
   }
   return out;
+}
+
+/** The move a kind of foe's own rule puts in the place of its order's (Mechanic.foePuts), from the first module that has one; null where none does. */
+export function mechFoePuts(game: Game, enemy: EnemyId): FoePut | null {
+  for (const m of modulesOf(game)) {
+    const put = m.foePuts?.(game, enemy) ?? null;
+    if (put !== null) return put;
+  }
+  return null;
 }
 
 /** A foe's body from the first module that says it (Mechanic.foeBody), or null: its health says it. */

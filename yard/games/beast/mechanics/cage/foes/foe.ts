@@ -36,8 +36,6 @@ export type FoeCtx = PointCtx &
     readonly strikeFlat: (amount: number) => void;
     /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
     readonly blowOf: (amount: number) => number;
-    /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
-    readonly show: (move: string) => void;
   };
 
 /** A door on the whole cage as it is judged: the bars up, the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
@@ -143,8 +141,12 @@ export type Foe = {
   readonly shut?: (x: FoeCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }) => void;
 
   // ---- its own move (core `FoeRules`) ----
-  /** The move it shows for the turn to come, by name, given the one its pattern chose. */
-  readonly shows?: (x: FoeCtx, picked: string) => string;
+  /**
+   * The move it makes in the place of its order's, by name, while `when` holds: asked as each turn's moves are shown,
+   * and in the middle of his turn as a door shuts without it or a prize takes a thing's move. When that is, is what `says` tells: its wiki page gives that sentence with its order, and
+   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
+   */
+  readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */
