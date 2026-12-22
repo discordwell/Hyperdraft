@@ -422,6 +422,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
     },
   ],
+  "u:course.dig-event": [
+    {
+      id: "dig-at-an-event",
+      q: "Should I dig an Event out to the end?",
+      a: "No, not every time. Each swing is noise on the act's count, and the higher the count, the heavier what every later fight of the act wakes. So dig less when the act has just begun, and more when its boss is near. The page shows what a block holds and what a swing at it wakes before you press.",
+      also: [
+        "What happens when I dig at an Event?",
+        "How deep should I go down the well?",
+        "When should I stop digging?",
+        "What does the eye in the rock mean?",
+        "Why did a stone wake up?",
+        "Why is there a stone in my next fight?",
+        "Why did I lose health climbing out of the well?",
+      ],
+    },
+  ],
   "u:course.dig-on": [
     {
       id: "dig-on-pays",

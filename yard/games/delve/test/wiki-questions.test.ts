@@ -20,6 +20,7 @@ import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from ".
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { atDigs, digPage, digStep } from "./helpers/dig-site.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 // ---- a fight of the pack against foes of the test's own ----------------------------------------------------------------
@@ -690,6 +691,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         expect(all() - was).toBe(says.ore);
       }
       expect(f.digOnSays).toBeNull();
+    },
+  },
+  "dig-at-an-event": {
+    says: "no",
+    shows: "a well dug to its bottom: each block held the gold the page said, and the way out took the health it said; the digging and the climb together were a whole level of the act's count, and the first a later fight wakes comes heavier for it",
+    play: () => {
+      const [run] = atDigs("well", 1, 1);
+      let s = run!;
+      const from = digPage(s)!.noise;
+      expect(from.then.hp).toBeGreaterThan(from.now.hp);
+      let noise = 0;
+      for (;;) {
+        const page = digPage(s)!;
+        const block = page.blocks.find((b) => b.swing !== null);
+        if (block === undefined) break;
+        const gold = s.run.gold;
+        s = digStep(s, block.swing!.payload).state;
+        noise += block.swing!.noise;
+        if (block.holds?.k === "gold") expect(s.run.gold - gold).toBe(block.holds.n);
+      }
+      const end = digPage(s)!;
+      expect(end.sleepers.every((x) => x.awake)).toBe(true);
+      expect(end.out.noise + noise).toBeGreaterThanOrEqual(from.of);
+      expect(digStep(s, end.out.payload).state.run.hp).toBe(s.run.hp - end.out.hp);
     },
   },
   "skip-pays": {

@@ -432,7 +432,7 @@ function drawsView(es: EncSim, n: NoiseFight): DrawsView | null {
 export const drawsWords = (d: DrawsView): string =>
   `${d.own ? "None of the fight's own foes" : "No foe"} has fallen or lost a quarter of its health in ${d.still} turns. ${d.turns <= 1 ? "Next turn" : `In ${d.turns} turns`} the dark draws in: every foe gains Rise ${d.rise}, then twice as much each turn, until one has.`;
 
-function arrivalView(game: Game, run: RunState, who: Wait): ArrivalView {
+export function arrivalView(game: Game, run: RunState, who: Wait): ArrivalView {
   const w = weightOf(game, run, who.kind, who.level, who.more);
   return { kind: who.kind, name: enemyDef(game.content, enemyId(who.kind)).name, level: who.level, hp: w.hp, rise: w.rise };
 }
@@ -624,11 +624,11 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (dig on; noise/waits.ts).
   {
     id: "noise.waits",
-    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn ${T.waitTurn}. He does not wait past his act.`,
+    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn ${T.waitTurn}. One that woke at an Event you dug waits in your next fight by the same rule, and goes on to the boss if that fight is won before he comes in. He does not wait past his act.`,
   },
   {
     id: "noise.act-count",
-    text: `Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds ${noiseCount(T.cell)} more noise to it, and a harder fight ${noiseCount(T.cellHarder)}. Each later fight of the act opens a noise level higher for every ${T.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+    text: `Everything heard goes on to the act's count: each ore dug, each ring, and each swing at an Event you dig at. Each fight won adds ${noiseCount(T.cell)} more noise to it, and a harder fight ${noiseCount(T.cellHarder)}. Each later fight of the act opens a noise level higher for every ${T.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
   },
 ];
 

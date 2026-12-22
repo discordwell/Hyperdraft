@@ -624,7 +624,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
+    | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
     /** As it falls: it drops on her, or its last shock runs along the blocks. */
@@ -750,8 +750,17 @@ export type EventMet = {
   readonly event: string;
   readonly choice?: number;
   readonly fell?: number;
+  /** At one that is dug (2026-12-22; course/digsite.ts), the blocks broken so far, in order. */
+  readonly dug?: readonly number[];
+  /** The keepsake its chest held, once it is open. */
+  readonly got?: string;
+  /** Who drew its arrow, once she knows. */
+  readonly drew?: Drew;
   readonly on?: true;
 };
+
+/** What she knows of an arrow (course/arrow.ts): it is true, or leads into a den; and the block she learned it at. */
+export type Drew = { readonly is: "true" | "den"; readonly at: number };
 
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
@@ -1011,6 +1020,12 @@ export const COURSE_EVENTS = {
   returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
   landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
   rose: "a felled foe's wall broke and it got up (n: the health it has; about: its card and the block it left)",
+  // 2026-12-22, the events that are dug (course/digsite.ts), between fights.
+  swung: "a block of an event's face broke, and the act heard it (n: the noise)",
+  stirred: "sleepers beside the block opened an eye (n: how many)",
+  woke: "a sleeper woke (n: 1)",
+  fell: "loose stones came down on her (n: how many)",
+  climbed: "she climbed back out of what she dug (n: the noise)",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 

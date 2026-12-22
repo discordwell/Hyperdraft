@@ -8,6 +8,7 @@ import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { cardData, caseData } from "../mechanics/course/data.ts";
+import { outPayload } from "../mechanics/course/digsite.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -55,7 +56,9 @@ export const own: OwnPlan = {
     takes: (_state, acts, pick) => {
       const may = acts.filter((a) => {
         const [verb, event = "", i] = a.t === "mech" ? a.payload.split(":") : [];
-        const choice = verb === "event" ? EVENT_BY_ID.get(event)?.choices[Number(i)] : undefined;
+        const def = verb === "event" ? EVENT_BY_ID.get(event) : undefined;
+        if (def?.dig !== undefined) return a.t === "mech" && a.payload === outPayload(event);
+        const choice = def?.choices[Number(i)];
         return choice === undefined || walksOn(choice);
       });
       return may[pick(may.length)]!;
