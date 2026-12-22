@@ -17,7 +17,7 @@ import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.t
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
+import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine, keepBar } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
@@ -43,6 +43,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   hooks: {
     turnStart: lineTurnStart,
     afterDraw: lineAfterDraw,
+    blockComing: lineBlockComing,
     blockGained: (es, s, n) => {
       fire(es, s, "blockGained", { gained: n });
       weigh(es, s);
