@@ -221,9 +221,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         air.put("ember", x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8 + go * 0.5 - go * go * 0.35, 0.035, 0.035, a, GOLD, (1 - go) * 0.9, 1, 0, 2.8);
       }
       // A wick gone out smokes.
-      for (let i = 0; alive < 0.5 && i < 7; i++) {
-        const up = (time * 0.55 + i / 7) % 1;
-        air.put("smoke", x + 0.07 * Math.sin(up * 7 + time) * up, y + 0.1 + up * 0.95, 0.1 + 0.26 * up, 0.12 + 0.3 * up, i + up, SMOKE, (1 - 2 * alive) * 0.5 * Math.min(1, up * 6) * (1 - up), 0, i, 2.9);
+      if (alive < 0.5) {
+        const thread = Array.from({ length: 16 }, (_, i) => [x + (0.02 + 0.006 * i) * Math.sin(i * 0.62 - time * 2.6), y + 0.1 + i * 0.062] as const);
+        air.band(thread, (u) => 0.014 + 0.075 * u, SMOKE, (u) => (1 - 2 * alive) * 0.55 * Math.min(1, u * 8) * (1 - u), "smoke", 0, 2.9);
       }
       const sparks = Math.min(SPARKS, flame);
       for (let i = 0; i < Math.ceil(sparks); i++) {

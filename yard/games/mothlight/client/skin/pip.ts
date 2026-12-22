@@ -286,7 +286,7 @@ export function makePip(): Pip {
     arm.rotation.z = -.14+.055*breath+.92*attack-.165*hit;
     lamp.rotation.z = -arm.rotation.z + .13*Math.sin(time*4.1) + .96*attack - .29*hit;
     lamp.rotation.y = -body.rotation.y;
-    glass.color.setScalar((.05 + Math.min(1.25, .35 + .75*burning)*Math.min(1, burning*6))*(1+.04*beat) + 1.2*attack*Math.min(1, burning));
+    glass.color.setScalar((.012 + Math.min(1.25, .35 + .75*burning)*Math.min(1, burning*6))*(1+.04*beat) + 1.2*attack*Math.min(1, burning));
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
