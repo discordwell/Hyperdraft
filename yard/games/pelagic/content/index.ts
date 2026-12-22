@@ -187,9 +187,6 @@ function introScreens(): readonly [IntroScreen, ...IntroScreen[]] {
 const content: Content = {
   name: PELAGIC,
   economy,
-  // 2026-12-22, the owner: a gift with a drawback can be refused, wherever it comes from (docs/yard/BRIEF.md 5.104). A
-  // keepsake changes how a deck plays, so a hard fight's and a boss's can be left as a Treasure's can.
-  leaveRelics: "any",
   tuning,
   cards: indexById(CARDS),
   relics: indexById(RELICS),
