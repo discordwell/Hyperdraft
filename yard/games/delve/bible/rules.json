@@ -93,7 +93,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. The Fold's size is that of the tier it last fired at. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain. With two Folds standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",

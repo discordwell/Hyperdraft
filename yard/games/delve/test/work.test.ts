@@ -1041,10 +1041,10 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   // Promise 28's and promise 12's breaks for the Fold (16.3; T3 rounds 5 and 6).
-  const FOLD_MORE = "const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, f.tier);";
+  const FOLD_MORE = "const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, standingTier(f));";
 
   it("break: a Fold that pays from the first wall (round 5's count; round 6), caught by promise 28 with one wall", async () => {
-    const m = await planted([FOLD_MORE, "const more = foldSteps({ ...op, from: 1 }, c, r.data, t) * magnitudeAt(t, f.tier);"]);
+    const m = await planted([FOLD_MORE, "const more = foldSteps({ ...op, from: 1 }, c, r.data, t) * magnitudeAt(t, standingTier(f));"]);
     // Under strike-whole (T5 r9) the first wall's strike as it stands catches it first, as before T5 r8.
     expect(() => promise28(m)).toThrow(/one wall, as it stands: expected/);
   });
@@ -1052,7 +1052,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   it("break: a Fold that grows by the Works (the rule before round 5), caught by promise 12", async () => {
     const m = await planted(
       ["self.n += s.data.spike.grows;", "self.n += foldOf(s.data) !== undefined ? 1 : s.data.spike.grows;"],
-      [FOLD_MORE, "const more = (foldSteps(op, c, r.data, t) + f.n) * magnitudeAt(t, f.tier);"],
+      [FOLD_MORE, "const more = (foldSteps(op, c, r.data, t) + f.n) * magnitudeAt(t, standingTier(f));"],
     );
     expect(() => promise12(m)).toThrow(/the Fold's step at Work 2: expected/);
   });
