@@ -213,7 +213,8 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
           count(`${form} ${how}`);
         }
         // UNDO, by its button or its key, puts the turn back as it was.
-        for (let k = 0; k < 4 && (await draftNow()) !== from; k++) {
+        // By keys a guard is given place by place, each an order of its own.
+        for (let k = 0; k <= ways.length && (await draftNow()) !== from; k++) {
           if (!touch && w % 2 === 0) await page.keyboard.press("Control+z");
           else {
             const u = (await mid('[data-control="undo"]'))!;

@@ -23,7 +23,7 @@ import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { lifts } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
@@ -518,13 +518,15 @@ export function Fight(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       <HandLook card={card} phone={phone} arm={armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k} />
-      {/* A press on a card that can go nowhere says why, over it. Regression (Pelagic's screen, 2026-12-22): it refused in silence. */}
+      {/* A press or a pull on a card that can go nowhere says why, over it. Regression (Pelagic's screen, 2026-12-22): it refused
+          in silence. On a phone its large face says it, and a tap opens no explanation over that. */}
       <div
+        {...{ [TAP_WHOLE]: "" }}
         style={{ display: "contents" }}
-        onClick={(e) => {
+        onPointerDown={(e) => {
           const at = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-hand-card]") : null;
           const why = cards.find((c) => c.uid === Number(at?.dataset["handCard"]) && c.answer === undefined && !lifts(c))?.why;
-          if (phone || at === null || why === undefined) return;
+          if (phone || e.button !== 0 || at === null || why === undefined) return;
           const r = designRect(at);
           live.say(why, "page", { x: r.x + r.w / 2, y: r.y - 8 });
         }}
