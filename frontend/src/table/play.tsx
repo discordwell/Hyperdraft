@@ -334,6 +334,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setEarly([]); // what was clicked after it was meant for a board nobody had seen
     setInHand(!!el(thing(id))?.closest('[data-hand]'));
     setMark(null);
+    setRested(null); // what is held is looked at now, not the button that was
     setHold(next);
     setBy(how);
     setWays(null);

@@ -536,6 +536,19 @@ describe('a match in the page', () => {
         await waitFor(() => expect(moves()).toEqual(['rock']));
       });
 
+      it('shows what it does, though the board had been showing what comes of letting it be', async () => {
+        const Resting = () => { // as the question in Yu-Gi-Oh! does
+          const { table, aimed, hold, rest } = usePlay(), pass = table.moves.find((m) => m.kind === 'pass');
+          useEffect(() => { if (pass && !aimed && !hold) rest(pass); }, [pass, aimed, hold, rest]);
+          return <Small />;
+        };
+        vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Resting });
+        const rock = await asked(), looked = () => sent.filter((s) => s.path.endsWith('/preview')).map((s) => s.body.move);
+        await waitFor(() => expect(looked()).toEqual(['let it be']));
+        tapAt(rock, performance.now(), 'touch');
+        await waitFor(() => expect(looked()).toEqual(['let it be', 'rock']));
+      });
+
       it('one that is aimed has its button once a finger has pointed out what at', async () => {
         await asked();
         tapAt(screen.getByLabelText('Bolt'), performance.now(), 'touch');

@@ -51,7 +51,7 @@ export function Strength({ id, card }: { id: string; card: Card }) {
   const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
-    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
+    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className={`yg-strength ${stopped ? 'yg-stopped' : ''}`}>
       <Sign name={stopped ? 'no' : atk ? 'blade' : 'shield'} />
       {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}

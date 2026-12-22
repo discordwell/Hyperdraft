@@ -67,6 +67,7 @@
 .yg-chip .yg-sign { width: .62em; height: .62em; }
 .yg-chip[data-tone=attack] { color: var(--yg-red); }
 .yg-chip[data-tone=guard] { color: var(--yg-blue); }
+.yg-chip.yg-stopped { color: rgb(28 33 64 / .5); }
 .yg-chip[data-solid] { background: var(--yg-red); color: #fff3df; box-shadow: 0 .09em 0 #741020, 0 .22em .3em rgb(20 20 50 / .38); }
 .yg-chip .t-stat { gap: 0; }
 .yg-chip .t-then { background: var(--yg-ink); color: #fff; font: inherit; border-radius: 2px; }
@@ -300,7 +301,7 @@
 .yg-question .yg-says { max-width: calc(760 * var(--s)); }
 .yg-question .yg-says:not([data-reads]) { max-width: calc(400 * var(--s)); text-align: right; text-wrap: balance; }
 .yg .yg-says { padding: .34em .8em .4em; background: rgb(28 33 64 / .92); color: #fff6e2; font-weight: 600; font-size: max(15px, calc(23 * var(--s))); }
-.yg-stops { position: absolute; z-index: 12; transform: translate(-50%, -130%); white-space: nowrap; pointer-events: none; animation: yg-in .12s; }
+.yg-stops { position: absolute; z-index: 12; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; animation: yg-in .12s; }
 .yg-says[data-reads] { background: #f7f1e3; color: #1c2140; }
 .t-table:has(.yg-court[data-reads]) .t-inspect:not([data-pinned]) { display: none; } /* its words stand over it */
 .yg-answer .t-fate { display: none; }
@@ -313,6 +314,10 @@
 .yg-question .t-undo[aria-disabled=true] { display: none; }
 .yg-question .yg-controls { flex-direction: row-reverse; align-items: flex-end; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; }
 .yg-question .yg-controls .t-end { width: calc(230 * var(--s)); height: calc(198 * var(--s)); font-size: calc(44 * var(--s)); }
+/* A raised card shares the big button's room between firing it and putting it back, so that nothing above them moves. */
+.yg-question .yg-controls:has([data-back]) { gap: calc(24 * var(--s)); }
+.yg-question .yg-controls .t-undo[data-back] { width: 100%; min-height: 0; height: calc(52 * var(--s)); padding: 0; gap: .3em; font-size: calc(27 * var(--s)); }
+.yg-question .yg-controls:has([data-back]) .t-end { height: calc(122 * var(--s)); }
 
 /* ---- the chain: what is being played */
 .yg-chain { position: absolute; left: calc(71vw + 14px); top: 44%; z-index: 13; width: min(210px, 34vw); }
@@ -416,6 +421,9 @@
 .yg-question .yg-controls { margin-bottom: 22px; flex-direction: column; align-items: stretch; }
 .yg[data-phone] .yg-question .yg-controls .t-end { width: 108px; height: 137px; font-size: 22px; }
 .yg[data-phone] .yg-question .t-undo { width: auto; }
+.yg[data-phone] .yg-question .yg-controls .t-undo[data-back] { width: 100%; height: 40px; font-size: 16px; }
+.yg[data-phone] .yg-question .yg-controls:has([data-back]) { gap: 13px; }
+.yg[data-phone] .yg-question .yg-controls:has([data-back]) .t-end { height: 84px; }
 .yg[data-phone] .yg-controls .t-end { width: 92px; height: 100%; padding: 0 6px; font-size: 18px; box-shadow: 0 6px 0 #131f52, 0 10px 10px rgb(20 20 50 / .4); }
 .yg[data-phone] .yg-controls .t-end[data-quiet] { box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
 .yg[data-phone] .yg-controls .t-undo { width: 50px; padding: 4px; font-size: 13px; box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }

@@ -232,12 +232,12 @@ function Acts() {
   );
 }
 
-/** Said over your monsters that will not attack any more once what you hold is played. */
+/** Said on your monsters that will not attack any more once what you hold is played, on the one in the middle. */
 function Stops() {
   const court = useCourt(), blockOf = useBlock(), blocks = useStopped().flatMap((id) => blockOf(id) ?? []);
   if (!blocks.length) return null;
-  const tops = blocks.map((b) => flat(court, b, b.h)), xs = tops.flatMap((q) => [q[0][0], q[1][0]]);
-  return <span className="yg-says yg-stops" style={{ left: (Math.min(...xs) + Math.max(...xs)) / 2, top: Math.min(...tops.map((q) => q[0][1])) }}>Ends the battle</span>;
+  const mid = blocks.sort((a, b) => a.x - b.x)[(blocks.length - 1) >> 1], q = flat(court, mid, mid.h), of = (i: 0 | 1) => (q[0][i] + q[1][i] + q[2][i] + q[3][i]) / 4;
+  return <span className="yg-says yg-stops" style={{ left: of(0), top: of(1) }}>Ends the battle</span>;
 }
 
 /** Cards that hold a monster: a cord on the floor between the two. */
