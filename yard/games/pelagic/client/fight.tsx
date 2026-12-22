@@ -38,7 +38,7 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { Water, useHeld, useMath } from "./board/water.tsx";
+import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { faceInHand, faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
@@ -54,7 +54,7 @@ import { Ways } from "./ways.tsx";
 import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgFace, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
+import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -594,6 +594,7 @@ export function Fight(props: Props) {
   const l = layoutFor(m, box);
   const hands = presentedHand(m);
   const board = boardOf(m, held);
+  const riser = useRiser(m, board);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
   const z = sizesOf(box);
@@ -723,10 +724,11 @@ export function Fight(props: Props) {
 
   // ---- the hand
   // What stands in Maren's arms has left the row.
-  const row = hands.hand.filter((x) => !m.local.arms.some((a) => a.card === x.uid));
+  const row = handRow(m);
   /** Whether Maren takes a card as ink now: then a card no play takes can be lifted too. */
   const inks = t !== null && armsOut(fall, m.local.arms.length) > 0;
-  const slots = slotsOf(box, l, row.length);
+  // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
+  const slots = slotsOf(box, l, row.length + (riser === null ? 0 : 1));
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : row.findIndex((x) => x.uid === peekUid);
   // A card laid too small for its words shows its whole face when it is pointed at or picked.
@@ -855,7 +857,7 @@ export function Fight(props: Props) {
           const h = row[i];
           // An empty slot draws nothing, the cards keeping their places.
           if (h === undefined) return null;
-          const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+          const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1, transition: "left .16s ease-out" } as const;
           const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
           const fan = { "data-fan": ZONE.hand };
           const chosen = choice === null ? null : (m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === h.uid; })?.key ?? null);

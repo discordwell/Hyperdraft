@@ -234,6 +234,9 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
   return { hand, draw: v.unseen.length + v.window.length, discard: v.discard.length };
 }
 
+/** The hand's row: what stands in Maren's arms has left it. */
+export const handRow = (m: Pick<Model, "obs" | "shown" | "view" | "local">): readonly HandCard[] => (presentedHand(m)?.hand ?? []).filter((x) => !m.local.arms.some((a) => a.card === x.uid));
+
 /**
  * What the page knows of a card of her hand: its body, its cost, what it may name. One that came back while a step still
  * plays is not in the hand the page shows yet, and is what it is once the step is over. Regression (2026-12-22): a follower
