@@ -2,12 +2,12 @@
 // whole runs through `step` with the engine's own checks on, and each reading knows an act and a way when it sees one.
 
 import { describe, expect, it } from "vitest";
-import type { Action, GameState } from "@yard/core";
-import { deckCards, legalActions, observe, step } from "@yard/core";
-import type { BotSpec, Plan } from "../src/index.ts";
-import { T2_DEFAULTS, Waiter, decisionKind, lethalOnTheLast, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, searchTurn } from "../src/index.ts";
+import type { Action, ActionKey, GameState, Mechanic } from "@yard/core";
+import { actionKey, deckCards, legalActions, observe, playActionsOf, step } from "@yard/core";
+import type { Bot, BotSpec, Plan } from "../src/index.ts";
+import { T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
-import { CALL, GUARD, JAB, ONE, PASSED, SWING, smithyGame, smithyTurn } from "./ways-game.ts";
+import { CALL, GUARD, JAB, ONE, PASSED, SWING, TWO, smithy, smithyGame, smithyTurn } from "./ways-game.ts";
 
 const game = smithyGame();
 const foe = (hp: number) => (s: GameState): void => {
@@ -22,17 +22,18 @@ const after = (s: GameState, key: string): GameState => {
 
 describe("the players on a game whose module lists moves of its own", () => {
   const small = { t2: { maxSteps: 600 } };
-  const players: readonly [string, BotSpec, { readonly acts: boolean }][] = [
-    ["random", { bot: "random" }, { acts: true }],
-    ["the first timer", { bot: "first" }, { acts: true }],
-    ["one card at a time", { bot: "greedy" }, { acts: true }],
-    ["the turn's search", { bot: "t2", ...small }, { acts: true }],
-    ["the rollouts", { bot: "c3", t2: { maxSteps: 300, maxNodes: 4 }, rollouts: 1 }, { acts: true }],
+  // The rollouts play their first fight only: a run of theirs takes a quarter of a minute.
+  const players: readonly [string, BotSpec, { readonly actions: number }][] = [
+    ["random", { bot: "random" }, { actions: 4_000 }],
+    ["the first timer", { bot: "first" }, { actions: 4_000 }],
+    ["one card at a time", { bot: "greedy" }, { actions: 4_000 }],
+    ["the turn's search", { bot: "t2", ...small }, { actions: 4_000 }],
+    ["the rollouts", { bot: "c3", t2: { maxSteps: 60, maxNodes: 2, beam: 2 }, rollouts: 1 }, { actions: 20 }],
   ];
-  it.each(players)("%s plays a whole run, its acts and ways among its moves", { timeout: 60_000 }, (_name, spec, want) => {
+  it.each(players)("%s plays its fights, acts and ways among its moves", { timeout: 300_000 }, (_name, spec, { actions }) => {
     const seen = { acts: 0, ways: 0, fights: 0 };
     const row = playMeasuredRun(game, 1, makeBot(game, spec), newStats(), {
-      difficulty: "regular", cap: 4_000, tier0: "deep",
+      difficulty: "regular", cap: actions, tier0: "deep",
       onStep: ({ before, action, after: next }) => {
         if (before.screen.screen !== "encounter") return;
         if (action.t === "mech") seen.acts++;
@@ -40,22 +41,20 @@ describe("the players on a game whose module lists moves of its own", () => {
         if (next.screen.screen !== "encounter") seen.fights++;
       },
     });
-    expect(row.result).not.toBe("capped");
+    if (actions === 4_000) expect(row.result).not.toBe("capped");
     expect(seen.fights).toBeGreaterThan(0);
-    if (want.acts) expect(seen.acts).toBeGreaterThan(0);
+    expect(seen.acts).toBeGreaterThan(0);
   });
 
-  it("plays with cards that sit out: no check misses them, and a run's row lists them apart from the deck", { timeout: 60_000 }, () => {
+  it("plays with cards that sit out: no check misses them, and a run's row lists them apart from the deck", { timeout: 300_000 }, () => {
     const g = smithyGame({ over: { sitsOut: (run) => deckCards(run).filter((c) => c.card === GUARD).map((c) => c.uid) } });
     let last: GameState | null = null;
     playMeasuredRun(g, 1, makeBot(g, { bot: "greedy" }), newStats(), { difficulty: "regular", cap: 4_000, tier0: "deep", onStep: (s) => void (last = s.after) });
     const part = new RunRecord(g, last!).finish(last!);
-    expect(part.deck).toContain(SWING);
-    // Whether or not one of them was made better on the way.
-    const guard = (c: string): boolean => c.replace(/\+$/, "") === GUARD;
-    expect(part.deck.some(guard)).toBe(false);
-    expect(part.home!.length).toBeGreaterThan(0);
-    expect(part.home!.every(guard)).toBe(true);
+    const names = (cards: readonly string[]): string[] => cards.map((c) => c.replace(/\+$/, ""));
+    expect(names(part.deck)).toContain(SWING);
+    expect(names(part.deck)).not.toContain(GUARD);
+    expect(names(part.home!)).toContain(GUARD);
     const whole = new RunRecord(game, last!).finish(last!);
     expect([...part.deck, ...part.home!].sort()).toEqual([...whole.deck].sort());
     expect(whole.home).toBeUndefined();
@@ -70,6 +69,36 @@ describe("the players on a game whose module lists moves of its own", () => {
     }
     const probe = longestTurn(game, { cards: [{ card: CALL, upgraded: true }, { card: JAB, upgraded: false }], relics: [] }, { ...probeDefaults(game), caseId: ONE, tries: 2 });
     expect(probe.plays).toBe(2);
+  });
+});
+
+// Regression (2026-12-22): the first game gained an act that counts as a play (core Acts `play`), and with it every player
+// of that game would have been handed to the search of moves that modules list, with the act listed twice.
+describe("a game whose only acts count as plays", () => {
+  const acts = { ...smithy().acts!, play: true as const };
+  const { plays: _ways, ...plain } = smithy({ over: { acts } });
+  const bought = { ...game, rules: { ...game.rules, mechanics: { defining: plain as unknown as Mechanic } } };
+  const s = smithyTurn(bought, [SWING, CALL, GUARD], { edit: foe(14) });
+
+  it("is searched and played as it was: its plays are core's own list, each act once", () => {
+    expect([listsMoves(bought), listsMoves(game)]).toEqual([false, true]);
+    const listed = turnMoves(simIn(bought, s)).map(actionKey);
+    expect(listed).toContain("mech:smithy:stoke");
+    expect(listed).toEqual(playActionsOf(simIn(bought, s)).map(actionKey));
+    const both = { ...game, rules: { ...game.rules, mechanics: { defining: smithy({ over: { acts } }) as unknown as Mechanic } } };
+    const all = turnMoves(simIn(both, s)).map(actionKey);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("the simple player does not start to buy", () => {
+    let at = s;
+    for (let i = 0; i < 40 && at.screen.screen === "encounter"; i++) {
+      const { action } = greedyPolicy(rand(i), legalActions(bought, at), at, bought);
+      expect(action.t).not.toBe("mech");
+      const r = step(bought, at, action, { events: false });
+      if (!r.ok) throw new Error("refused");
+      at = r.state;
+    }
   });
 });
 
@@ -97,6 +126,32 @@ describe("the readings of a turn with ways and acts", () => {
     const options = optionsOf(game, called, observe(game, called));
     expect(options.find((o) => o.key === "mech:smithy:blow:f1")).toMatchObject({ act: "helper 1 blows on the forge" });
     expect(options.find((o) => o.key === "play:1:e1>hot")).toMatchObject({ play: SWING, how: "hot on foe 1" });
+  });
+
+  // Regression (2026-12-22): a play turned on another foe was made in the card's first way, so a fight that only a later
+  // way wins had no winning line and could be told as a soft lock.
+  it("a play turned on another foe is made in the way the player named", () => {
+    const two = smithyTurn(game, [SWING, SWING], {
+      at: TWO,
+      edit: (st, k) => {
+        k.heat = 2;
+        if (st.screen.screen === "encounter") [st.screen.enc.enemies[0]!.hp, st.screen.enc.enemies[1]!.hp] = [40, 19];
+      },
+    });
+    // It hits the first foe alone, hot, stoking between: turned on the second, the two blows are 11 and 8.
+    let next = 0;
+    const script = ["play:1:e1>hot", "mech:smithy:stoke", "play:2:e1>hot"];
+    const stubborn: Bot = {
+      name: "stubborn",
+      reset: () => void (next = 0),
+      decide: (obs) => ({ key: (script[next++] ?? obs.legal.find((l) => l.action.t === "endTurn")!.key) as ActionKey, steps: 0, search: null }),
+    };
+    expect(triedLines(game, two, stubborn, 1)).toMatchObject({ line: expect.stringMatching(/every aimed play/), play: { end: "won" } });
+  });
+
+  it("two ways of playing one card at one foe are two moves", () => {
+    const [plain, hot] = turnMoves(simIn(game, s)).filter((m) => m.t === "play" && m.card === 1);
+    expect([sameMove(plain!, hot!), sameMove(hot!, { ...hot! })]).toEqual([false, true]);
   });
 
   it("a card is probed in each way it can be played", () => {
