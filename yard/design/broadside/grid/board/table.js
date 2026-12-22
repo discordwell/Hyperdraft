@@ -201,7 +201,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     return legal.filter((k) => k.card === uid).map((k) => {
       const t = k.to ?? {}
       if (t.cell) return { key: k.key, cells: [t.cell], pts: [sc.px(sc.flat(t.cell))] }
-      if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, pts: cells.map((c) => sc.px(sc.flat(c), sc.UP)) } }
+      if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, pts: [...cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...(t.beside ?? []).map((c) => sc.px(sc.flat(c)))] } }
       if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
       if (t.side && V.me.sides) { const q = V.me.sides.find((s) => s.side === t.side), i = V.me.sides.indexOf(q), [a, b] = sc.g.dirs[(((V.me.face - i) % 6) + 6) % 6], mine = q.cells[i % 3 ? 1 : 0]; return { key: k.key, side: t.side, pts: [...q.cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...[1, 2].map((n) => sc.px(sc.flat([mine[0] + a * n, mine[1] + b * n])))] } }
       if (t.side) { const cells = sc.rim(V.me.cells).filter((e) => sideOf(e.face) === t.side).flatMap(({ cell, face }) => [1, 2].map((n) => walk(sc.g, cell, face, n))).filter((c, i, all) => all.findIndex((d) => same(c, d)) === i && !hers(c)); return { key: k.key, cells, side: t.side, pts: cells.map((c) => sc.px(sc.flat(c))) } }
@@ -236,15 +236,23 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const ORDER = ['A', 'D', 'W', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }
   const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
+  /** The places of the hand. A card that is laid leaves its own empty, so that nobody's next press takes another card: they close up when the pointer has been in the hand again and left it with nothing, and
+   *  with the next turn. (Asked for on 2026-12-22: "the hand closes up after each card, so the next press took the wrong one".) */
+  let row = [], rowOf = null, within = false
+  const places = () => { const cards = V.hand ?? []; if (rowOf !== V.turn || cards.some((c) => !row.includes(c.uid))) { row = cards.map((c) => c.uid); rowOf = V.turn } return row.map((uid) => cards.find((c) => c.uid === uid) ?? null) }
+  const closing = (e) => { // a finger is never over the hand, so there the places hold until the next turn
+    const all = [...hand.querySelectorAll('.card,.gap')].map((q) => q.getBoundingClientRect()), on = all.some((q) => q.width && e.clientX > q.left - 12 && e.clientX < q.right + 12 && e.clientY > q.top - 12)
+    if (within && !on && !lifted && row.length > (V.hand?.length ?? 0)) { rowOf = null; dress() } within = on
+  }
   function dress() {
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull"><i></i><b>${V.me.hull}</b><small>of ${V.me.hullMax} ${esc(her)}</small></div><span class="tb-turn">${trip && !guide ? `Fight ${trip.leg + 1} of ${Voyage.legs(rules)}, turn` : 'Turn'} ${V.turn}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}`; gauge()
     first.textContent = V.note ?? (V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : '')
     left.innerHTML = `<section class="tb-orders"><h3>Orders${V.crew ? `<span class="pips">${Array.from({ length: V.crew[1] }, (_, i) => `<i class="${i < V.crew[0] ? 'on' : ''}"></i>`).join('')}</span>` : ''}</h3>${standing.map((k) => `<button data-key="${esc(k.key)}" ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : 'disabled'}>${esc(k.text)}<kbd>${keyOf(k)}</kbd></button>`).join('')}</section>${rules.deals ? D.length && rows() || '' : '<section class="tb-way"></section>'}`; way()
     const undoes = past.at(-1), can = legal.some((k) => k.kind === 'end')
     right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Nothing to undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
-    const n = V.hand?.length ?? 0; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
+    const slots = places(), n = slots.length; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
     const boats = (V.fleet ?? []).map((c) => { const w = cards[c.id] ?? { name: c.id }; return `<div class="card boat${legal.some((k) => k.card === c.uid) ? '' : ' fixed'}${lifted === c.uid ? ' up' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#3f6fa8'}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${c.at ? `at ${esc(c.at)}` : esc(w.goes ?? '')}</footer></div>` }).join('')
-    hand.innerHTML = boats + (V.hand ?? []).map((c, i) => { const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return `<div class="card${c.as ? ' as' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<div class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span></div>` : '')
+    hand.innerHTML = boats + slots.map((c, i) => { if (!c) return '<div class="gap"></div>'; const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return `<div class="card${c.as ? ' as' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<div class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span></div>` : '')
     const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
     about()
   }
@@ -349,6 +357,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.moved = true; lifted = null; ghost.innerHTML = drag.el.outerHTML; ghost.style.width = `${drag.w}px`; ghost.classList.add('on'); drag.el.classList.add('away'); draw() }
       const t = under(e.clientX, e.clientY); ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!t?.key); look(t?.key ?? null); return
     }
+    if (!busy && e.pointerType !== 'touch') closing(e)
     if (lifted && !busy && e.pointerType !== 'touch') { if (!e.target.closest('.tb-left')) look(under(e.clientX, e.clientY)?.key ?? null); return }
     if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { focus = null; look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
     if (V.me.sides && !busy && e.pointerType !== 'touch') { const on = e.target === canvas ? sideAt(e.clientX, e.clientY) : null; if (on) focus = null; warm(on); root.style.cursor = on && legal.some((k) => k.to?.side === on && !k.card) ? 'pointer' : ''; if (on) return }
@@ -380,7 +389,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (k === 'ESCAPE') { if (!panel.hidden) { if (!rules.over(S)) panel.hidden = true } else if (lifted) { lifted = null; look(null); dress(); draw() } else menu(); return }
     if (!panel.hidden) return
     if (k === ' ') { e.preventDefault(); skip(); return } if (k === 'Z' || k === 'BACKSPACE') return undo(); if (k === 'M') return does.sound()
-    const n = Number(k); if (n >= 1 && n <= (V.hand?.length ?? 0)) { const uid = V.hand[n - 1].uid; lifted = lifted === uid ? null : uid; peek = null; dress(); draw(); return }
+    const n = Number(k); if (n >= 1 && n <= row.length) { const uid = row[n - 1]; if (!V.hand.some((c) => c.uid === uid)) return; lifted = lifted === uid ? null : uid; peek = null; dress(); draw(); return }
     if (lifted && ['ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(k)) { e.preventDefault(); const all = spots(), i = all.findIndex((t) => t.key === peek?.key); if (all.length) look(all[(i + (k === 'ARROWLEFT' ? all.length - 1 : 1) + (i < 0 && k === 'ARROWLEFT' ? 1 : 0)) % all.length].key); return }
     if (k === 'ENTER') { e.preventDefault(); if (lifted) { if (peek) press(peek.key); return } return does.end() }
     const o = standing.find((q) => keyOf(q) === k); if (o) press(o.key)

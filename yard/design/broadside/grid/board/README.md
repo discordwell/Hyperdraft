@@ -51,7 +51,10 @@ on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
 
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
 that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers,
-hexes or squares (`../shadow` is on squares). A label made with `tag(place, height, html, class, true)` is never
+hexes or squares (`../shadow` is on squares). **The hand keeps its places.** A card that is laid leaves its own place empty, and the others stay where they are, under the pointer and under their numbers, until the pointer has been in the hand
+again and left it with nothing, or the next turn begins. `refuses(state, uid)` gives the places that do not take a card, `[{ to: { own | cell }, why }]`: a press there says why. `to.beside` are more places on the board where the card may be dropped.
+
+A label made with `tag(place, height, html, class, true)` is never
 hidden: when its place is out of the picture or under a card, a button or the line over the hand, it stands beside that with `data-rim` (left, right, top, bottom), and `--to` is the way to its place. `.tight` and `.low`
 say that its words have no room beside it or under it. A third number in `OPEN` is the pitch, how steeply the picture looks down. Only a toy with `deals` keeps the wide column on the left.
 
