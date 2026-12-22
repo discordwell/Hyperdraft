@@ -14,14 +14,14 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
-import type { Whistle } from "../mechanics/types.ts";
+import type { Lever } from "../mechanics/types.ts";
 import type { FightObs, Lay, Model, TurnAhead } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
 
-/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, and where the lever stands. */
-export type End = Whistle & { readonly swing?: Lay; readonly play?: ActionKey };
+/** An end of the turn the page may ask for: where the lever stands, and a card laid or played first. */
+export type End = { readonly lever: Lever; readonly lay?: Lay; readonly play?: ActionKey };
 
 /** A card held where it would be laid, or where it would be played: the action a release there makes. */
 export type Held = { readonly lay: Lay } | { readonly play: ActionKey };
@@ -38,7 +38,7 @@ export function keepAhead(fight: FightObs, read: Reader): void {
 export function aheadWith(fight: FightObs, e: End): TurnAhead | null {
   const r = READERS.get(fight);
   if (r === undefined) return null;
-  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.play ?? ""}|${e.lever}`;
+  const key = `${e.lay === undefined ? "" : `${e.lay.card}@${e.lay.flatcar}`}|${e.play ?? ""}|${e.lever}`;
   let a = r.had.get(key);
   if (a === undefined) r.had.set(key, (a = r.read(e)));
   return a;
@@ -55,7 +55,7 @@ export type Rest = { readonly on: "highball"; readonly turn: number } | { readon
  * choice), else a card held over a carriage, a foe or the ground as if it were let go there, else HIGHBALL's while the
  * player rests on it, else END TURN's. Null while something else plays, and off a turn.
  */
-export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupled: (flatcar: number) => boolean): TurnAhead | null {
+export function shownAhead(m: Model, rest: Rest | null, held: Held | null): TurnAhead | null {
   // While a card he played plays out, what the turn leaves is already the turn with it played. Regression (played,
   // 2026-12-21): the plate of a dog his Headbutt had just felled went on saying it would be left with 4.
   const o = m.ending === undefined && m.shell.busy && m.shell.replayKind === "own" ? m.obs : pageObs(m);
@@ -65,7 +65,7 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupl
   const newest = m.obs?.inner.screen.view === "encounter" ? m.obs.inner.screen.turn : null;
   if (newest === null || m.view?.inner.encounter?.turn !== newest || (m.shell.busy && m.shell.replayKind !== "own")) return null;
   if (held !== null) {
-    const a = "play" in held ? aheadWith(f, { lays: o.lays, lever: "end", play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, lever: "end", swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], lever: "end" });
+    const a = aheadWith(f, { lever: "end", ...held });
     if (a !== null) return a;
   }
   return rest?.on === "highball" && rest.turn === newest && f.highball !== null ? f.highball : f.end;

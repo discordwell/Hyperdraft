@@ -293,15 +293,6 @@ describe("the train's port and its moments", () => {
     expect(told(two.events)).toContainEqual(expect.stringMatching(/^1 more Drag/));
   });
 
-  it("refuses a Cinder in the train's words", () => {
-    const s = fightOf("first", SECTION_9);
-    const es = read(s);
-    const uid = 999 as CardUid;
-    es.run.deck[uid] = { uid, card: CINDER, tier: 0, lifetime: "encounter", origin: "x" as never };
-    expect(train.canPlay!(es, es.enc.mech![TRAIN]!, uid, { cost: 1, keywords: [], effect: [] })).toMatch(/Cinder/);
-    expect(train.canPlay!(es, es.enc.mech![TRAIN]!, es.enc.piles.hand[0]!.uid, { cost: 1, keywords: [], effect: [] })).toBeNull();
-  });
-
   it("checks the game's content with the train's check", () => {
     expect(train.check(fixture)).toEqual([]);
   });
@@ -364,7 +355,7 @@ describe("the sight, an act inside the turn", () => {
     const gang = read(s).enc.enemies[0]!.uid as number;
     expect(train.acts!.name(read(s), trainIn(s) as unknown as Json, `aim:${gang}`)).toMatch(/^Set the sight on Fixture Gang/);
     expect(legalAction(fixture, s, aimKey(999))).toBeNull();
-    const at = { view: null, card: () => null, foe: (named: string) => (named === "Fixture Gang" ? (gang as never) : null) };
+    const at = { view: train.observe!(read(s), trainIn(s) as unknown as Json) as Json, card: () => null, foe: (named: string) => (named === "Fixture Gang" ? (gang as never) : null) };
     expect(train.acts!.read!("aim at Fixture Gang", at)).toBe(`aim:${gang}`);
     expect(train.acts!.read!("Set the sight on the moon", at)).toEqual({ refused: "the moon is not a foe in this fight" });
     expect(train.acts!.read!("end turn", at)).toBeNull();

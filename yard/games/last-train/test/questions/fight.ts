@@ -26,7 +26,7 @@ import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
-import { DROVE, TOWN, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layOver, many, now, play, seen } from "../helpers/proof.ts";
+import { DROVE, TOWN, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import {
@@ -665,11 +665,11 @@ export const PROOFS: Proofs = {
       },
       ...([1, 2, 3] as const).map((on): Play => ({
         setup: fightOf("a2_town", TOWN, [...many("Head", "headbutt", 3), ...spare(2), c("Shovel", "coal_shovel"), ...spare(9, 3)], bolted("swing_coupling")),
-        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), layOver("Shovel", on), now(car(on, "coal_shovel"), hand("Spare3", "Spare4", "Spare5", "Spare6", `Head${on}`))],
+        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), layNow("Shovel", on), now(car(on, "coal_shovel"), hand("Spare3", "Spare4", "Spare5", "Spare6", `Head${on}`))],
       })),
       {
         setup: fightOf("a2_town", TOWN, [...many("Head", "headbutt", 3), ...spare(2), c("Shovel", "coal_shovel"), ...spare(9, 3)]),
-        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), now(...([1, 2, 3] as const).flatMap((on) => [can(`{Shovel}@${on}`, false), canLayOver("Shovel", on, false)]))],
+        script: [end("{Head1}@1,{Head2}@2,{Head3}@3"), now(...([1, 2, 3] as const).flatMap((on) => [can(`{Shovel}@${on}`, false), canLayNow("Shovel", on, false)]))],
       },
     ],
   },
@@ -719,7 +719,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Head}@1"),
           now(canPlay("Head", false)),
-          layOver("Rivet", 1),
+          layNow("Rivet", 1),
           now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", healthOf("company_town") - BUTT)),
           ...(played
             ? [play("Head", "Town"), now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
@@ -728,7 +728,7 @@ export const PROOFS: Proofs = {
       })),
       {
         setup: fightOf("a2_town", TOWN, [...cinders(1), ...spare(4), c("Rivet", "rivet_gun"), ...spare(9, 5)], bolted("swing_coupling")),
-        script: [end("{Ash1}@1"), now(hp(HP)), layOver("Rivet", 1), now(cindersAre(1)), end(), now(ashEvents("burned:1/Ash1"), hp(HP - STAMP - ash.burn))],
+        script: [end("{Ash1}@1"), now(hp(HP)), layNow("Rivet", 1), now(cindersAre(1)), end(), now(ashEvents("burned:1/Ash1"), hp(HP - STAMP - ash.burn))],
       },
     ],
   },
@@ -740,7 +740,7 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", TOWN, [...spare(5), c("Shovel", "coal_shovel"), ...many("Head", "headbutt", 2), ...spare(7, 6)], bolted("swing_coupling")),
         script: [
           end("{Spare1}@2"),
-          layOver("Shovel", 2),
+          layNow("Shovel", 2),
           now(car(2, "coal_shovel"), seen("heat", 0)),
           end("{Head1}@1,{Head2}@3"),
           now(events(couples("Head1", 1), couples("Head2", 3), ...fires("Head1", 1, [], BUTT), ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]), ...fires("Head2", 3, [], BUTT), "build:2", ...fires("Head1", 1, [], BUTT), ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]), ...fires("Head2", 3, [], BUTT), "run:3")),
@@ -882,7 +882,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Head}@1"),
           now(boarded(1, true), sits(1, "boarder"), hp(HP)),
-          layOver("Shovel", 1),
+          layNow("Shovel", 1),
           now(boarded(1, false), sits(1, null)),
           end(),
           now(events(...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]), "run:1"), hp(HP - blow("brand_inspector", 2)), car(1, "coal_shovel")),

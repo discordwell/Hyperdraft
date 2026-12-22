@@ -1,10 +1,11 @@
-// The end of the turn as a payload: the cards laid and where the lever stands. A lay rides the payload, so nothing of the
-// fight changes until the whistle (`whistle.ts`), which does what the payload names.
+// The end of the turn as a payload: the cards it lays and where the lever stands. Nothing of the fight changes until the
+// whistle (`whistle.ts`), which does what the payload names. A player that lays its cards in the turn (lays.ts) ends it
+// with a payload that lays none; one that thinks a whole turn through at once, as the search does, lays them here.
 //
 // - The text: the lays in flatcar order, "<card uid>@<flatcar>" joined by commas, then ":hb" for a highball or ":wo" for
 //   Wide open: "12@1,17@3", "12@1:hb", ":wo", "". `parsePayload` reads any order back, or null for text that is not one.
-// - The price: `layCost`, the card's cost at its tier and never under `layFloor` (a Cinder 1), and nothing where a
-//   `freeLays` has a use left for it; `leverCost`, a highball's energy, and `wideOpen` more for Wide open.
+// - The price: each card's lay (lays.ts `layCost`), and `leverCost`, a highball's energy, and `wideOpen` more for Wide
+//   open.
 // - `whistleProblem`: why the train does not take an end now, in words a player reads. Wide open needs a carriage to set
 //   alight; a highball with nothing to run is taken, and the menu does not offer it.
 // - The menu offers the ends that lay nothing where they are paid for and do something, then each hand card alone on each
@@ -20,19 +21,15 @@ import type { CardUid, EncSim, EndTurnPayloads, Game, PayloadFire } from "../../
 import { defOf } from "../../../../packages/core/src/index.ts";
 import type { HandCard, Lay, Lever, TrainCtx, TrainState, Whistle } from "../types.ts";
 import { LEVERS, TRAIN, at } from "../types.ts";
-import type { Kind } from "./cards.ts";
-import { KINDS } from "./cards.ts";
 import { cindersThrown } from "../ash/tuning.ts";
-import { holding, holdsNow, usesLeft } from "./holds.ts";
+import { holding, holdsNow } from "./holds.ts";
+import type { Namer } from "./lays.ts";
+import { layCost, openFlatcars, placeProblem } from "./lays.ts";
 import { whistle } from "./whistle.ts";
 
 /** Each notch of the lever as a payload ends. */
 const NOTCH: Readonly<Record<Lever, string>> = { end: "", highball: ":hb", wide: ":wo" };
-/** 3.6: "A Cinder cannot be played. It can be laid for 1 as a dead car." */
-const CINDER_LAY = 1;
 
-/** A card's name in a refusal ("Coal Shovel"); the search, which shows none, names nothing. */
-export type Namer = (uid: number) => string;
 const NO_NAME: Namer = () => "";
 const PLAIN: Namer = (uid) => `card #${uid}`;
 
@@ -86,45 +83,6 @@ export function parsePayload(payload: string): Whistle | null {
 
 // ---- the price -----------------------------------------------------------------------------------------------------
 
-/** What laying this card costs now: its cost, never under the floor, or nothing while a `freeLays` has a use left. `nth`: how many lays come before it in the payload, each with its own use. */
-export function layCost(ctx: TrainCtx, card: number, nth: number): number {
-  return nth < usesLeft(ctx, "freeLays") ? 0 : ownCost(ctx, card);
-}
-
-/** A card's lay at its price: the cost the hand shows (what playing it costs), or the card's at its tier once it has left the hand. */
-function ownCost(ctx: TrainCtx, card: number): number {
-  const held = ctx.port.hand().find((h) => h.uid === card);
-  if (held !== undefined) return held.cinder ? CINDER_LAY : Math.max(held.cost, ctx.t.layFloor);
-  const c = ctx.port.card(card);
-  const kind = (KINDS as Readonly<Record<string, Kind | undefined>>)[c.key];
-  return c.cinder ? CINDER_LAY : Math.max(kind?.cost[c.tier > 0 ? 1 : 0] ?? 0, ctx.t.layFloor);
-}
-
-/** A card laid over a loaded carriage, as the train's act inside the turn reads it (core `Mechanic.acts`): "swing:12@3". */
-export const swingOf = (payload: string): Lay | null => {
-  const m = /^swing:(.+)$/.exec(payload);
-  const w = m === null ? null : parsePayload(m[1]!);
-  return w === null || w.lever !== "end" || w.lays.length !== 1 ? null : w.lays[0]!;
-};
-export const swingPayload = (l: Lay): string => `swing:${l.card}@${l.flatcar}`;
-
-/** Why a card cannot be laid over a loaded carriage now, or null: the fitting, the card in the hand, a carriage loaded there, its cost. */
-export function swingProblem(ctx: TrainCtx, payload: string): string | null {
-  const lay = swingOf(payload);
-  if (lay === null) return `"${payload}" lays no card over a carriage: write it swing:card@carriage`;
-  if (!holdsNow(ctx, "swingLay")) return "nothing on this train swaps a loaded carriage";
-  if (!ctx.port.hand().some((h) => h.uid === lay.card)) return "that card is not in your hand";
-  if (ctx.s.cars[at(lay.flatcar)] === undefined) return `carriage ${lay.flatcar} holds no card`;
-  const cost = layCost(ctx, lay.card, 0);
-  return cost <= ctx.port.energy() ? null : `laying it costs ${cost} energy: you have ${ctx.port.energy()}`;
-}
-
-/** That act in words, as the client names a lay: "Lay Brace on carriage 3". */
-export function swingName(payload: string, name: Namer): string {
-  const lay = swingOf(payload);
-  return lay === null ? payload : `Lay ${name(lay.card)} on carriage ${lay.flatcar}`;
-}
-
 /** What a highball costs. */
 export function highballCost(ctx: TrainCtx): number {
   return holding(ctx, "highballCost", ctx.t.highball);
@@ -137,19 +95,7 @@ export function leverCost(ctx: TrainCtx, lever: Lever): number {
 
 // ---- what the train takes ------------------------------------------------------------------------------------------
 
-/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones. */
-function openFlatcars(ctx: TrainCtx): number[] {
-  const swing = holdsNow(ctx, "swingLay");
-  const out: number[] = [];
-  for (let f = 1; f <= ctx.s.flatcars; f++) if ((swing || ctx.s.cars[at(f)] === undefined) && laidOn(ctx, f) === undefined) out.push(f);
-  return out;
-}
-
-/** The card laid on a carriage in the turn, still to couple. */
-const laidOn = (ctx: TrainCtx, flatcar: number): number | undefined => ctx.s.laid.find((l) => l.flatcar === flatcar)?.card;
-
 const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
-const flatcars = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriages`);
 
 /** Why the train does not take this end of the turn now, or null (the module's `problem`). */
 export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): string | null {
@@ -157,17 +103,11 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
   if (w === null) return `"${payload}" is not an end of the turn: write each card laid as card@carriage, carriages from 1, joined by commas, and :hb last to highball or :wo for Wide open (12@1,17@3:hb)`;
   const shape = shapeFault(w.lays, name);
   if (shape !== null) return shape;
-  const hand = new Set(ctx.port.hand().map((h) => h.uid));
-  const swing = holdsNow(ctx, "swingLay");
   const lays = byFlatcar(w.lays);
   let laying = 0;
   for (const [nth, l] of lays.entries()) {
-    if (!hand.has(l.card)) return `${name(l.card)} is not in your hand`;
-    if (l.flatcar > ctx.s.flatcars) return `the train has ${flatcars(ctx.s.flatcars)}, so there is no carriage ${l.flatcar} for ${name(l.card)}`;
-    const on = ctx.s.cars[at(l.flatcar)];
-    if (on !== undefined && !swing) return `${name(on)} is coupled on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
-    const under = laidOn(ctx, l.flatcar);
-    if (under !== undefined) return `${name(under)} is laid on carriage ${l.flatcar}: lay ${name(l.card)} on an empty carriage`;
+    const place = placeProblem(ctx, l, name);
+    if (place !== null) return place;
     laying += layCost(ctx, l.card, nth);
   }
   if (w.lever === "wide" && lays.length + ctx.s.laid.length === 0 && coupledCards(ctx).length === 0) return "Wide open sets your carriages alight: none holds a card";
@@ -207,7 +147,7 @@ export function whistleEnds(ctx: TrainCtx): string[] {
  * lays, or a lay and the lever pulled, are typed in the same words ("End turn: lay A on flatcar 1 and B on flatcar 2").
  */
 export function whistleMenu(ctx: TrainCtx): string[] {
-  return [...whistleEnds(ctx), ...singleLays(ctx, false).end];
+  return [...whistleEnds(ctx), ...singleLays(ctx, false, ["end"]).end];
 }
 
 /** A card's kind and tier: copies of one are one card to the search. */
@@ -216,8 +156,8 @@ function kindOf(ctx: TrainCtx, uid: number): string {
   return `${c.key}:${c.tier}`;
 }
 
-/** Each hand card alone on each open flatcar the train takes, at each notch of the lever (`all`: every copy, not the first of each kind). */
-function singleLays(ctx: TrainCtx, all: boolean): Readonly<Record<Lever, string[]>> {
+/** Each hand card alone on each open flatcar the train takes, at these notches of the lever (`all`: every copy, not the first of each kind). */
+function singleLays(ctx: TrainCtx, all: boolean, notches: readonly Lever[] = LEVERS): Readonly<Record<Lever, string[]>> {
   const out: Record<Lever, string[]> = { end: [], highball: [], wide: [] };
   const kinds = new Set<string>();
   const open = openFlatcars(ctx);
@@ -226,7 +166,7 @@ function singleLays(ctx: TrainCtx, all: boolean): Readonly<Record<Lever, string[
     if (!all && kinds.has(k)) continue;
     kinds.add(k);
     for (const flatcar of open)
-      for (const lever of LEVERS) {
+      for (const lever of notches) {
         const p = payloadOf({ lays: [{ card: h.uid, flatcar }], lever });
         if (takes(ctx, p)) out[lever].push(p);
       }

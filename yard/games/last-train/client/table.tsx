@@ -445,7 +445,7 @@ export function layOf(legal: readonly Legal<Shape>[], card: number, flatcar: num
 
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {
-  return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.swing === true ? { over: true as const } : {}) }] : []));
+  return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.over === true ? { over: true as const } : {}) }] : []));
 }
 
 /** The plays of a hand card: each key with its target (null: none). */
@@ -453,7 +453,7 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly {
   return legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.card === uid ? [{ key: l.key, target: l.action.action.target as number | null }] : []));
 }
 
-/** The end of the turn the page offers: END TURN (the marked lays, no highball) and HIGHBALL (with it), each by its key. */
+/** The end of the turn the page offers: END TURN and HIGHBALL, each by its key. */
 export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: ActionKey | null; readonly highball: ActionKey | null } {
   const ends = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "endTurn" ? [{ key: l.key, hb: l.action.action.payload.endsWith(":hb") }] : []));
   return { endTurn: ends.find((e) => !e.hb)?.key ?? null, highball: ends.find((e) => e.hb)?.key ?? null };

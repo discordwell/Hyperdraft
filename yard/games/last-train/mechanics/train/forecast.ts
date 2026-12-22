@@ -9,8 +9,8 @@
 //   turn and the next turn's opening pass, to the player's next choice. The payload says the lever's notch.
 // - Its `fire` looks one turn end further, for the carriages that burn up: the next turn ended with nothing done in it,
 //   as far as the foes' acts.
-// - `swingAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid over a loaded carriage, after the
-//   sight moves, or after a card is played.
+// - `layAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, after the sight moves, or after a card is
+//   played.
 //
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
@@ -18,11 +18,12 @@
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
-import type { Act, AshState, EndStep, TrainState } from "../types.ts";
+import type { Act, AshState, EndStep, Lay, TrainState } from "../types.ts";
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
 import { cardData } from "./data.ts";
+import { layPayload } from "./lays.ts";
 import { tierOf } from "./side.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
@@ -564,8 +565,8 @@ function afterAct(game: Game, state: GameState, act: string, payload: string): T
   return next.ok ? turnAhead(game, next.state, payload) : null;
 }
 
-/** What ending the turn would leave were a card first laid over a loaded carriage (payload.ts `swingPayload`). Null where the train refuses either. */
-export const swingAhead = (game: Game, state: GameState, swing: string, payload: string): TurnAhead | null => afterAct(game, state, swing, payload);
+/** What ending the turn would leave were a card first laid in it (lays.ts). Null where the train refuses either. */
+export const layAhead = (game: Game, state: GameState, lay: Lay, payload: string): TurnAhead | null => afterAct(game, state, layPayload(lay), payload);
 
 /** What ending the turn would leave were the sight first set on a foe. Null where the train can't reach it, and for an end the train refuses. */
 export const aimAhead = (game: Game, state: GameState, foe: number, payload: string): TurnAhead | null => afterAct(game, state, aimPayload(foe), payload);

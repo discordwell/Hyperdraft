@@ -1,6 +1,6 @@
 // The pass and the train itself: a carriage set off again, two that change places, the Highball; what counts the
-// carriages and how often each has activated; what makes a pass longer, and what holds of the train's length, its lays
-// and its lever.
+// carriages and how often each has activated; what makes a pass longer, and what holds of the train's length and its
+// lever.
 //
 // `activate` and `swap` are activations. Each asks the chain's rule once for the whole act (run.ts `claim`), so "twice"
 // is two. A card played, a carriage's own fire and an answer may set carriages off, and, under `chain: "loop"`, a carriage
@@ -140,9 +140,9 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy",
-  "repeatsTurn" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack" | "laid",
-  "pass" | "repeat" | "turnStart" | "turnEnd" | "coupled",
-  "twice" | "moreCars" | "swingLay" | "highballCost" | "alightTimes" | "laidTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen"
+  "repeatsTurn" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
+  "pass" | "repeat" | "turnStart" | "turnEnd",
+  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen"
 > = {
   acts: {
     activate: { does: activate, says: activateSays, there: activateThere, worth: (a) => howMany(a.who) * ONE_MORE * (a.times ?? 1) },
@@ -190,14 +190,12 @@ export const PASS: Family<
     cars: tallyToBuild("cars"),
     full: tallyToBuild("full"),
     atBack: tallyToBuild("atBack"),
-    laid: tallyToBuild("laid"),
   },
   hears: {
     pass: { says: () => "as each pass starts", often: 1.2 },
     repeat: hearsToBuild("repeat"),
     turnStart: hearsToBuild("turnStart"),
     turnEnd: hearsToBuild("turnEnd"),
-    coupled: hearsToBuild("coupled"),
   },
   holds: {
     twice: {
@@ -213,14 +211,12 @@ export const PASS: Family<
       },
       worth: (a) => a.n * 2,
     },
-    swingLay: { stack: "any", says: () => alone("you may lay a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
     highballCost: {
       stack: "least",
       says: (a, w) => alone(`a Highball costs ${a.n} energy, and Wide open ${a.n + w.t.wideOpen}`),
       worth: () => 2,
     },
     alightTimes: holdToBuild("alightTimes", "most"),
-    laidTimes: holdToBuild("laidTimes", "most"),
     worksBoarded: holdToBuild("worksBoarded", "any"),
     morePasses: holdToBuild("morePasses", "add"),
     mirror: holdToBuild("mirror", "add"),

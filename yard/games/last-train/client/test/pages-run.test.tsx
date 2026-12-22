@@ -457,7 +457,7 @@ describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const r = step(game, withBerth, action.action);
     if (!r.ok) throw new Error("the Berth was refused");
     // The client's own observation, which names each Berth's card.
-    const after = engine.observe({ inner: r.state, lays: [], seam: [] });
+    const after = engine.observe({ inner: r.state, seam: [] });
     const local = slice.onStep!({ before: { inner: observe(game, withBerth) }, after, action, shown: [] } as never, slice.init());
     const name = m0.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === Number(/:(\d+)$/.exec(key)![1]))!.name;
     expect(local.berthed).toEqual({ flatcar: 2, name });

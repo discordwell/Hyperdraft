@@ -47,7 +47,7 @@ const TALLIES: Readonly<Record<Tally, Reads>> = {
 };
 const WHOS: Readonly<Record<WhoName, true>> = { ahead: true, behind: true, rear: true, front: true, self: true, heard: true, sides: true, all: true, others: true, allAhead: true, heaters: true, cowed: true };
 const HEARS: Readonly<Record<Hears, true>> = {
-  fight: true, won: true, turnStart: true, pass: true, turnEnd: true, repeat: true, dealt: true, hits: true, heats: true, spent: true, drawn: true, drawnPast: true, cinderDrawn: true, played: true, coupled: true, shuffled: true,
+  fight: true, won: true, turnStart: true, pass: true, turnEnd: true, repeat: true, dealt: true, hits: true, spent: true, drawn: true, drawnPast: true, cinderDrawn: true, played: true, coupled: true, shuffled: true,
   lost: true, burned: true, cowAboard: true, foeHits: true, struck: true, stopped: true, boarded: true, felled: true,
 };
 

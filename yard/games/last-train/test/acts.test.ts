@@ -207,18 +207,20 @@ describe("the acts of a Played face", () => {
       { key: "heeler", hp: 5, at: "alongside" },
       { key: "rail_gang", hp: 75, at: "ahead" },
     ]);
-    playCard(ctx, held(f, 1, "rivet_gun"), 100);
+    playCard(ctx, held(f, 1, "buckshot"), 100);
     expect(f.log.filter((e) => e.e === "hit").map((e) => (e.e === "hit" ? [e.foe, e.took] : []))).toEqual([
-      [100, 3],
       [100, 2],
-      [101, 3],
+      [100, 2],
+      [100, 1],
+      [101, 2],
+      [101, 2],
     ]);
   });
 
   it("stops every act once the fight is over", () => {
     const { f, ctx } = fight([{ key: "heeler", hp: 5, at: "alongside" }]);
-    playCard(ctx, held(f, 1, "rivet_gun"), 100);
-    expect(hitsBy(f, 1)).toEqual([3, 3]);
+    playCard(ctx, held(f, 1, "buckshot"), 100);
+    expect(hitsBy(f, 1)).toEqual([2, 2, 2]);
   });
 
   it("spends Heat it has, and does the else without", () => {
@@ -483,7 +485,7 @@ describe("the acts of a Coupled face", () => {
     }
   });
 
-  it("makes Heat: Bellows reads the carriage ahead, Big Stack lifts the first carriage's, Stoker's Pride hears the others", () => {
+  it("makes Heat: Bellows reads the carriage ahead, Big Stack lifts the first carriage's, Stoker's Pride doubles every carriage's", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "bellows");
@@ -494,21 +496,22 @@ describe("the acts of a Coupled face", () => {
     f.fittings.add("big_stack");
     ctx.s.heat = 0;
     runTrain(ctx, "run");
-    // Shovel 3 and Big Stack 1, Stoker's 2; Bellows 2 and 4 for the shovel's, Stoker's 2. Each carriage's by its card.
-    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([14, { 3: 4, 2: 6, 4: 4 }]);
+    // Shovel 3 and Big Stack 1, twice; Bellows 2 and 4 for the shovel's, twice. Each carriage's by its card.
+    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([20, { 3: 8, 2: 12 }]);
   });
 
-  // T4 r1 verifier, finding 3: reading the car behind passed the test above, where Stoker's Pride behind had made Heat
-  // too. Here only the car behind has made Heat when Bellows fires, so only the car ahead's reading gives 2.
+  // T4 r1 verifier, finding 3: reading the car behind passed the test above, where the car behind had made Heat too. Here
+  // only the car behind has made Heat when Bellows activates, so only the car ahead's reading gives 2.
   it("Bellows reads the carriage ahead of it, not the carriage behind", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "brace");
-    car(ctx, f, 3, 3, "bellows");
-    car(ctx, f, 4, 4, "stokers_pride");
+    const bellows = car(ctx, f, 3, 3, "bellows");
+    const behind = car(ctx, f, 4, 4, "coal_shovel");
+    ctx.s.run.heatBy[behind] = 3;
     runTrain(ctx, "run");
-    // Shovel 3, Stoker's 2 hearing it; Bellows 2 (the brace ahead made none), Stoker's 2 hearing it.
-    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([9, { 1: 3, 3: 2, 4: 4 }]);
+    // The shovel in front 3, Bellows 2 (the brace ahead made none), the shovel behind 3 on what it had.
+    expect([ctx.s.heat, ctx.s.run.heatBy[bellows]]).toEqual([3 + 2 + 3, 2]);
   });
 
   // Regression (a player's look, 2026-12-21): Open Her Up ran every carriage again and a Flywheel counted none of them.

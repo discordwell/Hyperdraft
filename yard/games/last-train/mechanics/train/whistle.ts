@@ -1,11 +1,11 @@
-// The end of the turn (a "whistle" in the code), and what couples a card. `whistle` does the payload's turn end in this
-// order, each step but the last two stopping once the fight is over:
+// The end of the turn (a "whistle" in the code). `whistle` does the payload's turn end in this order, each step but the
+// last two stopping once the fight is over:
 //
 // 1. The foes are settled. From here until the next turn starts the turn is ending: what the train draws and gains is
 //    kept for the next turn (types.ts `Promised`).
-// 2. The laid cards couple, front to back, each paying its lay unless it was laid and paid for in the turn; then each
-//    fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded carriage in
-//    the turn, and is heard (`coupled`). The foes are settled.
+// 2. The laid cards couple, front to back: those laid in the turn, and those the payload lays, which are paid for now.
+//    Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
+//    carriage in the turn, and is heard (`coupled`). The foes are settled.
 // 3. The lever. A highball: its energy, then the whole train runs again. Wide open: its energy, every car is set alight,
 //    then that same pass. The foes are settled.
 // 4. What listens for the end of the turn hears it (`turnEnd`). The foes are settled.
@@ -25,13 +25,14 @@
 
 import type { Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
+import { couple, settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
-import { holding, reaches, useUp } from "./holds.ts";
-import { layCost, leverCost, swingOf } from "./payload.ts";
-import type { Chain } from "./run.ts";
-import { climb, coupledFlatcars, fireCar, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
+import { holding, reaches } from "./holds.ts";
+import { payLay } from "./lays.ts";
+import { leverCost } from "./payload.ts";
+import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
 import { strike } from "./strike.ts";
 
 /** The end of the turn on a payload. */
@@ -66,14 +67,17 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
 
 /** Step 2. */
 function coupleLaid(ctx: TrainCtx, payload: readonly Lay[]): void {
-  const { s, port, t } = ctx;
+  const { s, t } = ctx;
   const told = new Set(s.laid.map((l) => l.card));
   const lays = [...s.laid, ...payload].sort((a, b) => a.flatcar - b.flatcar);
   s.laid = [];
   if (lays.length + s.turn.swung.length === 0) return;
   for (const lay of lays) {
-    if (!told.has(lay.card)) payLay(ctx, lay.card);
-    couple(ctx, lay);
+    if (told.has(lay.card)) stand(ctx, lay);
+    else {
+      payLay(ctx, lay.card);
+      couple(ctx, lay);
+    }
   }
   // Each card once, though one laid over, taken off and laid again was laid twice.
   const first = [...new Set([...s.turn.swung, ...lays.map((l) => l.card)])].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
@@ -81,24 +85,6 @@ function coupleLaid(ctx: TrainCtx, payload: readonly Lay[]): void {
   const chain = newChain("hand");
   for (const card of first) settleIn(ctx, card, t.firesAtCoupling ? holding(ctx, "laidTimes", 1) : 0, chain);
   settleFoes(ctx);
-}
-
-/** A lay is paid for: what it costs, or a use of what makes it free. */
-export function payLay(ctx: TrainCtx, card: number): number {
-  const cost = layCost(ctx, card, 0);
-  if (cost > 0) ctx.port.spendEnergy(cost);
-  else useUp(ctx, "freeLays");
-  return cost;
-}
-
-/** A card that has coupled fires `times` as it does, each a turn of its own, and then the train hears that it has. */
-export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chain): void {
-  for (let i = 0; i < times; i++) {
-    const f = flatcarOf(ctx, card);
-    if (f === null || ctx.port.over()) return;
-    fireCar(ctx, f, { activated: false, by: null, how: chain.how }, i === 0 ? chain : { ...chain, pairs: new Set() });
-  }
-  if (!ctx.port.over()) happens(ctx, "coupled", { card, flatcar: flatcarOf(ctx, card) }, chain);
 }
 
 /** Wide open: every car not alight yet is set alight, told first with how many. */
@@ -167,36 +153,6 @@ function burnHand(ctx: TrainCtx): void {
     burned += 1;
   }
   if (burned > 0) port.emit("held", burned);
-  settleFoes(ctx);
-}
-
-/** A card couples on its flatcar, without its first fire: a car already there goes to the hand, and the cab's cows climb aboard the new one. It pays nothing here. */
-export function couple(ctx: TrainCtx, lay: Lay): void {
-  const { s, port, t } = ctx;
-  // The new card leaves the hand first, so a hand of ten has a place for the old one.
-  port.couple(lay.card);
-  if (s.cars[at(lay.flatcar)] !== undefined) leave(ctx, lay.flatcar, "hand");
-  s.cars[at(lay.flatcar)] = lay.card;
-  s.order.push(lay.card);
-  if (t.carHit === "hold") s.holds[at(lay.flatcar)] = t.hold;
-  port.emit("couple", 0, { card: lay.card, flatcar: lay.flatcar });
-  const waiting = s.cab;
-  s.cab = 0;
-  climb(ctx, lay.flatcar, waiting);
-}
-
-/**
- * A card laid over a loaded carriage (`swingLay`), inside the turn: it costs its lay, couples there at once, and the old
- * card is back in the hand to play or lay this turn. It activates as the turn ends, as any laid card does.
- * Regression (a player's look, 2026-12-21): "the old card goes to your hand" happened as the turn ended, so the card was
- * discarded with the rest of the hand.
- */
-export function swing(ctx: TrainCtx, payload: string): void {
-  const lay = swingOf(payload);
-  if (lay === null) throw new Error(`the train takes no act "${payload}" inside a turn`);
-  payLay(ctx, lay.card);
-  couple(ctx, lay);
-  ctx.s.turn.swung.push(lay.card);
   settleFoes(ctx);
 }
 

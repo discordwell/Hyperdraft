@@ -174,6 +174,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     foes: views,
     names: real.names,
     hand: () => at.hand,
+    room: () => Infinity,
     energy: () => leaf.energy + at.ran.energy,
     block: () => at.ran.block,
     health: () => leaf.hp - at.ran.hpLost,
@@ -181,6 +182,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     money: real.money,
     turn: () => real.turn() + at.turns,
     card: real.card,
+    cost: real.cost,
     topCard: () => null,
     discarded: () => at.discard,
     bolted: real.bolted,
@@ -279,7 +281,7 @@ type Copy = { readonly s: TrainState; readonly hp: Map<number, Foe>; readonly ct
 function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f: FoeView) => number): Copy {
   const s = copyJson(base.s as unknown as Json) as unknown as TrainState;
   const hp = new Map(foes.map((f) => [f.uid, { hp: health(f), block: leaf.foeBlock[f.uid] ?? 0, flagged: leaf.flagged[f.uid] ?? 0 }]));
-  const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true, cost: 1 }));
+  const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true }));
   const at: Tallies = { ran: freshRan(), hand: cinders, discard: [...base.port.discarded()], drawn: 0, turns: 0, seen: null };
   const burn = Math.min(base.ash.burn, boltedHolds(base.port.bolted(), "softCinders", base.ash.burn));
   return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, [...foes], hp, at, base.foe, burn) } };

@@ -7,6 +7,12 @@ import { at, carNamed } from "../types.ts";
 /** The flatcars with a car on them, front to back: a record keyed by whole numbers gives them in their order. */
 export const coupledFlatcars = (ctx: TrainCtx): number[] => Object.keys(ctx.s.cars).map(Number);
 
+/** Every loaded flatcar with its card, front to back: those coupled, and those laid on it this turn, which couple as it ends. */
+export function loadedCars(ctx: TrainCtx): Readonly<Record<string, number>> {
+  const { cars, laid } = ctx.s;
+  return laid.length === 0 ? cars : { ...cars, ...Object.fromEntries(laid.map((l) => [at(l.flatcar), l.card])) };
+}
+
 /** The flatcar a card is coupled on, or null. */
 export function flatcarOf(ctx: TrainCtx, card: number): number | null {
   for (const f in ctx.s.cars) if (ctx.s.cars[f] === card) return Number(f);

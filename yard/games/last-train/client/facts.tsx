@@ -2,29 +2,29 @@
 // draws before anyone plays (`FrameSource`). Last Train's: the contract is shape.tsx, its page the early slice's
 // contract.md, section 9.
 //
-// - The facts read the client's observation (`LtObs`): the pack's, the cards marked to lay, the act seam the last step
-//   played, and the fight's train. Energy in a fight is the observation's `fight.energy`, the pack's less what the
-//   marked lays will cost at the whistle, so a lay's cost claim holds. A card is where the screen draws it: in the hand,
-//   marked on its flatcar (`lay:<n>`), coupled in its car (`car:<n>`, LN222), discarded or spent.
+// - The facts read the client's observation (`LtObs`): the pack's, the act seam the last step played, and the
+//   fight's train with the cards laid on it. A card is where the screen draws it: in the hand, laid on its flatcar
+//   (`lay:<n>`), coupled in its car (`car:<n>`, LN222), discarded or spent.
 // - The frames are `LtState`s built from core states, never from the client's engine: a seeded run played by a fixed
-//   policy that lays as well as plays (core `step` with `endTurn:<payload>` couples the cars), the first page of each
+//   policy that lays as well as plays (END TURN couples what it laid), the first page of each
 //   kind it meets and each act seam the content declares, a run that is lost, every case's first turn with its staging
 //   blow, and fights changed to show what the pack seldom deals (a choice from the hand, where a card asks one).
 
 import type { Action, CardInstance, CaseDef, EndingPanel, EventBlock, Game, GameState, LegalAction, PartView } from "../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, createLog, encSim, enemyId, gameForRun, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { actionKey, addEnemy, arrivalOrigin, createLog, encSim, enemyId, gameForRun, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
+import { layPayload } from "../mechanics/train/lays.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
-import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
+import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
 
@@ -104,22 +104,19 @@ export const facts: FactsTable<Shape> = {
     return t;
   },
   // Where each card of the fight is, as the screen draws it (page.ts `Says` names `card:<uid>`; LN222's check reads a
-  // place with a slot as the zone the card must be drawn in): in the hand, marked on a flatcar, coupled in a car, in the
+  // place with a slot as the zone the card must be drawn in): in the hand, laid on a flatcar, coupled in a car, in the
   // discard pile, or spent (exhausted, the Hangman's hook among them).
   where: (o) => {
     const sc = o.inner.screen;
     if (sc.view !== "encounter") return {};
-    const marked = new Map(o.lays.map((l) => [l.card, l.flatcar] as const));
+    const laid = new Map(o.lays.map((l) => [l.card, l.flatcar] as const));
     const coupled = new Map((o.fight?.train.flatcars ?? []).flatMap((f) => (f.card === null ? [] : [[f.card.uid, f.flatcar] as const])));
     const at: Record<string, string> = {};
-    for (const c of sc.hand) {
-      const n = marked.get(c.uid as number);
-      at[`card:${c.uid}`] = n === undefined ? ZONE.hand : ZONE.lay(n);
-    }
+    for (const c of sc.hand) at[`card:${c.uid}`] = ZONE.hand;
     for (const c of sc.discard) at[`card:${c.uid}`] = ZONE.discard;
     for (const c of sc.exhausted) {
-      const n = coupled.get(c.uid as number);
-      at[`card:${c.uid}`] = n === undefined ? ZONE.exhausted : ZONE.car(n);
+      const [car, on] = [coupled.get(c.uid as number), laid.get(c.uid as number)];
+      at[`card:${c.uid}`] = car !== undefined ? ZONE.car(car) : on !== undefined ? ZONE.lay(on) : ZONE.exhausted;
     }
     return at;
   },
@@ -149,11 +146,11 @@ export const facts: FactsTable<Shape> = {
 
 // ---- the fixed policy ----------------------------------------------------------------------------------------------
 
-/** A frame's state: the pack's, the cards marked to lay, the act seam the step played. */
-const lt = (inner: GameState, lays: readonly Lay[] = [], seam: readonly EndingPanel[] = []): LtState => ({ inner, lays, seam });
+/** A frame's state: the pack's, and the act seam the step played. */
+const lt = (inner: GameState, seam: readonly EndingPanel[] = []): LtState => ({ inner, seam });
 
-/** The end of the turn that lays these cards (END TURN), or the highball with them (HIGHBALL): the pack's own key. */
-const endKey = (lays: readonly Lay[], highball = false): string => `endTurn:${payloadOf({ lays, lever: highball ? "highball" : "end" })}`;
+/** END TURN or HIGHBALL: the pack's own key. */
+const endKey = (highball = false): string => `endTurn:${payloadOf({ lays: [], lever: highball ? "highball" : "end" })}`;
 
 /** The fight waiting on the player's turn with no choice open, or null. */
 function fightOn(s: GameState) {
@@ -168,39 +165,28 @@ const trainOf = (s: GameState): TrainState | null => (s.screen.screen === "encou
 /** How many cars are coupled. */
 const coupled = (s: GameState): number => Object.keys(trainOf(s)?.cars ?? {}).length;
 
-/**
- * The lays the policy marks on a turn: up to `most` cards of the hand, each on the next free flatcar from the
- * locomotive, the first card the module takes there (its `problem`, through core's `legalAction`) with those before it.
- */
-function laysFor(g: Game, s: GameState, most: number): Lay[] {
-  const enc = fightOn(s);
-  const train = trainOf(s);
-  if (enc === null || train === null) return [];
-  const out: Lay[] = [];
-  for (let f = 1; f <= train.flatcars && out.length < most; f++) {
-    if (train.cars[String(f)] !== undefined) continue;
-    const card = enc.piles.hand.map((h) => h.uid as number).find((uid) => !out.some((l) => l.card === uid) && legalAction(g, s, endKey([...out, { card: uid, flatcar: f }])) !== null);
-    if (card !== undefined) out.push({ card, flatcar: f });
+/** The turn with up to `most` cards of the hand laid, each on the next free flatcar from the locomotive: the first card the train takes there. */
+function laid(g: Game, s: GameState, most: number): GameState {
+  let now = s;
+  for (let f = 1, n = 0; f <= (trainOf(s)?.flatcars ?? 0) && n < most; f++) {
+    if (trainOf(now)?.cars[String(f)] !== undefined) continue;
+    for (const { uid } of fightOn(now)?.piles.hand ?? []) {
+      const lay = legalAction(g, now, actionKey({ t: "mech", id: TRAIN, payload: layPayload({ card: uid as number, flatcar: f }) }));
+      const after = lay === null ? null : go(g, now, lay.action);
+      if (after === null) continue;
+      now = after.s;
+      n++;
+      break;
+    }
   }
-  return out;
+  return now;
 }
 
-/** The first play of a card not marked whose step keeps the marked lays legal, or ends the fight; null when none. */
-function nextPlay(g: Game, s: GameState, lays: readonly Lay[]): LegalAction | null {
-  for (const l of legalActions(g, s)) {
-    if (l.action.t !== "play" || lays.some((x) => x.card === (l.action as { readonly card: number }).card)) continue;
-    const r = step(g, s, l.action);
-    if (!r.ok) continue;
-    if (fightOn(r.state) === null || lays.length === 0 || legalAction(g, r.state, endKey(lays)) !== null) return l;
-  }
-  return null;
-}
-
-/** What the policy shows a frame builder as a turn goes: the turn as it opens, its lays marked, after each play. */
+/** What the policy shows a frame builder as a turn goes: the turn as it opens, with its cards laid, after each play. */
 type Look = {
   opened?(s: GameState): void;
-  marked?(s: GameState, lays: readonly Lay[]): void;
-  played?(s: GameState, lays: readonly Lay[]): void;
+  laid?(s: GameState): void;
+  played?(s: GameState): void;
 };
 
 /** The state after an action the policy chose, with its events; null when the engine refuses it. */
@@ -210,27 +196,24 @@ function go(g: Game, s: GameState, a: Action): { readonly s: GameState; readonly
 }
 
 /**
- * One step of the policy, whatever the page: on a fight's turn, the turn played whole (up to `most` lays marked, every
- * play that keeps them, then the whistle that lays them); a choice open, its first answer; a reward, its card or its
- * fitting taken; anywhere else (the chart's first stop open, Water's first offer), the first action. Null when it can go
- * no further.
+ * One step of the policy, whatever the page: on a fight's turn, the turn played whole (up to `most` cards laid, every play,
+ * then the end); a choice open, its first answer; a reward, its card or its fitting taken; anywhere else (the chart's first
+ * stop open, Water's first offer), the first action. Null when it can go no further.
  */
 function policyStep(g: Game, s: GameState, most: number, look: Look = {}): { readonly s: GameState; readonly events: readonly EventBlock[] } | null {
   if (fightOn(s) !== null) {
     look.opened?.(s);
-    const lays = laysFor(g, s, most);
-    look.marked?.(s, lays);
-    let now = s;
+    let now = laid(g, s, most);
+    look.laid?.(now);
     for (let k = 0; k < 40; k++) {
-      const p = nextPlay(g, now, lays);
-      if (p === null) break;
-      const r = go(g, now, p.action);
+      const p = legalActions(g, now).find((l) => l.action.t === "play");
+      const r = p === undefined ? null : go(g, now, p.action);
       if (r === null) break;
       now = r.s;
       if (fightOn(now) === null) return r;
-      look.played?.(now, lays);
+      look.played?.(now);
     }
-    const end = legalAction(g, now, endKey(lays));
+    const end = legalAction(g, now, endKey());
     return end === null ? null : go(g, now, end.action);
   }
   const legal = legalActions(g, s);
@@ -400,10 +383,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
    */
   const seamFrames = (r: { readonly s: GameState; readonly events: readonly EventBlock[] }, before: GameState): GameState => {
     const seam = seamOf(r.events);
-    for (let k = 0; k < seam.length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), [], seam), [`seam:${k}`]);
+    for (let k = 0; k < seam.length; k++) push(`seam-${before.run.act}${k === 0 ? "" : `-${k + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
     let k = seam.length;
     for (const x of observe(g, r.s).run.map?.scenes ?? [])
-      for (let i = 0; i < x.panels.length; i++, k++) push(`scene-${x.id}${i === 0 ? "" : `-${i + 1}`}`, lt(own(r.s), [], seam), [`seam:${k}`]);
+      for (let i = 0; i < x.panels.length; i++, k++) push(`scene-${x.id}${i === 0 ? "" : `-${i + 1}`}`, lt(own(r.s), seam), [`seam:${k}`]);
     return r.s;
   };
   /** The kind of stop a map's stop is, by what the chassis does there (content `StopDoes`), or null. */
@@ -431,7 +414,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
           if (sc.hand.length >= 10) push("fight-hand-10", page);
           const train = trainOf(at);
           // The highball offered where it does something: a car coupled to run, or Drag to clear.
-          if ((coupled(at) > 0 || (train?.drag ?? 0) > 0) && legalAction(g, at, endKey([], true)) !== null) push("fight-highball", page);
+          if ((coupled(at) > 0 || (train?.drag ?? 0) > 0) && legalAction(g, at, endKey(true)) !== null) push("fight-highball", page);
           if (train !== null && Object.keys(train.boarders).length > 0) push("fight-aboard", page);
           if (train !== null && train.drag > 0) push("fight-drag", page);
           if (train !== null && train.hook.length > 0) push("fight-hook", page);
@@ -441,12 +424,12 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
           const many = aimed.find((l) => aimed.filter((x) => (x.action as { card: number }).card === (l.action as { card: number }).card).length > 1);
           if (many !== undefined) push("fight-aim", page, [`aim:${(many.action as { card: number }).card}`]);
         },
-        marked: (at, lays) => {
-          if (lays.length > 0) push("fight-lay", lt(own(at), lays));
+        laid: (at) => {
+          if ((trainOf(at)?.laid.length ?? 0) > 0) push("fight-lay", lt(own(at)));
           // A train with coupled cars, the whistle's forecast over them.
-          if (coupled(at) >= 2) push("fight-train", lt(own(at), lays));
+          if (coupled(at) >= 2) push("fight-train", lt(own(at)));
         },
-        played: (at, lays) => push("fight-played", lt(own(at), lays)),
+        played: (at) => push("fight-played", lt(own(at))),
       };
       const r = policyStep(g, s, 1, look);
       if (r === null) break;

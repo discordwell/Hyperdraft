@@ -138,8 +138,9 @@ export function fakePort(f: FakeFight): TrainPort {
     hand: () =>
       f.hand.map((uid): HandCard => {
         const c = f.cards.get(uid)!;
-        return { uid, key: c.key, cinder: c.cinder, cost: c.cinder ? 1 : (KINDS[c.key as CardKey]?.cost[c.tier > 0 ? 1 : 0] ?? 1) };
+        return { uid, key: c.key, cinder: c.cinder };
       }),
+    room: () => 10 - f.hand.length,
     energy: () => f.energy,
     block: () => f.block,
     health: () => f.hp,
@@ -150,6 +151,11 @@ export function fakePort(f: FakeFight): TrainPort {
       const c = f.cards.get(uid);
       if (c === undefined) throw new Error(`fake port: no card ${uid}`);
       return c;
+    },
+    // A card the test wrote costs 1.
+    cost: (uid) => {
+      const c = f.cards.get(uid)!;
+      return c.cinder ? 0 : (KINDS[c.key as CardKey]?.cost[c.tier > 0 ? 1 : 0] ?? 1);
     },
     topCard: () => f.draws[0] ?? null,
     discarded: () => f.discard,
@@ -212,9 +218,9 @@ export function fakePort(f: FakeFight): TrainPort {
       f.coupled.push(uid);
       f.log.push({ e: "move", card: uid, to: "coupled" });
     },
-    toHand: (uid) => {
+    toHand: (uid, place) => {
       takeOut(uid);
-      f.hand.push(uid);
+      f.hand.splice(place ?? f.hand.length, 0, uid);
       f.log.push({ e: "move", card: uid, to: "hand" });
     },
     toDiscard: (uid) => {

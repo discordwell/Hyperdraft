@@ -172,6 +172,10 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
   const n = flatcarOf(e);
   const card = e.about?.card as number | undefined;
   switch (e.ev) {
+    case "lay":
+      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: ZONE.hand, to: ZONE.lay(n) }];
+    case "lift":
+      return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: ZONE.lay(n), to: ZONE.hand }];
     case "couple":
       return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }];
     case "loose":
@@ -208,10 +212,6 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
 
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
-    case "laid":
-      return [{ beat: "card", uid: e.card, from: ZONE.hand, to: ZONE.lay(e.flatcar) }];
-    case "lifted":
-      return [{ beat: "card", uid: e.card, from: ZONE.lay(e.flatcar), to: ZONE.hand }];
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
     case "words":
       return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];

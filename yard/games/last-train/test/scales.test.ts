@@ -66,6 +66,8 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly ScaleCount[]>>> = {
   kitchen_car: [C.cardsPlayed],
   trip_hammer: [C.cardsPlayed],
   salvage_crew: [C.hits],
+  dining_car: [C.drawn],
+  rivet_gun: [C.laid],
   cowcatcher: [C.cows],
   cowhand: [C.cows],
 };
@@ -168,7 +170,7 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect(cardTextAt({ game: hopper, combat: null }, hopper.content.cards[card("ash_hopper")]!, 0)).toBe("Play: Burn every Cinder in your hand. Deal 16 damage for each; without one, deal 6. Couple: Burn a Cinder in your hand to deal 13 damage.");
     const dining = arms.find((a) => a.arm.startsWith("dining-car"))!.game;
     expect(cardTextAt({ game: dining, combat: null }, dining.content.cards[card("dining_car")]!, 0)).toContain("Couple: Whenever you draw your third card this turn past your hand, gain 1 energy.");
-    expect(trainScales(dining, dining.content.cards[card("dining_car")]!)).toEqual([]);
+    expect(trainScales(dining, dining.content.cards[card("dining_car")]!)).toEqual([SCALE_COUNTS.drawn]);
   });
 
   it("the Cinder, junk and a card with no train data state nothing, and no card makes it throw", () => {

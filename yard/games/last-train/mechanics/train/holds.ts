@@ -45,7 +45,6 @@ function hasUse(ctx: TrainCtx, h: Held): boolean {
   if (((h.rule as { readonly from?: number }).from ?? 0) > ctx.port.turn()) return false;
   return h.rule.first === undefined || (usedOf(ctx, h)[h.key] ?? 0) < h.rule.first;
 }
-const limited = (h: Held): boolean => h.rule.first !== undefined || h.lasting?.left !== undefined;
 
 const numberOf = (rule: Hold): number => (rule as { readonly n?: number }).n ?? (rule.what === "keepBlock" ? Infinity : 1);
 
@@ -78,25 +77,33 @@ export function reaches(ctx: TrainCtx, what: "safe" | "tuned" | "twice" | "firep
   return held(ctx, what).some((h) => carriages(ctx, h.rule.who, { flatcar: h.flatcar, card: h.card }).includes(flatcar));
 }
 
-/** How many more times what a name allows can be done now: without end where a rule of it has no limit. */
+/**
+ * How many more times what a name allows can be done now: without end where a rule of it has no limit. The first card you
+ * lay is one of the next two, so two limits run side by side and the longer one counts.
+ */
 export function usesLeft(ctx: TrainCtx, what: StandingName): number {
-  return held(ctx, what).reduce((n, h) => n + (h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
+  return held(ctx, what).reduce((n, h) => Math.max(n, h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
 }
 
-/**
- * What a name allows was done once: a rule with a limit has a use less. Rules that count together are each used; of those
- * where one counts, one is, and none where one without a limit holds beside it.
- */
-export function useUp(ctx: TrainCtx, what: StandingName): void {
-  const hs = held(ctx, what);
-  const stack = holdRow(what).stack;
-  const together = stack === "add" || stack === "times";
-  if (!together && stack === "any" && hs.some((h) => !limited(h))) return;
-  const best = holding(ctx, what, 0);
-  for (const h of together ? hs : hs.filter((x) => stack === "any" || numberOf(x.rule) === best).slice(0, 1)) {
+/** What a name allows was done once: every rule of it that holds and has a limit has a use less. Returns their keys, for `giveBack`. */
+export function useUp(ctx: TrainCtx, what: StandingName): string[] {
+  const taken: string[] = [];
+  for (const h of held(ctx, what)) {
+    if (h.lasting?.left === undefined && h.rule.first === undefined) continue;
+    taken.push(h.key);
     if (h.lasting?.left !== undefined) h.lasting.left -= 1;
-    if (h.rule.first === undefined) continue;
-    const used = usedOf(ctx, h);
-    used[h.key] = (used[h.key] ?? 0) + 1;
+    if (h.rule.first !== undefined) usedOf(ctx, h)[h.key] = (usedOf(ctx, h)[h.key] ?? 0) + 1;
+  }
+  return taken;
+}
+
+/** The uses `useUp` took are there again: what was done was taken back. */
+export function giveBack(ctx: TrainCtx, taken: readonly string[]): void {
+  const { lasting, turn, fight } = ctx.s;
+  for (const key of taken) {
+    const l = lasting.find((x) => x.key === key);
+    if (l?.left !== undefined) l.left += 1;
+    // A rule keeps its uses in one of the two, the turn's or the fight's.
+    for (const used of [turn.used, fight.used]) if ((used[key] ?? 0) > 0) used[key]! -= 1;
   }
 }

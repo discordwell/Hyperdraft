@@ -154,17 +154,17 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "cows-climb",
-    title: "Two cows aboard the Cowhand carriage climb onto the Rivet Gun carriage when Cut Loose takes theirs, and the Rivet Gun hits for 2 more",
+    title: "Two cows aboard the Cowhand carriage climb onto the Headbutt carriage when Cut Loose takes theirs, and the Headbutt hits for 2 more",
     teaches: [],
-    setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Rivet", "rivet_gun"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
+    setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Butt", "headbutt"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
     script: [
-      end("{Rivet}@1,{Cowhand}@2"),
+      end("{Butt}@1,{Cowhand}@2"),
       // Each activation of the Cowhand's hits, then takes a cow aboard: 2 at the Town, then 3 at its model.
-      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN - 3 - 2), hpOf("Model", MODEL - 3 - 3)] },
+      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN - 2 - 2), hpOf("Model", MODEL - 2 - 3)] },
       play("Cut"),
-      { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Rivet"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 5 damage.")] },
+      { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Butt"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 4 damage.")] },
       end(),
-      { expect: [hpOf("Model", MODEL - 3 - 3 - 5)] },
+      { expect: [hpOf("Model", MODEL - 2 - 3 - 4)] },
     ],
   },
   {

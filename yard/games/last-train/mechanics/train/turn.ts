@@ -14,13 +14,13 @@
 
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
+import { couple, settleIn } from "./couple.ts";
 import { hearFirstHand } from "./family/hand.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding } from "./holds.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
-import { couple, settleIn } from "./whistle.ts";
 
 export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, back: [], noPass: false });
 

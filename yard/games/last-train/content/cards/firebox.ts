@@ -44,7 +44,7 @@ export const FIREBOX_CARDS = {
     played: [[{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took" }], [{ do: "spend", n: "all" }, { do: "hit", n: 5, per: "took" }]],
     coupled: [[{ do: "spend", n: "half" }, { do: "hit", n: 4, per: "took" }], [{ do: "spend", n: "half" }, { do: "hit", n: 5, per: "took" }]],
   },
-  stokers_pride: { name: "Stoker's Pride", rarity: "rare", cost: [2, 2], paint: "lemon", route: "firebox", played: [[{ do: "heat", n: 9 }], [{ do: "heat", n: 13 }]], coupled: [[{ do: "on", hears: "heats", who: "others", then: [{ do: "heat", n: 2 }] }], [{ do: "on", hears: "heats", who: "others", then: [{ do: "heat", n: 3 }] }]] },
+  stokers_pride: { name: "Stoker's Pride", rarity: "rare", cost: [2, 2], paint: "lemon", route: "firebox", played: [[{ do: "activate", who: "heaters" }], [{ do: "activate", who: "heaters", times: 2 }]], coupled: [[{ do: "while", what: "moreHeat", n: 2 }], [{ do: "while", what: "moreHeat", n: 3 }]] },
   // 2026-12-13, LN217: the owner's Runaway Boiler, its Couple side "Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn."
   runaway_boiler: { name: "Runaway Boiler", rarity: "rare", cost: [1, 1], paint: "lemon", route: "firebox", owner: "LN217", played: [[{ do: "multiply", what: "heat", by: 2 }, { do: "boiler" }], [{ do: "multiply", what: "heat", by: 3 }, { do: "boiler" }]], coupled: [[{ do: "multiply", what: "heat", by: 2 }, { do: "boiler" }], [{ do: "multiply", what: "heat", by: 3 }, { do: "boiler" }]] },
 } satisfies CardRows;

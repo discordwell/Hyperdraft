@@ -11,6 +11,8 @@ import { aflame, carWords } from "./words.ts";
 export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
+  /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. */
+  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean } | null;
   readonly boarded: boolean;
   readonly sits: "boarder" | "drag" | null;
   readonly chip: string;
@@ -51,23 +53,32 @@ function dragged(s: TrainState): ReadonlySet<number> {
   return new Set(s.drag <= 0 ? [] : coupled.slice(-s.drag));
 }
 
-/** A coupled or hooked card as the view names it: its name, kind and tier. */
+/** A card on the train or on the hook as the view names it: its name, kind and tier. */
 export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
 
-/** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. `named`: the carriages the foes are going for. */
-export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, named: readonly number[] = []): Json {
+/** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. `goneFor`: the carriages the foes are going for. */
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = []): Json {
   const data = dataOf(game);
   const drag = dragged(s);
   // The loaded carriages as the acts read them (run.ts `coupledFlatcars`), for each one's words where it stands.
   const coupled = Object.keys(s.cars)
     .map(Number)
     .filter((f) => s.cars[String(f)] !== undefined);
+  // With those laid this turn, as each will find the train when it couples.
+  const loaded = [...coupled, ...s.laid.map((l) => l.flatcar)].sort((a, b) => a - b);
+  const named = (uid: number): { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } => {
+    const c = cards[String(uid)];
+    return { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: (c === undefined ? null : data(c.key))?.paint ?? null };
+  };
   const flatcars: FlatcarView[] = [];
   for (let f = 1; f <= s.flatcars; f++) {
     const uid = s.cars[String(f)];
     const boarded = s.boarders[String(f)] !== undefined;
     if (uid === undefined) {
-      flatcars.push({ flatcar: f, card: null, boarded, sits: null, chip: "empty", cows: 0, alight: null, last: 0 });
+      const l = s.laid.find((x) => x.flatcar === f);
+      const c = l === undefined ? undefined : cards[String(l.card)];
+      const chip = l === undefined ? "empty" : ((c === undefined ? null : carWords(game, c.key, c.tier, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true }, boarded, sits: null, chip, cows: 0, alight: null, last: 0 });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -78,12 +89,12 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const place: Place = { flatcar: f, coupled, cows: aboard, ...(alight === undefined ? {} : { alight }) };
     const does = c === undefined ? null : carWords(game, c.key, c.tier, place);
     const chip = sits !== null ? `Sits out: ${sits === "boarder" ? "a foe stands on it" : "Drag"}.${aflame(alight, false)}` : (does ?? `A dead carriage.${aflame(alight, false)}`);
-    flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: (c === undefined ? null : data(c.key))?.paint ?? null }, boarded, sits, chip, cows: aboard, alight: alight ?? null, last: s.lastRun[String(uid)] ?? 0 });
+    flatcars.push({ flatcar: f, card: named(uid), laid: null, boarded, sits, chip, cows: aboard, alight: alight ?? null, last: s.lastRun[String(uid)] ?? 0 });
   }
   const view: TrainView = {
     heat: s.heat,
     drag: s.drag,
-    free: flatcars.filter((x) => x.card === null).length,
+    free: flatcars.filter((x) => x.card === null && x.laid === null).length,
     flatcars,
     hook: s.hook.map((uid) => cards[String(uid)]?.name ?? "a card"),
     built: s.built,
@@ -91,7 +102,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     drawnPast: countOf(s.turn, "drawnPast"),
     cab: s.cab,
     aim: s.aim,
-    named,
+    named: goneFor,
   };
   return view as unknown as Json;
 }
@@ -103,7 +114,12 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   const aboard = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard.`);
   const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} carriages empty.`];
   // Each carriage's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
-  for (const f of v.flatcars) lines.push(f.card === null ? `  Carriage ${f.flatcar}: empty.` : `  Carriage ${f.flatcar}: ${f.card.name}${f.card.paint === null ? "" : ` (${f.card.paint})`}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
+  const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${c.paint})`}`;
+  for (const f of v.flatcars) {
+    if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, laid: it couples as your turn ends${f.laid.stays ? ", for a card you played counted it" : ", and until then you can take it back"}. ${f.chip}`);
+    else lines.push(`  Carriage ${f.flatcar}: empty.`);
+  }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);

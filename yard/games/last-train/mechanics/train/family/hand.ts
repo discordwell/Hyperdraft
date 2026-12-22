@@ -1,5 +1,5 @@
-// The hand: what is drawn, gained, spent and lost of cards, energy, health and money; what a card played or drawn is
-// heard as; and what holds of the hand, the draw and the price of a card.
+// The hand: what is drawn, gained, spent and lost of cards, energy, health and money; what a card drawn is heard as; and
+// what holds of the hand and the draw. Playing a card and laying one are play.ts.
 //
 // - A draw is one thing: every card of it is in the hand before the first of them is heard, and each is heard with its
 //   own number, so "your third card this turn" is one card.
@@ -59,9 +59,9 @@ export const hearFirstHand = (ctx: TrainCtx, drew: Drew): void => hearDrawn(ctx,
 
 export const HAND: Family<
   "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "return" | "next",
-  "cardsPlayed" | "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
-  "played" | "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
-  "moreDraw" | "freeLays" | "keepHand" | "handBack" | "moreEnergy" | "oweHealth" | "playCinders" | "cheaper" | "comesBack"
+  "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
+  "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
+  "moreDraw" | "keepHand" | "handBack" | "moreEnergy"
 > = {
   acts: {
     draw: {
@@ -86,14 +86,6 @@ export const HAND: Family<
     next: actToBuild("next"),
   },
   tallies: {
-    cardsPlayed: {
-      reads: (ctx) => ctx.s.turn.count.played ?? 0,
-      each: "card you've played this turn",
-      many: "cards you've played this turn",
-      asks: (least) => `if you've played ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
-      mean: 2,
-      grows: SCALE_COUNTS.cardsPlayed,
-    },
     drawnPast: {
       reads: (ctx) => ctx.s.turn.count.drawnPast ?? 0,
       each: "card drawn this turn past your hand",
@@ -103,22 +95,21 @@ export const HAND: Family<
       found: 0.5,
       grows: SCALE_COUNTS.drawnPast,
     },
-    drawn: tallyToBuild("drawn"),
+    drawn: {
+      reads: (ctx) => ctx.s.turn.count.drawn ?? 0,
+      each: "card you've drawn this turn",
+      many: "cards you've drawn this turn",
+      asks: (least) => `if you've drawn ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
+      mean: 6.5,
+      found: 1,
+      grows: SCALE_COUNTS.drawn,
+    },
     hand: tallyToBuild("hand"),
     energy: tallyToBuild("energy"),
     scrip: tallyToBuild("scrip"),
     health: tallyToBuild("health"),
   },
   hears: {
-    played: {
-      says: (which) => {
-        if (which.every !== undefined) return `every ${ordinal(which.every)} card you play in a turn`;
-        if (which.first === undefined) return "whenever you play a card";
-        return which.first === 1 ? "when you play your first card each turn" : `whenever you play one of your first ${numberWord(which.first)} cards each turn`;
-      },
-      often: 2,
-      grows: SCALE_COUNTS.cardsPlayed,
-    },
     // 2026-12-13, LN217: the owner's Dining Car, "Whenever you draw your third card this turn, gain 1 energy."
     drawn: { says: (which) => (which.nth === undefined ? "whenever you draw a card" : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn`), often: 6 },
     drawnPast: { says: (which) => (which.nth === undefined ? "whenever you draw a card past your hand" : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn past your hand`), often: 1, grows: SCALE_COUNTS.drawnPast },
@@ -133,22 +124,8 @@ export const HAND: Family<
       says: (a) => alone(`draw ${Math.abs(a.n)} ${a.n > 0 ? "more" : "fewer"} ${Math.abs(a.n) === 1 ? "card" : "cards"} each turn${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
       worth: (a) => a.n * PRICE.draw,
     },
-    freeLays: {
-      stack: "any",
-      says: (a) => {
-        const [n, which] = a.uses !== undefined ? [a.uses, "next"] : [a.first, "first"];
-        if (n === undefined) return clause(`laying a card costs nothing${a.till === undefined ? "" : " for the rest of this turn"}`);
-        const when = a.uses === undefined ? "each turn" : "this turn";
-        return alone(n === 1 ? `the ${which} card you lay ${when} costs nothing` : `the ${which} ${numberWord(n)} cards you lay ${when} cost nothing`);
-      },
-      worth: (a) => Math.min(a.uses ?? a.first ?? 2, 2) * 2,
-    },
     keepHand: holdToBuild("keepHand", "any"),
     handBack: holdToBuild("handBack", "add"),
     moreEnergy: holdToBuild("moreEnergy", "add"),
-    oweHealth: holdToBuild("oweHealth", "least"),
-    playCinders: holdToBuild("playCinders", "most"),
-    cheaper: holdToBuild("cheaper", "add"),
-    comesBack: holdToBuild("comesBack", "add"),
   },
 };

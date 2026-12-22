@@ -47,7 +47,6 @@ function makeHeat(ctx: TrainCtx, a: ActOf<"heat">, d: Doing): void {
   if (car === null) return;
   const k = String(car.card);
   s.run.heatBy[k] = (s.run.heatBy[k] ?? 0) + n;
-  if (!car.heard) happens(ctx, "heats", aboutOf(d), d.chain);
 }
 
 function heatSays(a: ActOf<"heat">, w: Saying): Part {
@@ -232,7 +231,7 @@ function lightThere(a: ActOf<"light">, _w: Saying, p: Place): Part | null {
 export const LOAD: Family<
   "heat" | "multiply" | "boiler" | "spend" | "burn" | "throw" | "destroy" | "cows" | "light" | "gather" | "putOut",
   "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cinderCars" | "cows" | "cowCars" | "cowsThere",
-  "lost" | "burned" | "heats" | "spent" | "cowAboard",
+  "lost" | "burned" | "spent" | "cowAboard",
   "firstHeat" | "cinderHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount"
 > = {
   acts: {
@@ -350,7 +349,6 @@ export const LOAD: Family<
     // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
     lost: { says: (which) => `${which.who === "self" ? "when" : which.first === 1 ? "the first time each turn" : "whenever"} ${aCarriage(which.who)} is destroyed`, often: 0.15 },
     burned: { says: () => "whenever a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
-    heats: { says: (which) => `whenever ${aCarriage(which.who)} makes Heat`, often: 1 },
     spent: hearsToBuild("spent"),
     cowAboard: hearsToBuild("cowAboard"),
   },
@@ -360,7 +358,7 @@ export const LOAD: Family<
     boilerEvery: { stack: "most", says: (a, w) => alone(`Runaway Boiler costs you 1 damage for every ${a.n} Heat remaining, not every ${w.t.boilerEvery}`), worth: () => 0.5 },
     fewerCinders: { stack: "add", says: (a) => alone(`a Highball throws ${a.n} fewer ${a.n === 1 ? "Cinder" : "Cinders"}`), worth: (a) => a.n },
     softCinders: { stack: "least", says: (a, w) => alone(`a Cinder you hold at the end of your turn burns you for ${a.n}, not ${w.ash.burn}`), worth: () => 0.5 },
-    moreHeat: holdToBuild("moreHeat", "times"),
+    moreHeat: { stack: "times", says: (a) => clause(`your carriages generate ${asMuch(a.n)} Heat`), worth: (a) => (a.n - 1) * MEANS.heat * PRICE.heat },
     burnLate: holdToBuild("burnLate", "add"),
     fireproof: holdToBuild("fireproof", "any"),
     spareFires: holdToBuild("spareFires", "add"),

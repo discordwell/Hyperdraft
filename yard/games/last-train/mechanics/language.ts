@@ -142,7 +142,6 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  *   a Highball's. `turnEnd`: your turn is ending: the laid cards have coupled and the lever's pass is done.
  * - `repeat`: a carriage has activated again this turn. `dealt`: a carriage has dealt damage, once for each activation that
  *   did, or each thing it heard and hit for. `hits`: a carriage's hit has landed, once for each hit on each foe.
- * - `heats`: a carriage has made Heat of its own (not in answer to something).
  * - `spent`: Heat was spent, by a carriage or a card. `drawn`: a card was drawn, the first hand's among them. `drawnPast`:
  *   one past that hand. `cinderDrawn`: a Cinder was.
  * - `played`: a card was played from the hand, once its effect is done. `coupled`: a card has coupled. `shuffled`: the
@@ -155,7 +154,7 @@ export type Cond = { readonly count: Tally; readonly least?: number };
  */
 export type Hears =
   | "fight" | "won" | "turnStart" | "pass" | "turnEnd"
-  | "repeat" | "dealt" | "hits" | "heats" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "coupled" | "shuffled"
+  | "repeat" | "dealt" | "hits" | "spent" | "drawn" | "drawnPast" | "cinderDrawn" | "played" | "coupled" | "shuffled"
   | "lost" | "burned" | "cowAboard" | "foeHits" | "struck" | "stopped" | "boarded" | "felled";
 
 /** What an answer may activate carriages under, each time as the root of a chain of its own. */

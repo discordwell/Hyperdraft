@@ -793,7 +793,7 @@ export function Fight(props: Props) {
   const cars = flatcarCards(m);
   const foes = new Map(foesOf(enc, m.brief).map((e) => [e.uid as unknown as number, e]));
   const drops = dropsOf(l);
-  const energy = v === null || v.turn === 0 || fight === null ? null : Math.max(0, v.energy - fight.reserved);
+  const energy = v === null || v.turn === 0 || fight === null ? null : v.energy;
   const aimedName = aim === null ? "" : (held.hand.find((h) => h.uid === aim)?.name ?? "the card");
   const aimGround = aimPlays.find((p) => p.target === null)?.key ?? null;
   /** Who a card's plays aim at, by name: its one foe; "a foe" for several; null for a card with no foe to aim at. */
@@ -806,7 +806,7 @@ export function Fight(props: Props) {
   const heldCard = over !== null ? over[0] : aim;
   const heldPlay = over !== null ? playDropped(m.legal, over[0], over[1], aboard, phone !== null) : aimPlays.some((p) => p.key === pointedPlay) ? pointedPlay : null;
   const heldOver: HeldOver | null = heldAt !== null && heldCard !== null && layOf(m.legal, heldCard, heldAt) !== null ? { lay: { card: heldCard, flatcar: heldAt } } : heldPlay === null ? null : { play: heldPlay };
-  const turn = shownAhead(m, rest, heldOver, (n) => cars[n - 1]?.coupled != null);
+  const turn = shownAhead(m, rest, heldOver);
   const foeNames = placedNames(foes, l);
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
   const pointing = (key: ActionKey) => (on: boolean) => setPointedPlay((was) => (on ? key : was === key ? null : was));

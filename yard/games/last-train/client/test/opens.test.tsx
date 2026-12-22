@@ -39,7 +39,7 @@ function opened(inner: GameState): { readonly store: Store<Shape>; readonly cloc
   const clock = new RunningClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
   store.hasStage = true;
-  store.loadFixture({ inner, lays: [], seam: [] });
+  store.loadFixture({ inner, seam: [] });
   store.setPresent([]);
   return { store, clock, run: async (ms) => { for (let t = 0; t < ms; t += 50) { clock.advance(50); await Promise.resolve(); } } };
 }
@@ -67,7 +67,7 @@ function beforePicture(): { readonly state: GameState; readonly key: ActionKey }
   for (let i = 0; i < 40; i++) {
     const legal = observe(game, s).legal.filter((l) => l.action.t !== "mech");
     const key = (legal.find((l) => /^(skip|leave|done|finish)/.test(l.key)) ?? legal[0]!).key as string as ActionKey;
-    const r = client.engine.step({ inner: s, lays: [], seam: [] }, key);
+    const r = client.engine.step({ inner: s, seam: [] }, key);
     if (!r.ok) throw new Error(r.reason);
     if (r.state.inner.screen.screen === "encounter" && r.state.seam.length > 0) return { state: s, key };
     s = r.state.inner;
@@ -108,7 +108,7 @@ function told(s: LtState, key: string): { readonly state: LtState; readonly even
 const start = (key: FightKey, deck: readonly CardKey[], o: { readonly relics?: readonly FittingKey[]; readonly foeHp?: number } = {}): LtState => {
   const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: (o.relics ?? []).map(fitting), hp: 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
   if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
-  return { inner, lays: [], seam: [] };
+  return { inner, seam: [] };
 };
 const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
 const handOf = (s: LtState): number[] => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
@@ -285,7 +285,7 @@ describe("a card laid over a loaded carriage (Swing Coupling)", () => {
     const { state, events } = told(s, layKey({ card: next, flatcar: 1 }) as string);
     expect(trainOf(state.inner)!.cars["1"]).toBe(next);
     expect(handOf(state)).toContain(old);
-    expect(state.lays).toEqual([]);
+    expect(client.engine.observe(state).lays).toEqual([]);
     expect(events.some((e) => e.e === "cardMoved" && (e as { card: number }).card === old && (e as { to: string }).to === "hand")).toBe(true);
     expect(keysOf(state).some((k) => k.startsWith(`play:${old}`) || k === (layKey({ card: old, flatcar: 2 }) as string))).toBe(true);
   });

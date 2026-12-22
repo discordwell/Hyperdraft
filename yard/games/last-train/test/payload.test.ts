@@ -14,8 +14,9 @@ import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, EXAMPLE, card, fight } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { Namer } from "../mechanics/train/payload.ts";
-import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistlePrice, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
+import type { Namer } from "../mechanics/train/lays.ts";
+import { layCost } from "../mechanics/train/lays.ts";
+import { firesOf, forecastOn, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistlePrice, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
 import type { TrainCtx, Whistle } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
@@ -139,7 +140,7 @@ function promise1Faults(price: typeof layCost): string[] {
       f.hand = [1];
       const ctx = fakeCtx(f, { flatcars: 4 });
       onFlatcar(ctx, f, 2, 2);
-      const play = ctx.port.hand()[0]!.cost;
+      const play = ctx.port.cost(1);
       const want = key === "cinder" ? 1 : Math.max(play, 1);
       const got = price(ctx, 1, 0);
       const at = `${key} at tier ${tier}`;
@@ -196,7 +197,7 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
   });
 
   it("break: a 0-cost lay that costs 0, caught by promise 1", () => {
-    const planted: typeof layCost = (ctx, uid) => ctx.port.hand().find((h) => h.uid === uid)!.cost;
+    const planted: typeof layCost = (ctx, uid) => ctx.port.cost(uid);
     const faults = promise1Faults(planted);
     expect(faults.length).toBeGreaterThan(0);
     expect(faults.join("\n")).toContain("cut_loose at tier 0 costs 0 to lay");

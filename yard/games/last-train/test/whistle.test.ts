@@ -5,10 +5,11 @@
 import { describe, expect, it } from "vitest";
 import type { CardKey } from "../content/keys.ts";
 import { playCard } from "../mechanics/train/acts.ts";
-import { layCost } from "../mechanics/train/payload.ts";
+import { couple } from "../mechanics/train/couple.ts";
+import { layCost } from "../mechanics/train/lays.ts";
 import { fireCar, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { nothingNext } from "../mechanics/train/turn.ts";
-import { couple, whistle } from "../mechanics/train/whistle.ts";
+import { whistle } from "../mechanics/train/whistle.ts";
 import type { FoeRole, TrainCtx, TrainTuning, Trouble, Whistle } from "../mechanics/types.ts";
 import { countOf } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";

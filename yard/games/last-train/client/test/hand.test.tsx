@@ -29,13 +29,13 @@ import { skins } from "../skin.tsx";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 
-/** The page's observation of a state: the pack's, its plays and ends of the turn, nothing marked to lay. */
+/** The page's observation of a state: the pack's, its plays and ends of the turn, nothing laid. */
 function look(s: LtState): LtObs {
   const o = observe(game, s.inner);
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, reserved: 0, highballCost: 0, end: null, highball: null, aim: null, aimed: [] } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, aim: null, aimed: [] } };
 }
 
 function present(s: LtState): LtView {
@@ -63,7 +63,7 @@ const client = {
 function drawn(s: GameState, box: DesignBox): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
-  store.loadFixture({ inner: s, lays: [], seam: [] });
+  store.loadFixture({ inner: s, seam: [] });
   store.settleNow();
   const model = store.getSnapshot().model as Model;
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));

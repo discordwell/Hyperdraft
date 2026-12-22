@@ -25,7 +25,7 @@ const box = (() => {
 function laidOn(flatcars: readonly number[], relics: readonly FittingKey[] = [], berths: Readonly<Record<string, CardKey>> = {}): LtState {
   const deck: readonly CardKey[] = ["brace", "brace", "headbutt", "headbutt", "headbutt", "armour_plate"];
   const inner = fightStart(game, { caseId: fight("a2_committee"), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), berths, hp: 60, maxHp: 80, flatcars: 4, seed: 11 });
-  let s: LtState = { inner, lays: [], seam: [] };
+  let s: LtState = { inner, seam: [] };
   for (const n of flatcars) {
     const key = client.engine.legal(client.engine.observe(s)).map((l) => l.key as string).find((k) => k.startsWith("lay:") && k.endsWith(`@${n}`))!;
     const r = client.engine.step(s, key as never);

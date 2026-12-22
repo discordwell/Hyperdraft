@@ -188,14 +188,19 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment) => {
 };
 
 /**
- * An act of the train that is no end of the turn, as a verb: the sight moved (`aim:<foe>`), a card laid over another
- * (`swing:{Label}@n`), or The Offer's card sold (`offer:{Label}`).
+ * An act of the train that is no end of the turn, as a verb: the sight moved (`aim:<foe>`), a card laid in the turn
+ * (`lay:{Label}@n`) or taken back (`lift:{Label}`), or The Offer's card sold (`offer:{Label}`).
  */
 function hubSaid(payload: string, m: ExampleMoment): string {
   const at = /^aim:(\d+)$/.exec(payload);
   if (at !== null) return `set your sight on ${m.enemy(Number(at[1])) ?? "that foe"}`;
-  const over = /^swing:(.+)$/.exec(payload);
-  if (over !== null) return `lay ${laid(endOf(over[1]!, m).lays)}, over the card there`;
+  const lay = /^lay:(.+)$/.exec(payload);
+  if (lay !== null) {
+    const { lays } = endOf(lay[1]!, m);
+    return `lay ${laid(lays)}${trainAt(m)?.flatcars[lays[0]!.flatcar - 1]?.card == null ? "" : ", over the card there"}`;
+  }
+  const lift = /^lift:\{([^}]+)\}$/.exec(payload);
+  if (lift !== null) return `take ${m.card(lift[1]!)} back`;
   return `sell ${m.card(/\{([^}]+)\}/.exec(payload)?.[1] ?? payload)}`;
 }
 

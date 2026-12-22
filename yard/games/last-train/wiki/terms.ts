@@ -159,7 +159,7 @@ export const terms: GameTerms = {
       short: `Put a card from your hand on an empty carriage. It costs the number on the card, and never less than ${t.layFloor}. It couples when you end your turn.`,
       page: [
         "Drag the card onto an empty carriage, or tap the card and then the carriage.",
-        `Laying costs the same as playing, but never less than ${t.layFloor}: a card that costs 0 to play costs ${t.layFloor} to lay. With ${fit("flying_switch")} the card you lay nearest the locomotive each turn is free.`,
+        `Laying costs the same as playing, but never less than ${t.layFloor}: a card that costs 0 to play costs ${t.layFloor} to lay. With ${fit("flying_switch")} the first card you lay each turn is free.`,
         "Until you end your turn you can take it back, and its energy with it.",
         "When you end your turn the card couples and activates at once.",
         `With ${fit("swing_coupling")} you can also lay a card on a carriage that has one. It couples there at once, and the old card is back in your hand.`,

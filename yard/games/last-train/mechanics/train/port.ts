@@ -210,8 +210,9 @@ export function portOf(es: EncSim): TrainPort {
       es.enc.piles.hand.map((h) => {
         const def = defOf(es.game, es.run, h.uid);
         const kind = kindOf(def);
-        return { uid: h.uid, key: kind.key, cinder: kind.cinder, cost: faceOf(es.game, es.run, h.uid)?.cost ?? 1 };
+        return { uid: h.uid, key: kind.key, cinder: kind.cinder };
       }),
+    room: () => es.game.content.economy.handCap - es.enc.piles.hand.length,
     energy: () => es.enc.player.energy,
     block: () => es.enc.player.block,
     health: () => es.run.hp,
@@ -224,6 +225,7 @@ export function portOf(es: EncSim): TrainPort {
       const kind = kindOf(defOf(es.game, es.run, c.uid));
       return { key: kind.key, tier: c.tier, cinder: kind.cinder };
     },
+    cost: (uid) => faceOf(es.game, es.run, uid as CardUid)?.cost ?? 0,
     topCard: () => es.enc.piles.window[0] ?? es.enc.piles.unseen[0] ?? null,
     discarded: () => es.enc.piles.discard,
     bolted,
@@ -268,7 +270,7 @@ export function portOf(es: EncSim): TrainPort {
       es.log.emit({ e: "gold", delta, after: es.run.gold });
     },
     couple: (uid) => toExhausted(es, uid as CardUid),
-    toHand: (uid) => toHandOrDiscard(es, uid as CardUid),
+    toHand: (uid, place) => toHandOrDiscard(es, uid as CardUid, place),
     toDiscard: (uid) => toDiscard(es, uid as CardUid),
     burn: (uid) => toExhausted(es, uid as CardUid),
     flag: (foe, n) => stacks(foe, "takesMore", n),

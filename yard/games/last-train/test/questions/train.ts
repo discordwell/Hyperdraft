@@ -24,7 +24,7 @@ import { TRAIN, flatActs } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
-import { DROVE, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layOver, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import { DROVE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 import { BLAST, STRIKE, aim, ashEvents, blast, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
@@ -188,7 +188,7 @@ export const PROOFS: Proofs = {
         setup: drovers([...spares(2), c("Shovel", "coal_shovel"), ...many("Fill", "brace", 2), c("Head", "headbutt"), c("Cut", "cut_loose"), ...many("Next", "brace", 5)]),
         script: [
           end("{Spare1}@1,{Spare2}@2,{Shovel}@3"),
-          now(seen("free", 0), can("{Next1}@1", false), can("{Next1}@2", false), can("{Next1}@3", false), canLayOver("Next1", 3, false)),
+          now(seen("free", 0), can("{Next1}@1", false), can("{Next1}@2", false), can("{Next1}@3", false), canLayNow("Next1", 3, false)),
           play("Head", "Drovers"),
           now(foeHp("Drovers", DROVERS - HEAD_PLAYED)),
           play("Cut"),
@@ -200,7 +200,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Spare1}@1,{Spare2}@2,{Shovel}@3"),
           now(seen("free", 0)),
-          layOver("Next1", 3),
+          layNow("Next1", 3),
           now(car(3, "brace"), handIs("Next2", "Next3", "Next4", "Next5", "Shovel"), energyIs(ENERGY - 1)),
         ],
       },
@@ -359,13 +359,13 @@ export const PROOFS: Proofs = {
       type Seen = { readonly fight: { readonly energy: number }; readonly lays: readonly unknown[] };
       const on = (s: unknown): Seen => engine.observe(s as never) as unknown as Seen;
       const lifts = (s: unknown): readonly string[] => engine.legal(engine.observe(s as never)).map((l) => l.key as string).filter((k) => k.startsWith("lift:"));
-      const start = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)])), lays: [], seam: [] };
+      const start = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)])), seam: [] };
       const laid = after(start, "lay:1@1");
       expect([on(start).fight.energy, on(laid).fight.energy, on(laid).lays, lifts(laid)]).toEqual([ENERGY, ENERGY - 1, [{ card: 1, flatcar: 1 }], ["lift:1"]]);
       expect(on(after(laid, "lift:1"))).toEqual(on(start));
-      expect(lifts(after(laid, "endTurn:1@1"))).toEqual([]);
-      const swinging = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)], { relics: [fitting("swing_coupling")] })), lays: [], seam: [] };
-      const coupled = after(after(swinging, "lay:1@1"), "endTurn:1@1");
+      expect(lifts(after(laid, "endTurn:"))).toEqual([]);
+      const swinging = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)], { relics: [fitting("swing_coupling")] })), seam: [] };
+      const coupled = after(after(swinging, "lay:1@1"), "endTurn:");
       const over = engine.legal(engine.observe(coupled as never)).find((l) => /^lay:\d+@1$/.test(l.key as string));
       const r = engine.step(coupled as never, over!.key);
       if (!r.ok) throw new Error(`${over!.key as string}: ${r.reason}`);
@@ -433,28 +433,22 @@ export const PROOFS: Proofs = {
   },
   "lay-switch": {
     says: "fact",
-    shows: "With Flying Switch and 1 energy, Stoker's Pride (2) can be laid ahead of a Headbutt (1), named first or last. The Headbutt ahead of the Pride can't be paid for. With Swing Coupling a Headbutt laid on a loaded carriage is free, and after it the Pride costs its 2 at the front, so two Headbutts more can't be laid with it.",
+    shows: "With Flying Switch and 1 energy, Stoker's Pride (2) laid first is free, behind a Headbutt (1) or not, and the Headbutt takes the energy. With the Headbutt laid first the Pride can't be paid for. A Headbutt laid on a loaded carriage with Swing Coupling is the first one as well, and the Pride after it costs its 2.",
     plays: [
-      {
+      ...([true, false] as const).map((pride): Play => ({
         setup: drovers([c("Pride", "stokers_pride"), ...many("Head", "headbutt", 4), ...spares(5)], { relics: [fitting("flying_switch")] }),
         script: [
           play("Head1", "Drovers"),
           play("Head2", "Drovers"),
-          now(energyIs(1), can("{Pride}@1,{Head3}@2", true), can("{Head3}@2,{Pride}@1", true), can("{Head3}@1,{Pride}@2", false), can("{Pride}@2,{Head3}@1", false)),
-          end("{Head3}@2,{Pride}@1"),
-          now(car(1, "stokers_pride"), car(2, "headbutt")),
+          now(energyIs(1)),
+          ...(pride
+            ? [layNow("Pride", 2), now(energyIs(1)), layNow("Head3", 1), now(energyIs(0)), end(), now(car(1, "headbutt"), car(2, "stokers_pride"))]
+            : [layNow("Head3", 1), now(energyIs(1), canLayNow("Pride", 2, false), canLayNow("Head4", 2, true))]),
         ],
-      },
+      })),
       {
         setup: drovers([...spares(5), c("Pride", "stokers_pride"), ...many("Head", "headbutt", 4), ...many("Next", "brace", 5)], { relics: [fitting("flying_switch"), fitting("swing_coupling")], mech: flatcars(5) }),
-        script: [
-          end("{Spare1}@4"),
-          now(energyIs(ENERGY), can("{Pride}@1,{Head1}@2,{Head2}@3", true)),
-          layOver("Head3", 4),
-          now(energyIs(ENERGY), can("{Pride}@1,{Head1}@2", true), can("{Pride}@1,{Head1}@2,{Head2}@3", false)),
-          layOver("Head4", 4),
-          now(energyIs(ENERGY - KINDS.headbutt.cost[0])),
-        ],
+        script: [end("{Spare1}@4"), now(energyIs(ENERGY)), layNow("Head3", 4), now(energyIs(ENERGY)), layNow("Pride", 1), now(energyIs(ENERGY - KINDS.stokers_pride.cost[0]))],
       },
     ],
   },
@@ -479,7 +473,7 @@ export const PROOFS: Proofs = {
         setup: drovers([c("Head", "headbutt"), ...spares(4), c("Shovel", "coal_shovel"), c("Shift", "double_shift"), c("Open", "open_her_up"), ...many("Next", "brace", 7)], { relics: [fitting("swing_coupling")] }),
         script: [
           end("{Head}@1,{Spare1}@2"),
-          layOver("Shovel", 2),
+          layNow("Shovel", 2),
           now(events(uncouples("Spare1", 2), couples("Shovel", 2)), heatIs(0)),
           play("Shift"),
           now(events(...shovels("Shovel", 2)), heatIs(SHOVEL)),
@@ -1233,7 +1227,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: drovers([c("Shovel", "coal_shovel"), c("Switch", "dead_mans_switch"), ...spares(13)], { relics: [fitting("swing_coupling")] }),
-        script: [end("{Shovel}@1,{Switch}@2"), layOver("Spare4", 2), now(events(uncouples("Switch", 2), ...shovels("Shovel", 1), couples("Spare4", 2)))],
+        script: [end("{Shovel}@1,{Switch}@2"), layNow("Spare4", 2), now(events(uncouples("Switch", 2), ...shovels("Shovel", 1), couples("Spare4", 2)))],
       },
       {
         // The Kerosene behind the Switch sets it alight as they couple, and it burns up as the next turn ends.

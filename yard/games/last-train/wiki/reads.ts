@@ -146,7 +146,6 @@ const HEARS_TERMS: Readonly<Record<Hears, TermId | null>> = {
   repeat: T.repeat,
   dealt: null,
   hits: null,
-  heats: T.heat,
   spent: T.heat,
   drawn: null,
   drawnPast: T.pastHand,

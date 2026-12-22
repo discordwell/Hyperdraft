@@ -38,7 +38,6 @@ const page = (store: Store<Shape>) => elements(renderToStaticMarkup(createElemen
 
 const start = (key: FightKey, deck: readonly CardKey[], flatcars = 5, relics: readonly FittingKey[] = []): LtState => ({
   inner: fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), hp: 60, maxHp: 80, flatcars, seed: 11 }),
-  lays: [],
   seam: [],
 });
 
@@ -72,6 +71,8 @@ describe("the turn the page shows", () => {
         const next = press(s, keysOf(s).find((x) => x.startsWith("endTurn:") && !x.endsWith(":hb"))!);
         const after = client.engine.observe(next);
         const then = after.inner.screen.view === "encounter" ? after.inner.screen : null;
+        // The page after a fight she loses shows no foe, so there is nothing to hold the numbers to.
+        if (after.inner.run.hp <= 0) break;
         for (const e of enc.enemies) {
           const id = `e${e.uid}`;
           const hp = then?.enemies.find((x) => x.uid === e.uid)?.hp ?? null;
@@ -90,18 +91,18 @@ describe("the turn the page shows", () => {
   it("follows HIGHBALL while it is rested on, says its Cinders on the control, and a card held over a carriage as if it were laid", () => {
     let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
-    s = press(s, keysOf(s).find((x) => /^endTurn:\d+@1$/.test(x))!);
+    s = press(s, keysOf(s).find((x) => x === "endTurn:")!);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const f = m.obs!.fight!;
     const hb = page(store).find((e) => e.attrs["data-highball-cinders"] !== undefined);
     expect(hb?.attrs["data-highball-cinders"]).toBe(String(f.highball!.cinders));
-    expect(shownAhead(m, null, null, () => false)).toBe(f.end);
+    expect(shownAhead(m, null, null)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
-    expect(shownAhead(m, { on: "highball", turn: turn(s) }, null, () => false)).toBe(f.highball);
+    expect(shownAhead(m, { on: "highball", turn: turn(s) }, null)).toBe(f.highball);
     const [, card1, flatcar] = /^lay:(\d+)@(\d+)$/.exec(keysOf(s).find((x) => x.startsWith("lay:"))!)!;
     const lay = { card: Number(card1), flatcar: Number(flatcar) };
-    const held = shownAhead(m, null, { lay }, () => false)!;
+    const held = shownAhead(m, null, { lay })!;
     expect(held).toEqual(client.engine.observe(press(s, `lay:${lay.card}@${lay.flatcar}`)).fight!.end);
     expect(held).not.toEqual(f.end);
   });
@@ -117,7 +118,7 @@ describe("the turn the page shows", () => {
     const m = storeOf(press(s, hb)).getSnapshot().model;
     expect(m.obs!.fight!.highball).not.toBeNull();
     expect(m.obs!.fight!.highball).not.toEqual(m.obs!.fight!.end);
-    expect(shownAhead(m, rest, null, () => false)).toBe(m.obs!.fight!.end);
+    expect(shownAhead(m, rest, null)).toBe(m.obs!.fight!.end);
   });
 
   // Regression (a player's run, 2026-12-22): held over a carriage a card said what it would leave everyone with; held over
@@ -132,7 +133,7 @@ describe("the turn the page shows", () => {
         const m = storeOf(s).getSnapshot().model;
         const play = keysOf(s).find((x) => x.startsWith("play:") && /:e\d+$/.test(x));
         if (play === undefined) break;
-        const held = shownAhead(m, null, { play: play as never }, () => false)!;
+        const held = shownAhead(m, null, { play: play as never })!;
         const after = press(s, play);
         const then = client.engine.observe(after);
         const up = then.inner.screen.view === "encounter" ? then.inner.screen.enemies.map((e) => e.uid as number) : [];
@@ -182,7 +183,7 @@ describe("the turn the page shows", () => {
     const now = storeOf(press(s, keysOf(s).find((k) => k.startsWith("play:"))!)).getSnapshot().model;
     const playing = { ...was, obs: now.obs, shown: was.obs, shell: { ...was.shell, busy: true, replayKind: "own" } } as typeof was;
     expect(was.obs!.fight!.end).not.toEqual(now.obs!.fight!.end);
-    expect(shownAhead(playing, null, null, () => false)).toBe(now.obs!.fight!.end);
+    expect(shownAhead(playing, null, null)).toBe(now.obs!.fight!.end);
   });
 
   it("keeps the numbers of the end pressed while it plays out, and lets them go at the next choice", () => {
@@ -193,7 +194,7 @@ describe("the turn the page shows", () => {
     const step = { key: "endTurn:" as never, action: { t: "inner" as const, action: { t: "endTurn" as const, payload: "" } }, before: client.engine.observe(s), after: client.engine.observe(after), shown: [], lines: [], ended: null };
     const local = client.slice.onStep!(step, client.slice.init());
     const m = client.slice.model({ obs: step.after, shown: step.before, view: client.engine.present(s), legal: [], local, shell: { ...store.getSnapshot().shell, busy: true, replayKind: "other" }, profile: client.engine.profiles.fresh });
-    expect(shownAhead(m, null, null, () => false)).toEqual(before);
+    expect(shownAhead(m, null, null)).toEqual(before);
     expect(client.slice.onSettle!(step.after, local).ending).toBeUndefined();
   });
 });

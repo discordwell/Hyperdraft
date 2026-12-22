@@ -91,7 +91,7 @@ export const plan: Plan = {
     archetypes: 4,
     routes: 4,
     // Every card the train's `scales` gives a count (test/scales.test.ts lists them).
-    scalers: 19,
+    scalers: 21,
     growth: 4,
     promises: PROMISES.length,
     forks: 12,

@@ -91,7 +91,7 @@ describe("the cue table on the train's whistle", () => {
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));
-    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), `endTurn:${HB[0]}@1,${SHOVEL}@2`]);
+    const { laid } = steps(s, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
     const pose1 = first(laid, posed(FIG.car(1), "headbutt"));
     const shot1 = first(laid, shoots(FIG.car(1)));
     const pose2 = first(laid, posed(FIG.car(2), "coal_shovel"));
@@ -140,7 +140,7 @@ describe("the cue table on the train's whistle", () => {
 
   it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {
     const s = fightStart(game, EXAMPLE.fight);
-    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), `endTurn:${SHOVEL}@1,${HAMMER}@2`]);
+    const { laid } = steps(s, [layKey({ card: SHOVEL, flatcar: 1 }), layKey({ card: HAMMER, flatcar: 2 }), "endTurn:"]);
     const on1 = first(laid, (b) => b.beat === "card" && b.uid === SHOVEL && b.from === ZONE.lay(1) && b.to === ZONE.car(1));
     const on2 = first(laid, (b) => b.beat === "card" && b.uid === HAMMER && b.from === ZONE.lay(2) && b.to === ZONE.car(2));
     const fire1 = first(laid, posed(FIG.car(1), "coal_shovel"));
@@ -172,7 +172,7 @@ describe("the cue table on the foes' turn", () => {
   it("aims a foe's hit that knocks the back carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
     // The heelers snap at Daisy on turn 1 and nip the rear car on turn 2: a Brace laid on flatcar 1 is the rear car.
     const s = fightStart(game, "a1_heelers" as FightKey);
-    const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), `endTurn:${BR[0]}@1`]).state;
+    const t2 = steps(s, [layKey({ card: BR[0], flatcar: 1 }), "endTurn:"]).state;
     expect(engine.present(t2).cars).toEqual({ "1": BR[0] });
     const { laid, state } = stepLaid(t2, "endTurn:");
     expect(engine.present(state).cars).toEqual({});

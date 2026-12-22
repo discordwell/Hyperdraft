@@ -16,7 +16,7 @@ import { EXAMPLE, FIGHT_KEYS, card, fight, foe } from "../content/keys.ts";
 import { enemyOpApply } from "../mechanics/train/foes.ts";
 import { carHit } from "../mechanics/train/hits.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
-import { couple } from "../mechanics/train/whistle.ts";
+import { couple } from "../mechanics/train/couple.ts";
 import type { TrainCtx, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 

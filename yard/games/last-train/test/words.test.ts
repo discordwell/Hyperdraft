@@ -23,7 +23,7 @@ import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { freshTurn, leave, runTrain } from "../mechanics/train/run.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
-import { layCost } from "../mechanics/train/payload.ts";
+import { layCost } from "../mechanics/train/lays.ts";
 import { examples, game as pack } from "../content/index.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
@@ -74,13 +74,14 @@ const costOf = (k: CardKey, tier: number): number => {
 };
 const hashed = (s: string): string => s.replace(/\d+/g, "#");
 
-/** His sentence at tier 1 for the five whose upgrade does more than move a number. */
+/** His sentence at tier 1 for the six whose upgrade does more than move a number. */
 const UPGRADED: Readonly<Partial<Record<CardKey, string>>> = {
   salvage_crew: "Whenever a carriage deals damage, draw a card and gain 2 Block.",
   double_shift: "Activate the preceding carriage twice more.",
   dead_mans_switch: "When this carriage is destroyed, activate every other carriage twice.",
   runaway_boiler: "Triple your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
   coupling_rod: "Swap two carriages. Activate both, then the one nearer the front again.",
+  dining_car: "Whenever you draw your third or ninth card this turn, gain 1 energy.",
 };
 
 /**
@@ -166,7 +167,7 @@ describe("a card's words, read from its acts", () => {
 
   it("the words follow the card's data: a number moved on a face moves in its words, and Runaway Boiler's 5 is the tuning's", () => {
     const moved = withPath(game, "cards.rivet_gun.mech.train.coupled.0.0.n", 7);
-    expect(textAt("rivet_gun", 0, moved)).toBe("Play: Deal 3 damage three times. Couple: Deal 7 damage.");
+    expect(textAt("rivet_gun", 0, moved)).toBe("Play: Deal 5 damage, and again for each card you've laid this turn. Couple: Deal 7 damage. Whenever you couple another card, this carriage activates again.");
     const every = withPath(game, "tuning.mech.train.boilerEvery", 4);
     expect(textAt("runaway_boiler", 0, every)).toBe("Play or couple: Double your Heat. Take 1 damage for every 4 Heat remaining at end of turn.");
   });
@@ -445,7 +446,7 @@ describe("what the player sees of the train", () => {
     const s: TrainState = { ...state(), drag: 0, boarders: {}, hook: [], cars: { "1": 31, "2": 32, "3": 33, "4": 34 }, cows: { "31": 2, "32": 4, "33": 1, "34": 1 }, alight: { "31": 2, "32": 1 }, cab: 0 };
     const v = trainObserve(game, s, named) as unknown as TrainView;
     expect(v.flatcars.map((f) => [f.cows, f.alight, f.chip])).toEqual([
-      [2, 2, "Deal 5 damage. Alight: it activates twice each pass, and burns up as your next turn ends."],
+      [2, 2, "Deal 5 damage. Whenever you couple another card, this carriage activates again. Alight: it activates twice each pass, and burns up as your next turn ends."],
       [4, 1, "Deal 5 damage three times. Alight: it activates twice each pass, and burns up as this turn ends."],
       [1, null, "Deal damage equal to half of your Block, and 1 more."],
       [1, null, "Generate 1 Heat. Gain 3 Block for each carriage that has made Heat this pass."],

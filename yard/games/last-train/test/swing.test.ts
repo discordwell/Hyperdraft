@@ -8,7 +8,7 @@ import { legalAction, legalActions, step } from "../../../packages/core/src/inde
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { card, fight, fitting } from "../content/keys.ts";
-import { swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { layAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { fightStart, trainOf } from "../players/record.ts";
 
 const start = (deck: readonly CardKey[], relics: readonly FittingKey[]): GameState =>
@@ -36,7 +36,7 @@ describe("a card laid over a loaded carriage", () => {
     const { s, old } = loaded();
     const next = handOf(s)[0]!;
     const energy = encOf(s).player.energy;
-    const after = act(s, `mech:train:swing:${next}@1`);
+    const after = act(s, `mech:train:lay:${next}@1`);
     expect(trainOf(after)!.cars).toEqual({ "1": next });
     expect(handOf(after)).toContain(old);
     expect(handOf(after)).not.toContain(next);
@@ -48,11 +48,11 @@ describe("a card laid over a loaded carriage", () => {
   it("activates as the turn ends, once, as any laid card does, and the turn ahead says so", () => {
     const { s } = loaded();
     const gun = handOf(s).find((u) => kindOf(s, u) === "rivet_gun") ?? handOf(s).find((u) => kindOf(s, u) === "headbutt")!;
-    const after = act(s, `mech:train:swing:${gun}@1`);
+    const after = act(s, `mech:train:lay:${gun}@1`);
     const a = turnAhead(game, after, "")!;
     // The gang's Drag holds it through the pass after.
     expect(a.cars.filter((w) => w.card === gun).map((w) => w.when)).toEqual(["laid"]);
-    expect(swingAhead(game, s, `swing:${gun}@1`, "")).toEqual(a);
+    expect(layAhead(game, s, { card: gun, flatcar: 1 }, "")).toEqual(a);
     const foe = encOf(after).enemies[0]!;
     const done = act(after, "endTurn:");
     expect(encOf(done).enemies[0]!.hp).toBe(a.foes[String(foe.uid)]!.n);
@@ -65,7 +65,7 @@ describe("a card laid over a loaded carriage", () => {
     const s = structuredClone(before);
     const { hand, window, unseen, discard } = encOf(s).piles;
     while (hand.length < 10) hand.push({ uid: (window.shift() ?? unseen.shift() ?? discard.shift())!, paired: false });
-    const after = act(s, `mech:train:swing:${handOf(s)[0]!}@1`);
+    const after = act(s, `mech:train:lay:${handOf(s)[0]!}@1`);
     expect(handOf(after)).toContain(old);
     expect(handOf(after)).toHaveLength(10);
   });
@@ -74,22 +74,21 @@ describe("a card laid over a loaded carriage", () => {
   it("a card laid over, taken off and laid again activates once as the turn ends", () => {
     const { s } = loaded();
     const [a, b] = handOf(s) as [number, number];
-    const off = act(act(s, `mech:train:swing:${a}@1`), `mech:train:swing:${b}@1`);
+    const off = act(act(s, `mech:train:lay:${a}@1`), `mech:train:lay:${b}@1`);
     expect(handOf(off)).toContain(a);
     const laidOn = (state: GameState, payload: string) => turnAhead(game, state, payload)!.cars.filter((w) => w.card === a).map((w) => w.when);
     expect(laidOn(off, `${a}@2`)).toEqual(["laid"]);
-    expect(laidOn(act(off, `mech:train:swing:${a}@1`), "")).toEqual(["laid"]);
+    expect(laidOn(act(off, `mech:train:lay:${a}@1`), "")).toEqual(["laid"]);
   });
 
-  it("is refused without the fitting, over an empty carriage and past the energy left, and is listed for no search", () => {
+  it("is refused without the fitting and past the energy left, and is listed for no search", () => {
     const bare = loaded([]);
-    expect(legalAction(game, bare.s, `mech:train:swing:${handOf(bare.s)[0]!}@1`)).toBeNull();
+    expect(legalAction(game, bare.s, `mech:train:lay:${handOf(bare.s)[0]!}@1`)).toBeNull();
     const { s } = loaded();
-    expect(legalAction(game, s, `mech:train:swing:${handOf(s)[0]!}@2`)).toBeNull();
     let spent = s;
-    for (let i = 0; i < 3; i++) spent = act(spent, `mech:train:swing:${handOf(spent)[0]!}@1`);
+    for (let i = 0; i < 3; i++) spent = act(spent, `mech:train:lay:${handOf(spent)[0]!}@1`);
     expect(encOf(spent).player.energy).toBe(0);
-    expect(legalAction(game, spent, `mech:train:swing:${handOf(spent)[0]!}@1`)).toBeNull();
+    expect(legalAction(game, spent, `mech:train:lay:${handOf(spent)[0]!}@1`)).toBeNull();
     expect(legalActions(game, s).some((l) => l.action.t === "mech")).toBe(false);
   });
 });

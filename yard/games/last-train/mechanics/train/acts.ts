@@ -15,7 +15,8 @@ import { holding, holdsNow } from "./holds.ts";
 import type { Chain } from "./run.ts";
 import { newChain } from "./run.ts";
 import { settleFoes } from "./foes.ts";
-import { dataOfCard } from "./side.ts";
+import { playedActs, startsPlay } from "./family/play.ts";
+import { laysCounted, readsLays } from "./lays.ts";
 import { actRow, tallyRow } from "./table.ts";
 import type { From } from "./who.ts";
 
@@ -62,14 +63,17 @@ export function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
 export function playCard(ctx: TrainCtx, card: number, target: number | null): void {
   const nth = tallied(ctx, "played");
   ctx.s.turn.cards.push(card);
-  const c = dataOfCard(ctx, card);
-  if (c !== null) doActs(ctx, c.data.played[c.tier], { face: "played", card, target });
+  startsPlay(ctx, card);
+  doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
   settleFoes(ctx);
   hear(ctx, "played", { card }, nth, newChain("hand"));
 }
 
-/** A count's number now (language.ts `Tally`). */
-export const tally = (ctx: TrainCtx, d: Doing, of: Tally): number => tallyRow(of).reads(ctx, d);
+/** A count's number now (language.ts `Tally`). One that counts the cards laid holds them where they are: they are no longer to be taken back. */
+export function tally(ctx: TrainCtx, d: Doing, of: Tally): number {
+  if (readsLays(of)) laysCounted(ctx);
+  return tallyRow(of).reads(ctx, d);
+}
 
 /** A `Count` as it stands now. `cows`: what each number it prints is more by, where it is damage or Block. */
 export function amount(ctx: TrainCtx, d: Doing, c: Count, cows = 0): number {

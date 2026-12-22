@@ -132,44 +132,43 @@ const CINDER_BURNS: ModuleExample = {
   ],
 };
 
-/** Four Rivet Guns, the starter less two Braces, and a Cinder dealt last. */
+/** Four Buckshots, the starter less two Braces, and a Cinder dealt last. */
 const GONE_DECK: readonly DeckEntry[] = [
-  deal("R1", "rivet_gun"), deal("R2", "rivet_gun"), deal("R3", "rivet_gun"), deal("R4", "rivet_gun"),
+  deal("S1", "buckshot"), deal("S2", "buckshot"), deal("S3", "buckshot"), deal("S4", "buckshot"),
   deal("H1", "headbutt"), deal("H2", "headbutt"), deal("H3", "headbutt"), deal("H4", "headbutt"), deal("H5", "headbutt"),
   deal("B1", "brace"), deal("B2", "brace"), deal("B3", "brace"),
   { label: "Ash", card: CINDER, upgraded: false },
 ];
 
-// ash.gone (promise 10): three Rivet Guns laid at turn 1's end; turn 2 plays the fourth and Highballs, so two Cinders are
-// drawn with the one dealt with the deck, and the pass leaves the Bull at 7. Three Cinders are in the fight when two
-// Headbutts fell him. The fight won, Ash is out of the deck, while the Headbutts and the coupled cards are still in it. A
+// ash.gone (promise 10): three Buckshots laid at turn 1's end; turn 2 plays the fourth and Highballs, so two Cinders are
+// drawn with the one dealt with the deck, and the pass leaves the Bull at 6. Three Cinders are in the fight when a
+// Headbutt fells him. The fight won, Ash is out of the deck, while the Headbutt and the coupled cards are still in it. A
 // check names a card by its label, and only a card dealt with the deck has one: the two thrown are the same card, made
 // for the fight, and leave with it as Ash does.
 const CINDERS_GONE: ModuleExample = {
   id: "cinders-gone",
   title: "Cinders are gone from your deck when the fight ends, even one that was in it as the fight began; your other cards stay",
   teaches: [],
-  setup: { ...GATE, deck: GONE_DECK, shuffles: [["R1", "R2", "R3", "H1", "B1", "R4", "H2", "H3", "B2", "B3", "H4", "H5", "Ash"]] },
+  setup: { ...GATE, deck: GONE_DECK, shuffles: [["S1", "S2", "S3", "H1", "B1", "S4", "H2", "H3", "B2", "B3", "H4", "H5", "Ash"]] },
   script: [
-    { act: { do: "endTurn", payload: "{R1}@1,{R2}@2,{R3}@3" } },
-    { act: { do: "play", card: "R4", target: "Bull" } },
+    { act: { do: "endTurn", payload: "{S1}@1,{S2}@2,{S3}@3" } },
+    { act: { do: "play", card: "S4", target: "Bull" } },
     HIGHBALL,
     {
       expect: [
         { check: "events", id: "ash", are: ["thrown:2", "landed:2"] },
         { check: "observed", id: "ash", at: "cinders", is: 3 },
         { check: "pile", pile: "draw", is: [] },
-        { check: "enemyHp", enemy: "Bull", is: 7 },
+        { check: "enemyHp", enemy: "Bull", is: 6 },
       ],
     },
     { act: { do: "play", card: "H4", target: "Bull" } },
-    { act: { do: "play", card: "H5", target: "Bull" } },
     {
       expect: [
         { check: "ended", result: "victory" },
         { check: "inDeck", card: "Ash", is: false },
         { check: "inDeck", card: "H4", is: true },
-        { check: "inDeck", card: "R1", is: true },
+        { check: "inDeck", card: "S1", is: true },
       ],
     },
   ],

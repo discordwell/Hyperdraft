@@ -221,11 +221,12 @@ export const LEVERS: readonly Lever[] = ["end", "highball", "wide"];
 export type Whistle = { readonly lays: readonly Lay[]; readonly lever: Lever };
 
 /**
- * A card laid in the turn and told to the fight at once (the act `lay:<card>@<flatcar>`): it has left the hand and is paid
- * for, and couples as the turn ends. `paid`: the energy it took, which lifting it (`lift:<card>`) gives back. `read`: a
- * card played since has read how many are laid (`Tally` `laid`, `full`, `cars`; a `freeLays` used), so it stays laid.
+ * A card laid in the turn and told to the fight at once (train/lays.ts, the act `lay:<card>@<flatcar>`): it has left the
+ * hand and is paid for, and couples as the turn ends. Taking it back (`lift:<card>`) gives back the energy it took
+ * (`paid`), or a use of each rule that made it free (`free`, by key), and puts it where it stood in the hand (`from`, from
+ * 0). `read`: a card played since has counted the cards laid, so it stays laid.
  */
-export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; read?: true };
+export type Laid = { readonly card: number; readonly flatcar: number; readonly paid: number; readonly free: readonly string[]; readonly from: number; read?: true };
 
 /** A rule a card played (or an answer) has left, by the card that left it, 0 for a fitting: until when it lasts, and how often it still answers or counts. `key`: its own, for what it has been asked. */
 export type Lasting = { readonly key: string; readonly by: number; readonly rule: Rule; readonly till: Till; left?: number };
@@ -262,8 +263,10 @@ export type EndStep = "laid" | "lever" | "end";
  * - `asked`: for a listener that answers only some of the times (`Which`), how many it could have answered so far. `used`:
  *   how often a rule with a limit (`first`, `uses`) has been used. Both by the rule's own key (`holds.ts` `keyOf`).
  * - `acted`: the times each card's carriage has activated: one that does again is a repeat, whatever set it off.
- * - `cards`: the cards played, in order. `less`: how much less a card in the hand costs this turn, by card. `kept`: the
- *   cards already in the hand as the turn started, before its draw: they were not drawn.
+ * - `cards`: the cards played, in order. `less`: how much less a card in the hand costs this turn, by card. `back`: the
+ *   card being played comes back to the hand once it is done. `kept`: the cards already in the hand as the turn started,
+ *   before its draw: they were not drawn.
+ * - `laid`: the cards laid this turn, each once, coupled by now or not.
  * - `heat`: the Heat your train and your hand have made. `spent`: the Heat spent.
  * - `swung`: the cards laid over a loaded carriage (Swing Coupling), coupled at once: each activates as the turn ends, as
  *   any laid card does.
@@ -290,7 +293,9 @@ export type TurnTally = {
   acted: Record<string, number>;
   cards: number[];
   less: Record<string, number>;
+  back: number | null;
   kept: number[];
+  laid: number[];
   heat: number;
   spent: number;
   swung: number[];
@@ -523,8 +528,8 @@ export type FoeView = {
   readonly flagged: boolean;
 };
 
-/** A card in the hand as the train sees it, at the price it has there now. */
-export type HandCard = { readonly uid: number; readonly key: string; readonly cinder: boolean; readonly cost: number };
+/** A card in the hand as the train sees it. */
+export type HandCard = { readonly uid: number; readonly key: string; readonly cinder: boolean };
 
 /** Who did a thing: a card, by its uid, or a fitting, by its key. */
 export type By = number | string;
@@ -541,6 +546,8 @@ export type TrainPort = {
   /** The flatcars a foe's shown intent names (a hit on a car, a boarding), in train order; none where it names none, or is hidden. */
   readonly names: (foe: number) => readonly number[];
   readonly hand: () => readonly HandCard[];
+  /** How many more cards the hand can hold. */
+  readonly room: () => number;
   readonly energy: () => number;
   readonly block: () => number;
   readonly health: () => number;
@@ -550,6 +557,8 @@ export type TrainPort = {
   readonly turn: () => number;
   /** The card's kind and tier, for a card uid of the run. */
   readonly card: (uid: number) => { readonly key: string; readonly tier: number; readonly cinder: boolean };
+  /** What is printed on a card as its cost, at its tier; 0 on one with none (junk). */
+  readonly cost: (uid: number) => number;
   /** The card on top of the draw pile, which nobody has seen, and the cards of the discard pile, the newest last. */
   readonly topCard: () => number | null;
   readonly discarded: () => readonly number[];
@@ -581,7 +590,8 @@ export type TrainPort = {
   readonly gainMoney: (n: number) => void;
   /** Moves a card: onto a flatcar (it stands in the exhausted pile while coupled: `standing`), or back to the hand or the discard pile. */
   readonly couple: (uid: number) => void;
-  readonly toHand: (uid: number) => void;
+  /** `place`: where in the hand, from 0; its end without one. */
+  readonly toHand: (uid: number, place?: number) => void;
   readonly toDiscard: (uid: number) => void;
   /** Flags a foe for n turns: the game's `takesMore` status. Rattles it: its `dealsLess`. */
   readonly flag: (foe: number, n: number) => void;

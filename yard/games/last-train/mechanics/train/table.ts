@@ -10,6 +10,7 @@ import { GUARD } from "./family/guard.ts";
 import { HAND } from "./family/hand.ts";
 import { LOAD } from "./family/load.ts";
 import { PASS } from "./family/pass.ts";
+import { PLAY } from "./family/play.ts";
 import { ROAD } from "./family/road.ts";
 import type { ActRow, ActRows, HearsRow, HoldRow, HoldRows, TallyRow } from "./rows.ts";
 
@@ -20,8 +21,8 @@ type Table = {
   readonly holds: HoldRows<StandingName>;
 };
 
-/** Each family's file, by the name the builders know it by. `base` is what every card is made of. */
-const families = () => ({ base: BASE, pass: PASS, hand: HAND, guard: GUARD, load: LOAD, road: ROAD });
+/** Each family's file, by the name the builders know it by. `base` is what every card is made of, `play` what is done with one. */
+const families = () => ({ base: BASE, play: PLAY, pass: PASS, hand: HAND, guard: GUARD, load: LOAD, road: ROAD });
 
 /** One part of every family, side by side: a word in two of them is an error of the build. */
 type Apart<A, B> = keyof A & keyof B extends never ? A & B : never;
@@ -31,9 +32,9 @@ let joined: Table | null = null;
 function table(): Table {
   joined ??= {
     acts: beside(beside(beside(beside(BASE.acts, PASS.acts), HAND.acts), GUARD.acts), LOAD.acts),
-    tallies: beside(beside(beside(beside(BASE.tallies, PASS.tallies), HAND.tallies), GUARD.tallies), LOAD.tallies),
-    hears: beside(beside(beside(beside(BASE.hears, PASS.hears), HAND.hears), GUARD.hears), LOAD.hears),
-    holds: beside(beside(beside(beside(beside(BASE.holds, PASS.holds), HAND.holds), GUARD.holds), LOAD.holds), ROAD.holds),
+    tallies: beside(beside(beside(beside(beside(BASE.tallies, PLAY.tallies), PASS.tallies), HAND.tallies), GUARD.tallies), LOAD.tallies),
+    hears: beside(beside(beside(beside(beside(BASE.hears, PLAY.hears), PASS.hears), HAND.hears), GUARD.hears), LOAD.hears),
+    holds: beside(beside(beside(beside(beside(beside(BASE.holds, PLAY.holds), PASS.holds), HAND.holds), GUARD.holds), LOAD.holds), ROAD.holds),
   };
   return joined;
 }

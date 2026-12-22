@@ -132,7 +132,7 @@ describe("promise 12: a hit on a carriage meets Block, the carriage takes up to 
 });
 
 describe("the carriages a foe's word names", () => {
-  it("names the third carriage from the locomotive, not carriage 3; with fewer than three a hit on the third lands on Daisy and a boarder takes the rearmost", () => {
+  it("names the third carriage from the locomotive, not carriage 3; with fewer than three it is the back one, for a hit and a boarder alike, and on an empty train a hit lands on Daisy", () => {
     const f = fakeFight();
     const ctx = ctxOn(f, { flatcars: 6 });
     couple(ctx, f, [1, 2, 4, 5]);
@@ -140,10 +140,12 @@ describe("the carriages a foe's word names", () => {
     const g = fakeFight();
     const two = ctxOn(g);
     couple(two, g, [1, 2]);
-    expect(foesCar(two, "third", null)).toBeNull();
-    expect(carHit(two, { amount: 9, flags: ["car:third"], source: 100 }, 0)).toEqual({ pass: 9, block: true });
-    expect(boardsAt(two, "third", 100)).toBe(2);
-    expect(foesCar(fakeCtx(fakeFight()), "rear", null)).toBeNull();
+    expect([foesCar(two, "third", null), boardsAt(two, "third", 100)]).toEqual([2, 2]);
+    expect(carHit(two, { amount: 9, flags: ["car:third"], source: 100 }, 0)).toEqual({ pass: 0, block: true });
+    expect(coupledFlatcars(two)).toEqual([1]);
+    const none = fakeCtx(fakeFight());
+    expect([foesCar(none, "third", null), foesCar(none, "rear", null)]).toEqual([null, null]);
+    expect(carHit(none, { amount: 9, flags: ["car:third"], source: 100 }, 0)).toEqual({ pass: 9, block: true });
   });
 
   it("each carriage word has its words on an attack, and a word the train does not read has none", () => {
