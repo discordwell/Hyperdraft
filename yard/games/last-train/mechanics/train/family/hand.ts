@@ -228,6 +228,7 @@ export const HAND: Family<
     },
     scrip: {
       does: (ctx, a, d: Doing) => ctx.port.gainMoney(amount(ctx, d, a)),
+      outlives: true,
       says: (a, w) => counted(a, w, (n) => `gain ${n} money`),
       worth: (a, v) => v.count(a) * PRICE.money,
     },
