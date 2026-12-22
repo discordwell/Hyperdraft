@@ -234,11 +234,11 @@ describe("One More Crisp", () => {
   });
 
   it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
-    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "put_up_bars", "buffering", "duck"]);
-    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0]]);
-    expect(cageIn(up, dealt).inCage).toHaveLength(1);
+    const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "put_up_bars", "buffering", "duck"]);
+    const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0]]);
+    expect(cageIn(up, dealt).inCage).toHaveLength(3);
     const last = playOne(dealt, up, "put_up_bars");
-    expect(cageEvents(last.events)).toContain("burst:1");
+    expect(cageEvents(last.events)).toContain("burst:3");
     expect(cageIn(last.state, dealt)).toMatchObject({ inCage: [], bars: 12 });
     expect(nextOf(last.state, dealt)).toBeUndefined();
     expect(legalActions(dealt, last.state).filter((l) => l.action.t === "play")).toEqual([]);

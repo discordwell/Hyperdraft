@@ -54,7 +54,7 @@ import { signText } from "../mechanics/cage/foes/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door } from "./door.tsx";
 import { CellGoes, Slammed } from "./door.tsx";
@@ -1518,6 +1518,9 @@ export type Places = { readonly turn: string; readonly at: ReadonlyMap<number, n
  */
 export const placesKey = (session: number, room: string, turn: number): string => `${session}:${room}:${turn}`;
 
+/** The first place of a hand of one card (`turnOver`): with the one beside it, as near the middle of the row's five as two go. */
+const ONE_AT = 1;
+
 /** How many cards the turn's hand is being dealt to: the newest observation's hand, while it is on the turn shown; else 0. */
 export function dealtTo(newest: Pick<Observation, "screen"> | null, turn: number): number {
   const e = encounterOf(newest as BeastObs | null);
@@ -1549,6 +1552,27 @@ export function keepPlaces(prev: Places | null, turn: string, hand: readonly num
   }
   return { turn, at: spots };
 }
+
+/**
+ * The places of a hand of one card (deals/one-more-crisp.ts): `first` and the one beside it, by turns. The next card
+ * turns over where it lay face down, so a second click where the last one was played plays nothing he has not seen.
+ */
+export function turnOver(prev: Places | null, turn: string, hand: readonly number[], first = 0): Places {
+  const was = prev !== null && prev.turn === turn ? prev.at : new Map<number, number>();
+  if (hand.length === 0) return { turn, at: was };
+  const at = new Map([...was].filter(([uid]) => hand.includes(uid)));
+  const left = at.size === 0 ? [...was.values()] : [];
+  for (const uid of hand) {
+    if (at.has(uid)) continue;
+    let i = first;
+    while (left.includes(i) || [...at.values()].includes(i)) i++;
+    at.set(uid, i);
+  }
+  return { turn, at };
+}
+
+/** Where the next card lies face down: the place of the two that the card he holds, or the last he played, does not have. */
+export const nextPlace = (places: Places, first = 0): number => ([...places.at.values()].includes(first) ? first + 1 : first);
 
 /**
  * The card pointed at, while it is still in the hand as drawn: a card that leaves the hand fires no pointer-leave, so its
@@ -2011,12 +2035,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
-  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
+  // A hand of one card has two places by turns, in the middle of the row (`turnOver`).
+  const one = holdsOne(played);
+  const uids = held.hand.map((x) => x.uid);
+  const kept = one ? turnOver(places.current, turnKey, uids, ONE_AT) : keepPlaces(places.current, turnKey, uids);
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest; and while the
   // turn's hand is dealt, as long as the hand it is dealt to, so the row is laid once and nothing slides as each card
   // lands. Regression (gfx:input tip-open at 1024 by 768, round 1, 2026-12-12).
-  const slotCount = Math.max(held.hand.length, dealtTo(m.obs, v?.turn ?? enc.turn), ...[...kept.at.values()].map((i) => i + 1));
+  const slotCount = Math.max(one ? ONE_AT + 2 : 0, held.hand.length, dealtTo(m.obs, v?.turn ?? enc.turn), ...[...kept.at.values()].map((i) => i + 1));
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
@@ -2317,6 +2344,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               </div>
             );
           })}
+          {cage?.next !== undefined && choice === null && <NextUp next={cage.next} risks={cage.push > 0} box={slots[nextPlace(kept, ONE_AT)]!} />}
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} size={slotOf(l.size)} o={o} />}
         </div>
       </div>
@@ -2340,7 +2368,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={one ? 0 : freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer

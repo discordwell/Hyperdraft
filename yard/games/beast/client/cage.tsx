@@ -42,7 +42,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cageLine, cageTrophyText, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
+import { cageLine, cageTrophyText, nextSaid, numberWord, shareOf, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -1040,6 +1040,26 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
     <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
       <span data-value-of={VALUE.free}>{props.n}</span> {props.inControl === "narrow" ? "" : props.n === 1 ? "CARD " : "CARDS "}FREE
     </span>
+  );
+}
+
+/**
+ * The next card, face down beside the one he holds (deals/one-more-crisp.ts), with the odds that it is Buffering on its
+ * back: lit while something is in the cage to lose. Where no card is left to come up, only its place. `small`: a phone's tab.
+ */
+export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; readonly risks: boolean; readonly box: Rect; readonly small?: boolean }) {
+  const { of, stops } = props.next;
+  const small = props.small === true;
+  const tip = useTip({ title: of === 0 ? "No next card" : "The next card", line: `${nextSaid(props.next)}${of === 0 ? "" : " It comes up as you play the one you hold."}${stops > 0 ? " Buffering ends your turn, and the cage bursts." : ""}` });
+  const hot = props.risks && stops > 0;
+  const [odds, on] = of === 0 ? ["LAST CARD", null] : stops === 0 ? ["SAFE", `NEXT ${of}`] : [`${stops} IN ${of}`, "BUFFERING"];
+  return (
+    <div {...tip} data-next-card={`${stops}/${of}`} role="img" aria-label={nextSaid(props.next)} style={{ position: "absolute", left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", ...(of === 0 ? { border: "var(--stroke-hair) dashed var(--line)" } : { border: "var(--stroke) solid var(--card-frame)", background: "var(--back)" }) }}>
+      <span className="display" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: small ? 1 : 4, padding: small ? "2px 6px" : "8px 10px", borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1, ...(of === 0 ? { color: "var(--paper)" } : hot ? { background: "var(--hot)", color: "var(--on-hot)" } : { background: "var(--card)", color: "var(--on-card)" }) }}>
+        <span style={{ fontSize: small ? 16 : of === 0 ? 18 : 26 }}>{odds}</span>
+        {on !== null && <span style={{ fontSize: small ? 12 : 15 }}>{on}</span>}
+      </span>
+    </div>
   );
 }
 
