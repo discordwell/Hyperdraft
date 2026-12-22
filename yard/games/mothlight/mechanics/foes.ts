@@ -261,8 +261,15 @@ function nextWords(es: EncSim, s: Fight): string | null {
   const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
   const falls = leader !== undefined ? `When the ${nameOf(es, leader.enemy).replace(/^The /, "")} falls${others ? ", the others leave and" : ","}` : `When ${others ? "the last of these" : "it"} falls,`;
   const many = ids.length > 1;
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this is your turn. Nothing hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this is your turn. Nothing hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}${rulesOf(es, ids)}`;
 }
+
+/**
+ * The rules of those who come and can be struck at once: a test player threw Fireflies at an Urchin just in and paid for
+ * each, since only its health and Block had been told (2026-12-22).
+ */
+const rulesOf = (es: EncSim, ids: readonly EnemyId[]): string =>
+  atOnce(es) ? "" : [...new Set(ids)].flatMap((id) => traitsOf(es, id).map((t) => ` ${nameOf(es, id)}: ${traitDef(t, nameOf(es, id)).says}`)).join("");
 
 /**
  * What those who come next strike with as they come, for one that strikes at once: the fight as it stands is played on in

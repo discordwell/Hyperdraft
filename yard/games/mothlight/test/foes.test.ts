@@ -537,7 +537,9 @@ describe("a second wave", () => {
   // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
   it("comes once the first has fallen, as its plate said; in an ordinary fight your next card strikes it behind its Block, and it makes no move that turn", () => {
     const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
-    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\.$/);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\. Wax Acolyte: Hits half as hard if you end your turn with energy left\.$/);
+    // Regression (a test player, 2026-12-22): Fireflies thrown at an Urchin just in were paid for one by one, its rule untold.
+    expect(plateOf(fight(["fold"], { room: "3_shoal" }))["next"]).toMatch(/Black Urchin: Each hit from a card you play pricks you for \d+\.$/);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Wax Acolyte"]);
     expect(plateOf(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
