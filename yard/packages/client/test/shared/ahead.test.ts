@@ -4,7 +4,7 @@
 
 import { noir } from "@yard/content-noir";
 import { describe, expect, it, vi } from "vitest";
-import { Ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
+import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import type { Here } from "../../src/shared/assets/next.ts";
@@ -12,8 +12,11 @@ import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, posesOf, poseShape } from "../../src/stage/actors.ts";
-import { dress } from "../../src/stage/standing.ts";
+import { hasBody, loadBody } from "../../src/stage/body.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
+
+// The build writes the list of bodies into the page (scripts/made-bodies.ts); here Augie has two.
+vi.mock("../../src/stage/made.ts", () => ({ MADE: ["char.augie.boot", "char.augie.idle"] }));
 
 /** Errands that end when told to, and the order they were started in. */
 function errands() {
@@ -77,6 +80,8 @@ describe("what comes next", () => {
     const next = nextFrom(noir, title);
     const near = filesOf(next.near, 1);
     expect(near[0]).toContain("bg.case.somebodys_been_in_her_room");
+    expect(near).toContain("bodies/char.augie.idle.bin");
+    expect(near.filter((f) => f.includes("char.augie.boot"))).toEqual([]);
     expect(near.findIndex((f) => f.includes("person.landlady_word"))).toBeLessThan(near.findIndex((f) => f.includes("card.")));
     // Nobody who is not in the picture yet: 135 KB of a man of the third wave's stood before the first scene.
     for (const f of near) expect(f).not.toMatch(/mugger|person\.landlady\./);
@@ -95,20 +100,32 @@ describe("what comes next", () => {
 });
 
 describe("a fighter in the 3D fight", () => {
-  it("asks for the reliefs of a body made for him, and for none where he is the cast's", () => {
+  it("asks for the body he stands in first, for the ones he strikes in once the scene stands, and for none nobody made", async () => {
     const asked: string[] = [];
-    vi.stubGlobal("Image", class { set src(url: string) { asked.push(url); } });
+    const turn = () => new Promise((r) => setTimeout(r, 0));
+    vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
     vi.stubGlobal("fetch", async (url: string) => { asked.push(url); return new Response(null, { status: 404 }); });
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      for (const pose of ["idle", "boot", "hurt"]) expect(dress(`char.augie.${pose}`, { x: 0, y: 0 })).toEqual([]);
+      expect(hasBody("mugger")).toBe(false);
+      expect(await loadBody("char.mugger.hurt", { x: 0, y: 0 })).toBeNull();
       expect(asked).toEqual([]);
-      for (const p of dress("char.big_sal.idle", { x: 0, y: 0 })) p.catch(() => {});
-      expect(asked).toContain("relief/char.big_sal.idle.webp");
+      let hand = () => {};
+      void ahead.hold(new Promise<void>((r) => { hand = r; }));
+      ahead.want([], []);
+      const blow = loadBody("char.augie.boot", { x: 0, y: 0 });
+      void loadBody("char.augie.idle", { x: 0, y: 0 });
+      await turn();
+      expect(asked).toContain("bodies/char.augie.idle.bin");
+      expect(asked.filter((f) => f.includes("boot"))).toEqual([]);
+      hand();
+      await blow;
+      expect(asked).toContain("bodies/char.augie.boot.bin");
     } finally {
+      said.mockRestore();
       vi.unstubAllGlobals();
     }
   });
-
 
   it("stands by the measures the build took of his paintings, the same the stage takes, and asks for none of them", async () => {
     await realArt(noir.content);

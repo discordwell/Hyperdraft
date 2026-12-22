@@ -417,6 +417,7 @@ const KNOWN = new Set(`
   On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
+  Crale Sons Sabo Janos Strand Lieutenant Lt Flatfoot Six Is Two Can Attack Drop Undertaker Door Sit Eat Get My
   All And Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Those Want Well Where Will Would
 `.split(/\s+/).filter((w) => w !== ""));
 

@@ -33,7 +33,7 @@ import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
-import { busyDistricts, buildingsOf, containIn, onPicture, pinSpots, pinsOf } from "./places.ts";
+import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
@@ -57,8 +57,8 @@ export function MapGround(props: { readonly act: ActNo }) {
 /** The id the profile keeps (`ClientProfile.taught`) once it has opened the map: its first visit names the districts. */
 export const MAP_FIRST = "map-first";
 
-/** The map's picture in the design box: the whole painting, fitted, from the top. */
-export const mapRect = (frame: Frame): Rect => containIn(frame.size, MAP_W, MAP_H);
+/** The map's picture in the design box: the whole painting, or on a wide window the painting from edge to edge (`placeRect`). */
+export const mapRect = (frame: Frame): Rect => placeRect(frame, MAP_W, MAP_H);
 
 /** The hot tip's elite beside its days (rule 187): open today only, the lead card's own words (LeadCard.tsx). */
 export function TipMark(props: { readonly size: number }) {
@@ -303,8 +303,9 @@ export function CityMap(props: { readonly frame: Frame }) {
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
     [...fixed, ...names, ...newsBox],
-    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides.
-    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: pic.h - Math.max(0, 40 - pic.y) - 4 },
+    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides, and on the
+    // screen where the picture runs past its foot.
+    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
     phone,
   );
   const city = noirCity.acts[act];

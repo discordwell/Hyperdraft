@@ -12,6 +12,7 @@ import { artIdOf } from "./catalog.ts";
 import { figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { catalogRow, isReal, plateKeyOf, resolveAsset } from "./resolve.ts";
+import { MADE } from "../../stage/made.ts";
 
 /** What of the page's state decides what comes next (shared/app/store.ts `Snapshot`). */
 export type Here = {
@@ -42,18 +43,26 @@ function stands(kind: "char" | "person", id: string): string[] {
   return [key, kind === "person" ? `relief/person.${id}` : `relief/char.${artIdOf(id)}.idle`];
 }
 
-/** Who stands in a scene as it is drawn: the bystanders, whoever waits to come in, and the faces of both and of the foes. */
+/** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
+function bodies(id: string, idle: boolean): string[] {
+  const of = artIdOf(id);
+  return MADE.filter((f) => f.startsWith(`char.${of}.`) && f.endsWith(".idle") === idle).flatMap((f) => [`bodies/${f}.bin`, `bodies/${f}.webp`, `relief/${f}`]);
+}
+
+/** Who stands in a scene as it is drawn: the bystanders, Augie and the foes in their own bodies, whoever waits to come in, and the faces. */
 function whoStands(enc: EncounterView): string[] {
   const { people, waiting } = enc.stage;
   return [
     ...people.flatMap((p) => stands("person", figureIn(enc.case.id, p))),
+    ...bodies("augie", true),
+    ...enc.enemies.flatMap((e) => bodies(e.enemy, true)),
     ...waiting.flatMap((w) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", w.enemy))),
     ...people.flatMap((p) => face(p.who)),
     ...enc.enemies.flatMap((e) => face(e.enemy)),
   ];
 }
 
-/** A case's scene from the content alone, before it is dealt: its place and its people; then what its later beats and waves bring. */
+/** A case's scene from the content alone, before it is dealt: its place and who stands in it; then what its later beats and waves bring. */
 export function sceneKeys(content: Content, id: string): { readonly opens: readonly string[]; readonly later: readonly string[] } {
   const c: CaseDef | undefined = content.cases[id as CaseId];
   if (c === undefined) return { opens: [], later: [] };
@@ -61,8 +70,8 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
   const foes = (l: CaseDef["enemies"]) => l.flatMap((e) => face(e.enemy));
   const waits = c.waves.filter((w) => w.waits !== undefined).flatMap((w) => w.enemies.flatMap((e) => stands("char", e.enemy)));
   return {
-    opens: [c.place.plate, ...people(c.people), ...foes(c.enemies), ...waits],
-    later: [...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => w.enemies.flatMap((e) => [...stands("char", e.enemy), ...face(e.enemy)]))],
+    opens: [c.place.plate, ...people(c.people), ...bodies("augie", true), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
+    later: [...bodies("augie", false), ...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
   };
 }
 
@@ -113,8 +122,9 @@ export function nextFrom(game: Game, here: Here): Next {
 export function filesOf(keys: readonly string[], act: number): string[] {
   const out = new Set<string>();
   for (const k of keys) {
-    if (k.startsWith("relief/")) {
-      if (carries(`${k}.webp`)) out.add(fileAt(`${k}.webp`));
+    if (k.startsWith("relief/") || k.startsWith("bodies/")) {
+      const file = k.startsWith("relief/") ? `${k}.webp` : k;
+      if (carries(file)) out.add(fileAt(file));
       continue;
     }
     // A place a case names without a row of its own is its act's (resolve.ts `plateKeyOf`).

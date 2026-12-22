@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { Door, savedRun } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
 import { trackInput } from "./shared/app/input.ts";
+import { firstPast } from "./shared/session/past.ts";
 import { SAVE_KEY } from "./shared/session/keys.ts";
 import { installSkin, setSpotAct } from "./shared/theme/css.ts";
 import { skin } from "./shared/theme/skin.ts";
@@ -26,10 +27,19 @@ const element = document.getElementById("root");
 if (element === null) throw new Error("no #root");
 const root = createRoot(element);
 
+/** The browser's storage, or null where it keeps nothing. */
+function browserStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** The save as the browser keeps it, or null where the browser keeps nothing. */
 function saved(): string | null {
   try {
-    return localStorage.getItem(SAVE_KEY);
+    return browserStorage()?.getItem(SAVE_KEY) ?? null;
   } catch {
     return null;
   }
@@ -39,7 +49,7 @@ let pressed: Press | null = null;
 let game = false;
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
-  if (!game) root.render(<Door run={savedRun(saved())} press={(what) => (pressed = what)} />);
+  if (!game) root.render(<Door run={savedRun(saved())} past={firstPast(browserStorage())} press={(what) => (pressed = what)} />);
 });
 
 /** How long before a game that did not come is asked for again (ms). */

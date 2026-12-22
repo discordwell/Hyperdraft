@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
+import type { Past } from "../shared/session/past.ts";
 import type { Press, TitleRun } from "./TitlePage.tsx";
 import { SoftStreet, TitlePage } from "./TitlePage.tsx";
 
@@ -18,13 +19,13 @@ export function savedRun(raw: string | null): TitleRun | null {
   }
 }
 
-export function Door(props: { readonly run: TitleRun | null; readonly press: (what: Press) => void }) {
+export function Door(props: { readonly run: TitleRun | null; readonly past: Past; readonly press: (what: Press) => void }) {
   const fit = useFrame();
   const [pressed, setPressed] = useState<Press | null>(null);
-  if (!fit.ok) return <AskLayer ask={fit.reason} over={false} />;
+  if (!fit.ok) return <AskLayer ask={fit.reason} over={false} past={props.past} />;
   return (
-    <DesignBox frame={fit.frame} ask={null}>
-      <TitlePage run={props.run} still behind={<SoftStreet />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
+    <DesignBox frame={fit.frame} ask={null} past={props.past}>
+      <TitlePage run={props.run} past={props.past} still behind={<SoftStreet />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
     </DesignBox>
   );
 }

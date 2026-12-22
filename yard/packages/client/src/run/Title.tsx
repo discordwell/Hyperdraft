@@ -12,6 +12,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useLater } from "../shared/app/later.tsx";
 import { TITLE_WORLD } from "../shared/app/parts.ts";
 import type { Store } from "../shared/app/store.ts";
+import { WIDEST } from "../shared/layout/screens.ts";
 import { rainsOn } from "../shared/assets/resolve.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -54,7 +55,7 @@ function Painted() {
       <WholePicture bg={bg} act={1} figures={[{ who: "augie", pose: "idle", x: TITLE_AUGIE_X }]}>
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "24%", background: "linear-gradient(to bottom, transparent, var(--ground))" }} />
       </WholePicture>
-      {rainsOn(bg) && <Rain width={1440} height={900} />}
+      {rainsOn(bg) && <Rain width={WIDEST} height={900} />}
     </>
   );
 }
@@ -117,10 +118,10 @@ export function pressTitle(store: Store, what: Press): void {
 
 export function Title() {
   const store = useStore();
-  const { save } = useSnap();
+  const { save, past } = useSnap();
   const still = !useAnim();
   const state = save.kind === "ok" ? save.envelope.state : null;
   const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", over: state.screen.screen === "over" ? state.screen.result : null };
   const note = save.kind === "stale" ? { rows: 1, node: <div className="serif small">This save was made by a different version of the game.</div> } : save.kind === "otherVariant" ? { rows: 2, node: <OtherVariant saved={save.saved} /> } : null;
-  return <TitlePage run={run} still={still} behind={<Night still={still} />} press={(what) => pressTitle(store, what)} note={note} />;
+  return <TitlePage run={run} past={past} still={still} behind={<Night still={still} />} press={(what) => pressTitle(store, what)} note={note} />;
 }

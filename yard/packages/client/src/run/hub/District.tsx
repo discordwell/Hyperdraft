@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
-import { isPhone } from "../../shared/layout/screens.ts";
+import { WIDE, isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
@@ -172,7 +172,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const feet = isPhone(props.frame) ? Math.min(H * noirCity.stations.feet - 40, H - 132) : H * noirCity.stations.feet - 40;
   // Each station's doorway and figure fit their slot's spacing with a gap.
   const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
-  const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
+  const w = Math.min(150 * Math.max(1, W / WIDE.w), (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
   const quiet = n === 0;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);

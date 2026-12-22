@@ -15,6 +15,7 @@ import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
+import { madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 import { KEYWORDS } from "./src/shared/ui/card/keyword-rows.ts";
 
@@ -131,7 +132,7 @@ function titleFace(): Plugin {
 export default defineConfig({
   base: "./",
   plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), runlogInDev(), homeScreen(), titleFace(), keywordRows()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {

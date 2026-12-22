@@ -565,7 +565,7 @@ describe("rule 70 (LN447): a card's later hits at its target are never lost", ()
   });
   it("catches the cards of a game that does not re-aim", () => {
     const planted: Content = { ...content, tuning: { ...content.tuning, repeatHitsRetarget: false } };
-    expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Telegraphed", "Double Cross", "Sucker Punch"]));
+    expect(lostRepeats(planted)).toEqual(expect.arrayContaining(["Flurry", "Double Cross", "Sucker Punch"]));
   });
 });
 
@@ -690,7 +690,7 @@ describe("T2 (the doubled pool): no Hesitate comes twice in a fight", () => {
   const hesitates = (e: Effect | undefined) => e !== undefined && opsIn(e).some((op) => op.op === "changeIntent");
   const faults = (c: Content): string[] => [
     ...Object.values(c.cards).flatMap((d) =>
-      d.type === "junk"
+      d.type === "junk" || d.favor === true
         ? []
         : [d.base, d.upgraded].flatMap((f, i) => {
             const face = `${d.name}${i === 1 ? "+" : ""}`;

@@ -1,8 +1,8 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, spendLimit, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, toDiscard, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -237,16 +237,22 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       // The plan reaches the next beat only past fills, after which it is planned again.
       const s = openSteps(es.enc.progress).find((x) => x.key === p.key);
       if (s === undefined) break;
-      const n = takeSize(p.take);
-      s.placed += n;
+      const pays = s.def.payroll;
+      const take = pays === undefined ? p.take : oneOf(p.take);
+      const n = takeSize(take);
+      const worth = pays !== undefined && n > 0 && lying(es).some((d) => d.enemy.enemy === pays.enemy) ? pays.down : n;
+      const had = s.placed;
+      s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
       placed += n;
-      rest = without(rest, p.take);
-      es.log.emit({ e: "placed", step: s.key, optional: false, n, after: s.placed });
+      rest = without(rest, take);
+      es.log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
       // Encounter v2 2.6: Augie stands at the step he last put symbols on.
       if (n > 0) workStep(es, s.key);
       // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
+      if (pays !== undefined) for (let due = paidBy(pays, s.placed) - paidBy(pays, had); due > 0; due--) payOff(es, pays);
       settle(es);
-      if (s.filled || es.enc.outcome !== null) {
+      // A payroll takes one symbol at a time: the next may be worth more, or less.
+      if (s.filled || es.enc.outcome !== null || (pays !== undefined && n > 0)) {
         filledOne = true;
         break;
       }
@@ -291,6 +297,24 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   const lostN = lost.symbols.length + lost.wilds;
   if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
   return placed;
+}
+
+/** The first symbol of a take, or its first wild. */
+function oneOf(take: Take): Take {
+  return take.symbols.length > 0 ? { symbols: take.symbols.slice(0, 1), wilds: 0 } : { symbols: [], wilds: Math.min(1, take.wilds) };
+}
+
+/** How many a payroll has paid off with so many symbols on it. */
+const paidBy = (p: Payroll, placed: number): number => Math.floor(placed / p.each);
+
+/** Sends one of a payroll's people home for good, whoever lies beaten first, then the one at the front; the next in line steps up. */
+function payOff(es: EncSim, p: Payroll): void {
+  const down = lying(es).find((d) => d.enemy.enemy === p.enemy);
+  const up = es.enc.enemies.find((e) => e.enemy === p.enemy);
+  if (down !== undefined) takeAway(es, down.enemy.uid, "fled");
+  else if (up !== undefined) defeatEnemy(es, up.uid, "fled");
+  callWave(es);
+  settleFight(es);
 }
 
 function without(pool: Pool, take: Take): Pool {
