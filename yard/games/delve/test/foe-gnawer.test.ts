@@ -24,11 +24,15 @@ describe("the Root Gnawer", () => {
     expect(read(t.next, game).enc.piles.discard.concat(read(t.next, game).enc.piles.hand.map((h) => h.uid))).toContain(t.f.uids[1]);
   });
 
-  it("bites for 7 with nothing there, a thing lying flat or beside the course being nothing", () => {
+  it("does nothing when what it was after lies flat by its turn", () => {
+    // The Heave of the Great Digger in front lays the Turf Wall flat.
+    const t = turn([null, { stands: { kind: "turf", health: 1 } }], [{ key: "delver", hp: 200, full: 200 }, GNAWER]);
+    expect([t.heads[1], t.signs.map((s) => s.kind), standing(t)]).toEqual(["Bring Down", ["cracks"], [1]]);
+  });
+
+  it("bites for 7 with nothing there, a thing beside the course being nothing", () => {
     const bare = turn(["pick"]);
     expect([bare.down, bare.lost, bare.heads]).toEqual([[], 7, ["Gnaw"]]);
-    const flat = turn([{ stands: "fold" }, "pick"], [GNAWER], { before: (_es, c) => void Object.assign(c.built[0]!, { flat: true, health: 0 }) });
-    expect(flat.heads).toEqual([flat.down.length === 0 ? "Gnaw" : "Bring Down"]);
     const lamp = turn(["lamp"], [{ ...GNAWER, key: "gnawer" }]);
     expect([lamp.down, lamp.heads]).toEqual([[], ["Gnaw"]]);
   });

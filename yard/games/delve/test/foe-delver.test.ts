@@ -18,13 +18,12 @@ const turnOf = (f: FoeFight) => {
 };
 const up = (row: Row, foes: readonly FoePut[] = [DIGGER]) => turnOf(foeFight(foes, row, { meadow: true }));
 /** It is under the ground, block 2 cracked or `at`. */
-const under = (row: Row, opts: { readonly foes?: readonly FoePut[]; readonly at?: number; readonly flat?: true; readonly stilled?: true } = {}) =>
+const under = (row: Row, opts: { readonly foes?: readonly FoePut[]; readonly at?: number; readonly stilled?: true } = {}) =>
   turnOf(
     foeFight((opts.foes ?? [DIGGER]).map((f, i) => (i === 0 ? { ...f, move: "Break Ground", ...(opts.stilled === undefined ? {} : { stilled: opts.stilled }) } : f)), row, {
       meadow: true,
       before: (es, c) => {
         Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: opts.at ?? 1 });
-        if (opts.flat === true) Object.assign(c.built[0]!, { flat: true, health: 0 });
       },
     }),
   );
@@ -51,8 +50,13 @@ describe("the Great Digger", () => {
   });
 
   it("leaves a thing lying flat there, and then no stone", () => {
-    const t = under([null, { stands: "fold" }], { flat: true });
-    expect([signsOf(t), t.built, t.stones]).toEqual([[["bursts", 1]], [1], []]);
+    // The Heave of the one in front lays the Turf Wall flat, and then the other comes up under it.
+    const f = foeFight([DIGGER, { ...DIGGER, move: "Break Ground" }], [null, { stands: { kind: "turf", health: 1 } }], {
+      meadow: true,
+      before: (es, c) => void Object.assign(c.foes![es.enc.enemies[1]!.uid]!, { under: true, at: 1 }),
+    });
+    const t = turnOf(f);
+    expect([signsOf(t), t.built, t.stones]).toEqual([[["cracks", 1], ["bursts", 1]], [1], []]);
   });
 
   it("cracks the next block each time, and block 1 after the last", () => {
