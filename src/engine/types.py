@@ -14,8 +14,18 @@ from uuid import uuid4
 # IDs
 # =============================================================================
 
+_id_source = None
+
+
+def set_id_source(source) -> None:
+    """``source()`` gives the next id, or None for a random one (``src/table/ids.py`` counts them for a match)."""
+    global _id_source
+    _id_source = source
+
+
 def new_id() -> str:
-    return str(uuid4())[:8]
+    counted = _id_source() if _id_source is not None else None
+    return counted or str(uuid4())[:8]
 
 
 # =============================================================================

@@ -8,3 +8,5 @@ httpx>=0.26.0       # required by starlette.testclient (used in tests)
 anthropic>=2.23.0,<3  # the roguelikes' ask (src/server/ask.py): the key passed in, never read from the environment
 dill>=0.3.7         # used by scripts/play/finance_wet_test.py to pickle GameState w/ closures
 cloudpickle==3.1.2   # src/ai/core/fork.py: whole-Game forks for bot search
+Pillow>=10.0        # src/server/pictures.py: the paintings at the size they are drawn
+mcp>=2.4,<3         # src/server/guests.py: the way in for a person's own AI

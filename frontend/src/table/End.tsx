@@ -1,0 +1,50 @@
+/** Won or lost, by what, and the last blow; then again. */
+import { useEffect, useRef } from 'react';
+import type { GameModule } from './module';
+import type { Teller } from './Log';
+import type { Table } from './useTable';
+
+export interface EndProps {
+  table: Table;
+  game: GameModule;
+  tell: Teller;
+  onAgain: () => void;
+  onDecks: () => void;
+  onLookBack: () => void;
+  again: 'ready' | 'busy' | 'failed';
+}
+
+export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: EndProps) {
+  const main = useRef<HTMLButtonElement>(null);
+  useEffect(() => main.current?.focus({ preventScroll: true }), []);
+  const { over, page, steps } = table;
+  if (!over || !page) return null;
+  const blow = [...steps].reverse().find((s) => s.by !== null && s.undoes === null);
+  const last = steps[steps.length - 1];
+  const cards = blow ? { ...steps[blow.n - 1]?.board.cards, ...blow.board.cards } : {};
+  const face = blow?.source ? cards[blow.source] : undefined;
+  const { Face } = game;
+  const cause = over.cause === 'conceded' ? 'You gave up' : game.cause?.(over, last, page) ?? sentence(over.cause);
+  return (
+    <div className="t-shade t-end-shade">
+      <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
+        <h2>{over.won === null ? 'Nobody won' : page.watch ? `${page.guest?.name ?? 'Your AI'} ${over.won ? 'won' : 'lost'}` : over.won ? 'You won' : 'You lost'}</h2>
+        <p className="t-over-cause">{cause}</p>
+        {blow && over.cause !== 'conceded' && (
+          <div className="t-over-blow">
+            {face && <div className="t-over-face"><Face id={blow.source!} card={face} size="hand" /></div>}
+            <p>{tell(blow, steps[blow.n - 1]?.board ?? blow.board)}</p>
+          </div>
+        )}
+        <div className="t-over-ways">
+          <button ref={main} type="button" className="t-button t-main" disabled={again === 'busy'} onClick={onAgain}>Rematch</button>
+          <button type="button" className="t-button" onClick={onDecks}>Other decks</button>
+          <button type="button" className="t-button" onClick={onLookBack}>Look back</button>
+        </div>
+        {again === 'failed' && <p role="alert">The server did not answer. Try again.</p>}
+      </div>
+    </div>
+  );
+}
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
