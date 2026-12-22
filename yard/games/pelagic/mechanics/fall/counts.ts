@@ -13,7 +13,7 @@ import { foeMark, foeRead, isKin } from "./floor.ts";
 import { showMarks } from "./foes.ts";
 import { manaNow } from "./mana.ts";
 
-/** Mana set to `n`: more comes as mana of any colour; less takes that first, then the colours. */
+/** Mana set to `n`: more comes as mana of any colour; less takes that first, then the colours, then what the sources of two colours still hold. */
 function setMana(s: FallState, n: number): void {
   let over = manaNow(s) - Math.max(0, n);
   if (over < 0) {
@@ -24,6 +24,12 @@ function setMana(s: FallState, n: number): void {
     const take = Math.min(s.mana[c], over);
     s.mana[c] -= take;
     over -= take;
+  }
+  for (const x of s.sources) {
+    if (over <= 0) break;
+    if (x.rested || x.colours.length !== 2) continue;
+    x.rested = true;
+    over -= 1;
   }
 }
 

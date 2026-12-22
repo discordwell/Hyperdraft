@@ -19,18 +19,18 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "food-stays", q: "Does food stay from turn to turn?", a: "Yes. What nobody eats and nothing burns lies there until the fight ends.", also: ["Is the food gone at the end of the turn?"] },
   ],
   "t:gulp": [
-    { id: "gulp-and-eat", q: "Can a follower with Gulp 2 eat four food in one turn?", a: "No. It gulps when it strikes and eats when it is told to eat, and it does one of the two in a turn.", also: ["Is Gulp synergistic with eat?", "If I have Gulp 2 and there are 4 food, can I eat all of it?", "Does Gulp add to eating?"] },
+    { id: "gulp-and-eat", q: "Can a follower gulp and eat in the same turn?", a: "No. It gulps when it strikes and eats when it is told to eat, and it cannot do both in a turn.", also: ["Is Gulp synergistic with eat?", "If I have Gulp 2 and there are 4 food, can I eat all of it?", "Can a follower with Gulp 2 eat four food in one turn?", "Does Gulp add to eating?"] },
     { id: "gulp-waiting", q: "Does a follower with Gulp eat while it guards or waits?", a: "No. Its Gulp works only as it strikes. The Gizzard Stone makes it work for one that guards or eats too.", also: ["Does waiting trigger Gulp?", "Does guarding trigger Gulp?"] },
     { id: "gulp-before-damage", q: "Does what it gulps count for the same strike?", a: "Yes. It eats first, so it strikes with what it has just grown.", also: ["Does Gulp happen before damage?", "Is the bonus from Gulp in time for the strike?"] },
-    { id: "gulp-order", q: "Two strikers gulp and there is food for one. Who gets it?", a: "The one that joined first. Strikers gulp in the order they joined, after everything told to eat has eaten." },
+    { id: "gulp-order", q: "Several strikers gulp and there is not food for all. Who gets it?", a: "The one that joined first. Strikers gulp in the order they joined, after everything told to eat has eaten." },
   ],
   "t:eat": [
     { id: "eat-and-guard", q: "Can a follower eat and guard in the same round?", a: "No. Eating taps it, and a tapped follower cannot guard.", also: ["Can I eat and then block?"] },
-    { id: "eat-empty", q: "What if there is no food when my follower goes to eat?", a: "It eats nothing and is tapped all the same.", also: ["Does eating nothing tap it?"] },
+    { id: "eat-empty", q: "What if there is no food when my follower goes to eat?", a: "You cannot put one to eat while the fall is empty. One whose turn comes when the food has run out eats nothing, and is tapped all the same.", also: ["Does eating nothing tap it?"] },
     { id: "eat-before-strikes", q: "Can a follower eat what my strikers leave when they sink?", a: "No, not in the same turn. Everything told to eat has eaten before the first strike lands." },
   ],
   "t:vent": [
-    { id: "vent-few", q: "What if I Vent 3 and there is only one food?", a: "One food burns, and the hunter takes 3 for it. A Vent burns what there is.", also: ["Can I Vent more than the food there is?"] },
+    { id: "vent-few", q: "What if I Vent more than the food there is?", a: "What there is burns, and the hunter takes 3 for each.", also: ["What if I Vent 3 and there is only 1 food?", "Can I Vent more than the food there is?"] },
     { id: "vent-blocked", q: "Can the kin block a Vent?", a: "No. It is no strike, and the hunter takes it wherever its kin stand." },
     { id: "vent-empty", q: "Does a Vent with no food still set off what waits for a Vent?", a: "No. With no food it is no Vent at all.", also: ["Does venting zero count?"] },
   ],
@@ -38,11 +38,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- what happens to a follower
   "t:join": [
     { id: "join-back", q: "Does a follower that comes back do what it does as it joins again?", a: "Yes. Cast again, brought back or made to leave and join, it does it every time.", also: ["Does it trigger again when I replay it?"] },
-    { id: "fry-joins", q: "Does a fry count as a follower that joined?", a: "Yes. Every fry is a follower and each joins by itself, so two fry are two joins.", also: ["Do tokens count as joining?"] },
+    { id: "fry-joins", q: "Does a fry count as a follower that joined?", a: "Yes. A fry is a follower like any other, and each joins by itself.", also: ["Do tokens count as joining?"] },
     { id: "counts-itself", q: "When a card counts the followers that joined this turn, does it count itself?", a: "Yes. By the time it does what it does as it joins, it has joined." },
   ],
   "t:sink": [
-    { id: "sink-mine-counts", q: "If I sink my own follower, does it count as one that sank?", a: "Yes. It leaves its food, goes to your spent pile, and everything that waits for one to sink hears it." },
+    { id: "sink-mine-counts", q: "If I sink my own follower, does it count as sunk?", a: "Yes. It leaves its food, goes to your spent pile, and everything that waits for a sinking hears it." },
     { id: "bounce-sinks", q: "Does a follower that goes back to my hand sink?", a: "No. It leaves your floor, so it leaves no food, and nothing that waits for a sinking hears it.", also: ["Does going back to hand count as dying?"] },
   ],
   "t:grows": [
@@ -51,7 +51,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:floor": [
     { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then a fry sinks to make room, or your smallest follower if there is no fry.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
-    { id: "room-food", q: "Does the one that sinks to make room leave food?", a: "Yes. It sank like any other, so it leaves food and counts for all that waits for one to sink." },
+    { id: "room-food", q: "Does a follower that sinks to make room leave food?", a: "Yes. It sank like any other, so it leaves food, and everything that waits for a sinking hears it." },
   ],
   // ---- strikes and guards
   "t:strike": [
@@ -62,7 +62,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:block": [
     { id: "who-blocks", q: "Which of my strikers will a kin block?", a: "The biggest it sinks and outlives. If there is none, one it outlives, and if there is none, one it takes with it.", also: ["How do kin choose what to block?"] },
     { id: "kin-strike-block", q: "Can a kin that strikes this round still block?", a: "It can block in your turn and strike after it. Its strike then taps it, so in your next turn it cannot block.", also: ["When can a kin block?"] },
-    { id: "block-twice", q: "Can one kin block twice in a turn?", a: "No. A kin that blocked a strike made in the middle of your turn does not block again when the turn ends." },
+    { id: "block-twice", q: "Can a kin block more than once in a turn?", a: "No. A kin that blocked a strike made in the middle of your turn does not block again when the turn ends." },
   ],
   "t:guard": [
     { id: "many-guards", q: "Can several followers guard against one strike?", a: "Yes. The first takes what it can, and what is left goes to the next only if the strike has Through.", also: ["Can I double block?"] },
@@ -79,7 +79,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:quick": [{ id: "quick-now", q: "Can a Quick follower strike on the turn I play it?", a: "Yes. It can strike, eat or Act at once.", also: ["Does Quick mean haste?"] }],
   "t:rise": [
-    { id: "rise-new", q: "Can a follower rise on the turn I cast it?", a: "Yes. Rise is the one thing beside guarding that a new follower can do." },
+    { id: "rise-new", q: "Can a follower rise on the turn I cast it?", a: "Yes. Beside guarding, rising is all that a new follower can do." },
     { id: "rise-sink", q: "Can a follower that rises be struck by the hunt?", a: "No. It is in your hand before the hunt's turn begins, so it guards nothing either." },
   ],
   "t:act": [
@@ -99,7 +99,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:dazzled": [
     { id: "dazzle-block", q: "Can a Dazzled kin block?", a: "No. It neither blocks nor strikes nor eats this round." },
-    { id: "dazzle-hunter", q: "What does it do to Dazzle the hunter?", a: "Its next strike is halved. Dazzle it twice, and its next two strikes are halved, one time each.", also: ["Does Dazzle stop the hunter?"] },
+    { id: "dazzle-hunter", q: "What does it do to Dazzle the hunter?", a: "Its next strike is halved. Dazzle it twice, and each of its next two strikes is halved.", also: ["Does Dazzle stop the hunter?"] },
   ],
   // ---- ink
   "t:ink": [
@@ -116,7 +116,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hunt-eat-dropped", q: "If I drop food after the foes have shown their moves, will they eat it?", a: "Only a foe that shows an Eat eats this round. The rest do what they showed.", also: ["Will dropping food make the enemy eat?"] },
   ],
   "t:strike-intent": [{ id: "strike-many", q: "The hunter shows two strikes. Does one guard stop both?", a: "No. Each strike comes by itself, and a guard stands before one of them.", also: ["Can one guard take two strikes?"] }],
-  "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "It pulls nobody when a guard already stands before that strike." }],
+  "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "Have it strike or eat, for then it is tapped, or have a smaller follower stand on your floor, such as a fry. The strike pulls the smallest of those not tapped." }],
   "t:stages": [
     { id: "first-turn-safe", q: "Can anything hurt me on turn 1?", a: "No. The hunter circles: it Grows 1, and nothing strikes and nothing eats.", also: ["Does the hunter attack on the first turn?"] },
     { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. From the turn on its plate the hunter strikes harder every turn until one of you is gone." },
