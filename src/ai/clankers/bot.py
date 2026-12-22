@@ -312,8 +312,7 @@ class Bot:
     # ------------------------------------------------------------ the table's call
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         s = game.state
-        m = self.move(s)
-        want = " ".join(m)
+        want = " ".join(_first_copy(s, self.move(s)))
         found = next((a for a in port.legal(game, decision) if a.id == want and not a.disabled_reason), None)
         if found is None:
             raise RuntimeError(f"the bot chose {want}, which is not a move")
@@ -386,10 +385,7 @@ class Bot:
         robots = sum(c.kind == C.CHASSIS for c in early)
         dear = [x for x, c in cards if c.cost > 3]
         back = dear[2:] if robots else [x for x, c in cards if c.kind != C.CHASSIS or c.cost > 3][1:]
-        if not back:
-            return ("keep",)
-        name = s.names[back[-1]].name
-        return "back under", next(x for x, c in cards if c.name == name)  # of cards alike the port lists the first
+        return ("back under", back[-1]) if back else ("keep",)
 
     # ------------------------------------------------------------ blocks
     def _block(self, s: C.State) -> C.Move:
@@ -581,6 +577,16 @@ def _twins(s: C.State, i: int) -> set[str]:
             out.add(x)
         seen.add(name)
     return out
+
+
+def _first_copy(s: C.State, m: C.Move) -> C.Move:
+    """The same move with the first of the cards alike in the hand, the one the port lists."""
+    i, kind = C.to_move(s)
+    hand = s.seats[i].hand
+    if kind not in ("main", "mulligan") or len(m) < 2 or m[1] not in hand:
+        return m
+    name = s.names[m[1]].name
+    return (m[0], next(x for x in hand if s.names[x].name == name), *m[2:])
 
 
 def play_on(s: C.State, rng: random.Random, level: Level = QUICKEST) -> Optional[int]:
