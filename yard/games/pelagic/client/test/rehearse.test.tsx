@@ -68,16 +68,25 @@ function sent(s: PgState): PgState {
   return q;
 }
 
-const boards: readonly { readonly b: Board; readonly u: Measure }[] = [playOf(3, "greedy", 420), playOf(8, "greedy", 420), playOf(5, "random", 260), playOf(6, "greedy", 420), playOf(10, "greedy", 420)]
-  .flat()
-  .filter((s) => !s.spending && engine.observe(s).turn !== null)
-  .flatMap((s, i) => (i % 4 === 0 ? [s, sent(s)] : [s]))
-  .flatMap((s) => {
-    const m = modelOf(s);
-    const b = boardOf(m);
-    // While her stones wait for their colours nothing is promised, and nothing is played over.
-    return b === null || b.outcome === null ? [] : [{ b, u: measureOf(layoutFor(m, DESK)!.stage, false) }];
-  });
+type Turn = { readonly b: Board; readonly u: Measure };
+const turnsOf = (states: readonly PgState[]): Turn[] =>
+  states
+    .filter((s) => !s.spending && engine.observe(s).turn !== null)
+    .flatMap((s, i) => (i % 4 === 0 ? [s, sent(s)] : [s]))
+    .flatMap((s) => {
+      const m = modelOf(s);
+      const b = boardOf(m);
+      // While her stones wait for their colours nothing is promised, and nothing is played over.
+      return b === null || b.outcome === null ? [] : [{ b, u: measureOf(layoutFor(m, DESK)!.stage, false) }];
+    });
+/** The turns of a run at random and of the greedy player's, one run after another until what the tests are of has been met often enough: which runs meet a kin that dies as it holds one moves with every card and hunt of the pack. */
+const boards: readonly Turn[] = (() => {
+  const out = turnsOf(playOf(5, "random", 260));
+  const met = (what: (b: Board) => boolean): number => out.filter(({ b }) => what(b)).length;
+  const enough = (): boolean => met((b) => b.kin.some((k) => k.holds !== null && k.dies === "end")) > 5 && met((b) => b.verdict !== "wins" && b.kin.some((k) => k.holds !== null && b.lanes.some((l) => l.foe === k.uid && l.comes))) > 2 && met((b) => b.fish.filter((f) => f.order.kind === "e" && f.ate > 0).length > 1) > 5;
+  for (let seed = 1; seed <= 16 && (seed <= 3 || !enough()); seed++) out.push(...turnsOf(playOf(seed, "greedy", 420)));
+  return out;
+})();
 
 describe("the rehearsal of a planned turn", () => {
   it("runs each strike that will come, once and in the order the hunt acts, and none that will not", () => {
@@ -129,7 +138,8 @@ describe("the rehearsal of a planned turn", () => {
     let dead = 0;
     let lives = 0;
     for (const { b, u } of boards.filter(({ b }) => b.fish.some((f) => f.order.kind === "s" || f.order.kind === "g"))) {
-      const held = b.kin.filter((k) => k.holds !== null);
+      // A fry that joins as the turn ends and strikes at once (a practised Lantern Shark's) is met by a kin and is not in the water yet.
+      const held = b.kin.filter((k) => b.fish.some((f) => f.id === k.holds?.fish));
       if (held.length === 0) continue;
       const scene = new Scene(b, u, new Map());
       scene.settle();
