@@ -1,5 +1,5 @@
 // Can this game be played through? The one question that holds a stage's work back (DESIGN 2.6; the owner, 2026-12-21,
-// BRIEF 5.89), answered in minutes for the tree it stands in: `pnpm yard playable`. Five parts, each a process of its own
+// BRIEF 5.89), answered in about a minute for the tree it stands in: `pnpm yard playable`. Five parts, each a process of its own
 // under a time limit:
 //
 //   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned

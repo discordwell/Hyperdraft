@@ -5,7 +5,7 @@ graphics loop." and "We'll do the full integration test once at the very end." E
 enough to run after every change, and neither needs the other.
 
 A red loop is a finding, and holds no stage (the owner, 2026-12-21, BRIEF 5.89). A stage's end asks one thing, whether
-the game can be played through: `pnpm yard playable --game <id>`, minutes, which walks whole runs by the rules, builds
+the game can be played through: `pnpm yard playable --game <id>`, a minute, which walks whole runs by the rules, builds
 the client and plays one run in a browser (`harness/run/playable.ts`). Once the stage has landed, its loops run whole on
 the landed commit beside the next stage's work, and each failing step goes to the stage that can mend it (DESIGN 2.6).
 
