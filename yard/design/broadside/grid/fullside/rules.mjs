@@ -71,7 +71,7 @@ export function legal(s) {
   }
   if (s.orders > 0 && s.parts.includes('fires') && s.ran !== s.turn) keys.push({ key: 'fires', kind: 'helm', text: 'Second Engine' })
   const places = {}
-  for (const c of s.hand) if (s.orders > 0 || free(s, c)) { const kind = CARDS[c.id].ship || CARDS[c.id].now ? c.id : 'gun'; for (const [k, to] of (places[kind] ??= PLACES[kind](s))) keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[c.id], card: c.uid, to, undo: `${NAMES[c.id]}, ${where(s, k)}` }) }
+  for (const c of s.hand) if (s.orders > 0 || free(s, c)) { const kind = CARDS[c.id].ship || CARDS[c.id].now ? c.id : 'gun'; for (const [k, to] of (places[kind] ??= PLACES[kind](s))) if (s.orders > 0 || free(s, c, k[0], Number(k[1]))) keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[c.id], card: c.uid, to, undo: `${NAMES[c.id]}, ${where(s, k)}` }) }
   return keys
 }
 
@@ -95,14 +95,14 @@ function play(s, uid, place, along) {
 const BEFORE = { L: 'port', R: 'starboard', front: 'bow', back: 'stern' }
 export const before = (s) => Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => [bodyOf(s, p).id, [BEFORE[zone(p)]].filter(Boolean)]))
 const faced = (p) => (SIDE[zone(p)] ? GUNS.filter((i) => Math.abs(p.f - 2 + i) <= (p.kind === 'breaker' ? 1 : 0)) : [])
-/** What each foe's place means, for the rows at the wheel: { f3: { gun: 'gun 4, Shutter', costs: 2, wait: 1 } }. The gun it stands before, and what lies there if that does not fire; the lights it takes when it fires, as her guns stand; at which END that is.
- *  (The lead, 2026-12-22: "say the gun as well". And the same day, when somebody had read "stern: Fire Boat 4, Freighter 5" as "out of the way", lost most of 11 lights there, and swung two Chasers before a Shutter: "Say the lights it will cost there, in red as on End turn, and that no gun faces it".) */
+/** What each foe's place means, for the rows at the wheel: { f3: { gun: 'gun 4', mute: 'Shutter', now: true, costs: 0 } }. The gun it stands before, or none; the card there, if no gun before it can fire; whether it shoots at this END; and what it takes that nothing can stop there: where no gun faces it, with every gun of hers loaded.
+ *  (The lead, 2026-12-22: "say the gun as well"; when somebody had read "stern: Fire Boat 4, Freighter 5" as "out of the way" and lost most of 11 lights there: "in red as on End turn, and that no gun faces it"; and when that came to -12, -17 and -12 on the first turn: "The number is what cannot be answered any more there. If a card can still stop it, it is not red".
+ *  Counted in 132 fourth turns like that one: this number says 10 for the swing and 1 for straight on, and the strongest player loses 9.2 and 7.1 in five turns; the sum as her guns stood said 23 and 31. On turn 1: 5, 0, 5, and 3.5, 1.2, 3.6 lost.) */
 export function stands(s) {
-  const seen = see(s).foes
+  const full = clone(s); for (const S of ['L', 'R']) full.guns[S] = full.guns[S].map((c) => c ?? { card: 'shell', ready: true, holds: 1, waited: 0 })
   return Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => {
-    const id = bodyOf(s, p).id, q = seen.find((o) => o.id === id), g = faced(p).map((i) => i + 1), lies = g.map((n) => s.guns[zone(p)][n - 1]?.card)
-    const mute = lies.some((c) => c && CARDS[c].shoots) ? '' : lies.some(Boolean) ? `, ${NAMES[lies.find(Boolean)]}` : ', open'
-    return [id, { gun: g.length ? `${g.length > 1 ? `guns ${g[0]} to ${g.at(-1)}` : `gun ${g[0]}`}${mute}` : zone(p) === 'corner' ? '' : zone(p) === 'front' && p.kind === 'breaker' ? 'glances off' : 'no gun faces it', costs: q.threat ?? 0, wait: q.wait }]
+    const g = faced(p).map((i) => i + 1), lies = g.map((n) => s.guns[zone(p)][n - 1]?.card).filter(Boolean)
+    return [bodyOf(s, p).id, { gun: g.length ? (g.length > 1 ? `guns ${g[0]} to ${g.at(-1)}` : `gun ${g[0]}`) : null, mute: lies.length && !lies.some((c) => CARDS[c].shoots) ? NAMES[lies[0]] : null, now: (p.kind === 'breaker' ? hitsIn(s, p) : hides(s, p) ? null : p.wait) === 0, costs: g.length ? 0 : threat(full, full.pieces.find((q) => q.id === p.id)) ?? 0 }]
   }))
 }
 /** Whom each of her torpedoes meets if all stays as it is ordered, with key: once that is done as well. Before it is sent, as with a shot. (The lead, 2026-12-22: the only one somebody had ran into a Freighter that moved into its way.)
@@ -122,7 +122,7 @@ export function meets(s, key) {
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
-  return guns((S, g) => { const why = s.orders < 1 && !free(s, c) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
+  return guns((S, g) => { const why = s.orders < 1 && !free(s, c, S, g) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
 }
 /** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
 function threat(s, p) {
