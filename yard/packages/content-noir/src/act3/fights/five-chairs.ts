@@ -39,7 +39,7 @@ export const fiveChairs: Fight = {
   kase: {
     id: CASE, name: "Five Chairs", act: 3, tier: "normal", street: false,
     mech: says("One of these is Ashworth. Any card you spend lifts a towel. Enough lens at the tray, and you know which chair.", "Any card lifts a towel", { rule: { id: "chairs", towel: TOWEL, dozes: dozes.id, five: [HIM, AMORY, HAIG, LINDAUER, CARROW], he: HIM, find: TRAY, judge: AMORY, silences: "lips" } }),
-    place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
+    place: { plate: "bg/case/five_chairs", mirror: false, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(BARBER), slot(TOWEL), slot(TOWEL), slot(TOWEL), slot(TOWEL), slot(TOWEL)],
@@ -47,9 +47,9 @@ export const fiveChairs: Fight = {
     waves: [wave([slot(GUEST_FROM_BELOW)], null), wave([slot(GUEST_FROM_BELOW)], null)],
     scene: { name: "The Harrow Club", pattern: null },
     beats: inOrder(
-      step(TRAY, "Whose gloves are on the tray", [symbols(2, "lens"), deed("lift his towel", "or his towel", { did: "rule" })], { at: 0.32, pose: "lens" }),
+      step(TRAY, "Whose gloves are on the tray", [symbols(2, "lens"), deed("lift his towel", "or his towel", { did: "rule" })], { at: 0.38, pose: "lens", subject: { thing: "the gloves on the tray", at: 0.565 } }),
       step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], { at: 0.34, pose: "lips", startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }], onFill: [fleeAll(HIM), call, { op: "delay", effect: [call] }] }),
-      step("past_the_striped_pole", "Past the striped pole", [symbols(3, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the street door", at: 0.03 } }),
+      step("past_the_striped_pole", "Past the striped pole", [symbols(3, "boot", "key")], { at: 0.4, pose: "force", subject: { thing: "the door by the striped pole", at: 0.96 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
   },
