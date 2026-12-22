@@ -1,0 +1,53 @@
+15  7 Choose their Nova Hellkite
+15  7 Ugin, Eye of the Storms's ability goes off
+15  7 Ugin, Eye of the Storms's ability: their Nova Hellkite exiled
+15  7 Ugin, Eye of the Storms comes into play
+15  9 Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+15  9 Ugin, Eye of the Storms's ability: you gain 3 life, you draw a card
+16  9 Attack with Quantum Riddler
+16  9 Combat damage: they take 4
+16  9 Their turn
+16  9 
+16  9 Cast Nova Hellkite
+16  9 Nova Hellkite comes into play
+16  9 Choose your Quantum Riddler
+16  9 Nova Hellkite's ability goes off
+16  9 Nova Hellkite's ability: 1 damage to your Quantum Riddler
+17  9 No attack
+17  9 Your turn
+17  9 
+17  9 Cast Quantum Riddler (from exile)
+17  9 Quantum Riddler comes into play
+17  9 Quantum Riddler's ability goes off
+17  9 Quantum Riddler's ability: you draw a card
+17  11 Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+17  11 Ugin, Eye of the Storms's ability: you gain 3 life, you draw a card
+17  11 Play Plains
+17  11 Cast Aang's Iceberg
+17  11 Aang's Iceberg comes into play
+17  11 Choose their Nova Hellkite
+17  11 Aang's Iceberg's ability goes off
+17  11 Aang's Iceberg's ability: their Nova Hellkite exiled
+17  11 
+17  11 
+17  11 Attack with 2 Quantum Riddler
+17  11 Combat damage: they take 8
+18  11 Choose your Demolition Field in hand
+18  11 Their turn
+18  11 
+18  11 Cast Nova Hellkite (from exile)
+18  11 Nova Hellkite comes into play
+18  11 Choose your Quantum Riddler
+18  11 Nova Hellkite's ability goes off
+18  11 Nova Hellkite's ability: 1 damage to your Quantum Riddler
+19  11 No attack
+19  11 Your turn
+19  11 
+19  11 
+19  11 
+19  11 Attack with 3 Quantum Riddler
+19  11 
+19  11 Nova Hellkite blocks Quantum Riddler
+19  11 Combat damage: they take 8
+19  11 life
+Outcome(winner='c000001d', cause='life', turns=19)

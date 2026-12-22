@@ -11,3 +11,47 @@ bringing up nodes...
 ........................................................................ [ 24%]
 ........................................................................ [ 27%]
 .........................................................
+=================================== FAILURES ===================================
+_ test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn[mtg] _
+[gw0] linux -- Python 3.12.3 ~/venv/bin/python
+
+game = 'mtg'
+
+    @pytest.mark.parametrize("game", GAMES)
+    def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game):
+        """In Finance's opening the advice marked a card for the swap, then marked it back, for ever (2026-12-22)."""
+        from src.table.thinking import best
+        match, turns, moves = seat_two(game, 7), 0, 0
+        while match.ended is None and turns < 4:
+            seat, able = match.mover, moves_of(match)
+            deck = match.setup.decks[match.seats.index(seat)]
+>           line = best(match.rules, match.game, seat, deck, 0.3, moves)[0].line if len(able) > 1 else able[:1]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           IndexError: list index out of range
+
+tests/table/test_guest.py:446: IndexError
+_________ test_the_wiki_shows_every_card_and_says_what_the_board_says __________
+[gw5] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_wiki_shows_every_card_and_says_what_the_board_says():
+        page = wiki.build()
+        assert proof_faults(page) == []
+        root = Path(__file__).parents[2] / "frontend"
+        words = json.loads(client_source("games/minecraft/words.json"))
+        assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
+        for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
+>           assert (root / "public" / art.lstrip("/")).is_file(), art
+E           AssertionError: /minecraft/bed.webp
+E           assert False
+E            +  where False = is_file()
+E            +    where is_file = ((PosixPath('~/wt/server-look-2/frontend') / 'public') / 'minecraft/bed.webp').is_file
+E            +      where 'minecraft/bed.webp' = <built-in method lstrip of str object at 0x7a811284be30>('/')
+E            +        where <built-in method lstrip of str object at 0x7a811284be30> = '/minecraft/bed.webp'.lstrip
+
+tests/table/test_minecraft_rules.py:348: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_guest.py::test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn[mtg]
+FAILED tests/table/test_minecraft_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!! xdist.dsession.Interrupted: stopping after 1 failures !!!!!!!!!!!!!
+2 failed, 703 passed in 233.07s (0:03:53)

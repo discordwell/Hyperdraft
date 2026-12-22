@@ -3,7 +3,7 @@ The bot of TREE on both sides, on the table's clock (counted in seconds of the p
 Each deal is played from both seats. Every match is appended to OUT as one line with all its moves."""
 import sys, argparse
 ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ("tree", "variant")]; ap.add_argument("seconds", type=float); ap.add_argument("procs", type=int); ap.add_argument("seed", type=int); ap.add_argument("out")
-ap.add_argument("--level", default="hard"); ap.add_argument("--pairs", default=""); ap.add_argument("--max", type=int, default=10**6)
+ap.add_argument("--level", default="hard"); ap.add_argument("--pairs", default=""); ap.add_argument("--max", type=int, default=10**6); ap.add_argument("--effort", default="")
 ask = ap.parse_args()
 sys.path[0] = f"/tmp/evendepths/{ask.tree}"; sys.path.insert(1, "/tmp/evendepths")
 import os, time, json, random, math, collections
@@ -27,7 +27,10 @@ class Mine(Patience):
 
 def play(decks, seed, level=ask.level):
     sea = C.new_sea((FLEETS[decks[0]], FLEETS[decks[1]]), seed); bots = [Bot(SEATS[i], level, random.Random(seed * 2 + i)) for i in (0, 1)]
-    for b in bots: b.clock = Mine(level)
+    for b in bots:
+        b.clock = Mine(level)
+        if ask.effort:
+            e = b.level.effort._replace(**{k: int(v) for k, v in (x.split("=") for x in ask.effort.split(","))}); b.thinker.effort = e; b.level = type(b.level)(e, b.level.seconds)
     used = [collections.Counter(), collections.Counter()]; drawn = [set(), set()]; log = []; waits = [[], []]; last = None
     while sea.winner is None and sea.turn < 100 and len(log) < 1500:
         w = C.to_move(sea)

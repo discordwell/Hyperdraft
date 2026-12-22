@@ -1,0 +1,191 @@
+######## builder (first) v horrors, seed 70002: builder wins, killed, 10 half-turns
+-- 0 d BUILDER hp 20 v 20 mats (1, 1, 0, 0, 0) hand Furnace, Beacon, Village Watchtower, Steve's Helper, Snow Golem
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Mine the hills yourself: 2 stone; Play Snow Golem in the hills; Play Steve's Helper in the forest; end
+-- 1 d HORRORS hp 20 v 20 mats (2, 2, 0, 0, 0) hand Creeper Ambush, Sleep-Stealer, Herobrine, Fog Roll, Cave Dweller, Sleep-Stealer
+     mine -|-|- [7:Bed/6]  theirs Steve's Helper 1/3|Snow Golem 2/5|- [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Cave Dweller in the cave; Cave Dweller strikes their base down the cave (their health 20 → 15); end
+-- 2 d BUILDER hp 15 v 20 mats (0, 1, 0, 0, 0) hand Furnace, Beacon, Village Watchtower, Farm Plot
+     mine Steve's Helper 1/3|Snow Golem 2/5|- [7:Bed/6]  theirs -|-|Cave Dweller 5/2 [7:Bed/6]
+     > Snow Golem strikes their base down the hills (Bed 6 → 4); Mine the hills yourself: 2 stone, 1 iron; Steve's Helper mines the forest: 3 wood; Play Village Watchtower on the back cave square of your base; Play Farm Plot on the middle cave square of your base; end
+-- 3 d HORRORS hp 20 v 15 mats (1, 2, 0, 0, 0) hand Creeper Ambush, Sleep-Stealer, Herobrine, Fog Roll, Sleep-Stealer, Wither Skeleton
+     mine -|-|- [7:Bed/4]  theirs Steve's Helper 1/3|Snow Golem 2/5|- [5:Farm Plot/4,7:Bed/6,8:Village Watchtower/5]
+     > Mine the cave yourself: 1 iron, 2 redstone; Play Fog Roll; Play Wither Skeleton on the front forest square of their base; Play Lost Soul on the front hills square of their base; Play Creeper Ambush on the middle hills square of their base; end
+-- 4 N BUILDER hp 17 v 20 mats (1, 0, 1, 0, 0) hand Furnace, Beacon, Chest
+     mine Steve's Helper 1/3|Snow Golem 2/5|- [0:Wither Skeleton/4!,1:Lost Soul/1!,4:Hidden Creeper/1!,5:Farm Plot/4,7:Bed/6,8:Village Watchtower/5]  theirs -|-|- [7:Bed/4]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Beacon on the middle forest square of your base; Snow Golem strikes their base down the hills (Bed 4 → 1); Steve's Helper mines the forest: 3 wood; Play Chest on the front cave square of your base; end
+-- 5 N HORRORS hp 20 v 17 mats (0, 0, 0, 0, 0) hand Sleep-Stealer, Herobrine, Sleep-Stealer, Cave Dweller
+     mine -|-|- [7:Bed/1]  theirs Steve's Helper 2/3|Snow Golem 3/5|- [0:Wither Skeleton/4!,1:Lost Soul/1!,2:Chest/3,3:Beacon/6,4:Hidden Creeper/1!,5:Farm Plot/4,7:Bed/6,8:Village Watchtower/5]
+     > Hidden Creeper strikes their Bed (Bed 6 → 0; Snow Golem 5 → 3; your Hidden Creeper 1 → 0); Mine the forest yourself: 2 wood; Play Sleep-Stealer in the hills; Wither Skeleton strikes the other player (their health 17 → 14); Lost Soul strikes the other player (their health 14 → 13); end
+-- 6 N BUILDER hp 15 v 20 mats (2, 0, 0, 0, 0) hand Furnace, Crafting Table, Alex's Scout
+     mine Steve's Helper 2/3|Snow Golem 3/5|- [0:Wither Skeleton/4!,1:Lost Soul/1!,2:Chest/3,3:Beacon/6,5:Farm Plot/4,8:Village Watchtower/5]  theirs -|Sleep-Stealer 2/3|- [7:Bed/1]
+     > Snow Golem strikes their Sleep-Stealer (Sleep-Stealer 3 → 0; your Snow Golem 5 → 3); Mine the hills yourself: 2 stone, 2 iron; Play Alex's Scout in the hills; Alex's Scout strikes their base down the hills (Bed 1 → 0; their health 20 → 18); Steve's Helper mines the forest: 3 wood; Play Crafting Table on the back hills square of your base; Craft an Iron Sword for 1 wood, 1 iron: your strike deals 5; Craft a Wall on the middle hills square of your base for 1 stone; Craft a Torch in the cave for 1 wood;
+-- 7 N HORRORS hp 18 v 15 mats (0, 0, 0, 0, 0) hand Herobrine, Sleep-Stealer, Cave Dweller, Shadow Crawler
+     mine -|-|- []  theirs Steve's Helper 2/3|Snow Golem 3/3,Alex's Scout 3/1|- [0:Wither Skeleton/4!,1:Lost Soul/1!,2:Chest/3,3:Beacon/6,4:Wall/6,5:Farm Plot/4,7:Crafting Table/3,8:Village Watchtower/5]
+     > Mine the forest yourself: 3 wood; Play Sleep-Stealer in the forest; Wither Skeleton strikes the other player (their health 15 → 12); Lost Soul strikes the other player (their health 12 → 11); end
+-- 8 d BUILDER hp 13 v 18 mats (1, 0, 1, 0, 0) hand Furnace, Iron Door, Snow Golem
+     mine Steve's Helper 2/3|Snow Golem 3/5,Alex's Scout 3/1|- [0:Wither Skeleton/4!,1:Lost Soul/1!,2:Chest/3,3:Beacon/6,4:Wall/6,5:Farm Plot/4,7:Crafting Table/3,8:Village Watchtower/5]  theirs Sleep-Stealer 2/3|-|- []
+     > You strike their Sleep-Stealer (Sleep-Stealer 3 → 0; their health 18 → 16; your health 13 → 11); Alex's Scout mines the hills: 3 stone, 2 iron; Play Snow Golem in the forest; Hills Snow Golem strikes their base down the hills (their health 16 → 13); Steve's Helper strikes their base down the forest (their health 13 → 11); Play Iron Door on the back forest square of your base; end
+-- 9 d HORRORS hp 11 v 11 mats (1, 0, 0, 0, 0) hand Herobrine, Cave Dweller, Shadow Crawler, Fog Roll
+     mine -|-|- []  theirs Steve's Helper 2/3,Snow Golem 3/5|Snow Golem 3/5,Alex's Scout 3/1|- [0:Wither Skeleton/4!,1:Lost Soul/1!,2:Chest/3,3:Beacon/6,4:Wall/6,5:Farm Plot/4,6:Iron Door/8,7:Crafting Table/3,8:Village Watchtower/5]
+     > Wither Skeleton strikes the other player (their health 11 → 8); Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Fog Roll; Play Cave Dweller in the cave; Cave Dweller strikes their base down the cave (Farm Plot 4 → 2; Chest 3 → 0); Lost Soul strikes the other player (their health 8 → 7); end
+-- 10 d BUILDER hp 9 v 11 mats (1, 0, 2, 0, 0) hand Furnace, Village Watchtower
+     mine Steve's Helper 2/3,Snow Golem 3/5|Snow Golem 3/5,Alex's Scout 3/1|- [0:Wither Skeleton/4!,1:Lost Soul/1!,3:Beacon/6,4:Wall/6,5:Farm Plot/2,6:Iron Door/8,7:Crafting Table/3,8:Village Watchtower/5]  theirs -|-|Cave Dweller 5/2 []
+     > You strike their base down the forest (their health 11 → 6); Hills Snow Golem strikes their base down the hills (their health 6 → 3); Alex's Scout strikes their base down the hills (their health 3 → 0; you win)
+   hp at end [9, 0]
+######## horrors (first) v builder, seed 70002: builder wins, killed, 21 half-turns
+-- 0 d HORRORS hp 20 v 20 mats (1, 1, 0, 0, 0) hand Man from the Fog, Goatman's Hex, Fog Roll, Hollowed Villager, Sleep-Stealer
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Mine the forest yourself: 2 wood; Play Sleep-Stealer in the cave; Play Hollowed Villager in the forest; end
+-- 1 d BUILDER hp 20 v 20 mats (2, 2, 0, 0, 0) hand Villager Mason, Snow Golem, Chest, Beacon, Farm Plot, Snow Golem
+     mine -|-|- [7:Bed/6]  theirs Hollowed Villager 1/2|-|Sleep-Stealer 2/3 [7:Bed/6]
+     > Play Snow Golem in the forest; Mine the hills yourself: 2 stone; Play Snow Golem in the hills; Play Chest on the middle hills square of your base; end
+-- 2 d HORRORS hp 20 v 20 mats (0, 1, 0, 0, 0) hand Man from the Fog, Goatman's Hex, Fog Roll, Cave Dweller
+     mine Hollowed Villager 1/2|-|Sleep-Stealer 2/3 [7:Bed/6]  theirs Snow Golem 2/5|Snow Golem 2/5|- [4:Chest/3,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Hollowed Villager mines the forest: 3 wood, 1 stone; Play Cave Dweller in the cave; Cave Dweller strikes their base down the cave (their health 20 → 15); Sleep-Stealer strikes their base down the cave (their health 15 → 13); Craft a Wall on the front hills square of your base for 2 stone; end
+-- 3 d BUILDER hp 13 v 20 mats (0, 0, 0, 0, 0) hand Villager Mason, Beacon, Farm Plot, Village Reinforcements, Villager Mason
+     mine Snow Golem 2/5|Snow Golem 2/5|- [4:Chest/3,7:Bed/6]  theirs Hollowed Villager 1/2|-|Sleep-Stealer 2/3,Cave Dweller 5/2 [1:Wall/4,7:Bed/6]
+     > Forest Snow Golem strikes their Hollowed Villager (Hollowed Villager 2 → 0; your forest Snow Golem 5 → 4); Mine the hills yourself: 2 stone, 1 iron; Hills Snow Golem steps from the hills to the cave; end
+-- 4 N HORRORS hp 20 v 13 mats (2, 0, 0, 0, 0) hand Man from the Fog, Goatman's Hex, Fog Roll, Herobrine
+     mine -|-|Sleep-Stealer 2/3,Cave Dweller 5/2 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/4|-|Snow Golem 2/5 [4:Chest/3,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 2 redstone; Cave Dweller strikes their cave Snow Golem (cave Snow Golem 5 → 0; your Cave Dweller 2 → 0); Play Cave Dweller in the hills; Cave Dweller strikes their base down the hills (Bed 6 → 4; Chest 3 → 0); Sleep-Stealer strikes their base down the cave (their health 13 → 11); Craft a Torch in the forest for 1 wood; end
+-- 5 N BUILDER hp 11 v 20 mats (0, 2, 1, 0, 0) hand Villager Mason, Beacon, Farm Plot, Village Reinforcements, Villager Mason, Farm Plot
+     mine Snow Golem 2/4|-|- [7:Bed/4]  theirs -|Cave Dweller 5/2|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]
+     > Mine the forest yourself: 2 wood; Snow Golem strikes their base down the forest (their health 20 → 18); Play Villager Mason in the forest; Villager Mason: a Wall on the front cave square of your base; Play Villager Mason in the forest; Villager Mason: a Wall on the front hills square of your base; end
+-- 6 N HORRORS hp 18 v 11 mats (0, 0, 0, 1, 0) hand Man from the Fog, Goatman's Hex, Fog Roll, Herobrine, Old Watcher
+     mine -|Cave Dweller 5/2|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/4,Villager Mason 1/3,Villager Mason 1/3|-|- [1:Wall/4,2:Wall/4,7:Bed/4]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Cave Dweller strikes their base down the hills (Bed 4 → 3; front hills Wall 4 → 0); Sleep-Stealer strikes their base down the cave (Wall 4 → 2); Play Fog Roll; Play Skinwalker on the front hills square of their base; Skinwalker: choose your Sleep-Stealer; end
+-- 7 N BUILDER hp 11 v 18 mats (0, 0, 1, 0, 0) hand Beacon, Farm Plot, Village Reinforcements, Farm Plot, Wolf Pack
+     mine Snow Golem 2/4,Villager Mason 1/3,Villager Mason 1/3|-|- [1:Sleep-Stealer/3!,2:Wall/2,7:Bed/3]  theirs -|Cave Dweller 5/2|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Beacon on the middle hills square of your base; Forest Villager Mason 1 mines the forest: 3 wood, 1 stone; Snow Golem strikes their base down the forest (their health 18 → 15); Forest Villager Mason 2 strikes their base down the forest (their health 15 → 13); Play Farm Plot on the back cave square of your base; Craft a Torch in the cave for 1 wood; Craft a Torch on the middle forest square of your base for 1 wood; end
+-- 8 d HORRORS hp 13 v 11 mats (0, 0, 0, 1, 1) hand Man from the Fog, Goatman's Hex, Herobrine, Old Watcher, Drag to the Dark
+     mine -|Cave Dweller 5/2|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]  theirs Snow Golem 3/4,Villager Mason 2/3,Villager Mason 2/3|-|- [1:Sleep-Stealer/3!,2:Wall/2,3:Torch/1,4:Beacon/6,7:Bed/3,8:Farm Plot/4]
+     > Front hills Sleep-Stealer strikes their Beacon (Beacon 6 → 4); Cave Dweller strikes their base down the hills (Bed 3 → 2; Beacon 4 → 0); Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Cave Sleep-Stealer strikes the other player in the cave (their health 11 → 9); end
+-- 9 d BUILDER hp 11 v 13 mats (0, 0, 0, 0, 0) hand Village Reinforcements, Farm Plot, Wolf Pack, Village Watchtower
+     mine Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3|-|- [1:Sleep-Stealer/3!,2:Wall/2,3:Torch/1,7:Bed/2,8:Farm Plot/4]  theirs -|Cave Dweller 5/2|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]
+     > Forest Villager Mason 1 mines the forest: 3 wood, 1 stone; Mine the hills yourself: 2 stone, 2 iron; Play Wolf Pack in the forest; Wolf Pack strikes their base down the forest (their health 13 → 8); Play Village Watchtower on the middle hills square of your base; Snow Golem strikes their base down the forest (their health 8 → 6); Play Farm Plot on the middle cave square of your base; Forest Villager Mason 2 strikes their base down the forest (their health 6 → 5); end
+-- 10 d HORRORS hp 5 v 11 mats (0, 0, 1, 3, 2) hand Man from the Fog, Goatman's Hex, Herobrine, Old Watcher, Drag to the Dark, Sleep-Stealer
+     mine -|-|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3,Wolf Pack 5/3|-|- [1:Sleep-Stealer/1!,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]
+     > Mine the forest yourself: 3 wood; Cave Sleep-Stealer strikes out the torch in the cave; Play Sleep-Stealer in the cave; Front hills Sleep-Stealer strikes the other player (their health 11 → 9); end
+-- 11 d BUILDER hp 13 v 5 mats (0, 0, 1, 0, 0) hand Village Reinforcements, Panda Forager
+     mine Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3,Wolf Pack 5/3|-|- [1:Sleep-Stealer/1!,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]  theirs -|-|Sleep-Stealer 2/3,Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]
+     > Wolf Pack strikes their base down the forest (they wake in the Bed at 20); Forest Villager Mason 1 mines the forest: 3 wood, 1 stone; Play Panda Forager in the hills; You strike their front hills Sleep-Stealer (front hills Sleep-Stealer 1 → 0; your health 13 → 11); Snow Golem strikes their base down the forest (their health 20 → 18); Forest Villager Mason 2 strikes their base down the forest (their health 18 → 17); Craft a Torch in the cave for 1 wood; end
+-- 12 N HORRORS hp 17 v 11 mats (1, 0, 1, 3, 2) hand Man from the Fog, Goatman's Hex, Herobrine, Old Watcher, Drag to the Dark, Fog Roll
+     mine -|-|Sleep-Stealer 2/3,Sleep-Stealer 2/3 [1:Wall/4]  theirs Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3,Wolf Pack 5/3|Panda Forager 2/4|- [2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Fog Roll; Play Drag to the Dark on their Wolf Pack (Wolf Pack 3 → 0); end
+-- 13 N BUILDER hp 15 v 17 mats (0, 1, 1, 0, 0) hand Village Reinforcements, Crafting Table
+     mine Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3|Panda Forager 2/4|- [2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]  theirs -|-|Sleep-Stealer 2/3,Sleep-Stealer 2/3 [1:Wall/4]
+     > Mine the forest yourself: 3 wood; Play Crafting Table on the front hills square of your base; Craft an Iron Sword for 1 wood, 1 iron: your strike deals 5; Snow Golem strikes their base down the forest (their health 17 → 15); Forest Villager Mason 1 strikes their base down the forest (their health 15 → 14); Forest Villager Mason 2 strikes their base down the forest (their health 14 → 13); Craft a Torch in the hills for 1 wood; Panda Forager steps from the hills to the cave; end
+-- 14 N HORRORS hp 13 v 16 mats (1, 0, 1, 3, 3) hand Man from the Fog, Goatman's Hex, Herobrine, Old Watcher, Creeper Ambush, Hollowed Villager
+     mine -|-|Sleep-Stealer 2/3,Sleep-Stealer 2/3 [1:Wall/4]  theirs Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3|-|Panda Forager 2/4 [1:Crafting Table/3,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]
+     > Play Hollowed Villager in the cave; Mine the hills yourself: 2 stone; Cave Sleep-Stealer 2 strikes their Panda Forager (Panda Forager 4 → 2; your cave Sleep-Stealer 2 3 → 1); Cave Sleep-Stealer 1 strikes their Panda Forager (Panda Forager 2 → 0; your cave Sleep-Stealer 1 3 → 1); Play Creeper Ambush on the front forest square of their base; end
+-- 15 N BUILDER hp 20 v 13 mats (0, 1, 0, 0, 0) hand Village Reinforcements, Wolf Pack
+     mine Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3|-|- [0:Hidden Creeper/1!,1:Crafting Table/3,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]  theirs -|-|Sleep-Stealer 2/1,Sleep-Stealer 2/1,Hollowed Villager 1/2 [1:Wall/4]
+     > You strike their Hollowed Villager (Hollowed Villager 2 → 0; their health 13 → 10; your health 20 → 19); Snow Golem strikes their base down the forest (their health 10 → 8); Forest Villager Mason 1 strikes their base down the forest (their health 8 → 7); Forest Villager Mason 2 mines the forest: 4 wood, 1 stone; end
+-- 16 d HORRORS hp 7 v 19 mats (0, 1, 1, 2, 3) hand Man from the Fog, Goatman's Hex, Herobrine, Old Watcher, Drag to the Dark
+     mine -|-|Sleep-Stealer 2/1,Sleep-Stealer 2/1 [1:Wall/4]  theirs Snow Golem 2/5,Villager Mason 1/3,Villager Mason 1/3|-|- [0:Hidden Creeper/1!,1:Crafting Table/3,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]
+     > Hidden Creeper strikes their Crafting Table (Crafting Table 3 → 0; Snow Golem 5 → 3; forest Villager Mason 1 3 → 1; forest Villager Mason 2 3 → 1; your Hidden Creeper 1 → 0); Play Goatman's Hex (Snow Golem 3 → 2; forest Villager Mason 1 1 → 0; forest Villager Mason 2 1 → 0); Mine the hills yourself: 2 stone, 1 iron; Cave Sleep-Stealer 2 strikes out the torch in the cave; Cave Sleep-Stealer 1 strikes the other player in the cave (their health 19 → 17); Play The Man from the Fog in the cave; 
+-- 17 d BUILDER hp 20 v 7 mats (4, 2, 0, 0, 0) hand Village Reinforcements, Wolf Pack, Beacon
+     mine Snow Golem 2/5|-|- [2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]  theirs -|-|Sleep-Stealer 2/1,Sleep-Stealer 2/1,Man from the Fog 4/3 [0:Wall/4,1:Wall/4]
+     > You strike their cave Sleep-Stealer 2 (cave Sleep-Stealer 2 1 → 0; their health 7 → 5; your health 20 → 18); Snow Golem steps from the forest to the hills; Craft a Torch in the cave for 1 wood; Craft a Wall on the front hills square of your base for 2 stone; end
+-- 18 d HORRORS hp 5 v 18 mats (0, 0, 0, 0, 3) hand Herobrine, Old Watcher, Drag to the Dark, Ratman
+     mine -|-|Sleep-Stealer 2/1,Man from the Fog 4/3 [0:Wall/4,1:Wall/4]  theirs -|Snow Golem 2/5|- [1:Wall/4,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Sleep-Stealer strikes the other player in the cave (their health 18 → 16); end
+-- 19 d BUILDER hp 20 v 5 mats (3, 0, 0, 0, 0) hand Village Reinforcements, Wolf Pack, Beacon, Alex's Scout
+     mine -|Snow Golem 2/5|- [1:Wall/4,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]  theirs -|-|Sleep-Stealer 2/1,Man from the Fog 4/3 [0:Wall/4,1:Wall/4]
+     > Mine the hills yourself: 2 stone, 2 iron; Play Wolf Pack in the hills; Play Alex's Scout in the hills; Wolf Pack strikes their base down the hills (front hills Wall 4 → 0); Snow Golem strikes their base down the hills (their health 5 → 3); Alex's Scout strikes their base down the hills (their health 3 → 1); end
+-- 20 N HORRORS hp 1 v 20 mats (0, 0, 1, 2, 4) hand Herobrine, Old Watcher, Drag to the Dark, Ratman, Shadow Crawler
+     mine -|-|Sleep-Stealer 2/1,Man from the Fog 4/3 [0:Wall/4]  theirs -|Snow Golem 2/5,Wolf Pack 4/3,Alex's Scout 2/1|- [1:Wall/4,2:Wall/2,3:Torch/1,4:Village Watchtower/5,5:Farm Plot/4,7:Bed/2,8:Farm Plot/4]
+     > Mine the hills yourself: 2 stone, 2 iron; The Man from the Fog strikes their base down the cave (front cave Wall 2 → 0; middle cave Farm Plot 4 → 2); Play Shadow Crawler on the front cave square of their base; Sleep-Stealer strikes their base down the cave (middle cave Farm Plot 2 → 0); end
+-- 21 N BUILDER hp 20 v 1 mats (1, 1, 1, 0, 0) hand Village Reinforcements, Beacon, Steve's Helper
+     mine -|Snow Golem 2/5,Wolf Pack 4/3,Alex's Scout 2/1|- [1:Wall/4,2:Shadow Crawler/2!,3:Torch/1,4:Village Watchtower/5,7:Bed/2,8:Farm Plot/4]  theirs -|-|Sleep-Stealer 2/1,Man from the Fog 4/3 [0:Wall/4]
+     > You strike their base down the hills (their health 1 → 0; you win)
+   hp at end [-2, 20]
+######## builder (first) v horrors, seed 70003: builder wins, killed, 16 half-turns
+-- 0 d BUILDER hp 20 v 20 mats (1, 1, 0, 0, 0) hand Snow Golem, Village Watchtower, Chest, Steve's Helper, Panda Forager
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Mine the hills yourself: 2 stone; Play Snow Golem in the hills; Play Steve's Helper in the hills; end
+-- 1 d HORRORS hp 20 v 20 mats (2, 2, 0, 0, 0) hand Goatman's Hex, Herobrine, Sleep-Stealer, Fog Roll, Hollowed Villager, Ratman
+     mine -|-|- [7:Bed/6]  theirs -|Snow Golem 2/5,Steve's Helper 1/3|- [7:Bed/6]
+     > Play Sleep-Stealer in the cave; Mine the forest yourself: 2 wood; Play Hollowed Villager in the forest; Craft a Wall on the front hills square of your base for 2 stone; end
+-- 2 d BUILDER hp 20 v 20 mats (0, 1, 0, 0, 0) hand Village Watchtower, Chest, Panda Forager, Villager Mason
+     mine -|Snow Golem 2/5,Steve's Helper 1/3|- [7:Bed/6]  theirs Hollowed Villager 1/2|-|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]
+     > Mine the forest yourself: 2 wood; Play Panda Forager in the forest; Steve's Helper mines the hills: 1 wood, 2 stone, 1 iron; Play Villager Mason in the forest; Villager Mason: a Wall on the middle cave square of your base; Snow Golem steps from the hills to the forest; end
+-- 3 d HORRORS hp 20 v 20 mats (1, 0, 0, 0, 0) hand Goatman's Hex, Herobrine, Fog Roll, Ratman, Wither Skeleton
+     mine Hollowed Villager 1/2|-|Sleep-Stealer 2/3 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/5,Panda Forager 2/4,Villager Mason 1/3|Steve's Helper 1/3|- [5:Wall/4,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Ratman in the cave; Play Wither Skeleton in the cave; Hollowed Villager mines the forest: 3 wood, 1 stone; Sleep-Stealer steps from the cave to the hills; end
+-- 4 N BUILDER hp 20 v 20 mats (0, 0, 1, 0, 0) hand Village Watchtower, Chest, Alex's Scout
+     mine Snow Golem 2/5,Panda Forager 2/4,Villager Mason 1/3|Steve's Helper 1/3|- [5:Wall/4,7:Bed/6]  theirs Hollowed Villager 1/2|Sleep-Stealer 2/3|Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]
+     > Panda Forager strikes their Hollowed Villager (Hollowed Villager 2 → 0; your Panda Forager 4 → 3); Mine the forest yourself: 3 wood; Play Chest on the middle hills square of your base; Snow Golem strikes their base down the forest (their health 20 → 18); Villager Mason strikes their base down the forest (their health 18 → 17); end
+-- 5 N HORRORS hp 17 v 20 mats (3, 2, 0, 0, 0) hand Goatman's Hex, Herobrine, Fog Roll, Skinwalker
+     mine -|Sleep-Stealer 2/3|Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/5,Panda Forager 2/3,Villager Mason 1/3|Steve's Helper 1/3|- [4:Chest/3,5:Wall/4,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 2 redstone; Play Skinwalker on the front hills square of their base; Skinwalker: choose your Sleep-Stealer; Play Goatman's Hex (Snow Golem 5 → 3; Steve's Helper 3 → 1; Panda Forager 3 → 1; Villager Mason 3 → 1); Hills Sleep-Stealer strikes their Steve's Helper (Steve's Helper 1 → 0; Chest 3 → 2; your hills Sleep-Stealer 3 → 2); Wither Skeleton strikes their base down the cave (Wall 4 → 1); Ratman strikes their base down the cave (Wall 1 → 0; their health 20 �
+-- 6 N BUILDER hp 19 v 17 mats (1, 0, 1, 0, 0) hand Village Watchtower, Alex's Scout, Village Watchtower, Snow Golem
+     mine Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1|-|- [1:Sleep-Stealer/3!,4:Chest/2,7:Bed/6]  theirs -|Sleep-Stealer 2/2|Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]
+     > Mine the hills yourself: 2 stone, 1 iron; Snow Golem strikes their base down the forest (their health 17 → 15); Panda Forager strikes their base down the forest (their health 15 → 13); Villager Mason strikes their base down the forest (their health 13 → 12); Play Alex's Scout in the forest; Alex's Scout mines the forest: 4 wood, 1 stone; Craft a Torch in the hills for 1 wood; Play Snow Golem in the hills; Craft an Iron Sword for 1 wood, 2 iron: your strike deals 3; Craft a Torch on the back cave square
+-- 7 N HORRORS hp 12 v 20 mats (3, 1, 0, 0, 0) hand Herobrine, Fog Roll, Ratman
+     mine -|Sleep-Stealer 2/2|Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/5|- [1:Sleep-Stealer/3!,4:Chest/2,7:Bed/6,8:Torch/1]
+     > Front hills Sleep-Stealer strikes their Chest (Chest 2 → 0); Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Ratman on the front cave square of their base; Wither Skeleton strikes their base down the cave (Torch 1 → 0; their health 20 → 18); Cave Ratman strikes their base down the cave (their health 18 → 16); Hills Sleep-Stealer steps from the hills to the cave; end
+-- 8 d BUILDER hp 16 v 12 mats (0, 0, 0, 0, 0) hand Village Watchtower, Village Watchtower, Village Reinforcements
+     mine Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/5|- [1:Sleep-Stealer/3!,2:Ratman/2!,7:Bed/6]  theirs -|-|Sleep-Stealer 2/2,Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]
+     > You strike their cave Sleep-Stealer (cave Sleep-Stealer 2 → 0; their health 12 → 11; your health 16 → 14); Villager Mason mines the forest: 4 wood, 1 stone; Forest Snow Golem strikes their base down the forest (their health 11 → 9); Panda Forager strikes their base down the forest (their health 9 → 7); Alex's Scout strikes their base down the forest (their health 7 → 5); Hills Snow Golem strikes their Sleep-Stealer (Sleep-Stealer 3 → 1; your hills Snow Golem 5 → 3); Craft a Torch in the cave 
+-- 9 d HORRORS hp 5 v 15 mats (3, 1, 1, 1, 1) hand Herobrine, Fog Roll, Skinwalker
+     mine -|-|Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]  theirs Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/3|- [1:Sleep-Stealer/1!,2:Ratman/2!,3:Torch/1,7:Bed/6]
+     > Wither Skeleton strikes their base down the cave (their health 15 → 12); Cave Ratman strikes their base down the cave (their health 12 → 10); Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Fog Roll; Front cave Ratman strikes the other player (their health 10 → 8); Play Herobrine on the middle hills square of their base (Torch 1 → 0); end
+-- 10 d BUILDER hp 8 v 5 mats (2, 1, 0, 0, 0) hand Village Watchtower, Village Watchtower, Village Reinforcements, Crafting Table
+     mine Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/3|- [1:Sleep-Stealer/1!,2:Ratman/2!,4:Herobrine/5!,7:Bed/6]  theirs -|-|Ratman 2/2,Wither Skeleton 3/4 [1:Wall/4,7:Bed/6]
+     > Play Crafting Table on the back cave square of your base; You strike their Herobrine (Herobrine 5 → 0; your health 8 → 3); Alex's Scout mines the forest: 4 wood, 1 stone; Play Village Watchtower on the middle cave square of your base; Hills Snow Golem strikes their Sleep-Stealer (Sleep-Stealer 1 → 0; your hills Snow Golem 3 → 1); Forest Snow Golem strikes their base down the forest (their health 5 → 3); Panda Forager strikes their base down the forest (their health 3 → 1); Villager Mason strikes 
+-- 11 d HORRORS hp 20 v 4 mats (3, 1, 0, 0, 2) hand Skinwalker, Herobrine, Shadow Crawler
+     mine -|-|Wither Skeleton 3/2 [1:Wall/4]  theirs Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/1|- [5:Village Watchtower/5,7:Bed/6,8:Crafting Table/3]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Wither Skeleton strikes out the torch in the cave; Play Shadow Crawler in the cave; Play Skinwalker in the cave; Skinwalker: choose their forest Snow Golem; end
+-- 12 N BUILDER hp 4 v 20 mats (3, 0, 0, 0, 0) hand Village Watchtower, Village Reinforcements, Furnace
+     mine Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/1|- [5:Village Watchtower/5,7:Bed/6,8:Crafting Table/3]  theirs -|-|Wither Skeleton 3/2,Shadow Crawler 4/2,Snow Golem 2/5 [1:Wall/4]
+     > You strike their base down the forest (their health 20 → 15); Forest Snow Golem strikes their base down the forest (their health 15 → 13); Panda Forager strikes their base down the forest (their health 13 → 11); Alex's Scout strikes their base down the forest (their health 11 → 9); Craft a Torch in the forest for 1 wood; Villager Mason mines the forest: 4 wood, 1 stone; Craft a Torch on the front cave square of your base for 1 wood; Craft a Torch on the middle forest square of your base for 1 wood; C
+-- 13 N HORRORS hp 9 v 5 mats (3, 0, 0, 0, 3) hand Herobrine, Fog Roll
+     mine -|-|Snow Golem 2/3 [1:Wall/2]  theirs Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/1|- [1:Wall/6,2:Torch/1,3:Torch/1,5:Village Watchtower/5,7:Bed/6,8:Crafting Table/3]
+     > Mine the hills yourself: 2 stone; Craft a Wall on the front forest square of your base for 2 stone; Snow Golem steps from the cave to the hills; end
+-- 14 N BUILDER hp 5 v 9 mats (4, 0, 0, 0, 0) hand Village Watchtower, Village Reinforcements, Furnace, Beacon
+     mine Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/1|- [1:Wall/6,2:Torch/1,3:Torch/1,5:Village Watchtower/5,7:Bed/6,8:Crafting Table/3]  theirs -|Snow Golem 2/3|- [0:Wall/4,1:Wall/2]
+     > You strike their base down the cave (their health 9 → 4); Villager Mason mines the forest: 4 wood, 1 stone; Forest Snow Golem strikes their base down the forest (front forest Wall 4 → 2); Panda Forager strikes their base down the forest (front forest Wall 2 → 0); Alex's Scout strikes their base down the forest (their health 4 → 2); Craft a Torch in the hills for 1 wood; Craft a Torch in the cave for 1 wood; Craft a Wall on the front forest square of your base for 1 stone; end
+-- 15 N HORRORS hp 2 v 6 mats (3, 0, 0, 0, 3) hand Herobrine, Fog Roll, Creeper Ambush
+     mine -|Snow Golem 2/3|- [1:Wall/2]  theirs Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|Snow Golem 2/1|- [0:Wall/6,1:Wall/6,2:Torch/1,3:Torch/1,5:Village Watchtower/5,7:Bed/6,8:Crafting Table/3]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Snow Golem strikes their hills Snow Golem (hills Snow Golem 1 → 0; front hills Wall 6 → 5; your Snow Golem 3 → 1); end
+-- 16 d BUILDER hp 6 v 2 mats (6, 0, 0, 0, 0) hand Village Watchtower, Village Reinforcements, Furnace, Beacon, Iron Door
+     mine Snow Golem 2/3,Panda Forager 2/1,Villager Mason 1/1,Alex's Scout 2/1|-|- [0:Wall/6,1:Wall/5,2:Torch/1,3:Torch/1,5:Village Watchtower/5,7:Bed/6,8:Crafting Table/3]  theirs -|Snow Golem 2/1|- [1:Wall/2]
+     > You strike their base down the forest (their health 2 → 0; you win)
+   hp at end [6, -3]
+######## builder (first) v horrors, seed 70004: builder wins, killed, 10 half-turns
+-- 0 d BUILDER hp 20 v 20 mats (1, 1, 0, 0, 0) hand Iron Door, Panda Forager, Steve's Helper, Alex's Scout, Wolf Pack
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Play Steve's Helper in the hills; Mine the forest yourself: 2 wood; Play Alex's Scout in the cave; Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone; Play Wolf Pack in the hills; Wolf Pack strikes their base down the hills (Bed 6 → 3); end
+-- 1 d HORRORS hp 20 v 20 mats (2, 2, 0, 0, 0) hand Creeper Ambush, Ratman, Skinwalker, Hollowed Villager, Lost Soul, Wither Skeleton
+     mine -|-|- [7:Bed/3]  theirs -|Steve's Helper 1/3,Wolf Pack 3/3|Alex's Scout 2/1 [7:Bed/6]
+     > Play Hollowed Villager in the cave; You strike their Alex's Scout (Alex's Scout 1 → 0; your health 20 → 18); end
+-- 2 d BUILDER hp 20 v 18 mats (0, 1, 0, 1, 0) hand Iron Door, Panda Forager, Beacon
+     mine -|Steve's Helper 1/3,Wolf Pack 3/3|- [7:Bed/6]  theirs -|-|Hollowed Villager 1/2 [7:Bed/3]
+     > Mine the forest yourself: 3 wood; Play Panda Forager in the hills; Wolf Pack strikes their base down the hills (Bed 3 → 0; their health 18 → 17); Steve's Helper strikes their base down the hills (their health 17 → 16); Craft a Torch in the hills for 1 wood; end
+-- 3 d HORRORS hp 16 v 20 mats (1, 2, 0, 0, 0) hand Creeper Ambush, Ratman, Skinwalker, Lost Soul, Wither Skeleton, Drag to the Dark
+     mine -|-|Hollowed Villager 1/2 []  theirs -|Steve's Helper 1/3,Wolf Pack 4/3,Panda Forager 2/4|- [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Hollowed Villager strikes out the torch in the cave; Play Ratman in the cave; Play Skinwalker in the cave; Skinwalker: choose their Panda Forager; end
+-- 4 N BUILDER hp 20 v 16 mats (0, 1, 0, 0, 0) hand Iron Door, Beacon, Beacon
+     mine -|Steve's Helper 1/3,Wolf Pack 4/3,Panda Forager 2/4|- [7:Bed/6]  theirs -|-|Hollowed Villager 1/2,Ratman 2/2,Panda Forager 2/4 []
+     > Wolf Pack strikes their base down the hills (their health 16 → 12); Mine the cave yourself: 1 iron, 1 redstone; Panda Forager strikes their base down the hills (their health 12 → 10); Steve's Helper mines the hills: 1 wood, 2 stone; Craft a Wall on the front hills square of your base for 2 stone; end
+-- 5 N HORRORS hp 10 v 20 mats (0, 2, 0, 0, 0) hand Creeper Ambush, Lost Soul, Wither Skeleton, Drag to the Dark, Cave Dweller
+     mine -|-|Hollowed Villager 1/2,Ratman 2/2,Panda Forager 2/4 []  theirs -|Steve's Helper 1/3,Wolf Pack 4/3,Panda Forager 2/4|- [1:Wall/4,7:Bed/6]
+     > Hollowed Villager mines the cave: 1 stone, 1 iron, 2 redstone; Mine the forest yourself: 2 wood; Play Cave Dweller on the middle hills square of their base; Cave Dweller strikes their Bed (Bed 6 → 1); Ratman strikes their base down the cave (their health 20 → 18); Panda Forager strikes their base down the cave (their health 18 → 16); Play Creeper Ambush on the front forest square of their base; Play Lost Soul on the middle forest square of their base; Craft a Wall on the front hills square of your base
+-- 6 N BUILDER hp 16 v 11 mats (1, 1, 1, 1, 0) hand Iron Door, Beacon, Beacon, Villager Mason
+     mine -|Steve's Helper 1/3,Wolf Pack 4/3,Panda Forager 2/4|- [0:Hidden Creeper/1!,1:Wall/4,3:Lost Soul/1!,4:Cave Dweller/2!,7:Bed/1]  theirs -|-|Hollowed Villager 1/2,Ratman 2/2,Panda Forager 2/4 [1:Wall/4]
+     > Play Villager Mason in the hills; Villager Mason: a Wall on the front cave square of your base; Wolf Pack strikes their base down the hills (Wall 4 → 0; their health 11 → 10); Mine the cave yourself: 1 iron, 2 redstone; Play Beacon on the back forest square of your base; Panda Forager strikes their base down the hills (their health 10 → 7); Steve's Helper strikes their Cave Dweller (Cave Dweller 2 → 0; your Steve's Helper 3 → 0); end
+-- 7 N HORRORS hp 7 v 16 mats (0, 0, 0, 0, 0) hand Wither Skeleton, Drag to the Dark, Whispering Wraith
+     mine -|-|Hollowed Villager 1/2,Ratman 2/2,Panda Forager 2/4 []  theirs -|Wolf Pack 5/3,Panda Forager 3/4,Villager Mason 2/3|- [0:Hidden Creeper/1!,1:Wall/4,2:Wall/4,3:Lost Soul/1!,6:Beacon/6,7:Bed/1]
+     > Mine the forest yourself: 3 wood; Hollowed Villager mines the cave: 1 stone, 1 iron, 2 redstone; Play Whispering Wraith on the middle hills square of their base; Panda Forager steps from the cave to the hills; Ratman strikes the other player in the cave (their health 16 → 14); Lost Soul strikes the other player (their health 14 → 13); Hidden Creeper strikes the other player (their health 13 → 7; your Hidden Creeper 1 → 0); end
+-- 8 d BUILDER hp 7 v 8 mats (0, 0, 0, 2, 0) hand Iron Door, Beacon, Panda Forager
+     mine -|Wolf Pack 5/3,Panda Forager 3/4,Villager Mason 2/3|- [1:Wall/4,2:Wall/4,3:Lost Soul/1!,4:Whispering Wraith/3!,6:Beacon/6,7:Bed/1]  theirs -|Panda Forager 2/4|Hollowed Villager 1/2,Ratman 2/2 []
+     > Mine the forest yourself: 4 wood; Play Panda Forager in the hills; Wolf Pack strikes their Panda Forager (Panda Forager 4 → 0; their health 8 → 6; your Wolf Pack 3 → 1); Hills Panda Forager 1 strikes their base down the hills (their health 6 → 3); Villager Mason strikes their base down the hills (their health 3 → 1); Craft a Torch in the cave for 1 wood; Craft a Torch on the middle cave square of your base for 1 wood; end
+-- 9 d HORRORS hp 1 v 8 mats (2, 0, 1, 2, 0) hand Wither Skeleton, Drag to the Dark, Sleep-Stealer
+     mine -|-|Hollowed Villager 1/2,Ratman 2/2 []  theirs -|Wolf Pack 6/1,Panda Forager 3/4,Villager Mason 2/3,Panda Forager 3/4|- [1:Wall/4,2:Wall/4,3:Lost Soul/1!,4:Whispering Wraith/3!,5:Torch/1,6:Beacon/6,7:Bed/1]
+     > Whispering Wraith strikes their Bed (Bed 1 → 0); Ratman strikes out the torch in the cave; Play Sleep-Stealer in the cave; Hollowed Villager mines the cave: 1 stone, 1 iron, 2 redstone; Play Wither Skeleton in the cave; You strike the other player in the forest (their health 8 → 7); Lost Soul strikes the other player (their health 7 → 6); end
+-- 10 d BUILDER hp 6 v 1 mats (0, 0, 0, 2, 0) hand Iron Door, Beacon, Alex's Scout
+     mine -|Wolf Pack 6/1,Panda Forager 3/4,Villager Mason 2/3,Panda Forager 3/4|- [1:Wall/4,2:Wall/4,3:Lost Soul/1!,4:Whispering Wraith/3!,5:Torch/1,6:Beacon/6]  theirs -|-|Hollowed Villager 1/2,Ratman 2/2,Sleep-Stealer 2/3,Wither Skeleton 3/4 []
+     > You strike their base down the forest (their health 1 → 0; you win)
+   hp at end [6, 0]

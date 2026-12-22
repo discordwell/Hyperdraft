@@ -1,0 +1,51 @@
+could not make way for new regular file: home/user/wt/printed-mtg-1/.git
+cannot delete non-empty directory: home/user/wt/printed-mtg-1/.git
+rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1338) [sender=3.2.7]
+SLOW 4.5 target turn 8 legal 9 creatures 8 board 17 -> Bristly Bill, Spine Sower
+        1    0.000    0.000    4.517    4.517 ~/wt/printed-mtg-1/src/ai/mtg/bot.py:97(decide)
+        1    0.000    0.000    4.517    4.517 ~/wt/printed-mtg-1/src/ai/mtg/bot.py:101(_decide)
+        1    0.001    0.001    4.517    4.517 ~/wt/printed-mtg-1/src/ai/mtg/bot.py:489(_choose)
+        9    0.001    0.000    4.072    0.452 ~/wt/printed-mtg-1/src/ai/mtg/bot.py:208(_search)
+       18    0.002    0.000    3.468    0.193 ~/wt/printed-mtg-1/src/ai/mtg/bot.py:249(_settle)
+       64    0.001    0.000    1.995    0.031 ~/wt/printed-mtg-1/src/ai/core/fork.py:300(_loads)
+       64    1.037    0.016    1.992    0.031 {built-in method _pickle.loads}
+       63    0.001    0.000    1.869    0.030 ~/wt/printed-mtg-1/src/ai/mtg/worth.py:647(value)
+       63    0.003    0.000    1.866    0.030 ~/wt/printed-mtg-1/src/ai/mtg/worth.py:655(_worth)
+       63    0.002    0.000    1.826    0.029 ~/wt/printed-mtg-1/src/ai/mtg/worth.py:584(fight)
+       63    0.001    0.000    1.618    0.026 ~/wt/printed-mtg-1/src/ai/mtg/worth.py:617(_solve)
+       45    0.001    0.000    1.616    0.036 ~/wt/printed-mtg-1/src/ai/mtg/worth.py:626(_planned)
+       45    0.004    0.000    1.615    0.036 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:982(plan_attack)
+       46    0.000    0.000    1.513    0.033 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:1196(_aftermath)
+      182    0.119    0.001    1.496    0.008 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:1148(_crack_back)
+     3134    0.321    0.000    1.443    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:680(plan)
+       45    0.002    0.000    1.070    0.024 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:1209(_margin)
+    36901    0.296    0.000    0.564    0.000 ~/wt/printed-mtg-1/src/ai/core/fork.py:159(_shared_function)
+12244/3134    0.036    0.000    0.542    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:783(dfs)
+     5692    0.060    0.000    0.493    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:752(leaf)
+     5998    0.011    0.000    0.361    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:845(_candidates)
+      827    0.180    0.000    0.350    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:851(_build_groups)
+     9478    0.250    0.000    0.323    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:467(_compose)
+       29    0.005    0.000    0.278    0.010 ~/wt/printed-mtg-1/src/ai/core/fork.py:309(_caster)
+       29    0.000    0.000    0.273    0.009 ~/wt/printed-mtg-1/src/ai/core/fork.py:292(_dumps)
+       29    0.000    0.000    0.270    0.009 ~/venv/lib/python3.12/site-packages/cloudpickle/cloudpickle.py:1311(dump)
+       29    0.063    0.002    0.270    0.009 {function Pickler.dump at 0x7f586d2396c0}
+    34560    0.267    0.000    0.267    0.000 {method 'copy' of 'dict' objects}
+       28    0.000    0.000    0.266    0.009 ~/wt/printed-mtg-1/src/ai/core/fork.py:353(__init__)
+       63    0.001    0.000    0.264    0.004 ~/wt/printed-mtg-1/src/ai/mtg/port.py:1397(apply)
+27420/24038    0.014    0.000    0.236    0.000 ~/wt/printed-mtg-1/src/engine/steady.py:59(kept)
+    39556    0.030    0.000    0.204    0.000 ~/wt/printed-mtg-1/src/ai/core/fork.py:255(reducer_override)
+23371/22319    0.008    0.000    0.204    0.000 ~/wt/printed-mtg-1/src/engine/queries.py:286(_live_queries)
+       63    0.011    0.000    0.200    0.003 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:241(snapshot_of)
+    13393    0.192    0.000    0.194    0.000 ~/wt/printed-mtg-1/src/engine/types.py:906(__getattr__)
+    13383    0.061    0.000    0.190    0.000 ~/wt/printed-mtg-1/src/engine/queries.py:193(has_ability)
+9142/9062    0.031    0.000    0.185    0.000 ~/wt/printed-mtg-1/src/engine/queries.py:291(_answering)
+    27365    0.182    0.000    0.182    0.000 ~/wt/printed-mtg-1/src/ai/core/fork.py:173(_fill_cells)
+       18    0.000    0.000    0.168    0.009 ~/wt/printed-mtg-1/src/ai/mtg/bot.py:144(_value)
+     5784    0.135    0.000    0.144    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:738(assigned)
+       63    0.000    0.000    0.138    0.002 ~/wt/printed-mtg-1/src/ai/mtg/port.py:211(_advance)
+      117    0.001    0.000    0.138    0.001 ~/wt/printed-mtg-1/src/ai/mtg/port.py:581(_window_step)
+10115/9063    0.005    0.000    0.138    0.000 ~/wt/printed-mtg-1/src/engine/queries.py:311(_apply_queries)
+88959/88896    0.039    0.000    0.129    0.000 {built-in method builtins.any}
+     2316    0.016    0.000    0.118    0.000 ~/wt/printed-mtg-1/src/ai/mtg/combat.py:812(_ranked)
+
+

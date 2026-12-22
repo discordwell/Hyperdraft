@@ -1,0 +1,43 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+........................................................................ [ 42%]
+........................................................................ [ 48%]
+...............F........................................................ [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+........................................s............................... [ 78%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+....x................................................................... [ 96%]
+.......................................                                  [100%]
+=================================== FAILURES ===================================
+_________ test_the_wiki_shows_every_card_and_says_what_the_board_says __________
+[gw2] linux -- Python 3.12.3 ~/venv/bin/python
+
+    def test_the_wiki_shows_every_card_and_says_what_the_board_says():
+        page = wiki.build()
+        assert proof_faults(page) == []
+        root = Path(__file__).parents[2] / "frontend"
+        words = json.loads(client_source("games/minecraft/words.json"))
+        assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
+        for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
+>           assert (root / "public" / art.lstrip("/")).is_file(), art
+E           AssertionError: /minecraft/bed.webp
+E           assert False
+E            +  where False = is_file()
+E            +    where is_file = ((PosixPath('~/wt/server-look-2/frontend') / 'public') / 'minecraft/bed.webp').is_file
+E            +      where 'minecraft/bed.webp' = <built-in method lstrip of str object at 0x70b849641670>('/')
+E            +        where <built-in method lstrip of str object at 0x70b849641670> = '/minecraft/bed.webp'.lstrip
+
+tests/table/test_minecraft_rules.py:348: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_minecraft_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+1 failed, 1188 passed, 1 skipped, 1 xfailed in 342.01s (0:05:42)

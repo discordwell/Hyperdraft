@@ -1,0 +1,6 @@
+FAILED tests/table/test_minecraft_rules.py::test_the_wiki_shows_every_card_and_says_what_the_board_says
+3018 tests dealt:
+1 failed, 754 passed in 51.39s
+755 passed in 35.43s
+754 passed in 71.20s (0:01:11)
+754 passed in 63.92s (0:01:03)
