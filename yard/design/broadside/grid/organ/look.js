@@ -79,7 +79,7 @@ export const bodyMat = (kind) => lit({
       #ifdef USE_INSTANCING
         mat4 I = instanceMatrix; vec3 s2 = vec3(dot(I[0].xyz, I[0].xyz), dot(I[1].xyz, I[1].xyz), dot(I[2].xyz, I[2].xyz)); l = I*l; n = normalize(mat3(I)*(n/s2)); vAt = I[3].xz; vI = vec4(hash(I[3].xz*0.37), p.y*sqrt(s2.y), sqrt(s2.y), sqrt(s2.x));
         #ifdef BLOCK
-          vI.x = of; vI.w = hash(I[3].zx*0.61); /* the tiles are the block's, how old they are is the house's */ u = vec2(abs(normal.x) > 0.5 ? p.z*sqrt(s2.z) : p.x*sqrt(s2.x), p.y*sqrt(s2.y));
+          vI.x = of; vI.w = hash(I[3].zx*0.61); /* the tiles are the block's, how old they are is the house's */ u = normal.y > 0.7 ? p.xz : vec2(abs(normal.x) > 0.5 ? p.z*sqrt(s2.z) : p.x*sqrt(s2.x), p.y*sqrt(s2.y));
         #endif
         #ifdef PIPE
           u = vec2(p.x, p.y);
@@ -114,8 +114,9 @@ export const bodyMat = (kind) => lit({
       else if(m < 5.5){ al = vec3(0.02, 0.05, 0.10); gloss = 1.0; vec2 q = vL.xz - vec2(-54.0, 0.0); float r = length(q)/15.0; em = lamp*0.55*pow(r, 6.0)*(0.7 + 0.5*soft(vL.xz*1.2))*h + vec3(0.012, 0.045, 0.115); }
       else if(m < 6.5){ em = vec3(1.0, 0.80, 0.50)*9.0; al = vec3(0.0); }
       else if(m < 7.5){ al = vec3(0.05, 0.02, 0.03); em = lamp*0.10*h; }
-      else if(m < 8.5){ float some = 0.30 + 0.5*hash(vec2(vI.x, 3.0)); vec2 b = panes(vUV + vI.x*37.0, mix(vec2(1.15, 1.25), vec2(0.62, 0.70), uFine), some); al = mix(vec3(0.62, 0.54, 0.46), vec3(0.50, 0.38, 0.34), vI.x)*(1.0 - 0.5*b.y); em = lamp*b.x*3.4*h + al*lamp*1.0*exp(-vUV.y*1.1)*h; }
-      else if(m < 9.5){ float hue = fract(vI.x*17.0); al = vec3(0.10, 0.125, 0.21); al = mix(al, vec3(0.20, 0.10, 0.085), step(0.55, hue)); al = mix(al, vec3(0.23, 0.18, 0.15), step(0.84, hue)); al = mix(al, vec3(0.09, 0.20, 0.19), step(0.94, hue)); al *= (0.8 + 0.4*fract(vI.x*5.0))*(0.76 + 0.48*vI.w); em = al*lamp*0.10*h; }
+      else if(m < 8.5){ float some = 0.30 + 0.5*hash(vec2(vI.x, 3.0)) + 0.25*uFine*smoothstep(8.0, 16.0, vI.z); vec2 b = panes(vUV + vI.x*37.0, mix(vec2(1.15, 1.25), vec2(0.62, 0.70), uFine), some); al = mix(vec3(0.62, 0.54, 0.46), vec3(0.50, 0.38, 0.34), vI.x)*(1.0 - 0.5*b.y); float tall = uFine*smoothstep(6.0, 9.0, vI.z); al = mix(al, vec3(0.055, 0.085, 0.17), tall*0.88); em = mix(lamp, vec3(1.0, 0.80, 0.52), tall)*b.x*(3.4 + 1.2*tall)*h + al*lamp*exp(-vUV.y*1.1)*h; } /* a tower is dark glass */
+      else if(m < 9.5){ float hue = fract(vI.x*17.0); al = vec3(0.10, 0.125, 0.21); al = mix(al, vec3(0.20, 0.10, 0.085), step(0.55, hue)); al = mix(al, vec3(0.23, 0.18, 0.15), step(0.84, hue)); al = mix(al, vec3(0.09, 0.20, 0.19), step(0.94, hue)); al *= (0.8 + 0.4*fract(vI.x*5.0))*(0.76 + 0.48*vI.w); em = al*lamp*0.10*h;
+        if(uFine > 0.0 && vI.z < 3.2){ vec2 f = max(fwidth(vUV), 1e-4), e = (vec2(0.26, 0.22) - abs(vUV))/f; float yard = clamp(min(e.x, e.y) + 0.5, 0.0, 1.0)*uFine; al = mix(al, vec3(0.05, 0.06, 0.04), yard); em = mix(em, lamp*0.30*h, yard); } /* on the board a block has a court with lamps in it: a plain roof is a cottage */ }
       else if(m < 10.5){ al = mix(vec3(0.10, 0.20, 0.12), vec3(0.24, 0.26, 0.11), hash(floor(vAt))); em = al*lamp*1.1*h; }
       else if(m > 11.5){ al = vec3(0.10); em = vec3(1.0, 0.76, 0.44)*7.0*h; }
       else { al = vec3(0.15, 0.022, 0.045)*(1.0 - 0.5*uFine); em = vec3(0.30, 0.07, 0.045)*h*(1.0 - 0.72*uFine); } /* on the board the seats are dark, as they are while somebody plays: bright red with white rows is a circus tent */
