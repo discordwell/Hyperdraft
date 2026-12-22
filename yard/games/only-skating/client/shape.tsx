@@ -501,10 +501,10 @@ export const GLYPHS = [
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
-  // and whoever came up out of it with her: a card eaten for good if she plays it, put by for the next fight, or free
+  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
-  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, and the health he gets back up with
-  "seen", "fat", "gets_up",
+  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
+  "seen", "fat", "gets_up", "long",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

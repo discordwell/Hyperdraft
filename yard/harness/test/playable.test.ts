@@ -80,6 +80,24 @@ describe("whether a game can be played through", () => {
     expect(calls.filter((c) => c === "pages" || c === "run" || c === "touch")).toEqual([]);
   });
 
+  // A bundler prints its own stack after the error (2026-12-22): the line said `at async CAC.<anonymous>` and no reason.
+  it("gives the error a build failed on, and the game's line it names, not the end of the bundler's stack", async () => {
+    const err = `✗ Build failed in 22.73s
+error during build:
+Build failed with 1 error:
+
+[plugin yard-pictures]
+ReferenceError: window is not defined
+    at eval (/w/yard/games/stub/client/fight.tsx:168:1)
+    at async ModuleRunner.import (file:///w/yard/node_modules/vite/dist/node/module-runner.js:1436:69)
+    at async CAC.<anonymous> (file:///w/yard/node_modules/vite/dist/node/cli.js:1032:3) {
+  errors: [Getter/Setter]
+}
+ ELIFECYCLE  Command failed with exit code 1.`;
+    const p = await ask({ build: () => timed({ code: 1, err }) });
+    expect(p.findings.map((f) => f.what)).toEqual(["the client does not build: ReferenceError: window is not defined at eval (/w/yard/games/stub/client/fight.tsx:168:1)"]);
+  });
+
   // The site builds from a copy that is in no git (2026-12-22): what only this tree can build is played, and said first.
   it("plays the site's own build; where the site cannot build it, plays the tree's and says so", async () => {
     const told = (built: SiteBuilt) => (a: readonly string[]): Timed => (writeFileSync(a[a.indexOf("--report") + 1]!, JSON.stringify(built)), timed());

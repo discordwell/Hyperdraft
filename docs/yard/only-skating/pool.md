@@ -251,7 +251,7 @@ A part that only does something beside something else you have is not offered to
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Flat Bar** | boss | Every card costs 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
+| **Flat Bar** | boss | Whatever a card costs, you pay 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. | any boss | The three Ollies go away by being played. |  |
 | **The Strongbox** | boss | Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. At 150 coin it does nothing, at 300 it is 75 a landing. |  |
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
@@ -307,7 +307,7 @@ A part that only does something beside something else you have is not offered to
 
 | Part | | Says | Comes from | What it does to a run | New word |
 |---|---|---|---|---|---|
-| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 10, and 10 more for each time it could have won the whole fight. | the shop's list | Showing off is the wage. |  |
+| **Hat on the Ground** | rare | Fights pay no coin. The landing that wins one pays 40, and 10 more for each time it could have won the whole fight. | the shop's list | Showing off is the wage. |  |
 | **Unbending Plate** | rare | Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, for a deck that builds one. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
@@ -319,8 +319,10 @@ One of the Management has had enough and quits: it waits past Old No, large, on 
 | Part | Who | Says | What it does to a run |
 |---|---|---|---|
 | **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins on every landing for the rest of the run, and the deck gets smaller as the bar gets longer. |
-| **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it keeps the last card left in your hand. The next fight starts with all of them in your hand, free. | The dear cards are the ones to be left with, and every turn asks: now, or free next time. |
-| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each time you beat your best landing, the last trick in it is free for good. | Which trick goes last, and whether to ride once more to beat the number. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it holds the dearest card left in your hand. Play that card and it's free, and goes off once more for every turn it waited. | Holding back. It stays held from one fight into the next, so every fight asks: can I win this one without my best card? A Tre Flip that waited four turns took a landing from 205 to 873. |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each time you beat your best landing, you get another of its last trick for good. It's in your next hand, free until you play it. | Beating yourself. Which trick goes last is which trick he wants nine of, on three energy; and his sign says how far the line is from his best, so he rides once more to beat it. |
+
+Put aside for these two: every card ever kept in every first hand (the same first turn every fight); one card that doubles each turn (carried through two acts it fells anybody); no landing smaller than the best (one Ollie a turn wins the run); every fight opening with the best landing (ordinary fights are over before he plays).
 
 Put aside: a card no page above shows (in a fight of two or three turns it is in hand half the time, so half the nights he paid for it, it is not there) and a door in Act 2 (nothing changes for the eight stops until then).
 

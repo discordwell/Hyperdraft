@@ -1,9 +1,10 @@
 // Both Sides of the Street (fights.md 28): two sides of a row who swing at each other. Each man takes on the one across
 // from him, the first of the one side on the first of the other, and as men fall whoever is left closes up. A side's spare
-// men double up on the other's, or do what the side says they do.
+// men double up on the other's, or do what the side says they do. A third side comes on by itself until a step stops it (the
+// scene's own move).
 
-import type { ActionId, EncSim, EnemyId, EnemyState } from "@yard/core";
-import { enemyByUid, showMove } from "@yard/core";
+import type { ActionId, EncSim, EnemyId, EnemyState, StepKey } from "@yard/core";
+import { enemyByUid, progressSteps, showMove } from "@yard/core";
 import { closeNow } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -26,8 +27,14 @@ export function swingOf(es: EncSim, e: EnemyState): ActionId | null {
   return side.at[him.cast ?? him.enemy] ?? side.alone;
 }
 
+/** What comes on until its step is filled, and what is said by END TURN while it does. */
+type Third = { readonly until: StepKey; readonly short: string };
+const thirdOf = (es: EncSim): Third => (roomOf(es).rule as unknown as { readonly third: Third }).third;
+const comesOn = (es: EncSim): boolean => progressSteps(es.enc.progress).some((x) => x.key === thirdOf(es).until && !x.filled);
+
 export const twoSidesRule: RoomRule = {
   id: "two_sides",
+  observe: (es) => (comesOn(es) ? { short: thirdOf(es).short } : null),
   // They show their first moves before anybody asks the room (../../module.ts), so the first turn asks again.
   hooks: { turnStart: (es) => { if (es.enc.turn === 1) for (const e of es.enc.enemies) showMove(es, e.uid, swingOf(es, e) ?? e.intent!.action); } },
   foes: {

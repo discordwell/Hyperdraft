@@ -1,5 +1,6 @@
-// What the bosses of Acts 2 and 3 do to a landing (mechanics/line/habits.ts `fat`, `seen`), and who steps in once a room
-// is cleared (content/act2.ts `WAVES2`, act3.ts `WAVES3`): the answers to one huge landing on the first turn.
+// What the bosses and hard fights of Acts 2 and 3 do to a line (mechanics/line/habits.ts `fat`, `seen`, `learns`, `long`), and
+// who steps in once a room is cleared or a foe calls (content/act2.ts `WAVES2`, act3.ts `WAVES3`, `LATER3`): the answers to one
+// huge landing on the first turn.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -13,10 +14,11 @@ import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, lineIn, read } from "./helpers/fight.ts";
+import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
-const start = (key: string): GameState => fightOf(game, fight(key) as string, [...STARTER]);
+const start = (key: string, more: readonly string[] = []): GameState => fightOf(game, fight(key) as string, [...STARTER, ...more]);
 const habitN = (k: FoeKey): number => (game.content.enemies[foe(k)]!.mech![LINE] as unknown as FoeLine).habit!.n;
 const foes = (s: GameState) => (s.screen.screen === "encounter" ? read(game, s).enc.enemies : []);
 const boss = (s: GameState, k: FoeKey) => foes(s).find((e) => e.enemy === foe(k))!;
@@ -40,13 +42,24 @@ const told = (s: GameState, k: FoeKey) => {
   return { says: landPrice(es, l, boss(s, k).uid as number).words, stands: standsAt(es, l, boss(s, k).uid, landsFor(s, k)) };
 };
 const land = (s: GameState, k: FoeKey) => endTurn(game, s, `land:${boss(s, k).uid as number}`).state;
+/** The line with this many kinds of trick on its bar. */
+const ofKinds = (s: GameState, n: number): GameState => edit(game, s, (es) => void KINDS.slice(0, n).forEach((k) => (lineOf(es)!.bar[k] = 1)));
+const toCome = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
+/** The room cleared by one landing nobody gets up from, behind Block nobody gets through. */
+const cleared = (s: GameState): GameState => endTurn(game, ofKinds(lined(s, 100_000, 5000), 3), `land:${foes(s)[0]!.uid as number}`).state;
+/** The fight as whoever comes last stands there, everybody before them down. */
+function last(key: string): GameState {
+  let s = start(key);
+  while (toCome(s) > 0) s = cleared(s);
+  return s;
+}
 
 describe("Suet's hot fat", () => {
   /** Her health after a landing of so many points on him, with no hit of his own to count: only his fat differs between the two. */
-  const hp = (points: number, block: number): number => land(lined(start("a2-boss"), points, block), "cook").run.hp;
+  const hp = (points: number, block: number): number => land(lined(last("a2-boss"), points, block), "cook").run.hp;
 
   it("hits her for one in so many of the health a landing took, and the Land button says how much", () => {
-    const s = lined(start("a2-boss"), 3 * habitN("cook"));
+    const s = lined(last("a2-boss"), 3 * habitN("cook"));
     const back = Math.floor(landsFor(s, "cook") / habitN("cook"));
     expect(back).toBeGreaterThan(1);
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
@@ -55,26 +68,26 @@ describe("Suet's hot fat", () => {
 
   it("is stopped by Block, and a small landing spits nothing", () => {
     expect(hp(1, 500)).toBe(hp(3 * habitN("cook"), 500));
-    expect(told(lined(start("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
+    expect(told(lined(last("a2-boss"), 1), "cook").says).not.toContain("Hot fat");
   });
 });
 
 describe("Lord Alabaster has seen better", () => {
   it("takes a part of a landing no bigger than the best on him, and the whole of a bigger one; the button and his plate say so", () => {
-    const first = lined(start("a3-boss"), 60);
+    const first = lined(last("a3-boss"), 60, 500);
     const full = boss(first, "lord").hp;
     const deals = landsFor(first, "lord");
     const after = land(first, "lord");
     expect(full - boss(after, "lord").hp).toBe(deals);
     expect(managementNow(read(game, after), lineIn(game, after)).seen).toEqual([{ uid: boss(after, "lord").uid as number, best: deals }]);
 
-    const again = lined(after, 60);
+    const again = lined(after, 60, 500);
     expect(told(again, "lord").says).toContain("has seen better");
     const twice = land(again, "lord");
     expect(boss(again, "lord").hp - boss(twice, "lord").hp).toBe(Math.floor(landsFor(again, "lord") / habitN("lord")));
     expect(boss(twice, "lord").hp).toBe(told(again, "lord").stands);
 
-    const more = lined(twice, 90);
+    const more = lined(twice, 90, 500);
     expect(told(more, "lord").says).not.toContain("has seen better");
     expect(boss(more, "lord").hp - boss(land(more, "lord"), "lord").hp).toBe(landsFor(more, "lord"));
   });
@@ -87,27 +100,75 @@ describe("who steps in once a room is cleared", () => {
   it("a landing that clears the room ends no fight that has more to come, carries nothing on to them, and the screen named them from the first turn", () => {
     expect(inWaves.length).toBeGreaterThan(20);
     for (const key of inWaves) {
-      const s = lined(start(key), 100_000);
-      const wave = game.content.cases[fight(key)]!.waves[0]!.enemies.map((x) => game.content.enemies[x.enemy]!);
-      expect(next(s).flatMap((x) => Array.from({ length: x.n }, () => x.name)).sort(), key).toEqual(wave.map((e) => e.name).sort());
-      const after = endTurn(game, s, `land:${foes(s)[0]!.uid as number}`).state;
-      expect(foes(after).map((e) => [e.enemy, e.hp]), key).toEqual(wave.map((e) => [e.id, foes(after).find((x) => x.enemy === e.id)!.maxHp]));
-      expect(next(after), key).toEqual([]);
+      let s = start(key);
+      for (const w of game.content.cases[fight(key)]!.waves) {
+        const wave = w.enemies.map((x) => game.content.enemies[x.enemy]!);
+        expect(next(s).flatMap((x) => Array.from({ length: x.n }, () => x.name)).sort(), key).toEqual(wave.map((e) => e.name).sort());
+        s = cleared(s);
+        expect(foes(s).map((e) => [e.enemy, e.hp]), key).toEqual(wave.map((e) => [e.id, foes(s).find((x) => x.enemy === e.id)!.maxHp]));
+      }
+      expect(next(s), key).toEqual([]);
     }
+  });
+});
+
+describe("Act 3's hard fights and its boss, against a line that multiplies", () => {
+  const sign = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).sign;
+  const trick = (s: GameState, k: string): GameState => {
+    const at = plantHand(game, s, [k]);
+    return play(game, at, inHand(game, at, k)[0]!).state;
+  };
+
+  it("have more in them than one landing: the biggest there is ends none of them, and whoever comes last is met on the worst he does", () => {
+    for (const [key, rooms, worst] of [["a3-oath", 3, ["Great Swing"]], ["a3-private", 3, ["Two Stars", "Hang It Up", "Two Stars"]], ["a3-boss", 3, ["Off the Floor, Please"]]] as const) {
+      let [s, n] = [cleared(start(key)), 1];
+      while (toCome(s) > 0) [s, n] = [cleared(s), n + 1];
+      expect([key, n + 1]).toEqual([key, rooms]);
+      const at = observe(game, s).screen as unknown as { readonly enemies: readonly { readonly intent: { readonly name: string } | null }[] };
+      expect(at.enemies.map((e) => e.intent?.name), key).toEqual(worst);
+    }
+  });
+
+  it("the first Oathless calls the next with his pen, whether or not he is felled, so she can have two in one landing at the price of a ride", () => {
+    const rode = endTurn(game, lined(start("a3-oath"), 1, 500), "ride").state;
+    expect(foes(rode).map((e) => e.enemy)).toEqual([foe("oathless"), foe("oathless")]);
+    const both = cleared(rode);
+    expect([foes(both).length, toCome(both)]).toEqual([1, 0]);
+  });
+
+  it("an Oathless hits her for each trick of the kind she played most last turn, and for none on the first", () => {
+    const s = start("a3-oath", ["kickflip", "kickflip"]);
+    expect(sign(s)).toBeNull();
+    const next = endTurn(game, trick(s, "kickflip"), "ride").state;
+    const standing = foes(next).length;
+    expect(sign(next)).toEqual({ kind: "flip", hits: standing * habitN("oathless") });
+    const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
+    expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(standing * habitN("oathless"));
+    expect(flat.run.hp - trick(flat, "ollie_180").run.hp).toBe(0);
+  });
+
+  it("a Critic hits her for each trick past his patience in a turn, and her plate counts down to it", () => {
+    const h = (game.content.enemies[foe("critic")]!.mech![LINE] as unknown as FoeLine).habit!;
+    const at = (n: number): GameState => edit(game, start("a3-private", ["kickflip"]), (es) => {
+      lineOf(es)!.tricksThisTurn = n;
+      es.enc.player.block = 0;
+    });
+    const lost = (n: number): number => at(n).run.hp - trick(at(n), "kickflip").run.hp;
+    expect([lost(h.n - 1), lost(h.n), lost(h.n + 5)]).toEqual([0, h.hits, h.hits]);
+    const long = (n: number) => managementNow(read(game, at(n)), lineIn(game, at(n))).long;
+    expect([long(0), long(h.n + 2)]).toEqual([{ left: h.n, hits: h.hits }, { left: 0, hits: h.hits }]);
   });
 });
 
 describe("a foe that gets back up", () => {
   const TWICE = [["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
   const BIG = 90_000;
-  /** The line with this many kinds of trick on its bar. */
-  const ofKinds = (s: GameState, n: number): GameState => edit(game, s, (es) => void KINDS.slice(0, n).forEach((k) => (lineOf(es)!.bar[k] = 1)));
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
 
   it("falls to a landing whole, gets back up once with half his health, and the next one ends him; the button and his plate say so", () => {
     for (const [key, k] of TWICE) {
-      const s = lined(start(key), BIG, 5000);
+      const s = lined(last(key), BIG, 5000);
       const uid = boss(s, k).uid as number;
       const half = Math.ceil(boss(s, k).maxHp / 2);
       expect([key, upWith(s)]).toEqual([key, [{ uid, with: half }]]);
@@ -123,17 +184,17 @@ describe("a foe that gets back up", () => {
 
   it("stays down for a landing with three kinds of trick, and not for one with two", () => {
     for (const [key, k] of TWICE) {
-      const two = ofKinds(lined(start(key), BIG, 5000), 2);
+      const two = ofKinds(lined(last(key), BIG, 5000), 2);
       expect([key, landing(two, k).up.length, foes(land(two, k)).some((e) => e.enemy === foe(k))]).toEqual([key, 1, true]);
-      const three = ofKinds(lined(start(key), BIG, 5000), 3);
+      const three = ofKinds(lined(last(key), BIG, 5000), 3);
       expect([key, landing(three, k).up, told(three, k).says.includes("stays down")]).toEqual([key, [], true]);
       expect([key, foes(land(three, k)).some((e) => e.enemy === foe(k))]).toEqual([key, false]);
     }
   });
 
   it("makes the move he was about to make, as a foe who did not fall would, but a Huntsman's aim is broken by it", () => {
-    const s = lined(start("a3-boss"), BIG);
-    const small = lined(start("a3-boss"), 1);
+    const s = lined(last("a3-boss"), BIG);
+    const small = lined(last("a3-boss"), 1);
     expect(s.run.hp - land(s, "lord").run.hp).toBe(small.run.hp - land(small, "lord").run.hp);
     expect(s.run.hp - land(s, "lord").run.hp).toBeGreaterThan(0);
 
@@ -144,11 +205,11 @@ describe("a foe that gets back up", () => {
   });
 
   it("spits the hot fat of all the health a landing took as it felled him", () => {
-    const s = lined(start("a2-boss"), BIG, 5000);
+    const s = lined(last("a2-boss"), BIG, 5000);
     const back = Math.floor(boss(s, "cook").hp / habitN("cook"));
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
-    const bare = lined(start("a2-boss"), BIG);
-    const small = lined(start("a2-boss"), 1);
+    const bare = lined(last("a2-boss"), BIG);
+    const small = lined(last("a2-boss"), 1);
     expect(land(small, "cook").run.hp - land(bare, "cook").run.hp).toBe(back);
   });
 

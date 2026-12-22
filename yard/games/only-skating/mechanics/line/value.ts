@@ -28,7 +28,7 @@ import { decayOf, spinTimes } from "./bar.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf, lineRunOf } from "../state.ts";
-import { NO_COMPANY, companyWorth, lineStarts, noCompany, putWorth } from "./company.ts";
+import { NO_COMPANY, companyWorth, lineStarts, noCompany, waitsAdds, waitsWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
@@ -93,6 +93,15 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
     for (const k of KINDS) bar[k] += share * s[k];
   }
   return { tricks, plain, bar };
+}
+
+/** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
+function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
+  const w = waitsAdds(es, s);
+  if (w === null) return hand;
+  const bar = { ...hand.bar } as Bar;
+  for (const k of KINDS) bar[k] += w.bar[k];
+  return { tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
 }
 
 // ---- a landing next turn -------------------------------------------------------------------------------------------------
@@ -196,7 +205,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   const handFresh = nextHand(es, energy);
   // What a clause owes her next turn, for better or worse, and the wipe-out's energy.
   const owed = s.next.energy - wipe.energy;
-  const handOpen = owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh;
+  const handOpen = withWaiting(es, s, owed !== 0 || s.next.draw !== 0 ? nextHand(es, energy + owed, s.next.draw) : handFresh);
   const open = landsNext(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), handOpen);
   const plain = landsNext(es, fresh, 0, 0, fresh.bar, handFresh);
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
@@ -235,7 +244,7 @@ const FIGHTS_AHEAD = 7;
 function companyGives(es: EncSim, s: LineState): number {
   const w = usualFight(lineTuning(es.game));
   const before = lineRunOf(es.run)?.company ?? NO_COMPANY;
-  return FIGHTS_AHEAD * companyWorth(es, s, before, w) + putWorth(es, s, w);
+  return FIGHTS_AHEAD * companyWorth(es, s, before, w) + waitsWorth(es, s, w);
 }
 
 /** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */

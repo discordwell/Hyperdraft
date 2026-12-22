@@ -20,10 +20,10 @@ import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, fir
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, symbolBlock, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { isChip } from "./chipper.ts";
-import { costsNothing, eats, playedOnce } from "./company.ts";
+import { costsNothing, eats, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
-import { hushedNow, trickAgainstSign } from "./habits.ts";
+import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
@@ -99,6 +99,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
+  if (trick) trickTooMany(es, s);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
@@ -128,8 +129,9 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
 
 /** What the Twin Tail adds to a play, after all its card does: the trick again. */
 const TWIN = "twin";
-/** A trick that cost her nothing, under the Twin Tail, does what it does twice (core `playing`). */
-export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, effect: Effect): Effect {
+/** A card that waited goes off once more for each turn it did; and a trick that cost her nothing, under the Twin Tail, does what it does twice (core `playing`). */
+export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
+  const effect = waited(s, card, once);
   if (cost > 0 || !holds(es, "twin_tail")) return effect;
   const at = dataOf(es, card);
   return at === null || barSize(printOf(es, s, at.d, at.tier)) === 0 ? effect : [...effect, { op: "mech", id: LINE, ev: TWIN, n: 1 }];

@@ -22,7 +22,7 @@ import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
 import { endDay, startDay } from "./days.ts";
-import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads, tierGold } from "./leads.ts";
+import { addFollowUps, dropClosedLeads, joinsTake, leadsToCome, shiftOpenLeads, tierGold } from "./leads.ts";
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
@@ -506,6 +506,8 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
     if (grant.grant === "relicOf") bonus.push({ choice: "relicOf", relics: grant.relics });
+    if (grant.grant === "oneOf") bonus.push({ choice: "thing", key, shows: grant.of.length, of: grant.of });
+    if (grant.grant === "nextLead") bonus.push({ choice: "nextLead", key, from: grant.from });
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : {}) });
@@ -601,6 +603,7 @@ function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choic
   const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
   return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
     const thing = useful.find((t) => name(t) === n)!;
+    if (thing.gives === "relic") return rollRelics(run, roll.key, relicPool(game, run, ["common"]), 1, 0).map((relic) => ({ gives: "relic", relic }));
     if (thing.gives !== "card") return [thing];
     return rollOffer(game, run, roll.key, [thing.rarity], "rare").map((card) => ({ gives: "card", card }));
   });
@@ -628,6 +631,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }
   if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
+  if (roll.choice === "nextLead") return { choice: "thing", options: leadsToCome(game, run, roll.key, roll.from).map((lead) => ({ gives: "lead", lead })) };
   if (roll.choice === "roadRelic") return { choice: "prizeRelic", options: [roll.relic] };
   if (roll.choice === "relicOf") return { choice: "eliteRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
@@ -828,6 +832,12 @@ export function rewardAction(sim: Sim, action: Action): void {
     const thing = action.t === "takeThing" ? head.options[action.at] : undefined;
     if (thing === undefined) throw new Error(`${action.t} does not answer a choice of things`);
     if (thing.gives === "gold") gainGold(sim, thing.n);
+    if (thing.gives === "relic") giveRelic(sim, thing.relic);
+    if (thing.gives === "lead") sim.state.run.nextLead = thing.lead;
+    if (thing.gives === "exhibit") {
+      setFlag(sim, thing.flag);
+      if (thing.owes !== undefined) screen.later = [{ choice: "favor", favor: thing.owes }, ...screen.later];
+    }
     // Work on the deck is done on the study screen, which comes back to the choices after this one.
     if (thing.gives === "deck") screen.later = [{ choice: "deck", does: thing.does, n: thing.n }, ...screen.later];
     if (thing.gives === "card") {

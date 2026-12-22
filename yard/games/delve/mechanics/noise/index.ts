@@ -664,7 +664,7 @@ export const noise: Mechanic = {
   },
   // The arrivals told and the one owed that have not come in (HG, LN38; T5 r10 looker-first-timer F2: the screen said "The
   // last of them are in: beat the 1 standing" beside "A Lake Eel ... is coming"), so it says the room must be cleared
-  // before the one told comes in. The same count as a won fight's `neverCame`.
+  // before one more comes in. The same count as a won fight's `neverCame`.
   coming: (_es, s) => {
     const n = st(s);
     return n.told.length + (n.owed === null ? 0 : 1);

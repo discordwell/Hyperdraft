@@ -18,7 +18,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId, RelicId, Seed } from "../ids.ts";
-import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, PrizeThing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
+import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -42,6 +42,7 @@ import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
 import { applyHub, hubOffers, modulesOf, stopOffers, stopSays } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
+import { thingSaid } from "../text/things.ts";
 
 /** The game's map rules, or null for a run on the lead board. */
 export function mapRulesOf(game: Game): MapRules | null {
@@ -750,16 +751,29 @@ export function passRowScenes(state: GameState): void {
 /** The cases a kind dealt as the player enters may be dealt in an act: its pool. */
 const entryCases = (game: Game, rules: MapRules, kind: StopKind, act: ActNo): readonly CaseId[] => kindPools(game, act, rules).get(kind) ?? [];
 
-/** The part of a kind's pool this stop is dealt from (content `MapRules.some`): one of the rooms on its list the run has not met, by the stop's own roll, or the rest. */
+/**
+ * The part of a kind's pool this stop is dealt from (content `MapRules.some`): the rooms on its list, by the stop's own
+ * roll or, under `apart`, because the last stop of the kind held none; or the rest. Of the listed rooms, one the run has
+ * met in no act; with none such, one this act has not dealt; with none of those either, the rest of the pool.
+ */
 function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, pool: readonly CaseId[]): readonly CaseId[] {
   const some = rules.some?.[s.kind];
   if (some === undefined) return pool;
   const listed = some.rooms.flat();
+  const rest = pool.filter((c) => !listed.includes(c));
   const met = [...run.closed, ...Object.values(map.dealt ?? {})];
-  const left = some.rooms.filter((room) => !room.some((c) => met.includes(c))).flat();
-  const here = pool.filter((c) => left.includes(c) && (rules.caseRows?.[c] ?? 0) <= s.row);
-  const takes = here.length > 0 && rollBelow(run.seed, rngKeys.mapCases(map.act, `${s.kind}/${s.id}`), 0, 10000) < some.bps;
-  return takes ? here : pool.filter((c) => !listed.includes(c));
+  const here = pool.filter((c) => listed.includes(c) && !met.includes(c) && (rules.caseRows?.[c] ?? 0) <= s.row);
+  if (here.length === 0) return rest;
+  const fresh = here.filter((c) => !some.rooms.some((room) => room.includes(c) && room.some((x) => met.includes(x))));
+  // The case of the kind's last stop he took: this act's by its deal, and at the act's first, the last one closed before it.
+  const kinds = new Map(map.stops.map((x) => [x.id, x.kind]));
+  const before = map.taken.filter((id) => id !== s.id && kinds.get(id) === s.kind).at(-1);
+  const does = rules.kinds[s.kind]?.does;
+  const cases = does?.does === "fight" ? (does.cases ?? []) : [];
+  const last = before === undefined ? run.closed.filter((c) => cases.includes(c)).at(-1) : map.dealt?.[before];
+  const owed = some.apart === true && (last === undefined || !listed.includes(last));
+  if (!owed && rollBelow(run.seed, rngKeys.mapCases(map.act, `${s.kind}/${s.id}`), 0, 10000) >= some.bps) return rest;
+  return fresh.length > 0 ? fresh : here;
 }
 
 /**
@@ -1012,14 +1026,6 @@ export type MapView = {
    * screen the step left, until the player's next action; absent when none shows.
    */
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
-};
-
-/** A thing a prize stop holds, in a few words: "a rare card", "a card taken out". */
-export const thingSaid = (t: PrizeThing, w: Pick<Words, "money">): string => {
-  if (t.gives === "card") return `a ${t.rarity} card`;
-  if (t.gives === "gold") return `${t.n} ${moneyWord(w)}`;
-  const n = t.n === 1 ? "a card" : `${t.n} cards`;
-  return t.does === "remove" ? `${n} taken out` : t.does === "copy" ? (t.n === 1 ? "a second of a card" : `a second of ${n}`) : `${n} made better`;
 };
 
 /**

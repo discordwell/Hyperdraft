@@ -40,7 +40,7 @@ const takeWords = (slots: readonly string[]): string => {
 
 /** The pays back in the board's words, as rewardText writes them. */
 const inWords = (v: LeadView): string =>
-  v.pays.map((p) => and([...(p.goldRange !== undefined ? [`${p.goldRange.min} to ${p.goldRange.max} gold`] : p.gold > 0 || !(p.card || p.relic) ? [`${p.gold} gold`] : []), ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...(p.owes === undefined ? [] : ["a favor"]), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
+  v.pays.map((p) => and([...(p.goldRange !== undefined ? [`${p.goldRange.min} to ${p.goldRange.max} gold`] : p.gold > 0 || !(p.card || p.relic || p.gives !== undefined) ? [`${p.gold} gold`] : []), ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...(p.owes === undefined ? [] : ["a favor"]), ...(p.gives ?? []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
 
 /** An elite's gold: a range, and the middle of it for what reads one number. */
 const ELITE_GOLD = { gold: 34, goldRange: { min: 28, max: 40 } };

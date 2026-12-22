@@ -59,8 +59,8 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
   );
 }
 
-/** What the crowd asks, over the stage; `says` is the fight's own line, which her answer would take off the page. */
-export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said | null; readonly rect: Rect; readonly phone?: boolean }) {
+/** What the crowd asks, over the stage; `says` is the fight's own line, which her answer would take off the page. On a phone `guest` keeps the right end free for whoever has turned up in the crowd (trace.tsx), who would stand on the last answer. */
+export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said | null; readonly rect: Rect; readonly phone?: boolean; readonly guest?: boolean }) {
   const asks = props.crowd.asks;
   const p = props.phone === true;
   if (asks === null) return null;
@@ -71,7 +71,7 @@ export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said
         <Glyph name="crowd" size={p ? 22 : 44} />
         {CROWD_ASKS}
       </p>
-      <div style={{ display: "flex", gap: p ? 8 : 16, width: "100%", justifyContent: "center", alignItems: "stretch" }}>
+      <div style={{ display: "flex", gap: p ? 8 : 16, width: "100%", justifyContent: "center", alignItems: "stretch", ...(p && props.guest === true ? { boxSizing: "border-box", paddingRight: 76 } : {}) }}>
         {asks.map((a, i) => (
           <Tile key={a.kind} ask={a} first={i === 0} step={props.crowd.step} phone={p} />
         ))}
