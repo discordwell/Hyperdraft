@@ -217,15 +217,15 @@ const words: Partial<Words> = {
   notesOnIntent: true,
   statusEnds: "ends",
   hits: "reached",
-  // "Lancetfish hits for 8: 8 stopped on your floor, and you take nothing": guards meet a strike before anything of hers.
-  takenBeforeBlock: "stopped on your floor",
+  // "Lancetfish hits for 8: 8 stopped, and you take nothing": a guard stopped it, or Dazzle halved it, or it missed.
+  takenBeforeBlock: "stopped",
   // A kin's health rising: its damage worn off as her turn starts, or what it ate.
   foeRecovers: "gains",
   dayOffName: { rest: "Rest", study: "Practise", fence: "The cleaners" },
   dayOffAction: { rest: "rest", study: "practise a card", fence: "shop" },
   finishUpgrades: "leave without practising a card",
   leaveShop: "leave the cleaners",
-  standingPile: "On the floor",
+  standingPile: "Laid or on your floor",
   // Every fight is won by felling the hunter, so how it was won says nothing.
   fightPassed: "Fight won",
   discardPile: "Spent pile",

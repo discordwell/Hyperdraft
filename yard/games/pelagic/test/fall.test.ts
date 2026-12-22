@@ -165,6 +165,9 @@ describe("mana", () => {
     odd.cast("gold");
     expect(manaNow(odd.s)).toBe(0);
   });
+  it("any mana pays the rest of a cost, first what the other cards in her hand can spare", () => {
+    expect(refilled(["source-glow", "source-drift", "source-drift"], ["two", "glow"]).cast("two").s.mana).toEqual({ glow: 1, drift: 0, heat: 0, any: 0 });
+  });
   it("mana comes anew each turn, and what is left is gone", () => {
     const w = refilled(["source-heat", "source-heat"], ["two"]);
     w.take({ t: "endTurn", payload: "" });
