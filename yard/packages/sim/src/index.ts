@@ -62,6 +62,7 @@ export * from "./fight-ends.ts";
 export * from "./fight-ends-read.ts";
 export * from "./fight-ends-recorded.ts";
 export * from "./first-timer.ts";
+export * from "./first-meeting.ts";
 export * from "./habits.ts";
 export * from "./counts.ts";
 export * from "./wait.ts";

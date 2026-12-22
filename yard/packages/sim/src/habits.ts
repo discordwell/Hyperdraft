@@ -30,9 +30,9 @@
 // act's lowest share. A player that likes all cards alike (a game whose cards its table cannot tell apart) passes by
 // chance, at the same share.
 //
-// A ROLL is keyed by the run's first screen, the salt, the act, the day, the stop and the choices on offer, so a run plays
-// the same way twice, and another salt plays the seed another way. Like every bot, it never sees the seed. `bold` rolls
-// nothing.
+// A ROLL is keyed by the screen it is made on (the run as the player sees it, its place on the map or board included) and
+// the salt, so a run plays the same way twice, and another salt plays the seed another way. Like every bot, it never
+// sees the seed. `bold` rolls nothing.
 //
 // A kit file: it runs in builds from before it, on their own players.
 
@@ -65,7 +65,7 @@ type Preset = Readonly<Record<Habit, Careful>> & {
 export const HABITS = {
   bold: { rest: 0.2, hard: 0.25, gift: 0 },
   full: {
-    rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.08]],
+    rest: [[0.25, 0.7], [0.5, 0.25], [0.95, 0.14]],
     hard: [[Infinity, 0.14]],
     gift: 0,
     everywhere: true,
@@ -173,7 +173,7 @@ function crossed(obs: Observation, at: Crossing, habits: HabitsName, roll: Roll)
   const { hp, maxHp } = obs.run;
   const careful = presetOf(habits)[at.habit];
   const chance = typeof careful === "number" ? (hp < careful * maxHp ? 1 : 0) : (careful.find(([under]) => hp < under * maxHp)?.[1] ?? 0);
-  const isCareful = chance === 1 || (chance > 0 && roll(`${at.habit} ${[...at.bold, ...at.careful].map((l) => l.key).join()}`) < chance);
+  const isCareful = chance === 1 || (chance > 0 && roll(at.habit) < chance);
   return without(obs, new Set(isCareful ? at.bold : at.careful));
 }
 
@@ -250,7 +250,6 @@ export class HabitBot implements Bot {
   private readonly told = new Map<string, { readonly game: Game; readonly bot: Bot }>();
   /** The names of the gifts this run took. */
   private readonly held = new Set<string>();
-  private run: number | null = null;
 
   constructor(game: Game, inner: Bot, habits: HabitsName, more: HabitsMore = {}) {
     const preset = presetOf(habits);
@@ -274,15 +273,13 @@ export class HabitBot implements Bot {
     for (const { bot } of this.told.values()) bot.reset();
     this.meetings?.reset();
     this.held.clear();
-    this.run = null;
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
-    this.run ??= mixString(JSON.stringify(obs));
     this.meetings?.see(obs);
     if (obs.screen.view === "encounter") return this.fight(obs, model);
-    const { act, day, map } = obs.run;
-    const roll: Roll = (choice) => unit(mix(this.run!, this.salt, mixString(`${act} ${day} ${map?.at ?? ""} ${choice}`)));
+    let screen: number | null = null;
+    const roll: Roll = (choice) => unit(mix((screen ??= mixString(JSON.stringify(obs))), this.salt, mixString(choice)));
     const { gifts, backs } = this.preset.everywhere === true ? offeredAt(this.game, obs, this.held) : NOTHING;
     const kept = without(obs, new Set(obs.legal.filter((l) => backs.some((h) => h.key === l.key))));
     const seen = this.withPasses(withHabits(this.game, kept, this.habits, roll, this.held), model, roll);
@@ -290,7 +287,7 @@ export class HabitBot implements Bot {
     const gift = gifts.find((h) => h.key === own.key);
     if (gift !== undefined) this.held.add(gift.name);
     // On a board a day off is one way to spend the day among others: that is the player's choice, and what it does with it the habit's.
-    const dayOff = this.preset.everywhere === true && map === undefined ? healOrStudy(seen) : null;
+    const dayOff = this.preset.everywhere === true && obs.run.map === undefined ? healOrStudy(seen) : null;
     if (dayOff === null || ![...dayOff.bold, ...dayOff.careful].some((l) => l.key === own.key)) return own;
     return this.inner.decide(crossed({ ...seen, legal: [...dayOff.bold, ...dayOff.careful] }, dayOff, this.habits, roll), model);
   }
@@ -321,7 +318,7 @@ export class HabitBot implements Bot {
     const skips = legal.filter((l) => l.action.t === "skipCard");
     if (takes.length === 0 || skips.length === 0) return obs;
     const share = pass[Math.min(obs.run.act, pass.length) - 1]!;
-    const place = standing(model, this.judge, (what) => roll(`${what} ${screen.choice.options.map((c) => ("id" in c ? c.id : "")).join()}`));
+    const place = standing(model, this.judge, roll);
     return without(obs, new Set(place < share ? takes : skips));
   }
 }
