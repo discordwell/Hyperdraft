@@ -40,6 +40,7 @@ const cast: Record<string, Person | Creature> = {
   hound: animal("beast", I.slate, I.iron),
   thief: animal("beast", I.folk, I.lamp),
   stowe: person(I.mantleDeep, I.crown, I.slate, "staff"),
+  toll: person(I.tile, I.oak, I.mask, "hammer"),
   hornblower: person(I.copper, I.brass, I.mask, "horn"),
   bearer: person(I.iron, I.wine, I.mask, "shield"),
   hallminer: person(I.mantleDeep, I.slateDeep, I.mask, "pick"),

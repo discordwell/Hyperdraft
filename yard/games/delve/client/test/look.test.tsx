@@ -43,7 +43,7 @@ const ENEMIES = Object.keys(game.content.enemies);
  * change list, `pnpm art:handoff --game delve`). A kind painted is taken off the list, which the test below asks.
  */
 const ADDED_FOES: ReadonlySet<string> = new Set(
-  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
+  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
 const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];

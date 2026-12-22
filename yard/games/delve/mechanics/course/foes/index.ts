@@ -33,6 +33,7 @@ import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
 import { tender } from "./tender.ts";
 import { thief } from "./thief.ts";
+import { toll } from "./toll.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
@@ -56,6 +57,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   tender,
   tender2: tender,
   thief,
+  toll,
   watch,
 };
 
