@@ -1080,7 +1080,7 @@ export function takeOutOfferTip(offer: TakeOutState, n: number, gold: number, go
   const title = `Take a card out: ${n} prize money`;
   if (offer === "used") return { title: takenOutWords(gone), line: "Nan takes one card out a visit, and she has." };
   if (offer === "short") return { title, line: `${notNow(false, n, gold)} Nan takes one card of your deck out for good.` };
-  if (offer === "none") return { title, line: "Nan keeps every card of your deck in: every deck needs them." };
+  if (offer === "none") return { title, line: "There is no card in your deck that Nan can take out." };
   return { title, line: "Opens your deck. Pick the card Nan takes out for good, or go back with nothing taken." };
 }
 
@@ -1166,8 +1166,9 @@ export const TAKE_OUT_WORDS = {
   gone: "It's gone for good.",
   take: "Take it out",
   // The owner, LN169 (1), LN185 (2): "say on the shop page why Duck is not on the take-out list". At rest, and each card
-  // says its own (`keptWhy`).
-  stays: "Greyed cards stay in: every deck needs them.",
+  // says its own (`keptWhy`), at rest no reason that is not every one's. Regression (a first-time player, 2026-12-22): "every deck
+  // needs them" stood over a greyed Buffering, which no deck needs.
+  stays: "Greyed cards stay in.",
 } as const;
 
 /**
@@ -1191,7 +1192,7 @@ export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, a
   if (def?.kept !== undefined && def.kept !== false) return KEPT_WHY[card.card as string] ?? "Nan keeps your last one in: every deck needs it.";
   // Core rule 126: never his last card aimed at a thing (the chassis's last Attack).
   if (def?.type === "attack") return "Nan keeps it in your deck: it's the last card you can aim at a thing.";
-  return "Nan keeps it in your deck: every deck needs it.";
+  return "It stays in your deck for good.";
 }
 
 /** What the take-out's offer says once it is done: the card by name where the page saw it go. */
