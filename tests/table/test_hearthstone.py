@@ -274,9 +274,7 @@ def before_a_trap(trap: str) -> tuple[Hearth, int, int]:
     g.sides[me].mana = 9
     mine = stand(game, me, "trapper")
     held = hold(game, me, "pack_mother")[0]
-    of = {c.key: c for c in g.sides[foe].deck if c.key in TRAPS}
-    ids = sorted(c.id for c in of.values())  # which trap has which id says nothing
-    assert len(ids) == len(TRAPS), of
+    ids = [g.make(k).id for k in TRAPS]  # which trap has which id says nothing
     first, *rest = [Card(id, key) for id, key in zip(ids, (trap, *(k for k in TRAPS if k != trap)))]
     g.sides[foe].deck = [c for c in g.sides[foe].deck if c.key not in TRAPS][:3] + rest
     g.sides[foe].hearth.append(Stone(first, True))

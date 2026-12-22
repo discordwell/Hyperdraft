@@ -11,7 +11,7 @@ LISTS: dict[str, dict[str, int]] = {
                 "red_mask": 1, "ember_blade": 2, "iron_wall": 1, "hearth_keeper": 1, "anvil_brute": 2,
                 "last_one_standing": 2, "forge_master": 2, "wounded_general": 1, "red_sky_dragon": 2, "old_river": 1,
                 "ashborn_falconer": 2, "stone_breaker": 2},
-    "Hunter": {"snare": 1, "powder_keg": 2, "ambush": 2, "jaws": 2, "pack_leader": 2, "beetle_keeper": 2, "trapper": 1,
+    "Hunter": {"snare": 2, "powder_keg": 2, "ambush": 1, "jaws": 2, "pack_leader": 2, "beetle_keeper": 2, "trapper": 1,
                "blade_rat": 2, "aimed_shot": 2, "loose_the_hounds": 1, "beast_friend": 2, "red_hunter": 2,
                "pack_mother": 2, "old_tracker": 1, "horned_king": 1, "hearth_keeper": 1, "ashborn_falconer": 1,
                "smoke_drinker": 2, "spirit_steed": 1},
