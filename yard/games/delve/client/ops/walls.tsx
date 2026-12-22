@@ -8,11 +8,11 @@ import { g } from "./line.tsx";
 
 const RIGHT = "→→";
 
-export const WALLS_LINES: Lines<"mendWalls" | "robWall" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
+export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
   // Each wall it reaches gains its number: "+5 →→" to the right, "+5 all" on every wall.
   mendWalls: (op, tier, t) => `${g("wall")}+${sizeAt(t, op.size, tier)} ${op.at === "all" ? "all" : RIGHT}`,
-  // One hit for its number and the front wall's health, which is halved.
-  robWall: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}+${g("wall")} ${g("wall")}½`,
+  // Every wall gives half its health, and one hit for its number and all of it.
+  robWalls: (op, tier, t) => `${g("wall")}-½ ${g("hit")}${sizeAt(t, op.size, tier)}+½${g("wall")}`,
   // A battering hit and one that reaches past walls meet the walls to its right as a plain hit.
   unbatter: () => `${g("batter")}${g("reach")}→${g("wall")} ${RIGHT}`,
   // A hit on a wall to its right is hit back.

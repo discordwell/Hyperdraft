@@ -1609,7 +1609,7 @@ function withRise(op: CourseOp, rise: number): CourseOp {
     case "hitPerStatuses":
     case "cairnfall":
     case "stone":
-    case "robWall":
+    case "robWalls":
     case "hitBack":
       return { ...op, size: up(op.size) };
     case "spendOre":
@@ -1792,7 +1792,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
 }
 
 /** The ops whose fire hits a foe (core's hit, which a foe's Guard takes first), as `spendOre` does with the ops it pays for. */
-const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "robWall", "cairnfall"]);
+const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "robWalls", "cairnfall"]);
 const strikesFoes = (op: CourseOp): boolean => STRIKE_OPS.has(op.op) || (op.op === "spendOre" && op.then.some(strikesFoes));
 
 /**
@@ -2363,7 +2363,7 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][num
     const fires = turn.fires.filter((f) => f.uid === l.uid);
     const after = turn.after.walls.find((w) => w.at === l.at);
     if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
-    if (after.back > 0 || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
+    if (after.back > 0 || after.robbed !== undefined || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
   }
   return out;
 }

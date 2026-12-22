@@ -59,7 +59,7 @@ const wallsRight = (thing: Built, r: Reading): Built[] => r.c.built.filter((w) =
 /** What a Gatepost does for its walls besides their health (2026-12-22): words.ts joins it to the health before it. */
 export const UNBATTERED = "meet every hit: none batters them or reaches past them";
 
-export const WALL_OPS: Family<"mendWalls" | "robWall" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
+export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
   // S17: Raise a Course and Walling Hammer (all, now), Gatepost (right, at every Work).
   mendWalls: {
     part: "P-mason",
@@ -80,23 +80,24 @@ export const WALL_OPS: Family<"mendWalls" | "robWall" | "unbatter" | "hitBack" |
     },
     scales: () => [WALLS_SCALE],
   },
-  // S18: Rob the Wall (2026-12-22; it gave Guard for the wall's health, and a deck of walls lived and felled nothing).
-  // The stones come off the wall before they land, so what a foe answers the hit with meets the wall it left.
-  robWall: {
+  // S18: Rob the Walls (2026-12-22; it gave Guard for the front wall's health, and a deck of walls lived and felled
+  // nothing). The stones come off the walls before they land, so what a foe answers the hit with meets the walls it left.
+  robWalls: {
     part: "P-mason",
     fields: { who: is.word("front"), size: is.size },
     fire: (op, x) => {
-      const wall = frontWall(x.c, x.r.data);
-      const own = sizeAt(x.r.t, op.size, x.tier);
-      if (wall === null) return x.hit(x.foes(op.who), () => own);
-      const hits = own + wall.health;
-      const lost = Math.floor(wall.health / 2);
-      wall.health -= lost;
-      if (lost > 0) x.port.emit("robbed", lost, { card: wall.uid, block: wall.at });
+      let hits = sizeAt(x.r.t, op.size, x.tier);
+      for (const wall of x.c.built) {
+        const lost = stands(wall, x.r.data) ? Math.floor(wall.health / 2) : 0;
+        if (lost === 0) continue;
+        wall.health -= lost;
+        hits += lost;
+        x.port.emit("robbed", lost, { card: wall.uid, block: wall.at });
+      }
       x.hit(x.foes(op.who), () => hits);
     },
-    words: (op, s) => `hit the front foe for ${s.n(op.size)} and the health of the wall nearest the foes. That wall loses half its health`,
-    // A move: its hit and what the wall has left are in the state the leaf reads.
+    words: (op, s) => `every wall loses half its health. Hit the front foe for ${s.n(op.size)} and for all they lose`,
+    // A move: its hit and what the walls have left are in the state the leaf reads.
     worth: () => 0,
     scales: () => [],
   },
@@ -165,13 +166,6 @@ export const WALL_OPS: Family<"mendWalls" | "robWall" | "unbatter" | "hitBack" |
     scales: () => [WALLS_SCALE],
   },
 };
-
-/** The wall nearest the foes: of the walls standing, the one on the last block (index.ts `strikeWalls` meets it first). */
-export function frontWall(c: CourseState, data: (card: string) => CourseCardData): Built | null {
-  let front: Built | null = null;
-  for (const w of c.built) if (stands(w, data) && (front === null || w.at > front.at)) front = w;
-  return front;
-}
 
 /**
  * Whether the wall standing at block `at` takes a batter hit as a plain one and meets a hit that reaches past walls: a

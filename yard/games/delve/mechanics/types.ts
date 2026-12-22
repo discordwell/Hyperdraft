@@ -277,8 +277,8 @@ export type PoolOp =
   // ---- walls (family `walls`, part P-mason: S17 to S21; the cards round of 2026-12-22) ----
   /** S17: the walls standing there gain `size` health now (Raise a Course, Walling Hammer: all; Gatepost: to its right). */
   | { readonly op: "mendWalls"; readonly at: "right" | "all"; readonly size: Size }
-  /** S18: hits the front foe once for `size` and the health of the wall nearest the foes, which then loses half of that health (Rob the Wall). */
-  | { readonly op: "robWall"; readonly who: "front"; readonly size: Size }
+  /** S18: each wall standing loses half its health, and the front foe is hit once for `size` and all they lost (Rob the Walls). */
+  | { readonly op: "robWalls"; readonly who: "front"; readonly size: Size }
   /** S19: while this stands, a wall to its right takes a batter hit as a plain one and meets a hit that reaches past walls (Gatepost). */
   | { readonly op: "unbatter"; readonly at: "right" }
   /** While this stands, each foe's hit a wall to its right takes is hit back for `size` (Buttress). */

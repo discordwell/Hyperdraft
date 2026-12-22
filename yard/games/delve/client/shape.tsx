@@ -242,9 +242,9 @@ export type Outcome = {
    * fire, at the tier the row raises it to, and the page shows that before Work. `left`: the health the foes' shown hits
    * leave it after that; `back`: the tiers it comes back to the hand higher, where they bring it down with a Rebuild
    * standing, else 0 (2026-12-22; course/forecast.ts `foesTurn`). A wall or Cairn the Work itself throws down with a
-   * Rebuild standing is here with no health and its `back`.
+   * Rebuild standing is here with no health and its `back`. `robbed`: what a Rob the Walls takes from it in the Work.
    */
-  readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number }[];
+  readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number; readonly robbed?: number }[];
   /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
   readonly edgesUp?: Readonly<Record<number, number>>;
   /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
