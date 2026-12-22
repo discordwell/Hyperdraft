@@ -31,7 +31,7 @@ import { launch } from "../packages/shell/gfx/browser.ts";
 import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
-import { firstDifference } from "../harness/checks/screen/whole.ts";
+import { firstDifference } from "./whole-record.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
 import { MOTION_TAG } from "../packages/shell/src/page.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";

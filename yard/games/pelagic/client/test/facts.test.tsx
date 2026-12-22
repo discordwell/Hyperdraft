@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { PartView } from "../../../../packages/core/src/index.ts";
-import { renderFrame } from "../../../../harness/checks/page/sweep.tsx";
+import { renderFrame } from "../../../../packages/shell/node/sweep.tsx";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import { engine } from "../engine.tsx";

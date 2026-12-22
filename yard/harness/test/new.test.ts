@@ -13,7 +13,7 @@ import type { Engine, GameShape } from "../../packages/shell/src/engine.ts";
 import type { Intent } from "../../packages/shell/src/game.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import { refusal, titleOf, writeGame } from "../cmd/new.ts";
-import { YARD } from "./toy.ts";
+import { YARD } from "./git.ts";
 
 /** A yard with no games in it, whose every other part is this one's. */
 function emptyYard(): string {

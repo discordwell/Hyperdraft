@@ -25,7 +25,7 @@ import { applyOverrides, contentAt } from "../../../packages/core/src/index.ts";
 import type { Bot, PoolName } from "../../../packages/sim/src/index.ts";
 import { isPoolName, makeBot, mix, mixString, seedsOf } from "../../../packages/sim/src/index.ts";
 import { withSlots } from "../../../packages/lock/src/index.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import type { FightKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";

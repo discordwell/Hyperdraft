@@ -10,9 +10,9 @@ import { cardTextAt, dealsOf, gameForRun, relicText, topTier } from "../../../..
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
-import { creditsMarkup } from "../../../../harness/checks/page/credits-page.tsx";
+import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
 import { INTRO as TEMPLATE } from "../../../../harness/scaffold/client/intro.ts";
-import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
+import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";

@@ -1,7 +1,7 @@
 // The road's pages as they are drawn: the chart that holds still under an answer, and the beacons that burn only once lit.
 
 import { expect, it } from "vitest";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import type { ActNo, GameState, MapStop } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, legalAction, makeMap, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";

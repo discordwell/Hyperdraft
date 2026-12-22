@@ -55,7 +55,6 @@ import { serve as serveClient } from "../packages/client/gfx/serve.ts";
 import type { MatchedId, PageRead } from "../packages/client/src/shared/facts.ts";
 import { FACTS_VERSION, MATCHED, collectFacts, compareVerdict, handCovers, moveOnProblems, outsideWindow, wordsProblems } from "../packages/client/src/shared/facts.ts";
 import { pageFrames, writeFrames } from "../packages/shell/gfx/frames.ts";
-import { stampMade } from "./made.ts";
 import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
@@ -65,12 +64,7 @@ import { INTRO_TAG, MOMENT_TAG, NAMES_TAG, PAGE_KINDS, STAGING_TAG } from "../pa
 import { WRAPPER_FAN, fanVerdict, layWrapperFan } from "../packages/shell/gfx/plants.ts";
 import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
-import { lookOf } from "../harness/readers/look.ts";
-import { REFERENCE } from "../harness/readers/pictures.ts";
-import { screenOf } from "../harness/checks/screen/screen.ts";
-import type { FrameFacts } from "../harness/checks/screen/facts.ts";
 import type { Graphics } from "./client.ts";
-import { collectHeld } from "./held.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
 import type { PhonePass } from "./phone-facts.ts";
@@ -151,13 +145,8 @@ export function buildId(dist: string): string {
  * Version 1 is the first game's client's walker, version 2 the shell's.
  */
 const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta.url));
-// The look a reader's answer is filed with (harness/readers/look.ts): a file written before it, or by another grid, is
-// read again.
-const LOOK = readFileSync(new URL("../harness/readers/look.ts", import.meta.url));
-// What the state holds beside the page (loops/held.ts, the screen truth check's): a file written before it is read again.
-const HELD = readFileSync(new URL("./held.ts", import.meta.url));
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER, LOOK, HELD).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER, LOOK, HELD).slice(0, 12);
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
@@ -633,8 +622,7 @@ function freePort(): Promise<number> {
 }
 
 /**
- * The fixture's page, for the plants a game carries there: built from this tree (as the readers build it,
- * harness/readers/pictures.ts), served on a free port, its frames read, and the first frame of each kind found by
+ * The fixture's page, for the plants a game carries there: built from this tree, served on a free port, its frames read, and the first frame of each kind found by
  * reading each frame live at 1440 by 900 until one fits.
  */
 async function openReference(browser: Browser, reference: string): Promise<{ readonly url: string; readonly frames: Record<PlantNeed, Frame | undefined>; close(): void }> {
@@ -664,6 +652,9 @@ async function openReference(browser: Browser, reference: string): Promise<{ rea
   }
 }
 
+/** The harness's own game (harness/scaffold), whose page shows every kind the plants are laid on. */
+const REFERENCE = "stub";
+
 type V2Plant = { readonly name: string; readonly need: PlantNeed; lay(page: Page, f: Frame, size: Size): Promise<PlantResult> };
 
 /** The shell's plants, each with the kind of page it is laid on. */
@@ -690,6 +681,10 @@ const V2_PLANTS: readonly V2Plant[] = [
 ];
 
 // ---------------------------------------------------------------------------
+
+/** A fight at rest with cards in reach, of either walker. */
+const cardsAtRest = (r: PageRead | v2.PageRead): boolean =>
+  "engine" in r ? r.engine.view === "encounter" && r.page.screen === "encounter" && r.page.over === null && r.engine.hand.length > 0 : r.page.kind === "fight" && r.page.over === null && v2.reachCards(r).length > 0;
 
 type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean; variant: string | undefined; phone: boolean; explain: boolean };
 
@@ -926,8 +921,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   at = lap("photo-check", at);
                 }
                 const read: PageRead | v2.PageRead = t.version === 1 ? await page.evaluate(collectFacts, { png }) : await page.evaluate(v2.collectFacts, { png });
-                // The state beside the page: its legal keys, and on the first game's client its figures (loops/held.ts).
-                const state = await page.evaluate(collectHeld, { v1: t.version === 1 });
                 at = lap("read", at);
                 if (live) {
                   found.push(...mismatches(job.f.id, sizeName(s), read as PageRead, await liveReport(page)));
@@ -938,15 +931,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                 // on a play turn, a fight at rest with cards in hand (the HE check, 2026-12-09: a veil there was read by
                 // no check that takes no pointer).
                 const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
-                const scr = screenOf({ version: t.version, ...read } as unknown as FrameFacts);
-                const cover = png !== null && (pending !== null || (scr.fight && scr.reach.length > 0)) ? await coverOf(page, png) : null;
+                const cover = png !== null && (pending !== null || cardsAtRest(read)) ? await coverOf(page, png) : null;
                 if (cover !== null) at = lap("cover", at);
                 // The faint runs drawn under a layer that is not theirs: their contrast is the layer's (`screen.text-contrast`).
                 const faint = (read as { readonly text: readonly { readonly text: string; readonly contrast: number | null; readonly box: { x: number; y: number; w: number; h: number } }[] }).text.flatMap((r, i) => (r.contrast !== null && r.contrast < FAINT_READ ? [{ i, text: r.text, box: r.box }] : []));
                 const textCovered = faint.length === 0 ? [] : await page.evaluate(wordsUnder, faint);
-                // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
-                const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...state, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
@@ -1079,8 +1069,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     ...(explain === null ? {} : { explain: explain.index }),
   };
   if (!a.plantsOnly) writeFileSync(`${t.dir}index.json`, `${JSON.stringify(index, null, 1)}\n`);
-  // A whole pass of the game's own facts files what made them (made.ts): a gate makes again facts other code made.
-  if (!a.plantsOnly && !filteredPass && a.variant === undefined && !a.contract && a.out === undefined) stampMade(YARD, t.id, "facts", build);
   const missingFiles = (a.plantsOnly ? 0 : [...index.frames, ...(index.names ?? [])].reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0)) + (index.phone?.frames ?? []).reduce((n, f) => n + PHONE_NAMES.length - Object.keys(f.files).length, 0);
   plants = [...plants, ...(phone?.plants ?? [])];
   const plantMismatches = plants.flatMap((p) => p.mismatches);

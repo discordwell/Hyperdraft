@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";

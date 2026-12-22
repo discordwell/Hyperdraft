@@ -10,7 +10,7 @@ import type { ActNo, CaseDef, CaseId, Game, MapState } from "../../../packages/c
 import { LAST_STOP, dealOnEntry, initialRun, kindPools, makeMap, mapFaults, mapView, minForks, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
-import { leastChoice, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
+import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
 import { story } from "../bible/story.ts";
 import type { ThingKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";

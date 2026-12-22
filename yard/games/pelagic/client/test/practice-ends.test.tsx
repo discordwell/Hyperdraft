@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { FenceView, GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
 import client from "../index.tsx";

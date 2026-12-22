@@ -3,7 +3,7 @@
 // cards it took 23 minutes of one core here, and no loop came to its end.
 
 import { expect, it } from "vitest";
-import { sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

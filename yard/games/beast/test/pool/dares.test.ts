@@ -8,7 +8,7 @@ import type { CardUid, EncSim, EventBlock, GameEvent, GameState, LogEntry } from
 import { cardTextAt, caseId, cloneState, createLog, encSim, legalAction, legalActions, moduleRelicText, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
-import { wordCount } from "../../../../harness/checks/content/card-words.check.ts";
+import { wordCount } from "../../../../packages/lint/src/card-words.ts";
 import { game as pack } from "../../content/index.ts";
 import { PREFIX, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";

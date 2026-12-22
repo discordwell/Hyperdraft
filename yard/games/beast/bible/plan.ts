@@ -30,7 +30,7 @@
 // card's words promise what the engine does not do (L52) and the pack can equal the plan without them. When an ask
 // lands, its things leave `WAITING` and the counts take them back.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { story } from "./story.ts";
 
 /**

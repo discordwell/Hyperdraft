@@ -8,8 +8,8 @@ import type { CardId, EventBlock, Game, GameState, Json, LogEntry, Mechanic, Mec
 import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, indexById, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
-import check, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import check, { contractFaults } from "../../../packages/lint/src/mechanic/contract.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
 import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, arrivedOf, marksOf, noise, noiseOre, oneOf, sparedWords, tellKey, weightOf, workNoise } from "../mechanics/noise/index.ts";

@@ -33,7 +33,7 @@ import { DiskCache, Lab, Pool, contentParts, fightKeyOf, fightMaking, fightStamp
 import { makeBot, progressPath, readFightsCause } from "@yard/sim";
 import { fightSeed, fightStart } from "../src/lab.ts";
 import { withSlots } from "../../lock/src/index.ts";
-import { walkStep } from "../../../harness/stop/balance.ts";
+import { walkStep } from "../src/walk-step.ts";
 import type { StrengthMeasured } from "../src/strength.ts";
 import { STRENGTH_SHAPE, engineHash, judgeStrength, measureStrength, rewardWorkOf, starterWork, strengthSalt, strengthSeedBase } from "../src/strength.ts";
 import { renderStrength } from "../src/strength-report.ts";

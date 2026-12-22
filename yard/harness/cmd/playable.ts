@@ -13,11 +13,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { ManifestError, readManifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT } from "../../loops/steps.ts";
-import { UNPLAYABLE } from "../checks/types.ts";
 import { unusedAdvice } from "../met/advice.ts";
-import { playable, writePlayable } from "../run/playable.ts";
+import { UNPLAYABLE, playable, writePlayable } from "../run/playable.ts";
 import { ownAdvice } from "../run/own.ts";
-import { commitOf } from "../run/verdict.ts";
+import { commitOf } from "../run/lanes.ts";
 import { YARD } from "../../loops/steps.ts";
 
 export const about = "--game <id> [--cards]: whether the game can be played through as this tree holds it; --cards plays each card once too";

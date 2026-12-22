@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, GameState, RngKey } from "../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, encounterKey, initialRun, legalAction, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
-import { walkStep } from "../../../harness/stop/balance.ts";
+import { walkStep } from "../../../packages/discover/src/walk-step.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { card, fight } from "../content/keys.ts";

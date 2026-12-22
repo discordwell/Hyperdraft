@@ -1,7 +1,7 @@
 // The game's plan as data, for the checks that read one (harness/checks/types.ts `Plan`): its rules as promises, the words
 // a card says each count with, and how much of everything there is. What the pack holds is counted from the pack.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { FOE_DEFS } from "../content/foes.ts";
 import { FIGHTS, STATUS } from "../content/keys.ts";

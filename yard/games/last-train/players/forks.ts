@@ -33,7 +33,7 @@ import { ROUTE_SHAPE } from "../../../packages/discover/src/routes.ts";
 import { shaped } from "../../../packages/discover/src/shape.ts";
 import { rewardPool } from "../../../packages/discover/src/stages.ts";
 import { scalersOf } from "../../../packages/discover/src/scalers.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
 import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";

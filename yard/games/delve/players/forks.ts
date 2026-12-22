@@ -26,7 +26,7 @@ import { applyHub, applyTuning, cloneState, createLog, hubOffers, payloadsOf, st
 import type { BotSpec, PoolName } from "../../../packages/sim/src/index.ts";
 import { botOptions, isPoolName, makeBot, mix, mixString, seedsOf } from "../../../packages/sim/src/index.ts";
 import { withSlots } from "../../../packages/lock/src/index.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as pack } from "../content/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";

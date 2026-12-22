@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { Shape } from "../shape.tsx";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
-import { sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

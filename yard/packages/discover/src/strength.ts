@@ -105,7 +105,7 @@ export type StrengthMeasured = {
 
 /**
  * The starter's fights read for who did the work: every hit on a foe credited to the card whose play or module event it
- * fell in (the balance read's crediting, harness/stop/balance.ts `walkStep`), fight by fight; and each card's effort,
+ * fell in (the balance read's crediting, walk-step.ts), fight by fight; and each card's effort,
  * the steps it acted in weighted by its cost (at least 1). Damage over time and a relic's are named apart, not a card's.
  */
 export type StarterWork = {
@@ -162,7 +162,7 @@ export type ContextJudged = {
 };
 
 /**
- * The names the balance read gives damage it cannot put on a card (harness/stop/balance.ts walkStep): a hit outside
+ * The names the balance read gives damage it cannot put on a card (walk-step.ts): a hit outside
  * any play or module event that names one, or inside the play of a card the deck does not hold.
  */
 export const UNNAMED = ["something the log does not name", "a card"] as const;
@@ -459,7 +459,7 @@ export async function measureStrength(x: StrengthInput): Promise<{ cards: CardSt
 // ---------------------------------------------------------------------------------------------------------------------
 // The starter's own work: its fights played here, step by step, each step's log read for who took health off foes.
 
-/** Reads one step's log: health taken off foes by source name, and the sources that acted in it (balance.ts walkStep's shape). */
+/** Reads one step's log: health taken off foes by source name, and the sources that acted in it (walk-step.ts's shape). */
 export type Credit = (game: Game, before: GameState, log: readonly never[], names: readonly string[], onDamage: (source: string, n: number) => void) => { readonly sources: ReadonlySet<string> };
 
 /** Actions before a fight is given up as stalled. */

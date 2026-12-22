@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { answersOn, choiceScreens } from "../../../../harness/checks/page/choices.tsx";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { answersOn, choiceScreens } from "../../../../packages/shell/node/choices.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";

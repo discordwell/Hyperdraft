@@ -13,7 +13,7 @@
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/pages.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { atLine, sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { script } from "./scripted.ts";

@@ -10,7 +10,7 @@
 // equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { SCALES_SAID } from "../mechanics/line/scales.ts";

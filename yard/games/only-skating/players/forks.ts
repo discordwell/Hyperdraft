@@ -32,7 +32,7 @@ import { isPoolName, makeBot, mix, mixString, parseFlags, seedsOf } from "../../
 import { withSlots } from "../../../packages/lock/src/index.ts";
 import { withDead } from "../../../packages/discover/src/census.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { measuringRung, rungsOf } from "../../../harness/jobs/ladder.ts";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";

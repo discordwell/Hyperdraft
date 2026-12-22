@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Line as CoreLine } from "../../../packages/core/src/index.ts";
 import { noir, noirStory } from "../../../packages/content-noir/src/index.ts";
-import { contentOf } from "../../../harness/checks/story/run.ts";
+import { contentOf } from "../../../packages/lint/src/story/of-game.ts";
 import type { Line, Scene } from "../../../packages/lint/src/story/types.ts";
 
 const yard = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");

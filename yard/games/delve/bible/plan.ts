@@ -8,7 +8,7 @@
 // when it writes the pool; the harness's content plan is the target `content.counts` in `yard/harness/targets.ts`,
 // and no number of a target is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { SCALES } from "../mechanics/course/scales.ts";
 import { story } from "./story.ts";
 

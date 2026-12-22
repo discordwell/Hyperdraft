@@ -1,10 +1,9 @@
 // `yard owner-runs` and C0 (BUILD.md Q5), proved on logs a scripted player made with a known draft and result, since no
 // person's run is on disk: the count first; under ten runs "n = k, not a measurement" and no flag moved; a deck that
 // beats the search's best in the lab reopens discovery and is saved as a regression case; a card used in a way
-// strategy.json lacks is a claim; each run's tuning is named; with no run on disk, one line. C0's check passes on no
-// run and catches its plant, a weak reference.
+// strategy.json lacks is a claim; each run's tuning is named; with no run on disk, one line.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -13,13 +12,7 @@ import { SCHEMA, newRun, seed } from "../../packages/core/src/index.ts";
 import type { RunLog } from "../../packages/protocol/src/index.ts";
 import { runLogText } from "../../packages/protocol/src/index.ts";
 import { scriptedRun } from "../../packages/sim/test/scripted-human.ts";
-import type { C0Ctx } from "../checks/players/c0.check.ts";
-import { openHarness } from "../checks/registry.ts";
-import type { Ctx } from "../checks/types.ts";
 import { ownerRuns, strategyPath } from "../cmd/owner-runs.ts";
-import { matchesAny } from "../run/guard.ts";
-import { lanePaths } from "../run/lanes.ts";
-import { settle, stampFor } from "../run/verdict.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -183,50 +176,8 @@ describe("yard owner-runs", () => {
   });
 });
 
-describe("C0, the check", () => {
-  const harness = openHarness(join(YARD, "harness"));
-  const ctxOf = async (root: string): Promise<Ctx> => {
-    const check = (await harness).registry.checks.get("players.c0")!;
-    return { gameId: "four-dollars", plan: { source: "test", counts: {} }, root, stamp: stampFor(check, { mechanicsHash: "m", contentHash: "c", commit: "t", load: 0 }), workers: 0, plant: null };
-  };
-
-  it("is registered with its plant, and refused for nothing", async () => {
-    const { registry } = await harness;
-    expect(registry.checks.get("players.c0")?.cls).toBe("advisory");
-    expect(registry.plants.has("players.weak-reference")).toBe(true);
-    expect(registry.refused.filter((r) => r.id.startsWith("players."))).toEqual([]);
-  });
-
-  it("with no person's run it passes, having examined none, and says 'n = 0, not a measurement'", async () => {
-    const check = (await harness).registry.checks.get("players.c0")!;
-    const ctx: C0Ctx = { ...(await ctxOf(join(tmp, "c0-root"))), humanRuns: [join(tmp, "c0-nothing")] };
-    const v = settle(check, { value: await check.run(noir, ctx) }, ctx.stamp, ctx.plan);
-    expect(v.state).toBe("pass");
-    expect(v.examined).toBe(0);
-    expect(v.evidence).toMatch(/^n = 0, not a measurement; no flag moved/);
-  });
-
-  it("catches its plant: a weak reference beside a person's run is listed, and the reading is still not a measurement", async () => {
-    const { registry } = await harness;
-    const check = registry.checks.get("players.c0")!;
-    const root = join(tmp, "c0-plant-root");
-    const planted = await registry.plants.get("players.weak-reference")!.make(noir, await ctxOf(root));
-    const v = settle(check, { value: await check.run(planted.game, planted.ctx) }, planted.ctx.stamp, planted.ctx.plan);
-    expect(v.state).toBe("fail");
-    expect(v.examined).toBe(1);
-    expect(v.entries?.map((e) => e.path.split(":")[0])).toEqual(["r-plant-weak-reference"]);
-    expect(v.entries?.[0]?.path).toContain("further than random");
-    expect(v.evidence).toMatch(/^n = 1, not a measurement; no flag moved/);
-    expect(readdirSync(join(root, "loops", ".cache", "plants", "players.weak-reference"))).toEqual(["r-plant-weak-reference.jsonl"]);
-  });
-});
-
-// The referee of the stage texts (ask 12): `yard owner-runs` read the strategy file at games/<game>/strategy.json, a path
-// no lane may write, so the getting-good stage that writes it could not end with it.
 describe("the strategy file's default", () => {
-  it("is in the game's players folder, which the gameplay lane writes", () => {
-    const p = strategyPath("/x/yard", "toy");
-    expect(p).toBe("/x/yard/games/toy/players/strategy.json");
-    expect(matchesAny(`yard/${p.slice("/x/yard/".length)}`, lanePaths("gameplay", "toy"))).toBe(true);
+  it("is in the game's players folder", () => {
+    expect(strategyPath("/x/yard", "toy")).toBe("/x/yard/games/toy/players/strategy.json");
   });
 });

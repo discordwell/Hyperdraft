@@ -9,7 +9,7 @@
 // when they write them. The harness's content plan is the target `content.counts` in `yard/harness/targets.ts`, and no
 // number of a target is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { SCALE_COUNTS } from "../mechanics/types.ts";
 import { story } from "./story.ts";
 

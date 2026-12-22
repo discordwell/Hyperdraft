@@ -4,7 +4,7 @@
 // card kind in the pack's first place at the narrow size; the gate's page checks read every place at every size.
 
 import { describe, expect, it } from "vitest";
-import { sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

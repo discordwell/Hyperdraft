@@ -6,7 +6,7 @@ import type { GameState, MapState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, cloneState, hubOffers, initialRun, legalActions, makeMap, mapFaults, mapView, minForks, newRun, rowOf, seed, step } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
-import { leastChoice, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
+import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/src/map-made.ts";
 import { story } from "../bible/story.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";

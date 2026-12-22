@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardFaults, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
-import { fateWords, openingsOf } from "../../../../harness/checks/page/look-alike.check.ts";
+import { fateWords, openingsOf } from "../../../../packages/lint/src/look-alike.ts";
 import type { CardUid, EnemyUid, Game, StatusDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";

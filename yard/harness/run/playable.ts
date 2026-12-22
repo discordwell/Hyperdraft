@@ -7,7 +7,7 @@
 //   walk    whole runs by weak players, by the rules alone (packages/sim/bin/walk-run.ts)
 //   build   the page and the wiki build as the site builds them, from a copy out of git (site-copy.ts); where only the tree
 //           itself builds, that is said and its own build is played
-//   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
+//   pages   the first pages of the page sweep draw (first-pages.ts)
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it
@@ -24,7 +24,6 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import type { Unplayable } from "../checks/types.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
 import { type Touched, holds } from "../../loops/touch-lines.ts";
@@ -34,11 +33,24 @@ import type { WalkFinding } from "../../packages/sim/bin/walk-run.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import type { FirstPages } from "./first-pages.ts";
-import type { Fault } from "./guard.ts";
 import { MODULE, moduleGraph } from "./modules.ts";
 import { type Timed, runTimed } from "./push.ts";
 import { reasonOf } from "./reason.ts";
 import type { SiteBuilt } from "./site-copy.ts";
+
+/** What a person cannot get past. A lost fight, a red test, a word or a missing picture is advice. */
+export const UNPLAYABLE = {
+  "no-build": "the game does not build",
+  "no-start": "a new run does not start",
+  crash: "the rules or a page throw",
+  refused: "the game refuses an action it offers",
+  stuck: "a state or a page with no way on",
+  "no-end": "a run that cannot end",
+} as const;
+export type Unplayable = keyof typeof UNPLAYABLE;
+
+/** A line of advice: what kind it is, where, and what is wrong there. */
+export type Fault = { readonly code: string; readonly path: string; readonly message: string };
 
 /** One thing a person cannot get past. `what`: in words a builder can act on; `again`: the command that shows it once more. */
 export type Finding = { readonly kind: Unplayable; readonly where: string; readonly what: string; readonly again: string };
