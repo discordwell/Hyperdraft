@@ -602,6 +602,8 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It is there only if the run has closed at least so many ordinary cases with its fists (RunState `byFists`). */
   readonly ifFists?: number;
+  /** It may stand at any of the places of the others so marked: who stands where is dealt with the fight. The first wave's only. */
+  readonly dealt?: true;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
