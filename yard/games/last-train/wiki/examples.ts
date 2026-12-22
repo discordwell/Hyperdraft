@@ -15,6 +15,7 @@ import { WRECK } from "../content/events/wreck.ts";
 import { game } from "../content/index.ts";
 import { RIDER_KEYS } from "../content/riders.ts";
 import { riderChoice } from "../mechanics/road/riders.ts";
+import { allOwed } from "../mechanics/road/terms.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
@@ -140,8 +141,15 @@ function carriedSaid(path: string, is: Json): string | null {
       return `Your train has ${count(is as number, "carriage")} for the run.`;
     case "backCar":
       return is === "home" ? "Your back carriage is on the train." : "The Hangman has your back carriage.";
-    default:
-      return null;
+    case "road.bills":
+      return `The Devil has a bill of sale on ${count((is as readonly number[]).length, "card")} of yours.`;
+    case "owed":
+      return is === null ? "Nothing waits for your next fight." : null;
+    default: {
+      // A debt or a gift that lasts the run, as the chart says it.
+      const term = /^owed\.(\w+)\.run$/.exec(path)?.[1];
+      return term === undefined || is !== true ? null : (allOwed(game, { owed: { [term]: { run: true } } })[0] ?? null);
+    }
   }
 }
 
@@ -183,7 +191,7 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment) => {
       if (c.do.do === "hub") return `You ${c.is ? "can" : "can't"} ${hubSaid(c.do.payload, m)}.`;
       return null;
     case "offered":
-      return c.are.length === 0 ? "The stop has nothing more to choose." : `You can ${listed(c.are.map((x) => x.charAt(0).toLowerCase() + x.slice(1)))}.`;
+      return c.are.length === 0 ? "The stop has nothing more to choose." : `You can ${listed(c.are.map((x) => (x.startsWith("\"") ? `say “${x.slice(1, -1)}”` : x.charAt(0).toLowerCase() + x.slice(1))))}.`.replace(/\.”\.$/, ".”");
     case "inDeck":
       return c.is ? `${m.card(c.card)} is in your deck.` : `${m.card(c.card)} is gone from your deck.`;
     default:

@@ -61,4 +61,4 @@ export function owedWords(game: Game, key: OwedKey, term: Term): string {
 }
 
 /** Everything the run owes or is owed, each in a sentence, in the order it came. */
-export const allOwed = (game: Game, r: TrainRun | null): readonly string[] => Object.entries(r?.owed ?? {}).flatMap(([key, term]) => (isOwed(key) ? [owedWords(game, key, term)] : []));
+export const allOwed = (game: Game, r: Pick<TrainRun, "owed"> | null): readonly string[] => Object.entries(r?.owed ?? {}).flatMap(([key, term]) => (isOwed(key) ? [owedWords(game, key, term)] : []));

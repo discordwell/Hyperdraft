@@ -10,7 +10,7 @@
 
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, startOf } from "../../content/foes.ts";
@@ -1302,7 +1302,8 @@ export const PROOFS: Proofs = {
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
       const sold = take(shop, `mech:${TRAIN}:road:sell/1`).state;
       expect([sold.run.deck[1 as CardUid], sold.run.gold - shop.run.gold]).toEqual([undefined, Math.floor(eco.cardPrice.common / 2)]);
-      expect([legal(shop, `mech:${TRAIN}:road:sell/2`), legal(sold, `mech:${TRAIN}:road:sell/2`)]).toEqual([true, false]);
+      const buys = (at: GameState) => legalActions(game, at).filter((l) => l.key.startsWith(`mech:${TRAIN}:road:sell/`)).length;
+      expect([buys(shop) > 1, buys(sold)]).toEqual([true, 0]);
     },
   },
   "hard-what": {
