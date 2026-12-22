@@ -2,6 +2,7 @@
 // of its scene (bible/story.ts) and marked on the map with its family's mark.
 //
 // - `kin`: who comes as that turn of hers starts, while fewer than six stand. Turn 1's stand there before her first card.
+// - `every`: one more of these as each turn of hers starts, from turn 2 on.
 // - `food`: what the fall opens on: the whale's in Carmine's fight, a heap for the Rattails, a few pieces for the Tiger Shark, nothing in any other.
 // - `kit`: Carmine's alone, where who comes to the whale stands on Maren's side (content/kit.ts).
 // - `deeds`: Bring everyone through and Don't get touched where nothing is said. Win in a crowd is the Blue Shark's, where
@@ -38,6 +39,8 @@ const PLACE = { 1: "The Blue", 2: "The Sparks", 3: "The Bottom" } as const;
 type FightSpec = {
   readonly name: string;
   readonly kin: Readonly<Record<number, Kin | readonly Kin[]>>;
+  /** One that comes as each turn starts, from turn 2 on. */
+  readonly every?: Kin;
   readonly deeds?: readonly FightDeed[];
   readonly food?: number;
   readonly kit?: true;
@@ -51,7 +54,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a1-first-fangs": { name: "A Mouthful of Fangs", kin: {} },
   "a1-barracudinas": { name: "I Counted Six", kin: {} },
   "a1-tiger": { name: "It Eats Anything", kin: {}, food: 3 },
-  "a1-gannets": { name: "From Above", kin: { 2: "kin-gannet", 3: "kin-gannet", 4: "kin-gannet", 5: "kin-gannet" } },
+  "a1-gannets": { name: "From Above", kin: {}, every: "kin-gannet" },
   "a1-mackerel": { name: "From Underneath", kin: {} },
   "a1-long": { name: "The Long One", kin: { 1: "kin-thread", 3: "kin-thread", 5: "kin-thread" } },
   "a1-shark": { name: "Blue Shark", kin: {}, deeds: [...EVERY, "crowd"] },
@@ -100,6 +103,7 @@ function fightDef(f: (typeof FIGHTS)[number]): CaseDef {
     deeds: spec.deeds ?? EVERY,
     ...(spec.food === undefined ? {} : { fall: spec.food }),
     ...(spec.kit === undefined ? {} : { kit: spec.kit }),
+    ...(spec.every === undefined ? {} : { every: { from: 2, kin: kinKey(spec.every, f.act) } }),
     ...(arrivals.length === 0 ? {} : { arrivals: Object.fromEntries(arrivals) }),
   };
   return {
