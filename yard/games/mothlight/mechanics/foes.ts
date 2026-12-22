@@ -3,7 +3,7 @@
 
 import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, enemyMaxHp, evalAmount, healEnemy, mechState, toHandOrDiscard,
+  actionDef, actionText, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, enemyMaxHp, evalAmount, healEnemy, mechState, settle, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
@@ -114,6 +114,14 @@ const traitOf = <K extends TraitName>(es: EncSim, e: Pick<EnemyState, "enemy">, 
 const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp });
 const read = (es: EncSim, s: Fight, e: EnemyState): Own => s.foes[e.uid] ?? fresh(es, e);
 const own = (es: EncSim, s: Fight, e: EnemyState): Own => (s.foes[e.uid] ??= fresh(es, e));
+
+/** Breaks one that splits, once it is down to half: it is at 0, and `foeFell` brings in its halves with what was left. */
+function breaks(es: EncSim, s: Fight, e: EnemyState): boolean {
+  if (traitOf(es, e, "splits") === undefined || e.hp <= 0 || e.hp * 2 > e.maxHp) return false;
+  own(es, s, e).n = e.hp;
+  e.hp = 0;
+  return true;
+}
 
 const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
 const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.energy : s.light);
@@ -287,6 +295,17 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       return n;
     },
+    /**
+     * What Bleeding leaves of it as it is about to move: at half it breaks here as it does under a hit, and makes no move.
+     * Regression (a first player, 2026-12-22): Bleeding took the Rose Window to 101 of 224, it stood whole, and its blow ended the run.
+     */
+    acts(es, s, uid) {
+      const e = enemyByUid(es, uid);
+      if (e === null || !breaks(es, s, e)) return false;
+      // At 0 it falls by the same way as under a hit, and its halves come in before the fight is judged won.
+      settle(es);
+      return true;
+    },
     /** As many hits as it has arms up. */
     attack(es, s, uid, as) {
       const e = enemyByUid(es, uid);
@@ -311,10 +330,7 @@ const mechanic: Mechanic<Fight & Json> = {
     for (const t of traitsOf(es, e.enemy)) {
       if ((t.is === "crust" || t.is === "arms") && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
-      if (t.is === "splits" && e.hp > 0 && e.hp * 2 <= e.maxHp) {
-        mine.n = e.hp;
-        e.hp = 0;
-      }
+      if (t.is === "splits") breaks(es, s, e);
       if (t.is === "spines" && yours) dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
     }
     show(es, s);
