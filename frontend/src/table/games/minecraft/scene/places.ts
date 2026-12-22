@@ -59,8 +59,11 @@ const hull = (points: [number, number][]): Box => {
   return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
 };
 
+/** A window this narrow is seen from behind your own base. */
+export const isPhone = (w: number) => w < 700;
+
 export function placesOf(w: number, h: number): Places {
-  const phone = w < 700;
+  const phone = isPhone(w);
   const L = layoutOf(phone);
   const cam = phone
     ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 42.5, dist: 26, px: Math.min(w / 4.58, h / 9.3), cx: w / 2, cy: h * 0.402, w, h })

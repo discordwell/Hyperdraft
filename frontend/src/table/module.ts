@@ -82,6 +82,10 @@ export interface GameModule<B extends Board = Board> {
   signs?: (text: string) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
+  /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
+  calmDeck?: boolean;
+  /** The one rule of the game that people forget, in a few words: it stands by the button that ends the turn. Null: not now. */
+  reminder?: string | ((board: B) => string | null);
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
