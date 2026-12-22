@@ -1,9 +1,9 @@
 # Delve!: the build of 22 December 2026 (5f3dc1d9f), read on 22 December 2026
 
-- BROKEN: 2 runs never ended in Caught Out (Act 1). Seed 2000150 shows it.
-- BROKEN: 1 run never ended in The Stone Ring (Act 1). Seed 2000276 shows it.
-- Nothing moved enough to call since the build before (9d2388baa, of 22 December 2026): the strongest test player won 43 of 49 runs, and 46 of 52 then; the player with a person's habits won 44 of 51 runs, and 42 of 49 then.
-- The strongest test player won 43 of 49 runs, so 76 to 94 in 100. The lost ones ended in Act 1 (2), Act 2 (3) and Act 3 (1). The Mason (Act 2's boss) ended the most, 3 of the 47 that met it: they came with about 70 of 70 health, those that won it with about 70.
-- The player with a person's habits won 44 of 51 runs, so 74 to 93 in 100; too close to call whether the habits cost it wins. The lost ones ended in Act 1 (1), Act 2 (3) and Act 3 (3). The Mason again ended the most, 3 of the 50 that met it: they came with about 70 of 70 health, those that won it with about 70.
+- **It plays as the builds of 07:20 and 08:15.** The same player went the same way through 49 seeds, 43 won where it was 44, and nothing else moved enough to call.
+- **A fight can stand still for ever, and now in two places:** Caught Out (Act 1), seed 2000150, for both players; and the Stone Ring (Act 1), seed 2000276, with a deck of lights. In each a hundred turns pass and nobody can hurt anybody.
+- **Light the Room still carries runs** (the build of 07:20): taken in Act 1 it won 62 of 63, without it 39 of 49 (likely). Two fights in three took no health at all there. Raise the Fold is a trap: 7 of 13 with it, 94 of 99 without (likely).
+- The strongest test player won 43 of 49 runs, so 76 to 94 in 100. The lost ones ended in Act 1 (2), Act 2 (3) and Act 3 (1). The Mason (Act 2's boss) ended the most, 3 of the 47 that met it, all of them met at full health.
+- The player with a person's habits won 44 of 51 runs, so 74 to 93 in 100; too close to call whether the habits cost it wins. The lost ones ended in Act 1 (1), Act 2 (3) and Act 3 (3). The Mason again ended the most, 3 of 50.
 - Each kind of deck forced, its cards always taken and the other kinds' never: Edges 40 of 45, Cairns 26 of 36, Cracks 23 of 35, Light 28 of 44, Walls 26 of 45 and Ore 22 of 44; the player's own choice of deck 43 of 49. Two of six win about as often as that or more; the bar is three. Light (likely), Walls (likely) and Ore (sure) fall short. Cracks may fall short, too few runs to tell.
 - How: 364 runs on Hard in 17 minutes. To fit more runs in, both players skip playing ahead between fights, which takes 16 times as long: on 12 runs played both ways, skipping it lost 1 and won 0. The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift. "Sure" is something luck does less than once in 1000, "likely" less than once in 20.
