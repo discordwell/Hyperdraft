@@ -3,7 +3,7 @@
 // step swings harder for it.
 
 import type { EncSim, EnemyId, Json, Sym, SymbolsGoal } from "@yard/core";
-import { SCREEN_SEED, SYMBOLS, emitMech, progressSteps, rngKeys, shuffled } from "@yard/core";
+import { SYMBOLS, emitMech, foundOutLater, progressSteps, rngKeys, shuffled } from "@yard/core";
 import { rewriteStep } from "../../progress.ts";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -35,11 +35,12 @@ export const knocksRule: RoomRule = {
     const goal = step.def.goals.find((g): g is SymbolsGoal => g.goal === "symbols")!;
     let left: readonly Sym[] = goal.accepts;
     // The screen's own look ahead does not know what the door wants, unless there is one thing left it can be.
-    const ahead = es.run.seed === SCREEN_SEED && !es.log.enabled;
+    const asked = es.run.ahead === true && left.length > 1;
+    if (asked && pool.symbols.some((x) => left.includes(x))) foundOutLater(es, "case");
     const no: Sym[] = [];
     let yes: Sym | null = null;
     for (const x of new Set(pool.symbols)) {
-      if (yes !== null || !left.includes(x) || (ahead && left.length > 1)) continue;
+      if (yes !== null || !left.includes(x) || asked) continue;
       if (x === wants(es, at, left)) yes = x;
       else {
         no.push(x);

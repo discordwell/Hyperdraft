@@ -31,7 +31,7 @@ import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
 import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
-import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
+import { playAhead } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
 import { lifeLeft } from "./engine/lives.ts";
@@ -1098,7 +1098,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   // A room somebody stands in who is not yours to hit is never cleared.
   if (touchable(es).length < enc.enemies.length) return null;
   const state = cloneState(es.state);
-  redrawPiles(state, SCREEN_SEED);
+  playAhead(state);
   const events: GameEvent[] = [];
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });

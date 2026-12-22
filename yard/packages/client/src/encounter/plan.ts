@@ -50,6 +50,8 @@ export function unknownLine(u: PlanUnknown): string {
       return "Your glasses hide the enemies' moves, so their hits are not counted.";
     case "unseenCard":
       return "A card you have not seen is drawn at the end of your turn, and it can change this.";
+    case "foundOut":
+      return "You find out as you end the turn, and it can change this.";
   }
 }
 

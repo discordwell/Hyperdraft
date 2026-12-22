@@ -50,7 +50,7 @@ function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduce
   const causes =
     heart.unknown.length === 0
       ? undefined
-      : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "hiddenIntents" ? "hidden" : "deck"} size={17 * u} style={{ color: "var(--glyph)" }} />);
+      : heart.unknown.map((x, i) => <Sym key={i} name={x.why === "unseenCard" ? "deck" : "hidden"} size={17 * u} style={{ color: "var(--glyph)" }} />);
   return <HeartTag loss={heart.loss} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
 }
 

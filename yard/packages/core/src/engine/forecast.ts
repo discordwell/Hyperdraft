@@ -51,7 +51,7 @@ import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, payloadsOf, runTurnEnd, runTurnStart } from "../mechanic.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
-import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { isFoundOut, playAhead } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
@@ -132,6 +132,8 @@ export type TurnForecast = {
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
   /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
   readonly drew: boolean;
+  /** A rule came to something the player finds out only by ending the turn (public-sample.ts foundOutLater). */
+  readonly foundOut: boolean;
   /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
@@ -198,6 +200,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   let drew = false;
+  let foundOut = false;
   let met = false;
   let closes = false;
   let bleedNext = 0;
@@ -208,7 +211,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
 
   if (plays) {
     const state = cloneState(es.state);
-    redrawPiles(state, SCREEN_SEED);
+    playAhead(state);
     state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
@@ -247,6 +250,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           goesOff.pastBlock += past;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
+        if (isFoundOut(e)) foundOut = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
@@ -370,6 +374,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     bySource,
     fromHand,
     drew: met,
+    foundOut,
     closes,
     kept,
     bleedNext,
@@ -402,7 +407,7 @@ export function payloadForecast(es: EncSim, payload: string): readonly PayloadFi
   const p = payloadsOf(es.game);
   if (p.forecast === undefined) return undefined;
   const state = cloneState(es.state);
-  redrawPiles(state, SCREEN_SEED);
+  playAhead(state);
   const copy = encSim({ game: es.game, state, log: quiet });
   if (p.problem(copy, payload) !== null) return null;
   return p.forecast(copy, payload);
