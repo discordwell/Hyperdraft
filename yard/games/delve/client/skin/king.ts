@@ -35,6 +35,8 @@ const CALLED = 1150;
 const DOWN = .6, AGAIN = .52;
 /** A slab of the floor, and a block of the course, that the blow goes under is up and down again in so long (ms). */
 const TOSSED = 260;
+/** A Miner is out of his niche and in his place no sooner than this (ms). */
+const ENTERS = 460;
 /** How tall a Hall Miner is beside him. */
 const MINER = .79;
 
@@ -155,7 +157,7 @@ export class King {
     this.waves.push({ ...last, t0: t+dur*AGAIN, t1: t+dur });
   }
   /** One of his Miners comes in, from the niche nearest to its place. */
-  enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+dur }); }
+  enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
   /** He goes down from where he stands. */
   kneels(body: Body, t: number) { this.fell = { ...body, t0: t, slabs: at(this.rose, t) }; }
 
@@ -231,16 +233,16 @@ export class King {
     }
   }
 
-  /** Where one of his Miners is on its way in, from its niche to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. */
-  way(who: FigureId, home: number, y: number, v: View): { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow } | null {
+  /** Where one of his Miners is on its way in, from its niche to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
+  way(who: FigureId, home: number, y: number, v: View, there: boolean): { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow } | null {
     const c = this.comes.get(who);
     if (c === undefined) return null;
-    if (v.t >= c.t1) {
+    if (v.t >= c.t1 && there) {
       this.comes.delete(who);
       return null;
     }
     const { middles, y: foot } = this.niches(v), from = middles.reduce((a, b) => Math.abs(b-home) < Math.abs(a-home) ? b : a, middles[0] ?? home), u = both(part(v.t, c.t0, c.t1));
-    return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, body: { ...STILL, stride: 26*Math.sin(v.t/46), tilt: -6*(1-u) } };
+    return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, body: { ...STILL, stride: u < 1 ? 26*Math.sin(v.t/46) : 0, tilt: -6*(1-u) } };
   }
 
   /** The Great Blow on its way: the floor is thrown up slab by slab from his staff to her. */

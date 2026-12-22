@@ -91,6 +91,9 @@ const BLOWS = {
   /** The Great Blow: up off the floor with the staff behind his head, and all of him comes down with it. It is down before it lands on her: it goes through the floor to get there (king.ts). */
   crash: { keys: [[0,STILL],[.08,{low:5,tilt:-8,nod:-8}],[.19,{arm:168,wrist:-160,tilt:18,up:13,low:0,rise:-5,stride:-20,nod:12},out],[.23,{arm:172,up:14,tilt:20}],[.3,{arm:62,wrist:-138,tilt:-30,up:0,low:6,rise:-3,stride:34,nod:-6},fall],[.5,{arm:60,low:5,tilt:-29}],[.74,{arm:58,low:5,tilt:-28,stride:30}],[1,STILL]], backs: { arm: 158, wrist: -160, tilt: 10, up: 8, low: 0, rise: -5 }, down: .52 },
 
+  /** A man has come down on his breast: he goes over backward with him, gets a foot behind him, stands bowed for a moment, and has himself in hand again. */
+  reel: { keys: [[0,STILL],[.13,{tilt:40,nod:34,arm:104,wrist:-50,reach:-3,stride:-40,low:2},out],[.3,{tilt:34,nod:22,arm:92,wrist:-40,stride:-46,low:5}],[.5,{tilt:-15,nod:-22,arm:22,wrist:-20,reach:2,stride:-18,low:6}],[.74,{tilt:-12,nod:-18,arm:16,low:4,stride:-8}],[1,STILL]] },
+
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
@@ -115,6 +118,9 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
 export const KING_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   [KING_CALLS]: ["swing", "summon"], [KING_DARKENS]: ["snuff", "snuff"], [KING_STRIKES]: ["chop", "stand"], [KING_CRASHES]: ["crash", "stand"],
 };
+
+/** The King under a Miner that has come down on him (2026-12-22, the coordinator: "it is plain that this hurt HIM"), and for how long (ms). */
+export const REELS = { blow: "reel", ms: 760 } as const satisfies { readonly blow: BlowName; readonly ms: number };
 
 /** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, and whether it is there from the start, with no way to go. */
 export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true }>> = {

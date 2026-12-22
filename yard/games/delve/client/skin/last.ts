@@ -21,7 +21,7 @@ export type Last = {
   /** The blocks it runs over, across the stage: from the card that felled it to the last before Wren. */
   readonly run: readonly number[];
   /** Where the foe stands whom it comes down on; absent, it is Wren. */
-  readonly onto?: Her;
+  readonly onto?: Her & { readonly who: string };
 };
 /** Where Wren is now, her foot, and how tall she stands. */
 export type Her = { readonly x: number; readonly y: number; readonly tall: number };
@@ -35,7 +35,7 @@ const out = (u: number) => 1-(1-u)**3, fall = (u: number) => u**2.2;
 const FALLS: Readonly<Record<string, Motion<Blow>>> = {
   [LETS_GO]: { keys: [[0,{...STILL,tilt:8,reach:2,stride:12}],[.1,{tilt:28,stride:-28},out],[.2,{tilt:-16,stride:30}],[.3,{tilt:10,stride:-30}],[.38,{tilt:-10,stride:30}],[.5,{tilt:-20,stride:38,nod:-20,low:2},fall],[.6,{spin:-40,tilt:-6,stride:20}],[.72,{spin:-172,tilt:0,stride:-24,nod:10},fall],[.8,{spin:-184,stride:20}],[.88,{spin:-180,stride:-8}],[1,{spin:-180,stride:0}]] },
   [RUNS_BACK]: { keys: [[0,{...STILL,bend:14,nod:-8,jaw:3}],[.12,{bend:54,nod:-30,jaw:6},out],[.22,{bend:-70,nod:34,jaw:4},fall],[.32,{bend:-104,nod:56,jaw:2}],[1,{bend:-104}]] },
-  [TOPPLES]: { keys: [[0,{...STILL,tilt:10,arm:20,stride:-10}],[.12,{tilt:-14,arm:120,stride:26,nod:-14},out],[.3,{spin:34,up:4,arm:150,stride:34,nod:-20}],[.5,{spin:64,up:0,arm:160,stride:20,nod:-8},fall],[.56,{spin:58,arm:130,nod:14}],[.74,{spin:84,up:-5,arm:96,stride:6},fall],[.8,{spin:80,up:-4}],[1,{spin:86,up:-7,arm:84,stride:0}]] },
+  [TOPPLES]: { keys: [[0,{...STILL,tilt:14,arm:40,stride:-10}],[.1,{spin:26,tilt:10,arm:130,stride:30,nod:-14},out],[.22,{spin:74,tilt:4,arm:160,stride:40,nod:-20}],[.4,{spin:88,arm:170,stride:-24,nod:-10}],[.5,{spin:98,tilt:-10,arm:150,stride:20,nod:22}],[.56,{spin:78,tilt:-16,arm:90,stride:46,nod:26},out],[.63,{spin:70,tilt:-8,arm:60,stride:20,nod:10}],[.72,{spin:86,up:-6,tilt:0,arm:96,stride:10},fall],[.78,{spin:80,up:-5}],[1,{spin:86,up:-7,arm:84,stride:0}]] },
   [HURLS]: { keys: [[0,{...STILL,tilt:8,reach:2,stride:-8}],[.2,{tilt:26,arm:140,wrist:-222,stride:-16,nod:8},out],[.3,{tilt:-8,arm:58,wrist:-140,stride:10,nod:0},fall],[.4,{tilt:4,spin:22,arm:36,stride:18}],[.5,{spin:62,up:-3,arm:60,nod:12,stride:12},fall],[.56,{spin:86,up:-7,arm:84}],[.62,{spin:80,up:-6,arm:70}],[.68,{spin:86,up:-7,arm:84,stride:0}],[1,{spin:86,up:-7,arm:84,stride:0}]] },
 };
 
@@ -60,10 +60,10 @@ export function fallingAt(l: Last, her: Her, now: number): Falling {
       return { ...drawn, art: at < .36 ? l.art : l.art.split("+")[0]!, x, y: her.y-her.tall*up+(l.y-her.y)*part(at, .5, .74) };
     }
     case TOPPLES: {
-      // Off his feet and against the other's breast, then down the front of him to the floor.
-      const side = Math.sign(her.x-l.x || 1), goes = part(at, .08, .5), slides = part(at, .56, .76)**2, breast = her.tall*.3;
-      const x = l.x+(her.x-side*(her.tall*.16+l.height*.3)-l.x)*goes, on = l.y+(her.y-breast-l.y)*goes**1.6-l.height*.12*Math.sin(Math.PI*goes);
-      return { ...drawn, x, y: on+breast*slides };
+      // Off his feet, over the heads of any who stand between, and against the other's breast; then down the front of him to the floor.
+      const side = Math.sign(her.x-l.x || 1), goes = part(at, .08, .5), slides = part(at, .56, .72)**2, breast = her.tall*.42;
+      const to = her.x-side*her.tall*.2, over = l.height*(.12+.3*Math.min(1, Math.max(0, Math.abs(to-l.x)/(l.height*.62)-.6)));
+      return { ...drawn, x: l.x+(to-l.x)*goes-side*l.height*.16*slides, y: l.y+(her.y-breast-l.y)*goes**1.6-over*Math.sin(Math.PI*goes)+(l.y-her.y+breast)*slides };
     }
     case RUNS_BACK: return { ...drawn, y: l.y, under: part(at, ...DIVES)**1.3 };
     default: return { ...drawn, x: l.x+l.height*.16*part(at, .3, .56), empty: at >= THROWN };
@@ -75,6 +75,11 @@ export function lastPieces(v: View, l: Last, her: Her) {
   const at = atOf(l, v.t);
   if (l.move === HURLS) spear(v, l, her, at);
   if (l.move === RUNS_BACK) running(v, l, her, at);
+  if (l.move === TOPPLES && at > .5 && at < .82) {
+    // What flies off the two of them as they meet.
+    const u = part(at, .5, .82), side = Math.sign(her.x-l.x || 1);
+    for (let i = 0; i < 26; i++) chip(v, [I.crown, I.cloud, I.stone][i%3]!, [her.x-side*her.tall*.14+(chance(i, 1)-.5)*her.tall*1.3*out(u), her.y-her.tall*(.5+.5*chance(i, 2)*4*u*(1-u)-.5*u*u)], 1+Math.round(chance(i, 3)*2), 1-part(u, .7, 1));
+  }
 }
 
 function spear(v: View, l: Last, her: Her, at: number) {

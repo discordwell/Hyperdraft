@@ -14,7 +14,7 @@ import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
-import { BEHIND, Foes, KING_BLOWS, NEARER, OWN_MOVES, RING, passes, type Blow } from "./foes.ts";
+import { BEHIND, Foes, KING_BLOWS, NEARER, OWN_MOVES, REELS, RING, passes, type Blow } from "./foes.ts";
 import { King, type Hall } from "./king.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
@@ -192,6 +192,7 @@ export class FightStage {
         this.foes.begin(rig.who, own ?? blowsOf(rig.art), b.hits, t, t+dur);
         if (b.hits > 0) actor.clearWay(t);
       }
+      else if ([...this.lasts.values()].some(l => l.onto?.who === rig.who && Math.abs(t-l.lands) < STRUCK)) this.foes.takes(rig.who, REELS.blow, t, REELS.ms);
       else this.foes.struck(rig.who);
     }
     if (d.beats.some(b => b.beat === "hit" && b.who === HERO)) {
@@ -312,8 +313,13 @@ export class FightStage {
   private falls(who: string, move: string, run: readonly number[], t: number, lands: number, down: boolean, onto: string | null) {
     const { director } = this.driver, under = onto === null ? undefined : director.rigs.get(onto), rig = director.rigs.get(who), spots = spotsOf(this.scene), begun = this.lasts.get(who);
     if (begun !== undefined) this.lasts.set(who, { ...begun, lands });
-    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, run: run.flatMap(n => spots[n] ?? []), ...(under === undefined ? {} : { onto: { x: under.slot.final(), y: under.feetY, tall: under.height } }) });
+    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, run: run.flatMap(n => spots[n] ?? []), ...(under === undefined ? {} : { onto: this.breast(under, t) }) });
     if (down && rig !== undefined) director.defeat(rig.who, "fall", t);
+  }
+  /** A foe that another comes down on, as tall as it is and on what it stands on. */
+  private breast(rig: Rig, t: number): NonNullable<Last["onto"]> {
+    const { height, down } = this.king.is(rig.who) ? this.king.stands(rig.height, 0, unitOf(this.scene.rect), t) : { height: rig.height, down: 0 };
+    return { who: rig.who, x: rig.slot.final(), y: rig.feetY+down, tall: height };
   }
 
   /** What `who` carried comes out of the creel on its back. */
@@ -370,7 +376,7 @@ export class FightStage {
       if (Number.isNaN(rig.born)) rig.born = now;
       const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 }), off = this.foes.off(rig.who, now), ring = this.ringAt(rig, now), up = (ring?.behind ?? 0)*BEHIND*rig.height;
       // A Miner the King calls comes out of its niche in the wall, not in from the side.
-      const way = reduced ? null : this.king.way(rig.who, rig.slot.final(), rig.feetY, view);
+      const way = reduced ? null : this.king.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now));
       const there = way === null ? { x: (ring?.x ?? s.x)+off.x, y: s.y+off.y-up, ground: s.ground+off.y-up, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: null }
         : { x: way.x, y: way.y, ground: way.y, alpha: 1, behind: way.far, far: way.far, legs: way.body };
       // The Great Blow goes under everybody on its way.
