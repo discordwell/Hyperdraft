@@ -40,7 +40,7 @@ describe("palm", () => {
   });
   it("metal: hits, and has had its turn", () => {
     const s = press(board({ hand: ["palm+metal"], foes: [POST] }), "strike:a0:f1");
-    expect(s.foes[0]?.hull).toBe(100 - 2 * 3);
+    expect(s.foes[0]?.hull).toBe(100 - 3 * 3);
     expect(() => press(s, "grab:a0:f1")).toThrow();
     expect(() => press(board({ hand: ["palm"], foes: [POST] }), "strike:a0:f1")).toThrow();
   });

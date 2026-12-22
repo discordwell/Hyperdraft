@@ -4,6 +4,7 @@
 import type { Arms, Reach, Spot } from "./arms-types.ts";
 import { makeArms } from "./arms.ts";
 import { pace } from "../../ship/watch.ts";
+import { ready } from "../../ship-painted/ahead.ts";
 import { painted } from "../art.ts";
 import { called, effect, taken } from "./drag.ts";
 import { box, picture, plate, shell, ship, wreck } from "./foes.ts";
@@ -102,6 +103,8 @@ export class Stage {
   private going: { readonly from: number; readonly ids: ReadonlySet<string> } | null = null;
   /** What the word at the pointer says now. */
   pill: string | null = null;
+  /** Her hands and the ships are painted: the fight opens with everybody there. */
+  private open = false;
   private dots = 0; private frame = 0; private last = 0; now = 0; private quake = 0;
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
@@ -144,6 +147,7 @@ export class Stage {
     if (was !== null && was.see !== s.see) this.refusal = null;
     this.outlook = null;
     this.moves = [...s.legal].flatMap((k) => moveOf(k) ?? []);
+    if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
     if (s.played !== null && s.played.n !== this.played) {
       this.played = s.played.n;
@@ -167,7 +171,8 @@ export class Stage {
     const still = new Set(mine.flatMap((q) => this.berths.get(q.id) ?? [])), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
     if (this.berths.size > 0 && key !== this.away) { this.away = key; her.lifted(gone); }
   }
-  get busy(): boolean { return this.playing !== null; }
+  /** A turn plays, or not everybody who is in the fight can be drawn yet. */
+  get busy(): boolean { return this.playing !== null || !this.open; }
 
   // ---- where things belong ----
   rib(i: number): Mark {
@@ -439,7 +444,7 @@ export class Stage {
     this.frame = requestAnimationFrame(this.loop);
     // The clock is the real one, so that a slow window shows fewer pictures and not a slower fight.
     const past = Math.max(0.001, t / 1000 - this.last), dt = Math.min(0.5, past); this.sat += Math.min(3, past); this.last = t / 1000; this.now += dt;
-    if (this.shown === null || this.view === null || document.hidden) return;
+    if (!this.open || this.shown === null || this.view === null || document.hidden) return;
     this.playOn();
     this.moor(this.view);
     const v = this.view, at = (this.home = this.layout(v));
@@ -786,9 +791,9 @@ export class Stage {
       const p = this.p(a.id), dragged = this.grab?.id === a.id || this.grab?.hand === a.id, slot = this.home.get(`slot${a.id}`) ?? p, up = a.on !== null || dragged, look = rules.looks(a), to = up ? 1 : 0;
       const shut = this.shut.get(a.id) ?? 0, next = calm ? to : shut + ((a.on !== null ? 1 : 0) - shut) * 0.16;
       this.shut.set(a.id, next);
-      // It leaves her at the nearest place low on her side; at rest never through a wound.
-      const fore = this.rib(0), aft = this.rib(4), rib = this.rib(2), aim = Math.max(aft.x - 60 * this.k, Math.min(fore.x + 60 * this.k, up ? slot.x * 0.4 + p.x * 0.6 : slot.x * 0.9 + rib.x * 0.1));
-      const open = up ? -1 : v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 50 * this.k), clear = open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -50 : 50) * this.k;
+      // It leaves her above its own place, and stays there whatever it reaches for; never through a wound.
+      const fore = this.rib(0), aft = this.rib(4), rib = this.rib(2), aim = Math.max(aft.x - 60 * this.k, Math.min(fore.x + 60 * this.k, slot.x * 0.9 + rib.x * 0.1));
+      const open = v.wounds.findIndex((w, i) => w.n > 0 && Math.abs(this.rib(i).x - aim) < 50 * this.k), clear = open < 0 ? aim : this.rib(open).x + (aim < this.rib(open).x ? -50 : 50) * this.k;
       const was = this.roots.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       this.roots.set(a.id, near);
       const high = up && p.y < rib.y - 40 * this.k, on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };

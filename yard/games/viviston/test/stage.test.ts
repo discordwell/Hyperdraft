@@ -25,16 +25,25 @@ beforeAll(async () => {
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-test("a turn of which no picture was drawn leaves the board at its end, and it goes on", () => {
+/** A board of the page's size, before it is shown anything. */
+function up(): Stage {
   const stage = new Made({ append: () => undefined, replaceChildren: () => undefined } as unknown as HTMLElement, {
     rules, calm: true, say: () => undefined, act: () => undefined, note: () => undefined, tell: () => undefined, city: null,
     her: { place: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(1728, 934, 54, false);
+  return stage;
+}
+/** It opens when everybody can be drawn. */
+const opens = (stage: Stage): Promise<void> => vi.waitFor(() => expect(stage.busy).toBe(false));
+
+test("a turn of which no picture was drawn leaves the board at its end, and it goes on", async () => {
+  const stage = up();
   const before = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 } }), done = step(K, before, "end"), at = (s: typeof before): Fight => s as unknown as Fight;
   const page = (s: typeof before, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
   const played = { n: 1, key: "end", events: done.events as readonly Ev[] };
   stage.show(page(before, {}));
+  await opens(stage);
   frame?.(16);
   stage.show(page(before, { next: at(done.state), played, clock: () => 0, legal: new Set() }));
   expect(stage.busy).toBe(true);
@@ -47,15 +56,12 @@ test("a turn of which no picture was drawn leaves the board at its end, and it g
   stage.dispose();
 });
 
-test("a ship that fires twice, nobody knows where, has two marks at two places", () => {
-  const stage = new Made({ append: () => undefined, replaceChildren: () => undefined } as unknown as HTMLElement, {
-    rules, calm: true, say: () => undefined, act: () => undefined, note: () => undefined, tell: () => undefined, city: null,
-    her: { place: () => null, wound: () => undefined, hit: () => undefined, boxes: () => [], paint: () => null, lifted: () => undefined },
-  } as unknown as ConstructorParameters<typeof Stage>[1]);
-  stage.size(1728, 934, 54, false);
+test("a ship that fires twice, nobody knows where, has two marks at two places", async () => {
+  const stage = up();
   const s = step(K, board({ hand: ["palm"], foes: ["seenAndNotHeard"] }), "end").state, foe = s.foes[0]!;
   expect(foe.acts.filter((a) => a.t === "shot" && a.rib === null)).toHaveLength(2);
   stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+  await opens(stage);
   frame?.(16);
   const marks = foe.acts.flatMap((a, i) => (a.t === "shot" ? [stage.spot({ key: "", verb: "grab", who: "a0", to: `x${foe.id}.${i}` } as never)] : []));
   expect(marks.every((m) => m !== null)).toBe(true);

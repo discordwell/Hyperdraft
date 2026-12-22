@@ -26,7 +26,7 @@ const corked = (c: C, rib: number): boolean => c.holders(`w${rib}`).some((a) => 
 const palms = (c: C, on: string): readonly Hand[] => c.holders(on).filter((b) => b.card === "palm");
 const bothHands = (a: Hand): boolean => [a, ...a.learned].some((l) => l.card === "palm" && (l.way === "own" || l.way === "both"));
 export const palm = part({
-  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 2 },
+  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 3 },
   text: "",
   job: "the plain hand everything is measured by",
   own: {

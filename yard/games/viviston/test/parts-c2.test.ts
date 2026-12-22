@@ -158,6 +158,7 @@ describe("Paperweight", () => {
   const lies = (s: State) => s.things.find((x) => x.card?.card === "paperweight");
   // It is a thing before the foes come, so the foe is f2.
   const stone = Number(PARTS["paperweight"]?.n["x"]);
+  const more = Number(PARTS["paperweight"]?.n["more"]);
   it("lies there as a thing that any hand can hold and throw, and comes round again", () => {
     const s = board({ hand: ["paperweight:0", "palm"], foes: [{}] });
     const id = lies(s)?.id;
@@ -172,14 +173,14 @@ describe("Paperweight", () => {
     expect(places("")).toBe(2);
     expect(places("+own")).toBe(1);
   });
-  it("Heavier: five more each time it was thrown or broke, and not when it was only let go", () => {
+  it("Heavier: so much more each time it was thrown or broke, and not when it was only let go", () => {
     const s = board({ hand: ["paperweight+metal:0", "palm", "palm"], foes: [{}] });
     const id = lies(s)?.id;
     expect(lies(press(s, "end"))?.n).toBe(stone);
     const again = press(s, `grab:a1:${id}`, "end", `throw:${id}:f2`, "end");
-    expect(lies(again)?.n).toBe(stone + 5);
+    expect(lies(again)?.n).toBe(stone + more);
     const by = again.arms.find((a) => a.on === null)?.id;
-    expect(lies(press(again, `grab:${by}:${lies(again)?.id}`, "end", `throw:${lies(again)?.id}:f2`, "end"))?.n).toBe(stone + 5 + 5);
+    expect(lies(press(again, `grab:${by}:${lies(again)?.id}`, "end", `throw:${lies(again)?.id}:f2`, "end"))?.n).toBe(stone + 2 * more);
   });
 });
 

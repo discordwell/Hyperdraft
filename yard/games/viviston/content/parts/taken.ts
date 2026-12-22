@@ -617,7 +617,7 @@ export const oneWithButtons = part({
   job: "a second end of turn in the middle of this one",
   on: { grab: (c, a) => pressAll(c, a) },
   own: {
-    name: "All of Them", grip: 2, text: "A hand with nothing left to hold may act again.",
+    name: "All of Them", grip: 3, text: "A hand with nothing left to hold may act again.",
     on: {
       grab: (c, a) => {
         const held = others(c, a);
@@ -627,7 +627,7 @@ export const oneWithButtons = part({
     },
   },
   metal: {
-    name: "The Red One", grip: 2, text: "They squeeze after the foes have acted, as well.",
+    name: "The Red One", grip: 3, text: "They squeeze after the foes have acted, as well.",
     on: { foesDone: (c, a) => { if (c.s.did.some((did) => did.hand === a.id && (did.verb === "grab" || did.verb === "pass"))) pressAll(c, a); } },
   },
 });

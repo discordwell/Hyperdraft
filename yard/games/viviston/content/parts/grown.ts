@@ -125,28 +125,30 @@ const eats = (c: C, a: Hand, x: number, dead?: string): void => {
   const f = over > 0 && has(a, "secondBreakfast", "metal") ? c.weakest(dead) : undefined;
   if (f) c.hurt(f, over, a);
 };
+/** What the other hands at the table pass her: so much each, not all they squeeze, or she would never bleed again (22 blood a fight, measured 2026-12-22). */
+const fed = (c: C, a: Hand, each: number, id: string): number => (has(a, "secondBreakfast", "own") ? each * c.holders(id).filter((b) => b.id !== a.id).length : 0);
 export const secondBreakfast = part({
-  id: "secondBreakfast", name: "Second Breakfast", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: {},
+  id: "secondBreakfast", name: "Second Breakfast", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 2 },
   text: "What it squeezes off a foe or a thing is blood.",
   job: "eats in the middle of a fight, and eats the pay",
   on: {
-    work: (c, a, _n, id, g) => {
+    work: (c, a, n, id, g) => {
       const x = c.thing(id);
       if (c.foe(id)) c.memo(a, "share", g);
       if (!x) return;
-      const bite = Math.min(x.n, has(a, "secondBreakfast", "own") ? c.gripOn(id) : g);
+      const bite = Math.min(x.n, g + fed(c, a, n.each, id));
       c.grow(x, -bite, a.id);
       eats(c, a, bite);
     },
     // The squeeze of all hands is one hurt: her share is what this one put in, and no more than came off.
-    hurtHeld: (c, a, _n, f, x, by) => {
+    hurtHeld: (c, a, n, f, x, by) => {
       if (by !== "hands") return;
-      const bite = has(a, "secondBreakfast", "own") ? took(f, x) : Math.min(took(f, x), num(a.memo["share"]));
+      const bite = Math.min(took(f, x), num(a.memo["share"]) + fed(c, a, n.each, f.id));
       c.memo(a, "share", 0);
       if (bite > 0) eats(c, a, bite, f.hull <= 0 ? f.id : undefined);
     },
   },
-  own: { name: "Family Style", grip: 3, text: "Every other hand on the same thing feeds her too." },
+  own: { name: "Family Style", grip: 3, text: "Every other hand on the same thing feeds her {each}, too." },
   metal: { name: "Fit to Burst", grip: 3, text: "What is too much for her hurts the weakest foe." },
 });
 
@@ -165,7 +167,7 @@ export const giveAHand = part({
     weight: (c, _a, n, w, id) => { const b = c.hand(id); return b && b.on === null ? Math.max(w, b.grip * n.x) : w; },
   },
   own: {
-    name: "Hold My Arm", text: "It is not gone: it holds what it hit.",
+    name: "Hold My Arm", grip: 4, text: "It is not gone: it holds what it hit.",
     on: {
       comesBack: (c, _a, _n, id) => (c.hand(id) ? "hand" : undefined),
       anyBroke: (c, a, _n, what) => noted(c, a, what),
@@ -175,7 +177,7 @@ export const giveAHand = part({
       },
     },
   },
-  metal: { name: "Open House", grip: 4, text: "While this holds, every hand can throw another so." },
+  metal: { name: "Open House", grip: 5, text: "While this holds, every hand can throw another so." },
 });
 
 /** It is empty and has not let go: it is still waiting, or has only just hit. */
@@ -344,11 +346,11 @@ export const fatLip = part({
     },
   },
   own: {
-    name: "Swollen", grip: 4, text: "Other hands on the same thing make it larger by their grip each turn.",
+    name: "Swollen", grip: 5, text: "Other hands on the same thing make it larger by their grip each turn.",
     on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x) c.grow(x, c.gripOn(id) - c.power(a), a.id); } },
   },
   // Two, not one (the lead, 2026-12-22).
-  metal: { name: "Split Lip", n: { cost: 2 }, text: "Whoever fired it is hurt by as much." },
+  metal: { name: "Split Lip", grip: 5, n: { cost: 2 }, text: "Whoever fired it is hurt by as much." },
 });
 
 // ---------------------------------------------------------------------------

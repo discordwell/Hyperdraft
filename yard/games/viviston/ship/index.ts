@@ -24,13 +24,16 @@ export type Ship = {
   act(part: string, what: 'fire' | 'reach' | 'bite' | 'flinch' | 'glow', to?: { x: number; y: number }): Promise<void>;
   hit(at: { part?: string; x?: number; y?: number }, how: number): void;
   place(part: string): { x: number; y: number; r: number };
+  /** Her underside where the canvas is `x` pixels from its left: the lowest point of her body there, without fins, arms and parts, and the way out of her
+   *  (a unit, as the canvas has it: 0, 1 is straight down). It goes with her as she moves. null where she has no body, or is not built yet. */
+  under(x: number): { x: number; y: number; nx: number; ny: number } | null;
   /** The colour a container is painted, as CSS has it; null for what is none, or is not built yet. */
   paint(part: string): string | null;
   pick(x: number, y: number): string | null;
   still(parts: Part[], v: object, w: number, h: number): Promise<string>;
   /** A wound at one of the five ribs (0 by the bow .. 4), 0 shut .. 1 wide open. `place('rib:2')` says where it is. */
   wound(rib: number, size: number): void;
-  /** Her hanging arms, and the parts that are arms, fold up into her (false), or come down again. */
+  /** Her hanging arms, and the parts that are arms, fold up into her (false), or come down again. Her great arm folds with them, and comes out while it is lit. */
   arms(shown: boolean): void;
   /** Her hanging arms hold things: arm `arm` (the part `arm:0`, `arm:1` ..) stretches until its hand closes at x, y of the canvas, and stays there
    *  whatever the view does. The arms not named hang; `reach([])` lets all of them go. Only a pose: nothing is rebuilt. */
@@ -265,7 +268,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
-      const s = stage(l); d.set([lifted(p.part) ? 0 : s.grow * (armed(p.part) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
+      const s = stage(l); d.set([lifted(p.part) ? 0 : s.grow * (armed(p.part) ? 1 - folded : p.part.what === 'greatArm' ? 1 - folded * (1 - Math.min(1, l?.litNow ?? 0)) : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
       { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, p.long], o + MOST * 4); d.set([s.age, s.fly, l?.flies ? 1 : 0, 0], o + MOST * 20); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
       d.set(l ? [l.push.x + l.hold.x, l.push.y + l.hold.y, l.push.z + l.hold.z, l.whole] : [0, 0, 0, 0], o + MOST * 8); d.set([...p.tip, l && !still ? l.shut : 0], o + MOST * 16);
     }
@@ -447,6 +450,17 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     draw();
   }
 
+  /** where a point of her is now that she bends slowly from bow to stern: `whole` in look.ts, without the blow */
+  const now3 = (x: number, y: number, z: number): THREE.Vector3 => {
+    const t = common['time']!.value as number, b = common['breathe']!.value as number;
+    return new THREE.Vector3(x, y + 0.055 * Math.sin(x * 0.34 - t * 0.55) * b, z + 0.04 * Math.sin(x * 0.27 - t * 0.42 + 1) * b);
+  };
+  /** the lowest point on the screen of her body at `x` of her own length */
+  const low = (B: Plan['body'], x: number): { x: number; y: number } => {
+    let at = { x: 0, y: -1e9 };
+    for (let i = 0; i <= 8; i++) { const q = project(now3(...B.at(x, Math.PI * (0.5 + i / 8), 0.97))); if (q.y > at.y) at = q; }
+    return at;
+  };
   const placedOf = (id: string): Placed | undefined => hull?.plan.placed.find((p) => p.part.id === id);
   const project = (v: THREE.Vector3) => { const p = v.clone().project(cam); return { x: (p.x * 0.5 + 0.5) * size.w, y: (0.5 - p.y * 0.5) * size.h, z: p.z }; };
   const unproject = (x: number, y: number, near: THREE.Vector3): THREE.Vector3 => { const z = near.clone().project(cam).z; return new THREE.Vector3((x / Math.max(1, size.w)) * 2 - 1, 1 - (y / Math.max(1, size.h)) * 2, z).unproject(cam); };
@@ -522,10 +536,19 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     arms(shown) { foldTo = shown ? 0 : 1; dirty = true; },
     paint(id) { const p = placedOf(id), c = p && hull?.plan.crates.find((q) => q.part === p.index); return c ? paintOf(c) : null; },
     place(id) {
-      if (id.startsWith('rib:') && hull) { const w = wounds[Number(id.slice(4))]; if (w) { const m = new THREE.Vector3(w.x, w.y, w.z), a = project(m), b = project(m.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), 0.6)); return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) }; } }
+      if (id.startsWith('rib:') && hull) { const w = wounds[Number(id.slice(4))]; if (w) { const m = now3(w.x, w.y, w.z), a = project(m), b = project(m.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), 0.6)); return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) }; } }
       const p = placedOf(id); if (!p) return { x: size.w / 2, y: size.h / 2, r: 0 };
-      const m = new THREE.Vector3(...p.mid), a = project(m), side = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), b = project(m.addScaledVector(side, p.reach));
+      const m = now3(...p.mid), a = project(m), side = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), b = project(m.addScaledVector(side, p.reach));
       return { x: a.x, y: a.y, r: Math.hypot(b.x - a.x, b.y - a.y) };
+    },
+    under(x) {
+      if (!hull) return null;
+      const B = hull.plan.body; let a = B.stern() + 0.3, b = B.bow() - 0.3, A = low(B, a), Z = low(B, b);
+      if ((x - A.x) * (x - Z.x) > 0) return null;
+      // her length on the screen is nearly even, so a few steps between the two ends find the place
+      for (let i = 0; i < 6 && Math.abs(Z.x - A.x) > 0.5; i++) { const m = a + (b - a) * clamp((x - A.x) / (Z.x - A.x || 1), 0.02, 0.98), M = low(B, m); if ((x - A.x) * (x - M.x) <= 0) { b = m; Z = M; } else { a = m; A = M; } if (Math.abs(M.x - x) < 0.5) break; }
+      const m = Math.abs(A.x - x) < Math.abs(Z.x - x) ? a : b, p = low(B, m), u = low(B, m - 0.35), v = low(B, m + 0.35), dx = v.x - u.x, dy = v.y - u.y, l = Math.hypot(dx, dy) || 1, s = dx < 0 ? -1 : 1;
+      return { x, y: p.y, nx: (-dy / l) * s, ny: (dx / l) * s };
     },
     pick(x, y) {
       if (!hull) return null;

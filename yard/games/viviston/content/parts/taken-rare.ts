@@ -189,7 +189,7 @@ export const bilgePump = part({
 // With one place of their own.
 
 export const paperweight = part({
-  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 12, more: 5 },
+  id: "paperweight", name: "Paperweight", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 15, more: 7 },
   text: "Cannot grab. Any hand can hold it, as a thing of {x}.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
@@ -200,7 +200,7 @@ export const paperweight = part({
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
   },
-  own: { name: "Pocketed", text: "Held, it takes no place." },
+  own: { name: "Pocketed", n: { x: 18 }, text: "Held, it takes no place." },
   metal: { name: "Heavier", text: "Each time it breaks or is thrown it comes round {more} larger." },
 });
 

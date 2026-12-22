@@ -11,6 +11,8 @@ export type Reach = {
   readonly metal: boolean;
   /** Where it leaves her, and the middle of its palm. A number is written on the palm, about 0.9 of `size` wide. */
   readonly root: Spot;
+  /** The direction out of her there, one long, y down; without it, straight down. Her skin swells round `root`, which lies on her outline or a little inside it. */
+  readonly out?: Spot;
   readonly palm: Spot;
   /** What it holds: its middle and how large it is. The fingers close round it. Null: it holds nothing. */
   readonly on: (Spot & { readonly r: number }) | null;
