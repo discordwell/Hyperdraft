@@ -7,7 +7,6 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { BAR_H } from "../table.tsx";
-import { picture } from "./skin/pictures/index.ts";
 import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
@@ -15,8 +14,9 @@ export const HIGH = 898;
 export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb} ${cards === 1 ? "a card" : `${cards} cards`}`;
 
 /** A picture: what it is called, and what draws it. */
-export type Picture = { readonly key: string; readonly svg: () => string };
-export const pictureOf = (id: string, act: number): Picture => ({ key: `${id}-${act}`, svg: () => picture(id, act as 1 | 2 | 3) });
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string> };
+/** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
+export const pictureOf = (id: string, act: number): Picture => ({ key: `${id}-${act}`, svg: async () => (await import("./skin/pictures/index.ts")).picture(id, act as 1 | 2 | 3) });
 
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
@@ -34,7 +34,7 @@ export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
       done(canvas);
     };
-    image.src = svgUrl(svg());
+    void Promise.resolve(svg()).then(drawn => { image.src = svgUrl(drawn); });
   });
   painted.delete(key);
   painted.set(key, known);
