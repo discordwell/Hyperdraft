@@ -876,7 +876,7 @@ export function Fight(props: Props) {
         const e = foes.get(f.uid);
         if (e === undefined) return null;
         const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
-        const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn);
+        const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook, turn, [...foes.values()].some((x) => foeRole(String(x.enemy)) === "hangman"));
         const never = neverActs(turn, f.uid);
         const falls = turn?.foes[String(f.uid)]?.falls != null;
         return (
@@ -935,7 +935,7 @@ export function Fight(props: Props) {
           cinders={fight !== null && fight.ash !== null && fight.ash.cinders > 0 ? fight.ash.cinders : null}
           choice={choice}
           done={done}
-          ends={ends}
+          ends={onNewestTurn(m) ? ends : { ...ends, endTurn: null }}
           highball={ends.highball !== null && fight !== null && done === null && onNewestTurn(m) ? { key: ends.highball, cost: fight.highballCost, cinders: fight.highball?.cinders ?? 0, onRest: resting({ on: "highball", turn: enc.turn }) } : null}
           cards={held.hand.map((h): TabCard => {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
@@ -1028,7 +1028,7 @@ export function Fight(props: Props) {
         <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: 14 }} />
         <div className="row" style={{ position: "absolute", right: 16, bottom: 16, alignItems: "flex-end", gap: 10 }}>
           <UndoButton worded style={{ minWidth: 66, minHeight: 62, padding: "4px 6px", fontSize: "var(--fs-md)" }} />
-          {done !== null ? <Done actionKey={done} /> : <EndTurn actionKey={ends.endTurn} />}
+          {done !== null ? <Done actionKey={done} /> : <EndTurn actionKey={onNewestTurn(m) ? ends.endTurn : null} />}
         </div>
       </div>
       )}

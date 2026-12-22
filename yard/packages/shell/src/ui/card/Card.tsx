@@ -375,7 +375,7 @@ const GLYPH_LEAST = 16;
 export const NARROW_UNDER = 136;
 
 /**
- * What keeps an upgraded card's words clear of the line drawn inside its frame. Regression (Last Train, a player's run,
+ * What keeps an upgraded card's words clear of the line drawn inside its frame. Regression (a player's run of the fourth game,
  * 2026-12-22): the words touched the line at both sides, and on the longest crossed it.
  */
 const PLUS_CLEAR = "0 3px 2px";
@@ -604,7 +604,7 @@ export function Card(props: CardProps) {
           <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
               <TitleWords title={f.title} step={nameStep} />
-              {/* On a name of two lines the "+" stands on its last word. Regression (Last Train, a player's run,
+              {/* On a name of two lines the "+" stands on its last word. Regression (a player's run of the fourth game,
                   2026-12-22): beside the name's box it stood off by itself, level with neither line. */}
               {f.upgraded && nameStep.wrap && <span data-plus="true">+</span>}
             </span>

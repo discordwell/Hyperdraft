@@ -203,7 +203,7 @@ export function atRest(cars: readonly string[]): Staging {
  * Where a window wider than a painted scene cuts it, by the scene: from the sky more than from the ground, where its
  * people stand low; a scene not here is cut a little more from the sky than from the ground.
  */
-const PAINTED: Readonly<Record<string, number>> = {};
+const PAINTED: Readonly<Record<string, number>> = { a3_end_5: 0.12 };
 const PAINTED_LOW = 0.6;
 
 /** A painted scene as a staging of nobody: its picture, cut where its people are whole. */
