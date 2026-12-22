@@ -7,10 +7,11 @@ import {
   addEnemy, arrivalOrigin, createCard, deckCards, gainPlace, gainedOnTheWay, loseForRun, playsDeal, raiseTier, starterTier, toDiscard, toExhausted, toHandOrDiscard, zoneOf,
 } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WorkRules } from "../types.ts";
-import { cardData, workRules } from "./data.ts";
+import { cardData, rowView, workRules } from "./data.ts";
 import { placeOf } from "./foes/arrive.ts";
 import { kindId } from "./kinds.ts";
 import { emitAbout } from "./port.ts";
+import { grown } from "./row.ts";
 import { idleAt } from "./tiers.ts";
 import { freeBlocks } from "./work.ts";
 
@@ -191,5 +192,36 @@ export const passedDown = (d: CourseCardData): CourseCardData => ({
 const saysEither = (d: CourseCardData, own: number): boolean =>
   d.ops.some((op) => "at" in op && (op.at === "next" || op.at === "right") && op.op !== "guardIfDigs" && !idleAt(op, own));
 
-/** The Work's rule for it (`WorkRules.once`). */
-export const onceRule = (game: Game): Pick<WorkRules, "once"> => (passesDown(game) ? { once: saysEither } : {});
+// ---------------------------------------------------------------------------
+// Just the One: one card a turn, fired once for each card left in the hand, and the hand is the plan of the turns to
+// come: it stays until one card is left of it, and only then is a new one drawn.
+
+/** Whether a row is one card and no more (row.ts `RowView.one`). */
+export const oneCard = (game: Game): boolean => playsDeal(game, "just-the-one");
+
+/** The cards left at which the hand is spent and a new one is drawn (the deal's face says it): higher, and long fights are easier while the first turn stays as it is. */
+const HAND_SPENT = 1;
+
+/**
+ * The cards of the hand that stay as the turn ends: all that are left, Rubble too, while they are more than that and one of
+ * them can be laid on the course as the Work left it. Otherwise what is left goes to the discard pile as ever, and the
+ * next turn draws.
+ */
+export function handWaits(es: EncSim, c: CourseState, row: readonly Laid[]): readonly number[] {
+  if (!oneCard(es.game)) return [];
+  const left = es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => !row.some((l) => l.uid === uid));
+  return left.length > HAND_SPENT && grown(rowView(es, c), []).some(([first]) => left.includes(first!.uid)) ? left : [];
+}
+
+/** The turn's draw: none while the hand that waited is there. */
+export const drawnTo = (es: EncSim, n: number): number => (oneCard(es.game) && es.enc.turn > 1 && es.enc.piles.hand.length > HAND_SPENT ? 0 : n);
+
+// ---------------------------------------------------------------------------
+
+/** How often a card or a thing fires in a Work, where a deal has a word on it (`WorkRules.fires`). */
+export function firesRule(game: Game): Pick<WorkRules, "fires"> {
+  if (passesDown(game)) return { fires: (s, times) => (saysEither(s.data, s.tier) ? 1 : times) };
+  // What fires the laid card once more (a Guide Stone before it) still does; with no card left in the hand it does not fire.
+  if (oneCard(game)) return { fires: (s, times, left) => (!s.laid ? times : left === 0 ? 0 : left + times - 1) };
+  return {};
+}

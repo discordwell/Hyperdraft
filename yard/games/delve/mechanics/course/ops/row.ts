@@ -92,12 +92,16 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
     .filter((h) => !h.junk && !laid.has(h.uid))
     .slice(0, n)
     .map((h) => h.uid);
-  const more = first.filter((uid) => !handStays(c).includes(uid));
-  if (more.length > 0) {
-    mark(c, { stay: [...handStays(c), ...more] });
-    port.emit("stayed", more.length);
-  }
+  stay(c, port, first);
   return first;
+}
+
+/** These cards of the hand stay there as the turn ends, said once. */
+export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[]): void {
+  const more = uids.filter((uid) => !handStays(c).includes(uid));
+  if (more.length === 0) return;
+  mark(c, { stay: [...handStays(c), ...more] });
+  port.emit("stayed", more.length);
 }
 
 /** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */

@@ -11,7 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starter
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
-import { handTopple, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
+import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
@@ -23,7 +23,7 @@ import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } fr
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
-import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stayFirst } from "./ops/row.ts";
+import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
@@ -715,6 +715,7 @@ export const course: Mechanic = {
       ravenous(es, c, r.t);
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
       stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      stay(c, port, handWaits(es, c, laid));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
       foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);
     },
@@ -762,7 +763,7 @@ export const course: Mechanic = {
     const c = st(s);
     const t = courseTuning(es.game);
     const n = (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
-    return atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n });
+    return drawnTo(es, atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n }));
   },
   intentHidden: (es, s, enemy) => {
     const c = st(s);

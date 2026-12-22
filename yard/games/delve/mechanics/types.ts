@@ -820,6 +820,8 @@ export type RowView = {
   readonly hand: readonly HandCard[];
   /** No edge can touch another edge: an empty block or another card parts them (the deal double-or-nothing). Absent: they may. */
   readonly edgesApart?: true;
+  /** A row is one card and no more (the deal just-the-one). Absent: as many as fit. */
+  readonly one?: true;
 };
 
 /** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
@@ -972,8 +974,8 @@ export type WorkRules = {
   readonly t: CourseTuning;
   readonly data: (card: string) => CourseCardData;
   readonly starterTier: Tier;
-  /** Whether the card fires once this Work whatever stands before it: a deal's rule (course/deals.ts `firesOnce`). Absent: none does. */
-  readonly once?: (data: CourseCardData, own: Tier) => boolean;
+  /** How often a card laid or a thing standing fires this Work under a deal (course/deals.ts `firesRule`), where it would fire `times`; `left` is the cards left in the hand as Work is pressed. Absent: `times`. */
+  readonly fires?: (s: { readonly data: CourseCardData; readonly tier: Tier; readonly laid: boolean }, times: number, left: number) => number;
 };
 
 /** The Work: fires the course once, left to right, laid cards and built things alike (2.3), `up` tiers higher (Long Shift's; absent: none). Mutates `c`. */

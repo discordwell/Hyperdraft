@@ -9,7 +9,7 @@ import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../..
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { shutBy } from "./foes/index.ts";
-import { edgesApart, onceRule, passedDown, passesDown } from "./deals.ts";
+import { edgesApart, firesRule, oneCard, passedDown, passesDown } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
@@ -270,7 +270,7 @@ export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.ti
 
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
-  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...onceRule(game) };
+  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...firesRule(game) };
 }
 
 /** The course's state in the fight on screen. */
@@ -308,7 +308,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
