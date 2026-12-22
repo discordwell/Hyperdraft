@@ -1,6 +1,6 @@
 ## The game
 
-One side guards a site, the other breaks in. The guards need 6 points, the thieves 8. A monster is worth its points to whoever ends up with it.
+One side guards a site, the other breaks in. The guards need 6 points, the thieves 9. A monster is worth its points to whoever ends up with it.
 
 **Guards**, 4 actions a turn: lay any card face down in a cell (a card that is no monster is a **lie**), put 1 heat on a laid card (5 at most), put a door before a cell or the office, play a card, draw, or gain 2 money. A monster with the heat it needs, laid in an earlier turn, can be locked up: that scores it.
 

@@ -171,6 +171,7 @@ class HandPort(P.MTGPort):
         game.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
         me["divide"] = None
         P._decided(game)
+        P._did(game)
         before = len(game.state.event_log)
         P._advance(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))
