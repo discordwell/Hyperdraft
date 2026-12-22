@@ -221,16 +221,16 @@ describe("the pool's words", () => {
           "Two hand tricks. Ride: when a foe hits you, land on it. Land: this is back in hand next turn.",
         ],
         [
-          "+4 to the line. A hand trick. Ride: spend 3 Grip to make every foe lose its turn.",
-          "+4 to the line. Two hand tricks. Ride: spend 2 Grip to make every foe lose its turn.",
+          "+4 to the line. A hand trick. Ride: spend 2 Grip to make every foe lose its turn.",
+          "+4 to the line. Two hand tricks. Ride: spend 1 Grip to make every foe lose its turn.",
         ],
         [
           "Style. When a foe hits you, the last trick in your line happens again.",
           "Style. When a foe hits you, the last trick in your line happens again.",
         ],
         [
-          "+3 to the line. A flip. In the line: you can't wipe out.",
-          "+3 to the line. A flip. In the line: you can't wipe out and nothing comes off the bar.",
+          "A flip. In the line: you can't wipe out and nothing comes off the bar.",
+          "A flip. In the line: you can't wipe out and nothing comes off the bar. Ride: put a flip on the bar.",
         ],
         [
           "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
@@ -737,11 +737,11 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     const back = ride(played(["kick_out"], "bite", ["kick_out"]));
     expect(inHand(game, back, "kick_out").length).toBe(1);
   });
-  it("Chicken: 3 Grip as she rides, and no foe makes its move; fixed, 2; with less they come on as ever", () => {
+  it("Chicken: 2 Grip as she rides, and no foe makes its move; fixed, 1; with less they come on as ever", () => {
     const lostTo = (n: number, fixed: readonly CardKey[] = []): readonly number[] => { const s = grip(played(["chicken"], "bite", fixed), n), after = ride(s); return [hp(s) - hp(after), line(after).grip]; };
     // Only the closing-in hit reaches her, and it is what the ride's Grip is for.
-    expect([lostTo(6), lostTo(6, ["chicken"])]).toEqual([[2, 2], [2, 3]]);
-    expect(lostTo(2)[0]).toBeGreaterThan(2);
+    expect([lostTo(6), lostTo(6, ["chicken"])]).toEqual([[2, 3], [2, 4]]);
+    expect(lostTo(1)[0]).toBeGreaterThan(2);
   });
   it("Stunt Double: a hit plays her last trick again, and what it draws comes next turn", () => {
     const s = played(["stunt_double", "stalefish"], "bite");
@@ -755,13 +755,14 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     const after = ride(s);
     expect([line(after).landings, lost(after)[0]! > 0]).toEqual([1, true]);
   });
-  it("No Comply: she can't wipe out and spends no Grip; fixed, nothing decays and nothing is emptied either", () => {
+  it("No Comply: she can't wipe out and spends no Grip, nothing decays and nothing is emptied; fixed, a flip more each ride", () => {
     const safe = ride(played(["ollie_180", "no_comply"], "bite"));
     expect(energy(safe)).toBe(energy(ride(grip(played(["ollie_180"], "bite"), 5))));
     expect(line(ride(grip(played(["no_comply"], "bite"), 2))).grip).toBe(2);
-    const s = withBlock(grip(played(["ollie_180", "five_o", "no_comply"], "bite", ["no_comply"]), 2), 0);
+    const s = withBlock(grip(played(["ollie_180", "five_o", "no_comply"], "bite"), 2), 0);
     expect([line(ride(s)).bar, line(ride(s)).grip]).toEqual([line(s).bar, 2]);
-    const slid = played(["ollie_180", "no_comply", "powerslide"], "dummy", ["no_comply"]);
+    expect(line(ride(ride(played(["no_comply"], "bite", ["no_comply"])))).bar.flip).toBe(3);
+    const slid = played(["ollie_180", "no_comply", "powerslide"]);
     expect([block(slid), line(slid).bar]).toEqual([10, { spin: 1, grind: 0, hands: 0, flip: 1 }]);
   });
   it("Bomb the Hill: 1 energy next turn for the first ride, 2 for the second", () => {
@@ -781,8 +782,8 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     const after = cast(s, "push").state;
     expect([energy(after) - energy(s), line(after).bar]).toEqual([4, { spin: 0, grind: 0, hands: 0, flip: 0 }]);
     expect(line(playAll(at([...four, "kickflip", "push"], "dummy", ["push"]), [...four, "kickflip", "push"])).bar).toEqual({ spin: 0, grind: 0, hands: 0, flip: 1 });
-    // Held up by a fixed No Comply, it pays and nothing goes.
-    expect(line(played(["ollie_180", "no_comply", "push"], "dummy", ["no_comply"])).bar).toEqual({ spin: 1, grind: 0, hands: 0, flip: 1 });
+    // Held up by a No Comply, it pays and nothing goes.
+    expect(line(played(["ollie_180", "no_comply", "push"])).bar).toEqual({ spin: 1, grind: 0, hands: 0, flip: 1 });
   });
   it("Shrapnel: 8 to the weakest for each symbol the bar loses, by a card or a ride; fixed, to every foe", () => {
     const s = played(["shrapnel", "ollie_180", "five_o", "push"], "seer_pair");
