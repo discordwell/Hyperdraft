@@ -100,7 +100,7 @@ export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { cons
 function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck = shuffle(s, s.pile); s.pile = [] } if (!s.deck.length) return; s.hand.push({ uid: `${s.turn}.${i}`, id: s.deck.pop() }) } }
 
 /** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
-export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights }) {
+export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [] }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, speeds: null, orders: RULES.orders, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
     hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], chains: [], strung: 0, warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
@@ -109,7 +109,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
     const a = Math.floor(rnd(s) * 3) - 1
     if (t) s.late.push({ t, kind, from: [x, y + a, face] }); else s.foes.push(foe(s, kind, x - s.ox, y + a - s.oy, face))
   }
-  s.deck = shuffle(s, deck.slice()); draw(s, RULES.hand)
+  s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } draw(s, RULES.hand) // what was just taken lies in the first hand
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)
   return s

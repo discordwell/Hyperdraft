@@ -125,9 +125,9 @@ const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e
 /** Turns from the end of the last big ship to the end of the fight. */
 const tail = (seen) => { const turns = seen.filter((e) => e.t === 'tick'), i = turns.findIndex((e) => !e.big); return i < 0 ? 0 : turns.length - 1 - i }
 const JOBS = {
-  fight({ who, lineup, deck, parts, left, seeds: [from, n] }) {
+  fight({ who, lineup, deck, parts, left, taken, seeds: [from, n] }) {
     const t = { n, won: 0, lights: 0, turns: 0, late: 0, crushed: 0, two: 0 }
-    for (let i = from; i < from + n; i++) { const seen = [], s = play(who, C.newFight(i, R.FOES_OF[lineup], { deck, parts, left }), seen), under = seen.filter((e) => e.t === 'gone' && e.why === 'crushed').length; t.crushed += under; t.two += under > 1; t.turns += s.turn; if (s.over === 'won') { t.won++; t.lights += s.lights } if (!s.over) t.late++ }
+    for (let i = from; i < from + n; i++) { const seen = [], s = play(who, C.newFight(i, R.FOES_OF[lineup], { deck, parts, left, taken }), seen), under = seen.filter((e) => e.t === 'gone' && e.why === 'crushed').length; t.crushed += under; t.two += under > 1; t.turns += s.turn; if (s.over === 'won') { t.won++; t.lights += s.lights } if (!s.over) t.late++ }
     return t
   },
   /** The first fight once a seed; then for each card the second fight with it and the last one, and for each part the last one after a second fight without a card. */
@@ -183,12 +183,12 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores, set)
     jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who.padEnd(6)} ${j.lineup.padEnd(8)} wins ${pc(t.won, t.n)} of 100, ${(t.lights / (t.won || 1)).toFixed(1)} lights left, ${(t.turns / t.n).toFixed(1)} turns, ${(t.crushed / t.n).toFixed(1)} crushed, two or more in ${pc(t.two, t.n)} of 100${t.late ? `, ${t.late} of ${t.n} never end` : ''}`) })
   } else if (what === 'cards') {
-    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
+    const copies = o.copies ?? R.VOYAGE.copies ?? 1, pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? Array(+copies).fill(c) : [])], taken: c ? Array(+copies).fill(c) : [], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
     // The bare deck and every card on the same fights. The bare deck once had four times as many: then the luck of the few fights the cards shared moved all of them together (22 December).
     const rate = (p, c) => { let a = 0, n = 0; jobs.forEach((j, i) => { if (j.p === p && j.c === c) { a += out[i].won; n += out[i].n } }); return { r: a / n, n } }
     for (const p of plan) {
       const none = rate(p, null), by = pool.map((c) => { const q = rate(p, c); return { c, d: 100 * (q.r - none.r), e: 100 * Math.sqrt((q.r * (1 - q.r)) / q.n + (none.r * (1 - none.r)) / none.n) } }).sort((a, b) => b.d - a.d), sure = (way) => by.filter((q) => way * q.d > 2 * q.e).map((q) => q.c), offers = by.flatMap((a, i) => by.slice(i + 1).flatMap((b, k) => by.slice(i + k + 2).map((c) => [a, b, c])))
-      console.log(`${p}: wins ${(100 * none.r).toFixed(0)} of 100, ${none.n} fights each. One more: ${by.map((q) => `${q.c} ${q.d > 0 ? '+' : ''}${q.d.toFixed(0)}`).join(', ')} (each ${by[0].e.toFixed(0)} either way)\n  surely better: ${sure(1).join(', ') || 'none'}. surely worse: ${sure(-1).join(', ') || 'none'}. Offers of three without a card that is surely better: ${pc(offers.filter((o) => !o.some((q) => q.d > 2 * q.e)).length, offers.length)} of 100`)
+      console.log(`${p}: wins ${(100 * none.r).toFixed(0)} of 100, ${none.n} fights each. ${+copies > 1 ? `${copies} more, in the first hand` : 'One more'}: ${by.map((q) => `${q.c} ${q.d > 0 ? '+' : ''}${q.d.toFixed(0)}`).join(', ')} (each ${by[0].e.toFixed(0)} either way)\n  surely better: ${sure(1).join(', ') || 'none'}. surely worse: ${sure(-1).join(', ') || 'none'}. Offers of three without a card that is surely better: ${pc(offers.filter((o) => !o.some((q) => q.d > 2 * q.e)).length, offers.length)} of 100`)
     }
   } else if (what === 'plans') {
     const plan = (o.plan === 'side,under,boats' ? 'pass,side,under,boats' : o.plan).split(','), jobs = plan.flatMap((p) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add], left: +o.left, seeds, p }))), out = await count(jobs, cores, set)

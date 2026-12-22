@@ -34,7 +34,7 @@ const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech
 /** deck: one of DECKS, or on a voyage what she has by now: { deck, parts, lights: what is left of them }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = LIGHTS[difficulty]
-  return newFight(seed, FOES_OF[lineup], { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights })
+  return newFight(seed, FOES_OF[lineup], { deck: has.deck, parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: has.taken })
 }
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
