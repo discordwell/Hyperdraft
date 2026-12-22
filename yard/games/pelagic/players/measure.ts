@@ -9,6 +9,7 @@
 //     --from    the first of the seeds, which follow each other; without it one is drawn and printed. The same seeds give
 //               two versions of the bot or of a card the same fights, so their difference can be read pair by pair.
 //     --regular on Regular; Hard without it. --hp the health she comes with; --out a file for every record, as JSON
+//     --shown   she ends every turn on the orders the screen proposes, to be held against the same seeds without it
 //     --beam --nodes --steps: the search's own (players/search.ts)
 
 import { fork } from "node:child_process";
@@ -20,7 +21,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { DECKS, DECK_GROUPS, deckNamed, stepOf } from "./decks.ts";
 import type { FightRecord, FightSetup } from "./record.ts";
 import { fightsOf, playFight } from "./record.ts";
-import { flagsOf, searcher } from "./search.ts";
+import { flagsOf, onShownOrders, searcher } from "./search.ts";
 
 type Job = Omit<FightSetup, "deck"> & { readonly deck: string };
 export type Row = FightRecord & { readonly deck: string };
@@ -119,7 +120,7 @@ export function table(rows: readonly Row[]): readonly string[] {
 }
 
 if (process.send !== undefined && flags.has("child")) {
-  const bot = searcher(game, flags);
+  const bot = flags.has("shown") ? onShownOrders(searcher(game, flags)) : searcher(game, flags);
   process.on("message", (job: Job | "done") => {
     if (job === "done") process.exit(0);
     process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: deckNamed(job.deck)! }) } satisfies Row);
