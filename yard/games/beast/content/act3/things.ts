@@ -19,7 +19,8 @@
 // - Fence Walker: long thin stilt-legged things that step over the fence like a garden wall.
 // - Floodlight Moth: moths as big as cars, battering the floodlights.
 // - Storm Drain Arm: long grey arms up out of a storm drain as wide as a car.
-// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; Cut the Bars as the Night Guard's.
+// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; one steps in front of whatever a card is aimed at
+//   (mechanics/cage/foes/gate_guard.ts).
 // - The Extra Dog: the one too many when the kennels are counted back in; it sits in the yard and waits.
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
@@ -168,8 +169,8 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
-  // Drain Hands' build (10/4; 3x2, 7): 4 twice, then 9.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 17, push: 7, cls: "euclid", moves: [move("Snap", "bite", 4, 2), move("Lunge", "bite", 9)] },
+  // 5 twice, then 11. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 8, cls: "euclid", moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)] },
   // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
   crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
   // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).
@@ -178,8 +179,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
   storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
-  // Night Guard's (14/5; 6, 9 and 2 bars cut): 8, then 12 and 3 bars off the cage (within the starter's 18, section 9).
-  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Baton", "club", 8), move("Cut the Bars", "club", 12, 1, { ev: "cut", n: 3 })] },
+  // Night Guard's (14/5; 6, 9), with no cut: what he does to the cage is to stand in front of it.
+  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
   // It fetches only when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
   extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Fetch", "bite", 8, 3)] },

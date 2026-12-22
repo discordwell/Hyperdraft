@@ -74,6 +74,8 @@ export type Sculpture = {
   readonly cell: number;
   /** Cuts and swellings on the finished skin: what is added to the distance at a point (a crease is above 0). Kept small and smooth. */
   readonly carve?: Field;
+  /** What is cut away: everything where this is above 0 (a hem at the ground, an opening). Its slope is about 1. */
+  readonly cut?: Field;
   /** How far around a point the skin looks for what shades it. */
   readonly shade?: number;
   /** How far a bone's pull runs into the next one's skin. */
@@ -81,8 +83,9 @@ export type Sculpture = {
 };
 
 /** Meshes a body: `position`, `normal`, `ao` (1 open, 0 deep in a fold), and `skinIndex` and `skinWeight` by its shapes' bones. */
-export function sculpt(body: Body, { cell, carve, shade = cell*5, blend = cell*4 }: Sculpture): T.BufferGeometry {
-  const tree = nodeOf(body), all = leaves(tree), reach = reachOf(tree), whole = field(tree);
+export function sculpt(body: Body, { cell, carve, cut, shade = cell*5, blend = cell*4 }: Sculpture): T.BufferGeometry {
+  const tree = nodeOf(body), all = leaves(tree), reach = reachOf(tree), uncut = field(tree);
+  const whole: Field = cut ? (x, y, z) => Math.max(uncut(x, y, z), cut(x, y, z)) : uncut;
   // The box around every shape, found by its distances: march in from far off on each side.
   const lo: Pt = [Infinity, Infinity, Infinity], hi: Pt = [-Infinity, -Infinity, -Infinity];
   const grow = (p: Pt, r: number) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, p[i]!-r); hi[i] = Math.max(hi[i]!, p[i]!+r); } };
@@ -112,11 +115,13 @@ export function sculpt(body: Body, { cell, carve, shade = cell*5, blend = cell*4
     const f = field(prune(tree, new Set(all.filter((_, i) => near[i]! < least+2*R+reach)))!);
     for (let k = bk; k < Math.min(nz, bk+B); k++) for (let j = bj; j < Math.min(ny, bj+B); j++) for (let i = bi; i < Math.min(nx, bi+B); i++) {
       const x = o[0]+i*cell, y = o[1]+j*cell, z = o[2]+k*cell;
-      d[at(i, j, k)] = f(x, y, z)+(carve ? carve(x, y, z) : 0);
+      const own = f(x, y, z)+(carve ? carve(x, y, z) : 0);
+      d[at(i, j, k)] = cut ? Math.max(own, cut(x, y, z)) : own;
     }
   }
   // Surface nets: a point in each cell the skin passes through, a face across each edge it crosses.
-  const full = carve ? (x: number, y: number, z: number) => whole(x, y, z)+carve(x, y, z) : whole;
+  const carved: Field = carve ? (x, y, z) => uncut(x, y, z)+carve(x, y, z) : uncut;
+  const full: Field = cut ? (x, y, z) => Math.max(carved(x, y, z), cut(x, y, z)) : carved;
   const pos: number[] = [], index: number[] = [], where = new Int32Array(nx*ny*nz).fill(-1);
   const corner = [0, 1, nx, nx+1, nx*ny, nx*ny+1, nx*ny+nx, nx*ny+nx+1];
   for (let k = 0; k < nz-1; k++) for (let j = 0; j < ny-1; j++) for (let i = 0; i < nx-1; i++) {

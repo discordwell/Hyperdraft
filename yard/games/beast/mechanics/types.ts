@@ -91,11 +91,16 @@ export type ThingData = {
   readonly allOne?: number;
   /** The Hard tuning (2026-12-22): its nerve is this many equal parts, and his cards take at most one a turn (cage/parts.ts). */
   readonly parts?: number;
+  /** It checks the bag (cage/gate.ts `checkBag`): each card in the deck past `free` makes every hit of its `hit` harder and its nerve `nerve` more. */
+  readonly bag?: Bag;
   /** What it counts of his turn while it is loose, and answers with panic on the cage. */
   readonly tally?: Tally;
 };
 
 /** What a thing may count: the cards drawn after the turn's deal, the cards played, the loud ones among them. */
+/** What a thing makes of his deck: each card past the `free` ones is `hit` on every hit and `nerve` on its nerve. */
+export type Bag = { readonly free: number; readonly hit: number; readonly nerve: number };
+
 export const TALLY_OF = ["drawn", "played", "loud"] as const;
 export type TallyOf = (typeof TALLY_OF)[number];
 /**
@@ -650,7 +655,9 @@ export type CageState = {
    */
   whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
-  sound?: { readonly card: number | null; readonly landed: number; readonly rough: number };
+  sound?: { readonly card: number; readonly landed: number; readonly rough: number };
+  /** The name of the last card he played this turn, kept in a fight with a thing that asks a question (cage/foes). Absent: none yet. */
+  last?: string;
   /** How often a thing's rule has let each thing out of the cage in this fight, one squeezed out not counted, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
@@ -738,7 +745,7 @@ export type ThingView = {
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
  * Megaphone's Fright lands before the card's own). Absent: none that do.
  */
-export type CardInfo = { readonly uid: number; readonly kind: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true };
+export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true };
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
@@ -781,6 +788,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
   readonly strike: (by: number, amount: number) => void;
+  /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
+  readonly blowOf: (by: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -918,10 +927,17 @@ export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "cuts",
   "sits",
   "takes",
   "givesBack",
   "burns",
+  "types",
+  "eatsInside",
+  "eatsOutside",
+  "stepsIn",
+  "tomorrow",
+  "barks",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

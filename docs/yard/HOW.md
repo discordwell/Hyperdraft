@@ -40,6 +40,12 @@ line for the lead to read.
 
 ## 2. Cards and foes
 
+**Before the pool, one sentence: the game's own tension,** as a player would say it. Pelagic's is "you are going to take damage, so choose
+where". Every card, foe and stop pushes on it, and one that does not belongs to another game. It is the first line of the game's
+`own.md`, which `yard new` leaves in its folder. Under it stand the starter's counts: what a fight gives, what is for sale, what you
+spend, how an artifact comes, what a hard fight has, how you heal. They are stand-ins. The game answers most of them in its own way, each
+with a reason in its world, or it is one more copy: "a bunch of kind of shitty Slay the Spire clones".
+
 Words first, then a toy, then the simulation. When the simulation came first, a card became a row of numbers.
 
 1. **Four designers write cards in words,** each with a frame: families (one act, several purposes), bridges (pairs no card names), rule
@@ -61,7 +67,7 @@ upgrades change what multiplies. The pool is as large as its jobs.
 
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; what is never taken; what a card taken blindly costs. Lines, never a gate.
-- **More than one way to win.** The reading forces each kind of deck and says how often it wins. Three must.
+- **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must.
 - **The strongest player has an exam:** wherever a person has played, it wins at least as often, and finds the deck that person won with.
   Until it passes, its word on a single card counts for nothing.
 - **Every measuring batch has a time limit** and reports what it has when that runs out. One census with none held a game for 104 hours.
@@ -85,8 +91,8 @@ upgrades change what multiplies. The pool is as large as its jobs.
 
 ## 6. Finished
 
-He starts it again on another day, unprompted. A stranger works the first fight with the words covered. Three acts, each boss feared for
-a trick of its own. Three decks win, and no one card does it. A given rare shows in under half of runs. END TURN is right. 200 runs by
+He starts it again on another day, unprompted. A stranger works the first fight with the words covered. Each boss is feared for
+a trick of its own. Several decks win, and no one card does it. Its `own.md` is answered. A given rare shows in under half of runs. END TURN is right. 200 runs by
 machine, one by mouse and one by finger find no dead end. Sound, rules inside, his whole window, a phone. No game passes all of it today.
 
 ## 7. What is shared
@@ -95,11 +101,16 @@ A part is born in a game, built by whoever needs it. The owner of the shared fol
 every game, and deletes the copies and the switch. A part a game must ask for is not done.
 
 Each game keeps its fight, its world, words, figures, music and endings, how its map and energy are drawn, the shape of its END TURN, and
-its shop and reward pages.
+its shop and reward pages. **It keeps its economy too:** how many are offered, what is for sale and for what, how an artifact comes. No
+count and no price is a rule for every game.
 
 A lane lands on `yard-trunk` once a day: merge the trunk in, `pnpm typecheck`, `pnpm yard playable --game X`, push.
 
-A remark of his is about the game he was talking of until he says otherwise. If it is for every game, the shared folder's owner builds it
+What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`): `git show yard-before-out-1:yard/<path>` prints a file, and
+`git checkout yard-before-out-1 -- yard/<path>` puts it back.
+
+A remark of his is about the game he was talking of until he says otherwise, or his reason holds elsewhere too. Where he once asked every
+game for more to buy or gold that varies, he was tired of sameness: each game answers that in its own way. If it is for every game, the shared folder's owner builds it
 in and switches it on everywhere. If it cannot be code, it is a line on `HIS-WORDS.md`.
 
 ## 8. Who reads what

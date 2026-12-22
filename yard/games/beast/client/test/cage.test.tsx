@@ -183,7 +183,7 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
     Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
     if (!x.inCage) out[VALUE.frightLeft(f)] = x.nerve - x.fright;
   }
-  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length });
+  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
   const press = t.ends.find((o) => o.payload === "press");
   if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
@@ -212,7 +212,7 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
   return [
     { name: "the first turn", state: first },
-    { name: "a thing that counts his cards", state: counted("a2_typing", 7) },
+    { name: "a thing that counts his cards", state: counted("a3_pole", 3) },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -413,7 +413,8 @@ describe("the cage's parts on a fight", () => {
         for (const a of els) if (a["data-control"] !== undefined || a["data-status"] !== undefined || a["data-mark"] !== undefined || a["data-pick"] !== undefined) expect(anchored(a), JSON.stringify(a)).toBe(true);
         const words = els.flatMap((a) => [a["data-tip"] ?? "", a["data-tip-line"] ?? "", a["aria-label"] ?? ""]).join(" ") + texts.map((x) => x.text).join(" ");
         // The voice page's trade words stay out of the game's own words (WORDS.md rule 9; docs/yard/beast/words/VOICE.md).
-        expect(words, s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
+        // A thing's class is a sign of its own on its chip, named there and nowhere else.
+        expect(words.replace(/\bits class, (?:Keter|Euclid)\b/g, ""), s.name).not.toMatch(/\b(containment|keter|euclid|thaumiel|lockdown)\b/i);
         // A count's sentence is said to the player, never in the module's first person.
         expect(words, s.name).not.toMatch(/\b(my|I|me)\b/);
       }
@@ -688,6 +689,34 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
     expect(cageOf(after).bars).toBe(press.barsLeft);
     expect(hp - after.run.hp).toBe(press.hits.afterBlock);
+  });
+
+  // Regression (the first player, shot 0085, 2026-12-22): six bars put up with nothing in the cage stood again on his next
+  // turn, and nothing had told him. A guard's Cut the Bars takes its own first, and the number counts it.
+  it("say the bars that stay for the next turn while nothing is in the cage, less those a guard cuts", () => {
+    const told: number[] = [];
+    let cuts = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = encounterState(game, { caseId: pieceCaseId({ key: "guards" }), difficulty: "regular", soured: false, deck: deckOf([["put_up_bars", 10]]), relics: [], flags: [], hp: game.content.economy.maxHp }, seed);
+      for (let n = 0; n < 5 && s.screen.screen === "encounter"; n++) {
+        const o = observe(game, s);
+        if (o.legal.some((x) => x.action.t === "play")) s = play(s, "put_up_bars");
+        const t = turn(s);
+        const press = t.ends.find((x) => x.payload === "press");
+        if (press === undefined || press.does !== "none" || press.hits.unknown) break;
+        const stood = cageOf(s).bars;
+        const markup = render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }));
+        s = stepped(s, { t: "endTurn", payload: "press" } as Action);
+        if (s.screen.screen !== "encounter") break;
+        const stay = cageOf(s).bars;
+        expect(press.barsLeft).toBe(stay);
+        if (stay > 0) expect(markup).toMatch(new RegExp(`data-bars-stay=""[^]*?>${stay}<`));
+        if (stay < stood) cuts += 1;
+        told.push(stay);
+      }
+    }
+    expect(told.filter((n) => n > 0).length).toBeGreaterThan(5);
+    expect(cuts).toBeGreaterThan(0);
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets

@@ -1,8 +1,0 @@
-[
-  {
-    "round": 2,
-    "why": "the stage's end alone said no: the loop was cut off at the hard stop of the default 120 s budget on a free machine; alone it is green in 1,205 s here, so this machine's lanes config gives the gameplay loop a budget of 400 s; no gate, band or test failed and no file of the lane changed",
-    "at": "2026-12-20T15:00:26.857Z",
-    "trunk": "e05e9b0807b679deb5c6c0558b051a884659dd68"
-  }
-]

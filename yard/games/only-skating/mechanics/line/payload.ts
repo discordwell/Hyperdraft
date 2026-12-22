@@ -19,6 +19,7 @@ import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadT
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, spinsCounted, standing as standing_, stood } from "./effects.ts";
+import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
@@ -283,6 +284,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (p !== null && p.t === "land" && holdsCard(s) && standing(es, p.foe)) landOn(es, s, p.foe as EnemyUid);
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
+  if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   s.whistled = false;
   s.roped = false;
   s.heckled = false;

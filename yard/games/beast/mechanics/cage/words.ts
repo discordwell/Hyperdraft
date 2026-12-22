@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foesOutside, foesWait, saysNow } from "./foes/index.ts";
+import { askOf, barsOf, foesOutside, foesWait, saysOf, saysNow } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -50,6 +50,8 @@ import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import type { CagePays } from "./pays.ts";
+import { paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule, tallyPrice } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -404,9 +406,14 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It); `stops` where its Fright stops, said after the number it makes now. */
 type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number; stops?: string };
-/** A card's Loud as its last sentence says it: its place on the face, whether a count makes it, and what the run's trophies make of a number. */
-type LoudSaid = { readonly text: string; readonly op: number; readonly counted: boolean; readonly lift: (n: number) => number };
+/** A card's Loud as its last sentence says it: its place on the face, and what the run's trophies make of a number. */
+type LoudSaid = { readonly text: string; readonly op: number; readonly lift: (n: number) => number };
 
+/** The Loud a card has now, where its own count or a thing on the board makes it more than its words say; null where neither does. */
+function loudIn(loud: LoudSaid, read: ReturnType<typeof amountsNow>): AmountNow | null {
+  const own = read({ op: loud.op, floor: null });
+  return own === null || own.louder !== undefined ? own : { ...own, n: loud.lift(own.n) };
+}
 
 /** The numbers a clause's counts make now, in its words' order. */
 const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
@@ -476,7 +483,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       const lifted = lift(k);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
       const text = by?.ev === "loudAsTop" ? words(by.ev, lifted) : by !== null ? words(by.ev, by.n) : lifted === 1 && said.held.has("indoor") ? "quiet" : words("loud", lifted);
-      loud = { text, op: i, counted: by !== null, lift };
+      loud = { text, op: i, lift };
       continue;
     }
     if (LOUD_BY.has(op.ev)) {
@@ -635,8 +642,8 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   // `pocket` keeps it only where it is not played, as Sticky Note's words say of the card it keeps.
   if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Not played, it stays in your hand as your turn ends.");
   if (loud !== null) {
-    const own = loud.counted ? (read?.({ op: loud.op, floor: null }) ?? null) : null;
-    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.lift(own.n)} now)`));
+    const own = read === null ? null : loudIn(loud, read);
+    sentences.push(sentence(own === null ? loud.text : `${loud.text} (${loud.text === "quiet" ? "Loud " : ""}${own.n} now)`));
   }
   return sentences.join(" ");
 }
@@ -649,8 +656,8 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
   if (said === null) return [];
   const read = amountsNow(said.face, { run: es.run, fight: es, inHand: uid });
   const { loud } = said;
-  const own = loud?.counted === true ? read({ op: loud.op, floor: null }) : null;
-  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [{ ...own, n: loud!.lift(own.n) }])];
+  const own = loud === null ? null : loudIn(loud, read);
+  return [...said.body.flatMap((b) => numbersOf(b, read)), ...(own === null ? [] : [own])];
 }
 
 /** What a found card says under Same Again Porridge, in place of "Used up.". */
@@ -677,10 +684,10 @@ export function burstRounding(t: CageTuning): string {
 export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out." },
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
-  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest. A thing pushes half as hard once a turn, however many cards say so." },
+  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. A thing pushes half as hard once a turn, however many cards say so." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-11: "some sort of a time eater or enemy mechanic that explicitly penalizes you for card play" (rules.ts `tallied`).
-  { id: "cage.tally", text: "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
+  { id: "cage.tally", text: "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -936,7 +943,7 @@ export function thingName(es: EncSim, uid: number): string {
 /**
  * An event's words with the thing it is about named ("Hall Moth 1 runs into the cage."), for the port's `say` (core
  * `emitMech`), which can read the board where `tell` cannot. A count a card raised is told with its new total, as
- * Block is ("You put up 6 bars, to 12.", "Typewriter counts your cards, and the cage takes 3 panic, to 5.").
+ * Block is ("You put up 6 bars, to 12.", "The Thing up the Flagpole counts your cards, and the cage takes 3 panic, to 5.").
  */
 export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: number): string | null {
   const line = cageLine(ev, n, foe === undefined ? [] : [thingName(es, foe)]);
@@ -1231,6 +1238,8 @@ export type CageView = {
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
+  /** What the cage pays with what is in it, and with each one more; what each shut cell pays (pays.ts). */
+  readonly pays: CagePays;
   /** Every thing on the board, in board order. */
   readonly things: readonly CageThing[];
   /**
@@ -1373,6 +1382,7 @@ export function cageView(
     picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheHalf") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
+    pays: paysOf(s, port, ctx),
     things: lines,
     ...(waiting.length > 0 ? { waiting } : {}),
   };

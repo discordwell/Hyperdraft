@@ -1,0 +1,7 @@
+/** The people of the undercity by their foe's id, and the moves they have that no one else has: what a beat reads of them (beats.tsx) without their bodies. */
+export const BELOW_IDS = ['many', 'handful', 'bedtime', 'quiet', 'inspector', 'lost', 'old_no'] as const;
+export type BelowId = (typeof BELOW_IDS)[number];
+export const isBelow = (name: string): name is BelowId => (BELOW_IDS as readonly string[]).includes(name);
+
+/** The move each has for its own end (beats.tsx plays it before the figure goes), and the same run backwards: up out of what lies on the floor. */
+export const DIE = 'die', RISE = 'rise';

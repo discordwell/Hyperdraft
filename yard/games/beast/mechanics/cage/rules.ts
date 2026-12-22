@@ -355,13 +355,13 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
   landNoise(s, port, ctx, { landed, rough });
-  if (s.foes !== undefined && landed > (s.sound?.landed ?? 0)) s.sound = { card: card?.uid ?? null, landed, rough };
+  if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
     dig(s, port, ctx, 1);
   }
-  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
+  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, n, loud, landed, big: isBig });
   return landed;
 }
 
@@ -776,15 +776,19 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
 /** What a point is given: the state, the port, the context and the kit. */
 const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s, port, ctx, kit: kitOf(s, port, ctx) });
 
+/** A hiding thing he aims at is found, wherever the card then lands (cage/foes `reaches`). */
+export function find(s: CageState, port: CagePort, aim: ThingView): void {
+  if (!aim.hides || s.found.includes(aim.uid)) return;
+  s.found.push(aim.uid);
+  port.emit("found", 0, aim.uid);
+}
+
 /**
  * A card is aimed at a loose thing: all that one card aimed at it does. A card that hits more than once does it again for
  * each hit (ops/aims.ts `aimAgain`).
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
-  if (aim.hides && !s.found.includes(aim.uid)) {
-    s.found.push(aim.uid);
-    port.emit("found", 0, aim.uid);
-  }
+  find(s, port, aim);
   // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
   // looked at (SCP-096). Neither is a prize: no bait reads them.
   if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
@@ -875,7 +879,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       s.chalk.pending = 0;
       const whole = s.whole;
       delete s.whole;
-      if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, ...whole });
+      const before = s.last ?? null;
+      if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
+      if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
       if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
       payCalm(s, port, ctx);
       // The card is done, so one that ran the counting thing in is not counted.
@@ -1114,6 +1120,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.popperCount = 0;
   delete s.loudest;
   delete s.sound;
+  delete s.last;
   s.marks = [];
   s.prized = [];
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.

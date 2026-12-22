@@ -227,7 +227,7 @@ describe("a raise painter's contact painting", () => {
     inner.arts.set("idle", contact).set("contact", contact);
     inner.idle = contact;
     const r = { who: 1, kind: "fighter", side: -1, height: 796 / 3, clip: null } as unknown as Rig;
-    const s = { x: 900, y: 590, ground: 590, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "contact", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1 } as Sample;
+    const s = { x: 900, y: 590, ground: 590, rotation: 0, skew: 0, body: null, sx: 1, sy: 1, pose: "contact", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, lie: 0 } as Sample;
     const tip = v.tip(s, r)!;
     expect(tip.x).toBeCloseTo(900 - 260 / 3, 3);
     expect(tip.y).toBeCloseTo(590 - 500 / 3, 3);
@@ -582,7 +582,7 @@ describe("the shadow", () => {
     inner.arts.set("idle", idle);
     inner.idle = idle;
     const r = { who: 1, kind: "fighter", side: -1, height: 340, clip: null } as unknown as Rig;
-    const at = (skew: number): Sample => ({ x: 900, y: 590, ground: 590, rotation: 0, skew, body: null, sx: 1, sy: 1, pose: "idle", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1 });
+    const at = (skew: number): Sample => ({ x: 900, y: 590, ground: 590, rotation: 0, skew, body: null, sx: 1, sy: 1, pose: "idle", from: null, ink: false, flash: false, drain: 0, pool: 0, value: 1, rim: 0, alpha: 1, lie: 0 });
     v.draw(r, at(0), { flash: null, ink: null }, 0);
     const rest = { x: inner.shadow.position.x, w: inner.shadow.scale.x };
     expect(rest.x).toBe(900);

@@ -41,7 +41,7 @@ import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./fo
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
-import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -276,7 +276,12 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
   if (ev === "aimed") {
     delete s.lands;
     const on = target === null || s.foes === undefined ? null : foesReach(pointOf(es, s, card), cardInfo(es, card)!, target);
-    if (on !== null) s.lands = { card, on };
+    if (on !== null) {
+      s.lands = { card, on };
+      const port = cagePort(es, card);
+      const at = port.things().find((th) => th.uid === target);
+      if (at !== undefined) find(s, port, at);
+    }
   }
   const sent = s.lands?.card === card ? s.lands.on : null;
   if (ev === "loud") delete s.lands;

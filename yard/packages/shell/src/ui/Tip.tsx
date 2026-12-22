@@ -32,7 +32,11 @@ import { swallowReleaseClick } from "./click.ts";
 import { eventNow, whenHeld } from "./hold.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
-import type { CardFace } from "../game.ts";
+import type { CardFace, Namespace } from "../game.ts";
+import { storageKey } from "../game.ts";
+import type { KeyValueStore } from "../session/save.ts";
+import { findTerms } from "../../../wiki/src/registry.ts";
+import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
@@ -124,8 +128,11 @@ export function actsOf(el: Element, acts?: boolean): boolean {
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
-  return !((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true");
+  return !refuses(el);
 }
+
+/** Whether an anchor is a control that does nothing now (disabled): its words say why. */
+const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
@@ -577,7 +584,10 @@ export class Tips {
   /**
    * A press: a mouse's closes what is open and what waits to open, until the mouse moves again. Regression (ask
    * T7-tip-press, the second game's slice, 2026-12-11): Work's tooltip stayed open through the whole replay of a Work
-   * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768.
+   * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768. On a
+   * control that does nothing now, whose words say why (a card that costs more energy than is left), they stay open, or
+   * open at once: the press asked. Regression (the kit's look at a train game, 2026-12-22): a click on such a card took
+   * its words away and did nothing else.
    */
   pressed(e: PointerAt & Partial<TouchAt>): void {
     // Every press starts with its tap free to open words (`holdOnly` takes that from it).
@@ -589,8 +599,13 @@ export class Tips {
     }
     this.last = { x: e.clientX, y: e.clientY };
     this.disarm();
+    const on = this.innermost();
+    if (on !== undefined && refuses(on.el) && !this.hushed) {
+      if (this.open === null) this.show(on.id, on.words(), on.anchor(), false, on.el);
+      return;
+    }
     if (this.open !== null && !this.open.pinned) this.clear();
-    this.waiting = this.innermost()?.id ?? null;
+    this.waiting = on?.id ?? null;
   }
   /**
    * While a replay plays (`on`), nothing opens and what is open closes; after it, the anchor under the mouse opens on the
@@ -1076,7 +1091,26 @@ export const EXPLAIN_WORDS = {
   upgrades: "Upgrades",
   holdBefore: "Press",
   holdAfter: "to hold it.",
+  holdMouse: "Right-click to keep this open.",
 } as const;
+
+/**
+ * Whether the mouse has held an explanation on this device yet: until it has, a hover whose words are marked says how
+ * to reach them, and after that no hover says it again. Regression (Beast's first player, 2026-12-22): he saw marked
+ * words in a tooltip and moved to them, and it went away; nothing on the page said a right click holds it (LN536).
+ */
+const heldKey = (ns: Namespace): string => storageKey(ns, "held");
+let heldHere = false;
+function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { readonly ns: Namespace } } | null): boolean {
+  const storage = store?.deviceStore() ?? null;
+  // A frame, a test and a browser that keeps nothing: it could never be told for the last time.
+  if (heldHere || store === null || storage === null) return true;
+  try {
+    return storage.getItem(heldKey(store.game.ns)) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type FaceSize = { readonly w: number; readonly h: number };
 /** The sizes an upgrade's face is drawn at in an explanation, the least first: on a phone its rules text stays at 12 px (`PHONE.rules`). */
@@ -1170,6 +1204,8 @@ function Explanation(props: {
   readonly input: InputKind;
   readonly back: boolean;
   readonly closes: boolean;
+  /** The player has not yet held one by the mouse (`hasHeld`), and these words have some to go on to. */
+  readonly teach: boolean;
 }) {
   const o = props.open;
   const depth = o.depth ?? 1;
@@ -1310,6 +1346,11 @@ function Explanation(props: {
             {EXPLAIN_WORDS.holdAfter}
           </div>
         )}
+        {!held && props.teach && props.input === "mouse" && depth === 1 && (
+          <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: "var(--fs-xs)", fontStyle: "italic" }}>
+            {EXPLAIN_WORDS.holdMouse}
+          </div>
+        )}
         {more !== undefined && (
           <button
             type="button"
@@ -1347,6 +1388,17 @@ export function TipLayer() {
     setThingPages(store?.game.wiki?.thingPage);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
   }, [store]);
+  const heldByMouse = chain[0]?.pinned === true && chain[0].by === "mouse";
+  useEffect(() => {
+    if (!heldByMouse || store === null) return;
+    heldHere = true;
+    try {
+      store.deviceStore()?.setItem(heldKey(store.game.ns), "1");
+    } catch {
+      // A store that refuses keeps it for this page only.
+    }
+  }, [heldByMouse, store]);
+  const terms = useTerms();
   // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
   // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
   // or a trophy opened nothing: only the terms' pages are known without it.
@@ -1444,6 +1496,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
+          teach={terms !== null && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />

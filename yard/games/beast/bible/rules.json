@@ -12,7 +12,7 @@
     {
       "id": "cage.push",
       "by": "cage",
-      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest. A thing pushes half as hard once a turn, however many cards say so.",
+      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. A thing pushes half as hard once a turn, however many cards say so.",
       "kind": "behaviour",
       "examples": [
         "push-by-class"
@@ -210,7 +210,7 @@
     {
       "id": "cage.tally",
       "by": "cage",
-      "text": "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off.",
+      "text": "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off.",
       "kind": "exact",
       "examples": [
         "tally-counts"

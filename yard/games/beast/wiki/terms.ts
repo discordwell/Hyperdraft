@@ -596,7 +596,7 @@ export const terms: GameTerms = {
         "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Fright past a thing's nerve is panic.",
-        // W1 r1, looker-rules F6: two things' own moves take Fright off too (The Quiet Thing's, SCP-3125's).
+        // W1 r1, looker-rules F6: two things' own moves take Fright off too (SCP-914's, SCP-3125's).
         "Fright falls when the cage is calmed or bursts, when a card lets a thing out, and when a thing's own move takes it off.",
       ],
       rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],
@@ -663,6 +663,7 @@ export const terms: GameTerms = {
       short: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve.",
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",
@@ -736,7 +737,7 @@ export const terms: GameTerms = {
       forms: ["[Cc]ounts your (?:cards|draws|noise)"],
       short: "While it is loose, each card it counts past the free ones gives the cage panic: 1, then 2, then 3. In the cage it counts nothing.",
       page: [
-        "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free.",
+        "A thing can count the extra cards you draw while it is loose. It says how many a turn are free.",
         "Every one past those gives the cage panic of its own, 1 more than the last. It pushes with what is in the cage.",
         "In the cage such a thing counts nothing, and each turn it counts from none.",
         "The cage's own panic stays through a burst and in an empty cage. Only calming the cage or a shut door takes it off.",

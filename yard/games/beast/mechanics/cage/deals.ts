@@ -14,7 +14,7 @@ const STARTERS: ReadonlySet<CardId> = new Set(STARTER.map(kindId));
 export const isStarter = (card: CardId): boolean => STARTERS.has(card);
 
 // ---------------------------------------------------------------------------
-// Enormous Trousers: his whole deck is his hand, five cards a turn, and what he has played comes back once the rest is gone.
+// Enormous Trousers: his whole deck is his hand, a set number of cards a turn, and what he has played comes back once the rest is gone.
 
 /** Whether the run's hand is its deck, so a card that draws has nothing to draw. */
 export const holdsWholeDeck = (game: Game): boolean => playsDeal(game, "enormous-trousers");
