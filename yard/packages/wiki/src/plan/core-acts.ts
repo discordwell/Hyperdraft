@@ -9,13 +9,16 @@ import type { StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
+/** The maps read of an act; and of one whose rules hardly any try meets, where core makes a map 120 times over (Pelagic keeps its three plain fights of an act apart). */
 const MAPS = 1200;
-/**
- * The maps of an act that broke one of the game's own rules, after which no more are made: core tries such a map 120 times
- * over, and in a game whose rules hardly any map can meet (Pelagic keeps its three plain fights of an act apart) 1,200 of
- * them would take half a minute.
- */
-const BROKEN = 300;
+const FEWER = 300;
+
+/** So many maps of an act as are made in a few seconds: core tries a map again until it meets the game's own rules, and in most games does within a few tries. */
+function mapsOf(game: Game, runs: readonly RunState[], act: ActNo): readonly RunState[] {
+  const some = runs.slice(0, 60);
+  const soon = some.filter((from) => mapFaults(game, makeMap(game, { ...from, act, closed: [] }, act, 12)).length === 0).length;
+  return 2 * soon < some.length ? runs.slice(0, FEWER) : runs;
+}
 
 /** One act as its maps show it. `met`: how often a way met each fight, by the kind of stop it stood at. */
 export type Laid = Pick<Act, "rows" | "holds" | "passes" | "length" | "where" | "ways"> & { readonly met: ReadonlyMap<StopId, ReadonlyMap<CaseId, number>> };
@@ -148,12 +151,9 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
   const met = new Map<StopId, Map<CaseId, number>>();
   const most: Way[] = [];
   const fewest: Way[] = [];
-  let broken = 0;
-  for (const [i, from] of runs.entries()) {
-    if (broken === BROKEN) break;
+  mapsOf(game, runs, act).forEach((from, i) => {
     const run: RunState = { ...from, act, closed: [] };
     const map = makeMap(game, run, act);
-    if (mapFaults(game, map).length > 0) broken++;
     run.map = map;
     for (const s of map.stops) {
       const row = (rows[s.row] ??= {});
@@ -172,7 +172,7 @@ export function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid 
       at.set(cases[k]!, (at.get(cases[k]!) ?? 0) + 1);
       met.set(id(s), at);
     });
-  }
+  });
   met.set(BOSS, new Map([[bossCase(game, { ...runs[0]!, act }), 1]]));
   return countedAct({ kinds, rows, holds, ways, most, fewest, met, where: (shares, n) => where(game, act, groups, shares, n) });
 }
