@@ -832,7 +832,7 @@ export function Card(props: CardProps) {
                 )}
               </span>
             </div>
-            <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}) }}>
               {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
               {f.art !== null ? <Art artKey={f.art} w={pictureW} h={Math.round(pictureW / 2)} /> : f.glyph !== null && artH >= GLYPH_WINDOW && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
               {props.kindWord !== false && (
