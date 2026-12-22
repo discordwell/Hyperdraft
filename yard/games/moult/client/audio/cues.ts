@@ -8,6 +8,7 @@ import type { ActionCardDef, CardDef, GameEvent } from "../../../../packages/cor
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
+import { MOULT as MOULT_MS } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import type { Foe } from "./foes.ts";
@@ -19,12 +20,6 @@ export type Ask = SoundAsk & { readonly sound: SoundName };
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Event<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 type Within = readonly Block<GameEvent>[];
-
-/**
- * When the moult's three sounds come after the moment she begins it, ms: the seam goes from the start of it, she is out
- * at `slide`, and the empty suit settles at `knock`. The stage's picture and these are one timing.
- */
-export const MOULTING = { slide: 860, knock: 1560, over: 2300 } as const;
 
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
 const semitones = (n: number): number => 2 ** (n / 12);
@@ -139,15 +134,18 @@ function shell(e: Event<"block">, within: Within, at: At): Ask[] {
   return [{ sound: "shell.breaks", rate: 1.2, gain: -6 }];
 }
 
+/**
+ * The first of a fight is told whole, on the picture's own times (stage/told.ts): the seam goes, she is out, the empty
+ * suit comes down behind her, and there is nothing else to hear. After that she is quicker about it.
+ */
 function moulted(n: number, at: At): Ask[] {
-  const before = viewOf(fightOf(at.before));
-  const again = (before?.moultsNow ?? 0) > 0 || n <= 3;
   const rate = semitones(held(4 - n / 6, -4, 4));
-  if (again) return [{ sound: "moult.quick", rate, dip: 6 }];
+  const { first, again } = MOULT_MS;
+  if ((viewOf(fightOf(at.before))?.moults ?? 0) > 0) return [{ sound: "moult.quick", rate, dip: 8, alone: 700 }, ...(n >= 10 ? [{ sound: "moult.knock", after: again.home, rate, gain: -3 } as const] : [])];
   return [
-    { sound: "moult.seam", rate, dip: 14, alone: MOULTING.over },
-    { sound: "moult.slide", after: MOULTING.slide, rate: semitones(held(2 - n / 12, -2, 2)), dip: 8 },
-    { sound: "moult.knock", after: MOULTING.knock, rate, dip: 6 },
+    { sound: "moult.seam", rate, dip: 14, alone: first.home + 700 },
+    { sound: "moult.slide", after: first.out, rate: semitones(held(2 - n / 12, -2, 2)), dip: 8 },
+    { sound: "moult.knock", after: first.home + 60, rate, dip: 6 },
   ];
 }
 
@@ -159,7 +157,7 @@ function own(e: Event<"mech">, within: Within, at: At): Ask[] {
   switch (e.ev) {
     case "moult": return moulted(e.n, at);
     // It comes as she steps out, once however many smell it.
-    case "smelt": return flat(within[0] ?? ({ children: [] } as never)).find((x) => x.e === "mech" && x.ev === "smelt") === e ? [{ sound: "smelt", after: MOULTING.slide + 420 }] : [];
+    case "smelt": return flat(within[0] ?? ({ children: [] } as never)).find((x) => x.e === "mech" && x.ev === "smelt") === e ? [{ sound: "smelt", after: (viewOf(fightOf(at.before))?.moults ?? 0) > 0 ? MOULT_MS.again.home : MOULT_MS.first.out + 420 }] : [];
     case "limb": return [{ sound: "limb.off", dip: 3 }];
     case "stood": return [{ sound: "cast.stands" }];
     case "toppled": return [{ sound: "cast.falls", rate: semitones(held(3 - e.n / 8, -5, 3)), dip: 7 }];
