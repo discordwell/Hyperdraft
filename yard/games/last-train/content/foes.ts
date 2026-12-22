@@ -78,7 +78,11 @@ const move = (name: string, how: HowDone | null, does: readonly Does[], grow = 0
 /** The Town's model, by its key (the Town's `town.model`). */
 export const MODEL: FoeKey = "town_model";
 
-/** Every foe at Hard's numbers. */
+/**
+ * Every foe at Hard's numbers. A line that ends in `grown:` holds the numbers the foe has against the whole pool of cards
+ * the game is designed for (its health; its hits, in the order of its moves): this build deals 41 kinds, and against
+ * those numbers a fight of Act 3 cost a good deck a third of its health. They come back as the cards do.
+ */
 export const HARD: Readonly<Record<FoeKey, Foe>> = {
   // ---- Act 1, the Low Country
   // The Drag comes on his second move, once there is a train to slow.
@@ -116,13 +120,13 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     cycle: [move("Spike the Line", "club", [drag(1), hit(9)]), move("Sledgehammer", "club", [hit(13)], 1)],
   },
   committee_man: {
-    name: "Committee Man", act: 2, role: "regular", hp: 50, data: { at: "alongside" },
-    cycle: [move("Move to Strike", "club", [onCar(10, "car:front")], 1), move("Point of Udder", "club", [hit(9)], 1)],
+    name: "Committee Man", act: 2, role: "regular", hp: 50, data: { at: "alongside" }, // grown: 50; 10, 9
+    cycle: [move("Move to Strike", "club", [onCar(8, "car:front")], 1), move("Point of Udder", "club", [hit(7)], 1)],
   },
   repo_man: {
-    name: "Repossessor", act: 2, role: "regular", hp: 76, data: { at: "aboard" },
+    name: "Repossessor", act: 2, role: "regular", hp: 72, data: { at: "aboard" }, // grown: 76; 12, 12
     first: move("Serve Papers", null, [word("board:third")], 1),
-    cycle: [move("Tag the Carriage", "hook", [onCar(12, "car:mine")], 1), move("Collect", "fist", [hit(12)], 1)],
+    cycle: [move("Tag the Carriage", "hook", [onCar(10, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
   },
   // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
@@ -142,22 +146,22 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
 
   // ---- Act 3, Over the Moon
   tie_burner: {
-    name: "Tie Burner", act: 3, role: "regular", hp: 200, data: { at: "ahead" },
-    cycle: [move("Torch the Ties", "flame", [drag(1), hit(11)], 1), move("Fire Brand", "flame", [hit(19)], 1)],
+    name: "Tie Burner", act: 3, role: "regular", hp: 156, data: { at: "ahead" }, // grown: 200; 11, 19
+    cycle: [move("Torch the Ties", "flame", [drag(1), hit(8)], 1), move("Fire Brand", "flame", [hit(13)], 1)],
   },
   outrider: {
-    name: "Outrider", act: 3, role: "regular", hp: 65, data: { at: "alongside" },
-    cycle: [move("Ride Down", "gun", [hit(11)], 1), move("Shoot the Coupling", "gun", [onCar(11, "car:rear")], 1)],
+    name: "Outrider", act: 3, role: "regular", hp: 62, data: { at: "alongside" }, // grown: 65; 11, 11
+    cycle: [move("Ride Down", "gun", [hit(8)], 1), move("Shoot the Coupling", "gun", [onCar(9, "car:rear")], 1)],
   },
   coyote: {
-    name: "Coyote", act: 3, role: "regular", hp: 105, data: { at: "aboard" }, apart: 0,
+    name: "Coyote", act: 3, role: "regular", hp: 80, data: { at: "aboard" }, apart: 0, // grown: 105; 13, 13
     first: move("Leap Aboard", null, [word("board:rear")], 1),
-    cycle: [move("Gnaw the Coupling", "bite", [onCar(13, "car:mine")], 1), move("Bite", "bite", [hit(13)], 1)],
+    cycle: [move("Gnaw the Coupling", "bite", [onCar(8, "car:mine")], 1), move("Bite", "bite", [hit(8)], 1)],
   },
   // In the smoke: what they mean to do is hidden until something hits them.
   drover: {
-    name: "The Drovers", act: 3, role: "elite", hp: 300, data: { at: "alongside", smoke: true },
-    cycle: [move("Stampede", "club", [hit(21)], 1), move("Turn the Herd", "club", [drag(1), hit(14)], 1), move("Crack the Whip", "reach", [onCar(25, "car:front")], 1)],
+    name: "The Drovers", act: 3, role: "elite", hp: 250, data: { at: "alongside", smoke: true }, // grown: 300; 21, 14, 25
+    cycle: [move("Stampede", "club", [hit(16)], 1), move("Turn the Herd", "club", [drag(1), hit(11)], 1), move("Crack the Whip", "reach", [onCar(19, "car:front")], 1)],
   },
   devil: {
     name: "The Devil Himself", act: 3, role: "boss", hp: 380, data: { at: "alongside", role: "devil" },
