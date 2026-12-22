@@ -66,6 +66,7 @@ export function Reveal({ shown, gone }: { shown: Shown; gone: boolean }) {
           {points && <i>+{shown.n}</i>}
           {!points && shown.n > 0 && <i>{shown.outcome === 'lie' ? '' : 'burns '}−{shown.n}</i>}
         </span>
+        {points && shown.burns > 0 && <span className="scp-reveal-what" data-way={sideOf(board, 'guards') === 'you' ? 'good' : 'bad'}><Sign is="burn" />−{shown.burns}<small>{card.text}</small></span>}
       </div>
       {shown.burned.length > 0 && (
         <div className="scp-ashes">

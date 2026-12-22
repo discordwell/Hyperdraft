@@ -65,8 +65,12 @@ export function effects(text: string, most = 2): Effect[] {
   }
   return out.sort((a, b) => a.at - b.at).slice(0, most);
 }
-export function Effects({ text, most }: { text: string; most?: number }): ReactNode {
-  return effects(text, most).map((e, i) => <span key={i} className="hs-effect"><Mark sign={e.sign} />{e.n && <b>{e.n}</b>}</span>);
+/** `counted`: how often it does the first of them, for a card that does it "for each" of something. */
+export function Effects({ text, most, count: counted }: { text: string; most?: number; count?: number }): ReactNode {
+  return effects(text, most).map((e, i) => {
+    const n = i || counted === undefined ? e.n : String(counted);
+    return <span key={i} className="hs-effect"><Mark sign={e.sign} />{n && <b>{n}</b>}</span>;
+  });
 }
 
 /** The keywords that have no body of their own on a pane (Taunt is iron, Shield a second glass, Stealth a curtain). */
