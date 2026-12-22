@@ -35,7 +35,7 @@ export const dayTwenty: Fight = {
       rule: { id: "sway", falls: FALLS, each: 1, kind: KIND },
     }),
     place: { plate: "bg/case/the_roofs", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: QUINN }, says: "What day is it down there?" },
+    opening: { who: { by: "enemy", enemy: SAWYER }, says: "Hold still up there, Mr. Quinn. Nearly through." },
     people: [{ who: QUINN, at: { x: 0.525, lift: 0.31 } }],
     enemies: [slot(SAWYER), slot(SAWYER), { enemy: GOON, cast: { cast: "fixed", name: "Lefty" }, ownStep: null }],
     waves: [],
