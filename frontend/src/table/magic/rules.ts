@@ -15,7 +15,7 @@ function endWord(move: Move): string {
   if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
-  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^Go on/.test(move.label) ? 'Go on' : move.label;
+  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^Go on/.test(move.label) ? 'Go on' : /^On to the damage/.test(move.label) ? 'Damage' : move.label;
 }
 
 const VERBS: [RegExp, string][] = [
@@ -24,14 +24,16 @@ const VERBS: [RegExp, string][] = [
   [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Let /, 'lets '], [/^On to the damage/, 'goes on to the damage'],
 ];
 
-/** A step from its verb on. The server's words stand alone ("Cast Doom Blade → their Goblin"); here somebody does them. */
-function tell(step: Step<MagicBoard>): string {
-  const said = step.label.replace(/ → /, ' on ').replace(/\btheir\b/g, step.by === 'foe' ? 'your' : 'their').replace(/\bthem\b/, step.by === 'foe' ? 'you' : 'them');
+/** A step from its verb on. The server's words are the reader's ("Cast Doom Blade → their Goblin"); where the other side
+ * does it, "their Goblin" is the doer's own. */
+export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by'>): string {
+  const foe = step.by === 'foe';
+  const said = step.label.replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
   const verb = VERBS.find(([from]) => from.test(said));
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'markWord' | 'asking' | 'modeName' | 'dies'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => ({
@@ -51,6 +53,8 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
   endMove,
   endWord,
+  markWord: () => 'This one',
+  asking: (board) => board.ask?.source ?? null,
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
