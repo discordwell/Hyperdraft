@@ -1,6 +1,7 @@
 """Kindling's rules, played: what a person must be able to rely on at the table."""
 from __future__ import annotations
 
+import itertools
 import random
 
 import pytest
@@ -120,11 +121,11 @@ def test_a_deal_of_what_is_hidden_leaves_the_same_moves():
 
 def test_the_opponent_does_not_rest_a_front_that_could_fell_yours():
     """It once played Hold Fast whenever it held it, and so never looked at the blow that would have won."""
-    for effort in (REGULAR, HARD):
+    for effort, seed in itertools.product((REGULAR, HARD), range(4)):
         st = scene("nightreader", "carrion", hand=["holdfast", "mending", "harvest"], bench=["petal"], foe_bench=["munch"],
                    lights=["leaf", "sun", "sun", "sun"], foe_lights=["moon"] * 4)
         st.sides[0].front.hurt, st.sides[1].front.hurt, st.sides[1].candles = 6, 9, 3
-        bot, turn = Bot("p1", effort, random.Random(3)), st.turn
+        bot, turn = Bot("p1", effort, random.Random(seed)), st.turn
         while st.winner is None and st.turn == turn:
             C.do(st, bot.move(st))
         assert st.winner == 0
