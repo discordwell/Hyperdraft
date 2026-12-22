@@ -26,7 +26,7 @@ function dice(seed: number): (n: number) => number {
   };
 }
 
-/** The step's fall events in order, as `ahead` tells them, short of the next turn and of a won fight's close (its deeds); and how many came before the first unseen card. */
+/** The step's fall events in order, as `ahead` tells them, short of the next turn and of a won fight's close (its deeds, and what a card then keeps for the run); and how many came before the first unseen card. */
 function happened(events: readonly LogEntry[]): { readonly told: readonly Told[]; readonly from: number | null } {
   const told: Told[] = [];
   let from: number | null = null;
@@ -37,7 +37,10 @@ function happened(events: readonly LogEntry[]): { readonly told: readonly Told[]
       if ("children" in x) walk(x.children);
       else if (x.e === "turnStarted") over = true;
       else if (x.e === "cardMoved" && x.from === "unseen") from ??= told.length;
-      else if (x.e === "mech" && x.by === FALL && x.ev !== FALL_EV.deed) told.push({ ...(x.about?.own as unknown as ToldOf), ev: x.ev as Told["ev"], n: x.n });
+      else if (x.e === "mech" && x.by === FALL && x.ev !== FALL_EV.deed) {
+        const own = x.about?.own as unknown as ToldOf;
+        if (own.gives !== "run") told.push({ ...own, ev: x.ev as Told["ev"], n: x.n });
+      }
     }
   };
   walk(events);
