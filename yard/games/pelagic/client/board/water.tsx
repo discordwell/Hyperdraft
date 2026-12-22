@@ -1003,7 +1003,7 @@ function MarenLife(props: { readonly m: Model; readonly board: Board; readonly u
   const statuses = props.m.view?.encounter?.statuses ?? {};
   // On a desk each status says its own words (`Held`); a phone's marks are too small to tap, so its plate says them.
   const said = u.phone ? statusChips(statuses as Statuses).map((c) => ` ${c.tip}`).join("") : "";
-  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || b.verdict === "wins" ? null : heroLine(a))}${said}` });
+  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || (b.verdict === "wins" && after >= hp) ? null : heroLine(a))}${said}` });
   const size = letter(u, 27, 15);
   // A dark strike that has landed took what nobody could say: from there on her life is what it is, with no promise beside it.
   const struck = b.playing && b.doubt && hp < after;
