@@ -33,6 +33,9 @@ export interface Blow {
   broken?: string[];
 }
 
+/** Seconds from the start of a blow until it is there, and until what is left of it has set off and come to the workshop. */
+export const HITS = 0.16, GOES_ON = 0.26, ARRIVES = 0.5;
+
 const name = (board: Clankers, id: string | undefined): string => {
   const card = id ? board.cards[id] : undefined;
   return (card as Robot | undefined)?.called ?? card?.name ?? 'a robot';
