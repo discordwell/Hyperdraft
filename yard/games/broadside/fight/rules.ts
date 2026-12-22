@@ -223,17 +223,60 @@ export function rulesOf(book: FightBook) {
     }
     return at;
   }
+  const girth = (f: Foe): number => kindOf(f).r * 0.9 + K.ME;
+  /** Whether something round is in the way of a ship that goes that way: near enough to touch, and not left behind. */
+  const inWay = (o: { readonly x: number; readonly y: number }, r: number, x: number, y: number, c: number, n: number): boolean => {
+    const dx = o.x - x;
+    const dy = o.y - y;
+    return dx * dx + dy * dy < r * r && dx * c + dy * n > 0;
+  };
+  const prowOf = (s: Fight): number => Math.max(rule(s, "bull"), ...s.ports.bow.map((l) => kitOf(s, l.c).prow));
+  /** What driving into a ship does to it: so much for each space she came. */
+  const rams = (ran: number, prow: number): number => Math.max(1, Math.round(ran)) * Math.max(1, prow);
+  /** Whether the sensor stops her before what she would run into. Right before it already, she would never get away again if she could not crash into it. */
+  const brakes = (s: Fight, ran: number, prow: number): boolean => rule(s, "sensor") > 0 && prow === 0 && best(s, "plow") === 0 && ran >= 1;
+  /** A crash throws her straight back, as far as nothing stands squarely behind her; at the rim, along it. */
+  function thrown(s: Fight, x: number, y: number, h: number): { x: number; y: number } {
+    const [c, n] = [-Math.cos(h), -Math.sin(h)];
+    for (let gone = 0; gone < K.BACK; gone += 0.25) {
+      const out = Math.max(1, Math.sqrt(rim(x + c * 0.25, y + n * 0.25)));
+      const [nx, ny] = [(x + c * 0.25) / out, (y + n * 0.25) / out];
+      if (s.foes.some((f) => f.hp > 0 && !f.towed && inWay(f, girth(f) - K.SCRAPE, nx, ny, c, n)) || s.blocks.some((q) => inWay(q, q.r + K.ME - K.SCRAPE, nx, ny, c, n))) break;
+      [x, y] = [nx, ny];
+    }
+    return { x: r3(x), y: r3(y) };
+  }
+  /** Where her drive would end now, with everybody where they stand: at the end of the course, or where a crash throws her. `last`: the step of the course she gets to; `hits`: whether she runs into anything. */
+  function landing(s: Fight): { x: number; y: number; last: number; hits: boolean } {
+    const b = drive(TRY, s.me.x, s.me.y, s.me.h, s.plan.len, s.plan.turn, s.helm.back === 1);
+    const prow = prowOf(s);
+    const plow = best(s, "plow") > 0;
+    const past = new Set<string>();
+    for (let k = 0; k <= b.n; k++) {
+      const meets = (o: { readonly x: number; readonly y: number }, r: number): boolean => inWay(o, r, b.x[k]!, b.y[k]!, b.c[k]!, b.s[k]!);
+      let stops = prow === 0 && s.blocks.some((q) => meets(q, q.r + K.ME));
+      for (const f of s.foes) {
+        if (f.hp <= 0 || f.towed || past.has(f.id) || !meets(f, girth(f))) continue;
+        if (plow || rams(k * b.ds, prow) >= f.hp) past.add(f.id);
+        else stops = true;
+      }
+      const last = Math.max(0, k - 1);
+      if (brakes(s, k * b.ds, prow) && (stops || s.foes.some((f) => f.hp > 0 && !f.towed && meets(f, girth(f))))) return { x: b.x[last]!, y: b.y[last]!, last, hits: false };
+      if (stops) return { ...thrown(s, b.x[last]!, b.y[last]!, b.h[last]!), last, hits: true };
+    }
+    return { x: b.x[b.n]!, y: b.y[b.n]!, last: b.n, hits: past.size > 0 };
+  }
   /** The drivers that aim at where your drive would end now. You hit each of them double. */
   const aims = (s: Fight): Set<string> => {
-    const e = drive(TRY, s.me.x, s.me.y, s.me.h, s.plan.len, s.plan.turn, s.helm.back === 1);
-    return aimsAt(s, e.x[e.n]!, e.y[e.n]!);
+    const e = landing(s);
+    return aimsAt(s, e.x, e.y);
   };
   /** Those who follow are drawn to where your drive would end now. */
   function follow(s: Fight): void {
     const them = s.foes.filter((f) => kindOf(f).wish === "follow");
     if (them.length === 0) return;
-    const e = drive(TRY, s.me.x, s.me.y, s.me.h, s.plan.len, s.plan.turn, s.helm.back === 1);
-    for (const f of them) f.plan = tail(s, f, e.x[e.n]!, e.y[e.n]!);
+    const e = landing(s);
+    for (const f of them) f.plan = tail(s, f, e.x, e.y);
   }
   /** Who aims at you in the turn that is being ended. */
   let aimed: ReadonlySet<string> = new Set();
@@ -550,7 +593,7 @@ export function rulesOf(book: FightBook) {
     const back = s.helm.back === 1;
     const b = drive(MINE, me.x, me.y, me.h, p.len, p.turn, back);
     const half = back ? b.n / 2 : b.n;
-    const prow = Math.max(rule(s, "bull"), ...s.ports.bow.map((l) => kitOf(s, l.c).prow));
+    const prow = prowOf(s);
     const [plow, sweep] = [best(s, "plow"), best(s, "sweep")];
     const rammed = new Set<string>();
     const far = (side: Side): number => Math.max(1, ...s.ports[side].map((l) => kitOf(s, l.c).far));
@@ -561,6 +604,10 @@ export function rulesOf(book: FightBook) {
     let count = 0;
     let last = b.n;
     let stopped = false;
+    /** The sensor stopped her right before something. */
+    let held = false;
+    /** Where a crash threw her. */
+    let to: { x: number; y: number } | null = null;
     const both: Record<"port" | "starboard", [Foe, Shot, number][]> = { port: [], starboard: [] };
     const own: Ev = { t: "sail", id: "me", at: 0, path: [], of: b.n, swing: 0 };
     ev.push(own);
@@ -569,8 +616,6 @@ export function rulesOf(book: FightBook) {
       s.fade += rule(s, "cruise");
       ev.push({ ...at(0), t: "drill", n: s.drill });
     }
-    // Right before a ship already, she would never get away again if she could not crash into it.
-    const stops = (k: number): boolean => rule(s, "sensor") > 0 && prow === 0 && plow === 0 && k * b.ds >= 1;
     for (let k = 0; k <= last; k++) {
       if (back && k === half + 1) passed = new Set();
       const x = b.x[k]!;
@@ -580,24 +625,18 @@ export function rulesOf(book: FightBook) {
       // What she runs into.
       for (const f of s.foes) {
         if (f.hp <= 0 || f.towed || rammed.has(f.id)) continue;
-        const r = kindOf(f).r * 0.9 + K.ME;
-        const dx = f.x - x;
-        const dy = f.y - y;
-        if (dx * dx + dy * dy >= r * r || dx * c + dy * sn <= 0) continue;
-        if (stops(k)) {
-          [stopped, last] = [true, Math.max(0, k - 1)];
-          break;
-        }
+        if (!inWay(f, girth(f), x, y, c, sn)) continue;
+        if (brakes(s, k * b.ds, prow)) { held = true; break; }
         ev.push({ ...at(k), t: "ram", to: f.id });
         s.more += rule(s, "nod");
-        hurtFoe(s, f, Math.max(1, Math.round(k * b.ds)) * Math.max(1, prow), ev, { ...at(k), card: "ram" });
+        hurtFoe(s, f, rams(k * b.ds, prow), ev, { ...at(k), card: "ram" });
         if (prow === 0) { stand(k); hurtMe(s, K.RECOIL, f.x, f.y, ev, { ...at(k), card: "ram" }); }
         if (plow === 2) s.more++;
         if (f.hp <= 0) continue;
         if (plow > 0) {
           // It goes off to the side it stands on, and she drives on past it.
           rammed.add(f.id);
-          shove(s, f, b.h[k]! + (dy * c - dx * sn < 0 ? -Math.PI / 2 : Math.PI / 2), K.BUMP, { crash: 1, pile: 0 }, ev, at(k));
+          shove(s, f, b.h[k]! + ((f.y - y) * c - (f.x - x) * sn < 0 ? -Math.PI / 2 : Math.PI / 2), K.BUMP, { crash: 1, pile: 0 }, ev, at(k));
           continue;
         }
         shove(s, f, b.h[k]!, K.BUMP, { crash: 1, pile: 0 }, ev, at(k));
@@ -605,14 +644,9 @@ export function rulesOf(book: FightBook) {
         last = Math.max(0, k - 1);
         break;
       }
-      if (!stopped) for (const q of s.blocks) {
-        const dx = q.x - x;
-        const dy = q.y - y;
-        if (Math.hypot(dx, dy) >= q.r + K.ME || dx * c + dy * sn <= 0) continue;
-        if (stops(k)) {
-          [stopped, last] = [true, Math.max(0, k - 1)];
-          break;
-        }
+      if (!stopped && !held) for (const q of s.blocks) {
+        if (!inWay(q, q.r + K.ME, x, y, c, sn)) continue;
+        if (brakes(s, k * b.ds, prow)) { held = true; break; }
         ev.push({ ...at(k), t: "ram", to: q.id });
         if (prow > 0) {
           s.blocks = s.blocks.filter((o) => o !== q);
@@ -626,7 +660,15 @@ export function rulesOf(book: FightBook) {
         last = Math.max(0, k - 1);
         break;
       }
-      if (stopped) break;
+      if (held) {
+        [stopped, last] = [true, Math.max(0, k - 1)];
+        break;
+      }
+      if (stopped) {
+        to = thrown(s, b.x[last]!, b.y[last]!, b.h[last]!);
+        ev.push({ ...at(k), t: "push", to: "me", ...to });
+        break;
+      }
       for (const q of s.mines) {
         if (q.dead || (q.mine && sweep === 0)) continue;
         const dx = q.x - x;
@@ -678,13 +720,13 @@ export function rulesOf(book: FightBook) {
       const again = s.ports[side].some((l) => { const n = kitOf(s, l.c).again; return l.f === 1 && (n === 2 || (n === 1 && pair)); });
       if (again) for (const [f, shot] of both[side]) if (f.hp > 0) honk(s, side, f, { ...shot, again: true }, ev, at(last));
     }
-    me.x = r3(b.x[last]!);
-    me.y = r3(b.y[last]!);
+    me.x = to?.x ?? r3(b.x[last]!);
+    me.y = to?.y ?? r3(b.y[last]!);
     me.h = r3(norm(b.h[last]! / RAD + (stopped ? 0 : p.swing)));
     me.len = stopped ? K.SLOW : Math.max(K.SLOW, p.len);
     own.path = pathOf(b, last);
     own.swing = stopped ? 0 : p.swing;
-    if (s.hp > 0 && doneBy(s.item, b, last)) pays(s, ev, at(last));
+    if (s.hp > 0 && doneBy(s.item, b, last, me)) pays(s, ev, at(last));
     letGo(s, ev, at(b.n));
     burst(s, ev, at(b.n));
     const glare = loaded(s, "glare");
@@ -1232,7 +1274,7 @@ export function rulesOf(book: FightBook) {
   /** What waits to be paid when the fight is won, in points of hull. */
   const owed = (s: Fight): number => (s.earned.length === 0 ? 0 : tongue.worth(s.earned, lookOf(s)));
 
-  return { K, owed, aims, honksFrom, close, punch, room, used, fits, steers, reach, most, clamp, track, endOf, drift, sideOf, kitOf, kindOf, bite, start, legal, read, step, forecast, over, guess, see, copy, plot: choose };
+  return { K, owed, aims, landing, honksFrom, close, punch, room, used, fits, steers, reach, most, clamp, track, endOf, drift, sideOf, kitOf, kindOf, bite, start, legal, read, step, forecast, over, guess, see, copy, plot: choose };
 }
 
 export type FightRules = ReturnType<typeof rulesOf>;

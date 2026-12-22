@@ -185,7 +185,8 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
   function plan(s, fc, { bright = false, hover = null, aims = new Set() } = {}) {
     clear(); planned = { s, fc, aims }
     const P = world.plan, O = world.top, ev = fc.events, mine = ev.find((e) => e.t === 'sail' && e.id === 'me'), ends = {}, where = {}, mute = {}; if (!mine) { P.done(); O.done(); return { end: [s.me.x, s.me.y, s.me.h], where, ends } }
-    const path = mine.path, n = path.length - 3, end = [path[n], path[n + 1], path[n + 2] + (mine.swing || 0)], fired = new Set(), kit = (l) => rules.kitOf(s, l.c)
+    const path = mine.path, n = path.length - 3, end = [path[n], path[n + 1], path[n + 2] + (mine.swing || 0)], flung = ev.find((e) => e.t === 'push' && e.to === 'me'), fired = new Set(), kit = (l) => rules.kitOf(s, l.c)
+    if (flung) { end[0] = flung.x; end[1] = flung.y } // a crash throws her back: she ends there, not at the end of her course
     fan(s, bright ? 1.25 : 0.8)
     for (const e of ev) if (e.by === 'me' && e.t === 'hit' && e.side) fired.add(e.side)
     const load = (side) => s.ports[side].some((l) => !kit(l).stays), far = (side) => Math.max(1, ...s.ports[side].map((l) => kit(l).far))
