@@ -1,6 +1,6 @@
 // The turn ask on delve (delve-merge, ADDENDUM-5 item 3; yard-kit 868ff0a06, shell 7c136e549): a phone held on its side
-// draws the game in the phone form with no ask over it; held upright, the one ask over the page is "Turn the phone."
-// and nothing else, the page still drawn under it. Rendered through the shell's App with the window given, at the title
+// draws the game in the phone form with no ask over it; held upright, the one ask over the page is "Turn the phone.",
+// under the game's name (the shell's app/Upright.tsx), the page still drawn under it. Rendered through the shell's App with the window given, at the title
 // and mid-fight. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/turn-ask.test.tsx
 
@@ -57,11 +57,9 @@ const fight = (): DelveState => {
 
 /** The opening tags of the window's asks (App.tsx `AskLayer`): `data-ask` on each. */
 const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
-/** The words of the ask that opens with `tag`. */
-const askWords = (markup: string, tag: string): string => {
-  const from = markup.indexOf(tag) + tag.length;
-  return markup.slice(from, markup.indexOf("</div>", from));
-};
+/** The words of the ask that opens with `tag`, for a browser that finished no run: its name and what it asks. */
+const askWords = (markup: string, tag: string): string[] =>
+  markup.slice(markup.indexOf(tag) + tag.length).split('data-region="app"')[0]!.split(/<[^>]*>/).filter((x) => x !== "" && !x.startsWith("<"));
 
 describe("the turn ask on delve (delve-merge)", () => {
   for (const [what, save] of [["the title", null], ["a fight", fight()]] as const) {
@@ -74,7 +72,7 @@ describe("the turn ask on delve (delve-merge)", () => {
       }
     });
 
-    it(`asks "Turn the phone." and nothing else over ${what} held upright at 390x844 and 430x932`, () => {
+    it(`asks "Turn the phone." under its name and nothing else over ${what} held upright at 390x844 and 430x932`, () => {
       for (const [w, h] of [[390, 844], [430, 932]] as const) {
         const store = storeAt(save);
         appAt(store, h, w);
@@ -82,7 +80,7 @@ describe("the turn ask on delve (delve-merge)", () => {
         const shown = asks(page);
         expect(shown.length, `${w}x${h}`).toBe(1);
         expect(shown[0], `${w}x${h}`).toContain('data-ask="turn"');
-        expect(askWords(page, shown[0]!), `${w}x${h}`).toBe("Turn the phone.");
+        expect(askWords(page, shown[0]!), `${w}x${h}`).toEqual(["Delve!", "Turn the phone."]);
         for (const words of [ASK_WORDS.landscape, ASK_WORDS.small]) expect(page, `${w}x${h}`).not.toContain(words);
         // The page stays drawn under it, in the phone form.
         expect(page, `${w}x${h}`).toMatch(/data-region="app"[^>]*data-form="phone"|data-form="phone"[^>]*data-region="app"/);
@@ -90,12 +88,12 @@ describe("the turn ask on delve (delve-merge)", () => {
     });
   }
 
-  it("asks a phone upright for the turn on a first load too, the words alone", () => {
+  it("asks a phone upright for the turn on a first load too, in the same words", () => {
     for (const [w, h] of [[390, 844], [430, 932]] as const) {
       const page = appAt(storeAt(null), w, h);
       const shown = asks(page);
       expect(shown.length, `${w}x${h}`).toBe(1);
-      expect(askWords(page, shown[0]!), `${w}x${h}`).toBe("Turn the phone.");
+      expect(askWords(page, shown[0]!), `${w}x${h}`).toEqual(["Delve!", "Turn the phone."]);
     }
   });
 });
