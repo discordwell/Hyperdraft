@@ -69,6 +69,23 @@ describe("Pelagic's scripted frames", () => {
     expect(o.screen.view === "encounter" ? o.screen.hand.length : null).toBe(15);
   });
 
+  it("draws each of the new rules at work: stones waiting, an ink, an Act, a rise, a full floor, a dark strike, a crowd", () => {
+    const seen = (id: string) => {
+      const o = engine.observe(save(byId(id)));
+      return { o, fall: mechOf(o)!.fall };
+    };
+    expect(seen("fight-stones").fall.stones.wait).toBe(true);
+    expect(seen("fight-ink").fall.ink.inks).toBeGreaterThan(0);
+    expect(engine.legal(seen("fight-act").o).length).toBeGreaterThan(0);
+    expect(seen("fight-rise").o.turn!.draft.orders.some((x) => x.kind === "r")).toBe(true);
+    const full = seen("fight-full").fall;
+    expect(full.followers.length).toBe(full.floor);
+    expect(seen("fight-dark").fall.strikes.some((x) => x.n === null)).toBe(true);
+    const crowd = seen("fight-crowd").fall;
+    expect(crowd.strikes.length).toBeGreaterThanOrEqual(3);
+    expect(crowd.followers.length).toBeGreaterThanOrEqual(5);
+  });
+
   it("opens the spend step on a hand over its limit", () => {
     const o = engine.observe(save(byId("fight-spend")));
     expect(o.turn?.spend?.open).toBe(true);

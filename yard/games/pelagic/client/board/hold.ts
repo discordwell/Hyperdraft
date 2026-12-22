@@ -51,7 +51,7 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
 }
 
 /** Whether the pointer is well over the hand, below the water; a finger is below the fish it carries, so on a phone it must come further. */
-export const overHand = (s: Scene, finger: Pt): boolean => finger.y > s.m.H + (s.m.phone ? 90 : 24);
+export const overHand = (s: Scene, finger: Pt): boolean => finger.y > s.m.H + (s.m.phone ? 66 : 24);
 
 /** Whether `p` is over the half of the seabed where the second green button stands, for a fish that has an Act. */
 const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;
