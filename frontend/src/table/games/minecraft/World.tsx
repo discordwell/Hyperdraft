@@ -451,7 +451,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const lane = n < 0 ? null : board.lanes[n];
       const raiders = lane && !lane.you.mobs.some((k) => board.cards[k]?.guards) ? rowOf(board, places, 'foe', n).mobs : [];
       if (raiders.length) {
-        const [mx, my] = places.out('you', n, aimed.kind === 'mine');
+        const [mx, my] = places.out('you', n, aimed.kind === 'mine', board.lanes[n].you.mobs.length);
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
         const from = Math.min(...raiders.map((m) => m.at[0]));
         for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });

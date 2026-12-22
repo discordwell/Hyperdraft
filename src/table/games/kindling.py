@@ -17,6 +17,7 @@ from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
 LINES = 10  # for an AI at the table to choose from
+AHEAD = 2  # turns a line is played on: the quick player defends badly, and after six it calls a match won that one in four still loses
 KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
 MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
@@ -243,7 +244,7 @@ class Kindling(TableGame):
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]
 
     def play_out(self, game: KindlingGame, seat: str, seed: int) -> float:
-        return play_on(game.st, SIDE[seat], bot_rng(seed))
+        return play_on(game.st, SIDE[seat], bot_rng(seed), AHEAD)
 
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
