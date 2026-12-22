@@ -33,10 +33,13 @@ export function startsPlay(ctx: TrainCtx, card: number): void {
   useUp(ctx, "comesBack");
 }
 
+/** What a Cinder deals played now, or null where nothing lets one be. */
+export const cinderHit = (ctx: TrainCtx): number | null => (holdsNow(ctx, "playCinders") ? holding(ctx, "playCinders", 0) : null);
+
 /** What a card does as it is played: its Play side at its tier, or a Cinder's one hit. */
 export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
   if (ctx.port.card(card).cinder) {
-    const n = holding(ctx, "playCinders", 0);
+    const n = cinderHit(ctx) ?? 0;
     useUp(ctx, "playCinders");
     return [{ do: "hit", n }];
   }

@@ -32,15 +32,14 @@ export function encounterOf(o: Pick<LtObs, "inner"> | Observation | null): Encou
   return inner !== null && inner.screen.view === "encounter" ? inner.screen : null;
 }
 
-/** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+/** A card in the hand as the page draws it: its face, whether it can be played now, and the health it takes for the energy she is short of. */
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
-type Faced = CardFaceView & { readonly uid: number };
+type Faced = CardFaceView & { readonly uid: number; readonly health?: number };
 
 /**
- * The hand and its piles as the replay has folded them (the presented view), without the cards marked to lay: a marked
- * card stands on its flatcar, out of the hand, until the whistle or a lift. A card leaves the hand when its discard
- * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
+ * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand as its discard or its
+ * lay folds, and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck; it can be played only as the newest observation says.
  */
 export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
@@ -53,9 +52,8 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as Faced);
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as Faced);
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
-  const marked = new Set((m.view?.lays ?? []).map((l) => l.card));
   // Until the replay has folded the fight's start in, nothing is dealt.
-  const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number).filter((uid) => !marked.has(uid));
+  const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
@@ -388,8 +386,8 @@ export type TrainCard = {
   readonly sits: FlatcarView["sits"];
 };
 
-/** What a flatcar holds as the page draws it: the card coupled there, the card marked to lay there, and whether it fires next. */
-export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null }) | null; readonly next: boolean };
+/** What a flatcar holds as the page draws it: the card coupled there, the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none), and whether it fires next. */
+export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }) | null; readonly next: boolean };
 
 /** A card's name as the screen shows it, from the newest deck, else the page's. */
 function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
@@ -407,8 +405,8 @@ export function nextToFire(o: LtObs | null): number | null {
 
 /**
  * Every flatcar's cards as the page draws them: the card the presented view couples there (its line and whether it
- * sits out from the observation that holds it), the card marked to lay there (with its lift's key while legal), and the
- * ring of the next to fire.
+ * sits out from the observation that holds it), the card laid there (with its lift's key while legal), and the ring of the
+ * next to fire.
  */
 export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">): readonly FlatcarCards[] {
   const o = pageObs(m);
@@ -420,7 +418,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
-  // The flatcars coupled once the whistle couples the marked lays: where a marked card's car is read (its line).
+  // The flatcars coupled once the whistle couples the laid cards: where a laid card's car is read (its line).
   const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];
   const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   return Array.from({ length: n }, (_, i) => {
@@ -432,7 +430,8 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
     const line = laid === null || laid.kind === null ? "" : (carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
-    const marked = laid === null ? null : { ...laid, line, sits: null, lift };
+    const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
+    const marked = laid === null ? null : { ...laid, line, sits: null, lift, stays };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }

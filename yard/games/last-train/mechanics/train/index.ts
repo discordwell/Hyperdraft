@@ -28,7 +28,7 @@ import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
-import { costsLess, goesTo, healthFor } from "./family/play.ts";
+import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
@@ -43,7 +43,7 @@ import { trainNarrate, trainObserve } from "./view.ts";
 import { cardWords, relicWords } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, fightFlatcars, trainCarried, trainHub, trainRunClose, trainRunInit } from "./runstate.ts";
-import { carsAimed, ctxOf, kindOf, portOf } from "./port.ts";
+import { carsAimed, ctxOf, kindOf, portOf, trainIn } from "./port.ts";
 import { boltedOf } from "./bolted.ts";
 import { drawNow, freshTrain, handDrawn, turnStarts } from "./turn.ts";
 import { loadedCars } from "./who.ts";
@@ -140,7 +140,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     afterDraw: (es, s) => handDrawn(ctxOf(es, s), berthsIn(es, s)),
     turnEnd: (es, s, end) => whistle(ctxOf(es, s), parsePayload(end.payload) ?? { lays: [], lever: "end" }),
   },
-  junkFace: (es, s, card) => (portOf(es).card(card).cinder && holdsNow(ctxOf(es, s), "playCinders") ? CINDER_FACE : null),
+  junkFace: (es, s, card) => (portOf(es).card(card).cinder && cinderHit(ctxOf(es, s)) !== null ? CINDER_FACE : null),
   costLess: (es, s, card) => costsLess(ctxOf(es, s), card),
   shortOf: { health: (es, s, short) => healthFor(ctxOf(es, s), short), pay: (es, _s, health) => portOf(es).loseHp(health, null) },
   playedTo: (es, s, card) => goesTo(ctxOf(es, s), card),
@@ -218,7 +218,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
   standing: (es, s) => Object.values(loadedCars(ctxOf(es, s))) as CardUid[],
   value: (es, s, runWorth) => trainValue(es, s, runWorth),
   cardWorth: (game, card, upgraded) => trainCardWorth(game, cardDef(game.content, card), upgraded ? 1 : 0),
-  cardText: (game, card, tier) => cardWords(game, card, tier),
+  cardText: (game, card, tier, _held, now) => {
+    const es = now?.inHand == null ? null : now.fight;
+    const s = es === null ? null : trainIn(es);
+    return cardWords(game, card, tier, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
+  },
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,

@@ -70,16 +70,19 @@ type Props = ViewProps<Shape>;
 const CARD = { w: SLOT.w, h: SLOT.h } as const;
 
 /**
- * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each
- * of its plays. A lay's cost is the engine's and is shown in the energy it reserves, so the mark claims no lay. None
- * for a card with no play now or no cost.
+ * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the `energy` there is, on each of its
+ * plays; all of the energy for one that takes health for the rest. A lay's cost is the engine's, so the mark claims no
+ * lay. None for a card with no play now or no cost.
  */
-export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[]): Says | null {
+export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], energy: number): Says | null {
   if (h.cost === null || plays.length === 0) return null;
-  return { what: "costs", of: "energy", n: h.cost, on: plays.map((p) => p.key) };
+  return { what: "costs", of: "energy", n: h.health === undefined ? h.cost : energy, on: plays.map((p) => p.key) };
 }
 
-/** What a marked card's chip says its lift does: the card leaves its flatcar (back to the hand). None with no lift now. */
+/** What a hand card says that takes health for the energy she is short of. */
+export const owesLine = (health: number): string => `You're short of energy: playing it takes ${health} health too.`;
+
+/** What a laid card's chip says its lift does: the card leaves its flatcar (back to the hand). None with no lift now. */
 export function liftSays(uid: number, lift: ActionKey | null): Says | null {
   return lift === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [lift] };
 }
@@ -227,7 +230,7 @@ export function playsHighball(card: string, tier: number): boolean {
  * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
  * with two.
  */
-export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
+export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean; readonly health?: number }): string {
   // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
   const couples = p.dead === true ? "it couples on when you end the turn as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and activates by itself every turn.";
   // Regression (the kit, 2026-12-22): with Swing Coupling and no carriage empty, the tooltip sent the card to "an empty
@@ -240,14 +243,15 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
   const cars = p.coupled === 0 ? "nothing: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
   const highball = p.highball ? ` Its highball runs ${cars}. Cards ${over > 0 ? "laid on an empty carriage" : "laid this turn"} couple on after it, when you end the turn.` : "";
   // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
-  if (p.touch === true) return touchHandLine({ ...p, place, any: over > 0 && !onlyOver }, laid, highball);
+  const owes = p.health === undefined ? "" : ` ${owesLine(p.health)}`;
+  if (p.touch === true) return touchHandLine({ ...p, place, any: over > 0 && !onlyOver }, laid, `${owes}${highball}`);
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
   const there = over > 0 && !onlyOver ? "a carriage" : place;
   if (p.aimed) return `Now press ${at ?? there}${at !== null && p.lays > 0 ? ` or ${there}` : ""}, or press it again to put it back.`;
   const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
   const lay = p.lays === 0 ? "" : at === null ? `Drag it onto ${place}, or press it and then the carriage: ${laid}` : ` Or put it on ${place} the same way: ${laid}`;
-  return `${play}${lay}${highball}`;
+  return `${play}${lay}${owes}${highball}`;
 }
 
 /**
@@ -342,6 +346,17 @@ export function CantMark(props: { readonly w: number }) {
     <svg data-cant-play="" aria-hidden="true" width={disc} height={disc} viewBox="0 0 24 24" style={{ position: "absolute", left: pad, top: pad, pointerEvents: "none", overflow: "visible", zIndex: 1 }}>
       <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--game-devil)", strokeWidth: 3.5, strokeLinecap: "round" }} />
     </svg>
+  );
+}
+
+/** The health a hand card takes as it is played, for the energy she is short of: the heart and the number, beside its cost. */
+function HealthPrice(props: { readonly n: number; readonly w: number }) {
+  const narrow = props.w < 136;
+  return (
+    <span data-costs-health={props.n} className="plate display" aria-hidden="true" style={{ position: "absolute", left: narrow ? 30 : 36, top: narrow ? 5 : 7, height: narrow ? 22 : 26, padding: "0 6px", display: "inline-flex", alignItems: "center", gap: 3, borderRadius: 13, fontSize: "var(--fs-md)", pointerEvents: "none", zIndex: 1 }}>
+      <Glyph name="health" size={13} style={{ color: "var(--game-devil)" }} />
+      {props.n}
+    </span>
   );
 }
 
@@ -460,19 +475,20 @@ function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard
 }
 
 /**
- * A marked card's tooltip: where it couples, what its car does there once the whistle has coupled every marked card
- * (the train's words read where it will stand: table.tsx `flatcarCards`), and how to take it back. Regression (early
- * slice, verifier r4 finding 1): Coupling Rod marked on flatcar 1 beside Brace on 2 said only where it couples while
- * its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2 alone.
+ * A laid card's tooltip: where it couples, what its car does there once the whistle has coupled every laid card (the
+ * train's words read where it will stand: table.tsx `flatcarCards`), and how to take it back, or that it `stays`.
+ * Regression (early slice, verifier r4 finding 1): Coupling Rod laid on flatcar 1 beside Brace on 2 said only where it
+ * couples while its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2
+ * alone.
  */
-export function markedLine(flatcar: number, does: string, kind: InputKind = "mouse"): string {
-  return `Couples on carriage ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} ${kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
+export function markedLine(flatcar: number, does: string, kind: InputKind = "mouse", stays = false): string {
+  return `Couples on carriage ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} ${stays ? "A card you played counted it, so it stays here." : kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
-/** A card marked to lay on its flatcar at the whistle: its small face, which takes it back to the hand when pressed. */
-function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null }; readonly rect: Rect; readonly work: string; readonly held: "now" | "then" | null; readonly onRest: (on: boolean) => void }) {
+/** A card laid on its flatcar, to couple at the whistle: its small face, which takes it back to the hand when pressed. */
+function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }; readonly rect: Rect; readonly work: string; readonly held: "now" | "then" | null; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
-  const tip = useTip({ title: card.name, line: `${markedLine(f.flatcar, card.line, useInputKind())}${props.work}` });
+  const tip = useTip({ title: card.name, line: `${markedLine(f.flatcar, card.line, useInputKind(), card.stays)}${props.work}` });
   return (
     <Rests onRest={props.onRest}>
       <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)" }}>
@@ -956,7 +972,7 @@ export function Fight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const lays = choice === null ? laysOf(m.legal, h.uid) : [];
-            return { card: h, can: plays.length + lays.length > 0, chosen, says: choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen), line: heldTabLine(h.text, plays.length + lays.length > 0 || chosen !== null) };
+            return { card: h, can: plays.length + lays.length > 0, chosen, says: choice === null ? costSays(h, plays, energy ?? 0) : choiceSays(h.uid, chosen), line: heldTabLine(h.health === undefined ? h.text : `${h.text} ${owesLine(h.health)}`, plays.length + lays.length > 0 || chosen !== null) };
           })}
           aim={aim}
           read={read}
@@ -988,7 +1004,7 @@ export function Fight(props: Props) {
           {/* The Cinders held and the ones coming on one row, clear of DETAILS under them. Regression (a player's run,
               2026-12-22): on two rows the second stood behind the button, only the top of its number showing. */}
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-            {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead carriage." valueOf={VALUE.cinders} />}
+            {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line="Cinders thrown onto your draw. Each takes a place in your hand; laid, it's a dead carriage." valueOf={VALUE.cinders} />}
             {turn !== null && turn.cinders > 0 && <CindersComing n={turn.cinders} beside={fight !== null && fight.ash !== null && fight.ash.cinders > 0} />}
           </span>
         </div>
@@ -1002,7 +1018,7 @@ export function Fight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const lays = choice === null ? laysOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable || lays.length > 0 : chosen !== null} kindWord={false} textLeast={r.w > SLOT.w ? SLOT_WORDS : undefined} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length + lays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable || lays.length > 0 : chosen !== null} kindWord={false} textLeast={r.w > SLOT.w ? SLOT_WORDS : undefined} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays, energy ?? 0) : choiceSays(h.uid, chosen)} onPointerDown={plays.length + lays.length > 0 ? drag(h.uid) : undefined} />;
             const fan = { "data-fan": "hand" };
             const control =
               choice !== null ? (
@@ -1010,7 +1026,7 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : (
-                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch", ...(h.health === undefined ? {} : { health: h.health }) })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );
@@ -1033,6 +1049,7 @@ export function Fight(props: Props) {
               >
                 {control}
                 {choice === null && plays.length + lays.length === 0 && h.cost !== null && <CantMark w={r.w} />}
+                {choice === null && plays.length > 0 && h.health !== undefined && <HealthPrice n={h.health} w={r.w} />}
               </div>
             );
           })}
@@ -1169,7 +1186,7 @@ function PhoneParts(props: {
       </GroundCount>
       {props.cinders !== null && (
         <GroundCount r={p.piles[2]}>
-          <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead carriage." valueOf={VALUE.cinders} />
+          <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. Each takes a place in your hand; laid, it's a dead carriage." valueOf={VALUE.cinders} />
         </GroundCount>
       )}
       <PhoneHand row={props.choice !== null || props.highball !== null ? p.tabs : p.tabsWide} cards={props.cards} aim={props.aim} choosing={props.choice !== null} onTap={props.onTap} onDown={props.onDown} />

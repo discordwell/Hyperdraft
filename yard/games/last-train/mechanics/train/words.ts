@@ -64,11 +64,14 @@ function glovesOf(game: Game): Gloves | null {
   return null;
 }
 
-/** The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, gloves: Gloves | null = null): string {
+/**
+ * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). `played`: the
+ * damage it deals where something lets it be played now, or null.
+ */
+export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, gloves: Gloves | null = null, played: number | null = null): string {
   // The gloves' number stands beside the burn: the face is read with no run, so it can't know they are bolted on.
   const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns up and costs you ${a.burn} health${gloves === null ? "" : `, or ${gloves.n} with ${gloves.name}`}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
-  return `Can't be played. ${held} Lay it for ${t.layFloor} as a dead carriage. Gone when the fight ends.`;
+  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage. Gone when the fight ends.`;
 }
 
 /**
@@ -82,9 +85,9 @@ export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_
   return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.${says}`;
 }
 
-/** A card's words at a tier (the module's `cardText`); null for a card that is no train card. */
-export function cardWords(game: Game, card: CardDef, tier: number): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), glovesOf(game));
+/** A card's words at a tier (the module's `cardText`); null for a card that is no train card. `cinder`: what a Cinder read here deals played, or null where none can be. */
+export function cardWords(game: Game, card: CardDef, tier: number, cinder: number | null = null): string | null {
+  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), glovesOf(game), cinder);
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
