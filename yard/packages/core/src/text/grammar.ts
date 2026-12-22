@@ -10,6 +10,7 @@ import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
+import { blockWord, encounterWord, wordsOf } from "./words.ts";
 
 /** "1 card", "2 cards". */
 export function plural(n: number, one: string, many: string): string {
@@ -184,13 +185,13 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "pairedInHand":
       return "Paired card in your hand";
     case "exhausted":
-      return "card Exhausted this encounter";
+      return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return "card you have scried this encounter";
+      return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "point of your spend limit";
     case "block":
-      return "Block you have";
+      return `${blockWord(wordsOf(tc.game))} you have`;
   }
 }
 
@@ -224,13 +225,13 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "pairedInHand":
       return "the number of Paired cards in your hand";
     case "exhausted":
-      return "the number of cards Exhausted this encounter";
+      return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return "the number of cards you have scried this encounter";
+      return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "your spend limit";
     case "block":
-      return "your Block";
+      return `your ${blockWord(wordsOf(tc.game))}`;
   }
 }
 
@@ -251,7 +252,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "block":
-      return `if you have ${n} ${less} Block`;
+      return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
@@ -270,9 +271,9 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
     case "exhausted":
-      return `if ${n} ${more} cards are Exhausted this encounter`;
+      return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return `if you have scried ${n} ${more} cards this encounter`;
+      return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":

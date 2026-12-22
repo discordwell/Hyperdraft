@@ -671,8 +671,8 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
 }
 
 /** What this act's fights of a tier pay: one number, or a range (content `goldRange`). */
-export function tierGold(game: Game, run: RunState, tier: CaseTier): GoldRange {
-  const { lo, hi } = goldRange(game.content.economy, tier, game.content.acts.find((a) => a.act === run.act));
+export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1): GoldRange {
+  const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act));
   return { min: lo, max: hi };
 }
 
@@ -687,7 +687,7 @@ export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boo
 
 const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;
 
-type PaidCase = Pick<CaseDef, "tier" | "onClose" | "pays">;
+type PaidCase = Pick<CaseDef, "tier" | "onClose" | "pays" | "goldTimes">;
 
 /** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
 export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: boolean): LeadPay {
@@ -699,7 +699,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  return { ...goldPay(tierGold(game, run, kase.tier)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */

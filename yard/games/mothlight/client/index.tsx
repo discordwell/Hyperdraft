@@ -2,12 +2,14 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import type { LogEntry } from "../../../packages/core/src/index.ts";
+import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import { art, stage } from "./art.tsx";
-import { audio } from "./audio.ts";
-import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { heard } from "./audio/cues.ts";
+import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -16,6 +18,7 @@ import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { statusHelp, upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -36,15 +39,28 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map" },
-    keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
-    credits: CREDITS,
+    keywords: {
+      ...statusHelp,
+      Block: "Absorbs damage before you lose health. Clears at the start of your turn.",
+      Pocket: "Keep this card in your hand when your turn ends.",
+      Exhaust: "Set the card aside for the rest of this fight.",
+      Exhausted: "Set aside until the fight ends.",
+    },
+    kinds: {
+      attack: "Each hit benefits from Flame and can be changed by Exposed or Shaken.",
+      skill: "After you play it, it goes to the discard pile unless it exhausts.",
+      habit: "Stays in play for the rest of this fight.",
+      junk: "Cannot be played. You can still choose it to put back or exhaust.",
+    },
   },
   engine,
   skin: skins,
   art,
   glyphs,
+  fillsWindow: true,
+  upgradesOf,
   slice,
-  cues,
+  cues: heard(cues),
   stage,
   gestures: (l, obs) => {
     const a = l.action;
@@ -56,6 +72,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio,
   hooks: null,
+  // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
+  runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
+  // The title's coast, and Pip, on a phone held upright.
+  cover: { ground: "title", figure: "hero" },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

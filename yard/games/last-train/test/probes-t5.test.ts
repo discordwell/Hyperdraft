@@ -192,9 +192,10 @@ describe("finding 6: the highball's price and run are shown before it is taken (
   });
 
   it("finding 6: the screen names the highball's energy and its Cinders where it lists it", () => {
+    // The action list's highball end (the Incoming line names the highball as an end it is not read for: LN446).
     const line = renderObservation(observe(game, s))
       .split("\n")
-      .find((l) => /highball/i.test(l) && !/:hb/.test(l));
+      .find((l) => /^\s+\d+\. .*highball/i.test(l) && !/:hb/.test(l));
     expect(line).toBeDefined();
     expect(line).toMatch(/energy/i);
     expect(line).toMatch(/Cinder/i);

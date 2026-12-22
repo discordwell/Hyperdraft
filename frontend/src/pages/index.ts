@@ -1,4 +1,3 @@
-export { Home } from './Home';
 export { GameView } from './GameView';
 export { PKMGameView } from './PKMGameView';
 export { MCGameView } from './MCGameView';

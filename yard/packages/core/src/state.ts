@@ -193,6 +193,8 @@ export type MapStop = {
   readonly case: CaseId | null;
   /** The stops of the next row a path leads to from it, left to right. */
   readonly to: readonly StopId[];
+  /** It stands on a side road (content `MapRules.detours`), right of its row's other stops. */
+  readonly detour?: true;
 };
 
 export type MapState = {
@@ -216,6 +218,11 @@ export type MapState = {
    * action (engine/step.ts): a save taken on them shows them again. Absent when none shows.
    */
   scenes?: readonly string[];
+  /**
+   * The stops of a module's act (content `StopDoes` mech) whose one act has been taken, in order (last-train A1): such a
+   * stop lists nothing more. Absent until one is.
+   */
+  acted?: readonly StopId[];
 };
 
 // ---------------------------------------------------------------------------
@@ -485,6 +492,8 @@ export type EffectCtx = {
   readonly source: EffectSource;
   /** The enemy chosen when the card was played (rule 71), or null. */
   readonly target: EnemyUid | null;
+  /** What else the play named, in the defining module's text (actions.ts `play.how`). Absent: nothing. */
+  readonly how?: string;
   readonly subject: Subject | null;
   /** Rule 94: whether the played card was Paired as it left the hand. */
   readonly paired: boolean;
@@ -525,11 +534,12 @@ export type Frame = {
  * `revealed` of the first card revealed after the scry shuffled the discard
  * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
- * Exhaust, or, where a module's word asked (`by`), to hand to that module
- * (mechanic.ts `handChoice`).
+ * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`). A scry with
+ * `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them pick one") takes the
+ * one card of its answer into the hand: its game puts it there, and says where the others go.
  */
 export type Choice =
-  | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null }
+  | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
   | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord };
 
@@ -647,7 +657,8 @@ export type RewardRoll =
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
 /** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
-export type FenceCard = { readonly offer: CardOffer; readonly price: number; sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; sold: boolean };
 
 export type FenceStock = {
   cards: FenceCard[];

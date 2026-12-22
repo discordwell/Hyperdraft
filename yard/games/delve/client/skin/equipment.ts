@@ -95,6 +95,20 @@ export function cuttingEdge() {
   return m.project();
 }
 
+// Hone's own sign: a blade drawn up over the whetstone. It keeps what it is given, so it is no step of the ladder.
+export function whetted() {
+  const m = new Model();
+  m.add(I.slateDeep,0,0,0, 18,4,6,"bed");
+  m.add(I.slateLight,0,4,0, 18,1,6,"bed");
+  for (let i = 0; i < 5; i++) {
+    m.add(I.bluesilver,3+i*2,6+i*2,1, 5,3,3,"steel");
+    m.add(I.rime,2+i*2,7+i*2,1, 2,2,3,"steel");
+  }
+  m.add(I.brass,13,15,0, 4,4,5,"steel");
+  m.add(I.wood,15,18,1, 4,5,3,"grain");
+  return m.project();
+}
+
 export function crossed(elite: boolean) {
   const m = new Model();
   for (const side of [-1,1]) {

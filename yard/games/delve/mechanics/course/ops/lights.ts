@@ -8,11 +8,13 @@
 // makes it).
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
-import type { CourseState } from "../../types.ts";
+import type { Built, CourseState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { isWall } from "./counts.ts";
+import { sizeAt } from "../tiers.ts";
+import { isWall, onCourse } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
+import { gain } from "./walls.ts";
 
 /**
  * The course's state with the mark Night Eyes leaves: every foe's move shows for the rest of the fight. The field is
@@ -64,24 +66,29 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
   // the fight, while they stand, and the niche itself keeps no block. A wall standing beside it takes the light as the
   // niche fires; a wall laid on the block after it in the same Work takes it as the Work builds it (work.ts `build`), so
   // "Wall, Lamp Niche, Wall" lights both. The light is the wall's (`Built.lamp`): it counts in the lights lit while the
-  // wall stands, goes dark while it lies flat, and goes with it when it breaks or is thrown down.
+  // wall stands, goes dark while it lies flat, and goes with it when it breaks or is thrown down. 2026-12-22: both walls
+  // are lit before either gains, so each counts the other's light.
   lampWalls: {
     part: "P-lamplight",
-    fields: {},
-    fire: (_op, x) => {
+    fields: { size: is.size },
+    fire: (op, x) => {
+      const each = sizeAt(x.r.t, op.size, x.tier);
+      const walls: Built[] = [];
       let lit = 0;
       for (const nb of besideBlocks(x.b, x.end, x.c.len)) {
         const wall = x.c.built.find((t) => t.at >= 0 && t.at <= nb && nb < t.at + t.width && isWall(x.r.data(t.card)));
         if (wall !== undefined) {
+          walls.push(wall);
           if (wall.lamp !== true) {
             wall.lamp = true;
             lit++;
           }
-        } else if (nb > x.end) x.w.lampAt[nb] = x.s.uid;
+        } else if (nb > x.end) x.w.lampAt[nb] = { card: x.s.uid, each };
       }
       if (lit > 0) x.port.emit("lamped", lit, { card: x.s.uid, block: x.b });
+      for (const wall of walls) if (onCourse(wall) && !x.port.over()) gain(x, wall, each * x.count("light"));
     },
-    words: () => "the walls beside it hold a light for as long as they stand",
+    words: (op, s) => `the walls beside it hold a light for as long as they stand, and each gains ${s.n(op.size)} health for each light lit`,
     // A move: what it did is the Work's, and the leaf prices the lit walls as lights standing (value.ts `lightWorth`).
     worth: () => 0,
     scales: () => [],

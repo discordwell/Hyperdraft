@@ -14,8 +14,6 @@ export type ActionType =
   | 'ACTIVATE_ABILITY'
   | 'PLAY_LAND'
   | 'SPECIAL_ACTION'
-  | 'DECLARE_ATTACKERS'
-  | 'DECLARE_BLOCKERS'
   | 'HS_PLAY_CARD'
   | 'HS_ATTUNE_CARD'
   | 'HS_ATTACK'
@@ -39,7 +37,6 @@ export type ActionType =
   | 'YGO_CHAIN_RESPONSE'
   | 'YGO_CHAIN_PASS'
   | 'YGO_END_TURN'
-  | 'YGO_SPECIAL_SUMMON'
   | 'YGO_END_PHASE'
   | 'MC_PLAY_CARD'
   | 'MC_ASSIGN_WORKER'
@@ -49,9 +46,13 @@ export type ActionType =
   | 'MC_DECLARE_BLOCKERS'
   | 'MC_END_TURN'
   | 'MC_MULLIGAN_DECISION'
+  | 'DEPTHS_DEPLOY_VESSEL'
   | 'DEPTHS_PLAY_CARD'
   | 'DEPTHS_DIVE'
+  | 'DEPTHS_SURFACE_VESSEL'
   | 'DEPTHS_SURFACE'
+  | 'DEPTHS_ATTACH'
+  | 'DEPTHS_CAST_SPELL'
   | 'DEPTHS_LAY_MINE'
   | 'DEPTHS_DECLARE_ATTACKERS'
   | 'DEPTHS_DETECT'
@@ -68,23 +69,13 @@ export type ActionType =
   | 'FIN_PASS_RESPONSE'
   | 'CATS_PLAY_CARD'
   | 'CATS_CHOOSE_PILE'
-  | 'CATS_KNOCK_OVER'
-  | 'CLANKERS_PLAY_CHASSIS'
-  | 'CLANKERS_PLAY_PART'
-  | 'CLANKERS_PLAY_TRANSIENT'
-  | 'CLANKERS_PLAY_STRUCTURE'
   | 'CLANKERS_PLAY_CARD'
   | 'CLANKERS_ATTACH_PART'
-  | 'CLANKERS_ACTIVATE'
   | 'CLANKERS_ACTIVATE_ABILITY'
-  | 'CLANKERS_DECLARE_ATTACK'
   | 'CLANKERS_DECLARE_ATTACKERS'
-  | 'CLANKERS_DECLARE_BLOCK'
   | 'CLANKERS_DECLARE_BLOCKERS'
-  | 'CLANKERS_REFILL_RESPONSE'
   | 'CLANKERS_REFILL_DECISION'
   | 'CLANKERS_END_PHASE'
-  | 'CLANKERS_PASS_PHASE'
   | 'SCP_GAIN'
   | 'SCP_DRAW'
   | 'SCP_PLAY'
@@ -179,40 +170,57 @@ export interface CardData {
   mc_exhausted?: boolean;
   mc_keywords?: string[];
   // Depths (submarine fleet) state/metadata
-  depths_cost?: { tc?: number; sc?: number };
+  depths_cost?: DepthsCostData;
   depth_band?: 'SURFACE' | 'PERISCOPE' | 'MID' | 'DEEP' | 'CRUSH' | string;
   detected?: boolean;
-  oxygen?: number;
   hull?: number;
   is_flagship?: boolean;
   depths_keywords?: string[];
-  // SCP Containment TCG state/metadata
-  scp_red_tape?: number;
-  scp_clearance?: number;
-  scp_containment?: number;
-  scp_curiosity?: number;
-  scp_hazard?: number;
-  scp_skills?: Record<string, number>;
-  scp_bonus?: Record<string, number>;
-  scp_rules?: string[];
-  scp_abilities?: Array<{
-    index: number;
-    description: string;
-    cost: string;
-    is_modal: boolean;
-    affordable: boolean;
-    spent: boolean;
-    modes?: Array<{ index: number; label: string }>;
-  }>;
-  scp_status?: string | null;
-  scp_paperwork?: number;
-  scp_exhausted?: boolean;
-  scp_researched?: number;
-  scp_suppressed?: number;
-  scp_mood?: string | null;
-  scp_bound_to?: string | null;
-  scp_protocols?: string[];
-  scp_public_tags?: string[];
+}
+
+// Depths: a card's charge cost as the server sends it (charge_cost_fields in
+// src/server/modes/depths_mode.py): Torpedo and Sonar Charge, the part either
+// pool may pay, and the pool an X cost draws on.
+export interface DepthsCostData {
+  tc?: number;
+  sc?: number;
+  either?: number;
+  x?: 'T' | 'S' | 'either';
+}
+
+// Depths: which Vessels a targeted card may choose (its depths_target).
+export interface DepthsTargetSpec {
+  side: 'own' | 'opp' | 'any';
+  flagship: boolean;
+  count: number;
+  subtype?: string;
+  bands?: string[];
+}
+
+// Depths: one activated ability of a permanent the viewer controls.
+export interface DepthsAbilityEntry {
+  index: number;
+  cost: DepthsCostData;
+  text: string;
+  targets: number;
+  used: boolean;
+}
+
+// Depths: what one card can do, by object id. A hand card has how it plays
+// (and its band and target spec); an attachment, what it is attached to (a
+// Weapon's charges too); a permanent the viewer controls, its abilities.
+export interface DepthsCardEntry {
+  play?: 'deploy' | 'mine' | 'cast' | 'attach' | null;
+  default_band?: string | null;
+  target?: DepthsTargetSpec | null;
+  attached_to?: string;
+  charges?: number | null;
+  abilities?: DepthsAbilityEntry[];
+}
+
+// Depths: GameState.mode_state as the Depths mode sends it.
+export interface DepthsModeState {
+  depths_cards: Record<string, DepthsCardEntry>;
 }
 
 // Stack Item
@@ -385,18 +393,24 @@ export interface PendingChoice {
   stack_depth?: number;
 }
 
-// Game Log Entry
+// Game Log Entry: one list for both seats
 export interface GameLogEntry {
   turn: number;
   text: string;
   event_type: string;
-  player?: string;
+  player?: string; // the seat that acted
   timestamp?: number;
+  // play | cast | attack | block | damage | heal | death | draw | discard | set | turn | ability
+  icon?: string;
+  card_ids?: string[]; // the acting card first
+  amount?: number | null;
 }
 
 // Full Game State
 export interface GameState {
   match_id: string;
+  /** The order the server built the match's states in; absent from a recorded state. */
+  state_seq?: number | null;
   turn_number: number;
   phase: Phase;
   step: Step;
@@ -432,13 +446,11 @@ export interface GameState {
   banished?: Record<string, CardData[]>;
   extra_deck_sizes?: Record<string, number>;
   ygo_phase?: string;
-  chain_links?: unknown[];
   // Minecraft state
   minecraft_day_phase?: string;
   minecraft_biomes?: Record<string, { name: string; yields: Record<string, number>; mined?: boolean; level?: number }[]>;
   minecraft_grid?: Record<string, (CardData | null)[][]>;
   minecraft_combat?: Record<string, unknown>;
-  minecraft_exposed_targets?: Record<string, string[]>;
   minecraft_mulligan_pending?: Record<
     string,
     {
@@ -453,7 +465,15 @@ export interface GameState {
     phase?: string;
     attacking_player?: string;
     defending_player?: string;
-    attackers?: { attacker_id: string; target_id?: string; firing_band?: string }[];
+    attackers?: {
+      attacker_id: string;
+      target_id?: string;
+      firing_band?: string | null;
+      power?: number;
+      detected?: boolean;
+      cost?: number; // the Sonar to detect it now; 0 once detected
+      interceptors?: string[];
+    }[];
     legal_interceptors?: string[];
   };
   // Finance state
@@ -462,42 +482,21 @@ export interface GameState {
   finance_turn_data?: Record<string, unknown>;
   finance_stack?: FinanceStackItem[];
   finance_pending_response?: FinancePendingResponse | null;
-  // SCP Containment TCG state
-  scp_sites?: Record<string, SCPSiteState>;
-  scp_anomalies?: Record<string, CardData[]>;
-  scp_contained?: Record<string, CardData[]>;
-  scp_personnel?: Record<string, CardData[]>;
-  scp_facilities?: Record<string, CardData[]>;
-  scp_mandates?: Record<string, CardData[]>;
-  scp_incidents?: Record<string, SCPIncident[]>;
-  scp_assignment_slots?: Record<string, number>;
   // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
   cats?: unknown;
-  // Clankers engine — nested payload; useClankersGame.ts projects it into
-  // ClankersState. Backend serializer pending — currently the hook falls
-  // back to a mock fixture when the field is absent.
+  // Clankers engine — nested payload filled by ClankersModeAdapter.client_fields
+  // (src/server/modes/clankers.py); useClankersGame.ts projects it into
+  // ClankersState.
   clankers?: unknown;
+  // Per-game fields added from here on, set by the active server mode's
+  // client_fields (src/server/modes). Empty until a game uses it.
+  mode_state?: Record<string, unknown>;
   // Game log
   game_log?: GameLogEntry[];
-}
-
-export interface SCPSiteState {
-  secrecy?: number;
-  breach?: number;
-  archives?: number;
-  ethics_debt?: number;
-  clearance?: number;
-  briefing?: number;
-  assignment_slots?: number;
-  assignments_used?: number;
-}
-
-export interface SCPIncident {
-  name?: string;
-  turn?: number;
-  breach?: number;
-  effect?: string;
-  [key: string]: unknown;
+  // The create request the match was made from; posting it back to
+  // /api/match/create (then /start) makes the same match. Null when the
+  // session was made another way.
+  match_config?: CreateMatchRequest | null;
 }
 
 // MTG-style priority stack item used by FINA spells.
@@ -561,20 +560,17 @@ export interface PlayerActionRequest {
   vessel_id?: string;
   interceptors?: { attacker_id: string; interceptor_id: string }[];
   detect_targets?: string[];
+  // Cats: the pile a won trick claims (CATS_CHOOSE_PILE)
+  pile_name?: string;
+  // Hearthstone: the Choose One option (0-based, printed order) and the minion's board place
+  // (0 to the player's minion count; none is the right end)
+  choice?: number;
+  slot?: number;
   // SCP-specific
-  fast_track?: boolean;
-  sealed?: boolean;
   anomaly_id?: string;
-  staff_ids?: string[];
-  contained_id?: string;
-  active_id?: string;
-  mood?: string;
-  protocol?: string;
-  index?: number;
-  amount?: number;
-  // Clankers-specific — names match src/server/models.py PlayerActionRequest
   cell_id?: number;                    // SCP containment cell id for install/advance/contain
-  scp_target?: string[];              // SCP ['cell','3'] | ['central','research'] for layer install / infiltrate
+  scp_target?: string[];              // SCP ['new'] | ['cell','3'] | ['central','research'] for install / infiltrate
+  // Clankers-specific — names match src/server/models.py PlayerActionRequest
   target_chassis_id?: string;          // weapon/add-on attach target on CLANKERS_PLAY_CARD or CLANKERS_ATTACH_PART
   part_obj_id?: string;                // CLANKERS_ATTACH_PART floor-part id
   source_obj_id?: string;              // CLANKERS_ACTIVATE_ABILITY source

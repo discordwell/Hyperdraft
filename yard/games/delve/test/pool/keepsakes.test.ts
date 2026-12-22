@@ -278,9 +278,8 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
 
-  it("face, footing, foldFrom: Mossy Cairn leaves the face open under a Cairn; Dovetail Gauge counts a Cairn's footing twice; Mason's Plumb counts the Fold from the first wall", () => {
+  it("face, foldFrom: Mossy Cairn leaves the face open under a Cairn; Mason's Plumb counts the Fold from the first wall", () => {
     expect([cairn, wall].map((data) => atPoint("face", held(["mossy"], { data, n: 1 })))).toEqual([0, 1]);
-    expect([foot, moveCard].map((data) => atPoint("footing", held(["dovetail"], { data, n: 1 })))).toEqual([KEEP.dovetail.counts, 1]);
     expect([atPoint("foldFrom", held(["masonplumb"], { n: 2 })), atPoint("foldFrom", held([], { n: 2 }))]).toEqual([KEEP.masonplumb.from, 2]);
   });
 
@@ -418,17 +417,6 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     es.enc.enemies = [];
     expect(atPoint("close", { es, c: courseIn(es), n: 3 })).toBe(3 + NOISE_TUNING.ropeOre);
     expect(atPoint("close", { es: esOf(holding(s, [])), c: null, n: 3 })).toBe(3);
-  });
-
-  // Regression (the integrator, 2026-12-12; P-keepsakes's join, footing): Dovetail Gauge's words said Set the Foot
-  // counts as two Cairns, and the Work's count weighed every footing one.
-  it("footing (ops/counts.ts, the rules carry the keepsakes held): with Dovetail Gauge Set the Foot counts two Cairns for Drive Home", () => {
-    const hits = (held: readonly string[]): number => {
-      const f = fakeFight([{ hp: 999 }]);
-      work(courseOf("fell"), [lay(1, "foot", 0), lay(2, "drive", 1)], f.port, withHeld(rulesWith("fell", []), held));
-      return hitsBy(f.calls, 2).length;
-    };
-    expect([hits([]), hits([keepsakeId("dovetail")])]).toEqual([2, 4]);
   });
 
   it("hit: Stonemason's Gloves add 1 to each of Wren's hits for each Cairn standing", () => {

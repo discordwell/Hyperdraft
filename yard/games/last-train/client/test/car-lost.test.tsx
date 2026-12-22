@@ -72,11 +72,30 @@ describe("the Hangman's hook", () => {
   });
 });
 
+// BRIEF B5.15: every enemy shows its attack pattern on hover and in the wiki, not only some. No foe's hover here said it.
+describe("a foe's hover", () => {
+  it("says the order its moves come in after the next one, as its wiki page does, and when the smoke hides the next one too", () => {
+    const bull = { uid: 2, enemy: "yard_bull", name: "Yard Bull", hp: 40, maxHp: 44, block: 0, statuses: {}, intent: { name: "Bull Rush", text: "Bull Rush: 10 damage", parts: [] } } as unknown as EnemyView;
+    const [first, second] = game.content.enemies[bull.enemy]!.pattern.actions.map((a) => a.name);
+    const order = `Its moves go in order: ${first}, then ${second}, then round again.`;
+    expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44. Next: Bull Rush: 10 damage. ${order}`);
+    expect(enemyPlate(bull, null, true).tip).toBe(`Health 40 of 44. You can't see what it does next. ${order}`);
+  });
+
+  // Regression (the wiki's check, 2026-12-22): a plain hit's intent is its move's name and a figure, so the Hook Car's
+  // hover said "Next: Swing at the Cab 5." where its page says "Swing at the Cab: 5 damage".
+  it("says a plain hit as its page does: the move, then its damage", () => {
+    const next = (name: string, text: string): string => enemyPlate({ uid: 3, enemy: "hook_car", name: "Hook Car", hp: 25, maxHp: 25, block: 0, statuses: {}, intent: { name, text, parts: [] } } as unknown as EnemyView, null, false).tip!;
+    expect(next("Swing at the Cab", "Swing at the Cab 5")).toMatch(/^Health 25 of 25\. Next: Swing at the Cab: 5 damage\. /);
+    expect(next("Stamp", "Stamp 4x2")).toMatch(/ Next: Stamp: 4 damage twice\. /);
+  });
+});
+
 describe("a car's mark", () => {
   const fight = { inner: { screen: { view: "encounter", case: { id: "a1_heelers" }, enemies: [] }, run: { act: 1, day: 2, hp: 50 } } } as unknown as Shape["obs"];
   const step = (action: unknown, shown: Log<LtEvent>) => ({ key: "k", action, before: fight, after: fight, shown, lines: [], ended: null }) as never;
   const lost = { flatcar: 1, card: 7, how: "loose" as const, by: "The Brand Inspector" };
-  const local = { aim: null, rest: null, seamAt: 0, taken: [], lost: [lost] };
+  const local = { aim: null, rest: null, seamAt: 0, lost: [lost] };
 
   it("stays through the turn it is seen in, a card played after it included", () => {
     expect(slice.onStep!(step({ t: "inner", action: { t: "play", card: 3, target: null } }, []), local).lost).toEqual([lost]);
@@ -107,15 +126,14 @@ describe("a fight won", () => {
   const obs = (screen: unknown): Shape["obs"] => ({ inner: { screen } }) as unknown as Shape["obs"];
   const ev = (e: unknown): LtEvent => e as LtEvent;
 
-  it("pays what its log says after the fight ends: the scrip, the healing, a Pick-up's flatcar", () => {
+  it("pays what its log says after the fight ends: the scrip and the healing", () => {
     const log: Log<LtEvent> = [
       ev({ e: "hp", unit: { unit: "player" }, delta: -5, after: 60, cause: "damage" }),
       ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }),
       ev({ e: "gold", delta: 15, after: 114 }),
       ev({ e: "hp", unit: { unit: "player" }, delta: 6, after: 66, cause: "heal" }),
-      mech("pickUp", 1, 0, 5),
     ];
-    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6, pickUp: 5 });
+    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6 });
   });
 
   it("is no fight won on a step that stays in the fight or ends on a loss", () => {
@@ -127,10 +145,10 @@ describe("a fight won", () => {
 // T7 r2 first-timer 13: after a hard fight the fitting's page and the card's page after it had no heading.
 describe("a fight's pay as its reward's heading", () => {
   it("stays through every page of the reward, and goes once the reward is done", () => {
-    const won = { fight: "The Brand Inspector", gold: 30, heal: 6, pickUp: null };
+    const won = { fight: "The Brand Inspector", gold: 30, heal: 6 };
     const reward = { inner: { screen: { view: "reward" }, run: { act: 1, day: 4, hp: 50 } } } as unknown as Shape["obs"];
     const board = { inner: { screen: { view: "board" }, run: { act: 1, day: 5, hp: 50 } } } as unknown as Shape["obs"];
-    const local = { aim: null, rest: null, seamAt: 0, taken: [], won };
+    const local = { aim: null, rest: null, seamAt: 0, won };
     const take = (after: Shape["obs"]) => ({ key: "k", action: { t: "inner", action: { t: "takeRelic", relic: "x" } }, before: reward, after, shown: [], lines: [], ended: null }) as never;
     expect(slice.onStep!(take(reward), local).won).toEqual(won);
     expect(slice.onStep!(take(board), local).won).toBeUndefined();
