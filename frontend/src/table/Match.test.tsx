@@ -8,7 +8,7 @@ import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
 import { recordOf } from './record';
-import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
+import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
@@ -229,6 +229,35 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual([name.toLowerCase()]));
     });
 
+    // Cats draws its own hand: a cat let go over the others, or on "Put back", was played (2026-12-22).
+    it('let go over a hand the board draws itself, or on the button that puts it back, it goes back', async () => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      const own = document.createElement('div');
+      own.dataset.hand = '';
+      table().append(own);
+      for (const to of [() => own, () => screen.getByText('Put back')]) {
+        under(card);
+        point('pointerdown', card, 30, 300);
+        under(table());
+        point('pointermove', window, 300, 100);
+        under(to());
+        point('pointermove', window, 400, 300);
+        point('pointerup', window, 400, 300);
+        expect(card.dataset.held).toBeUndefined();
+      }
+      expect(moves()).toEqual([]);
+    });
+
+    it.each([[60, 'drag'], [160, undefined]])('a finger that goes %i aside and 40 up out of the hand: %s', async (aside, held) => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      under(card);
+      point('pointerdown', card, 30, 300, 'touch');
+      point('pointermove', window, 30 + aside, 260, 'touch');
+      expect(card.dataset.held).toBe(held);
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
@@ -333,6 +362,25 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
     tap(imp);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
+  // it never did it (2026-12-22).
+  it('a button that a preview takes away does not forget the one that is tapped', async () => {
+    const [roar, bite] = [move('roar', { kind: 'power' }), move('bite', { kind: 'attack' })];
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Two() {
+      const { preview: shown } = usePlay();
+      return <><Small /><MoveButton move={roar} twice>Roar</MoveButton>{!shown && <MoveButton move={bite}>Bite</MoveButton>}</>;
+    } });
+    first = page([step(0, board())], { moves: [...MOVES, roar, bite] });
+    await sit();
+    await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the click that brought it up
+    const tap = () => { const el = screen.getByText(/Roar/); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
+    tap();
+    await waitFor(() => expect(screen.queryByText('Bite')).toBeNull());
+    expect(screen.getByText('Tap again')).toBeInTheDocument();
+    tap();
+    await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
   it('plays from the keyboard: Enter picks up, Enter on the target does it, Escape puts back', async () => {

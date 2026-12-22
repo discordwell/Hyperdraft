@@ -38,6 +38,12 @@ class DraftGame:
     placed: list[tuple[str, str]] = field(default_factory=list)
     casts: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
     told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
+    _core_world_seat: Optional[str] = None      # ``core/fork.py``: the seat this copy was dealt again for
+
+    def copied(self) -> "DraftGame":
+        """A whole copy, as ``src.ai.core.fork`` takes it."""
+        return DraftGame(D.clone(self.g), self.people, self.placed[:], [dict(c) for c in self.casts],
+                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat)
 
 
 def write(move: tuple) -> str:

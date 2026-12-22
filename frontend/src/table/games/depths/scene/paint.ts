@@ -59,7 +59,22 @@ function at(ramp: Ramp, y: number): RGB {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 }
 
-export async function paintSea(m: Metrics, light: number, scale: number): Promise<HTMLCanvasElement> {
+const painted = new Map<string, Promise<HTMLCanvasElement>>();
+
+/** The sea for this window and this light, painted once. The door asks for the first one ahead of the match. */
+export function seaOf(m: Metrics, light: number, scale: number): Promise<HTMLCanvasElement> {
+  const key = `${m.W}x${m.H}@${scale}:${light}`;
+  const known = painted.get(key) ?? paintSea(m, light, scale);
+  painted.delete(key);
+  painted.set(key, known); // the last asked for stays longest
+  for (const old of painted.keys()) if (painted.size > 3) painted.delete(old);
+  return known;
+}
+
+/** How fine it is painted, against the pixels of the page. */
+export const grainOf = (m: Metrics): number => Math.min(window.devicePixelRatio || 1, m.phone ? 2 : 1.5);
+
+async function paintSea(m: Metrics, light: number, scale: number): Promise<HTMLCanvasElement> {
   const [sky, waves, bed] = await Promise.all([picture(skyUrl), picture(wavesUrl), picture(bedUrl)]);
   const { W, H, water, band, pitch: p, phone } = m;
   const c = canvas(W * scale, H * scale);
@@ -115,8 +130,16 @@ export async function paintSea(m: Metrics, light: number, scale: number): Promis
   const k = phone ? 0.62 : 1;
   const area = (W * (H - water)) / 1e6 / (k * k);
   g.lineCap = 'round';
-  const lay = (n: number, w0: number, w1: number, l0: number, l1: number, alpha: number, vary: number) => {
+  let since = performance.now();
+  /** Lets the page draw in between: nothing on it waits for the paint. */
+  const breathe = async () => {
+    if (performance.now() - since < 9) return;
+    await new Promise((ok) => setTimeout(ok));
+    since = performance.now();
+  };
+  const lay = async (n: number, w0: number, w1: number, l0: number, l1: number, alpha: number, vary: number) => {
     for (let i = 0; i < n * area; i++) {
+      if (i % 40 === 39) await breathe();
       const x = R() * W * 1.06 - W * 0.03;
       const y = water + 4 + R() * (H - water);
       const wob = Math.sin(x * 0.011 + Math.sin(y * 0.013) * 2) * 16 * k;
@@ -140,11 +163,12 @@ export async function paintSea(m: Metrics, light: number, scale: number): Promis
       g.stroke();
     }
   };
-  lay(2600, 18, 42, 60, 150, 0.38, 0.14);
-  lay(5200, 6, 15, 34, 100, 0.42, 0.22);
-  lay(5600, 1.6, 5.5, 16, 64, 0.55, 0.34);
+  await lay(2600, 18, 42, 60, 150, 0.38, 0.14);
+  await lay(5200, 6, 15, 34, 100, 0.42, 0.22);
+  await lay(5600, 1.6, 5.5, 16, 64, 0.55, 0.34);
   g.lineCap = 'butt';
   for (const s of shafts) {
+    await breathe();
     for (let i = 0; i < 150 * s.s; i++) {
       const e = (R() + R() + R() - 1.5) / 1.5;
       const y0 = water + 4 + R() * R() * (edge - water) * 1.05;

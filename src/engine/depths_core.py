@@ -309,12 +309,13 @@ class Sea:
         if (s.torpedoes, s.sonar) != was:
             self.tell("charge", side=side, torpedoes=s.torpedoes - was[0], sonar=s.sonar - was[1])
 
-    def hurt(self, boat: Boat, n: int, cause: str = "") -> None:
-        """``cause`` is the card that did it, for the words at the end of a match; a shot names its boat."""
+    def hurt(self, boat: Boat, n: int, cause: str = "", shot: bool = False) -> None:
+        """``cause`` is the card that did it, for the words at the end of a match; a shot names its boat, and is told of
+        by the torpedo already."""
         if n <= 0 or boat.id not in self.boats:
             return
         boat.damage += n
-        self.tell("hurt", target=boat.id, n=n)
+        self.tell("hurt", target=boat.id, n=n, **({} if shot else {"by": cause}))
         if boat.left <= 0:
             self.sink(boat, cause)
 
@@ -487,15 +488,15 @@ class Sea:
                 guard.loaded = False
             self.tell("guard", source=guard.id, target=shooter.id)
         over = damage - hit.left
-        self.hurt(hit, damage, shooter.card.name)
-        self.hurt(shooter, back, hit.card.name)
+        self.hurt(hit, damage, shooter.card.name, shot=True)
+        self.hurt(shooter, back, hit.card.name, shot=True)
         if self.winner is not None:
             return
         if hit.is_flag and damage > 0 and shooter.id in self.boats:
             self.happen("hit flagship", shooter)
         if hit.id not in self.boats:
             if over > 0 and shooter.has("ram"):
-                self.hurt(self.flagship(hit.side), over, shooter.card.name)
+                self.hurt(self.flagship(hit.side), over, shooter.card.name, shot=True)
             if shooter.id in self.boats:
                 self.happen("kill", shooter)
         if shooter.has("spent") and shooter.id in self.boats:

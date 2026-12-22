@@ -19,6 +19,7 @@ const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
+const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
 const BESIDE = 'Choose what it goes for, or put it back';
 
@@ -84,6 +85,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const gap = /^place:(.*?)\d+$/.exec(spot);
     return gap !== null && el(`row:${gap[1]}`) !== null;
   }, [el]);
+
+  const rest = useCallback((move: Move | null, was?: Move) => setRested((now) => (was && now !== was ? now : move)), []);
 
   const drop = useCallback(() => {
     setHold(null);
@@ -245,8 +248,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
     return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
-  /** There, or over the hand: only what is lit under the point itself counts in the hand, and let go anywhere else there it is put back. */
-  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && within(els.current.get('hand'), x, y)), [onself]);
+  /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
+   * anywhere else there it is put back. A board that draws its own hand marks it with `data-hand`. */
+  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && (
+    within(els.current.get('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself]);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
@@ -368,8 +373,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (Math.hypot(dx, dy) <= SLACK) return;
       clearTimeout(timer);
       if (s.by === 'drag') return;
-      // On a phone a finger slides along the hand to look through it, and up out of it to take the card.
-      const sliding = press.touch && press.hand && (Math.abs(dx) > -dy || dy > 0);
+      // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
+      const sliding = press.touch && press.hand && Math.abs(dx) > -dy * UPWARD;
       if (sliding) {
         press.slid = true;
         const over = dataset(document.elementFromPoint(x, y), 'thing');
@@ -423,6 +428,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       if (!was) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
+      if (was.slid && s.sent && was.id !== null) note('Your last move is still on its way', POINTER);
       if (was.slid && (!was.hand || dataset(target, 'hand') === null)) return; // slid along the hand, and let go in it
       tap(target, e.clientX, e.clientY, was.touch);
     };
@@ -517,8 +523,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && asked.spots.has(spot),
-    make, rest: setRested, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, drop, note, look, bind, el, keys, stands]);
+    make, rest, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>

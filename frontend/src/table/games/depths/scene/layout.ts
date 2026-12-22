@@ -62,6 +62,8 @@ export interface Berth {
   high: number;
   k: number;
   depth: number;
+  /** How much of it can be taken hold of: where two lie close, each is touched on its own half. */
+  grip: number;
 }
 
 /** What a dark shape measures: the more was paid, the more there is of it. */
@@ -91,7 +93,8 @@ export class Berths {
         const ids = rows[d][who];
         if (!ids.length) continue;
         const free = !rows[d][who === 'you' ? 'foe' : 'you'].length;
-        const [from, to] = this.span(m, who, free);
+        const [from, end] = this.span(m, who, free);
+        const to = who === 'foe' && d === 4 && !m.phone ? end - 150 : end; // the big button stands there
         const row = ids.map((id) => {
           const card = board.cards[id];
           const seen = howSeen(card, who === 'you');
@@ -122,8 +125,14 @@ export class Berths {
         row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
         for (const b of row) {
           const long = b.long * k;
-          out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });
+          out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, grip: long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });
         }
+      }
+    }
+    for (const a of out.values()) {
+      for (const b of out.values()) {
+        const near = Math.abs(a.y - b.y) < m.pitch * 0.3 && a.depth === b.depth;
+        if (a !== b && near) a.grip = Math.min(a.grip, Math.max(m.phone ? 34 : 48, Math.abs(a.x - b.x)));
       }
     }
     return out;

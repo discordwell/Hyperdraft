@@ -144,8 +144,8 @@ def _make(source: Path, width: int) -> Path:
 
 def ahead() -> None:
     """Every deck's painting at the sizes a game's first page draws, so no visitor waits for them to be made. Where the
-    pictures are kept for good (``HYPERDRAFT_PICTURES_AHEAD``, set in production), also the draft's 240 cards, whose
-    first pack lay black on the table for seconds: once, one a second."""
+    pictures are kept for good (``HYPERDRAFT_PICTURES_AHEAD``, set in production), also what is fetched and lay blank on
+    the table for seconds the first time: Pokémon's scans and the draft's 240 cards, once, one a second."""
     from src.table.game import GAME_IDS, table_game
 
     for game in filter(None, map(table_game, GAME_IDS)):
@@ -157,12 +157,22 @@ def ahead() -> None:
                     _make(source, width)
     if os.environ.get("HYPERDRAFT_PICTURES_AHEAD") != "1":
         return
+    for scan in _pokemon():
+        source = _once("pokemon", scan)
+        for width in WIDTHS[:3] if source else ():
+            _make(source, width)
     for name in (f"{kind}/{card}" for kind in ("face", "art") for card in sorted(_cube_printings())):
-        try:
-            _find("cube", name, fetch=False)
-        except scryfall.Away:
-            _find("cube", name)
-            time.sleep(1)
+        _once("cube", name)
+
+
+def _once(which: str, name: str) -> Path | None:
+    """A picture that is kept, or fetched and a second waited."""
+    try:
+        return _find(which, name, fetch=False)
+    except scryfall.Away:
+        found = _find(which, name)
+        time.sleep(1)
+        return found
 
 
 async def _in(threads: ThreadPoolExecutor, do: Callable[..., Any], *args: Any) -> Any:
