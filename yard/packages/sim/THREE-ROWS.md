@@ -19,5 +19,5 @@ From `yard/`: your files as they stand against the build players have now, or an
 
 - Read the lines under the table first. One names a change that luck alone would hardly make; where there is none, do not read one out of the table: 7 against 2 above can be luck. With 40 runs a change shows when it moves about 8 to 12 of them, or about 1 health a fight in act 1 and 3 to 5 later. More runs show smaller ones: `--runs 120`.
 - "The Pay Wagon 14 of 22": 22 runs met it, and it ended 14 of them. No number here is a target, and nothing passes or fails.
-- It takes about five minutes on eight free threads. Where runs are slow the careful player gets fewer, and "of 12" says so.
+- It takes about five minutes on eight free threads. Where a game's runs are slow, habits and careful get fewer, eight at least, and "of 12" says so.
 - The first time on new cards it plays up to ten minutes more, to find the good ones; `--good "Hardflip,Late Flip"` names them instead. All the flags: `--help`.

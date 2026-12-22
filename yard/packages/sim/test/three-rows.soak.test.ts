@@ -40,8 +40,10 @@ it("prints three players before and after, plays the same seeds for all, and pla
   expect(again.err).not.toContain("finding out");
   expect(texts()).toEqual(before);
 
-  // Two more seeds are played beside the four, and good cards named by hand make another careful player.
-  expect(ask("--runs", "6", "--good", "scaffold_heavy").code).toBe(0);
+  // With no count named these quick runs are forty each, the four among them, and good cards named by hand make another careful player.
+  const whole = ask("--good", "scaffold_heavy");
+  expect(whole.code).toBe(0);
+  expect(whole.out.match(/ \d+ of 40 /g)?.length).toBe(6);
   expect(files().length).toBe(8);
   const wrong = ask("--runs", "4", "--good", "no_such_card");
   expect([wrong.code, wrong.err]).toEqual([1, "no card of stub-map is called no_such_card\n"]);

@@ -234,10 +234,12 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
   const each = (n: number): Record<Player, number> => ({ blind: n, habits: n, careful: n });
   let runs = each(asked);
   if (!a.has("runs")) {
-    await playArms(arms, each(FIRST), workers);
-    const cost = PLAYERS.map((p) => arms.filter((x) => x.player === p && x.why === null).reduce((s, x) => s + secondsOf(rowsIn(x.file)), 0));
+    // A blind run searches nothing and costs under a second.
+    runs = { blind: RUNS, habits: FIRST, careful: FIRST };
+    await playArms(arms, runs, workers);
+    const cost = (["habits", "careful"] as const).map((p) => arms.filter((x) => x.player === p && x.why === null).reduce((s, x) => s + secondsOf(rowsIn(x.file)), 0));
     const more = shared(cost, MINUTES * 60 * workers - ((Date.now() - from) / 1000) * workers, RUNS - FIRST);
-    runs = { blind: FIRST + more[0]!, habits: FIRST + more[1]!, careful: FIRST + more[2]! };
+    runs = { blind: RUNS, habits: FIRST + more[0]!, careful: FIRST + more[1]! };
   }
   await playArms(arms, runs, workers);
 
