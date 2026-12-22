@@ -23,6 +23,7 @@ puzzle loader and the recorder read (``id``, ``type``, ``payload``, ``label``, `
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import json
 from dataclasses import dataclass, field
@@ -373,7 +374,7 @@ def _refusal(tm: YugiohTurnManager, d: YgoDecision, action: YgoAction) -> str:
 # Facts state_digest cannot read
 # ---------------------------------------------------------------------------
 
-_FRESH = vars(ObjectState())
+_FRESH = dataclasses.asdict(ObjectState())
 
 
 def state_facts(game) -> dict:

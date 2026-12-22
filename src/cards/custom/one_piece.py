@@ -6403,8 +6403,6 @@ ONE_PIECE_CARDS = {
     "Smoker, Vice-Admiral's Pursuit": SMOKER_VICE_ADMIRAL_PURSUIT,
 }
 
-print(f"Loaded {len(ONE_PIECE_CARDS)} One Piece: Grand Line cards")
-
 
 # =============================================================================
 # CARDS EXPORT

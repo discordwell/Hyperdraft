@@ -1,12 +1,13 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { keepPicked, lastPicked, leftMatches } from './memory';
 import type { GameModule } from './module';
+import { NOT_OPENED, useOpening } from './opening';
 import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
 
@@ -25,30 +26,30 @@ export default function DoorPage() {
       live = false;
     };
   }, []);
+  // A game this client has no board for is not looked for on the table: its door stands whatever the table answers.
+  const elsewhere = isOldGame(id) ? <Suspense fallback={<Waiting />}><OldDoor key={id} id={id} /></Suspense> : <Navigate to={DRAFT} replace />;
+  if (loaded.state === 'none') return elsewhere;
   if (games === 'failed' || loaded.state === 'failed') {
     return <Plain title="The server does not answer."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
   }
   if (loaded.state === 'loading' || games === null) return <Waiting />;
   const served = games.find((g) => g.id === id);
-  if (loaded.state === 'none' || !served) {
-    return isOldGame(id) ? <Suspense fallback={<Waiting />}><OldDoor key={id} id={id} /></Suspense> : <Navigate to={DRAFT} replace />;
-  }
+  if (!served) return elsewhere;
   return <Dressed game={loaded.game} page="door"><Door key={id} game={loaded.game} served={served} /></Dressed>;
 }
 
 function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
-  const go = useNavigate();
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'regular' };
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'hard' };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
   const [level, setLevel] = useState<Level>(was.level);
   const [asked] = useSearchParams(); // the shelf's "Hook it up" comes with ?guest=foe
   const [guest, setGuest] = useState<Who | null>(asked.get('guest') === 'foe' ? 'foe' : null);
-  const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const { busy, failed, open } = useOpening();
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
   const sideOf = (deck: string) => decks.get(deck)?.side ?? null;
@@ -63,9 +64,8 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     }
   };
   const play = () => {
-    setState('busy');
     keepPicked(game.id, { you, foe, level });
-    server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined }).then((page) => go(playOf(page.id)), () => setState('failed'));
+    open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
   };
   const { Picture, DoorTop } = game;
   return (
@@ -99,8 +99,8 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         {guest !== 'foe' && (
           <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
         )}
-        <button type="button" className="t-button t-main t-start" disabled={state === 'busy'} onClick={play}>Play</button>
-        {state === 'failed' && <p role="alert">The match did not open. Try again.</p>}
+        <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
+        {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer>
     </main>
   );

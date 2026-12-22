@@ -56,6 +56,7 @@ output, so two independent doublers stack to 4x as expected.
 
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -147,6 +148,7 @@ def make_replacement_interceptor(
         try:
             return bool(event_filter(event, state))
         except Exception:
+            faults.tripped(state, source_id, "ability")
             return False
 
     def handler(event: Event, state: GameState) -> InterceptorResult:

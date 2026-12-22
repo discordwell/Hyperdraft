@@ -8,7 +8,7 @@ import math
 import random
 
 from src.ai.draft import combat
-from src.ai.draft.bot import WAITS, Mind, missed, sensible, worth_back
+from src.ai.draft.bot import Mind, missed, sensible, waits, worth_back
 from src.ai.draft.value import in_hand, value
 from src.engine import draft_core as D
 
@@ -69,9 +69,10 @@ def _main(g: D.Game, seat: int) -> tuple:
     if lands := [m for m in moves if m[0] == "land"]:
         return min(lands, key=lambda m: missed(g, seat, m[1]))
     first: dict[tuple, tuple[float, tuple]] = {}
+    after = g.step == "main1" and bool(D.can_attack(g, seat))       # creatures come after the attack, if there can be one
     for m in sensible(g, seat, moves):
         card = g.obj[m[1]].card
-        if m[0] == "mana" or card.name in WAITS or g.step == "main1" and card.creature and m[0] == "cast" and "haste" not in card.kw:
+        if m[0] == "mana" or waits(g, m) or after and card.creature and m[0] == "cast" and "haste" not in card.kw:
             continue
         aim = sum(worth_back(g, r) for r in m[3] if r in g.obj and g.obj[r].zone == "bf" and g.obj[r].ctl != seat)
         points = aim + (in_hand(card) if m[0] == "cast" else 0.0)
