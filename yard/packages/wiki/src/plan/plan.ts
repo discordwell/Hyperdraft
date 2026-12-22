@@ -84,6 +84,8 @@ export type Offer = {
   readonly draws: readonly Draw[];
   /** How many of them he may take (absent, 1). */
   readonly take?: number;
+  /** The least and the most it shows, where how he fights decides it: the page says these, and the odds count the `draws`. */
+  readonly span?: { readonly least: number; readonly most: number };
   /** How often the stop makes this offer, out of 1 (absent, always). Offers of one stop are rolled apart. */
   readonly chance?: number;
   /** The acts it is made in (absent, every act). */

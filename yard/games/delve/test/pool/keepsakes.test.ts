@@ -483,10 +483,10 @@ describe("P-keepsakes: each point read through the course (the caller is the par
 
   it("reveal (course/index.ts intentHidden, P-rules): in the Old Country, Pocket Mirror shows every foe's move on the first turn", () => {
     const hidden = (keys: readonly CourseKeepsake[]) => {
-      const es = esOf(fightWith(15, keys));
+      const es = esOf(fightWith(18, keys));
       return es.enc.enemies.map((e) => game.rules.mechanics.defining.intentHidden?.(es, es.enc.mech![COURSE]!, e.uid) ?? false);
     };
-    // The Miner in front lays his pick on the course, which no dark hides (2026-12-22, rule light.hall).
+    // The front one's move is on the course, where she sees it; the two behind stand past her light.
     expect(hidden([])).toEqual([false, true, true]);
     expect(hidden(["pocketmirror"]).some((h) => h)).toBe(false);
   });

@@ -5,11 +5,13 @@
 // desk's own pages are the other tests'. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
 
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameShape, Rect, Size, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -39,7 +41,7 @@ import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, pho
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { removalLine, traderLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, traderLine } from "../stall.tsx";
 import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
@@ -271,6 +273,9 @@ describe("the run's pages on a phone", () => {
       // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
       expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
       expect(tagsWith(markup, { "data-drop": DROP.takeOut }).length, at(s)).toBe(1);
+      // Its deck is not drawn until it is pressed.
+      expect(tagsWith(markup, { "data-control": TAKE_OUT.open }).length, at(s)).toBe(1);
+      expect(tagsWith(markup, { "data-region": "take-out" })).toEqual([]);
       expect(tagsWith(markup, { "data-move-on": "leave" }).length).toBe(1);
     }
     // The layouts these pages read stand whole on the shortest phone (test/phone-layout.test.tsx holds every size).
@@ -666,6 +671,7 @@ describe("what the second touch player left open (delve-merge)", () => {
 
 describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, LN541)", () => {
   const rich = (s: DelveState, gold: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, gold } } });
+  const removeKeys = (s: DelveState) => engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
 
   it("stands her four cards to trade for, her own two under their caption and her three keepsakes, and the pack beside them", () => {
     for (const s of PHONES) {
@@ -720,6 +726,44 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line: "", leftover: 0 });
       expect(l.caption).not.toBeNull();
       expect(wrap(OWN_CAPTION, 12, l.caption!.w).lines, at(s)).toBe(1);
+    }
+  });
+
+  it("opens the deck only on a press of the tile, and Back, a finger's size, shuts it with nothing taken", () => {
+    const st = rich(frame(FRAME.trader), 999);
+    for (const s of PHONES) {
+      const shut = onPhone(st, s).markup;
+      const offer = tagsWith(shut, { "data-control": TAKE_OUT.open });
+      expect(offer.length, at(s)).toBe(1);
+      expect(boxOf(offer[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
+      expect(shut).not.toContain('data-region="take-out"');
+      // The harness reaches a card of her deck through the tile, the first control of its gesture (gestures.tsx `via`).
+      for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${TAKE_OUT.open}"]`, expect.stringContaining("pick-out:")] });
+      let was = { gold: 0, deck: 0 };
+      const open = onPhone(st, s, "touch", (store) => {
+        const run = store.getSnapshot().obs!.inner.run;
+        was = { gold: run.gold, deck: run.deck.length };
+        store.send({ kind: "local", msg: OPEN_REMOVAL });
+      }).markup;
+      expect(open).toContain('data-region="take-out"');
+      const back = tagsWith(open, { "data-control": WAY_BACK });
+      expect(back.length, at(s)).toBe(1);
+      expect(back[0], at(s)).toContain(`min-height:${TAP}px`);
+      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(removeKeys(st).length);
+      // Regression (his phone, 2026-12-22; gfx/input/phone-play.touch.spec.ts): a second quick tap where the tile had been
+      // landed on a card of the deck it opened, and took it out. No removal is on the page before a card is picked.
+      expect(open, at(s)).not.toContain('data-action-key="inner:removeCard');
+      // Her page stands under it, out of a finger's reach.
+      expect(open).toMatch(/<div inert="" aria-hidden="true"/);
+      let after = { gold: -1, deck: -1 };
+      const again = onPhone(st, s, "touch", (store) => {
+        store.send({ kind: "local", msg: OPEN_REMOVAL });
+        store.send({ kind: "local", msg: SHUT_REMOVAL });
+        const run = store.getSnapshot().obs!.inner.run;
+        after = { gold: run.gold, deck: run.deck.length };
+      }).markup;
+      expect(again).not.toContain('data-region="take-out"');
+      expect(after).toEqual(was);
     }
   });
 

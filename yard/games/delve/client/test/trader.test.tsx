@@ -20,9 +20,11 @@ import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
+import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { OPEN_TAKE_OUT, SHUT_TAKE_OUT, TAKE_OUT_WORDS, inMetal, letGoAt, packGrid, removalLine, stallLayout, stallOf, tradeLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, removalLine, stallLayout, stallOf, tradeLine } from "../stall.tsx";
+import { TAKE_OUT_WORDS } from "../takeout.tsx";
+import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { BAR, stockLine } from "../views.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
@@ -284,7 +286,7 @@ describe("a card of the pack held at her stall", () => {
     for (const l of engine.observe(base).legal) if (l.action.t === "inner" && (l.action.action.t === "tradeCard" || l.action.action.t === "removeCard")) expect(page, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
   });
 
-  it("reaches every trade and every card taken out by a drag of that card (gestures.tsx)", () => {
+  it("reaches every trade by a drag of that card, and every card taken out through the tile's press (gestures.tsx)", () => {
     const o = engine.observe(base);
     const page = pageOf(storeOf(base));
     const on = (at: string): boolean => page.includes(at.slice(1, -1));
@@ -292,8 +294,8 @@ describe("a card of the pack held at her stall", () => {
     for (const l of o.legal) {
       if (l.action.t !== "inner" || (l.action.action.t !== "tradeCard" && l.action.action.t !== "removeCard")) continue;
       const g = client.gestures(l, o);
-      expect(g.kind).toBe("drag");
-      if (g.kind === "drag") expect(on(g.to), g.to).toBe(true);
+      if (l.action.action.t === "removeCard") expect(firstControl(g, on)).toBe(`[data-control="${TAKE_OUT.open}"]`);
+      else expect(g.kind === "drag" && on(g.to), l.key).toBe(true);
       seen++;
     }
     expect(seen).toBeGreaterThan(0);
@@ -359,51 +361,64 @@ describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
 describe("taking a card out for gold (LN539)", () => {
   const base = withGold(frame(FRAME.trader), 999);
   const removeKeys = (s: DelveState) => engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
+  const uidIn = (l: { readonly action: DelveAction }): number => (l.action.t === "inner" && l.action.action.t === "removeCard" ? (l.action.action.card as unknown as number) : -1);
   const stall = (s: DelveState) => stallOf(engine.observe(s), engine.observe(s).legal)!;
 
   it("stands as a tile with its price, which takes out the card let go on it and no other", () => {
     const fence = fenceOf(base);
-    const store = storeOf(base);
-    const page = pageOf(store);
-    const tile = zone(page, 'data-removal="open"');
+    const tile = zone(pageOf(storeOf(base)), 'data-removal="open"');
     expect(tile).toContain(`data-drop="${DROP.takeOut}"`);
+    expect(tile).toContain(`data-control="${TAKE_OUT.open}"`);
     expect(tile).toContain(html(removalLine("open", fence.removalPrice, 999)));
     expect(tile).toContain(`<span>${fence.removalPrice}</span>`);
-    const one = removeKeys(base)[0]!;
-    const uid = one.action.t === "inner" && one.action.action.t === "removeCard" ? (one.action.action.card as unknown as number) : -1;
-    const was = store.obs()!.inner.run;
-    expect(letGoAt(stall(base), uid, DROP.takeOut)).toBe(one.key);
-    expect(store.press(one.key)).toBeNull();
-    store.settleNow();
-    const now = store.obs()!.inner.run;
-    expect(now.gold).toBe(was.gold - fence.removalPrice);
-    expect(now.deck.map((c) => c.uid)).toEqual(was.deck.map((c) => c.uid).filter((u) => (u as unknown as number) !== uid));
-    // The card that left stands in the tile's place, and the tile takes no other.
-    const after = pageOf(store);
-    expect(after).toContain(`data-removed="${uid}"`);
-    expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
+    for (const l of removeKeys(base)) expect(letGoAt(stall(base), uidIn(l), DROP.takeOut)).toBe(l.key);
   });
 
   it("opens the deck at a press, each card that may go to be picked and none taken yet, and Back or Escape shuts it with nothing paid", () => {
     const store = storeOf(base);
     const was = store.obs()!.inner.run;
+    expect(removeKeys(base).length).toBeGreaterThan(0);
     for (const draw of [pageOf, onPhone])
-      for (const shut of [() => store.send(SHUT_TAKE_OUT), () => store.cancel()]) {
+      for (const shut of [() => store.send({ kind: "local", msg: SHUT_REMOVAL }), () => store.cancel()]) {
         const rest = draw(store);
         expect(rest).not.toContain('data-region="take-out"');
         expect(zone(rest, 'data-removal="open"')).toContain(`data-control="${TAKE_OUT.open}"`);
-        store.send(OPEN_TAKE_OUT);
+        store.send({ kind: "local", msg: OPEN_REMOVAL });
         const open = draw(store);
         expect(open).toContain('data-region="take-out"');
-        expect(open).toContain(`>${TAKE_OUT_WORDS.ask}<`);
+        expect(open).toContain(`>${TAKE_OUT_WORDS.trader.ask}<`);
+        expect(open).toContain(`data-control="${WAY_BACK}"`);
         for (const c of stall(base).pack) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
-        for (const l of removeKeys(base)) expect(open).not.toContain(`data-action-key="${html(l.key)}"`);
+        // Regression (his phone, 2026-12-22): a second quick tap where the offer had been took a card out. No card's removal
+        // is on the page before the card is picked.
+        for (const l of removeKeys(base)) expect(open, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
         shut();
         expect(draw(store)).not.toContain('data-region="take-out"');
       }
     expect([store.obs()!.inner.run.gold, store.obs()!.inner.run.deck.length]).toEqual([was.gold, was.deck.length]);
+    expect(store.obs()!.inner.screen.view).toBe("fence");
     // Out of the gold's reach a press opens nothing.
     expect(pageOf(storeOf(withGold(base, 40)))).not.toContain(`data-control="${TAKE_OUT.open}"`);
+  });
+
+  it("takes out the card let go on the tile or picked in the opened deck, for its price, and shows that card in the tile's place", () => {
+    const one = removeKeys(base)[0]!;
+    for (const opened of [false, true]) {
+      const store = storeOf(base);
+      const was = store.obs()!.inner.run;
+      if (opened) store.send({ kind: "local", msg: OPEN_REMOVAL });
+      expect(store.press(one.key)).toBeNull();
+      store.settleNow();
+      const now = store.obs()!.inner.run;
+      expect(now.gold).toBe(was.gold - fenceOf(base).removalPrice);
+      expect(now.deck.map((c) => c.uid)).toEqual(was.deck.map((c) => c.uid).filter((u) => (u as unknown as number) !== uidIn(one)));
+      // The card that left stands in the tile's place, and the tile takes no other.
+      const after = pageOf(store);
+      expect(after).not.toContain('data-region="take-out"');
+      expect(after).toContain(`data-removed="${uidIn(one)}"`);
+      expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
+      expect(after).not.toContain(`data-control="${TAKE_OUT.open}"`);
+    }
   });
 
   it("gives back a card that may not leave, the Rubble of Hard", () => {
@@ -434,6 +449,14 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
   const behindAt = (w: number, h: number): string[] => [...new Set(sceneAt(w, h).r.pixels)];
   const read = (store: Store<Shape>, w = 1440, h = 900) => wordsOn(pageOf(store, w, h), css, behindAt(w, h));
 
+  it("reads a rule whose brackets hold a selector of their own, and ends", () => {
+    // Regression (2026-12-22): the shell's css came to hold such a rule, and reading any page never ended.
+    const rule = `.dim:not([data-region="shelf"] *) { color: var(--paper); }`;
+    const at = (region: string) => faint(wordsOn(`<div data-region="${region}" style="background:var(--paper);color:var(--on-paper)"><span class="dim">75</span></div>`, `${css}\n${rule}`));
+    expect(at("shelf")).toEqual([]);
+    expect(at("page")).toHaveLength(1);
+  });
+
   it("finds words in the paper ink on paper, and words on a scene too light for them", () => {
     const words = (markup: string, behind: string[] = []) => faint(wordsOn(markup, css, behind));
     expect(words('<div style="background:var(--paper)"><h2>Pick a card</h2><span>75</span></div>')).toEqual([`Pick a card: 1 < 4.5 (${INK.paper} on ${INK.paper})`, `75: 1 < 4.5 (${INK.paper} on ${INK.paper})`]);
@@ -444,6 +467,15 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     expect(words('<div style="opacity:0.5"><span>75</span></div>')).toHaveLength(1);
     expect(wordsOn('<button disabled="" style="opacity:0.2">Buy</button>', css)[0]!.off).toBe(true);
     expect(wordsOn('<span role="img" aria-label="Pick is out of your deck" style="opacity:0.2">Pick</span>', css)[0]!.off).toBe(true);
+  });
+
+  it("reads every word of the opened deck over her page", () => {
+    const store = storeOf(withGold(frame(FRAME.trader), 999));
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    for (const runs of [read(store), wordsOn(onPhone(store), css)]) {
+      expect(runs.filter((r) => r.text === TAKE_OUT_WORDS.trader.ask)).toHaveLength(1);
+      expect(faint(runs)).toEqual([]);
+    }
   });
 
   it("reads every word of her page over her scene, at every size, whatever the gold reaches", () => {

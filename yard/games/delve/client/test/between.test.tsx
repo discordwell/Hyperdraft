@@ -5,6 +5,8 @@
 // card a page draws in its peek (peek.tsx `Peekable`, here a stand-in that marks what it wraps). Each page is drawn as the shell draws it, over
 // the scripted frames (facts.tsx `script`).
 
+import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -280,7 +282,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     expect(store.getSnapshot().model.rested).toBe(nights.heals);
   });
 
-  it("opens each list over the page, every card of it a control beside its better face, and shuts it with the night unspent", () => {
+  it("opens each list over the page, every card of it a control, and shuts it with the night unspent", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
       const picks = nightsAt(store.obs())!.cards[work];
@@ -289,9 +291,13 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(pageOf(store)).not.toContain('data-region="night-list"');
       store.send({ kind: "local", msg: { t: "night", open: work } });
       const open = pageOf(store);
-      for (const p of picks) expect(open, p.key).toContain(`data-action-key="${html(p.key)}"`);
-      expect(open).toContain(`data-control="${CONTROL.nightBack}"`);
-      expect(open.includes(`data-pane-tier="${picks[0]!.to?.tier}"`)).toBe(work === "sit");
+      // A card burned is picked first, as every card taken out of the deck is; a press spends Keld's night on a card.
+      for (const p of picks) {
+        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
+        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
+      }
+      expect(open).toContain(`data-control="${work === "sit" ? CONTROL.nightBack : WAY_BACK}"`);
+      expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
     }
@@ -684,6 +690,7 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
+    // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
     expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
   });
 

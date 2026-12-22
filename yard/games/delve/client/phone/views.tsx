@@ -25,14 +25,14 @@ import { KIT_FLAGS } from "../../content/kit.ts";
 import { RunSection, WaysOn, placeOfAct } from "../grid.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
-import type { DelveObs, Model, NightWork, Shape } from "../shape.tsx";
+import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { RestYard } from "../skin/theatre.tsx";
-import { NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, spentWords } from "../bunk.tsx";
-import type { NightCard } from "../bunk.tsx";
+import { FireOut, NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, spentWords } from "../bunk.tsx";
+import type { RaisedCard } from "../bunk.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { DARK, OPEN_TAKE_OUT, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, useCame, useHeld, useLift, useOver } from "../stall.tsx";
+import { DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useHeld, useLift, useOver } from "../stall.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
@@ -132,24 +132,24 @@ export function PhoneRun(props: Props) {
   );
 }
 
-/** A night's list's line on a phone, where no pointer passes over a card: Keld's cards are drawn as she would make them, and a hold reads both. */
-const PHONE_LIST_LINE = { sit: "Each card as Keld would make it. Tap the one she raises.", burn: "Tap the card you burn." } as const;
+/** Keld's list's line on a phone, where no pointer passes over a card: her cards are drawn as she would make them, and a hold reads both. */
+const PHONE_LIST_LINE = "Each card as Keld would make it. Tap the one she raises.";
 
-/** A night's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
-function PhoneNightList(props: { readonly work: NightWork; readonly picks: readonly NightCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+/** Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
+function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
   const l = phoneNightLayout(props.size, { cards: props.picks.length });
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   return (
     <div data-region="night-list" style={{ ...at(rectOf(l, "night list")!), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
       <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, rectOf(l, "night list")!)), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
-        {PHONE_LIST_LINE[props.work]}
+        {PHONE_LIST_LINE}
       </h2>
       <UiButton control={CONTROL.nightBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })} style={{ ...at(shift(rectOf(l, "back")!, rectOf(l, "night list")!)), minHeight: TAP }}>
         Back
       </UiButton>
-      <div data-zone={props.work} style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
+      <div data-zone="sit" style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
         {props.picks.map((p) => (
-          <NightPick key={p.key} pick={p} work={props.work} o={props.o} size={l.face} raised={props.work === "sit"} />
+          <NightPick key={p.key} pick={p} o={props.o} size={l.face} raised />
         ))}
       </div>
     </div>
@@ -195,7 +195,8 @@ export function PhoneRest(props: Props) {
           })}
           {beside}
         </div>
-        {work !== null && picks.length > 0 && <PhoneNightList work={work} picks={picks} o={o} size={size} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} o={o} size={size} send={props.send} />}
+        {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={BAR_H} send={props.send} />}
       </PhonePage>
     );
   }
@@ -450,7 +451,7 @@ function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null
         </span>
         <span style={ink.words}>Take a card out</span>
         {s.removal !== "used" && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
+          <span {...takeOutCosts(s)} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
             <Glyph name="gold" size={16} />
             <span>{price}</span>
           </span>
@@ -500,7 +501,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
   return (
     <PhonePage {...props} region="fence">
-      <div inert={opened} style={{ position: "absolute", inset: 0 }}>
+      <div inert={opened} aria-hidden={opened ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <div data-shelves="" style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {line !== null && (
@@ -542,7 +543,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lit={came.has(c.uid) || (asked !== null && held === null && s.trade(c.uid, asked) !== null)} lift={lift(c.uid, overTab)} />
           ))}
         </div>
-        {gone === null ? <PhoneTakeOut s={s} held={held} r={rectOf(l, "take out")!} open={() => props.send(OPEN_TAKE_OUT)} /> : <PhoneGone r={rectOf(l, "take out")!} uid={gone.uid as unknown as number} name={gone.name} />}
+        {gone === null ? <PhoneTakeOut s={s} held={held} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} /> : <PhoneGone r={rectOf(l, "take out")!} uid={gone.uid as unknown as number} name={gone.name} />}
         {s.leave !== null && (
           <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
             Leave
@@ -550,7 +551,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         )}
         <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      {opened && <StallTakeOut s={s} o={o.inner} top={BAR_H} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={o} top={BAR_H} send={props.send} />}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
   );

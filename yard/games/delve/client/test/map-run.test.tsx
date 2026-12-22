@@ -21,9 +21,10 @@ import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
-import { traderLine } from "../stall.tsx";
+import { OPEN_REMOVAL, traderLine } from "../stall.tsx";
 import { TAKE_LINE, rewardKind, route, stockLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
 
@@ -192,6 +193,11 @@ describe("the stops of the map that are no fight", () => {
     }
     for (const c of [...fence!.cards, ...fence!.secondShelf!]) expect(page, c.card.name).toContain(html(c.card.name));
     for (const c of fence!.secondShelf!) expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
+    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
+    // Each card she would take out is one to pick once her deck is opened, and no card she would not is.
+    expect(page).not.toContain('data-control="pick-out:');
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(removals.length);
   });
 
   // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): once a card was taken out no word said which.
@@ -213,6 +219,7 @@ describe("the stops of the map that are no fight", () => {
     store.settleNow();
     expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
     const after = pageOf(store);
+    expect(after).not.toContain('data-region="take-out"');
     expect(after).toContain(`data-removed="${uid}"`);
     expect(after).toContain(html(`Tansy took ${name} out of your deck.`));
   });
@@ -267,13 +274,29 @@ describe("the stops of the map that are no fight", () => {
     expect(own).not.toContain(html(`Buy it for ${stock[1]!.price} gold.`));
   });
 
-  // What each buy does is a claim the gate holds to the engine's step (page.says-true): its price costs that gold.
-  it("claims of each buy what the engine does", () => {
+  // Regression (A1 r2 verifier finding 2): every card of the deck was drawn for her removal, each saying "Take it out of
+  // your deck", Hard's Rubble among them, which the engine never takes out (core run/fence.ts `removable`).
+  it("lets her take only the cards the engine takes out: never a Junk card that never leaves, which says so", () => {
     const base = frame(FRAME.trader);
     const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: 999 } } } as DelveState;
     const o = engine.observe(s);
-    const claims = saysIn(pageOf(storeOf(s))).filter((c): c is Says => !("bad" in c));
-    for (const l of o.legal) if (l.action.t === "inner" && l.action.action.t === "buyCard") expect(claims.some((c) => c.what === "costs" && c.on.includes(l.key)), l.key).toBe(true);
+    const rubble = o.inner.run.deck.find((c) => c.card === "delve_rubble")!.uid as unknown as number;
+    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
+    expect(removals.some((l) => l.action.t === "inner" && l.action.action.t === "removeCard" && (l.action.action.card as unknown as number) === rubble)).toBe(false);
+    const opened = storeOf(s);
+    opened.send({ kind: "local", msg: OPEN_REMOVAL });
+    const page = pageOf(opened);
+    expect(page).not.toContain(`data-control="${TAKE_OUT.pick(rubble)}"`);
+    expect(page.split("data-stays-in").length - 1).toBe(o.inner.run.deck.length - removals.length);
+    expect(page).toContain("Rubble never leaves your deck.");
+    expect(page.split('data-control="pick-out:').length - 1).toBe(removals.length);
+    // What each buy and each removal does is a claim the gate holds to the engine's step (page.says-true): its price costs
+    // that gold, and a card taken out leaves the deck. Each holds here.
+    const claims = saysIn(page).filter((c): c is Says => !("bad" in c));
+    expect(claims.length).toBe(saysIn(page).length);
+    const trades = o.legal.filter((l) => l.action.t === "inner" && (l.action.action.t === "removeCard" || l.action.action.t === "buyCard"));
+    for (const l of trades) expect(claims.some((c) => c.what === "costs" && c.on.includes(l.key)), l.key).toBe(true);
+    for (const l of removals) expect(claims.some((c) => c.what === "leaves" && c.on.includes(l.key)), l.key).toBe(true);
     for (const c of claims)
       for (const key of c.on) {
         const r = engine.step(s, key as ActionKey);

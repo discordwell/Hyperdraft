@@ -9,6 +9,7 @@
 // A visit to the Trader saved before her new shelves keeps the stock it had, which this page draws and sells; the next
 // visit rolls the new shelves. The hosted build's Trader (36ecdf9d0) is held to the same.
 
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
@@ -184,6 +185,7 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       expect(page).not.toContain("data-own-caption");
       expect(page.split("data-keepsake-ware=").length - 1).toBe(had.relics.length);
       expect(page).toContain(`data-drop="${DROP.takeOut}"`);
+      expect(page).toContain(`data-control="${TAKE_OUT.open}"`);
       // She trades from it: a card of the pack given, one of hers had; then the way on.
       const size = o.inner.run.deck.length;
       const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");

@@ -9,12 +9,16 @@
 //   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
-//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a
-//                                                             card of a night at the bunk, after a click on its choice)
-//   inner  a drag of a card of the pack at the trader's, onto one of hers, or onto the tile where it leaves the deck
+//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
+//                                                             taken out or burned, after a click on what opens the
+//                                                             deck and one on the card: ADDENDUM-12, LN539; a card
+//                                                             Keld raises at the bunk, after a click on her choice)
+//   inner  a drag of a card of the pack at the trader's onto the one of hers it pays for (stall.tsx; onto the take-out
+//                                                             tile too, the same as picking it in the deck)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
@@ -43,13 +47,15 @@ export const gestures: Gestures<Shape> = (l, o) => {
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
     case "inner": {
-      // 2026-12-22 (stall.tsx): at the trader's a card of the pack is dragged onto the one it pays for, or onto the tile
-      // where it leaves the deck.
+      // 2026-12-22 (stall.tsx): at the trader's a card of the pack is dragged onto the one it pays for.
       if (a.action.t === "tradeCard") return { kind: "drag", from: handCard(a.action.give), to: sel.drop(DROP.trade(a.action.card)) };
-      if (a.action.t === "removeCard") return { kind: "drag", from: handCard(a.action.card), to: sel.drop(DROP.takeOut) };
-      // A card Keld raises in a night at the bunk, or one that burns, is pressed in the list its choice opens (bunk.tsx).
-      const night = a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload)?.[1] : undefined;
-      if (night === "sit" || night === "burn") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL[night])] };
+      // A card the trader takes out, or one that burns, is picked in the deck a press opens (takeout.tsx), and the button
+      // under it takes it. A card Keld raises in a night at the bunk is pressed in the list its choice opens (bunk.tsx).
+      const out = (open: string, uid: number) => ({ kind: "click", at: sel.action(l.key), via: [sel.control(open), sel.control(TAKE_OUT.pick(uid))] }) as const;
+      if (a.action.t === "removeCard") return out(TAKE_OUT.open, a.action.card as unknown as number);
+      const [, night, uid] = (a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload) : null) ?? [];
+      if (night === "burn") return out(CONTROL.burn, Number(uid));
+      if (night === "sit") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.sit)] };
       return { kind: "click", at: sel.action(l.key) };
     }
     case "lift":
