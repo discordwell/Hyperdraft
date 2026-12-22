@@ -20,7 +20,7 @@ import { isLight, isLit, isOtherWall, lightsLit } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
-import { behindWalls, guardKept, rowTurnStart, saltedNow } from "./ops/row.ts";
+import { behindWalls, foesTurnStarts, guardKept, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
@@ -139,8 +139,8 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
  * `nextFrozen`). Returns the blocks it froze, told once the hit has landed (`afterHit`).
  */
 function rime(es: EncSim, c: CourseState, frost: number): number {
-  // Keepsake point `rime` (Salt Pouch: one block fewer); nothing freezes while Sand the Blocks holds (ops/row.ts).
-  const n = saltedNow(c) ? 0 : atPoint("rime", { es, c, n: frost });
+  // Nothing freezes while Sand the Blocks holds (ops/row.ts).
+  const n = saltedNow(c) ? 0 : frost;
   if (n <= 0) return 0;
   const until = es.enc.turn + 1;
   c.rime = { n: c.rime.until === until ? c.rime.n + n : n, until };
@@ -448,10 +448,11 @@ function observe(es: EncSim, s: Json): Json {
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...countsTo(r.data(b.card)) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
     rime: b === null && free[i] !== true,
     face: face === i,
+    ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
   }));
   const view: CourseView = {
     place: c.place,
@@ -462,6 +463,7 @@ function observe(es: EncSim, s: Json): Json {
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
+    lost: c.lost ?? 0,
     // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
     beyond: c.beyond ?? 0,
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
@@ -481,7 +483,13 @@ function observe(es: EncSim, s: Json): Json {
     // A4 r2 (LN444): the one count of light, as the cards read it.
     lights: lightsLit(c, r.data),
     // A4 r2 fixer (2026-12-19; LN449, LN450): the tiers a card keeps for the fight, so its face in the hand shows them.
-    kept: Object.fromEntries(Object.entries(c.kept ?? {}).filter(([, n]) => n > 0)),
+    // 2026-12-22: Keld's Mark's tiers are every edge's, so each edge shows them too.
+    kept: Object.fromEntries(
+      Object.values(es.run.deck)
+        .map((d) => [d.uid, (c.kept?.[String(d.uid)] ?? 0) + (cardData(es.game, d.card)?.kind === "edge" ? (c.edgeUp ?? 0) : 0)] as const)
+        .filter(([, n]) => n > 0),
+    ),
+    honed: { ...c.honed },
     raised: { ...c.raised },
     foes: es.enc.enemies.map((e) => ({
       uid: e.uid,
@@ -569,7 +577,7 @@ const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Set the Foot has everything standing on the course count as a Cairn, once each, for the cards to its right in that Work. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
+  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. An edge counts as one, or as many as its card says. The card after Draw the Edge is an edge for that Work alone, from the Work's start, for every card that counts or lifts edges. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Set the Foot has everything standing on the course count as a Cairn, once each, for the cards to its right in that Work. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
@@ -583,7 +591,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
-  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given." },
+  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given. A card that gains a tier each time it fires keeps it for the rest of the fight, so it is a tier higher when it fires again in the same Work." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
@@ -631,6 +639,10 @@ const RULES: readonly MechRule[] = [
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
   { id: "course.first-hand", text: `A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds ${edgeBarWords(COURSE_TUNING, STARTER_TIER) === null ? "an edge" : "an edge it counts"}. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead, then the rest in the shuffle's order.` },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
+  // The cards round (2026-12-22): what the cards left in the hand and the blocks left empty do.
+  { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },
+  { id: "course.hand-fires", text: "A card that fires from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as fired and not as laid, and goes to the discard pile as the turn ends." },
+  { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's tiers, and a wide card over two sanded blocks gains once, the more of the two." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
@@ -687,13 +699,16 @@ export const course: Mechanic = {
   // A Standing Stone keeps half of Wren's Guard as her turn starts (2026-12-22; ask A3-guard-stays): core reads it before
   // the modules' turn start.
   keepsBlock: (es, s) => guardKept(st(s), dataFn(es.game), es.enc.player.block),
+  // 2026-12-22 (Set Aside, Salt Pouch): a card that stays for next turn never leaves the hand.
+  keepsHand: (_es, s) => handStays(st(s)) as readonly CardUid[],
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
-      // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts.
-      rowTurnStart(c);
+      // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
+      // took is counted for Crust of Bread.
+      rowTurnStart(c, es.run.hp);
       shy(es, c, t);
       ravenous(es, c, t);
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.
@@ -719,6 +734,9 @@ export const course: Mechanic = {
       if (es.enc.outcome !== null) return;
       shy(es, c, r.t);
       ravenous(es, c, r.t);
+      // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
+      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      foesTurnStarts(c, es.run.hp);
     },
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).

@@ -1320,6 +1320,13 @@ function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows
   return doesFeatures(game, b, def.does, row, rows, hp, p);
 }
 
+/**
+ * One of the modules' own choices at a stop that offers a rest or one of them (core `StopDoes` either, `acts`; delve's
+ * bunk: a raise for nothing, or a card burned): a Study's worth, on the base the rest there stands on, which a run
+ * spends by coming to the stop whichever it takes.
+ */
+export const STOP_ACT: Features = { restBase: 1, study: 1 };
+
 /** stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers. */
 function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
   const x: Features = {};
@@ -1329,6 +1336,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
   switch (def.does.does) {
     case "either": {
       const each = def.does.of.map((o) => doesFeatures(game, b, { does: o }, row, rows, hp, p));
+      if (def.does.acts !== undefined) each.push({ x: STOP_ACT, hp });
       return each.reduce((a, c) => (dot(p.weights, c.x) > dot(p.weights, a.x) ? c : a));
     }
     case "fight": {

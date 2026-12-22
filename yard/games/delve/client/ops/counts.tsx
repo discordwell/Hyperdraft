@@ -68,6 +68,7 @@ export function countGlyph(count: Count): GlyphName {
     case "cracksFront":
       return "front";
     case "kinds":
+    case "hand":
       return "card";
   }
 }
@@ -83,6 +84,8 @@ export function fieldLine(d: CourseCardData, own: number): string {
   const as = stepsAt(d.feedsAs ?? 1, own);
   if (d.feeds === "cairn" || (d.feeds !== undefined && d.wall === undefined)) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
   if (d.alsoCairn === true) parts.push(g("cairn"));
+  // 2026-12-22 (Sledge): an edge that counts as more than one.
+  if (d.edgesAs !== undefined) parts.push(`${g("edge")}×${d.edgesAs}`);
   if (d.footing !== undefined) parts.push(`${g("stands")}=${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
   return parts.join(" ");
 }

@@ -1,6 +1,6 @@
 // Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
 // section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
-// card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a rest just taken, an event
+// card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (the core's Fence), the ending, and the deck
 // drawers. The run bar (bar.tsx) is on every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
@@ -47,8 +47,9 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
+import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
@@ -68,11 +69,11 @@ type Props = ViewProps<Shape>;
 
 /** The run bar's height, on every page. */
 export const BAR = 36;
-const PAD = 16;
-const CARD = { w: 152, h: 212 } as const;
+export const PAD = 16;
+export const CARD = { w: 152, h: 212 } as const;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
-const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
+export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
 
 /**
  * A button that is a card: no frame of its own, and its words set as a card sets them anywhere else, a two-line title
@@ -134,7 +135,8 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
   const now = new Map(legal.map((l) => [l.key as string, l.key]));
   return (s.hub ?? []).flatMap((h): ForgeOffer[] => {
     const key = now.get(h.key);
-    if (key === undefined) return [];
+    // A night at the bunk (`instead`) is the bunk's page's to draw (bunk.tsx), never a tile of the forge.
+    if (key === undefined || h.instead === true) return [];
     // The course's payload is `raise:<uid>` and its price "<n> <metal> ore" (course/forge.ts forgeMenu).
     const uid = /raise:(\d+)$/.exec(h.key)?.[1];
     const card = uid === undefined ? null : (o.inner.run.deck.find((c) => c.uid === Number(uid)) ?? null);
@@ -410,10 +412,13 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   );
 }
 
-/** The forge's words: where ore comes from, and how high it raises a card in the run's act (its place's metal, course tuning `seamMetal`). */
+/** How high the forge raises a card in the run's act: its place's metal, as a tier (course tuning `seamMetal`). */
+export const forgeTop = (o: Observation): number => courseTuning(playedGame(o)).seamMetal[Math.max(1, o.run.act) - 1] ?? 0;
+
+/** The forge's words: where ore comes from, and how high it raises a card here. */
 export function forgeWords(o: Observation): string {
-  const top = courseTuning(playedGame(o)).seamMetal[Math.max(1, o.run.act) - 1];
-  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === undefined ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
+  const top = forgeTop(o);
+  return `Ore comes from the seam you dig in a fight. A raised card stays raised for the rest of the run.${top === 0 ? "" : ` Here the forge raises a card as high as ${metalName(top)}.`}`;
 }
 
 /**
@@ -603,7 +608,8 @@ export function leftOver(legal: readonly Legal<Shape>[], drawn: readonly (Action
 }
 
 /**
- * The run layer's page: the map's stops open now, the forge's offers, and any other legal action, each read from the
+ * The run layer's page: the map's stops open now, the forge's offers, the bunk's nights while one is to spend (null
+ * where none is), and any other legal action, each read from the
  * presented page's own observation, so the page holds still while a step it took plays (its controls are live only at
  * rest).
  */
@@ -613,7 +619,8 @@ export function runParts(m: Model) {
   const layer = layerOf(m);
   const stops = stopsOpen(legal);
   const forge = forgeOffers(o, legal);
-  return { layer, stops, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...Object.values(stops), ...forge.map((f) => f.key)]) };
+  const nights = nightsAt(o);
+  return { layer, stops, forge, nights, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...Object.values(stops), ...forge.map((f) => f.key), ...nightKeys(nights)]) };
 }
 
 /**
@@ -661,7 +668,7 @@ export function Leftover(props: { readonly legal: readonly Legal<Shape>[] }) {
 // ---- the pages ------------------------------------------------------------------------------------------------
 
 /** A page: the run bar across the top, the body under it. */
-function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
+export function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
   const { w } = props.box.size;
   // On a phone the run bar stands a finger's height (the shell's PHONE.bar), and the page under it.
   const bar = props.box.form === "phone" ? PHONE.bar : BAR;
@@ -685,14 +692,14 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
 }
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
-const RUN_SLAB = 10;
+export const RUN_SLAB = 10;
 /** The height the place's name keeps over the map. */
 const RUN_HEAD = 52;
 /**
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
-const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
+export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
 /** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
@@ -1160,56 +1167,8 @@ function DiscardPile(props: Props) {
 
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
-/** What a rest at the bunk gave back, as its mark on the rest's page says it. */
-export const sleptWords = (n: number): string => `You slept in the bunk at home and got back ${n} health.`;
-
-/**
- * A rest just taken (a `travel` to the bunk, which mends and goes on at once), drawn as the house's bunk (G2,
- * 2026-12-12; screens.json, Rest site: "Rest is the house's bunk ... None is a place in the ground"; Sleeping and the
- * night: "the need behind the bed ... is the house's bunk"): the house (`HOUSE_ART`), what the rest gave back, Keld's
- * forge on its slab as on the run page, and the ways on from it, each stop open now a control (grid.tsx `WaysOn`). It
- * draws no map: the shell declares the act's map on the run page alone, and the rest drawn as the run page drew 13
- * stops of a map its page declared none of (screen.map-shows-ahead, `screen.map-undeclared` at every size). A rest that
- * goes straight on into a fight is said on the reward before it (`nextTip`) and on the run bar.
- */
-function Rest(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m);
-  if (o === null) return <Page {...props} region="rest">{null}</Page>;
-  const { w, h } = props.box.size;
-  const room = { w, h: h - BAR };
-  const f = runForge(room);
-  const mid = (room.w - f.clear) / 2;
-  return (
-    <Page {...props} region="rest" body={{ padding: 0 }}>
-      <Backdrop artKey={HOUSE_ART} box={props.box} />
-      <div className="col" style={{ position: "absolute", left: mid, top: PAD, bottom: PAD, transform: "translateX(-50%)", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        <div style={{ ...ON_SLAB, padding: `6px ${RUN_SLAB * 1.5}px` }}>
-          {m.rested > 0 && <Gain glyph="house" n={m.rested} size={30} font="var(--fs-xl)" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />}
-        </div>
-        {layer.map !== undefined && (
-          <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px` }}>
-            <WaysOn map={layer.map} open={stops} />
-          </div>
-        )}
-      </div>
-      <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
-        <div style={ON_SLAB}>
-          <Forge tiles={tiles} raised={raisedCard(m, o)} at={m.raised?.at} o={o} cols={f.cols} maxH={room.h - 2 * PAD - 2 * RUN_SLAB} kept={m.raised?.offers ?? 0} short={forgeShort(o)} />
-        </div>
-      </div>
-      {rest.length > 0 && (
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD }}>
-          <Leftover legal={rest} />
-        </div>
-      )}
-    </Page>
-  );
-}
-
 /** A card drawn small, as the trader's deck is: its removal's choice. */
-const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 96, h: 134 } as const;
 
 /**
  * The size a small card is laid out at before it is drawn at `SMALL`: with Names on, a hand card's at its widest
@@ -1222,7 +1181,7 @@ export function smallLayout(names: boolean): { readonly w: number; readonly h: n
 }
 
 /** A card laid out at `layout` and drawn at `size`: scaled down from its top left, its box the drawn card's. */
-function SmallCard(props: { readonly layout: { readonly w: number; readonly h: number }; readonly size?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
+export function SmallCard(props: { readonly layout: { readonly w: number; readonly h: number }; readonly size?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
   const size = props.size ?? SMALL;
   if (props.layout.w === size.w) return <>{props.children}</>;
   const k = Math.round((size.w / props.layout.w) * 1000) / 1000;
@@ -1461,12 +1420,12 @@ function RemoveMark(props: { readonly price: number }) {
 /** What the card the trader just took out says. */
 export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
 
-/** The card the trader just took out, in the removal row's place: drawn small and faded, the removal's glyph over it. */
-export function GoneCard(props: { readonly card: CardView; readonly o: Observation }) {
+/** A card just taken out of the deck, drawn small and faded, the removal's glyph over it: the trader's, in the removal row's place, or what `says`. */
+export function GoneCard(props: { readonly card: CardView; readonly o: Observation; readonly says?: { readonly title: string; readonly line: string } }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
   const names = useSnap().shell.settings.labels;
-  const tip = useTip(goneWords(c.name), { focusable: false });
+  const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
   return (
     <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", width: SMALL.w, height: SMALL.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
@@ -1810,8 +1769,8 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
 }
 
 /**
- * Where the model says the page is: the presented observation's screen; the run page is the rest's while a rest just
- * taken stands. The trader is a service of the game's map (content/map.ts `door`), and so is an event the run stands at
+ * Where the model says the page is: the presented observation's screen; the run page is the rest's while a night at the
+ * bunk is still to spend, and while what one did stands (bunk.tsx). The trader is a service of the game's map (content/map.ts `door`), and so is an event the run stands at
  * (A4 r3, 2026-12-19; LN469: content/map.ts `bench`).
  */
 export function route(m: Model): Route {
@@ -1826,7 +1785,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return m.rested > 0 ? { view: "rest" } : { view: "run" };
+      return atBunk(pageObs(m)) || m.rested > 0 || (m.spent ?? null) !== null ? { view: "rest" } : { view: "run" };
   }
 }
 

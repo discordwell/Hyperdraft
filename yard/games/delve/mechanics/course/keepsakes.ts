@@ -23,7 +23,7 @@ import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toEx
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
 import { fedCount, isWall } from "./ops/counts.ts";
-import { countedEdge } from "./ops/edges.ts";
+import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
 import { temperTiers } from "./standing.ts";
 import { COURSE, NOISE } from "../types.ts";
@@ -55,7 +55,8 @@ export const KEEP = {
   colours: { undermined: 1 },
   // Read by the course at its points.
   hardhat: {},
-  saltpouch: { fewer: 1 },
+  // 2026-12-22 (the cards round): the first card left in the hand stays; rime is Sand the Blocks's to answer.
+  saltpouch: { cards: 1 },
   strap: { loose: 1 },
   oresack: { ore: 2 },
   file: { less: 1 },
@@ -120,7 +121,7 @@ export type KeepsakePoint =
   | "past"
   | "bench"
   | "snap"
-  | "rime"
+  | "stay"
   | "foeHit"
   | "hit"
   | "reveal"
@@ -148,7 +149,7 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   past: "a raise at the forge past the metal of the ore paid (with es, or `run`): n is 0 (refused), given back as the times the price it costs (Keld's Old Apron: 2), 0 still refused",
   bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Keld's Tongs and Keld's Good Stone wait on it, content/keepsakes/index.ts WAITING)",
   snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: half, rounded down)",
-  rime: "a rime: n is the blocks it freezes, given back as how many (Salt Pouch: one fewer)",
+  stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Salt Pouch: 1)",
   foeHit: "a foe's hit on Wren, `c` the course: n is 1 when it passes Guard from the meadow's dark, given back 0 when it meets Guard (Hard Hat)",
   hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1 for each Cairn standing)",
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
@@ -181,7 +182,7 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   past: "course/forge.ts payWith (P-rules)",
   bench: "none needed",
   snap: "course/port.ts snap (P-rules)",
-  rime: "course/index.ts rime (P-rules)",
+  stay: "course/index.ts turnEnd, after workEnd (P-rules)",
   foeHit: "course/index.ts beforeBlock (P-rules)",
   hit: "course/port.ts hit (P-rules)",
   reveal: "course/index.ts intentHidden (P-rules)",
@@ -238,31 +239,34 @@ export function heldInWork(r: object): readonly string[] {
   return Array.isArray(held) ? (held as readonly string[]) : [];
 }
 
+/** The tiers the keepsakes held give card `s` this Work, in block `block` (point `workStart`; below 0, on no block, where a card is the edge its own words make it). */
+export const startTiers = (x: WorkCtx, s: { readonly card: string; readonly data: CourseCardData }, block: number): number =>
+  atPoint("workStart", { held: heldInWork(x.r), c: x.c, card: s.card, data: s.data, edge: edgeAt(x, s, block), block, port: x.port, n: 0 });
+
 /**
  * The points `workStart`, `fires` and `temper` for every block of a Work, as it starts: each block's tiers and extra
  * fires from the keepsakes held, into the Work's own scratch (`gain`, `extra`), which the Work adds to each fire as it
  * adds a Chisel's tier or a Swing Through's fire. An edge laid to the right of a Temper that lifts it this Work passes
  * `temper` (Bellows Chain), the Temper's lift read as the Work reads it (standing.ts `temperTiers`, edges.ts
- * `countedEdge`). work.ts calls it once, after it lays the row out (CALLERS).
+ * `countedEdges`). work.ts calls it once, after it lays the row out (CALLERS).
  */
 export function atWorkStart(x: WorkCtx): void {
   const held = heldInWork(x.r);
   if (held.length === 0) return;
   x.slots.forEach((s, block) => {
     if (s === null || s === undefined) return;
-    const at = { held, c: x.c, card: s.card, data: s.data, block, port: x.port };
-    x.w.gain[block]! += atPoint("workStart", { ...at, n: 0 });
-    x.w.extra[block]! += atPoint("fires", { ...at, n: 1 }) - 1;
+    x.w.gain[block]! += startTiers(x, s, block);
+    x.w.extra[block]! += atPoint("fires", { held, c: x.c, card: s.card, data: s.data, edge: edgeAt(x, s, block), block, port: x.port, n: 1 }) - 1;
   });
   if (!held.includes(keepsakeId("bellows"))) return;
-  const edges = x.row.filter((l) => countedEdge(x, l));
   const isTemper = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "edgeTier");
   const tempers = [
     ...x.c.built.filter((b) => b.at < 0 && isTemper(x.r.data(b.card))).map(() => ({ end: -1, beside: true, set: false })),
     ...x.slots.flatMap((s, b) => (s === null || s === undefined || !isTemper(s.data) ? [] : [{ end: b + s.width - 1, beside: false, set: s.laid }])),
   ];
-  for (const l of edges) {
-    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, edges.filter((e) => tp.beside || e.at > tp.end).length, tp.set) > 0);
+  for (const l of x.row) {
+    if (x.edges[l.at] === 0) continue;
+    const lifted = tempers.some((tp) => (tp.beside || l.at > tp.end) && temperTiers(x.r.t, countedEdges(x, tp.end), tp.set) > 0);
     if (lifted) x.w.extra[l.at]! += atPoint("temper", { held, c: x.c, n: 1, card: l.card, data: l.data, block: l.at, port: x.port }) - 1;
   }
 }
@@ -296,6 +300,8 @@ export type KeepsakeCtx = {
   readonly card?: string;
   /** That card's course data. */
   readonly data?: CourseCardData;
+  /** Whether that card is an edge this Work (ops/edges.ts `edgesOn`), where the point is read in one. */
+  readonly edge?: boolean;
   /** The block the point is about, from 0; -1 beside the course. */
   readonly block?: number;
   /** The cards laid this Work (`workEnd`). */
@@ -324,7 +330,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       if (has("echostone")) n += KEEP.echostone.tiers * marksOf(x);
       if (has("box")) n += KEEP.box.tiers * frontStatuses(x);
       if (has("bargain")) n += KEEP.bargain.tiers;
-      if (has("heavyhammer") && x.data?.kind === "edge") n += KEEP.heavyhammer.tiers;
+      if (has("heavyhammer") && x.edge === true) n += KEEP.heavyhammer.tiers;
       if (has("stamp") && isPick(x.card)) n += KEEP.stamp.tiers;
       return n;
     }
@@ -356,8 +362,8 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       return has("oldapron") ? Math.max(x.n, KEEP.oldapron.times) : x.n;
     case "snap":
       return has("apron") ? Math.floor(x.n / KEEP.apron.share) : x.n;
-    case "rime":
-      return has("saltpouch") ? Math.max(0, x.n - KEEP.saltpouch.fewer) : x.n;
+    case "stay":
+      return has("saltpouch") ? x.n + KEEP.saltpouch.cards : x.n;
     case "foeHit":
       return has("hardhat") && x.c?.place === "fell" ? 0 : x.n;
     case "hit":
@@ -581,7 +587,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
   colours: `Each time a foe gains Cracks or Blinded and holds both, it gains Undermined ${KEEP.colours.undermined}.`,
   hardhat: "On the meadow, hits from foes in the dark meet your Guard.",
-  saltpouch: `Rime freezes ${said(KEEP.saltpouch.fewer)} block fewer.`,
+  saltpouch: `After each Work, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
   strap: `Each dig on the face also shakes ${KEEP.strap.loose} ore loose, which makes 1 noise.`,
   oresack: `A fight won with nothing arrived pays ${KEEP.oresack.ore} ore more.`,

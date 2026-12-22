@@ -1,9 +1,9 @@
 // Verbs a module calls in a fight (harness unit HW-b): Block taken off a unit (ask delve A3-block-strip), a foe moved
-// in the line (A3-move-foe), a card lost for the run (last-train T3-lose-for-run), and the hero's Block a module keeps
-// through the next turn's start (A3-guard-stays). On the scaffold's pack.
+// in the line (A3-move-foe), a card lost for the run (last-train T3-lose-for-run), the hero's Block a module keeps
+// through the next turn's start (A3-guard-stays), and the cards of the hand it keeps as the turn ends. On the scaffold's pack.
 
 import { describe, expect, it } from "vitest";
-import type { EncSim, Game, GameEvent, GameState, Mechanic } from "../../src/index.ts";
+import type { CardUid, EncSim, Game, GameEvent, GameState, Mechanic } from "../../src/index.ts";
 import { addBlock, caseId, cloneState, createLog, encSim, legalActions, loseBlock, loseForRun, moveEnemy, newRun, seed, step } from "../../src/index.ts";
 import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
@@ -84,5 +84,28 @@ describe("Block a module keeps", () => {
     expect(kept).toBeGreaterThan(0);
     expect(kept).toBeLessThanOrEqual(3);
     expect(blockNextTurn(scaffold)).toBe(0);
+  });
+});
+
+describe("cards of the hand a module keeps", () => {
+  it("stay in the hand as the turn ends, in their place, beside the next turn's whole draw; one not in the hand is passed over", () => {
+    const start = cloneState(newRun(scaffold, { seed: seed(3), difficulty: "regular" }));
+    if (start.screen.screen !== "encounter") throw new Error("no fight");
+    const hand = start.screen.enc.piles.hand.map((h) => h.uid);
+    const keeping = (uids: readonly CardUid[]): Game => {
+      const defining: Mechanic = { ...scaffold.rules.mechanics.defining, keepsHand: () => uids };
+      return { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, defining } } } as Game;
+    };
+    const nextHand = (g: Game): CardUid[] => {
+      const r = step(g, cloneState(start), legalActions(g, start).find((l) => l.action.t === "endTurn")!.action);
+      if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the fight ended");
+      return r.state.screen.enc.piles.hand.map((h) => h.uid);
+    };
+    const plain = nextHand(scaffold);
+    const two = [hand[2]!, hand[0]!];
+    const kept = nextHand(keeping([...two, 999 as CardUid]));
+    expect(kept.slice(0, 2)).toEqual([hand[0], hand[2]]);
+    expect(kept.length).toBe(plain.length + 2);
+    expect(plain.length).toBe(nextHand(keeping([])).length);
   });
 });

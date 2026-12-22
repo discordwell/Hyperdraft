@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Committed, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -16,7 +16,6 @@ import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
-import { restedOf } from "../slice.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { nextTip, skipWords } from "../views.tsx";
@@ -100,19 +99,5 @@ describe("the heal between the acts, beside a skip that heals", () => {
       if (skipped !== taken) differs++;
     }
     expect(differs).toBeGreaterThan(0);
-  });
-});
-
-describe("a rest a skip goes straight on through", () => {
-  it("counts the rest's own heal, not what the skip paid", () => {
-    // The step as the slice reads it: a rest stop taken between the two pages, with `gain` health over it.
-    const s = reward(40);
-    const before = engine.observe(s);
-    const map = before.inner.run.map!;
-    const rest = Object.entries(game.content.map!.kinds).find(([, k]) => k.does.does === "rest")![0];
-    const at = (been: string, hp: number) => ({ ...before, inner: { ...before.inner, run: { ...before.inner.run, hp, map: { ...map, stops: [{ ...map.stops[0]!, id: "a-rest", kind: rest, been }] } } } });
-    const step = (t: string) => ({ before: at("ahead", 20), after: at("taken", 32), action: { t: "inner", action: { t } } }) as unknown as Pick<Committed<Shape>, "before" | "action" | "after">;
-    expect(restedOf(step("takeCard"))).toBe(12);
-    expect(restedOf(step("skipCard"))).toBe(12 - pays.health);
   });
 });

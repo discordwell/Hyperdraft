@@ -235,7 +235,8 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect(atPoint("workStart", held(["echostone"], { block: 2, data: moveCard, port }))).toBe(2 * KEEP.echostone.tiers);
     expect(atPoint("workStart", held(["box"], { block: 2, data: moveCard, port }))).toBe(3 * KEEP.box.tiers);
     expect(atPoint("workStart", held(["bargain"], { block: -1, data: moveCard, n: 1 }))).toBe(1 + KEEP.bargain.tiers);
-    expect([edge, moveCard].map((data) => atPoint("workStart", held(["heavyhammer"], { block: 3, data })))).toEqual([KEEP.heavyhammer.tiers, 0]);
+    // 2026-12-22: an edge as the row counts it, a card drawn by Draw the Edge too.
+    expect([true, false].map((edge) => atPoint("workStart", held(["heavyhammer"], { block: 3, data: moveCard, edge })))).toEqual([KEEP.heavyhammer.tiers, 0]);
     expect(atPoint("workStart", held([], { block: 0, data: edge, n: 2, port }))).toBe(2);
   });
 
@@ -269,9 +270,9 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect([atPoint("past", held(["oldapron"])), atPoint("past", held([]))]).toEqual([KEEP.oldapron.times, 0]);
   });
 
-  it("snap, rime, foeHit: Leather Apron halves a snap; Salt Pouch freezes one block fewer; Hard Hat meets the meadow's dark with Guard", () => {
+  it("snap, stay, foeHit: Leather Apron halves a snap; Salt Pouch has one card stay; Hard Hat meets the meadow's dark with Guard", () => {
     expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([3, 0]);
-    expect([2, 1, 0].map((n) => atPoint("rime", held(["saltpouch"], { n })))).toEqual([1, 0, 0]);
+    expect([atPoint("stay", held(["saltpouch"])), atPoint("stay", held([]))]).toEqual([KEEP.saltpouch.cards, 0]);
     expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 1, 1]);
     expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
@@ -284,7 +285,7 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
   it("atWorkStart: a Work's blocks take the keepsakes' tiers and fires into its scratch, read off the rules' keepsakes (withHeld)", () => {
     const slot = (data: CourseCardData, laid = true) => ({ uid: 1, card: "x", tier: 1, width: 1, data, laid, built: null });
     const port = { marks: () => 0, statuses: () => 0, foes: () => [], emit: () => undefined };
-    const ctx = (r: WorkRules, slots: unknown[], row: unknown[] = []) => ({ c: courseOf("fell"), r, w: { gain: slots.map(() => 0), extra: slots.map(() => 0) }, slots, row, port }) as unknown as WorkCtx;
+    const ctx = (r: WorkRules, slots: unknown[], row: unknown[] = []) => ({ c: courseOf("fell"), r, w: { gain: slots.map(() => 0), extra: slots.map(() => 0) }, slots, row, port, edges: slots.map((s) => ((s as { readonly data: CourseCardData } | null)?.data.kind === "edge" ? 1 : 0)) }) as unknown as WorkCtx;
     const x = ctx(withHeld(rulesWith("fell", []), [keepsakeId("plumb"), keepsakeId("doublehook"), keepsakeId("heavyhammer")]), [slot(moveCard), null, slot(edge)]);
     atWorkStart(x);
     expect({ gain: x.w.gain, extra: x.w.extra }).toEqual({ gain: [KEEP.plumb.tiers, 0, KEEP.heavyhammer.tiers], extra: [KEEP.doublehook.fires, 0, 0] });
@@ -303,7 +304,7 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     const right = bluePick(3, 2);
     const slots = [{ ...left, laid: true, built: null }, { uid: 2, card: "temper", tier: 1, width: 1, data: temper, laid: true, built: null }, { ...right, laid: true, built: null }];
     const r = withHeld(rulesWith("fell", []), [keepsakeId("bellows")]);
-    const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots, row: [left, right], port } as unknown as WorkCtx;
+    const x = { c: courseOf("fell"), r, w: { gain: [0, 0, 0], extra: [0, 0, 0] }, slots, row: [left, right], port, edges: [1, 0, 1] } as unknown as WorkCtx;
     atWorkStart(x);
     expect(x.w.extra).toEqual([0, 0, KEEP.bellows.fires]);
     expect(rang).toEqual(Array.from({ length: KEEP.bellows.rings }, () => 1));

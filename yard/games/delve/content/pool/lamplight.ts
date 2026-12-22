@@ -9,7 +9,7 @@
 // course (the Lampstone, Glowworm Jar) are told apart on the face (T12; B5.29-look-alike).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
-import { LIFT_NEXT } from "../../mechanics/course/tiers.ts";
+import { LIFT, LIFT_NEXT } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 
@@ -64,8 +64,8 @@ export const LAMPLIGHT_KINDS = {
   mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }, LIFT_NEXT] } },
   // B5: one hit of M on the front foe for each light lit.
   ineyes: { name: "Lamp in the Eyes", width: 1, type: "attack", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hitPer", who: "front", count: "light", per: s(1) }] } },
-  // Blinded 1 on every foe for each light lit (a flat stack a count: Blinded counts turns).
-  noon: { name: "Bright as Day", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "light", per: s(0, 1) }] } },
+  // 2026-12-22: the deck of lights and of tools too wide to lay beside them.
+  noon: { name: "Bright as Day", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "fireHand", up: LIFT }] } },
   // S35: whatever the next card does to a foe, it does to every foe (a payload's partner: Lamp in the Eyes, Drive Home).
   cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }, LIFT_NEXT] } },
   // S39: every foe's next move shows for the rest of the fight, even in the dark (mechanics/course/ops/lights.ts says why
