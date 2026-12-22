@@ -183,6 +183,9 @@ export class StageApp {
    * at once, and a drawn backdrop is stretched to the new size until it is drawn again for it.
    */
   layout(width: number, height: number, resolution: number, scene: StageScene, bleed: Bleed = NO_BLEED): void {
+    const wasHidden = this.hidden;
+    this.hidden = scene.hidden === true;
+    if (this.hidden) return;
     const s = this.size;
     const resized = s.width !== width || s.height !== height || s.resolution !== resolution || this.bleed.left !== bleed.left || this.bleed.right !== bleed.right;
     if (resized) {
@@ -193,14 +196,11 @@ export class StageApp {
       this.app.renderer.resolution = resolution;
       this.app.renderer.resize(width, height);
     }
-    this.update(scene, resized);
-    if (resized) this.draw1();
+    this.update(scene, resized, wasHidden);
+    if (resized || wasHidden) this.draw1();
   }
 
-  private update(scene: StageScene, resized: boolean): void {
-    const wasHidden = this.hidden;
-    this.hidden = scene.hidden === true;
-    if (this.hidden) return;
+  private update(scene: StageScene, resized: boolean, wasHidden: boolean): void {
     this.scene = scene;
     const level = this.deps.level();
     this.driver.place(scene, level === "off", this.deps.replay.progress() !== null);

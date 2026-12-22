@@ -144,7 +144,7 @@ export function StandardStage(props: StageProps) {
   const still = levelOf(props.motion()) === "off";
 
   return (
-    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x - left, top: rect.y, width: wide, height: rect.h, overflow: "hidden" }}>
+    <div data-region={props.scene.hidden === true ? undefined : "stage"} aria-hidden="true" style={{ position: "absolute", left: rect.x - left, top: rect.y, width: wide, height: rect.h, overflow: "hidden" }}>
       {failed ? (
         <StageFallback scene={props.scene} table={props.table} art={props.art} tokens={props.tokens} left={left} right={right} />
       ) : (
