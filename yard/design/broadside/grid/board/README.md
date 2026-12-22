@@ -40,7 +40,8 @@ in the table's place, under everything else; `table.scene.cast(false)` takes the
 For a toy with marks of its own: `options.marks(table, future)` is called at the end of every drawing (`future` is null while a turn plays) and draws with `table.tag(place, height, html, class)`,
 `table.outline` and `table.scene`; `table.seen`, `table.sides` and `table.over` (the key under the finger) say what stands. `options.land(what, data, table)` is told of every act as it begins
 (`'act'`) and of every hit, wreck and order as it lands; return true and the table does not show it itself. A `gun` event with `shot`, a strength, is one row of her side that fires alone; a side
-whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.
+whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it. `options.rests(table)` is called after every drawing and once more when the picture has come to rest: labels are set
+apart there. On an open board where the camera keeps its distance the picture moves over when somebody would lie under a card or a button.
 
 `words` may also have `hull` (what she loses, if it is not called that), `first` (the one odd rule in a line: it stands over the hand on turn one), `turn` (how a turn goes, in order: the page behind `?`)
 and `about` (a line for each deck, shown in the menu under the chosen one; a fight brings its own `about`). A fight with a `deck` picks that deck when it is chosen.
@@ -52,7 +53,7 @@ on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
 A board without an edge: `export const OPEN = [9.6, 6.7]` in the rules, how many cells are seen ahead of her and abeam. The picture then goes with her and turns with her, a little late, so
 that her bow is always to the right and each of her sides is always in the same place. Cells may be any whole numbers,
 hexes or squares (`../shadow` is on squares). **The hand keeps its places.** A card that is laid leaves its own place empty, and the others stay where they are, under the pointer and under their numbers, until the pointer has been in the hand
-again and left it with nothing, or the next turn begins. `refuses(state, uid)` gives the places that do not take a card, `[{ to: { own | cell }, why }]`: a press there says why. `to.beside` are more places on the board where the card may be dropped.
+again and left it with nothing, or the next turn begins. `refuses(state, uid)` gives the places that do not take a card, `[{ to: { own | cell }, why }]`: a press there says why, and after a card went back the reason stands a while longer. Whom a card can go to (`to: { id }`) is named at the rim when it lies outside the picture, and the name takes the card. `to.beside` are more places on the board where the card may be dropped.
 
 A label made with `tag(place, height, html, class, true)` is never
 hidden: when its place is out of the picture or under a card, a button or the line over the hand, it stands beside that with `data-rim` (left, right, top, bottom), and `--to` is the way to its place. `.tight` and `.low`
