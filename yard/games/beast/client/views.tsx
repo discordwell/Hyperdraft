@@ -650,7 +650,7 @@ function BonusOffer(props: { readonly b: BonusOffered }) {
   const pays = b.gives === null ? "" : `: ${b.gives}`;
   const tip = useTip(bonusTip(b));
   return (
-    <ActionButton actionKey={b.k} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+    <ActionButton actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
       <Glyph name="liked" size={30} title="Bonus" />
       <span className="col" style={{ gap: 2, minWidth: 0 }}>
         <span data-bonus-name="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>

@@ -294,7 +294,9 @@ export function pushOfLine(x: CageThing): string {
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
-  return `${where} Its mark is its class, ${CLASS_NAME[x.cls]}: the harder the class, the harder it pushes.`;
+  // It said "the harder the class, the harder it pushes" until 2026-12-22: the pack has a Safe thing that pushes 30 and a
+  // Keter that pushes 5 (the wiki's page on class says the same: a push is a thing's own).
+  return `${where} Its mark is its class, ${CLASS_NAME[x.cls]}.`;
 }
 
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
