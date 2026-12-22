@@ -140,8 +140,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
 /**
  * A foe's train data. `at`: where it stands (a foe Ahead lays Drag; Alongside hits named cars; Aboard boards them).
  * `town`: the Town's model, the model's health (what the Town pays for it out of its own, foe-words/first.ts
- * `townBuilds`), how much more each has than the last (`step`), by the number built, never by a turn (10.2), and what it
- * shells for; `hard` is those numbers on Hard (`foeDataOf` gives a fight its difficulty's).
+ * `townBuilds`), how much more each has than the last (`step`) and how much harder it hits (`harder`, the Strength it comes with), by the
+ * number built, never by a turn (10.2), and what it shells for; `hard` is those numbers on Hard (`foeDataOf` gives a fight its difficulty's).
  *
  * What is a foe's own, each a badge with its rule on the foe:
  * - `smoke`: its intent is hidden until something hits it this turn (3.9; the Drovers).

@@ -52,8 +52,10 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
   const next = buildsNow(ctx, by, ctx.port.foes());
   if (by === null || next === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
   if (next !== null) {
+    const { model, harder = 0 } = foeOwn(ctx, by)!.town!;
     ctx.port.pay(by, next);
-    ctx.port.addFoe(foeOwn(ctx, by)!.town!.model, next);
+    const came = ctx.port.addFoe(model, next);
+    if (harder * ctx.s.built > 0) ctx.port.strength(came, harder * ctx.s.built);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
     return;

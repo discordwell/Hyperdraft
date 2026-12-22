@@ -1210,7 +1210,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_committee", { ManA: 1, ManB: 2 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(8)]),
-        // The second Committee Man finds no front carriage left of those that stood as the turn ended.
+        // The Committee Man hits the front carriage, and the Chair hits Daisy.
         script: [end("{Switch}@1,{Shovel}@2"), now(events(couples("Switch", 1), couples("Shovel", 2), ...fires("Switch", 1), ...shovels("Shovel", 2), loose("Switch", 1), ...shovels("Shovel", 2), ...shovels("Shovel", 2), "run:1"))],
       },
       {

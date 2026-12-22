@@ -42,8 +42,8 @@ const eco = game.content.economy;
 
 /** The model's first hit, on the turn after the Town builds it. */
 const STAMP = blow("town_model", 1);
-/** The two Committee Men's first hits: the front carriage's and Daisy's. */
-const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("committee_man", 1, 1)];
+/** The committee's first hits: the Committee Man's on the front carriage, and the Chair's on Daisy. */
+const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("chair", 1)];
 /** The two Heelers' first hits: the second's at Daisy on turn 1, and the first's at the back carriage on turn 2. */
 const [SNAP, NIP] = [blow("heeler", 1, 1), blow("heeler", 2)];
 const BUTT = actOf("headbutt", "coupled", "hit").n;
@@ -76,6 +76,8 @@ const STOKED = FOES.hangman.cycle[1]!.does.flatMap((d) => ("block" in d ? [d.blo
 /** The Town's first model as it builds it, and what it lands with two standing. */
 const FIRST_MODEL = FOES.company_town.data.town!.hp;
 const SHELL = FOES.company_town.data.town!.shell;
+/** How much harder its second model hits than its first. */
+const HARDER = FOES.company_town.data.town!.harder ?? 0;
 
 // ---- the setups and the checks -----------------------------------------------------------------------------------------
 
@@ -217,7 +219,7 @@ export const PROOFS: Proofs = {
           after(hp(HP - MAN_YOU), pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Ash1")),
           now(hp(HP - MAN_YOU), cindersAre(1)),
           end(),
-          now(ashEvents("burned:1/Ash1"), hp(HP - MAN_YOU - blow("committee_man", 2) - blow("committee_man", 2, 1) - ash.burn)),
+          now(ashEvents("burned:1/Ash1"), hp(HP - MAN_YOU - blow("committee_man", 2) - blow("chair", 2) - ash.burn)),
         ],
       },
     ],
@@ -484,7 +486,7 @@ export const PROOFS: Proofs = {
   // ---- Block and a hit on a carriage ---------------------------------------------------------------------------------------
   "block-carriages": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW} Block stops all of it and the carriage stays, and what is left meets the other man's hit. ${PLATE} lets 1 past, and it is destroyed.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW} Block stops all of it and the carriage stays, and what is left meets the Chair's hit. ${PLATE} lets 1 past, and it is destroyed.`,
     plays: [true, false].map((whole): Play => ({
       setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Block", whole ? "cowcatcher" : "armour_plate"), ...spare(8)]),
       script: [play("Block"), end("{Head}@1"), after(hp(HP - MAN_YOU + (whole ? COW - MAN_FRONT : 0)), block(0)), now(car(1, whole ? "headbutt" : null))],
@@ -774,7 +776,7 @@ export const PROOFS: Proofs = {
   },
   "locomotive-hit": {
     says: "no",
-    shows: "Every hit of every foe in the pack names a carriage or nothing. A Committee Man's at the front carriage lands on it. On an empty train it lands on you whole, beside the other man's.",
+    shows: "Every hit of every foe in the pack names a carriage or nothing. A Committee Man's at the front carriage lands on it. On an empty train it lands on you whole, beside the Chair's.",
     plays: [
       { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(9)]), script: [end("{Head}@1"), now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"), hp(HP - MAN_YOU))] },
       { setup: fightOf("a2_committee", COMMITTEE, spare(10)), script: [end(), now(hp(HP - MAN_YOU - MAN_FRONT))] },
@@ -809,7 +811,7 @@ export const PROOFS: Proofs = {
   },
   "intent-arrow": {
     says: "fact",
-    shows: `Over the first Committee Man the page draws an arrow on a carriage with ${MAN_FRONT}, and it takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
+    shows: `Over the Committee Man the page draws an arrow on a carriage with ${MAN_FRONT}, and it takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
     plays: [COW_BETTER, COW].map((up): Play => ({
       setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", up === COW_BETTER), ...spare(8)]),
       script: [play("Cow"), now(block(up)), end("{Head}@1"), after(hp(HP - MAN_YOU + Math.max(0, up - MAN_FRONT)), block(0)), now(car(1, up >= MAN_FRONT ? "headbutt" : null))],
@@ -846,7 +848,7 @@ export const PROOFS: Proofs = {
           now(seen("named", [2]), hp(HP - (STAMP - BRACE_CAR))),
           // The back carriage's Block goes to the Town's hit on you.
           end(),
-          now(events(loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - (STAMP - BRACE_CAR) - (SHELL - BRACE_CAR) - blow("town_model", 2) - blow("town_model", 1)), car(1, "headbutt")),
+          now(events(loose("Rear", 2), ...fires("Head", 1, [], BUTT), "run:1"), hp(HP - (STAMP - BRACE_CAR) - (SHELL - BRACE_CAR) - blow("town_model", 2) - blow("town_model", 1) - HARDER), car(1, "headbutt")),
         ],
       },
     ],
@@ -1152,19 +1154,19 @@ export const PROOFS: Proofs = {
     shows: `Over the Town the page draws the crane with the health of the model it builds, which it pays out of its own. With none and with one model standing it builds, and hits nobody. With two it builds none, and the page draws its two hits: ${SHELL} lands on you and ${SHELL} on your back carriage, beside the models' own hits.`,
     plays: [
       {
-        // Three better Cowcatchers' Block meets the two shells, the first model's hit at the back carriage and the second's at you.
-        setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), c("Rear", "headbutt"), ...spare(8), ...many("Cow", "cowcatcher", 3).map((d) => ({ ...d, upgraded: true })), ...spare(7, 9)]),
+        // Three better Cowcatchers' Block and the back carriage's meet the two shells, the first model's hit at the back carriage and the second's at you.
+        setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), c("Rear", "brace"), ...spare(8), ...many("Cow", "cowcatcher", 3).map((d) => ({ ...d, upgraded: true })), ...spare(7, 9)]),
         script: [
           end("{Head}@1,{Rear}@2"),
           now(foesAre("Town", "Model1"), hp(HP)),
           end(),
-          now(foesAre("Town", "Model1", "Model2"), hp(HP - STAMP)),
+          now(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR))),
           play("Cow1"),
           play("Cow2"),
           play("Cow3"),
           end(),
-          after(foesAre("Town", "Model1", "Model2"), hp(HP - STAMP), block(3 * COW_BETTER - 2 * SHELL - blow("town_model", 1) - blow("town_model", 2))),
-          now(car(1, "headbutt"), car(2, "headbutt")),
+          after(foesAre("Town", "Model1", "Model2"), hp(HP - (STAMP - BRACE_CAR)), block(3 * COW_BETTER + BRACE_CAR - 2 * SHELL - blow("town_model", 1) - HARDER - blow("town_model", 2))),
+          now(car(1, "headbutt"), car(2, "brace")),
         ],
       },
       {

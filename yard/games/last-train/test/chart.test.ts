@@ -68,9 +68,8 @@ describe("the chart of the line", () => {
       for (const act of [1, 2, 3] as const) {
         const m = sheet(runSeed, act);
         const row = (r: number) => m.stops.filter((s) => s.row === r);
-        // Act 1's opening is the run's own, of its two (core `coldOpenFor`).
-        const opens = act === 1 ? ACT1_OPENS : [game.content.acts[act - 1]!.coldOpens[0]];
-        expect(row(0).map((s) => [s.kind, opens.includes(s.case!)])).toEqual([["open", true]]);
+        // One of the act's cold opens.
+        expect(row(0).map((s) => [s.kind, game.content.acts[act - 1]!.coldOpens.includes(s.case!)])).toEqual([["open", true]]);
         expect(row(10).map((s) => s.kind)).toEqual(["water"]);
         expect(row(11).map((s) => s.kind)).toEqual([LAST_STOP]);
         // No Hard fight before the story's row 5, no Water before its row 3.
@@ -78,10 +77,10 @@ describe("the chart of the line", () => {
       }
   });
 
-  it("counts three Hard fights in Acts 1 and 3 and none in Act 2, two Pick-ups an act, each reached by more than one way, and one Offer in Act 2 alone", () => {
+  it("counts three Hard fights, two Pick-ups an act, each reached by more than one way, and one Offer in Act 2 alone", () => {
     for (const runSeed of SEEDS) {
       const [one, two, three] = [sheet(runSeed, 1), sheet(runSeed, 2), sheet(runSeed, 3)] as const;
-      expect([one, two, three].map((m) => count(m, "hard"))).toEqual([3, 0, 3]);
+      expect([one, two, three].map((m) => count(m, "hard"))).toEqual([3, 3, 3]);
       expect([one, two, three].map((m) => count(m, "pickup"))).toEqual([2, 2, 2]);
       expect([one, two, three].map((m) => count(m, "deal"))).toEqual([0, 1, 0]);
       for (const m of [one, two, three]) {
