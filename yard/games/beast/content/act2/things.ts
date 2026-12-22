@@ -116,14 +116,16 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // The burn team's men in masks: a torch twice, then a crowbar, 10, 9; and once a fight the torch on a cell's door
   // (mechanics/cage/foes/masked.ts).
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), hit("Crowbar", "club", 9)], apart: [{ ...hit("Burn It Open", "flame", 6), cage: { ev: "burn", n: 1 } }] },
-  // The thing at the head of the table calls one more to the meeting, then minutes it and tables it.
+  // The thing at the head of the table calls one more to the meeting, then minutes it and tables it. While it is loose no
+  // two aimed cards go in a row (mechanics/cage/foes/head.ts).
   head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
   // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Two cards a turn reach it
-  // (mechanics/cage/foes/vents.ts), and its push is 12, from 14 (2026-12-22).
+  // (mechanics/cage/foes/vents.ts), so its hits grow by 5 a turn and it is a race: 5, 10, 15 and 20, from 5, 8, 11 and 14;
+  // its push is 12, from 14 (2026-12-22). It costs a reader 10 health on Hard, and 12 one who doesn't mind its rule.
   vents: {
     name: "The One from the Vents", role: "regular", nerve: 40, push: 12, cls: "euclid",
-    opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
-    moves: [hit("Full Grown", "bite", 14)],
+    opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 10), hit("Bigger Bite", "bite", 15)],
+    moves: [hit("Full Grown", "bite", 20)],
   },
   // The thing in the white room, waiting for one more day (mechanics/cage/foes/white.ts): a small nerve and a big push,
   // which he has a night to get ready for.
@@ -155,8 +157,8 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
     moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
   },
-  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. In the cage it lies down and
-  // pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
+  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. It steps in front of him, and
+  // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
