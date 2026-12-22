@@ -9,8 +9,8 @@ about 2.4, a point of life 0.4 at 20 and 2 at 3.
   creature that can block, a removal spell that opens the way and a lethal attack are all seen by the same sum.
 - **what stands by**: lands (each worth less than the last), their colours against the deck's, mana creatures while
   they still speed things up, and every other permanent at what it does (``NOTES``, or a guess from its cost).
-- **the hands**: each of the seat's cards at what it would do, less when it cannot be cast soon; a card it cannot see
-  (theirs, or one a line draws) at ``UNSEEN``. A card only counts as itself when its id is in ``known``.
+- **the hands**: each of the seat's cards at what it would do, less when it cannot be cast soon or many wait beside it
+  (``CROWDED``); a card it cannot see (theirs, or one a line draws) at ``UNSEEN``. A card only counts as itself when its id is in ``known``.
 - **mana left up** for what can be cast on the other's turn (``open_mana``), on the seat's own turn.
 
 It reads only what the seat may see: in a dealt world the hidden cards are guesses, and count as ``UNSEEN``.
@@ -34,6 +34,7 @@ WIN = 1000.0
 UNSEEN = 2.4
 LAND_AT = (4.5, 4.5, 4.0, 3.2, 2.2, 1.4, 0.8, 0.5, 0.3)     # what the first, second, ... land in play is worth
 LAND_HELD = 0.75        # a land in hand, of what it will be worth in play
+CROWDED = (1.0, 1.0, 1.0, 0.9, 0.8, 0.7, 0.6)      # the first, second, ... best spell in a hand, of its worth: the more wait, the later
 LOOKED = 0.4            # what each further card looked at adds to the one taken
 WALKER = 3.0            # a planeswalker, beside a point for each loyalty
 WARPED = 0.92           # a card its warp has exiled or will, of what it is worth in hand
@@ -77,12 +78,11 @@ NOTES: dict[str, Note] = {
     "Map": Note(stays=0.8), "Treasure": Note(stays=1.3), "Food": Note(stays=0.8), "Clue": Note(stays=1.2),
     # removal
     "Bitter Triumph": Note(4.0, when="kill"), "Boomerang Basics": Note(1.6), "Burst Lightning": Note(2.4, when="kill"),
-    "Combustion Technique": Note(2.8, when="kill"), "Day of Judgment": Note(6.0), "Deadly Cover-Up": Note(6.2),
+    "Combustion Technique": Note(2.8, when="kill"),
     "Demolition Field": Note(), "Firebending Lesson": Note(2.2, when="kill"), "Get Lost": Note(4.2, when="kill"),
     "Iroh's Demonstration": Note(2.8), "Lightning Helix": Note(3.0, when="kill"), "Lightning Strike": Note(2.9, when="kill"),
     "Maelstrom Pulse": Note(4.4), "Requiting Hex": Note(2.6, when="kill"), "Sear": Note(3.2, when="kill"),
     "Shock": Note(2.1, when="kill"), "Shoot the Sheriff": Note(4.0, when="kill"), "The End": Note(4.6, when="kill"),
-    "Ultima": Note(6.2),
     # counterspells
     "Disdainful Stroke": Note(3.8, when="answer"), "It'll Quench Ya!": Note(3.2, when="answer"),
     "Negate": Note(3.6, when="answer"), "No More Lies": Note(4.2, when="answer"), "Spell Snare": Note(3.2, when="answer"),
@@ -94,6 +94,8 @@ NOTES: dict[str, Note] = {
     "Winternight Stories": Note(3.2),
 }
 NOTHING = Note()
+SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4}      # held, against a player with an empty hand
+TO_COME = 0.7           # and for each card in it, up to four: what they may still put down
 FLASHED_BACK = {"Nature's Rhythm": 1.5, "Winternight Stories": 1.2, "Qarsi Revenant": 0.8}     # in its owner's graveyard
 STAY_CREATURES = frozenset({"Soulstone Sanctuary"})     # lands that are creatures for good, and are lost with them
 LAND_THAT_FIGHTS = 2.0
@@ -161,6 +163,28 @@ def creature(obj: Any, power: int, toughness: int, keywords: frozenset, state: A
     return unit_value(power - p, toughness - t, keywords, mana_value(obj.characteristics.mana_cost)) + told
 
 
+ATTACKS_FOR = {"Restless Anchorage": 0.8, "Restless Cottage": 0.8, "Sentinel of the Nameless City": 0.8}   # a token
+LOOT = 0.8
+
+
+def gift(obj: Any, state: Any) -> float:
+    """What attacking with this creature brings its controller beside the fight: a token, a card seen, cards milled."""
+    if obj.name == "Gran-Gran":
+        engines = sum(1 for o in state.zones["battlefield"].objects
+                      if state.objects[o].name == "Monument to Endurance" and state.objects[o].controller == obj.controller)
+        return LOOT + UNSEEN * engines
+    if obj.name == "Restless Reef":
+        foe = next(p for p in state.players if p != obj.controller)
+        left = len(state.zones[f"library_{foe}"].objects)
+        return running_out(max(0, left - 4)) - running_out(left)
+    return ATTACKS_FOR.get(obj.name, 0.0)
+
+
+def running_out(left: int) -> float:
+    """What it costs a player to have this few cards in the library."""
+    return 1.5 * max(0, 5 - left) + (12.0 if left == 0 else 0.0)
+
+
 def printed_body(obj: Any) -> float:
     ch = obj.characteristics
     text = (obj.card_def.text or "").lower() if obj.card_def else ""
@@ -170,7 +194,7 @@ def printed_body(obj: Any) -> float:
 
 def in_hand(obj: Any) -> float:
     """A nonland card its owner holds and could cast."""
-    told = note(obj.name).hand
+    told = SWEEPERS.get(obj.name, note(obj.name).hand)
     if told is not None:
         return told
     if CardType.CREATURE in obj.characteristics.types:
@@ -309,13 +333,15 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
         for oid in state.zones[f"graveyard_{pid}"].objects:
             worth[pid] += FLASHED_BACK.get(state.objects[oid].name, 0.0)
         left = len(state.zones[f"library_{pid}"].objects)
-        worth[pid] -= 1.5 * max(0, 5 - left) + (12.0 if left == 0 else 0.0)
+        worth[pid] -= running_out(left)
     return worth | {"lands": lands, "makers": makers, "bodies": bodies}
 
 
 def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> float:
     """The seat's hand, each card less the more turns it is away: ``bodies`` are its creatures that make mana."""
     state, seat = game.state, eye.seat
+    foe = next(p for p in state.players if p != seat)
+    to_come = TO_COME * min(4, len(state.zones[f"hand_{foe}"].objects))     # for one sweeper: a second has less to do
     worth, land_cards, cards = 0.0, 0, []
     for oid in state.zones[f"hand_{seat}"].objects:
         obj = state.objects[oid]
@@ -327,7 +353,10 @@ def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> floa
         else:
             cost = obj.characteristics.mana_cost
             far = mana_value(cost) - lands - bodies
-            held = in_hand(obj) * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75 if far == 3 else 0.6)
+            told = in_hand(obj)
+            if obj.name in SWEEPERS:
+                told, to_come = told + to_come, 0.0
+            held = told * (1.0 if far <= 1 else 0.88 if far == 2 else 0.75 if far == 3 else 0.6)
             if any(not any(makers[seat, c] for c in symbol) for symbol in symbols(cost)):
                 held *= 0.85
             cards.append(held)
@@ -336,8 +365,7 @@ def _held(game: Any, eye: Eye, lands: int, bodies: int, makers: Counter) -> floa
         if obj.owner == seat and getattr(obj.state, "_warp_exiled_on_turn", None) is not None:
             worth += WARPED * in_hand(obj)
     cards.sort(reverse=True)
-    too_many = max(0, len(cards) + land_cards - 7)
-    return worth + sum(cards) - (sum(cards[-too_many:]) if too_many and cards else 0.0)
+    return worth + sum(each * share for each, share in zip(cards[:max(0, 7 - land_cards)], CROWDED))
 
 
 def open_mana(game: Any, eye: Eye) -> float:
@@ -501,7 +529,7 @@ def value(game: Any, eye: Eye, work: int = 400) -> float:
     total = fought if own else -fought
     total += standing[seat] - standing[foe]
     lands, makers = standing["lands"], standing["makers"]
-    total += _held(game, eye, lands[seat], standing["bodies"][seat], makers) - UNSEEN * min(7, len(state.zones[f"hand_{foe}"].objects))
+    total += _held(game, eye, lands[seat], standing["bodies"][seat], makers) - UNSEEN * sum(CROWDED[:len(state.zones[f"hand_{foe}"].objects)])
     total += 2.2 * sum(share * min(1.0, makers[seat, c] / 2) for c, share in eye.colours.items())
     if own:
         total += open_mana(game, eye)
