@@ -6,8 +6,8 @@
 // and Daisy's at a loss.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView, Observation, PassPay } from "../../../packages/core/src/index.ts";
-import { passSaid, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -21,7 +21,6 @@ import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -323,12 +322,6 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
   );
 }
 
-/** SKIP's words: on the control, what passing the card pays now by the bar's own signs (core `passPay`), and behind its hover. */
-export function skipSays(pass: PassPay | null): { readonly control: ReactNode; readonly tip: TipWords } {
-  if (pass === null) return { control: "SKIP", tip: { title: "Skip", line: "Take no card, and go on." } };
-  return { control: <PassPays label="SKIP for" pay={pass} health="health" money="gold" />, tip: { title: "Skip", line: `Take no card, and get ${passSaid(pass, wordsOf(game))}.` } };
-}
-
 /** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
 /**
  * How tall the strip is where the train goes on running over the reward (strip.tsx; the stage's, scene.tsx): none with a
@@ -358,7 +351,6 @@ export function Reward(props: Props) {
   const choice = o.screen.choice;
   const keyOf = (t: string, id: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && ((l.action.action as { card?: string; relic?: string }).card ?? (l.action.action as { relic?: string }).relic) === id)?.key ?? null;
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
-  const skipped = skipSays(choice.choice === "card" ? (choice.pass ?? null) : null);
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
   const lay = deckRow(berth.length, props.box.size);
@@ -386,8 +378,8 @@ export function Reward(props: Props) {
       )}
       <div className="row" style={{ justifyContent: "center", gap: 10 }}>
         {skip !== null && (
-          <Plain actionKey={skip} tip={skipped.tip} moveOn="skip">
-            {skipped.control}
+          <Plain actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
+            SKIP
           </Plain>
         )}
         {leave !== null && (

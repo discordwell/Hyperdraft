@@ -29,7 +29,7 @@ import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
 import { AgainButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
-import { AGAIN_WORDS, Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf, skipSays } from "../pages.tsx";
+import { AGAIN_WORDS, Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf } from "../pages.tsx";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
@@ -253,7 +253,6 @@ export function PhoneReward(props: Props) {
   const choice = o.screen.choice;
   const keyOf = (t: string, id: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && ((l.action.action as { card?: string; relic?: string }).card ?? (l.action.action as { relic?: string }).relic) === id)?.key ?? null;
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
-  const skipped = skipSays(choice.choice === "card" ? (choice.pass ?? null) : null);
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
   const won = m.won ?? null;
@@ -305,8 +304,8 @@ export function PhoneReward(props: Props) {
         </Abs>
       )}
       {skip !== null && (
-        <Way r={way(0)} actionKey={skip} tip={skipped.tip} moveOn="skip">
-          {skipped.control}
+        <Way r={way(0)} actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
+          SKIP
         </Way>
       )}
       {leave !== null && (
