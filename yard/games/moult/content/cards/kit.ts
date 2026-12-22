@@ -42,6 +42,9 @@ export const atLeast = (of: Count, n: number): Condition => ({ cond: "compare", 
 export const atMost = (of: Count, n: number): Condition => ({ cond: "compare", of, atMost: n });
 export const exactly = (of: Count, n: number): Condition => ({ cond: "compare", of, exactly: n });
 
+/** Played only where `of` comes to n: otherwise it would do nothing, and says why. An attack's Might is a hit too. */
+export const some = (of: Count, why: string, n = 1): { readonly needs: () => Need } => ({ needs: () => ({ is: atLeast(of, n), why }) });
+export const someHit = (of: Count, why: string): { readonly needs: () => Need } => ({ needs: () => ({ is: [atLeast(of, 1), atLeast(own("might"), 1)], why }) });
 /** A number Moult's own rules keep (mechanics/kinds.ts `CountOf`). */
 export const own = (of: CountOf): Count => ({ count: "mech", id: MOULT, of });
 export const worn: Count = { count: "block" };

@@ -88,15 +88,21 @@ function act(state: GameState, want: (a: ReturnType<typeof legalActions>[number]
 }
 const playIt = (state: GameState, id: string) => {
   const uid = uidOf(state, id), first = encOf(state)?.enemies[0]?.uid;
-  return act(state, (a) => a.t === "play" && a.card === uid && (a.target === null || a.target === first));
+  let done = act(state, (a) => a.t === "play" && a.card === uid && (a.target === null || a.target === first));
+  // A choice of cards from the hand: the last two, and no more.
+  for (let k = 0; k < 3 && encOf(done.state)?.pending; k++) {
+    const options = legalActions(game, done.state), pick = k < 2 ? options.findLast((l) => l.action.t !== "doneChoosing") : options.find((l) => l.action.t === "doneChoosing");
+    done = { ...act(done.state, (a) => JSON.stringify(a) === JSON.stringify((pick ?? options[0])?.action)), did: true };
+  }
+  return done;
 };
 const LATER = ["moult", "wears", "hits", "hits", "end", "end"];
 /** What is done after a card that the usual rest would hide. */
-const AFTER: Readonly<Record<string, readonly string[]>> = { grip: ["end", "end", "hits", "end"], holdit: ["end", "end"], nail: ["end", "end"], elbow: ["end", "hits"], rivets: ["wears", "plate", "end"], isthat: ["wears", "plate", "end"], holding: ["arm", "end", "end"], teneral: ["hits", "hits", "end"] };
-function later(from: GameState, steps: readonly string[]): Figures[] {
+const AFTER: Readonly<Record<string, readonly string[]>> = { grip: ["end", "end", "hits", "end"], holdit: ["end", "end"], nail: ["end", "end"], elbow: ["end", "hits"], rivets: ["wears", "plate", "end"], isthat: ["wears", "plate", "end"], holding: ["arm", "end", "end"], teneral: ["hits", "hits", "end"], takedoor: ["end", "end"], stick: ["end", "end"], stool: ["end"], rap: ["again", "again", "end", "again"], chin: ["end", "end"], count: ["end", "end"], better: ["end", "end"], fifth: ["arm", "end", "moult", "end"], drag: ["end"], tight: ["hits", "moult", "hits"] };
+function later(from: GameState, id: string, steps: readonly string[]): Figures[] {
   let state = from;
   return steps.map((s) => {
-    state = (s === "moult" ? act(state, (a) => a.t === "mech") : s === "end" ? act(state, (a) => a.t === "endTurn") : playIt(state, s)).state;
+    state = (s === "moult" ? act(state, (a) => a.t === "mech") : s === "end" ? act(state, (a) => a.t === "endTurn") : playIt(state, s === "again" ? id : s)).state;
     return figures(state);
   });
 }
@@ -115,11 +121,11 @@ for (const def of cards) {
       if (!done.did) continue;
       // The blank stands in for it from after the play: the same marks and numbers are set, so only what it left waiting tells.
       const blank = playIt(begin(def.type === "attack" ? "blank_attack" : "blank", false, at), def.type === "attack" ? "blank_attack" : "blank").state;
-      const steps = AFTER[def.id] ?? LATER, with_ = later(done.state, steps), without = later(blank, steps);
+      const steps = AFTER[def.id] ?? LATER, with_ = later(done.state, def.id, steps), without = later(blank, def.id, steps);
       const base = changedSet(figures(blank), figures(done.state));
       const lines = with_.flatMap((f, i) => {
         const now = changedSet(without[i]!, f), was = i === 0 ? base : changedSet(without[i - 1]!, with_[i - 1]!);
-        const fresh = Object.entries(now).filter(([k, d]) => was[k] !== d).map(([k, d]) => `${k} ${d}`).concat(Object.keys(was).filter((k) => !(k in now)).map((k) => `${k} level again`));
+        const fresh = Object.entries(now).filter(([k, d]) => was[k] !== d).map(([k, d]) => `${k} ${d}`).concat(Object.keys(was).filter((k) => !(k in now) && k !== "energy" && k !== "hand").map((k) => `${k} level again`));
         return fresh.length === 0 ? [] : [`${steps[i]}: ${fresh.join(", ")}`];
       });
       if (lines.length > 0) console.log(`            later ${lines.join(" | ")}`);

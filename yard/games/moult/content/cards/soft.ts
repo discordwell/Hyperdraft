@@ -1,11 +1,13 @@
 // The cards that want her Soft.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { card, does, draw, energy, hit, isSoft, lasts, next, rule, turnStart, when } from "./kit.ts";
+import { card, does, draw, energy, hit, isSoft, lasts, next, own, rule, scale, turnStart, when } from "./kit.ts";
 
 export const softCards: CardDef[] = [
   card("slip", "Slip", "common", 1, (up) => [does("slip", up ? 2 : 1)], ["Only while Soft. The next hit on you misses.", "Only while Soft. The next two hits on you miss."], { needs: () => ({ is: isSoft, why: "You are not Soft." }) }),
   card("left", "Lead With the Left", "common", 0, (up) => [hit(3, up ? 2 : 1), when(isSoft, draw(1))], ["Deal #0 damage. If you are Soft, draw a card.", "Deal #0 damage twice. If you are Soft, draw a card."]),
+  card("chin", "Take It on the Chin", "common", 0, (up) => [draw(up ? scale(own("hitsComing"), 2) : 2), does("chin")], ["Draw #0 cards. This turn their hits go past your Shell.", "Draw =0 cards, and 1 more for each hit they are showing%0. This turn their hits go past your Shell."]),
+  card("count", "Take the Count", "common", 1, (up) => [does(up ? "countsTimes" : "counts", 2)], ["If you end this turn Soft, next turn you have #0 more energy and draw #0 more cards.", "If you end this turn Soft, next turn you have twice the energy and draw twice the cards."]),
   card("under", "Under His Arm", "uncommon", 1, (up) => [hit(8), when(isSoft, does("slip")), ...(up ? [next(does("fetch"))] : [])], ["Deal #0 damage. If you are Soft, the next hit on you misses.", "Deal #0 damage. If you are Soft, the next hit on you misses. This comes back to your hand next turn."]),
   lasts("stripped", "Stripped", "uncommon", 2, () => [], (up) => [turnStart([energy(1), draw(1), ...(up ? [does("twice")] : [])], isSoft)], ["Each turn you start Soft, gain #t0.0 energy and draw #t0.1 card.", "Each turn you start Soft, gain #t0.0 energy and draw #t0.1 card, and your first attack hits twice."]),
   lasts("teneral", "Teneral", "rare", 2, () => [], (up) => [rule("softCheap", 1), ...(up ? [rule("softFree", 1)] : [])], ["While you are Soft your attacks cost 1 less.", "While you are Soft your attacks cost 1 less, and the first one each turn costs nothing."]),

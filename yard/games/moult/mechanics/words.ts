@@ -8,12 +8,13 @@
 //   %cast    one of the rule's own counts (kinds.ts `CountOf`) as the card is played, in brackets and in the hand alone
 //   #1.0     the first thing inside the second (a condition, a line, a repeat); #1!0 the first of its other branch
 //   #t0.0    the first thing its first trigger does
+//   {a|b}    a on a page, b in the hand (nothing, where b is not there): what a number that is live already has in it
 
-import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, defOf, evalAmount, evalCount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, Op } from "../../../packages/core/src/index.ts";
+import { computeHit, defOf, evalAmount, evalCount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf, touchable } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
-import { nextAttack } from "./moult.ts";
+import { nextAttack, worse } from "./moult.ts";
 
 /** The fight as a place's words begin, and what is played there. */
 type Now = { readonly es: EncSim; readonly ctx: EffectCtx };
@@ -33,7 +34,8 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const c = parts === null || face.effect.length === 0 ? null : parts(Math.min(k, face.effect.length - 1)).combat;
     return c == null ? null : { es: c.es, ctx: c.ctx };
   };
-  const words = data.says[side].replace(PLACE, (_all, how: string | undefined, of: string, path: string, count: string | undefined) => {
+  const said = data.says[side].replace(/\{([^|}]*)(?:\|([^}]*))?\}/g, (_all, page: string, hand: string | undefined) => (fight === null ? page : (hand ?? "")));
+  const words = said.replace(PLACE, (_all, how: string | undefined, of: string, path: string, count: string | undefined) => {
     if (count !== undefined) {
       const start = at(0);
       return start === null ? "" : ` (${evalCount(start.es, { count: "mech", id: MOULT, of: count satisfies string as CountOf }, start.ctx)})`;
@@ -85,15 +87,20 @@ function fill(how: "#" | "=" | "%" | "*", op: Op, now: Now | null): string {
   if (now === null) return how === "%" ? "" : String(base);
   const plain = land(op, now, () => base)!;
   if (how === "=") return String(plain);
-  const all = land(op, now, (foe) => evalAmount(now.es, a, { ...now.ctx, target: foe }));
+  const scaled = (foe: EffectCtx["target"]): number => evalAmount(now.es, a, { ...now.ctx, target: foe });
+  const all = land(op, now, scaled);
   if (how === "#") return String(all ?? plain);
+  // It comes to another number on each foe: every number there is.
+  if (all === null && op.op === "damage") return ` (${[...new Set(foesOf(now).map((foe) => hits(now, scaled(foe), foe)))].join(" or ")})`;
   return all === null || (typeof a !== "number" && base > 0 && all === plain && !byMight(a)) ? "" : ` (${all})`;
 }
+
+const foesOf = (now: Now): EnemyUid[] => touchable(now.es).map((e) => e.uid);
 
 /** What is said of every foe the thing may go to, where it is the same for all of them. */
 function same(op: Op, now: Now, of: (foe: EffectCtx["target"]) => number): number | null {
   const aimed = now.ctx.target !== null && op.op === "damage" && op.target.sel === "chosen";
-  const all = new Set((aimed ? [now.ctx.target] : now.es.enc.enemies.map((e) => e.uid)).map(of));
+  const all = new Set((aimed ? [now.ctx.target] : foesOf(now)).map(of));
   return all.size === 1 ? [...all][0]! : all.size === 0 ? of(null) : null;
 }
 
@@ -116,7 +123,7 @@ function hits(now: Now, n: number, foe: EffectCtx["target"]): number {
   const on = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, ctx.source);
   const hit = computeHit(n + more, es.enc.player.statuses, on, ctx.source.src === "card" && ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit);
+  return foe === null ? hit : worse(es, foe, hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit));
 }
 
 /** A line of the Next turn list: when it comes, and what it does. */
@@ -131,6 +138,7 @@ function clause(op: Op, card: string): string {
   if (op.op === "draw") return n === 1 ? "draw a card" : `draw ${n} cards`;
   if (op.op === "gainEnergy") return `gain ${n} energy`;
   if (op.op === "gainGrit") return `gain ${n} Might`;
+  if (op.op === "applyStatus") return `you are ${op.status === "shaken" ? "Numb" : op.status === "exposed" ? "Cracked" : "Leaking"} ${n}`;
   if (op.op === "mech" && op.ev === "buckram") return `gain ${n} Shell, or 9 if you are Soft`;
   if (op.op === "mech" && op.ev === "strip") return `lose ${n} Shell`;
   if (op.op === "mech" && op.ev === "fetch") return `${card} comes back to your hand`;
