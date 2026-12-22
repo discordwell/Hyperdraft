@@ -1,0 +1,18 @@
+== three
+96 fights on Hard, seeds from 13000, 148 s
+starter   a1-biggest         won 100% (8/8, +-0)  ends on 67.5 +-2.5 of 80  turns 7.1
+starter   boss-1             won 100% (8/8, +-0)  ends on 43.3 +-3.1 of 80  turns 9.6
+shoal-3   a1-biggest         won 100% (8/8, +-0)  ends on 69.4 +-3.6 of 80  turns 7.1
+shoal-3   boss-1             won 100% (8/8, +-0)  ends on 45.5 +-5.0 of 80  turns 9.6
+rise-3    a1-biggest         won 100% (8/8, +-0)  ends on 70.3 +-1.4 of 80  turns 6.9
+rise-3    boss-1             won 100% (8/8, +-0)  ends on 45.5 +-3.5 of 80  turns 9.8
+bones-3   a1-biggest         won 100% (8/8, +-0)  ends on 53.0 +-11.2 of 80  turns 8.8
+bones-3   boss-1             won 100% (8/8, +-0)  ends on 51.0 +-4.3 of 80  turns 9.3
+vent-3    a1-biggest         won 100% (8/8, +-0)  ends on 54.9 +-3.7 of 80  turns 7.9
+vent-3    boss-1             won  88% (7/8, +-12)  ends on 34.7 +-1.4 of 80  turns 9.6  lost with 0 left
+gulp-3    a1-biggest         won 100% (8/8, +-0)  ends on 58.3 +-9.1 of 80  turns 8.4
+gulp-3    boss-1             won 100% (8/8, +-0)  ends on 51.0 +-4.9 of 80  turns 9.6
+
+a1-biggest           costs 17.8 +-2.7  nothing   6%  hurt in  54% of turns  7.7 turns, most 15 | starter 13, shoal-3 11, rise-3 10, bones-3 27, vent-3 25, gulp-3 22
+boss-1               costs 35.6 +-1.9  nothing   0%  hurt in  64% of turns  9.6 turns, most 14 | starter 37, shoal-3 35, rise-3 35, bones-3 29, vent-3 50 (7/8), gulp-3 29
+

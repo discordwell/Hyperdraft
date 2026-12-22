@@ -1,0 +1,10 @@
+# Lane wiki: notes (go on from here)
+- 07:3x read: brief, rules, ENGINE.md, content, words.ts, terms.ts, questions.ts, packages/wiki. Two wikis: the one IN THE GAME (shell panel, from wiki/ask.json: terms, questions of any page id incl. `c:`, `enemyParts`) and the hosted site (packages/wiki build). Pelagic's manifest names no `wiki`, so the hosted one has no page of its own words yet.
+- Plan: games/pelagic/wiki/index.ts exporting `wikiData` (how to play, hunters, run parts, stops, glyph words), named in game.json `wiki`; wiki/cards.ts (what each card is good with + the animal's fact) given as questions of `c:` pages.
+- First check.ts (before any change): 3 FAIL: opens (Blue Shark, Hagfish Knot, One That Hasn't Eaten: turn_N_dry), manual names Carmine, "now does" in a question's answer.
+
+## 08:20
+- Committed on pelagic/wiki, pelagic/main merged in. Worker: 1296 pass, 1 skipped (games/pelagic, harness/checks/wiki, packages/wiki, no client). check.ts: no FAIL.
+- New: wiki/odds.ts, wiki/forms.ts, test/wiki-odds.test.ts; exported from wiki/index.ts as `odds` and `upgrades`. Stops and deeds are rules (words.ts `packRules`). `frenzyIsThrough` turns the frenzy's sentences on by itself when the value lane's foes.ts lands (tried with its diff laid on: passes both ways).
+- Engine files touched: lean.ts and gang.ts (exports only), index.ts (`rulesAt` adds `packRules`).
+- Asks for packages/wiki are on the board, 08:20.

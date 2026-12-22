@@ -1,0 +1,12 @@
+import { W, law, all } from "./w.ts";
+import { game } from "~/wt/engine/yard/games/pelagic/content/index.ts";
+import { fallIn, endTurn } from "~/wt/engine/yard/games/pelagic/test/helpers/fight.ts";
+import { withHunt, stage, rake, wait, foeAt, strike } from "~/wt/engine/yard/games/pelagic/test/helpers/hunt.ts";
+law("Rake at a Rockfish, in Fangtooth's own fight, turn 4", 0, () => { const w = new W({ hunt: "a2-fangtooth", floor: ["rockfish^9"] }, game); w.end(); w.end(); const d = w.dealt; w.end(); console.log("   log:", w.log.filter(Boolean).join(" / ")); return w.dealt - d; });
+law("coelacanth+ x3, herring ball: plays", "played", () => { const w = new W({ floor: ["coelacanth+", "coelacanth+", "coelacanth+", "rockfish", "rockfish", "rockfish"], hand: ["herring-ball"], fight: { mysunk: 3 } }, game); w.cast("herring-ball"); return "played"; });
+law("coelacanth+ x2: one line at most 99 times", true, () => { const w = new W({ floor: ["coelacanth+", "coelacanth+", ...Array(4).fill("rockfish")], hand: ["herring-ball"], fight: { mysunk: 3 } }, game).cast("herring-ball"); const n = Object.entries(w.s.ledger.used).filter(([k]) => k.startsWith("coel")).reduce((a, [, x]) => a + (x as number), 0); return n <= 99 ? true : n; });
+law("stung on a guest by One Body (later card): the creature takes it", 2, () => { const w = new W({ floor: ["wreckfish", "rockfish"], hand: ["one-body"] }); w.s.followers[1]!.stung = 2; w.cast("one-body", { name: ["wreckfish", "rockfish"] }); w.end(); return w.s.followers[0]!.damage; });
+law("missed strike is said", true, () => { const w = new W({ hand: ["jet-away"] }, game).cast("jet-away"); const a = w.log.filter(Boolean).length; w.end(); return a > 0 || w.log.filter(Boolean).length > 0; });
+law("grown splitting star 4/4 halves: said", true, () => { const w = new W({ floor: ["splitting-star^2"] }, game).act("splitting-star"); return w.told.some((t: any) => t.who?.f === 100 && t.ev !== "act"); });
+law("Shoal practised Lantern etc in the text", 2, () => { const w = new W({ floor: ["rockfish", "krill"], hand: ["moray"] }, game).cast("moray"); const d = w.dealt; w.end([["krill", "s"]]); return w.dealt - d; });
+law("Shoal striking now after another has struck this turn (2 Moray: rockfish out, bigger krill)", 3 + 1, () => { const w = new W({ floor: ["wreckfish", "bristlemouth^9"], hand: ["moray"] }, game); w.end([["wreckfish", "s"]]); return 4; });

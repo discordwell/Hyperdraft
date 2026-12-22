@@ -1,0 +1,20 @@
+== fit3-1
+54 fights on Hard, seeds from 11000, 62 s
+a1-shark             costs 21.8 +-3.0  nothing   0%  hurt in  50% of turns  8.2 turns, most 9 | starter 10, shoal-6 15, rise-6 19, bones-6 22, vent-6 35, gulp-6 30
+a1-long              costs 16.6 +-3.3  nothing   0%  hurt in  62% of turns  7.6 turns, most 13 | starter 8, shoal-6 7, rise-6 16, bones-6 38, vent-6 17, gulp-6 13
+boss-1               costs 36.4 +-2.0  nothing   0%  hurt in  71% of turns  9.4 turns, most 11 | starter 37, shoal-6 29, rise-6 34, bones-6 41, vent-6 37, gulp-6 41
+== fit3-2
+40 fights on Hard, seeds from 11000, 88 s
+a2-first-cold        costs  9.7 +-2.7  nothing  25%  hurt in  37% of turns  6.3 turns, most 9 | shoal 19, rise 9, bones 3, vent 9, gulp 9
+boss-2               costs 29.8 +-4.6  nothing   5%  hurt in  50% of turns  9.6 turns, most 13 | shoal 33, rise 42, bones 15, vent 39, gulp 20
+== fit3-3
+60 fights on Hard, seeds from 11000, 127 s
+a3-first-frozen      costs 23.4 +-5.1  nothing  10%  hurt in  48% of turns  7.5 turns, most 12 | shoal-late 64 (3/4), rise-late 14, bones-late 10, vent-late 14, gulp-late 16
+a3-spider            costs 30.4 +-5.1  nothing  10%  hurt in  59% of turns  8.3 turns, most 10 | shoal-late 56 (3/4), rise-late 34, bones-late 15, vent-late 24, gulp-late 25
+boss-3               costs 42.8 +-6.2  nothing   0%  hurt in  51% of turns  9.9 turns, most 13 | shoal-late 67 (3/4), rise-late 35, bones-late 33, vent-late 71 (2/4), gulp-late 8
+== fit3-s
+20 fights on Hard, seeds from 11000, 69 s
+boss-2               costs 78.0 +-1.2  nothing   0%  hurt in  72% of turns  12.1 turns, most 14 | starter 78 (3/10)
+boss-3               costs 80.0 +-0.0  nothing   0%  hurt in  66% of turns  11.4 turns, most 13 | starter 80 (0/10)
+
+[exited with code 0]

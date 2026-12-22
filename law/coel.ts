@@ -1,0 +1,5 @@
+import { W } from "./w.ts";
+import { game } from "~/wt/engine/yard/games/pelagic/content/index.ts";
+const T = (n: string, f: () => W) => { const t = performance.now(); try { const w = f(); console.log(n, "|", w.floor.join(", "), "| joined", w.s.ledger.turn.joined, "sunk", w.s.ledger.turn.sunk, "food", w.food, Math.round(performance.now() - t) + "ms", w.diff ?? ""); } catch (e: any) { console.log(n, "| THROW", e.message, Math.round(performance.now() - t) + "ms"); } };
+for (const k of [1, 2, 3, 4, 5, 6]) for (const h of ["herring-ball", "krill", "spawning-run"]) T(`${k} coelacanth+ and ${6 - k} rockfish, ${h}, ${3} sunk before`, () => new W({ floor: [...Array(k).fill("coelacanth+"), ...Array(6 - k).fill("rockfish")], hand: [h], fight: { mysunk: 3 } }, game).cast(h));
+for (const m of [0, 1, 2, 3]) T(`one coelacanth+ in hand, 4 fry sunk by Down They Go, mysunk ${m}`, () => { const w = new W({ floor: ["fry", "fry", "fry", "fry", "rockfish", "rockfish"], hand: ["down-they-go", "coelacanth+", "herring-ball"], fight: { mysunk: m } }, game).cast("down-they-go", { name: ["fry", "fry", "fry", "fry"] }); return w; });

@@ -1,0 +1,8 @@
+# skin/pool/jellies.ts notes
+- started; read shared files (make, sculpt, poses, palette, figures, blue stinger, benthos, schools).
+- 1st commit has all six, playable. Preview tool (temporary): /tmp/fig-jellies-tools/go.sh out.png ids act poses (draws the fight's own wet look); flat drawings: preview.ts flat.
+- next: polish round (comb plates finer, heart smoother, salp jet as streaks not rings, larvacean less like a flower, herring second layer darker), then art tests.
+- polish round done and committed; art tests 13/13, every pose returns to rest. Nothing left but taste.
+- SECOND ROUND (blind look's faults): mend bloody_belly (one bell, two open lobes, red belly inside, comb rows whole length; attack distinct) and giant_larvacean (one balloon house round a small tadpole, long waving tail); then minor: salp attack (thin, jet), comb_jelly attack shape, herring_ball attack (direction, squashed fish), its grey core. Before pictures: /tmp/fig-jellies/before, sheets /tmp/fig-jellies-tools/before-A.png, before-B.png (sheet.sh out ids).
+- second round so far (uncommitted until the next line says so): bloody_belly remade (bell with two lobes, belly in the slit), larvacean remade (balloon bowl + net + tadpole), salp jet = cloud, comb jelly throws lines in a V, herring strikes as an arrowhead. /tmp/fig-jellies-tools/look.sh out ids = render + sheet. Left: wisps on the balloon for its outline, comb rows as unbroken ribbons, pole gap on bloody_belly, then tests + commit.
+- second round COMMITTED (a470b6f5e): bloody_belly, giant_larvacean remade; salp, comb_jelly, herring_ball attacks mended; immortal_jelly untouched. Art tests 13/13, typecheck clean, all poses return to rest. Nothing left but taste.

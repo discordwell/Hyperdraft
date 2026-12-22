@@ -1,0 +1,6 @@
+# Lane cards: notes (go on from here)
+- 06:1x read everything: ENGINE.md, rules.md, types.ts, design.md, builders.md, words brief, owner words, pool/starter/keepsakes, table.py.
+- NamedCard shape announced on the board: { name, rarity, animal?, step, data: FallCard }. content/index.ts (lead's) keeps working unchanged: NAMED_CARDS, sliceCards (filters by step), SLICE_KEEPSAKES, keepsakeCore(data), BASIC, STARTER, FIGHTS, KIT_DEFS, STATUSES.
+- 06:30 stands on pelagic/cards: content (pool, keepsakes, kit, statuses, keys), words.ts, terms.ts, wiki/questions.ts, roster.ts. Tests written, waiting for the kernel's verbs: test/cards.test.ts (a row a card, from the sentence), test/wiki-questions.test.ts (a proof an answer), test/terms.test.ts; helper test/helpers/water.ts (a made-up floor on turn 2).
+- To do once verbs stand: run them; keepsakes in offers by lineFaults; trim crew{} of roster (figures now on main); tell kernel what fails.
+06:56 all of my lane is on pelagic/cards: content, words, terms, questions, roster, and tests (cards, keepsakes, terms, wiki-questions) green. Left for others: value.test.ts, game.test.ts, helpers/fixture.ts, players/decks.ts, players/record.ts still name the old engine.

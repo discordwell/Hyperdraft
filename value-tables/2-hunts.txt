@@ -1,0 +1,51 @@
+The hunts on Hard, health lost of 80, the numbers of 789fdb226, seeds from 16000. Decks: the starter and the starter with six commons of each build (Act 1), drafted decks with 3 and 5 keepsakes (Acts 2 and 3).
+a1-first-stragglers  costs  7.7 +-1.0  nothing  11%  hurt in  46% of turns  6.0 turns, most 11 | starter 9, shoal-6 6, rise-6 8, bones-6 5, vent-6 8, gulp-6 9
+a1-first-threads     costs  7.4 +-1.1  nothing   6%  hurt in  44% of turns  6.3 turns, most 8 | starter 10, shoal-6 8, rise-6 9, bones-6 5, vent-6 7, gulp-6 6
+a1-first-fangs       costs 10.7 +-2.8  nothing   6%  hurt in  46% of turns  6.2 turns, most 8 | starter 5, shoal-6 1, rise-6 10, bones-6 29, vent-6 7, gulp-6 12
+a1-long              costs 17.0 +-4.5  nothing   0%  hurt in  51% of turns  8.4 turns, most 14 | starter 13, shoal-6 7, rise-6 11, bones-6 45, vent-6 11, gulp-6 14
+a1-shark             costs 14.0 +-2.5  nothing   6%  hurt in  47% of turns  7.4 turns, most 9 | starter 22, shoal-6 7, rise-6 14, bones-6 8, vent-6 23, gulp-6 11
+a1-biggest           costs 17.3 +-3.0  nothing   6%  hurt in  49% of turns  7.8 turns, most 14 | starter 16, shoal-6 10, rise-6 18, bones-6 24, vent-6 14, gulp-6 23
+boss-1               costs 32.7 +-2.0  nothing   0%  hurt in  68% of turns  9.3 turns, most 11 | starter 35, shoal-6 23, rise-6 38, bones-6 28, vent-6 40, gulp-6 31
+a2-first-teeth       costs 12.7 +-3.8  nothing   0%  hurt in  37% of turns  6.6 turns, most 8 | shoal 6, rise 7, bones 8, vent 22, gulp 22
+a2-first-lamp        costs 13.7 +-6.2  nothing  20%  hurt in  51% of turns  6.9 turns, most 14 | shoal 7, rise 8, bones 1, vent 11, gulp 43
+a2-first-cold        costs 12.7 +-3.3  nothing  10%  hurt in  40% of turns  6.3 turns, most 8 | shoal 22, rise 12, bones 6, vent 21, gulp 5
+a2-fangtooth         costs 33.0 +-5.3  nothing   0%  hurt in  60% of turns  8.2 turns, most 11 | shoal 22, rise 35, bones 19, vent 53, gulp 37
+a2-giant             costs 27.5 +-6.7  nothing   0%  hurt in  59% of turns  8.8 turns, most 13 | shoal 24, rise 20, bones 8, vent 58 (1/2), gulp 28
+a2-red               costs 29.9 +-7.3  nothing   0%  hurt in  58% of turns  8.7 turns, most 15 | shoal 20, rise 7, bones 17, vent 44, gulp 62
+boss-2               costs 27.8 +-5.7  nothing   0%  hurt in  50% of turns  9.4 turns, most 10 | shoal 33, rise 51, bones 20, vent 8, gulp 29
+a3-first-slime       costs 22.7 +-5.3  nothing   0%  hurt in  45% of turns  7.3 turns, most 10 | shoal-late 34, rise-late 10, bones-late 23, vent-late 26, gulp-late 22
+a3-first-shells      costs 12.8 +-3.3  nothing  20%  hurt in  32% of turns  7.7 turns, most 10 | shoal-late 16, rise-late 13, bones-late 7, vent-late 21, gulp-late 8
+a3-first-frozen      costs 14.1 +-4.4  nothing  10%  hurt in  40% of turns  6.7 turns, most 8 | shoal-late 24, rise-late 19, bones-late 2, vent-late 17, gulp-late 11
+a3-unfed             costs 29.7 +-6.0  nothing   0%  hurt in  51% of turns  8.7 turns, most 10 | shoal-late 36, rise-late 17, bones-late 9, vent-late 38, gulp-late 50
+a3-spider            costs 27.5 +-3.3  nothing   0%  hurt in  60% of turns  8.5 turns, most 10 | shoal-late 43, rise-late 23, bones-late 21, vent-late 28, gulp-late 23
+boss-3               costs 47.9 +-8.7  nothing   0%  hurt in  48% of turns  11.2 turns, most 15 | shoal-late 80 (0/2), rise-late 65 (1/2), bones-late 21, vent-late 43, gulp-late 31
+
+The same player, who ends every turn on the orders the screen proposes (same seeds):
+a1-first-stragglers  costs 16.4 +-3.1  nothing   8%  hurt in  56% of turns  6.5 turns, most 8 | starter 20, shoal-6 13, rise-6 21, bones-6 17, vent-6 24, gulp-6 5
+a1-first-threads     costs  7.9 +-2.4  nothing   0%  hurt in  30% of turns  6.4 turns, most 8 | starter 16, shoal-6 2, rise-6 16, bones-6 4, vent-6 1, gulp-6 10
+a1-first-fangs       costs 22.5 +-6.4  nothing   0%  hurt in  65% of turns  6.5 turns, most 10 | starter 10, shoal-6 4, rise-6 17, bones-6 59 (1/2), vent-6 24, gulp-6 23
+a1-long              costs 25.5 +-4.8  nothing   0%  hurt in  59% of turns  7.8 turns, most 10 | starter 32, shoal-6 5, rise-6 26, bones-6 24, vent-6 52, gulp-6 15
+a1-shark             costs 51.2 +-4.3  nothing   0%  hurt in  72% of turns  9.3 turns, most 10 | starter 48, shoal-6 52, rise-6 47, bones-6 53, vent-6 71 (1/2), gulp-6 38
+a1-biggest           costs 36.4 +-7.3  nothing   0%  hurt in  69% of turns  8.3 turns, most 10 | starter 56 (1/2), shoal-6 25, rise-6 25, bones-6 23, vent-6 74 (1/2), gulp-6 16
+boss-1               costs 60.7 +-3.9  nothing   0%  hurt in  83% of turns  10.5 turns, most 12 | starter 80 (0/2), shoal-6 51, rise-6 54, bones-6 52, vent-6 72 (1/2), gulp-6 56
+a2-fangtooth         costs 56.0 +-10.4  nothing   0%  hurt in  77% of turns  8.6 turns, most 10 | shoal 80 (0/1), rise 34, bones 33, vent 80 (0/1), gulp 53
+a2-first-teeth       costs 27.4 +-6.9  nothing   0%  hurt in  63% of turns  6.8 turns, most 8 | shoal 25, rise 27, bones 12, vent 53, gulp 20
+a2-giant             costs 43.8 +-9.8  nothing   0%  hurt in  83% of turns  7.8 turns, most 9 | shoal 23, rise 35, bones 35, vent 80 (0/1), gulp 46
+a2-first-lamp        costs 33.0 +-6.9  nothing   0%  hurt in  79% of turns  6.8 turns, most 8 | shoal 23, rise 42, bones 21, vent 56, gulp 23
+a2-first-cold        costs 32.0 +-5.7  nothing   0%  hurt in  59% of turns  7.4 turns, most 9 | shoal 39, rise 32, bones 12, vent 31, gulp 46
+a2-red               costs 47.6 +-10.2  nothing   0%  hurt in  97% of turns  8.0 turns, most 9 | shoal 61, bones 29, rise 26, vent 80 (0/1), gulp 42
+boss-2               costs 74.4 +-5.6  nothing   0%  hurt in  79% of turns  8.8 turns, most 10 | shoal 80 (0/1), rise 80 (0/1), bones 52, vent 80 (0/1), gulp 80 (0/1)
+a3-first-slime       costs 43.6 +-15.5  nothing   0%  hurt in  68% of turns  6.6 turns, most 8 | shoal-late 10, rise-late 13, bones-late 35, vent-late 80 (0/1), gulp-late 80 (0/1)
+a3-spider            costs 47.0 +-6.8  nothing   0%  hurt in  73% of turns  8.0 turns, most 9 | shoal-late 32, rise-late 45, bones-late 39, vent-late 72, gulp-late 47
+a3-first-shells      costs 36.8 +-8.8  nothing   0%  hurt in  67% of turns  7.4 turns, most 9 | shoal-late 18, rise-late 33, bones-late 23, vent-late 68, gulp-late 42
+a3-unfed             costs 62.4 +-9.1  nothing   0%  hurt in  67% of turns  8.4 turns, most 9 | shoal-late 79, rise-late 44, bones-late 37, vent-late 80 (0/1), gulp-late 72
+a3-first-frozen      costs 47.8 +-9.5  nothing   0%  hurt in  78% of turns  7.4 turns, most 8 | shoal-late 75, rise-late 59, bones-late 30, vent-late 52, gulp-late 23
+boss-3               costs 80.0 +-0.0  nothing   0%  hurt in  82% of turns  7.8 turns, most 9 | shoal-late 80 (0/1), rise-late 80 (0/1), bones-late 80 (0/1), vent-late 80 (0/1), gulp-late 80 (0/1)
+
+On Regular, one fight a deck:
+
+The starter alone on Hard, ten fights (numbers of 5eea0ca86 with Carmine 130 and 70):
+== fit3-s
+20 fights on Hard, seeds from 11000, 69 s
+boss-2               costs 78.0 +-1.2  nothing   0%  hurt in  72% of turns  12.1 turns, most 14 | starter 78 (3/10)
+boss-3               costs 80.0 +-0.0  nothing   0%  hurt in  66% of turns  11.4 turns, most 13 | starter 80 (0/10)

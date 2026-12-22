@@ -1,0 +1,17 @@
+# notes: kernel lane (worktree ~/wt/kernel, branch pelagic/kernel)
+- 06:20 read everything. Decisions: a line's names/verbs come from one registry (verbs/index.ts); Ctx is an object with fields (me it sub foe aim aims picked n blocked cause); counts are read as a line starts (pre-evaluated), `food`, picks and `burnednow`/`lastvent` live.
+- A line is one thing: a trick's whole line is done, then what it set off (rules 3). table.py answers in the middle of a trick; the words win.
+- Hearers are those there when the event happens; they answer if they still stand, or if the event is about themselves.
+- Keys everywhere in the state are content ids (underscores): idOf("vent-shrimp") = "vent_shrimp".
+- Foes at 0: kernel takes health itself and removes them (needs `atZero: "stays"` in index.ts).
+- s.flags.ended = 1 from END TURN until her next turn starts: a look then takes the dearest card by itself.
+- (06:20's `s.flags.ended` is now `turn.ending`, `ENDED` in queue.ts.)
+- 06:55 state: everything of steps 2-5 is written and held against its sentence: test/cards.test.ts (cards lane, step 2), test/later-cards.test.ts (the rest, the two-colour sources, the keepsakes), test/fall.test.ts (queue, floor, looks, mana, ink, stones, kit, draw, telling), test/every-card.test.ts (all cards and keepsakes in random fights; FIGHTS=n FIRST=seed for a long run: 18000 fights clean on the worker).
+- To try a card that is not there: packWith({ key: { body, cost, rule, ask } }, { keepsake: rule }) in test/helpers/fight.ts, given to `new Water({...}, pack)`.
+- SPEED, a random player's fights, node 24, `events: false`, best of many runs on a shared machine (load 11-18; under that load it swings up to 4x): a play 40-50 us, END TURN with the hunt's answer and the next draw 90-145 us, a whole turn 0.2-0.25 ms, listing what is legal 65-90 us a time, a copy of the state 20-25 us (the largest single share: core's copyJson, about a fifth). The queue itself is about a tenth. A chain that runs to the 99 costs more, and ends.
+- A body with no card gets a new id each time it joins again; a line knows it by the first (`firstId`, flag `turn.same <id>`). Before that a Beaked Whale and its Twin Pearl twin never ended.
+- A line of a body that has left and joined again still answers if it is about itself (as Magic's do); "every other follower" then includes its new self.
+- timesjoined and the marks of "do again what they did" are kept only for a deck with a card that reads them (COUNT_JOINS, follow_the_light): add a card there if it reads them.
+- Young: a static of the card itself that must hold while it is young is read with `cardStatic` (Ocean Sunfish); all others with `ownStatic`, which is 0 while young.
+- A grown Young one keeps its place on the floor, and "joins" for all who hear.
+- Growth across fights: `wonGrowth` (state.ts) runs the `won:` lines; run's fallRunClose must call it.

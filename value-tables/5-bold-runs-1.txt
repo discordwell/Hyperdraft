@@ -1,0 +1,39 @@
+24 runs, 17 won (70%); a won run ends on 62 health
+lost to: act 1 a1_first_threads 2, act 3 a3_spider 1, act 2 a2_first_cold 1, act 1 a1_first_fangs 1, act 1 a1_shark 1, act 2 boss_2 1
+  act 1: 24 came, 4 fell
+  act 2: 20 came, 2 fell
+  act 3: 18 came, 1 fell
+at the end: 8.3 keepsakes, deck 23.4, practised 4.5; of those who won 10.4, 24.6, 5.5
+act 1 normal           n 104  costs   7.2  half under   6  most  27  nothing  24%   6.1 turns, most 8
+act 1 elite            n  51  costs  10.9  half under  10  most  35  nothing  11%   7.2 turns, most 9
+act 1 boss             n  20  costs  11.1  half under  11  most  32  nothing  30%   8.1 turns, most 11
+act 2 normal           n  89  costs   3.6  half under   2  most  19  nothing  47%   5.4 turns, most 8
+act 2 elite            n  39  costs   8.5  half under   8  most  39  nothing  35%   6.7 turns, most 9
+act 2 boss             n  19  costs   7.2  half under   3  most  28  nothing  36%   7.5 turns, most 10
+act 3 normal           n  82  costs   1.8  half under   0  most  26  nothing  75%   5.7 turns, most 7
+act 3 elite            n  34  costs   6.1  half under   4  most  38  nothing  38%   6.9 turns, most 10
+act 3 boss             n  17  costs   1.5  half under   0  most   8  nothing  70%   6.2 turns, most 9
+
+a1_biggest             n  15  costs   9.4  half under   9  most  25  nothing   6%   6.9 turns, most 9
+a1_first_fangs         n  36  costs   9.1  half under   8  most  27  nothing  13%   6.2 turns, most 8
+a1_first_stragglers    n  34  costs   6.5  half under   6  most  24  nothing  29%   5.8 turns, most 8
+a1_first_threads       n  34  costs   5.9  half under   6  most  20  nothing  29%   6.2 turns, most 8
+a1_long                n  15  costs   9.3  half under  10  most  20  nothing   6%   7.3 turns, most 9
+a1_shark               n  21  costs  13.1  half under  11  most  35  nothing  19%   7.4 turns, most 9
+a2_fangtooth           n  12  costs  11.1  half under  12  most  22  nothing  16%   6.9 turns, most 9
+a2_first_cold          n  34  costs   3.1  half under   2  most  15  nothing  41%   5.3 turns, most 8
+a2_first_lamp          n  25  costs   3.7  half under   0  most  19  nothing  52%   5.3 turns, most 7
+a2_first_teeth         n  30  costs   4.0  half under   3  most  17  nothing  50%   5.7 turns, most 8
+a2_giant               n  15  costs   8.4  half under   5  most  39  nothing  46%   7.0 turns, most 8
+a2_red                 n  12  costs   5.9  half under   4  most  24  nothing  41%   6.1 turns, most 8
+a3_first_frozen        n  28  costs   3.7  half under   0  most  26  nothing  60%   5.8 turns, most 7
+a3_first_shells        n  28  costs   0.5  half under   0  most  11  nothing  92%   5.9 turns, most 7
+a3_first_slime         n  26  costs   1.3  half under   0  most  11  nothing  73%   5.4 turns, most 7
+a3_spider              n  20  costs   4.8  half under   2  most  22  nothing  50%   6.8 turns, most 8
+a3_unfed               n  14  costs   7.9  half under   4  most  38  nothing  21%   7.0 turns, most 10
+boss_1                 n  20  costs  11.1  half under  11  most  32  nothing  30%   8.1 turns, most 11
+boss_2                 n  19  costs   7.2  half under   3  most  28  nothing  36%   7.5 turns, most 10
+boss_3                 n  17  costs   1.5  half under   0  most   8  nothing  70%   6.2 turns, most 9
+
+keepsakes (held at the end by, won, health lost a fight of Act 3): loose_spine 5 100% 2; spiny_shell 3 100% 1; leather_trunk 3 100% 2; jawbone 4 100% 2; barnacles 4 100% 3; fishing_float 7 100% 2; driftwood 4 100% 2; divers_weight 5 100% 1; message_in_a_bottle 3 100% 3; squirt 3 100% 4; rusty_bell 4 100% 2; picked_bones 6 100% 3; bit_of_amber 3 100% 3; ash_tray 3 100% 3; iron_filings 3 100% 2; cairn 3 100% 3; pumice 4 100% 3; scrap_of_glims_light 18 94% 3; hollow_stone 7 86% 3; bill_chip 20 85% 3; glass_bottle 6 83% 2; rib_cage 6 83% 1
+cards (held at the end by, won, health lost a fight of Act 3): eelpout 5 100% 2; lantern_shark 4 100% 1; coelacanth 17 94% 2; herring_ball 12 92% 2; snipe_eel 10 90% 2; salp 7 86% 3; ventworm 5 80% 3; krill 5 80% 2; bone_worm 7 71% 4; rockfish 24 71% 3; silt 24 71% 3; wreckfish 24 71% 3; goatfish 24 71% 3; grouper 20 70% 3; immortal_jelly 12 67% 4; nautilus 3 67% 5; bristlemouth 3 67% 2; handsaw_fish 3 67% 3; humboldt_squid 4 50% 3; sea_cucumber 9 44% 4; nip 9 33% 5

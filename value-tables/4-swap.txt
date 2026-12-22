@@ -1,0 +1,14 @@
+== swap
+140 fights on Hard, seeds from 15000, 232 s
+
+a1-first-stragglers  costs  7.0 +-1.1  nothing   0%  hurt in  50% of turns  6.0 turns, most 7 | starter 7
+a1-first-threads     costs  6.0 +-1.7  nothing  20%  hurt in  33% of turns  6.2 turns, most 7 | starter 6
+a1-first-fangs       costs 12.2 +-3.2  nothing   0%  hurt in  59% of turns  6.4 turns, most 7 | starter 12
+a1-long              costs  9.6 +-1.3  nothing   0%  hurt in  42% of turns  7.2 turns, most 8 | starter 10
+a1-shark             costs 18.0 +-6.1  nothing   0%  hurt in  48% of turns  7.8 turns, most 8 | starter 18
+a1-biggest           costs 10.6 +-1.8  nothing   0%  hurt in  52% of turns  7.0 turns, most 8 | starter 11
+boss-1               costs 39.0 +-3.2  nothing   0%  hurt in  64% of turns  9.2 turns, most 10 | starter 39
+
+:rockfish>krill          saves   3.7 +-1.7  turns -0.8  fights won +0 of 35 | starter 4
+:rockfish>bristlemouth   saves   3.3 +-1.8  turns -0.7  fights won +0 of 35 | starter 3
+:rockfish>little-fry     saves   0.3 +-1.8  turns  0.1  fights won +0 of 35 | starter 0

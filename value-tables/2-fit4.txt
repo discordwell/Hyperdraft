@@ -1,0 +1,28 @@
+== fit4-1
+126 fights on Hard, seeds from 12000, 105 s
+a1-first-threads     costs  6.1 +-0.8  nothing   6%  hurt in  38% of turns  5.8 turns, most 7 | starter 7, shoal-6 4, rise-6 5, bones-6 7, vent-6 8, gulp-6 7
+a1-first-stragglers  costs  3.6 +-0.9  nothing  39%  hurt in  21% of turns  5.7 turns, most 7 | starter 1, shoal-6 3, rise-6 4, bones-6 3, vent-6 2, gulp-6 8
+a1-first-fangs       costs  2.8 +-0.8  nothing  50%  hurt in  20% of turns  5.8 turns, most 7 | starter 2, shoal-6 2, rise-6 4, bones-6 1, vent-6 7, gulp-6 0
+a1-long              costs 11.3 +-1.3  nothing   0%  hurt in  51% of turns  7.3 turns, most 9 | starter 13, shoal-6 15, rise-6 4, bones-6 11, vent-6 15, gulp-6 10
+a1-shark             costs 10.8 +-1.8  nothing  11%  hurt in  35% of turns  7.2 turns, most 8 | starter 15, shoal-6 5, rise-6 16, bones-6 3, vent-6 21, gulp-6 6
+a1-biggest           costs 18.2 +-4.2  nothing   0%  hurt in  56% of turns  7.8 turns, most 15 | starter 13, shoal-6 13, rise-6 14, bones-6 8, vent-6 13, gulp-6 47 (2/3)
+boss-1               costs 39.3 +-2.3  nothing   0%  hurt in  70% of turns  9.7 turns, most 11 | starter 34, shoal-6 34, rise-6 46, bones-6 47, vent-6 44, gulp-6 30
+== fit4-2
+70 fights on Hard, seeds from 12000, 91 s
+a2-first-teeth       costs  8.3 +-2.2  nothing  10%  hurt in  34% of turns  6.1 turns, most 7 | shoal 11, rise 2, bones 4, vent 10, gulp 16
+a2-first-cold        costs  8.2 +-2.2  nothing  20%  hurt in  32% of turns  6.7 turns, most 11 | shoal 9, rise 8, bones 2, vent 12, gulp 11
+a2-first-lamp        costs 19.4 +-7.6  nothing  10%  hurt in  49% of turns  7.6 turns, most 15 | shoal 12, rise 11, bones 3, vent 23, gulp 49 (1/2)
+a2-fangtooth         costs 33.6 +-5.6  nothing   0%  hurt in  66% of turns  8.5 turns, most 10 | shoal 32, rise 27, bones 31, vent 60, gulp 20
+a2-red               costs 30.6 +-7.0  nothing   0%  hurt in  63% of turns  9.0 turns, most 11 | shoal 38, rise 47, bones 11, vent 47, gulp 11
+a2-giant             costs 36.0 +-3.3  nothing   0%  hurt in  68% of turns  9.1 turns, most 13 | shoal 29, rise 34, bones 31, vent 54, gulp 33
+boss-2               costs 40.2 +-7.4  nothing  10%  hurt in  54% of turns  10.8 turns, most 15 | shoal 43, rise 40, bones 19, vent 71 (1/2), gulp 29
+== fit4-3
+60 fights on Hard, seeds from 12000, 113 s
+a3-first-slime       costs 31.1 +-6.9  nothing   0%  hurt in  53% of turns  7.4 turns, most 10 | shoal-late 34, rise-late 14, bones-late 23, vent-late 36, gulp-late 50 (1/2)
+a3-first-frozen      costs  9.7 +-3.2  nothing  20%  hurt in  28% of turns  6.6 turns, most 7 | shoal-late 19, rise-late 10, bones-late 0, vent-late 6, gulp-late 14
+a3-first-shells      costs 21.3 +-7.5  nothing  20%  hurt in  44% of turns  7.6 turns, most 10 | shoal-late 26, rise-late 14, bones-late 10, vent-late 52 (1/2), gulp-late 7
+a3-unfed             costs 11.1 +-2.9  nothing  10%  hurt in  27% of turns  7.9 turns, most 9 | shoal-late 8, rise-late 17, bones-late 4, vent-late 17, gulp-late 11
+a3-spider            costs 31.3 +-7.1  nothing   0%  hurt in  59% of turns  8.3 turns, most 10 | shoal-late 32, rise-late 30, bones-late 9, vent-late 41, gulp-late 46
+boss-3               costs 47.7 +-9.7  nothing   0%  hurt in  48% of turns  10.6 turns, most 14 | shoal-late 79 (1/2), rise-late 47, bones-late 15, vent-late 80 (0/2), gulp-late 19
+
+[exited with code 0]

@@ -1,0 +1,62 @@
+== ksA
+456 fights on Hard, seeds from 17000, 551 s
+
+a1-biggest           costs 18.5 +-4.1  nothing   0%  hurt in  67% of turns  7.3 turns, most 8 | starter 22, bones-6 28, rise-6 15, shoal-6 9
+boss-1               costs 31.3 +-5.2  nothing   0%  hurt in  61% of turns  9.0 turns, most 10 | starter 42, bones-6 20, rise-6 38, shoal-6 25
+
++barnacles               saves  23.0 +-4.0  turns -1.5  fights won +0 of 8 | starter 30, bones-6 21, rise-6 27, shoal-6 16
++loose_spine             saves  17.8 +-4.1  turns -0.8  fights won +0 of 8 | starter 26, bones-6 16, rise-6 23, shoal-6 7
++bill_chip               saves  13.3 +-3.6  turns -1.3  fights won +0 of 8 | starter 19, bones-6 19, rise-6 11, shoal-6 5
++spiny_shell             saves  12.1 +-3.0  turns -0.3  fights won +0 of 8 | starter 19, bones-6 12, rise-6 17, shoal-6 2
++rusty_bell              saves  11.8 +-1.8  turns -1.3  fights won +0 of 8 | starter 16, bones-6 12, rise-6 10, shoal-6 10
++tide_table              saves  11.1 +-3.4  turns -0.1  fights won +0 of 8 | starter 21, bones-6 15, rise-6 10, shoal-6 -1
++bit_of_amber            saves  11.1 +-2.6  turns -0.5  fights won +0 of 8 | starter 13, bones-6 8, rise-6 13, shoal-6 11
++hollow_stone            saves  11.0 +-2.5  turns -0.9  fights won +0 of 8 | starter 19, bones-6 14, rise-6 6, shoal-6 7
++torn_sail               saves  10.9 +-2.2  turns -0.1  fights won +0 of 8 | starter 15, bones-6 13, rise-6 12, shoal-6 4
++cairn                   saves  10.8 +-3.4  turns -0.6  fights won +0 of 8 | starter 22, bones-6 10, rise-6 11, shoal-6 1
++ambergris               saves   8.6 +-2.4  turns -0.1  fights won +0 of 8 | starter 10, bones-6 16, rise-6 6, shoal-6 3
++cuttlebone              saves   8.3 +-2.4  turns -0.3  fights won +0 of 8 | starter 1, bones-6 17, rise-6 8, shoal-6 8
++squid_pen               saves   7.0 +-2.4  turns -0.4  fights won +0 of 8 | starter 9, bones-6 11, rise-6 6, shoal-6 2
++bright_pebble           saves   6.6 +-2.2  turns  0.0  fights won +0 of 8 | starter 13, bones-6 6, rise-6 9, shoal-6 -1
++cork                    saves   6.3 +-3.7  turns  0.0  fights won +0 of 8 | starter 3, bones-6 11, rise-6 14, shoal-6 -3
++lunch_tin               saves   6.0 +-3.6  turns -0.1  fights won +0 of 8 | starter 12, bones-6 10, rise-6 8, shoal-6 -5
++picked_bones            saves   5.9 +-3.3  turns  0.3  fights won +0 of 8 | starter 11, bones-6 -3, rise-6 5, shoal-6 11
++cracked_stone           saves   5.1 +-1.6  turns -0.1  fights won +0 of 8 | starter 6, bones-6 7, rise-6 4, shoal-6 5
++mermaids_purse          saves   4.9 +-2.3  turns -0.4  fights won +0 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 9
++glass_bottle            saves   4.8 +-4.0  turns  0.0  fights won +0 of 8 | starter 8, bones-6 15, rise-6 2, shoal-6 -5
++ships_bell              saves   4.6 +-4.1  turns -0.3  fights won +0 of 8 | starter 18, bones-6 -11, rise-6 10, shoal-6 2
++full_net                saves   4.1 +-2.5  turns -0.3  fights won +0 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 7
++lantern_shard           saves   4.1 +-2.4  turns -0.4  fights won +0 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 6
++music_box               saves   4.1 +-2.2  turns -0.5  fights won +0 of 8 | starter 2, bones-6 9, rise-6 6, shoal-6 1
++message_in_a_bottle     saves   3.9 +-2.3  turns -0.5  fights won +0 of 8 | starter 2, bones-6 9, rise-6 5, shoal-6 1
++manganese_heart         saves   3.8 +-8.9  turns  0.3  fights won -1 of 8 | starter 22, bones-6 10, rise-6 11, shoal-6 -28
++leather_trunk           saves   3.5 +-2.4  turns -0.5  fights won +0 of 8 | starter 12, bones-6 -5, rise-6 4, shoal-6 3
++sunken_log              saves   3.4 +-4.6  turns  0.3  fights won +0 of 8 | starter 12, bones-6 10, rise-6 4, shoal-6 -12
++inkwell                 saves   2.3 +-3.2  turns  0.4  fights won +0 of 8 | starter -5, bones-6 -1, rise-6 4, shoal-6 10
++grave_goods             saves   2.0 +-5.3  turns  0.1  fights won +0 of 8 | starter 2, bones-6 9, rise-6 12, shoal-6 -15
++pearl_shell             saves   0.9 +-3.8  turns  0.0  fights won +0 of 8 | starter 9, bones-6 -8, rise-6 8, shoal-6 -6
++squirt                  saves  -0.4 +-7.8  turns  0.3  fights won -1 of 8 | starter 7, bones-6 -29, rise-6 12, shoal-6 8
++divers_weight           saves  -0.6 +-8.2  turns  0.8  fights won -1 of 8 | starter 10, bones-6 9, rise-6 5, shoal-6 -26
++sailors_ledger          saves  -0.9 +-8.0  turns  1.1  fights won -1 of 8 | starter 7, bones-6 9, rise-6 4, shoal-6 -23
++crossed_spines          saves  -1.5 +-7.8  turns  1.0  fights won -1 of 8 | starter 5, bones-6 11, rise-6 5, shoal-6 -27
++crab_claw               saves  -1.8 +-8.1  turns  0.6  fights won -1 of 8 | starter 11, bones-6 5, rise-6 6, shoal-6 -28
++fishing_float           saves  -1.9 +-4.8  turns  0.8  fights won +0 of 8 | starter 4, bones-6 -6, rise-6 5, shoal-6 -11
++scrap_of_glims_light    saves  -3.4 +-7.5  turns  0.5  fights won -1 of 8 | starter 4, bones-6 4, rise-6 4, shoal-6 -25
++blot                    saves  -3.8 +-7.6  turns  0.6  fights won -1 of 8 | starter 6, bones-6 7, rise-6 0, shoal-6 -28
++mussel_shell            saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++sea_glass               saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++brass_pulley            saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++jawbone                 saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++gizzard_stone           saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++kettle                  saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++pumice                  saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++ash_tray                saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++warm_stone              saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++rib_cage                saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++moon_snail_collar       saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++driftwood               saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++twin_pearl              saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++glims_rod               saves  -4.3 +-7.5  turns  0.5  fights won -1 of 8 | starter 2, bones-6 9, rise-6 0, shoal-6 -28
++egg_case                saves  -5.1 +-7.5  turns  0.4  fights won -1 of 8 | starter 2, bones-6 9, rise-6 -4, shoal-6 -28
++iron_filings            saves  -5.3 +-7.5  turns  0.6  fights won -1 of 8 | starter -2, bones-6 9, rise-6 0, shoal-6 -28
++cracked_jar             saves  -6.8 +-8.0  turns  1.6  fights won -1 of 8 | starter 5, bones-6 -28, rise-6 8, shoal-6 -12
