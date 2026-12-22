@@ -3,7 +3,7 @@
 //
 // - the gods' moments said over the stage: the owner's line when a feat lets a debt go (rules 1, first-timer 2), a
 //   Bailiff come in, by his god (first-timer 7), clear of every intent and plate;
-// - the sticker: "Ride on" always, "Fight over" while the last landing replays (first-timer 14), and the
+// - the sticker: "Ride on" always, nothing of the end while the last landing replays (first-timer 14), and the
 //   ride's whole price in the line's words (first-timer 1; LN502);
 // - a foe's intent: a plain hit headed "Hit" (first-timer 4), a Bailiff's god's mark on his plate (LN624), a foe just in
 //   marked as waiting (10), the Sisters' bell for the penance alone (12);
@@ -192,7 +192,8 @@ describe("a moment of the gods", () => {
 // ---- the sticker ------------------------------------------------------------------------------------------------------------
 
 describe("the sticker", () => {
-  it('says "Fight over", not "Can\'t ride now", while the landing that won the fight replays', () => {
+  // Regression (2026-12-22): "Fight over" hung by the sticker from the first frames of the landing that won, before its blow.
+  it("says nothing of how the fight ends, nor that she can't ride, while the landing that won it replays", () => {
     const before = edit(game, lay(troopers(), ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie"]), (es) => {
       for (const e of es.enc.enemies) e.hp = 1;
     });
@@ -204,10 +205,9 @@ describe("the sticker", () => {
     const newest = after.getSnapshot().model;
     expect(newest.obs!.screen.view).not.toBe("encounter");
     const m = view(after, Fight, { ...newest, shown: shown.obs, view: shown.view });
-    const t = sticker(m);
-    expect(t.tag).toContain("disabled");
-    expect(words(m)).toContain("Fight over");
+    expect(words(m)).not.toContain("Fight over");
     expect(words(m)).not.toContain("Can't ride now");
+    expect(m).not.toContain('data-action-key="land"');
   });
 
   // First-timer 1: riding hid its real price. LN502 (2026-12-19): where the screen shows an outcome first, the ride is a

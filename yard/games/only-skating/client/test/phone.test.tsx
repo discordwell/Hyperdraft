@@ -24,6 +24,7 @@ import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { look } from "../art.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
@@ -282,6 +283,11 @@ describe("every page of a run on a phone", () => {
           // The cart's removal is one control: the deck it opens holds the rest (shop.test.tsx).
           if (a.t === "removeCard") {
             if (!drawn(html, { "data-control": TAKE_OUT.open })) missing.push(`${f.id}: the cart's removal`);
+            continue;
+          }
+          // What is paid for or cannot be taken back is lifted before it is taken: its control brings it up large.
+          if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade") {
+            if (!drawn(html, { "data-control": CLOSER.at(l.key as string) })) missing.push(`${f.id}: ${l.key} (its closer look)`);
             continue;
           }
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);

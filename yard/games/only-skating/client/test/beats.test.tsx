@@ -21,6 +21,7 @@ import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
+import { landingOn } from "../playback.ts";
 import { inLine } from "../skin/plays.ts";
 import { godsOfRun } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -163,6 +164,19 @@ describe("a landing", () => {
     expect(attack.at.slice(0, 2)).toEqual([FIG.foe(1), FIG.foe(2)]);
     expect(beatsOf(land.laid, "hit").slice(0, 2).map((h) => h.who)).toEqual([FIG.foe(1), FIG.foe(2)]);
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
+  });
+
+  // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as
+  // big as it takes to fell him; the number is what she landed.
+  it("says the whole of what it brings over the foe it fells, and over the next what the first left of it", () => {
+    const l = lineOfThree();
+    const s = edit(game, l.state, (es) => {
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const deals = landingOn(observe(game, s), 1)!.deals;
+    expect(deals).toBeGreaterThan(2);
+    const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
+    expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
   });
 
   it("puts what it set off before its blow on the blow, so nothing stands between her wind-up and the hit", () => {
