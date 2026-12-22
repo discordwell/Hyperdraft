@@ -232,6 +232,8 @@ Where a part comes from is half of what it does.
 
 A list with nothing left to give deals an ordinary part.
 
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Crossed Ledger for a debt you owe, Best Trick Medal for a card that says "the trick before it", and Cracked Deck and the Dark God's Wheels for a blessing. Dealt to anybody, the Medal did something in 5% of the fights it was held in and the last two in none.
+
 ### Landing 1: the eight a player notices most
 
 | Part | | Says | Comes from | What it does to a run | New word |
@@ -281,7 +283,7 @@ A list with nothing left to give deals an ordinary part.
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
 | **Twin Tail** | boss | Every third trick you play in a turn happens twice. | any boss | The order of a long turn matters. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, add 5 to the line. | dealt anywhere | Decay pays. | `shed` |
+| **Sawdust** | common | When you lose a symbol from the bar, +5 to the line. | dealt anywhere | Decay pays. | `shed` |
 | **Pro Model** | rare | Each fight starts with one of your Styles in play. | dealt anywhere | One Style is enough to build on. |  |
 | **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | the Oathless Knight's own | Owe more, on purpose. |  |
 | **Worn-In Deck** | rare | When you shuffle your deck, put one of each kind you are missing on the bar. | the run list | The lap starts the mix. | `shuffle` |
@@ -437,11 +439,16 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Pit Pass** hits after they do, through the foes' Block, and also where the closing-in hit is held or goes into the line.
 - **Heavy Wheels** puts its points on every trick's face. A plain card under Locals Only is a trick, so it has them too.
 - **No Skating Sign** goes by the cards filed under each kind, Styles too. Where two tie for fewest it is the first of them, in the order spin, grind, hand tricks, flip, and the reward page says which.
-- **Crossed Ledger** sends a Bailiff's hit to the foe with the most health who is not a Bailiff. It is offered only while you owe.
+- **Crossed Ledger** sends a Bailiff's hit to the foe with the most health who is not a Bailiff. While he does, a small ledger stands beside his next hit and says who gets it.
 - **Kicker** doubles each time the landing carries on. The forecast and the blow use one function.
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
-- **Notched Deck** adds its point once a landing.
+- **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
+- **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes.
+- **Unbending Plate** rounds up, so 1 Block stays 1.
+- **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
+- **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.
+- **Sawdust** hears a symbol that decay takes and one that a card sells, each on its own.
 
 ## Left out, and why
 

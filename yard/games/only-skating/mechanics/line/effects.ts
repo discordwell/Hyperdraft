@@ -933,6 +933,11 @@ function doWords(d: Do, c: Clause, arm: Arm): string {
   if (d.per === undefined) return ACTS[d.act].say(d.n, "", d, on, next);
   const much = d.per === "spent" && c.purse === "block" && d.every === undefined;
   const said = much ? THAT_MUCH : perSaid(d, arm, c.purse);
+  // One for each health lost is said as one amount: "gain that much Block".
+  if (d.per === "lost" && d.n === 1 && d.every === undefined) {
+    const one = ACTS[d.act].say(1, "", d, on, next);
+    if (one.startsWith("gain 1 ")) return one.replace("1", THAT_MUCH);
+  }
   if (!much && (COUNTS[d.per].noun !== true || d.every !== undefined)) return ACTS[d.act].say(d.n, ` ${said}`, d, on, next);
   const what = shareOf(d.n, said);
   return ACTS[d.act].of?.(what) ?? ACTS[d.act].say(d.n, ` for ${what}`, d, on);
