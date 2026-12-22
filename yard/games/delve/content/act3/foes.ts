@@ -98,7 +98,8 @@ const kingsCall = (): Part => unless("song", call("hallminer", KING.rankCap));
 // reference player lost no health to three King's Miners in 4 fights of 4 (dev seeds, Hard). Before: the Miner's Strike
 // 14 and Two Blows 8 twice, the Mender's Hammer 19. The Lamp-eater keeps its hits: its reach passes every wall, and
 // raised to 22 and 11 twice it took 43 health a fight from the reference player as a cold open (37.5 as it is; 100 Hard
-// runs), where one ordinary fight should not end a healthy run (L7).
+// runs), where one ordinary fight should not end a healthy run (L7). Two together still cost more than either harder
+// fight, so the cold open brings them in order (fights.ts, the A4 fixer).
 const FOES = {
   // The King's Miner and the Horn-blower come up the stair into act two as well (content/act2/foes.ts `KingsFolk`):
   // one figure each for both acts, stated here.

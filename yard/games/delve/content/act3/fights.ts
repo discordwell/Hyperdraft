@@ -59,8 +59,12 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household", "household"] },
   // One Mender alone: the heavy one who breaks walls.
   { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["tender"] },
-  // Two Lamp-eaters together: reach past every wall.
-  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"] },
+  // Two Lamp-eaters in order: each reaches past every wall, so Guard is the answer, and the second comes as the room is
+  // cleared. A4 r1 (the fixer, L7): together, as a cold open every road may meet first, they cost a player more health
+  // than either of the act's harder fights from the same decks (from the decks the reference brought into act three, 48
+  // Hard runs: 38.5 lost on a win and 2 runs of 16 ended, against 24.7 and 24.6 at the elites; the strongest player lost
+  // 39.9 of 68). In order the reference loses 12.4 and none end (test/act3.test.ts holds the order).
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry"], then: ["hungry"] },
   // The middle: two of the King's Miners come for the keystone, and a Mender after them, in order.
   { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household", "household"], then: ["tender"] },
   // The pool.

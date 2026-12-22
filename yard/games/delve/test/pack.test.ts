@@ -84,12 +84,13 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
 //
 // A4 (2026-12-18, the acts rough): every act's foes and fights are now its own (content/act1/, act2/, act3/). The
 // simulation's seventeen kinds keep their keys, names and health; the twenty fights keep their ids, places and tiers;
-// four fights changed their foes (10 and 11 come in two waves, 19 is the Mender and the Shield-bearer, 20 the King
-// behind his rank), and each act's noise wakes its own kinds. Each change is its act author's, said in its file.
+// five fights changed their foes (10 and 11 come in two waves, 19 is the Mender and the Shield-bearer, 20 the King
+// behind his rank, and 17's two Lamp-eaters come in order, the A4 fixer's, L7), and each act's noise wakes its own kinds.
+// Each change is said in its act's file. The table holds each fight's first wave.
 const SIM_FIGHTS: readonly (readonly [Place, string])[] = [
   ["fell", "wolf wolf"], ["fell", "stone"], ["fell", "noonman noonman"], ["fell", "bear"], ["fell", "wolf wolf wolf"], ["fell", "thaw"], ["fell", "tor"],
   ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler"], ["salt", "watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
-  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry hungry"], ["hall", "tender household household"], ["hall", "tender2 bearer"], ["hall", "hallminer hallminer stowe"],
+  ["hall", "household household household"], ["hall", "tender"], ["hall", "hungry"], ["hall", "tender household household"], ["hall", "tender2 bearer"], ["hall", "hallminer hallminer stowe"],
 ];
 const SIM_TIER: Readonly<Record<number, string>> = { 6: "elite", 7: "boss", 13: "elite", 14: "boss", 19: "elite", 20: "boss" };
 /** The simulation's seventeen kinds. */

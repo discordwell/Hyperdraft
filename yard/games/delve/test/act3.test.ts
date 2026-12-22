@@ -1,20 +1,23 @@
 // Act 3, the Old Country, as the author of act three wrote it (stage A4; content/act3/). Each rule of the act is played
-// through the engine on the pack, which joins it (content/act3/act.ts). Three are regression tests for defects the act
+// through the engine on the pack, which joins it (content/act3/act.ts). Four are regression tests for defects the act
 // had:
 // - the King idled (ask T5-king-idles; LN45, LN54, LN74): with the whole kit his opener and his call did nothing, so a
 //   Wren who laid nothing lost no health to him on his first two turns;
 // - his fight ran on after he fell (ask A3-arrivals-long): the miners he called stayed and had to be cleared;
-// - every run reached him holding the kit (LN54): the act's middle fight, which every road runs through, gave the horn.
+// - every run reached him holding the kit (LN54): the act's middle fight, which every road runs through, gave the horn;
+// - its cold open Lamp-eaters cost more health than either harder fight (L7; the A4 fixer).
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, EnemyId, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, legalAction, makeMap, newRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
-import { encounterState } from "../../../packages/sim/src/index.ts";
+import { encounterState, makeBot, playFight } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { ACT3_CASES, ACT3_ENEMIES, ACT3_FIGHTS, ACT3_PARTS, HALL_SENDS, KING, PIECE_MARKS, act3FightId, act3FoeId } from "../content/act3/index.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, PIECES } from "../content/kit.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { fightStart } from "../players/record.ts";
 
 const game = pack;
 const KING_FIGHT = act3FightId(20);
@@ -207,4 +210,36 @@ describe("act three's foes and fights", () => {
     expect(ACT3_PARTS.elites).toHaveLength(2);
     expect(game.content.map?.caseRows?.[ACT3_PARTS.late]).toBe(4);
   });
+});
+
+// Regression (A4 r1, the fixer; L7: one unlucky ordinary fight does not end a healthy run). Lamp-eaters, a cold open
+// every road may meet first in the Old Country, brought its two Lamp-eaters together, and every hit of theirs passes the
+// walls. From the decks the reference player brought into act three it cost more health than either of the act's harder
+// fights, and ended 2 runs of 16 that came in at 67 health. It brings them in order.
+describe("act three: its cold open costs less than its harder fights (L7)", () => {
+  /** Four decks the reference player (T2 with the run policy) brought into act three on Hard dev seeds, each card at its tier. */
+  const DECKS: readonly string[] = [
+    "pick@2 pick@2 pick@2 mattock@3 chisel@2 brace@1 brace@1 brace@1 wall@2 fold@1 wall@1 drive@1 gatepost@1 edgeonedge@1 glowworm@1 getbehind@1 wall@1 hatchet@1 tailings@1 turf@1 kit@1",
+    "pick@3 pick@3 pick@3 mattock@3 chisel@3 brace@1 brace@1 brace@1 wall@2 lamp@1 fold@2 tailings@1 gatepost@1 guide@1 hatchet@1 wedge@1 kit@1 prop@1 wall@1 hatchet@1 adze@1 landslide@1",
+    "pick@3 pick@3 pick@3 mattock@3 chisel@3 brace@1 brace@1 brace@1 wall@3 lamp@1 fold@1 wall@1 hurdle@1 prop@1 capstone@1 fold@1 prop@1 wall@1 spit@1 hone@1 cairn@2 gap@1",
+    "pick@3 pick@3 mattock@3 chisel@3 brace@1 brace@1 brace@1 wall@2 fold@1 tailings@1 wall@1 fold@1 weakspot@1 landslide@1 hail@1 breakguard@1 fold@1 fold@1 featherplug@1",
+  ];
+  const deckOf = (d: string) => d.split(" ").map((c) => { const [k, t] = c.split("@"); return { card: kindId(k as KindKey), tier: Number(t) }; });
+
+  /** The health T2 loses to a fight on Hard, over every deck and two seeds, coming in at 68 of 70; a fight lost costs all 68. */
+  const lost = (caseId: CaseId): number => {
+    const bot = makeBot(game, { bot: "t2", t2: { beam: 4 } });
+    let sum = 0;
+    for (const d of DECKS)
+      for (const seed of [1, 2]) {
+        const r = playFight(game, fightStart(game, { caseId, seed, deck: deckOf(d), hp: 68, maxHp: 70, mech: null, difficulty: "hard" }), bot);
+        sum += r.won ? 68 - r.hpEnd : 68;
+      }
+    return sum;
+  };
+
+  it("from the same decks, T2 loses less health at Lamp-eaters than at the Lamp-thief or at the Shield-bearer", () => {
+    const eaters = lost(act3FightId(17));
+    for (const elite of ACT3_PARTS.elites) expect(eaters, game.content.cases[elite]!.name).toBeLessThan(lost(elite));
+  }, 120_000);
 });
