@@ -30,18 +30,18 @@ type Still = { readonly act: number; readonly beacons: number; readonly unlit?: 
 const STILLS: Readonly<Record<string, Still>> = {
   // Every beacon dark, and a ferry out there.
   harbour: {
-    act: 1, beacons: 0, unlit: 2, ground: -1.55, lights: { flame: 3 },
-    stands: [stand("hero", "hero", -2.75, -0.12, 2.7)], over: (pen) => ferry(pen, -0.66, 0.31, 0.26),
+    act: 1, beacons: 0, unlit: 2, ground: -1.12, lights: { flame: 3 },
+    stands: [stand("hero", "hero", -2.55, 0.22, 2.5)], over: (pen) => ferry(pen, -0.66, 0.31, 0.26),
   },
   // A keeper before its dark beacon, First Light on it, and the last one lit behind.
   choir: {
-    act: 2, beacons: 1, ground: -1.5, lights: { flame: 6 }, strikes: true,
-    stands: [stand("hero", "hero", -2.75, -0.35, 2.1, { attack: 0.45 }), stand("foe", "enemy/moth_2_boss", 1.95, 0.1, 3, { hit: 0 })],
+    act: 2, beacons: 1, ground: -1.12, lights: { flame: 6 }, strikes: true,
+    stands: [stand("hero", "hero", -2.75, 0, 2.1, { attack: 0.45 }), stand("foe", "enemy/moth_2_boss", 1.95, 0.36, 2.8)],
   },
   // The wick caught, and the lights of the fights it was carried through.
   sound: {
-    act: 3, beacons: 2, ground: -1.55, lights: { flame: 9, caught: 1, afloat: 6, cover: 1 },
-    stands: [stand("hero", "hero", -0.95, -0.1, 2.7)],
+    act: 3, beacons: 2, ground: -1.12, lights: { flame: 9, caught: 1, afloat: 6, cover: 1 },
+    stands: [stand("hero", "hero", -1.75, 0.22, 2.5)],
   },
   // What the whole run is for: a beacon lit, and its beam over the water.
   cover: {

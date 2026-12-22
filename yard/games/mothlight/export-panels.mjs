@@ -12,13 +12,13 @@ const [{ output }] = [await build({
 })].flat();
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on("pageerror", (error) => { throw error; });
   await page.addScriptTag({ content: output.find((o) => o.type === "chunk").code });
   for (const id of await page.evaluate(() => Stills.stills)) {
     const url = await page.evaluate((key) => {
       const canvas = document.body.appendChild(document.createElement("canvas"));
-      canvas.style.cssText = `position:absolute;inset:0;width:${key === "cover" ? "1440px;height:900px" : "1280px;height:720px"}`;
+      canvas.style.cssText = `position:absolute;inset:0;width:${key === "cover" ? "1440px;height:900px" : "1600px;height:900px"}`;
       const drawn = Stills.drawStill(key, canvas);
       canvas.remove();
       return drawn;
