@@ -38,13 +38,16 @@ type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly 
 export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): boolean =>
   m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.own.word === "barrels");
 
+/** Whether kin that rest stand in the lower water on a desk: the hunter's own rule is written over them, under its life. */
+export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null && b.hunter.own !== null;
+
 /**
  * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
 export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
   const kin: readonly Homed[] = [...b.kin, ...more];
-  const under = !m.phone && b.hunter !== null && b.hunter.own !== null;
+  const under = !m.phone && lowKin(b);
   const at = new Map<number, Pt>();
   const { y, W } = m;
   for (const k of kin) if (carried(k)) at.set(k.uid, backOf(m));
