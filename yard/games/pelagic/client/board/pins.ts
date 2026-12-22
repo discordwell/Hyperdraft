@@ -15,13 +15,13 @@ type Body = Pt & { readonly w: number; readonly h: number; readonly beside: numb
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
 
-/** The numbers under a creature, lying or not; beside it where bodies stand close. */
+/** The numbers under a creature, lying or not; beside it where bodies stand close; never out of the water. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   const size = letter(m, 20, 13) / m.k;
   const under = lerp(c.h, c.w * 0.94, clamp(c.sleep)) * 0.5 + size * 0.42;
   const side = c.x + (hers ? -1 : 1) * (lerp(c.w, c.h, clamp(c.sleep)) * 0.5 + size * 1.15);
   const b = clamp(c.beside);
-  return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: lerp(c.y + under, c.y, b), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
+  return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
 function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, run: (id: number) => Pt | null): ReadonlyMap<string, Pin> {

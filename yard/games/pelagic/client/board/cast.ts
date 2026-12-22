@@ -9,6 +9,7 @@ import type { Motion } from "../../skin/poses.ts";
 import { portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import type { Measure } from "./measure.ts";
+import { WATER } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `light` 0 to 1, `pale` 0 to 1. */
 export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly sy: number; readonly motion: Motion; readonly light: number; readonly pale: number };
@@ -155,8 +156,8 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
       g.setTransform(k, 0, 0, k, 0, 0);
       for (const x of list) {
         drawFlat(g, x, act, 1);
-        if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, "#e2e8d0");
-        if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, "#1b4135");
+        if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
+        if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
       }
     },
     destroy() {},

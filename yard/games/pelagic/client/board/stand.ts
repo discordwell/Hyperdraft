@@ -52,10 +52,10 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   return at;
 }
 
-/** Behind Maren, two abreast, half hidden by her: where a fish waits. */
+/** Behind Maren, two abreast, half hidden by her: where a fish waits, under the closed eye that says so (a stranger found it covered, 2026-12-22). */
 export function shelter(i: number, n: number, m: Measure): Pt {
-  const pitch = n < 2 ? 0 : Math.min(76, 316 / (n - 1));
-  return { x: (n - 1 - i) % 2 === 1 ? 164 : 66, y: m.wait.y + m.y((i - (n - 1) / 2) * pitch) };
+  const pitch = n < 2 ? 0 : Math.min(72, 272 / (n - 1));
+  return { x: (n - 1 - i) % 2 === 1 ? 164 : 66, y: m.wait.y + m.y(24 + (i - (n - 1) / 2) * pitch) };
 }
 
 /** From how many attackers on they stand in rows: past this a free crowd's lines run through one another. */

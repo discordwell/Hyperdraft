@@ -64,7 +64,8 @@ function canyon(layer: Layer, r: Rand, kind: Place) {
       }
     }
   }
-  const j = layer('living chain', 9)
+  // Far off in the haze, so it is never taken for a creature of the fight (a stranger did, 2026-12-22).
+  const j = layer('living chain', 16)
   for (let i=0; i<28; i++) {
     const t = i/27, x = (kind === 'boss' ? 501 : 616)+389*t+28*sin(2*PI*t)
     const y = 24-202*t, a = 5+16*sin(t*PI)

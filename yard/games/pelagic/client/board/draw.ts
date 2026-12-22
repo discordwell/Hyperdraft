@@ -1,6 +1,6 @@
 // A moment of the fight, painted: the water under the animals (places, lanes, clear runs, ink), the animals in the order
 // they stand over one another, and what goes over them (the defenders' arms, food, bubbles, crossed eyes). What is where
-// is the scene's (scene.ts); how each thing looks, paint.ts's.
+// is the scene's (scene.ts); how each thing looks, skin-paint.ts's.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../skin/palette.ts";
@@ -11,8 +11,8 @@ import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
-import type { G } from "./paint.ts";
-import { LOOKS, armOf, bowWave, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./paint.ts";
+import type { G } from "./skin-paint.ts";
+import { LOOKS, WATER, armOf, bowWave, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { homes, postOf, width } from "./stand.ts";
@@ -77,7 +77,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   // The water darkens while a fish is held, but for the places it may go; and plum where this turn would kill her.
   const dark = 0.31 * mood.hold + 0.4 * mood.dusk;
   if (dark > 0.01) {
-    g.fillStyle = mood.dusk > 0.3 ? `rgba(38,14,34,${dark})` : `rgba(14,48,46,${dark})`;
+    g.fillStyle = mood.dusk > 0.3 ? WATER.dusk(dark) : WATER.dim(dark);
     g.fillRect(-20, -20, m.W + 40, m.H + 40);
     g.save();
     g.globalCompositeOperation = "destination-out";
@@ -86,8 +86,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       g.translate(p.cx, p.cy);
       g.scale(p.rx * 1.22, p.ry * 1.35);
       const f = g.createRadialGradient(0, 0, 0.55, 0, 0, 1.12);
-      f.addColorStop(0, `rgba(0,0,0,${p.lit})`);
-      f.addColorStop(1, "rgba(0,0,0,0)");
+      f.addColorStop(0, WATER.hole(p.lit));
+      f.addColorStop(1, WATER.hole(0));
       g.fillStyle = f;
       g.fillRect(-1.3, -1.3, 2.6, 2.6);
       g.restore();
@@ -199,6 +199,13 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
   }
 
+  // The two green buttons of the seabed (the owner, 2026-12-21: "when you drag your fish down you see two green buttons,
+  // e.g. one for eat and one for the food-creation ability"), under the fish that is held over them.
+  if (mood.down > 0.02 && mood.two && s.hand !== null) for (const kind of ["eat", "tend"] as const) {
+    const q = seabedButton(s, kind);
+    greenButton(g, q.x, q.y, q.r, kind, s.hand.order.kind === (kind === "eat" ? "e" : "t") ? 1 : 0, clock, clamp(mood.down));
+  }
+
   // The shade under the heap, and under the fish in the hand.
   g.save();
   g.fillStyle = C.ink;
@@ -258,9 +265,9 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     const { way, lane } = l.way;
     if (!l.live || lane.reaches <= 0 || lane.hidden || b.ink === "stops") continue;
     const e = way.pts[way.pts.length - 1]!;
-    sting(g, e.x - 2, e.y, Math.PI, 15 + Math.min(16, lane.reaches) * 2.4, "#fff3f8", clock + l.way.row, clamp(l.open) * (l.guarded ? clamp(l.past) : smooth(way.len - 60, way.len - 6, l.stop)));
+    sting(g, e.x - 2, e.y, Math.PI, 15 + Math.min(16, lane.reaches) * 2.4, WATER.onHer, clock + l.way.row, clamp(l.open) * (l.guarded ? clamp(l.past) : smooth(way.len - 60, way.len - 6, l.stop)));
   }
-  for (const r of s.runs.values()) if (r.end !== null && r.free && r.n > 0) sting(g, r.end.x + 2, r.end.y, 0, 14 + Math.min(16, r.n) * 2.4, "#f8ffe4", clock, smooth(0.7, 1, r.open));
+  for (const r of s.runs.values()) if (r.end !== null && r.free && r.n > 0) sting(g, r.end.x + 2, r.end.y, 0, 14 + Math.min(16, r.n) * 2.4, WATER.onHunter, clock, smooth(0.7, 1, r.open));
 
   // The lines, the one nearest the hunter first, so one that runs on to another passes over whoever it does not hold; the
   // one on the fish in the hand last, over everything.
@@ -346,10 +353,6 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       g.stroke();
     }
     g.restore();
-  }
-  if (mood.down > 0.02 && mood.two && s.hand !== null) for (const kind of ["eat", "tend"] as const) {
-    const q = seabedButton(s, kind);
-    greenButton(g, q.x, q.y, q.r, kind, s.hand.order.kind === (kind === "eat" ? "e" : "t") ? 1 : 0, clock, clamp(mood.down));
   }
 }
 

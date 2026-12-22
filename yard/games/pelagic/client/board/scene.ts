@@ -12,7 +12,7 @@ import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
-import { armOf, heapAt, late, quick } from "./paint.ts";
+import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, attackers, atTable, crowded, fishSize, guardSpot, homes, hunterSize, kinSize, laneWays, postOf, shelter, station } from "./stand.ts";
@@ -151,6 +151,13 @@ export class Scene {
 
   // ---- the board changes ---------------------------------------------------------------------------------------------------
 
+  /** Whether a fish still wears the bubble it came in: until it may be sent, and off it where it stands guard, which it may (a stranger took it there for a shield, 2026-12-22). */
+  private bubbled(id: FigureId): boolean {
+    const f = ofFish(id);
+    const fish = f === null ? undefined : this.fish(f);
+    return fish !== undefined && fish.fresh && (this.hand?.id === fish.id || fish.order.kind !== "g");
+  }
+
   /** Takes a new board: who has come swims in, who has gone is let go of; a new turn is a clean one. `first`: a fresh stage. */
   set(board: Board, first = false): void {
     const was = this.board;
@@ -278,8 +285,7 @@ export class Scene {
         a.tween = null;
         a.v = {};
         Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, sleep: g.sleep, roll: g.dead > 0 && a.side === "hers" ? 1 : 0, fade: a.gone ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0 });
-        const f = ofFish(a.id);
-        a.fresh = f !== null && this.fish(f)?.fresh === true && !a.gone ? 1 : 0;
+        a.fresh = this.bubbled(a.id) && !a.gone ? 1 : 0;
       }
       this.flow(2);
       this.flow(2);
@@ -351,7 +357,7 @@ export class Scene {
         const a = this.actor(b.who);
         if (a === undefined) return;
         this.thrown(a, a.side === "hers" ? -1 : 1);
-        this.burst(a.x + a.f * a.w * 0.2, a.y, "#fffbe0", 10 + 2 * Math.min(10, b.amount), 300);
+        this.burst(a.x + a.f * a.w * 0.2, a.y, WATER.flash, 10 + 2 * Math.min(10, b.amount), 300);
         this.mood.quake = Math.max(this.mood.quake, 0.25 + Math.min(0.6, b.amount * 0.06));
         return;
       }
@@ -429,7 +435,7 @@ export class Scene {
         if (kin !== this.board.hunter?.uid) {
           this.ropes.delete(kin);
           this.past.met.add(kin);
-          this.burst((a.x + at.x) / 2, (a.y + at.y) / 2, "#fffbe0", 16, 320);
+          this.burst((a.x + at.x) / 2, (a.y + at.y) / 2, WATER.flash, 16, 320);
           this.fizz((a.x + at.x) / 2, (a.y + at.y) / 2);
           this.mood.quake = Math.max(this.mood.quake, 0.4);
           this.thrown(a, -1);
@@ -500,7 +506,7 @@ export class Scene {
           const end = l === undefined ? { x: m.maren.x + 120, y: m.maren.y } : along(l.way.way, l.way.way.len);
           if (n > 0) this.wound(a, end.x + 26, end.y - 22, n, true);
         } else {
-          this.burst(a.x + a.w * 0.4, a.y, "#fffbe0", 10);
+          this.burst(a.x + a.w * 0.4, a.y, WATER.flash, 10);
           this.mood.quake = Math.max(this.mood.quake, 0.3);
           this.thrown(a, -0.8);
           if (at !== undefined && uid !== this.board.hunter?.uid) this.thrown(at, 1);
@@ -531,7 +537,7 @@ export class Scene {
   /** A blow on a life: the number flies, the body is thrown, the water shakes. */
   private wound(a: Actor, x: number, y: number, n: number, hers: boolean): void {
     this.drop(x, y, n, !hers);
-    this.burst(x, y, hers ? "#ffd9ea" : "#d8fff4", 12 + n * 2, 320);
+    this.burst(x, y, hers ? WATER.hers : WATER.theirs, 12 + n * 2, 320);
     this.mood.quake = Math.max(this.mood.quake, 0.3 + Math.min(1, n * 0.1));
     this.thrown(a, hers ? -0.5 : 0.7);
   }
@@ -825,8 +831,7 @@ export class Scene {
       follow(a, "swell", 0, 9, dt, 0.45);
       follow(a, "shake", 0, 9, dt);
       follow(a, "beside", g.beside ? 1 : 0, 12, dt);
-      const f = ofFish(a.id);
-      const fresh = f !== null && this.fish(f)?.fresh === true && !a.gone;
+      const fresh = this.bubbled(a.id) && !a.gone;
       if (!fresh && a.fresh > 0.9) this.fizz(a.x, a.y, 14);
       follow(a, "fresh", fresh ? 1 : 0, 14, dt);
       a.beat += dt * (1 + Math.hypot(a.v["x"] ?? 0, a.v["y"] ?? 0) * 0.008) * (a.sleep > 0.5 ? 0.4 : 1);

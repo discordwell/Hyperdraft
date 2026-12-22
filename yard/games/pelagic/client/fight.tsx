@@ -34,7 +34,7 @@ import type { Board } from "./board/board.ts";
 import { boardOf } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import { measureOf } from "./board/measure.ts";
-import { DOOM, LOSS } from "./board/paint.ts";
+import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { Water, useHeld, useMath } from "./board/water.tsx";
 import { faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
@@ -306,7 +306,7 @@ function InkButton(props: { readonly on: boolean; readonly actionKey: ActionKey 
   const said = `${termShort(TERM.ink)}${ink === null ? "" : ` Inked ${ink.inks} ${ink.inks === 1 ? "time" : "times"} this fight; the next ink ${nextInkSaid(ink)}.`}`;
   const tip = useTip({ title: "Ink", line: props.actionKey === null && props.why !== null ? `${said} ${props.why}` : said }, { page: THING.term(TERM.ink) });
   const small = Math.max(PHONE.text, Math.round(rect.h * 0.26));
-  const style: CSSProperties = { ...at(rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: small, fontWeight: 800, ...(on ? { background: "#3a2450", color: "#fdeef6", borderColor: "#fdeef6", boxShadow: "0 0 0 3px #7d5a9c" } : {}) };
+  const style: CSSProperties = { ...at(rect), ...CHIP, padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, fontSize: small, fontWeight: 800, ...(on ? PLATE.inked : {}) };
   const face = (
     <>
       <Glyph name="ink" size={Math.round(rect.h * 0.46)} />
@@ -346,7 +346,7 @@ function MathToggle(props: { readonly rect: Rect; readonly phone: boolean }) {
 
 /** What this turn comes to, where it ends the fight: said large, before END TURN is pressed. */
 const VERDICT = {
-  dies: { words: "YOU DIE", line: "If you end the turn now, the hunt's strikes take the last of your health.", look: { background: DOOM, color: "#fff", borderColor: LOSS } },
+  dies: { words: "YOU DIE", line: "If you end the turn now, the hunt's strikes take the last of your health.", look: PLATE.dying },
   wins: { words: "YOU WIN", line: "If you end the turn now, the hunter falls.", look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
 } as const;
 

@@ -28,6 +28,35 @@ export const LOOKS: Readonly<Record<Act, Readonly<Record<Kind, Look>>>> = {
 export const LOSS = "#f0bcd2";
 export const DOOM = "#7a1c50";
 
+/** The water's other colours, by what they are for. */
+export const WATER = {
+  /** The sea darkened round a held fish, and plum where this turn would kill her. */
+  dim: (a: number): string => `rgba(14,48,46,${a})`,
+  dusk: (a: number): string => `rgba(38,14,34,${a})`,
+  /** A hole in that dark. */
+  hole: (a: number): string => `rgba(0,0,0,${a})`,
+  /** Where a blow lands: on her, on the hunter, and where two meet. */
+  onHer: "#fff3f8",
+  onHunter: "#f8ffe4",
+  flash: "#fffbe0",
+  hers: "#ffd9ea",
+  theirs: "#d8fff4",
+  /** The flat drawings' own: one dying, one in shadow. */
+  pale: "#e2e8d0",
+  shaded: "#1b4135",
+} as const;
+
+/** The numbers' plates: a strike's, a life's bar with the piece that goes, the ring round what a card may be aimed at, the ink's button while it is on. */
+export const PLATE = {
+  strike: { background: "#5a2350", color: "#fff", borderColor: "#fdeef6" },
+  dying: { background: DOOM, color: "#fff", borderColor: LOSS },
+  bar: "#0f2b23",
+  going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
+  shine: "inset 0 5px 0 rgba(255,255,255,.26)",
+  aimed: { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)" },
+  inked: { background: "#3a2450", color: "#fdeef6", borderColor: "#fdeef6", boxShadow: "0 0 0 3px #7d5a9c" },
+} as const;
+
 /**
  * A current from `s0` to `s1` along a way, its darts flying the way it goes. `blunt`: something stands in it. `surge`: how
  * far along the blow itself has come, while it is struck. `quiet`: how much of its end carries no darts, for a number.

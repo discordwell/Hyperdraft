@@ -100,9 +100,10 @@ for (const form of ["desk", "phone"] as const) {
     const b = await page.locator(sel).first().boundingBox();
     return b === null ? null : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  /** Where a thing stands once it has stopped swimming. */
+  /** Where a thing stands once it has stopped swimming: a fish under the mouse stops its nosing at the attack zone. */
   const rested = async (sel: string): Promise<{ x: number; y: number } | null> => {
     let was = await mid(sel);
+    if (f === null && was !== null) await page.mouse.move(was.x, was.y);
     for (let k = 0; k < 40 && was !== null; k++) {
       await page.waitForTimeout(90);
       const now = await mid(sel);

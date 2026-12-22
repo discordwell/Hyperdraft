@@ -558,7 +558,7 @@ export type FightLayout = {
 // slice.tsx (engine): `slice: Slice<Shape>`; `cancel(l: Local): Local | null`.
 // table.tsx (fight): `layoutOf(box: DesignBox, …): FightLayout`; `sceneOf(m: Model, box: DesignBox): StageScene | null`.
 // board/ (fight): the water, one file a job: what is on it (board.ts), where each stands (stand.ts), how it moves
-//   (scene.ts), how it is drawn (paint.ts, draw.ts, cast.ts, sea.ts), the hand's hold of a fish (hold.ts), the numbers
+//   (scene.ts), how it is drawn (skin-paint.ts, draw.ts, cast.ts, sea.ts), the hand's hold of a fish (hold.ts), the numbers
 //   on it (water.tsx, pins.ts) and the stage that runs them (stage.tsx).
 // fight.tsx (fight): `Fight: View<Shape>`; `fightKeys: Views<Shape>["keys"]`.
 // cards.tsx (fight): `faceOf(c: CardFaceView, uid: number): PgFace` (ask T4-card-head); `headOf(card: string, tier:

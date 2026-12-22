@@ -34,7 +34,7 @@ import { sameOrder } from "./hold.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter } from "./measure.ts";
-import { DOOM, LOSS } from "./paint.ts";
+import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import type { LaneWay, Rest } from "./stand.ts";
@@ -102,7 +102,7 @@ function Plate(props: { readonly fig: string; readonly p: { readonly power: numb
 
 /** A number on the water: what is lost in the colour of loss, what the hunter loses in its own. */
 function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "strike" | "plain"; readonly field?: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
-  const look: CSSProperties = props.tone === "loss" ? { background: LOSS, color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "hunt" ? { background: "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "strike" ? { background: "#5a2350", color: "#fff", borderColor: "#fdeef6" } : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--line)" };
+  const look: CSSProperties = props.tone === "loss" ? { background: LOSS, color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "hunt" ? { background: "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "strike" ? PLATE.strike : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--line)" };
   return (
     <span {...props.attrs} data-value-of={props.field} className="display" style={{ ...PILL, height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px solid", fontSize: props.size, ...look }}>
       {props.children}
@@ -134,9 +134,9 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly k: number
           </span>
         )}
       </span>
-      <span aria-hidden="true" style={{ position: "relative", flex: "1 1 20px", minWidth: 20, height: Math.round(h * 0.42), borderRadius: 99, background: "#0f2b23", overflow: "hidden", border: `1.4px solid ${col}` }}>
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(now), background: `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`, opacity: 0.9, transition: "width .25s" }} />
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: "width .25s", boxShadow: "inset 0 5px 0 rgba(255,255,255,.26)" }} />
+      <span aria-hidden="true" style={{ position: "relative", flex: "1 1 20px", minWidth: 20, height: Math.round(h * 0.42), borderRadius: 99, background: PLATE.bar, overflow: "hidden", border: `1.4px solid ${col}` }}>
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(now), background: PLATE.going(col), opacity: 0.9, transition: "width .25s" }} />
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: "width .25s", boxShadow: PLATE.shine }} />
       </span>
       {props.children}
     </div>
@@ -480,7 +480,7 @@ function FoeAnchor(props: { readonly fig: string; readonly uid: number; readonly
   const at_ = useTip({ title: props.name, line: aim === null ? "" : `Press to play ${aim.name} on ${props.name}.` });
   const size = { width: props.w, height: props.h };
   // A card held over the water lights whoever it can go to.
-  const glow: CSSProperties = props.aimed ? { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)", borderRadius: "46%" } : {};
+  const glow: CSSProperties = props.aimed ? { ...PLATE.aimed, borderRadius: "46%" } : {};
   return (
     <Pinned name={`fig:${props.fig}`} at={props.pin} k={props.k} style={{ zIndex: 1 }} attrs={{ "data-drop": DROP.foe(props.uid), "data-aimed": props.aimed ? "" : undefined }}>
       {aim !== null ? (
