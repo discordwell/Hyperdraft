@@ -81,8 +81,8 @@ function spermWhale({ body: j, moves }: Rig) {
   // The brow is blunt: it goes from its whole height to nothing in the length of a hand.
   j.tube(giant.hide, [...hull.path, [48, 3, 0, 30.6, 21], [55, 4, 0, 28.4, 19], [59.6, 5, 0, 24.4, 16], [62.6, 5.6, 0, 18.6, 12.4], [64.2, 6, 0, 11, 7], [64.8, 6, 0, .1]], 0, giant.belly, 2)
   const rear = j.joint(-32, 1)
-  rear.oval(giant.hide, 0, 0, 0, 13, 19.8, 15.8, 0, 0, giant.belly)
-  rear.tube(giant.hide, trunk([[4, 0, 0, 21, 16.8], [-7, 1, 0, 17, 13.4], [-19, 6, 0, 10.8, 8.2], [-28, 11, 0, 7, 5.4], [-34, 16, 0, 5, 4], [-37, 19, 0, .1]], 14).path, 0, giant.belly, 1)
+  rear.oval(giant.hide, 0, 0, 0, 13, 20.2, 16.2, 0, 0, giant.belly)
+  rear.tube(giant.hide, trunk([[5, 0, 0, 20.6, 16.4], [-1, 0, 0, 20.2, 16.2], [-9, 2, 0, 16.2, 12.8], [-19, 6, 0, 10.8, 8.2], [-28, 11, 0, 7, 5.4], [-34, 16, 0, 5, 4], [-37, 19, 0, .1]], 14).path, 0, giant.belly, 1)
   rear.fin(giant.hide, soft([[8, 15], [0, 25], [-6, 25], [-10, 17], [-6, 6]]), 0, 4)
   for (let i = 0; i < 3; i++) rear.oval(giant.hide, -13.4 - i * 5.4, 16 + i * 1.8, 0, 3.6, 3, 3, -.4)
   const flukes = rear.joint(-33, 15)
@@ -90,8 +90,9 @@ function spermWhale({ body: j, moves }: Rig) {
   const paddle = j.joint(-7, -19, 17)
   paddle.fin(giant.fold, soft([[6, 4], [-6, 4], [-17, -3], [-20, -12], [-13, -16], [-2, -11], [6, -4]]), 0, 3)
   for (let i = 0; i < 6; i++) {
-    const v = .98 - i * .32, u = .04 + .05 * (i % 2)
-    hull.mark(j, giant.fold, [[u, v, .3], [u + .16, v + .07, 1.6], [u + .32, v - .06, 1.7], [u + .48, v + .05, 1.3], [u + .58 - .04 * (i % 3), v, .2]], .985)
+    // The lowest stop short of the eye.
+    const v = .98 - i * .32, u = .04 + .05 * (i % 2), k = i < 4 ? 1 : .72
+    hull.mark(j, giant.fold, [[u, v, .3], [u + .16 * k, v + .07, 1.6], [u + .32 * k, v - .06, 1.7], [u + .48 * k, v + .05, 1.3], [u + (.58 - .04 * (i % 3)) * k, v, .2]], .985)
   }
   for (let i = 0; i < 3; i++) rear.tube(giant.fold, [[2, 10 - i * 8, 13, .3], [-7, 10 - i * 6.6, 12.6, 1.4], [-17, 10 - i * 4, 8.4, .2]])
   // Rings the squid left on it.
@@ -116,7 +117,7 @@ function spermWhale({ body: j, moves }: Rig) {
     jaw.rotation.z = -.22 - .05 * b - .16 * c - .56 * a + .2 * h - .3 * s
     paddle.rotation.z = .1 * b + .5 * a - .5 * c - .6 * h
     j.rotation.set(.1 + .03 * b + .62 * h + .3 * s, -.34 + .14 * a, .03 * b - .2 * c + .13 * a + .3 * h + 1.5 * s)
-    j.position.set(20 * a - 10 * c - 9 * h, 1.6 * b - 3 * c + 3 * a + 4 * h - 30 * s, 30)
+    j.position.set(20 * a - 10 * c - 9 * h, 1.6 * b - 3 * c + 3 * a + 4 * h - 30 * s, 50)
     j.scale.set(1 + .08 * a - .1 * h, 1 + .05 * a + .05 * h, 1)
   })
 }
@@ -131,8 +132,8 @@ function beakedWhale({ body: j, moves }: Rig) {
   const hull = trunk([[-30, -4, 0, 14.6, 12], [-12, 0, 0, 21, 17.4], [8, 2, 0, 23, 19], [24, 2, 0, 19, 16.6], [36, 1, 0, 14, 13]], 9)
   hull.skin(j, diver.hide, diver.belly)
   const rear = j.joint(-30, -4)
-  rear.oval(diver.hide, 0, 0, 0, 10, 14.4, 11.8, 0, 0, diver.belly)
-  rear.tube(diver.hide, trunk([[3, .6, 0, 15.6, 12.8], [-10, -3, 0, 10.8, 8.8], [-21, -7, 0, 6.6, 5.4], [-30, -11, 0, 3.4, 2.4], [-34, -13, 0, .1]], 12).path, 0, diver.belly, 1)
+  rear.oval(diver.hide, 0, 0, 0, 10, 14.8, 12.2, 0, 0, diver.belly)
+  rear.tube(diver.hide, trunk([[4, .4, 0, 15, 12.4], [-1, 0, 0, 14.8, 12.2], [-10, -3, 0, 11, 9], [-21, -7, 0, 6.6, 5.4], [-30, -11, 0, 3.4, 2.4], [-34, -13, 0, .1]], 12).path, 0, diver.belly, 1)
   rear.fin(diver.web, soft([[1, 11], [-6, 17], [-12, 19], [-13, 14], [-10, 5]]), 0, 2.4)
   const flukes = rear.joint(-34, -13)
   for (const s of [-1, 1]) flukes.fin(diver.web, soft(mirror([[8, 0], [2, 8], [-5, 20], [-14, 31], [-19, 31], [-16, 16], [-13, 0]], s)), 0, 2)
@@ -152,14 +153,14 @@ function beakedWhale({ body: j, moves }: Rig) {
   for (const k of [0, 1]) rear.tube(diver.scar, [[-3 - 4 * k, 9 - k, 9.4 - 1.4 * k, .2], [-7 - 4 * k, 0, 10.4 - 1.6 * k, 1], [-7 - 4 * k, -7, 7.6 - k, .2]])
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     const live = 1 - s, stroke = sin(t * 1.6) * live
-    rear.rotation.z = .13 * stroke - .34 * c + .34 * a + .36 * h - .4 * s
-    flukes.rotation.set(.9 + .2 * stroke, 0, .34 + .34 * sin(t * 1.6 - .9) * live + .4 * a - .5 * c)
+    rear.rotation.z = .13 * stroke + .3 * c - .16 * a + .36 * h - .4 * s
+    flukes.rotation.set(.9 + .2 * stroke, 0, .34 + .34 * sin(t * 1.6 - .9) * live - .3 * a + .4 * c)
     head.rotation.z = .04 * b + .12 * a - .16 * c + .14 * h
-    jaw.rotation.z = -.05 - .03 * b - .5 * a - .1 * s
+    jaw.rotation.z = -.05 - .03 * b - .66 * a - .1 * s
     paddle.rotation.z = .12 * sin(t * 1.6) + .5 * h - .5 * a
-    // It hangs head up as if for air, tips over, and drives in turning on its own length, to rake with the chin.
-    j.rotation.set(.12 + .04 * b - .7 * a + .6 * h + 2.4 * s, -.3 + .12 * a, .42 + .05 * b - .6 * c - .24 * a + .4 * h - 1.4 * s)
-    j.position.set(15 * a - 7 * c - 9 * h, 2 * b + 4 * a - 3 * c + 5 * h - 30 * s, 50)
+    // It hangs head up as if for air, rears back, then dives in turning on its own length, to rake with the chin.
+    j.rotation.set(.12 + .04 * b - .95 * a + .6 * h + 2.4 * s, -.3 + .12 * a, .42 + .05 * b + .34 * c - .66 * a + .4 * h - 1.4 * s)
+    j.position.set(18 * a - 8 * c - 9 * h, 2 * b - 3 * a + 4 * c + 5 * h - 30 * s, 50)
     j.scale.set(1 + .05 * a - .08 * h, 1 + .04 * h, 1)
   })
 }
@@ -187,7 +188,7 @@ function leatherback({ body: j, moves }: Rig) {
     oar.fin(leather.skin, soft(mirror([[8, -4], [5, 7], [-6, 17], [-17, 20], [-19, 12], [-10, 2]], s)), 0, 3)
     moves.push(({ t, coil, strike, recoil, sink }) => {
       const live = 1 - sink, row = sin(t * 1.5) * live
-      arm.rotation.x = .95 - s * (.24 * row - .5 * strike + .5 * coil) + .5 * recoil * s
+      arm.rotation.x = .95 - s * (.24 * row - .5 * strike + .14 * coil) + .5 * recoil * s
       arm.rotation.z = s * (.24 + .16 * cos(t * 1.5) * live - .62 * coil + .62 * strike + .45 * recoil + .3 * sink)
       oar.rotation.z = s * (.2 * sin(t * 1.5 + 1) * live + .5 * strike)
     })
@@ -256,7 +257,7 @@ function elephantSeal({ body: j, moves }: Rig) {
   })
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     const live = 1 - s, sway = .1 * sin(t * 1.7 - .6) * live
-    lay(10, 6, 0, u => .16 - 1.76 * u + sway * (.4 + 1.6 * u) + (1.3 * a - .5 * h - .5 * c) * u + .9 * a - .2 * h, 1 + .16 * a - .22 * h)
+    lay(10, 6, 0, u => .16 - 1.76 * u + sway * (.4 + 1.6 * u) + (1.3 * a - .5 * h - .5 * c) * u + .9 * a - .2 * h, 1 - .14 * a - .22 * h)
     heel.rotation.z = .16 * sin(t * 1.7) * live - .4 * a + .3 * c
     heel.rotation.x = .5 + .2 * sin(t * 1.7 + 1) * live
     chest.rotation.z = .04 * b + .3 * c - .56 * a + .3 * h - .5 * s
@@ -318,7 +319,7 @@ function giantSquid({ body: j, moves }: Rig) {
       const rest = (u: number) => far ? 1.62 - 2.5 * u : 1.32 + 2.1 * u
       const turn = (u: number) => {
         const wave = .16 * sin(t * 1.5 - u * 3 + s) * live
-        const back = far ? 1.7 + 1.1 * u : 1.7 + 1.8 * u
+        const back = far ? 1.4 + 2.5 * u : 1.7 + 1.8 * u
         const shot = s * (.34 - .78 * u)
         const limp = -1.5 + .7 * s * u
         return lerp(lerp(lerp(rest(u) + wave, back, coil), shot, strike), limp, sink) + recoil * s * (.3 - .9 * u)
