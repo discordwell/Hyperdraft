@@ -1,6 +1,5 @@
-// The train in the run (unit `module`; synthesis 3.1, 7, 8.3, 11; LN284, LN286): `run.mech.train` (types.ts
-// `TrainRun`), its acts between fights, and the train's acts at the chart's stops and in its row scenes (content/map.ts;
-// core `StopDoes` mech and `RowScene.does`, A1).
+// The train in the run: `run.mech.train` (types.ts `TrainRun`), its acts between fights, and the train's acts at the
+// chart's stops and in its row scenes (content/map.ts; core `StopDoes` mech and `RowScene.does`).
 //
 // - `trainRunInit`: `startFlatcars` flatcars, the back car home, no Berth (a Berth fitting the run already holds, as a
 //   run that starts with relics does, is listed with no card).
@@ -29,22 +28,32 @@
 //     climb aboard with a flatcar, or at the cap pay their scrip;
 //   - at The Offer (`TRAIN_ACTS.offer`), one offer for each card the siding takes, one of each name and tier, each with
 //     its price; the player may leave them all and travel on;
-//   - in a row scene, its act: The First Switch's Pick-up (Buck climbs aboard), The Back Car's back car taken.
-//   `apply` takes each payload: `berth_<n>:<uid>`, `pick-up`, `offer:<uid>`, `back-car`. `says` is what a Pick-up stop
-//   or The Offer holds, as the chart says it before the stop is chosen.
+//   - on the board while Buck holds out his cards (`TrainRun.gift`), those three and leaving them, each an act the game
+//     gives (core `HubOffer.forced`), so the board waits for the answer and nothing else is offered beside it;
+//   - in a row scene, its act: at The First Switch Buck climbs aboard (`TRAIN_ACTS.buck`: a Pick-up, and his three cards
+//     held out); at The Back Car the back car is taken.
+//   `apply` takes each payload: `berth_<n>:<uid>`, `pick-up`, `offer:<uid>`, `buck`, `buck:<card key>`, `buck:pass`,
+//   `back-car`. `says` is what a Pick-up stop or The Offer holds, as the chart says it before the stop is chosen.
+//
+// Buck's three are commons, one of each kind of work: one that makes Heat (Coal Shovel), one that hits (Steam Hammer,
+// Cowhand or Trip Hammer), one that feeds or guards (Mail Car, Hot Box or Cowcatcher), the last two by the run's seed.
+// Leaving them pays nothing.
 
 import type { CardId, CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, deckCards, dropFromRun, emitMech, loseForRun, moneyWord, removableAt, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, createCard, deckCards, dropFromRun, emitMech, foundTier, gainPlace, loseForRun, moneyWord, removableAt, rngKeys, rollBelow, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import { TRAIN } from "../types.ts";
-import type { FittingKey } from "../../content/keys.ts";
-import { BERTHS } from "../../content/keys.ts";
+import type { CardKey, FittingKey } from "../../content/keys.ts";
+import { BERTHS, card } from "../../content/keys.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
-import { berthOffer, offerOffer, offerSays, pickUpOffer, pickUpSays, trainTell } from "./words.ts";
+import { berthOffer, cardWords, offerOffer, offerSays, pickUpOffer, pickUpSays, trainTell } from "./words.ts";
 
 /** The train's acts at the chart's stops and in its row scenes, by name (content/map.ts; core `StopDoes` mech, `RowScene.does`). */
-export const TRAIN_ACTS = { pickUp: "pick-up", offer: "offer", backCar: "back-car" } as const;
+export const TRAIN_ACTS = { pickUp: "pick-up", offer: "offer", backCar: "back-car", buck: "buck" } as const;
+
+/** The commons Buck may hold out at the first switch, one from each row: what makes, what hits, what feeds or guards. */
+export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["coal_shovel"], ["steam_hammer", "cowhand", "trip_hammer"], ["mail_car", "hot_box", "cowcatcher"]];
 
 /** The Berth fittings in flatcar order. */
 const BERTH_KEYS = (Object.keys(BERTHS) as FittingKey[]).sort((a, b) => BERTHS[a]! - BERTHS[b]!);
@@ -233,6 +242,38 @@ function berthOffers(game: Game, run: RunState, r: TrainRun | null): readonly Hu
   return berthChoices(game, run, r).map((c) => ({ payload: `${key}:${c.uid}`, ...berthOffer(BERTHS[key]!, c.label) }));
 }
 
+/** Buck's three cards this run, one from each row of `BUCKS_CARDS`. */
+const bucksThree = (run: RunState): CardKey[] => BUCKS_CARDS.map((row, i) => row[rollBelow(run.seed, rngKeys.event(run.act, "a1-switch", TRAIN_ACTS.buck), i, row.length)]!);
+
+/** Leaving Buck's cards by the switch. */
+const LEFT = "pass";
+/** Buck's payload: the card taken, "buck:coal_shovel", or `LEFT`. */
+const buckPayload = /^buck:([a-z_]+)$/;
+
+/** What Buck holds out: each of his cards with its words, then leaving them. */
+function buckOffers(game: Game, gift: readonly string[]): readonly HubOffer[] {
+  const tier = foundTier(game);
+  const cards = gift.map((key): HubOffer => {
+    const def = cardDef(game.content, card(key as CardKey));
+    const words = cardWords(game, def, tier);
+    return { payload: `${TRAIN_ACTS.buck}:${key}`, name: `Take ${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })}`, price: "free", ...(words === null ? {} : { gives: words }), forced: true };
+  });
+  return [...cards, { payload: `${TRAIN_ACTS.buck}:${LEFT}`, name: "Leave it by the switch", price: "free", forced: true }];
+}
+
+/** Buck's cards answered: the one taken joins the deck, and none is held out any more. */
+function answerBuck(sim: Sim, r: TrainRun, key: string): TrainRun {
+  const { gift = [], ...rest } = r;
+  if (key !== LEFT && !gift.includes(key)) throw new Error(`Buck holds out no ${key}`);
+  if (key !== LEFT) {
+    const def = card(key as CardKey);
+    const tier = foundTier(sim.game);
+    const uid = createCard(sim.state.run, def, tier, "run", gainPlace(sim.state));
+    sim.log.emit({ e: "cardGained", card: uid, def, tier, lifetime: "run" });
+  }
+  return rest;
+}
+
 /** Whether a Pick-up now would find the train at its cap. */
 const atCap = (game: Game, run: RunState, r: TrainRun | null): boolean => (r ?? trainRunInit(game, run)).flatcars >= trainTuning(game).cap;
 
@@ -252,10 +293,11 @@ function stopOffers(game: Game, run: RunState, r: TrainRun | null, act: string):
  * a Berth's card is taken (1), as it was while the train's offers were all to be taken; a Pick-up's flatcar is room for
  * one more car, about a car's fires a fight (`PICK_UP_WORTH`), which the route planner weighs a Pick-up stop by (the stop
  * takes it whatever it is worth); The Offer's card, a card of the deck traded for scrip, is left to the lookahead's
- * rollouts (0), so the cheap policy leaves it.
+ * rollouts (0), so the cheap policy leaves it; Buck's cards are taken (1) and leaving them is worth nothing.
  */
 function offerWorth(_game: Game, payload: string): number {
   if (payload.startsWith("berth_")) return 1;
+  if (buckPayload.test(payload)) return payload === `${TRAIN_ACTS.buck}:${LEFT}` ? 0 : 1;
   return payload === TRAIN_ACTS.pickUp ? PICK_UP_WORTH : 0;
 }
 
@@ -263,13 +305,20 @@ function offerWorth(_game: Game, payload: string): number {
 const PICK_UP_WORTH = 2;
 
 export const trainHub: HubActs<TrainRun> = {
-  menu: (game, run, r, at?: HubAt): readonly HubOffer[] => (at?.screen === "stop" ? stopOffers(game, run, r, at.act) : berthOffers(game, run, r)),
+  menu: (game, run, r, at?: HubAt): readonly HubOffer[] => {
+    if (at?.screen === "stop") return stopOffers(game, run, r, at.act);
+    if (r?.gift !== undefined && (at === undefined || at.screen === "board")) return buckOffers(game, r.gift);
+    return berthOffers(game, run, r);
+  },
   apply: (sim, r, payload) => {
     const run = sim.state.run;
     const t = trainTuning(sim.game);
     const base = r ?? trainRunInit(sim.game, run);
     if (payload === TRAIN_ACTS.pickUp) return pickUpNow(sim, t, base);
     if (payload === TRAIN_ACTS.backCar) return takeBackCar(t, base);
+    if (payload === TRAIN_ACTS.buck) return { ...pickUpNow(sim, t, base), gift: bucksThree(run) };
+    const buck = buckPayload.exec(payload);
+    if (buck !== null && base.gift !== undefined) return answerBuck(sim, base, buck[1]!);
     const offer = offerPayload.exec(payload);
     if (offer !== null) {
       takeOffer(sim, Number(offer[1]) as CardUid);

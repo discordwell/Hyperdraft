@@ -178,7 +178,7 @@ describe("the line's value at a search's leaf", () => {
     const t = lineTuning(fixture);
     // Their turn took health: with no Grip she wipes out (its health, and the next hand on one energy less).
     const wipes = set((x) => void (x.tookOnRide = true));
-    expect(dueAtStart(lineState(fixture, wipes))).toEqual({ grip: false, wipeOut: true, free: false });
+    expect(dueAtStart(read(fixture, wipes), lineState(fixture, wipes))).toEqual({ grip: false, wipeOut: true, free: false });
     expect(valueOf(fixture, wipes)).toBeLessThan(plain - t.wipeOut.hp + 1e-9);
     // With Grip she spends one: less than the wipe-out costs.
     const grips = set((x) => {
@@ -211,7 +211,7 @@ describe("the line's value at a search's leaf", () => {
       (before, key, after) => {
         if (key !== "endTurn:ride" || after === null) return;
         const leaf = leafAfter(fixture, before, "ride");
-        const due = dueAtStart(lineState(fixture, leaf));
+        const due = dueAtStart(read(fixture, leaf), lineState(fixture, leaf));
         const heard = mechEvents(act(fixture, before, key).events).filter((e) => e.by === LINE);
         expect(heard.some((e) => e.ev === LINE_EV.wipedOut)).toBe(due.wipeOut);
         expect(heard.filter((e) => e.ev === LINE_EV.grip).length > 0).toBe(due.grip);
