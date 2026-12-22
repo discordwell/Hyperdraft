@@ -4,7 +4,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, stagesAt } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -49,7 +49,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
     // On the lower wall of its belly, and over what is written of its life however full that hangs.
     if (c !== null && b.hunter.own?.count?.what === "toughness") {
       const q = belly(c);
-      const over = ((m.phone ? stagesAt(m).t : m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2) - letter(m, 20, 13) * 0.7) / m.k;
+      const over = (m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - letter(m, 20, 13) * 0.7) / m.k;
       out.set("belly", { x: q.x, y: Math.min(q.y + q.r * 0.92, over), fade: c.fade });
     }
     // Over the end of its tail, clear of the lines that leave it.

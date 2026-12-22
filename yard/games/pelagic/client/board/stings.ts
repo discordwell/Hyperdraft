@@ -9,7 +9,7 @@ import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { plateH } from "./pins.ts";
 import type { Rest } from "./stand.ts";
-import { byHunter, hunterTag, statusesOn } from "./stand.ts";
+import { byHunter, hangs, hunterTag, statusesOn } from "./stand.ts";
 
 /** `reach`: how far the mark reaches in over its plate, in its own letters. */
 export type Corner = { readonly up: boolean; readonly right: boolean; readonly reach: number };
@@ -63,7 +63,7 @@ function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   };
   return [
     life(m.marenBar, true, true, 1),
-    ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m)]),
+    ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m, hangs(b.hunter))]),
     ...[...rest.ways.values()].filter((w) => byHunter(w.lane.ref)).map((w): Box => {
       const p = along(w.way, hunterTag(b, m));
       const wide = (px * (m.phone ? 2.4 : 1.16 * (2 + w.lane.flags.length))) / 2;

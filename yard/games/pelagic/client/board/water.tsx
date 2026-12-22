@@ -56,7 +56,7 @@ import { small as smaller } from "./saddle.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hangAt, hunterSize, hunterTag, kinSize, landsAt, lies, restOf, roomy, statusesOn } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hunterSize, hunterTag, kinSize, landsAt, lies, restOf, roomy, statusesOn } from "./stand.ts";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
@@ -1062,12 +1062,12 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const under = u.phone && h.own !== null;
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
   const word = letter(u, 14.5, 11);
-  const rule = h.own === null ? null : <OwnRule own={h.own} size={word} width={u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
+  const rule = h.own === null ? null : <OwnRule own={h.own} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
   return (
     <>
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
-      <div style={{ position: "absolute", top: stagesAt(u).t, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
+      <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {v !== null && <Stages v={v} wakes={h.own?.until ?? null} size={letter(u, 16, 11.5)} />}
           {!under && meal}
@@ -1076,7 +1076,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3, pointerEvents: "none", zIndex: 3 }}>
+        <div style={{ position: "absolute", right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, display: "flex", flexDirection: folds(b, u) ? "row-reverse" : "column", alignItems: folds(b, u) ? "center" : "flex-end", gap: 3, pointerEvents: "none", zIndex: 3 }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
         </div>
@@ -1135,10 +1135,18 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
   );
 }
 
-/** The rule that is true in this hunt alone, whole, and what it counts by its side. */
-function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number }) {
+/** The rule that is true in this hunt alone, whole, and what it counts by its side. With no `width` it is only what is so now, and a tap says the rest. */
+function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
   const { says, count, then, wakes } = props.own;
   const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
+  const tip = useTip({ title: "Its own rule", line: now === null ? says : `${says} ${now}` });
+  // Kin and their numbers stood under the whole of it at 844 by 390 (the Hooded Seal's page, 2026-12-22).
+  if (props.width === null)
+    return (
+      <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+        {wakes !== null ? "This wakes it" : count !== null ? <>{count.n}{then !== null && ` → ${then}`}{count.of === null ? ` ${count.what}` : ` of ${count.of}`}</> : (now?.replace(/\.$/, "") ?? "Its own rule")}
+      </span>
+    );
   return (
     <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span>{says}</span>
