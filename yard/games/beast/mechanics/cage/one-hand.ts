@@ -23,7 +23,7 @@ import type { EncSim, EnemyState, Game, RelicId } from "../../../../packages/cor
 import { enemyDef, relicPool, relicText, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
-import { cagePort } from "./port.ts";
+import { cagePort, nerveGone } from "./port.ts";
 import { cagePush, canHold, headsOf, holdPrice, short } from "./rules.ts";
 import { cageRelicWorth, moneyWorth } from "./value.ts";
 
@@ -50,7 +50,7 @@ export function openOneHand(es: EncSim, s: CageState): void {
   });
   s.oneHand = { woken: [], trophies };
   for (const e of es.enc.enemies.slice(0, room.inside ?? 0)) {
-    e.hp = 0;
+    nerveGone(es, e.uid, e.hp);
     s.inCage.push(e.uid);
   }
   s.bars += room.bars + cagePush(s, cagePort(es, null), ruleCtx(es));

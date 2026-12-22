@@ -40,7 +40,7 @@ import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, 
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
-import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock, woundNow } from "./port.ts";
+import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
@@ -104,7 +104,7 @@ function letThrough(es: EncSim, s: CageState): void {
   const port = cagePort(es, null);
   port.emit("arrived", 1, uid);
   const waited = queueOf(es.game, es.run.flags).includes(enemy) ? (caseDataOf(es.game, es.enc.caseId).waited ?? 0) : 0;
-  port.loseNerve(uid, shareFloor(es.enc.enemies.find((e) => e.uid === uid)?.maxHp ?? 0, waited));
+  nerveGone(es, uid, shareFloor(es.enc.enemies.find((e) => e.uid === uid)?.maxHp ?? 0, waited));
 }
 
 /**
