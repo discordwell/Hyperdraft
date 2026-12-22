@@ -129,11 +129,11 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   down_number_nine: { asks: 1, grows: from(8000, 12000) }, on_the_book: { asks: 1.1, grows: from(10000, 16000) }, the_wire_chief: { asks: 1.15 },
   the_leagues_free_clinic: { asks: 1 }, the_lamplighters_round: { asks: 1, grows: from(9000, 10000) }, forty_men_at_the_pay_window: { asks: 1 }, the_undertaker: { asks: 1.1 },
   // A strong deck is through these before anybody has swung twice.
-  the_powder_shed: { asks: 1.4 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
+  the_powder_shed: { asks: 1.25 }, one_of_each: { asks: 1.4 }, the_funhouse: { asks: 1.5, grows: from(13000, 18000) }, around_the_block: { asks: 1.4 },
   // Five witnesses are turns enough.
   pruitt_against_the_ashworth_trust: { asks: 1.15 },
-  // The last fight before each boss comes by itself, to whoever is left: it is no harder than it was.
-  union_hall_the_last_rally: { asks: 1.15, grows: from(10000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500) },
+  // The last fight before each boss comes by itself, to whoever is left: it takes little, so that the boss is met with a hand to play.
+  union_hall_the_last_rally: { asks: 1, grows: from(8000, 12000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500) },
 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
