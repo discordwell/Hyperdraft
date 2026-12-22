@@ -120,8 +120,11 @@ class Bot:
         theirs = [o for o in map(state.objects.get, state.zones["battlefield"].objects) if o.controller != self.seat and is_creature(o, state)]
         return sum(get_power(o, state) * (2 if has_ability(o, "double_strike", state) else 1) for o in theirs) >= state.players[self.seat].life
 
+    def _late(self) -> bool:
+        return self.until is not None and self.clock() > self.until
+
     def _spent_up(self) -> bool:
-        return self.spent >= self.nodes or (self.until is not None and self.clock() > self.until)
+        return self.spent >= self.nodes or self._late()
 
     def _own_deck(self, game: Any) -> Optional[str]:
         if self.deck is None:
@@ -268,6 +271,8 @@ class Bot:
                 continue
             mold, best = Mold(world), None
             for option in options:
+                if best is not None and self._late():
+                    break
                 child = mold.cast()
                 if not P.PORT.apply(child, option).ok:
                     continue
@@ -438,6 +443,8 @@ class Bot:
         base, best = self._value(world, seen), passing
         margin = ANSWER_FOR
         for a in tried:
+            if self._late():
+                break
             child = mold.cast()
             if not P.PORT.apply(child, a).ok:
                 continue
@@ -489,6 +496,8 @@ class Bot:
             world = self._world(game)
             mold, best = Mold(world), None
             for option in options:
+                if best is not None and self._late():      # the likeliest came first
+                    break
                 child = mold.cast()
                 if not P.PORT.apply(child, option).ok:
                     continue

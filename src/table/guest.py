@@ -304,7 +304,7 @@ class Seat:
         if not line or self.match.ended is not None:
             return [], None
         if last.by != "foe" or last.kind not in self.match.rules.lets:
-            return [], f"they answered, so the rest of your line ({', '.join(line)}) waits for you to look again"
+            return [], f"they answered, so the rest of your line ({', '.join(clean(m, 60) for m in line)}) waits for you to look again"
         return self.make(line)
 
     def note(self, text: str) -> None:
