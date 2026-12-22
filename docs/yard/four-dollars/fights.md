@@ -65,17 +65,18 @@ A strong turn is about 15 damage or 10 Block, and 2 symbols. Everybody's swings 
 ### Opening
 
 #### 1. Box Forty-One
-Potter's field, six in the morning · plate `act/1`
+Potter's field, under the rail bridge, six in the morning · plate `case/coffee_in_the_jungle_act1`
 
 *The county is burying Dot Pruitt, and the two men with shovels are paid by the box.*
 
-- **Says:** "Eight shovelfuls and the lid asks 2 more. The diggers only hit back."
-- **Who:** Dominic and Cap, gravediggers, 24 each. From T1 each throws a shovelful a turn: *Earth on the Lid*, 8 boxes. They never swing first. Hit one, and that turn he puts the shovel to you for 9 instead of digging. A Ragpicker comes for the boots on T2, another on T4.
-- **Asks:** *Down in the hole*, boot or key 2, and *What the list says*, lens or book 1. Then *Get the lid up*, key or boot 3.
-- **Pays:** 12 to 18 gold, a card, and the burial slip, an exhibit for Act 3. Inside the box: a pair of boots. Somebody wrote her down dead before she was missing.
+- **Says:** "They only dig, till you hit one. 6 shovelfuls and the lid asks 2 more."
+- **Who:** Dominic and Cap, gravediggers, 24 each. From T2 each throws a shovelful a turn: *Earth on the Lid*, 6 boxes. Hit one, and that turn he puts the shovel to you for 9 instead of digging. A Ragpicker comes for the boots as T1 ends, another as T3 does.
+- **Asks:** *Down in the hole*, boot or key 3, and *What the list says*, lens or book 2. Then *Get the lid up*, key or boot 4.
+- **Pays:** 12 to 18 gold, a card, and with the list read the burial slip, an exhibit for Act 3. Inside the box: a pair of boots. Somebody signed her into the ground the day before she ran.
 - **Teaches:** look at what a man is doing before you hit him. A shovel is not a fist.
-- **Best:** leave the diggers alone, pitch the keys, hit the Ragpicker. **Wrong:** knock a digger down to stop the dirt. It costs 9 a turn, and the other one keeps digging.
-- **Cost** 3 · **Needs** a second move
+- **Best:** leave the diggers alone, pitch the keys, hit the Ragpicker. A digger you hit on T1 has nothing to say about it: he has only just looked up. **Wrong:** knock a digger down to stop the dirt. It costs 9 a turn, and the other one keeps digging.
+- **Cost** 3 · Built
+- **Built** 2026-12-22. On Hard with the deck you start with (30 a row): 4 played blind, 3 played carefully, in four to five turns, all closed by the steps. (Night Court: 4 and 3. Fulton Street: 7 and 4.) Eight shovelfuls never came to anything, so it is six. A player who has seen the first three opens on it next.
 
 ### Midpoint
 
@@ -117,17 +118,18 @@ Royce is the captain Augie testified against three years ago, and he walked, out
 ### Elites
 
 #### 4. Ma Mulcahy's Table
-A boarding house, suppertime · plate `case/somebodys_been_in_her_room`, a long table where the bed was
+A boarding house, suppertime · plate `case/rosa_hears_things`, the one room with a table in it
 
 *Nobody fights at Ma's table, and Ma says when it's supper.*
 
-- **Says:** "Odd turns are supper: nobody swings, and her boys mend 8. Hit anybody at supper and every boy gets 2 Grit."
-- **Who:** Ma, 40, never swings. Big Pat, 40: 9. Little Pat, 28: 5 twice. Francis, 22: 4 and 2 Exposed. On even turns the boys get up from the table. Hit Ma, ever, and it is 4 Grit each.
-- **Asks:** *Ask Ma about the girl upstairs*, lips or lens 4: she sends the two younger boys to bed. Beat Big Pat.
+- **Says:** "Every other turn is supper: they sit, and mend 8. Hit one then, and all three get up with 2 Grit."
+- **Who:** her three boys, from the left: Francis, 26: 4 and 2 Exposed. Little Pat, 42: 5 twice. Big Pat, 52: 10. They swing on T2, sit down on T3, and so on; hit one at supper and nobody mends. Francis goes first, so his brothers hit half as hard again: 32 on T2, or 20 with Francis on the floor. A hard case's boys, all three: half ready on day 5, all of them by day 9. Ma stands by the sideboard with her hands folded. Nobody hits Ma.
+- **Asks:** *Ask Ma about the girl*, lips or lens 6, or put Little Pat on the floor: either way she sends the two younger boys to bed. Beat Big Pat.
 - **Pays:** an elite's prize and 4 max health. You ate.
 - **Breaks:** swinging every turn.
-- **Best:** set up and pitch at supper, hit on the even turns. **Wrong:** go for Ma, because she feeds them 24 health a supper.
-- **Cost** 12 · **Needs** a second move; new pay
+- **Best:** put Francis down before he trips you, pitch and Block at supper, hit on the even turns. Or spoil one supper on purpose, when three of them have 8 to mend. **Wrong:** a small hit every supper: at 6 Grit Little Pat is 22 a swing.
+- **Cost** 12 · Built
+- **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. The owner's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
 
 #### 5. Fingers Farrow Wants Your Best
 The trolley barn · plate `case/dips_on_the_trolley_act1`
@@ -143,17 +145,18 @@ The trolley barn · plate `case/dips_on_the_trolley_act1`
 - **Cost** 12 · **Needs** takes a card
 
 #### 6. The Dolan Brothers
-The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`, sides of beef on the line
+The cutting floor, Harrow Packing House · plate `case/the_ledger_cage`
 
 *Hit one, and the other gets mad.*
 
-- **Says:** "Hit one and not the other, and the other gains 3 Grit."
-- **Who:** Ray and Roy, 46 each. T1 they roll up their sleeves. From T2 each hits for 6. When one goes down, the other swings twice a turn for the rest of the fight.
-- **Asks:** *Tell Ray what Roy said*, lips or book 3, then *Tell Roy what Ray did*, lips or lens 4. From then on they swing at each other, Grit and all, and never at you. Beat both.
+- **Says:** "Hit one and not the other, and the other gets mad: 3 Grit. The last one standing swings twice."
+- **Who:** Ray and Roy, 46 each. T1 they roll up their sleeves. From T2 each hits for 9. The Grit comes the moment you land the blow, so his number grows as you look at it, and it goes again if you hit him too before the turn is out.
+- **Asks:** in any order, *Tell Ray what Roy said*, lips or book 6, and *Tell Roy what Ray did*, lips or lens 6. Whoever you have told swings at his brother, Grit and all, and never at you. A man you have beaten needs no telling. With each of them told or beaten it is over: walk out and leave them to it.
 - **Pays:** an elite's prize.
 - **Breaks:** one man at a time.
-- **Best:** there are two good lines, and the second is the one to tell people about. Bring them down level and drop both on one turn. Or hit Ray alone on purpose, let Roy work himself up, and then turn him loose on his brother. **Wrong:** Ray down on T3, and Roy at 9 Grit, twice a turn.
-- **Cost** 14 · **Needs** a second move
+- **Best:** two good lines, and the second is the one to tell people about. Bring them down level and drop both on one turn. Or hit Ray alone on purpose, let Roy work himself up, and then turn him loose on his brother. **Wrong:** Roy down on T2, and Ray at 6 Grit: 15, twice a turn.
+- **Cost** 14 · Built
+- **Built** 2026-12-22. On Hard (45 a row), by days 2 to 3, 4 to 7 and 8 to 11: 20, 14 and 7 played blind, 18, 12 and 5 played carefully, in three to four turns; nobody lost. The owner's habits printed the careful row again. With no way to close it by beating them a careful player paid 13, 10 and 7 and took two turns more, and a brawler ended in an empty room. At 6 a swing it cost 4.
 
 #### 7. Three Minutes with Victor
 The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
@@ -410,7 +413,7 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`, five pennants, 
 | Major Dix Farrell | White dinner jacket, megaphone, an eighteen-inch ruler; no major | "Only the weak sit down, folks!" |
 | Eddie Kane | A dancer asleep on his feet, a number on his back, a girl's coat over his arm | "She said she'd be right back." |
 | Captain Royce | Dress blues at two in the morning, reading glasses, a good pen | "You signed for me every Friday." |
-| Ma Mulcahy and her boys | Ladle and house shoes; three sizes of the same man | "You'll wash your hands." |
+| Ma Mulcahy and her boys | Housekeeper's black, hands folded; three sizes of the same man | "You'll wash your hands." |
 | Fingers Farrow | A coat with too many pockets, bare wrists | "You weren't using it." |
 | Ray and Roy Dolan | Twin butchers, one apron clean, one not | "That's my brother." "That's MY brother." |
 | Victor | A brown bear, moth-eaten ruff, a wrestler's belt | (breathing) |
@@ -1618,7 +1621,7 @@ A run that takes none of these should reach the last boss a little too weak. One
 
 | Act 1 or 2 | The price then | What Act 3 gets |
 |---|---|---|
-| Reaching past Duchess (8) | A bite of 9 in the first week | 8 damage as every fight opens, and she growls at mirrors |
+| Reaching past Duchess (8) | A bite of 9 in the first week | A dog who deals 6 to everybody who comes in late, all run |
 | Letting Kid Donnelly win (15) | The whole purse, 32 to 42 gold | A witness, whole: 10 less mending every turn |
 | Not signing for Royce (3) | 24, twice, in a boss fight | The last boss asks what he should, and no more |
 | The Sealed Letter | A dead card for two acts | An upgraded rare, 1 of 3 |
@@ -1710,7 +1713,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 2. Nobody swings on turn 1, gold in ranges, a quarter more on the old hits. **Two Undertakers** and **Three Minutes with Victor**, which need nothing else (done).
 3. Room rules, with the two smallest that show what they are for: **The Ice House**, then **Cuffed to the Witness** (done: `mechanics/src/case/rooms/rule.ts`).
 4. **Captain Royce**, and **The Eleventh Day of the Dance** (done). With these two, two runs of Act 1 in a row can share no landmark.
-5. The second move, with **The Dolan Brothers**, **Ma Mulcahy's Table**, **Box Forty-One** and **Nobody Touches Him**. Acts 2 and 3 are waiting for this one.
+5. The second move, with **Nobody Touches Him**, **Box Forty-One** and **Ma Mulcahy's Table**; and **The Dolan Brothers**, who turned out to need a room rule and no second move (done).
 6. Takes a card, with **Fingers Farrow**. Act 3 is waiting for it.
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's**.
 8. The desk: the ten kinds, the two mornings, Act 1's events, openings as a list.

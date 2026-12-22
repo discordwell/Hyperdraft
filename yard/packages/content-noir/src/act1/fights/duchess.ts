@@ -63,7 +63,7 @@ export const duchess: Fight = {
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "The night watchman's dead in the yards, with a pawn ticket on him. Nobody can get near. His dog won't have it.", by: "bust/drifter" },
-  where: { district: "flats", spot: [0.62, 0.3] },
+  where: { district: "flats", spot: [0.12, 0.27] },
   close: {
     speaker: "bust/drifter", knows: ["street"],
     cracked: ["The ticket was for his own watch. She walked you to the gate, did you see? She's still there."],
