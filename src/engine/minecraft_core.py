@@ -93,8 +93,8 @@ class Card:
     aim: Optional[Callable] = None     # (w, seat) -> targets an event or a gear card may be played on
     does: Optional[Callable] = None    # (w, seat, target) what an event does
     gone: Optional[Callable] = None    # (w, m) it was destroyed
-    morning: Optional[Callable] = None  # (w, m) your turn begins
-    evening: Optional[Callable] = None  # (w, m) your turn ends
+    turn_begins: Optional[Callable] = None  # (w, m) your turn begins
+    turn_ends: Optional[Callable] = None  # (w, m) your turn ends
     struck: Optional[Callable] = None  # (w, m, target, n) it has struck: what it was aimed at, and how hard
     reached: Optional[Callable] = None  # (w, m, n) its strike reached the player with n
     slew: Optional[Callable] = None    # (w, m, victim) its strike destroyed a mob
@@ -279,6 +279,11 @@ def night(w: World) -> bool:
 
 def lane_lit(w: World, lane: int) -> bool:
     return w.turn >= w.fog and (w.torch[lane] or (lane != CAVE and not night(w)))
+
+
+def torchlit(w: World, lane: int) -> bool:
+    """Whether only its torch keeps this lane from the dark."""
+    return w.torch[lane] and w.turn >= w.fog and (lane == CAVE or night(w))
 
 
 def lit_for_folk(w: World, seat: int, lane: int) -> bool:
@@ -981,8 +986,8 @@ def _settle(w: World) -> None:
 
 def _end(w: World) -> None:
     for m in list(w.pieces.values()):
-        if m.owner == w.me and m.card.evening and m.id in w.pieces:
-            m.card.evening(w, m)
+        if m.owner == w.me and m.card.turn_ends and m.id in w.pieces:
+            m.card.turn_ends(w, m)
     for m in w.pieces.values():
         m.pump = 0
     was = night(w)
@@ -1014,5 +1019,5 @@ def _begin(w: World) -> None:
     note(w, "turn", seat=w.me, night=night(w))
     draw(w, w.me, 1 if w.turn else 0)
     for m in list(w.pieces.values()):
-        if m.owner == w.me and m.card.morning and m.id in w.pieces:
-            m.card.morning(w, m)
+        if m.owner == w.me and m.card.turn_begins and m.id in w.pieces:
+            m.card.turn_begins(w, m)
