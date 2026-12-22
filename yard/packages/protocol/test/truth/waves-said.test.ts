@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { cardUid, enemyUid, observe, spendAction } from "@yard/core";
 import { narrate } from "../../src/index.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { act, edit, enc, flat, noir, start } from "./helpers.ts";
 
 describe("a wave with no one in it is not said to come in", () => {
@@ -62,8 +63,8 @@ describe("a wave with no one in it is not said to come in", () => {
   });
 
   it("held symbols placed as a kill opens the next beat are said as held, not as a Fill (rule 28)", () => {
-    // The Ledger Cage with every step but the Ragman done and the rag chute's two held: the kill opens the last beat.
-    const s = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+    // The Ledger Cage with a way out after him and every step but the Ragman done and the rag chute's two held: the kill opens the last beat.
+    const s = edit(start(wayOut, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       const page = e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!;
@@ -73,10 +74,10 @@ describe("a wave with no one in it is not said to come in", () => {
       ragman.hp = 1;
       e.enemies = [ragman];
     });
-    const before = observe(noir, s);
+    const before = observe(wayOut, s);
     const ragman = enc(s).enemies[0]!.uid;
-    const r = act(noir, s, { t: "play", card: cardUid(1), target: ragman });
-    const lines = narrate(r.events, before, observe(noir, r.state));
+    const r = act(wayOut, s, { t: "play", card: cardUid(1), target: ragman });
+    const lines = narrate(r.events, before, observe(wayOut, r.state));
     expect(lines).toContain("Held: 2 on Out the rag chute (2).");
     expect(lines.some((l) => l.startsWith("Fill:"))).toBe(false);
   });
