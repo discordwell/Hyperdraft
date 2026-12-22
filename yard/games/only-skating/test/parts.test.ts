@@ -2,7 +2,7 @@
 // (the line's `fired` naming it), and the place it comes from.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState, RelicId, RunState } from "../../../packages/core/src/index.ts";
+import type { CaseId, GameState, Json, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, observe, relicId, rollFenceStock, rowOf, seed } from "../../../packages/core/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { PartKey } from "../content/keys.ts";
@@ -16,6 +16,7 @@ import { landingOf } from "../mechanics/line/landing.ts";
 import type { DebtRun, Landing, LineState, LineView } from "../mechanics/types.ts";
 import { barSize } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
+import { debtRunInit } from "../mechanics/debt/run.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 
@@ -505,8 +506,15 @@ describe("the parts at work", () => {
     const keys = (s: GameState): readonly string[] => legalActions(game, s).map((l) => l.key);
     expect(keys(sleeps).some((k) => k.includes("rest"))).toBe(true);
     expect(keys(wakes).some((k) => k.includes("rest"))).toBe(false);
-    const fix = act(game, wakes, keys(wakes).find((k) => k.includes("study"))!).state;
-    expect(fix.screen).toMatchObject({ screen: "study", left: 2 });
+    let s = act(game, wakes, keys(wakes).find((k) => k.includes("study"))!).state;
+    expect(s.screen).toMatchObject({ screen: "study", left: 2 });
+    for (let i = 0; i < 2; i++) s = act(game, s, keys(s).find((k) => k.startsWith("upgrade"))!).state;
+    expect(Object.values(s.run.deck).filter((c) => c.tier > 0)).toHaveLength(2);
+    expect(legalActions(game, s).some((l) => l.action.t === "travel")).toBe(true);
+    // The gods have nothing more for her this act, so fixing is all there is: finishing goes on, not back to the one choice.
+    const alone: GameState = { ...wakes, run: { ...wakes.run, mech: { ...wakes.run.mech, debt: { ...debtRunInit(game, wakes.run), blessings: ["callus", "more"].map((id, i) => ({ id, god: "grind", act: 1, debt: i + 1, awake: true })), owed: [], letGo: [1, 2], nextId: 3 } as unknown as Json } } };
+    expect(keys(alone)).toHaveLength(1);
+    expect(legalActions(game, act(game, act(game, alone, keys(alone)[0]!).state, "finishStudy").state).some((l) => l.action.t === "travel")).toBe(true);
   });
 });
 
