@@ -172,6 +172,8 @@ export type Snapshot = {
   readonly session: number;
   /** Between cases: where the player stands (§1.1). */
   readonly hub: Hub;
+  /** The lead whose card is turned up over the map: the case most likely next, whose people are fetched first. */
+  readonly reading: string | null;
   /** How many of the office's passages the player has read today (§2: a click folds each back into the notebook). */
   readonly page: number;
   /** The newest day's telling (§11.4). */
@@ -341,6 +343,7 @@ export class Store {
   private saveLoad: SaveLoad;
   private sessions = 0;
   private hub: Hub = { at: "office" };
+  private reading: string | null = null;
   private page = 0;
   private prologue: Prologue | null = null;
   private seam: Seam | null = null;
@@ -467,6 +470,7 @@ export class Store {
       seed: this.session?.seedIfOver() ?? null,
       session: this.sessions,
       hub: this.hub,
+      reading: this.reading,
       page: this.page,
       told: this.session?.told() ?? null,
       toldPlace: this.session?.toldPlace() ?? null,
@@ -781,6 +785,12 @@ export class Store {
   }
 
   /** Moves between the places of the city (§1.1); the rules see nothing of it. */
+  readLead(lead: string | null): void {
+    if (lead === this.reading) return;
+    this.reading = lead;
+    this.emit();
+  }
+
   goHub(h: Hub): void {
     // Rule 186: between two acts the places are behind the seam; the close goes on to the closing.
     if (this.seam !== null && (h.at === "map" || h.at === "district")) return;

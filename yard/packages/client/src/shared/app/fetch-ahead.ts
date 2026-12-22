@@ -24,6 +24,7 @@ export function hereOf(s: Snapshot): Here {
     encounter: s.encounter,
     deck: obs?.run.deck.map((c) => c.card) ?? [],
     leads: obs?.screen.view === "board" ? obs.screen.leads.map((l) => l.lead) : [],
+    reading: s.reading,
   };
 }
 
@@ -32,7 +33,7 @@ export function installFetchAhead(store: Store): void {
   let unheard = () => {};
   const follow = () => {
     const here = hereOf(store.getSnapshot());
-    const now = [here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, ...here.leads].join(" ");
+    const now = [here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();
@@ -42,7 +43,7 @@ export function installFetchAhead(store: Store): void {
     // Before a run the first scene's place has the line to itself, then each part of the code; in one, the code of what is
     // on screen has, and the rest of the deck waits.
     const place = here.encounter === null ? pictures.splice(0, 1).map((p) => ({ ...p, alone: true })) : [];
-    ahead.want([...place, code("the fight", FIGHT), code("the title's street", TITLE_WORLD), code("the stage", STAGE), ...pictures], here.encounter === null || here.prologue !== null ? [code("the opening", OPENING), ...far] : far);
+    ahead.want([...place, code("the fight", FIGHT), code("the title's street", TITLE_WORLD), code("the stage", STAGE), ...pictures], here.encounter === null || here.prologue !== null ? [code("the opening", OPENING), ...far] : far, filesOf(next.soon, here.act).map(pictureErrand));
     // Who stands in the scene goes with the stage that draws them, not after it; and after the fight's page, as the stage does.
     if (here.encounter !== null) {
       const people = filesOf(next.now, here.act).map(pictureErrand);
