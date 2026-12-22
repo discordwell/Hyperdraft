@@ -1149,7 +1149,7 @@ function Shop(props: Dressed) {
               </div>
               <Plain legal={parts.plain} />
             </div>
-            {opened && parts.removal !== null && <RemovalDeck n={parts.removal} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} cards={parts.remove} o={o} room={room} send={props.send} onTaken={setGone} />}
+            {opened && parts.removal !== null && <RemovalDeck n={parts.removal} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} cards={parts.remove} o={o} room={room} radius={props.dress?.frame.radius ?? 0} send={props.send} onTaken={setGone} />}
           </>
         );
       }}
@@ -1225,11 +1225,11 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
  * (`TakeOut`: a card picked, then taken out, or dragged onto it), and Back, which shuts it with no card taken out and no
  * prize money spent, as Escape does (slice.tsx `cancel`). Her page stands under it, inert.
  */
-function RemovalDeck(props: { readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly o: Observation; readonly room: { readonly w: number; readonly h: number }; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
+function RemovalDeck(props: { readonly n: number; readonly ends: boolean; readonly cards: readonly Offered[]; readonly o: Observation; readonly room: { readonly w: number; readonly h: number }; readonly radius: number; readonly send: Props["send"]; readonly onTaken: (name: string) => void }) {
   const backTip = useTip({ title: "Back", line: "Shut your deck. Nothing is taken out and no prize money is spent." });
   const size = fitCards(props.cards.length, props.room.w, props.room.h - REMOVAL_REST, 96);
   return (
-    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: GAP, padding: PAD, boxSizing: "border-box", background: "var(--back)", color: "var(--on-back)" }}>
+    <div data-region="removal" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", gap: GAP, padding: PAD, boxSizing: "border-box", borderRadius: props.radius, background: "var(--ground)", color: "var(--paper)" }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
         {`Pick the card Nan takes out of your deck, for ${props.n} prize money.`}
       </h2>
