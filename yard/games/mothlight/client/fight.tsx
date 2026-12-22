@@ -13,7 +13,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
-import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
+import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -27,9 +27,12 @@ import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { LanternItem, LanternStake } from "./lantern.tsx";
+import type { WickView } from "../mechanics/wick.ts";
+import { wickOf } from "../mechanics/wick.ts";
+import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
+import { whyNot } from "./wiki.tsx";
 import { Loss, outcomeOf } from "./outcome.tsx";
-import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
+import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -37,7 +40,7 @@ type Props = ViewProps<Shape>;
 export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] =>
   legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, at: l.action.target === null ? TABLE : enemyId(l.action.target) }] : []));
 
-function costSays(cost: number | null, ways: readonly Way[], enc: { readonly unused?: readonly string[] }): Says | null {
+export function costSays(cost: number | null, ways: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }): Says | null {
   if (cost === null || ways.length === 0 || enc.unused?.includes("energy") === true) return null;
   return { what: "costs", of: "energy", n: cost, on: ways.map((w) => w.key) };
 }
@@ -56,60 +59,68 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
   );
 }
 
-function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string; readonly label?: string | undefined }) {
+function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string }) {
   const line = props.lines.join(" · ");
   const tip = useTip({ title: props.title, line });
   if (props.lines.length === 0) return null;
   return (
     <span {...tip} role="img" aria-label={`${props.title}. ${line}`} className="display row" style={{ alignItems: "center", gap: 6, fontSize: "var(--fs-md)", color: "var(--line)" }}>
       <Glyph name={props.glyph} size={20} />
-      {props.label ?? <>
-        <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
-        {props.title}
-      </>}
+      <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
+      {props.title}
     </span>
   );
 }
 
+/** What the plays of this turn have left standing, beside what waits for the next. */
+function waitsNow(w: WickView | null): string[] {
+  if (w === null) return [];
+  return [
+    ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
+    ...(w.wave > 0 ? [`A foe takes ${w.wave === 1 ? "" : `${w.wave} times `}what your Block stops`] : []),
+    ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays this turn" : `Your Block stays for ${w.raft} turns`] : []),
+  ];
+}
+
 function Reminders({ enc }: { readonly enc: EncounterView }) {
-  const habit = enc.habits.length === 1 ? cardLabel(enc.habits[0]!) : "";
   return (
     <div className="col" style={{ position: "absolute", right: 20, top: 18, gap: 7, alignItems: "flex-end" }}>
-      <Reminder glyph="habit" title="Habits" valueOf="habits" label={habit && habit.length <= 16 ? habit : undefined} lines={enc.habits.map(h => `${cardLabel(h)} — ${habitLine(h)}`)} />
+      <Reminder glyph="later" title="Now" valueOf="this-turn" lines={waitsNow(wickOf(enc))} />
       <Reminder glyph="later" title="Next turn" valueOf="next-turn" lines={enc.nextTurn.map(line => line.replace(/^Next turn: /, ""))} />
     </div>
   );
 }
 
-function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }): ReactNode {
+function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly ev: string } }): ReactNode {
   const top = choice.choice === "topdeck";
   return (
     <>
-      {top ? "Pick" : "Exhaust up to"} <span data-value-of="choice-left">{choice.remaining}</span>{top && " to draw next"}
+      {top ? "Pick" : choice.own?.ev === "burnUpTo" ? "Burn up to" : "Burn"} <span data-value-of="choice-left">{choice.remaining}</span>{top && " to draw next"}
     </>
   );
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
-function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
-  const lost = end.hits + end.bleeds;
-  const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
+export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+  const lost = end.hits + end.bleeds + end.candle;
+  const parts = [...(end.candle > 0 ? [`${end.candle} from Black Candle`] : []), ...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
   if (lost >= hp) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
   return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
 
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const wick = enc.energy === 1;
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
+  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
+  const ones = wickOf(enc)?.ones ?? [1];
+  const wick = ones.includes(enc.energy);
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : `End with exactly ${numbers(ones)} energy for 2 Flame.`}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
         {dress?.endTurn}
         <span>END TURN</span>
         <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
-        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small>}
+        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : `${numbers(ones)} energy → +2 Flame`}</small>}
       </span>
     </ActionButton>
   );
@@ -160,7 +171,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     const rule = rules.get(h.uid);
-    return { uid: h.uid, face: faceOf(h), ways, why: tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice === null ? {} : { answer }) };
+    return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
   });
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
@@ -183,6 +194,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
         variant={o.run.tuning?.name ?? null}
       />
+      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {tried !== null && <Loss at={hero} n={tried.you} />}
       {enemies.map((e) => {
@@ -192,7 +204,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const taken = would?.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
-        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
           <div key={e.uid}>
@@ -217,14 +229,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
           <Counter glyph="draw" n={held.draw} title="Draw pile" line={held.top.length === 0 ? "Cards still to draw." : `Draw next in this order — ${held.top.join(", ")}.`} valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="These cards can be drawn again after a shuffle." valueOf="discard" zone="discard" />
-          <Counter glyph="exhausted" n={held.exhausted} title="Exhausted" line="Cards set aside until this fight ends." valueOf="exhausted" zone="exhausted" />
+          <Counter glyph="exhausted" n={held.exhausted} title="Burned" line="Cards out of this fight." valueOf="exhausted" zone="exhausted" />
         </div>
         <Reminders enc={enc} />
         {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
             <UndoButton />
-            {choice === null && <LanternStake lantern={o.lantern} energy={v?.energy ?? enc.energy} />}
+            {choice === null && <LanternStake lantern={o.lantern} wick={wickOf(enc)} />}
           </div>
           {done !== null ? (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
@@ -242,7 +254,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}
-        kindWord={(c) => c.face.kind === "habit"}
+        kindWord={(c) => c.face.kind === "power"}
       />
     </div>
   );
