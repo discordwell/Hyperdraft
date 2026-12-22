@@ -7,6 +7,7 @@ import type { CardInstance, GameState, RunState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
 import { cardDef, cardOf, deckCards } from "../engine/lookup.ts";
 import { mulBps } from "../math.ts";
+import { settleRun } from "../mechanic.ts";
 import { endDay } from "./days.ts";
 import { healRun } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
@@ -84,6 +85,7 @@ export function studyAction(sim: Sim, action: Action): void {
   const card = cardOf(state.run, action.card);
   if (card.tier >= topTier(game) || !practisable(cardDef(game.content, card.card))) throw new Error(`card ${action.card} cannot be upgraded`);
   raiseTier(sim, card.uid);
+  settleRun(sim, "card");
   // A card made better: the stop's choice is made, and finishing ends the day.
   state.screen = { screen: "study", left: screen.left - 1 };
   if (state.screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);

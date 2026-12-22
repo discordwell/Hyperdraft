@@ -9,7 +9,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
-import { AT_FENCE, applyHub, hubOffers } from "../mechanic.ts";
+import { AT_FENCE, applyHub, hubOffers, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -110,7 +110,8 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const second = eco.fence.secondShelf;
   const own = fenceOnlyCards(game);
   const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c)) };
-  return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: false };
+  // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
+  return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
 }
 
 /** Spends an off-duty action and shows the Fence. */
@@ -240,6 +241,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier: slot.offer.tier, lifetime: "run" });
+      settleRun(sim, "card");
       return leaveIfOneWay(sim);
     }
     case "buyRelic": {
@@ -259,6 +261,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       run.removals += 1;
       stock.removalUsed = true;
       sim.log.emit({ e: "cardRemoved", card: card.uid });
+      settleRun(sim, "card");
       return leaveIfOneWay(sim);
     }
     case "mech":
