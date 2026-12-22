@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import { enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
 import { EVAL_WEIGHTS, T2_DEFAULTS, applyOverrides, botOptions, determinize, parseFlags, parseOverride, searchTurn, splitFlags } from "../src/index.ts";
