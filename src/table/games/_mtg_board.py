@@ -266,7 +266,8 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     declared = game.combat_manager.combat_state
     step, active = step_name(game), game.turn_manager.active_player
     mine = me is not None and d is not None and d.seat == seat
-    placing = mine and active == seat and (d.kind == "attack" or step == "main1")
+    placing = active == seat and (mine and (d.kind == "attack" or step == "main1")
+                                  or me is not None and me["going"] == "attack" and not declared.attackers)     # sent, not yet declared
     if placing and not me["placed"]:    # nobody is sent yet: what each could meet is known all the same
         could = _could(game, active, None)
         return {"by": "you", "stage": "placing", "result": None, "strikes": [], "could": could, "lanes": []} if could else None
@@ -279,7 +280,7 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if mine and active != seat else []
+            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if active != seat and me is not None and (mine or me["going"] == "block") else []
         if declared.combat_damage_dealt:
             stage = "done"
         else:  # who left the battlefield is out of the fight
