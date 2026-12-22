@@ -199,6 +199,7 @@ const RELICS = {
   star: ruled("star"),
   stone: ruled("stone"),
   gaff: ruled("gaff"),
+  candle: ruled("candle"),
   keepsEnergy: found((x) => ("mod" in x && x.mod === "energyCarry" ? x.cap : null)),
   /** 0: on foes alone. */
   marksStay: found((x) => ("mod" in x && x.mod === "statusesStay" ? (x.side === undefined ? 1 : 0) : null)),
@@ -676,6 +677,7 @@ export const terms: GameTerms = {
       short: "The card does all it says two times. You pay for it once.",
       page: [
         "It is one card played, and it burns once. What it does when it burns happens twice.",
+        ...each(RELICS.candle, (it) => `The ${it} passes over a card whose words spend your energy, and waits for the next.`),
         `Twice is the most, however many things ask for it. ${card("twins")} waits for a card that wouldn't happen twice without it.`,
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",
@@ -1004,7 +1006,7 @@ export const terms: GameTerms = {
       forms: ["Hard(?! fight)"],
       short: `Tougher foes, less healing, and ${HARD_JUNK} in your deck.`,
       page: [
-        "Every foe has more health, and from Act 2 on their hits do more.",
+        "Every foe has more health and hits harder.",
         `A fight heals nothing. On Regular it heals ${eco.healAfterCase.regular}.`,
         `After a boss you heal ${pct(eco.bossHealMissing.hard)} of the health you have lost. On Regular it is ${pct(eco.bossHealMissing.regular)}.`,
         `You start with one ${HARD_JUNK}: a card you can't play and can't burn at a shop.`,
