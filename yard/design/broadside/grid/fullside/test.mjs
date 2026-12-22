@@ -42,3 +42,13 @@ test('nobody stands on somebody, nobody leaves the board, and everything has its
     for (const c of v.hand) assert.ok(WORDS.cards[c.id]?.text); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
   })
 })
+
+test('looking at a state and playing from it leave it as it was', () => { // 22 December: a Winch in the hand sent the Fire Boat to another place, because its try-outs wrote into a list that the copy shared
+  const frozen = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(frozen) } return o }
+  let pulled = 0
+  for (const { id } of rules.LINEUPS) for (const deck of ['great', 'boats', 'anvil']) for (const seed of [1, 2, 3]) play(seed, id, deck, (s) => {
+    frozen(s); rules.see(s)
+    for (const { key, card } of rules.legal(s)) { rules.step(s, key); if (s.hand.find((c) => c.uid === card)?.id === 'tow' && s.pieces.some((p) => p.kind === 'fireboat')) pulled++ }
+  })
+  assert.ok(pulled > 20, `only ${pulled} Winches tried with a Fire Boat there`)
+})

@@ -136,7 +136,7 @@ export function lay(s, i, S, g, x) {
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
   if (card === 'tow') {
     if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
-    t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to[0] = t.f }
+    t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to = [t.f, t.to[1]] }
     say({ t: 'use', id: card }); say({ t: 'shove', id: name(t), at: at(s, t), by: 'tow' }); s.pile.push(card)
   } else if (card === 'fighters') {
     if (!t || t.side !== 'foe' || t.fighters) return false
