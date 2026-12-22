@@ -318,7 +318,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "face-too-soft",
     title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
-    // The Shell-Beast: the stone Pick is the first to strike it, so its hit gets in.
+    // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
     script: [
       { expect: [seen("blocks.4.face", true), seen("seam.metal", 3), seen("seam.ore", 6)] },

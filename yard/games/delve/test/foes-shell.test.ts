@@ -1,4 +1,5 @@
-// The Coiled Shell-Beast's question (2026-12-22, the foes' round): the first card to strike it each Work gets in, and no other.
+// The Coiled Shell-Beast's question (2026-12-22, the foes' round): of the cards laid, the first to strike it each Work
+// gets in and shuts the shell; what stands strikes it until then.
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
@@ -18,7 +19,7 @@ const turn = (row: Row, foes: readonly FoePut[] = [SHELL], opts: Parameters<type
 const cracks = (t: ReturnType<typeof turn>): number => (t.foes[0]!.statuses as Record<string, number>)["cracks"] ?? 0;
 
 describe("the Coiled Shell-Beast's shell", () => {
-  it("lets in the first card to strike it with all its hits, and stops every other", () => {
+  it("lets in the first laid card to strike it with all its hits, and stops every other", () => {
     const t = turn(["pick", "brace", "chisel", "hammer"]);
     expect([t.hits, t.stops]).toEqual([[[0, 5]], [[3, 0], [4, 0]]]);
     expect(t.said).toEqual([expect.stringMatching(/stops Chisel\.$/), expect.stringMatching(/stops Hammer\.$/)]);
@@ -27,9 +28,17 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect(turn([{ stands: "cairn" }, { stands: "cairn" }, "drive"]).hits.length, "Drive Home is one card").toBeGreaterThan(1);
   });
 
-  it("is shut by a thing that stands too, and asks nothing for another foe in the line", () => {
-    const t = turn([{ stands: "lode" }, "pick"], [SHELL], { before: (_es, c) => void (c.built[0]!.n = 2) });
-    expect([t.hits.length, t.stops]).toEqual([1, [[2, 0]]]);
+  // The critic's fight, 2026-12-22: a Struck Lode struck first each Work, and the Pick, the Chisel and Burst the Vein read 0.
+  it("is struck freely by a thing that stands until a laid card shuts it, and never shut by one", () => {
+    const lode = { before: (_es: unknown, c: { built: { n: number }[] }) => c.built.forEach((b) => void (b.n = 2)) };
+    const first = turn([{ stands: "lode" }, "pick", "chisel"], [SHELL], lode);
+    expect([first.hits.length, first.stops]).toEqual([2, [[3, 0]]]);
+    const after = turn(["pick", { stands: "lode" }], [SHELL], lode);
+    expect([after.hits, after.stops]).toEqual([[[0, 5]], [[2, 0]]]);
+    expect(turn([{ stands: "lode" }, { stands: "lode" }], [SHELL], lode)).toMatchObject({ hits: [[0, 9], [0, 9]], stops: [] });
+  });
+
+  it("asks nothing for another foe in the line", () => {
     expect(turn(["sledge", "chisel"], [SHELL, { key: "watch" }]).hits.map(([i]) => i)).toEqual([0, 1, 1]);
   });
 
@@ -47,12 +56,12 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect(cracks(turn(["pick", "wedge"]))).toBeGreaterThan(0);
   });
 
-  it("counts anew when the foes act, for a Buttress that hits back, and again as her next turn starts", () => {
+  it("is open when the foes act, for every Buttress that hits back, and as her next turn starts", () => {
     const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
     expect(turn([{ stands: "buttress" }, wall, "chisel"]).hits.map(([, n]) => n)).toEqual([5, 10]);
-    // The first Buttress to hit back shuts out the second, and Get Behind the Wall as her turn starts.
+    // Both Buttresses hit back, and Get Behind the Wall strikes as her turn starts.
     const two = turn([{ stands: "buttress" }, { stands: "buttress" }, wall, "getbehind"]);
-    expect([two.hits, two.stops]).toEqual([[[0, 10]], [[2, 0], [4, 0]]]);
+    expect([two.hits.length, two.stops]).toEqual([3, []]);
     // Her next Work: the same card gets in again.
     const first = turn(["pick", "chisel"]);
     const again = edit(first.next, (es) => void (es.enc.piles.hand = [first.f.uids[1]!, first.f.uids[0]!].map((uid) => ({ uid, paired: false }))), game);
@@ -63,6 +72,6 @@ describe("the Coiled Shell-Beast's shell", () => {
     const lost = (move: string, hard: boolean) => turn([null], [{ ...SHELL, move }], { hard }).lost;
     expect([lost("Snap", false), lost("Snap", true), lost("Spines", false), lost("Spines", true)]).toEqual([20, 30, 21, 30]);
     expect([game.content.enemies["delve_shell" as never]!.hp, game.content.enemies["delve_shell" as never]!.hardBaseHp]).toEqual([84, 96]);
-    expect(saysOf("delve_shell", true)).toBe("Only the first card to strike it each Work gets in.");
+    expect(saysOf("delve_shell", true)).toBe("Of the cards you lay, only the first to strike it each Work gets in.");
   });
 });
