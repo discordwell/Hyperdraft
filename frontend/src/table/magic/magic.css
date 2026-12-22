@@ -107,7 +107,7 @@
 .mx-pt [data-way=up] { color: #0c7a43; } .mx-pt [data-way=down] { color: #b3202f; }
 .mx-pt .t-then { font-size: .8em; }
 .mx-counters { position: absolute; right: 3cqw; top: 3cqw; min-width: 1.5em; padding: .12em .3em; border-radius: 1em; background: #0f8a4b; color: #fff; font: 800 max(13px, 9.5cqw)/1.1 var(--t-font); text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
-.mx-damage { position: absolute; right: 31cqw; bottom: 1cqw; min-width: 1.5em; padding: .16em .3em; border-radius: 1em; background: var(--t-bad); color: #fff; font: 800 max(12px, 8.5cqw)/1.1 var(--t-font); text-align: center; }
+.mx-damage { position: absolute; right: 31cqw; bottom: 1cqw; min-width: 1.5em; padding: .16em .3em; border-radius: 1em; background: var(--t-bad); color: #fff; font: 800 max(12px, 8.5cqw)/1.1 var(--t-font); text-align: center; animation: mx-pop .16s .26s backwards; }
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
@@ -124,6 +124,22 @@
 .mx-could { position: absolute; left: 50%; bottom: -14px; z-index: 6; display: flex; gap: 3px; padding: 3px 5px; border-radius: 16px; background: var(--mx-paper); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transform: translateX(-50%); }
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
 .mx-could i[data-whose=you] { background: var(--t-bad); } .mx-could i[data-whose=foe] { background: var(--t-good); } .mx-could i[data-whose=none] { background: #6d747b; }
+
+/* ---- blows and spells where they land */
+.mx-blows { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
+.mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 5px rgb(20 20 50 / .4)); opacity: 0; animation: mx-mark 560ms var(--late) forwards; }
+/* thrown: small on its way, whole when it lands */
+.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] { animation: mx-thrown 170ms calc(var(--late) - 170ms) ease-in backwards; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-mark 730ms calc(var(--late) - 170ms) forwards; }
+.mx-blow b { opacity: 0; color: #fff; font: 900 46px/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 540ms calc(var(--late) + 60ms) forwards; }
+.mx-m-cut { stroke-dasharray: 1; animation: mx-cut 130ms calc(var(--late) + var(--after)) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 190ms calc(var(--late) + var(--after)) cubic-bezier(.2, 1.6, .5, 1) both; }
+.mx-m-jaw { animation: mx-jaw 170ms calc(var(--late) - 60ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
+@keyframes mx-mark { 0% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mx-thrown { from { translate: var(--dx) var(--dy); scale: .4; } to { translate: 0 0; scale: 1; } }
+@keyframes mx-hurt { 0% { opacity: 0; scale: .5; } 22% { opacity: 1; scale: 1.25; } 40% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -18px; } }
+@keyframes mx-cut { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes mx-pop { from { scale: .2; } to { scale: 1; } }
+@keyframes mx-jaw { from { transform: translateY(calc(var(--way, 1) * -46px)); } to { transform: none; } }
 
 /* ---- the fight */
 .mx-front { left: 0; right: 0; top: calc(var(--far) + var(--row)); height: var(--mid); display: grid; place-items: center; }
