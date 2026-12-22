@@ -11,8 +11,8 @@ import * as R from './rules.mjs'
 import * as V from '../board/voyage.js'
 const { CARDS, FOES, PARTS, RULES, clone } = C, D = C.B.dirs
 
-// ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way, 4 lights out; h: fire
-const steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring, C.hide][Math.abs(w)](c, Math.sign(w))
+// ------------------------------------------------ one turn as a plan: { cards: [[uid, bay, mark]], w, h }. w: 1 the wheel, 2 the Bow Tugs, 3 the telegraph, the sign says which way, 4 lights out, 5 lights out and the wheel; h: fire
+const steer = (c, w) => !w || [0, C.wheel, C.pull, C.ring, C.hide, (q, by) => C.hide(q) && C.wheel(q, by)][Math.abs(w)](c, Math.sign(w))
 export function go(s, p) {
   const c = clone(s); if (!steer(c, p.w)) return null
   for (const [uid, b, at] of p.cards) { const i = c.hand.findIndex((q) => q.uid === uid); if (i < 0 || !C.lay(c, i, b, at)) return null }
@@ -32,7 +32,7 @@ function value(s) {
   for (const p of s.torps) v += p.mine ? 2 : -4
   return v
 }
-const helms = (s) => [0, ...(s.helm ? [] : [-1, 1]), ...(C.canPull(s) ? [-2, 2] : []), ...[-1, 1].filter((by) => C.canRing(s, by)).map((by) => by * 3), ...(C.canHide(s) ? [4] : [])]
+const helms = (s) => [0, ...(s.helm ? [] : [-1, 1]), ...(C.canPull(s) ? [-2, 2] : []), ...[-1, 1].filter((by) => C.canRing(s, by)).map((by) => by * 3), ...(C.canHide(s) ? [4, ...(s.helm || s.orders < 2 ? [] : [-5, 5])] : [])]
 function places(s, id) {
   const now = C.asNow(s, id), at = C.marksOf(s, id); if (at.length || CARDS[now].now || now === 'fighters') return at.map((q) => [0, q])
   const g = C.grid(s); return [0, 1, 2, 3, 4, 5].filter((b) => C.canLay(s, id, b, g)).map((b) => [b])
@@ -41,7 +41,7 @@ function places(s, id) {
 function plans(s, score, width, keep, ways = helms(s)) {
   const out = []
   for (const w of ways) for (const h of [0, 1]) {
-    const left = s.orders - (w === 4 ? s.orders : w ? 1 : 0) - h; if (left < 0) continue
+    const left = s.orders - (Math.abs(w) === 5 ? 2 : w ? 1 : 0) - h; if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
     for (let k = 0; k < left + s.hand.filter((c) => CARDS[C.asNow(s, c.id)].free).length; k++) {

@@ -15,7 +15,7 @@
     "Three cards on one side are a full side. Each counts double, and goes through everything in its way.",
     "Every foe has a size. What reaches it in one turn is added up. As much as its size, and it is wrecked. Less does nothing.",
     "The turn after she fires is steam. No bay takes a card, but every card that is not a small ship can go out as a Tug.",
-    "With 4 lights or fewer she can put her lights out, once a fight. It takes the whole turn and leaves her 1 light. Nobody finds her: nobody fires, and nobody moves.",
+    "With 4 lights or fewer she can put her lights out, once a fight, and 1 is left. This turn nobody fires, nobody moves, and the wheel answers at once.",
     "She has 12 lights. At none, the fight is lost. Nobody fires on turn one. When the last big ship is gone, the small ones break off a turn later, and you have won."
   ],
   "words": [
@@ -28,7 +28,7 @@
     { "was": "hull, of a foe", "name": "size", "means": "What must reach it in one turn to wreck it. Next turn it is whole again." },
     { "was": "damage", "name": "counts", "means": "How much a card brings when it goes off." },
     { "was": "hull", "name": "lights", "means": "What she can lose: 12. At none she stops, and the fight is lost." },
-    { "was": "new", "name": "lights out", "means": "Once a fight, with 4 lights or fewer. One is left, and for this turn nobody finds her." },
+    { "was": "new", "name": "lights out", "means": "An order, once a fight, with 4 lights or fewer. 1 is left, and for this turn nobody finds her." },
     { "was": "out", "name": "knocked out", "means": "Taken off its bay by a hit." },
     { "was": "crushed", "name": "crushed", "means": "Under her. Its people are in the lifeboats, and you pick them up." },
     { "was": "the wheel", "name": "wheel, swing", "means": "She swings a quarter, on the spot, at the end of next turn." },
@@ -39,7 +39,7 @@
     "asTug": "Goes out as a Tug: takes the hits for its bay.",
     "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug beside that bay stops it.",
     "brink": "Few lights are left. Once a fight she can put them out, and what lies in her shadow stays there.",
-    "dark": "Her lights are out. This turn nobody finds her: nobody fires, and nobody moves.",
+    "dark": "Her lights are out. This turn nobody fires, nobody moves, and the wheel answers at once.",
     "leave": "Nobody big is left. After this turn the small ones break off."
   },
   "cards": {

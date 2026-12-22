@@ -206,13 +206,13 @@ export function lay(s, i, b, at) {
   s.hand.splice(i, 1); if (!CARDS[now].free) s.orders--; return true
 }
 export const tugOf = (s, b) => { const [x, y] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), face = (s.face + (b < 3 ? 3 : 1)) % 4; return { id: `s${s.tugs[b].id}`, kind: 'tug', n: s.tugs[b].id, at: [x, y], face, facing: [...D[face]], cells: [[x, y]], hull: s.tugs[b].holds, hullMax: 2, mine: true, rides: true } }
-export function wheel(s, by) { if (s.helm || s.orders < 1 || s.over) return false; s.helm = { by, in: s.delay }; s.orders--; say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay }); return true }
+export function wheel(s, by) { if (s.helm || s.orders < 1 || s.over) return false; const now = s.dark === 1; s.helm = { by, in: now ? 1 : s.delay }; s.orders--; say({ t: 'order', is: now ? 'begins' : 'given', what: 'wheel', by, in: s.helm.in }); return true }
 /** The wheel answers this turn, once a fight. They see the Tugs pull, and choose again where to go. */
 export const canPull = (s) => has(s, 'bowTugs') && !s.tugged && !s.helm && !s.over && s.orders > 0
 export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.tugged = 1; s.orders--; if (RULES.seen) settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, tugs: 1 }); return true }
-/** Lights out: this turn nobody finds her. Nobody fires at her, and nobody moves. */
-export const canHide = (s) => !s.dark && !s.over && s.orders >= RULES.orders && s.lights <= RULES.dark && s.foes.length > 0
-export function hide(s) { if (!canHide(s)) return false; s.dark = 1; s.orders = 0; s.lights = Math.min(s.lights, RULES.leaves); for (const f of s.foes) f.aims = 0; settle(s); say({ t: 'order', is: 'begins', what: 'dark', in: 1 }); return true }
+/** Lights out: this turn nobody finds her. Nobody fires at her, nobody moves, and the wheel answers at once: whoever had not ordered it a turn before got nothing from the dark (22 December). */
+export const canHide = (s) => !s.dark && !s.over && s.orders > 0 && s.lights <= RULES.dark && s.foes.length > 0
+export function hide(s) { if (!canHide(s)) return false; s.dark = 1; s.orders--; s.lights = Math.min(s.lights, RULES.leaves); for (const f of s.foes) f.aims = 0; settle(s); say({ t: 'order', is: 'begins', what: 'dark', in: 1 }); return true }
 export const canRing = (s, by) => has(s, 'telegraph') && !s.speeds && !s.over && s.orders > 0 && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speeds = { to: s.speed + by, in: s.delay }; s.orders--; say({ t: 'order', is: 'given', what: 'speed', by, in: s.delay }); return true }
 /** A Tug lies before the guns of its bay, but for Davits. */
