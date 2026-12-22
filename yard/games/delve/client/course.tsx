@@ -340,7 +340,7 @@ export type WallAfter = Omit<Outcome["walls"][number], "at">;
  * where a Rebuild stands. Null where they do nothing to it.
  */
 export const wallThen = (w: WallAfter): string | null =>
-  w.left === w.health ? null : w.left > 0 ? `Then the foes' hits leave it ${w.left}.` : `Then the foes' hits bring it down.${w.back > 0 ? ` It comes back to your hand next turn, ${tiers(w.back)} higher.` : ""}`;
+  w.health === 0 ? null : w.left === w.health ? null : w.left > 0 ? `Then the foes' hits leave it ${w.left}.` : `Then the foes' hits bring it down.${w.back > 0 ? ` It comes back to your hand next turn, ${tiers(w.back)} higher.` : ""}`;
 
 /** What a spike that grows says of its number. */
 export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it fires, with no limit.`;
@@ -351,8 +351,8 @@ export type BuiltSaid = { readonly health: Counted | null; readonly after: Count
 /** A chip's words and its number. */
 type Counted = TipWords & { readonly n: number | null };
 
-/** A wall the foes' shown hits bring down with a Rebuild standing: its chip's words (2026-12-22). */
-const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `The foes' hits break it: ${name} comes back to your hand next turn, ${tiers(w.back)} higher.`, n: null } : null);
+/** A wall the foes' shown hits bring down with a Rebuild standing, or the Work throws: its chip's words (2026-12-22). */
+const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `${w.health === 0 ? "The course throws it" : "The foes' hits break it"}: ${name} comes back to your hand next turn, ${tiers(w.back)} higher.`, n: null } : null);
 /** Drawn as Rebuild's own face draws it: from the discard pile to the hand. */
 const BackChip = (props: { readonly said: Counted }) => <Chip glyph="discard" lead={<><span aria-hidden="true">→</span><Glyph name="card" size={14} /></>} dashed u={0.7} tip={props.said} />;
 
@@ -365,7 +365,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
   return {
     health: s.wall && !s.flat ? { title: `${s.name}: ${s.health} health`, line: toll === null || after !== s.health ? wallLine(past) : `${wallLine(past)} ${toll}`, n: s.health } : null,
     // What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5).
-    after: s.wall && !s.flat && after !== null && after !== s.health ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${then}`, n: after } : null,
+    after: s.wall && !s.flat && after !== null && after > 0 && after !== s.health ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${then}`, n: after } : null,
     flat: s.wall && s.flat ? { title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work.", n: null } : null,
     // The light a Lamp Niche put in this wall, dark while it lies flat (A4 r3, LN468).
     lamp: s.lamp === true ? { ...LAMP_WORDS(s.name, s.flat), n: null, dark: s.flat } : null,
@@ -702,7 +702,7 @@ export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, f
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
   if (scale !== null) items.push(chipWidth(0.7, String(scale.count).length) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
   // A laid wall's stand: its arrow is a digit's room.
-  if (wall !== null) items.push(chipWidth(0.7, 1 + String(wall.health).length), ...(wall.back > 0 ? [chipWidth(0.7, 1) + 16] : []));
+  if (wall !== null) items.push(...(wall.health > 0 ? [chipWidth(0.7, 1 + String(wall.health).length)] : []), ...(wall.back > 0 ? [chipWidth(0.7, 1) + 16] : []));
   for (const c of chips) items.push(chipWidth(0.7, c.mark.length));
   if (face !== null) {
     if (face.dig === null) items.push(chipWidth(0.8, String(face.ore).length));
@@ -1064,7 +1064,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
       ...(notes.get(at) ?? NO_NOTES),
       ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n) }] : []),
-      ...(wall === null ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }, ...(back === null ? [] : [{ glyph: "card", ...back }])]),
+      ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
       ...(empties.get(at) ?? []).map((c) => ({ glyph: c.glyph, title: c.words.title, line: c.words.line })),
       ...(face?.at === at ? faceMarkListed(course, dig, wakes, faceCover(o), unfiredAt(at), floor, soft, diggers) : []),
     ];
@@ -1128,7 +1128,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             ))}
             {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
-            {wall !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
+            {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}
             {(empties.get(at) ?? []).map((c) => (
               <Chip key={c.glyph} glyph={c.glyph} lead={<span>{c.mark}</span>} dashed u={0.7} tip={c.words} />

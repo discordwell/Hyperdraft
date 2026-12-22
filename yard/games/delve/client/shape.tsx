@@ -218,10 +218,11 @@ export type Outcome = {
    * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder). `seen`:
    * the move a light in the Work brings to view, for a foe whose move is hidden now, else null (T7 r6 fixer, 2026-12-09,
    * looker-first-timer F8: it showed only when the next turn began). `back`: what its hits on the walls are hit back for in
-   * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Buttress). `bite` (2026-12-22): the
+   * the foes' turn, each hit's number, none where nothing hits it back (2026-12-22, Buttress). `guarded`: what Wren's Guard
+   * left hits it for as her next turn starts, 0 for none (2026-12-22, Get Behind the Wall). `bite` (2026-12-22): the
    * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly seen?: IntentView | null; readonly bite?: number }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -234,7 +235,8 @@ export type Outcome = {
    * Each wall standing once the Work is done, by its block, with its health: a wall already standing is mended by its
    * fire, at the tier the row raises it to, and the page shows that before Work. `left`: the health the foes' shown hits
    * leave it after that; `back`: the tiers it comes back to the hand higher, where they bring it down with a Rebuild
-   * standing, else 0 (2026-12-22; course/forecast.ts `foesTurn`).
+   * standing, else 0 (2026-12-22; course/forecast.ts `foesTurn`). A wall or Cairn the Work itself throws down with a
+   * Rebuild standing is here with no health and its `back`.
    */
   readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number }[];
   /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */

@@ -279,7 +279,7 @@ export type PoolOp =
   | { readonly op: "unbatter"; readonly at: "right" }
   /** While this stands, each foe's hit a wall to its right takes is hit back for `size` (Buttress). */
   | { readonly op: "hitBack"; readonly at: "right"; readonly size: Size }
-  /** While this stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn, `n` tiers higher for the fight (Rebuild; `CourseState.raised`). */
+  /** At each Work it throws the wall just left of it at the front foe, for that wall's health; while it stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn, `n` tiers higher for the fight (Rebuild; `CourseState.raised`). */
   | { readonly op: "rebuild"; readonly n: Whole }
   /** From left to right, each wall standing after the first gains the health of the wall before it as it stands then, and `size` (Staggered Stones). */
   | { readonly op: "stagger"; readonly size: Size }
@@ -340,7 +340,7 @@ export type PoolOp =
   | { readonly op: "halfGuard" }
   /** Wren's Guard doubles (Dig In). */
   | { readonly op: "doubleGuard" }
-  /** S41: this turn every foe's hits strike walls before Guard, reach too (Get Behind the Wall). */
+  /** S41: this turn every foe's hits strike walls before Guard, reach too, and the Guard left then hits the front foe (Get Behind the Wall). */
   | { readonly op: "reachToWalls" }
   /** S45: a foe this card's hits fell pays `n` ore of the place's metal (Lucky Find). */
   | { readonly op: "oreOnFall"; readonly n: Whole }
@@ -720,7 +720,7 @@ export type PoolPort = {
   /** Spends `n` ore from the pack, the softest metal first; false and nothing spent with too little. */
   readonly spendOre: (n: number) => boolean;
   /** This turn every foe's hits strike walls before Guard, reach too. */
-  readonly reachToWalls: () => void;
+  readonly reachToWalls: (card: number) => void;
   // family `noise` (P-noise)
   /** The times the dark has heard you this fight (the noise's marks). */
   readonly marks: () => number;

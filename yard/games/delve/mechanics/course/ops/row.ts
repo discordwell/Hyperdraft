@@ -38,12 +38,13 @@ type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" 
 
 /**
  * The marks the row's ops leave on the course's fight state, each until Wren's next turn starts (`rowTurnStart`):
- * `salted`, no block freezes (Sand the Blocks); `reach`, every foe's hit meets the walls before Wren's Guard, one that
- * reaches past walls too (Get Behind the Wall); `stay`, the cards that stay in the hand as this turn ends (Set Aside, Salt
- * Pouch), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the foes' turn starts, and `mended`,
- * what is mended of what it took (Crust of Bread). Plain JSON in the save.
+ * `salted`, no block freezes (Sand the Blocks); `behind`, the cards by whose fires every foe's hit meets the walls before
+ * Wren's Guard, one that reaches past walls too, by uid, one for each fire (Get Behind the Wall); `guard`, the Guard the
+ * foes' turn has left her so far, which those cards hit with as her turn starts; `stay`, the cards that stay in the hand
+ * as this turn ends (Set Aside, Salt Pouch), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the
+ * foes' turn starts, and `mended`, what is mended of what it took (Crust of Bread). Plain JSON in the save.
  */
-export type RowMarks = { readonly salted?: true; readonly reach?: true; readonly stay?: readonly number[]; readonly hp?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
+export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
 
 type Marked = CourseState & { row?: RowMarks };
 
@@ -54,8 +55,17 @@ const mark = (c: CourseState, m: RowMarks): void => {
   (c as Marked).row = { ...rowMarks(c), ...m };
 };
 
-/** The Work is done and the foes' turn comes: what it takes of Wren's health `hp` and of her walls' is what Crust of Bread reads. */
-export const foesTurnStarts = (c: CourseState, hp: number): void => mark(c, { hp, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
+/** The Work is done and the foes' turn comes: what it takes of Wren's health `hp` and of her walls' is what Crust of Bread reads, and it starts on her `guard`. */
+export const foesTurnStarts = (c: CourseState, hp: number, guard: number): void => mark(c, { hp, guard, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
+
+/** A foe's hit has landed and left Wren `guard`. */
+export const guardLeft = (c: CourseState, guard: number): void => mark(c, { guard });
+
+/** What Get Behind the Wall hits the front foe with as Wren's turn starts (2026-12-22): the Guard she has left, once for each time a card of it fired. */
+export const behindHits = (c: CourseState): readonly { readonly card: number; readonly amount: number }[] => {
+  const { behind = [], guard = 0 } = rowMarks(c);
+  return guard <= 0 ? [] : behind.map((card) => ({ card, amount: guard }));
+};
 
 /** Wren's turn starts at health `hp`: what the foes' turn took is counted (`CourseState.lost`), and the row's marks are spent (index.ts `hooks.turnStart` calls it). */
 export function rowTurnStart(c: CourseState, hp: number): void {
@@ -94,7 +104,7 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
 export const saltedNow = (c: CourseState): boolean => rowMarks(c).salted === true;
 
 /** Every foe's hit meets the walls before Wren's Guard now, one that reaches past walls too (Get Behind the Wall): index.ts `beforeBlock` reads it. */
-export const behindWalls = (c: CourseState): boolean => rowMarks(c).reach === true;
+export const behindWalls = (c: CourseState): boolean => rowMarks(c).behind !== undefined;
 
 /**
  * What stays of `guard` as Wren's next turn starts: half of it, rounded down, while a Standing Stone stands, however many
@@ -409,11 +419,12 @@ export const ROW_OPS: Family<RowOp> = {
     () => "your Guard doubles",
   ),
 
-  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too.
+  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too. And
+  // the Guard they save her hits (2026-12-22), never stays: kept whole, Dig In would grow it by a product.
   reachToWalls: op<"reachToWalls">(
     {},
-    (_op, x) => x.port.reachToWalls(),
-    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls",
+    (_op, x) => x.port.reachToWalls(x.s.uid),
+    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe",
   ),
 
   // S45 Lucky Find: for each foe this card's `hits` felled in this fire, ore of the seam's metal goes to the pack beside
@@ -548,8 +559,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
     setCourseRun(es, { ...r, ore });
     return true;
   },
-  reachToWalls: () => {
+  reachToWalls: (card) => {
     const c = courseState(es);
-    if (c !== null) mark(c, { reach: true });
+    if (c !== null) mark(c, { behind: [...(rowMarks(c).behind ?? []), card] });
   },
 });
