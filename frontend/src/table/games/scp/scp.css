@@ -509,3 +509,11 @@
 .scp-price em { font-size: .62em; }
 
 @media (max-width: 700px) { .scp .t-reminder { display: none; } } /* what has been stolen stands there */
+
+/* what leaves a cell or a corridor is shown by the curtain that tears, not once more by a copy that fades behind it */
+.scp-laid[data-gone], .scp-door[data-gone] { display: none; }
+.scp[data-phone] .t-hand :is([data-held], [data-raised]) .scp-card-text { display: block; font-size: 9.4cqw; line-height: 1.12; }
+
+/* a crowded crew: every second tag hangs higher, so that all can be read */
+.scp-person[data-up] .scp-tag { bottom: calc(26 * var(--u)); }
+.scp[data-phone] .scp-person[data-up] .scp-tag { bottom: calc(15 * var(--u)); }

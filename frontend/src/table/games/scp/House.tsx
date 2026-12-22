@@ -195,7 +195,7 @@ function Drain({ s }: { s: Site }) {
         const w = wide(a), at = x, h = a.person ? tall * (a.id === side.boss ? 1 : 0.94) : tall * 0.5;
         x += w * k;
         return (
-          <Thing key={a.id} id={a.id} className={a.person ? 'scp-person' : 'scp-gear'} style={{ ...box([at, foot - h, at + w, foot]), '--i': i } as CSSProperties} data-used={a.card?.used ? '' : undefined} data-theirs={theirs ? '' : undefined}>
+          <Thing key={a.id} id={a.id} className={a.person ? 'scp-person' : 'scp-gear'} style={{ ...box([at, foot - h, at + w, foot]), '--i': i } as CSSProperties} data-up={k < 0.75 && i % 2 ? '' : undefined} data-used={a.card?.used ? '' : undefined} data-theirs={theirs ? '' : undefined}>
             {a.person ? <img src={a.person} alt="" draggable={false} /> : <Painting art={a.card?.art} width={100} />}
             {a.card?.kind === 'crew' && <span className="scp-tag">{(a.card.breaks ?? []).map((d) => <Sign key={d} is={d} />)}<Stat of={`${a.id}.power`} floats={false} /></span>}
           </Thing>

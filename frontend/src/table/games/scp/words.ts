@@ -74,7 +74,7 @@ export function tell(step: Step<Scp>): string {
     case 'play': return `plays ${label}`;
     case 'use': return `uses ${label}`;
     case 'break': return label.replace(/^(.*) breaks it: (\d+)$/, 'breaks the door with $1, for $2');
-    case 'way': return label.replace(/^(.*): walk past it$/, 'walks past the door with $1');
+    case 'way': return label.replace(/^(.*): walk past it.*$/, 'walks past the door with $1');
     case 'leave': return /open/.test(label) ? said(label).replace(/^leaves it open$/, 'leaves the door open') : said(label);
     case 'pick': return /^\d/.test(label) ? `puts ${label}` : said(label);
     default: return said(label);
