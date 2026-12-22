@@ -14,7 +14,7 @@ What holds whichever fight wins. Numbers are first guesses and are tuned on Hard
 
 ## What a stop pays
 
-- **Fight:** 11 to 19 gold, and one of three cards (or none: skipping pays 6 gold). Rarity 60/34/6; the rare chance starts low and climbs with every card shown until one comes.
+- **Fight:** 11 to 19 gold, and one of three cards (or none: passing pays a little hull and a little gold, about 2 and 8, shown on the button). Rarity 60/34/6; the rare chance starts low and climbs with every card shown until one comes.
 - **Hard fight:** 26 to 36 gold, an artifact, and one of three cards at better odds. A strong player should want two an act.
 - **Boss:** 90 to 110 gold, one of three rares, and one of three boss artifacts, each with a price that changes how you sail.
 - **Late cards arrive at the deck's level:** in Act 2 a quarter of offered cards come upgraded, in Act 3 half.
