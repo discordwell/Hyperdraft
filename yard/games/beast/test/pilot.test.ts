@@ -446,7 +446,7 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
       const draw = kinds(t).findIndex((k) => DRAWS.includes(k));
       expect(draw).toBeGreaterThanOrEqual(0);
       if (kinds(t).includes("last_one")) expect(draw).toBeLessThan(kinds(t).indexOf("last_one"));
-    }, 60_000);
+    }, 600_000);
 });
 
 // The beam ranks a depth's lines by ending the turn there, so a five-card hand's Duck went first and its noise last

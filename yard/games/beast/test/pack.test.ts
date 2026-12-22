@@ -152,7 +152,7 @@ describe("the probe pack", () => {
   it("each of the eight fights holds the simulation's things, at its tier, and is won by clearing its room", () => {
     for (const f of FIGHT_KEYS) {
       const c = game.content.cases[fightId(f)];
-      expect([f, c?.enemies.map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
+      expect([f, [...(c?.enemies ?? []), ...(c?.waves.flatMap((w) => w.enemies) ?? [])].map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
     // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
     const opens = ["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key }));
