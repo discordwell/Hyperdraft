@@ -575,11 +575,11 @@ export const terms: GameTerms = {
       name: "spike",
       kind: "term",
       forms: ["spikes?"],
-      short: "A card that stands and fires at every Work with no further act, with no top. It rings each time it fires.",
+      short: "A card that stands and fires at every Work with no further act, with no top. It makes noise as it works.",
       page: [
         `The spikes are ${listed(SPIKES)}.`,
         "A spike either adds to its own number each time it fires, or reads a count; never both, and neither has a top.",
-        "It rings, and its noise goes on to the act's count.",
+        "It rings each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
     }),
@@ -710,8 +710,8 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes Wren's walls. Her Guard still takes it.",
-      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
+      short: "A hit that reaches passes Wren's walls. Her Guard still takes it, unless the meadow's dark hides the foe.",
+      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -847,7 +847,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["rings?"],
       short: "A spike or a card's noise. Each ring is one noise.",
-      page: ["A spike rings one noise each time it fires.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
+      page: ["A spike rings one noise each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
       rules: ["noise.heard", "noise.act-count"],
     }),
     row({
