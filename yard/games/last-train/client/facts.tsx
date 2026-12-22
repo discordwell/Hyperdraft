@@ -20,6 +20,8 @@ import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
 import { layPayload } from "../mechanics/train/lays.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
+import { stopNow } from "../mechanics/road/index.ts";
+import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -473,11 +475,14 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     } else if (sc.view === "board") {
       // Each board by what it offers (the stops of the next row, Water's choice, a stop's offers), a Pick-up just made
       // said under the chart; the first with two stops open or more (the chart's choice, read against the act ahead:
-      // screen.map-shows-ahead); the first with The Offer's cards.
+      // screen.map-shows-ahead); the first where a stop asks something.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
       push(`run-${kinds}`, lt(own(s)));
       if (o.legal.filter((l) => l.action.t === "travel").length >= 2) push("run-ways", lt(own(s)));
-      if (o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith("offer:"))) push("run-offer", lt(own(s)));
+      if (o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith(ROAD_ACT))) push("run-stop", lt(own(s)));
+      // And the first of each kind of stop that asks (`run-pickup`, `run-wreck`, `run-unknown`, `run-deal`), and of a page asking which card.
+      const now = stopNow(g, s.run);
+      if (now !== null) push(now.asking ? "run-which" : `run-${now.kind}`, lt(own(s)));
       if (picked !== null) push("run-picked", lt(own(s)), [pickedTag(picked)]);
       // From the first board that offers each, taken aside: Water's drink at a health it heals, the engine shed, the shop's stop.
       for (const [what, id] of [["rest", "rest"], ["fence", "shop"], ["study", "shed"]] as const) {
@@ -532,16 +537,16 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   if (lost.screen.screen === "over" && lost.screen.result === "lost") push("ending-lost", lt(lost));
 
   // What the walk may not meet on the chart, from the first seed's run whose policy, Daisy tough, comes to it: a board with
-  // two stops open or more in Act 1; The Offer's cards, its stop taken where the chart offers it.
-  const offers = (t: GameState): boolean => legalActions(g, t).some((l) => l.action.t === "mech" && l.action.payload.startsWith("offer:"));
-  const offerStop = (t: GameState, stop: string): boolean => {
+  // two stops open or more in Act 1; what a stop of the road asks, such a stop taken where the chart offers one.
+  const asks = (t: GameState): boolean => legalActions(g, t).some((l) => l.action.t === "mech" && l.action.payload.startsWith(ROAD_ACT));
+  const askingStop = (t: GameState, stop: string): boolean => {
     const kind = t.run.map?.stops.find((x) => x.id === stop)?.kind;
     const d = kind === undefined ? undefined : g.content.map?.kinds[kind]?.does;
-    return d?.does === "mech" && d.act === "offer";
+    return d?.does === "event";
   };
   const chartFinds: readonly (readonly [id: string, act: number | null, want: (t: GameState) => boolean, prefer: (t: GameState, stop: string) => boolean])[] = [
     ["run-ways", 1, (t) => legalActions(g, t).filter((l) => l.action.t === "travel").length >= 2, () => false],
-    ["run-offer", null, offers, offerStop],
+    ["run-stop", null, asks, askingStop],
   ];
   for (const [id, act, want, prefer] of chartFinds) {
     for (let k = 2; k <= 40 && !has(id); k++) {
