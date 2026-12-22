@@ -540,9 +540,17 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
   const royal = id === "serpent", shell = id === "shell", climber = id === "climber";
   if (p.family === "serpent") {
-    const neck = s.down ? 2 : royal ? 23 : 14;
-    b(p.hide, 3,0,0, 19,5,8, "hide", -2);
-    b(p.accent, 18,2,0, 7,3,4, "steel");
+    const swims = s.doing === "swims", neck = s.down || swims ? 2 : royal ? 23 : 14;
+    // In the water it is all length: its back goes up and down behind its head as its tail drives it (`stride`, how far on that is).
+    if (swims) for (let i = 0; i < 9; i++) {
+      const y = 2.6+3.4*Math.sin((s.stride-i*52)*Math.PI/180), high = 6.6-i*.42;
+      b(p.hide, 6+i*4.4,y,1+i*.2, 5,high,6.4-i*.4, "hide", i%2 ? -1 : 0);
+      if (i%2 === 0) b(p.accent, 7+i*4.4,y+high,3, 3,2.6-i*.18,1.6, "steel", 1);
+    }
+    else {
+      b(p.hide, 3,0,0, 19,5,8, "hide", -2);
+      b(p.accent, 18,2,0, 7,3,4, "steel");
+    }
     // The neck bends a little at every length of it, and the head goes where the last one points.
     const joints = Math.ceil(neck/4);
     const length = (i: number): void => {
