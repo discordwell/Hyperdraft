@@ -34,7 +34,7 @@ import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
-import { fallenCarried, fallenFigures, fallenPlaces, fallenShares } from "./fallen.tsx";
+import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
@@ -176,6 +176,23 @@ export const END_TURN_W = 118;
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** A card's size in a hand's row, and the gap between two. */
+export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
+/** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
+const SLOT_GROWS = { w: 48, h: 30, perPx: 0.25 } as const;
+/**
+ * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
+ * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
+ * Regression (the owner's window, 2026-12-22): at 1728 by 934 a hand of five stood as cards 120 px wide with words of 11
+ * px, a third of its row empty.
+ */
+export function slotOf(size: { readonly w: number; readonly h: number }): SlotSize {
+  const grown = Math.min(SLOT_GROWS.w, Math.max(0, size.w - 1440) * SLOT_GROWS.perPx) / SLOT_GROWS.w;
+  const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
+  return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
+}
+/** The least size the words of a grown hand card are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
+export const HAND_WORDS = 14;
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
  * chip's one digit is 38 px at its size, in a spine's room of its width less 5 px each side). Regression (T7 r10 p1,
@@ -321,7 +338,7 @@ export type LayoutInput = {
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
-  /** How each body lies, carried from the reference floor (`layoutWith`); absent, found here. */
+  /** How each body lies on a phone, carried from the reference floor (`layoutWith`); absent, found there. */
   readonly fallenShares?: ReadonlyMap<FigureId, Lain>;
   /** The case's Scene that acts, standing in the picture and not in the fight (`sceneAsideOf`); absent, none. */
   readonly aside?: AsideSize | null;
@@ -335,12 +352,18 @@ export type LayoutInput = {
  * the cage as wide as it reaches, as tall as its share holds it whole. The cage is as tall as what stands in it, between
  * half his height and a little over his whole.
  */
-export function layoutFrom(i: LayoutInput): FightLayout {
+export const layoutFrom = (i: LayoutInput): FightLayout => deskFight(i).layout;
+
+/** The desk's fight, and its floor as it stands for the whole fight, which the phone's fallen are laid on (`layoutWith`). */
+function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly floor: Floor } {
   const { w: W, h: H } = i.box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: i.framed?.bar ?? BAR_H };
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - BAND_H;
+  const slot = slotOf(i.box.size);
+  // The band grows with its cards.
+  const bandH = BAND_H + slot.h - SLOT.h;
+  const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
   // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
   const homeWidth = ((w * (1 - ACROSS.things) - EDGE) * rowRoom(i).share + GAP) / Math.max(1, rowRoom(i).most) - GAP;
@@ -376,7 +399,10 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
   // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
   const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
-  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
+  // The fallen lie past the last home (`fallenColumn`); none in the last rooms, whose far end is the desk's (`lastRoom`).
+  const rowW = to - from + GAP;
+  const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0));
+  const widths = sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
   const lines = new Map<number, Rect>();
@@ -476,16 +502,15 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
   const camera = cameraSpot(win, ground, hero);
-  // The fallen lie on the fight's whole floor: clear of him, his camera, every home and the open cage at its largest
-  // (fallen.tsx `fallenPlaces`), or carried from the reference floor (`fallenCarried`).
+  // The fight's whole floor: him, his camera, every home and the open cage at its largest.
   const cageMost = Math.round(heroH * CAGE_MOST);
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), camera, ...homes], cage: { x: Math.round(cageFrom), y: ground + 2 - cageMost, w: Math.round(cageTo - cageFrom), h: cageMost } };
-  const fallen = i.fallenShares === undefined ? fallenPlaces(i.fallen, floor) : fallenCarried(i.fallen, floor, i.fallenShares);
+  const fallen = fallenLaid(i.fallen, floor, { right: to + GAP / 2, w: column });
   const handW = w - HAND_X - END_COLUMN;
   const endsX = win.x + w - END_COLUMN;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
-  return {
+  const layout: FightLayout = {
     size: { w: W, h: H },
     bar,
     window: win,
@@ -504,8 +529,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: SLOT.h + 8 },
-    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: BAND_H - 42 },
+    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
+    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: bandH - 42 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },
@@ -516,8 +541,9 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
-    slots: (count) => handSlots(count, handW),
+    slots: (count) => handSlots(count, handW, slot),
   };
+  return { layout, floor };
 }
 
 /**
@@ -540,13 +566,13 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
 
-/** The floor the fallen are laid on first, whatever the window: the grid's middle size (`fallenShares`). */
+/** The floor a phone's fallen are laid on first, whatever its window: the desk's at the grid's middle size (`fallenShares`). */
 const FALLEN_FLOOR = boxFor({ w: 1440, h: 900 });
 
 /**
- * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. The fallen
- * are laid clear of what stands on the reference floor and carried to this one by their shares of the stage, so a body
- * moves with the window as the fighters do (fallen.tsx `fallenShares`).
+ * The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. A
+ * phone's fallen are laid clear of what stands on the reference floor and carried to this one by their shares of the
+ * stage, so a body moves with the window as the fighters do (fallen.tsx `fallenShares`).
  */
 export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
@@ -555,11 +581,12 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
     const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m), aside };
+    if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
-    const laid = box.form === "phone" ? (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares))) : layoutFrom;
+    const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
     if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return laid(input);
-    const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
-    return laid({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
+    const { floor } = deskFight({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o), fallen: [] });
+    return laid({ ...input, fallenShares: fallenShares(fallenPlaces(input.fallen, floor), floor) });
   };
 }
 
@@ -658,10 +685,13 @@ const CARD_GAP_LEAST = 4;
  * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
  * while that fits; else smaller, down to `CARD_WHOLE_LEAST`; else a fan, bottoms on one line. Regression (the lookers,
  * T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and drew five of them as
- * spines with no name, so the hand was read by hovering each card.
+ * spines with no name, so the hand was read by hovering each card. A card larger than `SLOT` (`slotOf`) gives a longer
+ * hand its width first, down to `SLOT`'s, and keeps its height, so its words keep their room.
  */
-export function handSlots(count: number, room: number): readonly HandSlot[] {
-  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
+export function handSlots(count: number, room: number, slot: SlotSize = SLOT): readonly HandSlot[] {
+  const k = Math.max(SLOTS, count);
+  const w = Math.max(SLOT.w, Math.min(slot.w, Math.floor((room - (k - 1) * slot.gap) / k)));
+  return handRow(count, room, { w, h: slot.h }, slot.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
 }
 
 /**
@@ -976,9 +1006,20 @@ export const LOUD_TITLE_MOST = 20;
  * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
  * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
  */
-export function loudBesideTitle(title: string, w: number): boolean {
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= w - LOUD_TITLE_ROOM;
+export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
+  const room = w - LOUD_TITLE_ROOM;
+  // A better card's "+" stands beside both of its title's lines.
+  if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
+  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room;
 }
+/** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
+const GROWN_CAP = HAND_WORDS * 0.8;
+/** How many lines a title's words take, `most` letters to a line; a word longer than a line, more than any title may. */
+const titleLines = (title: string, most: number): number =>
+  title.split(/\s+/).reduce(
+    (a, x) => (x.length > most ? { n: 99, at: 0 } : a.n > 0 && a.at + 1 + x.length <= most ? { n: a.n, at: a.at + 1 + x.length } : { n: a.n + 1, at: x.length }),
+    { n: 0, at: 0 },
+  ).n;
 const TITLE_CAP = 11 * 0.68;
 const LOUD_TITLE_ROOM = 71;
 

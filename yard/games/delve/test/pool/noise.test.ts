@@ -10,6 +10,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { poolScales, poolWords } from "../../mechanics/course/ops/index.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
+import { amountAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { Say } from "../../mechanics/course/words.ts";
 import { courseText } from "../../mechanics/course/words.ts";
@@ -44,7 +45,7 @@ describe("P-noise: the noise's ops (synthesis 12.2 S36, S42, S43, S44)", () => {
 
 // ---- the ops' words, measure and edges (A3 r1, P-noise) ---------------------------------------------------------------
 
-const say = (tier = 1): Say => ({ spike: false, grows: 0, beside: false, edges: "card that hits", starter: 1, tier, t: COURSE_TUNING, n: (s) => s.m * M(tier) + s.plus });
+const say = (tier = 1): Say => ({ spike: false, grows: 0, beside: false, edges: "card that hits", starter: 1, tier, own: tier, t: COURSE_TUNING, n: (s) => amountAt(COURSE_TUNING, s, tier, tier) });
 
 describe("P-noise: the noise's ops at their edges, in words and in the measure", () => {
   it("repeat with no marks fires the next card once, and stacks with a Swing Through's second fire", () => {
