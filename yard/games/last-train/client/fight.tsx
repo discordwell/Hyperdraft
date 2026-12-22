@@ -270,12 +270,23 @@ function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; rea
  */
 export function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
   const who = l.by ?? "";
-  const how = l.how === "hook" ? `${who === "" ? "Hooked" : `${who} hooked it`} off the back of the train. ${onHook ? `${card} rides with the hook until it falls.` : `The hook fell, and ${card} dropped into your discard pile.`}` : l.how === "pull" ? `${who === "" ? "Pulled" : `${who} pulled it`} off the train. ${card} went to your discard pile.` : `${who === "" ? "Destroyed" : `${who} destroyed it`}: a hit got past your Block. ${card} went to your discard pile.`;
-  return { title: `Carriage ${l.flatcar}: carriage lost`, line: how };
+  const [did, where] = LOST_SAYS[l.how];
+  const then = l.how !== "hook" ? `${card} went to your discard pile.` : onHook ? `${card} rides with the hook until it falls.` : `The hook fell, and ${card} dropped into your discard pile.`;
+  return { title: `Carriage ${l.flatcar}: carriage lost`, line: `${who === "" ? did.charAt(0).toUpperCase() + did.slice(1) : `${who} ${did} it`}${where}. ${then}` };
 }
 
+/** What a foe did to a car it took off, and where that left it. */
+const LOST_SAYS: Readonly<Record<Lost["how"], readonly [did: string, where: string]>> = {
+  loose: ["destroyed", ": a hit got past your Block"],
+  pull: ["pulled", " off the train"],
+  hook: ["hooked", " off the back of the train"],
+  tip: ["tipped", " off the rails"],
+  cut: ["dropped", " into the canyon"],
+  kick: ["kicked", " off the train"],
+};
+
 /** The glyph a car taken off is marked with: the hook, the pull, or the blow that knocked it loose. */
-const LOST_GLYPH: Readonly<Record<Lost["how"], string>> = { hook: "hook", pull: "pull", loose: "hit" };
+const LOST_GLYPH: Readonly<Record<Lost["how"], string>> = { hook: "hook", pull: "pull", tip: "pull", cut: "pull", kick: "pull", loose: "hit" };
 
 /**
  * A car the last step took off, marked on its empty flatcar until the next step: the glyph of how it went, the words

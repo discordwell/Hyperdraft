@@ -383,6 +383,9 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
     case "uncouple":
     case "hook":
     case "pull":
+    case "tip":
+    case "cut":
+    case "kick":
       return { cars: without(cars, (k) => k === at), boarders: without(boarders, (k) => k === at), lays };
     case "board": {
       const foe = e.about?.foe as number | undefined;

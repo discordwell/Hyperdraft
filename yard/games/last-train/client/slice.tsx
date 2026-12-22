@@ -10,7 +10,7 @@ import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { berthOfPayload, troubleOf } from "./shape.tsx";
+import { berthOfPayload, isTakes, troubleOf } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
@@ -78,7 +78,7 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
         continue;
       }
       const e = x as { e: string; by?: string; ev?: string; about?: { block?: number; card?: number } };
-      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "pull" && e.ev !== "hook") || e.about?.block === undefined) continue;
+      if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && !isTakes(e.ev)) || e.about?.block === undefined) continue;
       out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev, by });
     }
   };

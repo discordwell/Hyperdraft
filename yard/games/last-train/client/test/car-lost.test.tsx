@@ -37,6 +37,19 @@ describe("a carriage the last step took off", () => {
     expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Carriage 1: carriage lost", line: "The Brand Inspector destroyed it: a hit got past your Block. Headbutt went to your discard pile." });
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
   });
+
+  it("tipped, dropped into the canyon or kicked off, it is taken off the page's train and says so", () => {
+    const by = "Cow Tipper";
+    for (const [ev, line] of [
+      ["tip", "Cow Tipper tipped it off the rails."],
+      ["cut", "Cow Tipper dropped it into the canyon."],
+      ["kick", "Cow Tipper kicked it off the train."],
+    ] as const) {
+      const lost = lostBy([act(by, [mech(ev, 2, 7)])]);
+      expect(lost).toEqual([{ flatcar: 2, card: 7, how: ev, by }]);
+      expect(lostLine(lost[0]!, "Brace").line).toBe(`${line} Brace went to your discard pile.`);
+    }
+  });
 });
 
 // Regression (T7 r2 looker-rules 2, first-timer 4, looker-screen 10): the Hook Car's intent said only that it takes the
