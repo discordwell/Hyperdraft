@@ -34,12 +34,13 @@ import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NI
 import { PIECE } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { workPressed } from "../course.tsx";
-import type { Waiting } from "../table.tsx";
+import type { Mark, Waiting } from "../table.tsx";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 import { firstFight as startFight, intoFirstFight } from "./first-fight.tsx";
@@ -1374,6 +1375,48 @@ function pageOf(store: Store<Shape>): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b })));
 }
 const scripted = frameState;
+
+// Regression (a fresh player, 2026-12-22): the Risen Stone's eight signs and numbers stood in one row at half their size, and
+// could not be read at 1728 by 934.
+describe("a foe's crowded line", () => {
+  const STONE = foeFight([{ key: "stone" }], ["pick", null, null, null], { hard: true, lit: true, meadow: true, before: (es, c) => {
+    const e = es.enc.enemies[0]!;
+    e.statuses = { cracks: 2, rise: 4 } as never;
+    c.foes = { [e.uid]: { ask: "stone", n: 1 } } as never;
+  } });
+  const page = (row: DelveState["row"], w = 1728, h = 934) => {
+    const b = boxFor({ w, h });
+    if (!b.ok) throw new Error("no box");
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf({ inner: STONE.s, row }) as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+    const at = html.indexOf(`data-marks-of="${foeFigure(STONE.foes[0]!)}"`);
+    return { html, line: html.slice(at, html.indexOf("</div>", at)) };
+  };
+  const held = (mm: readonly Mark[], over: object, w: number) =>
+    foeLineHeld([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], mm, { hp: 36, block: 0, down: false, lost: false, hit: null, back: [], ...over }, { w, h: 32 }, false);
+  const signs = (["front", "lit", "night", "stuck"] as const).map((glyph): Mark => ({ glyph, n: glyph === "stuck" ? 1 : null, tip: { title: glyph, line: "" } }));
+
+  it("draws every sign while they are read at their size, and leaves those with no number to the hover when they are not", () => {
+    expect(foeLineHeld([], signs, null, { w: 208, h: 32 }, false)).toEqual({ shown: signs, folded: [], u: 0.8 });
+    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 });
+    const now = held(signs, { hit: [{ n: 6, times: 1, glyph: "hit" }] }, 208);
+    expect(all).toBeLessThan(READ_SCALE);
+    expect(now.u).toBeGreaterThan(all);
+    expect(now.u).toBeGreaterThanOrEqual(READ_SCALE);
+    expect(now.folded.map((k) => k.glyph)).not.toContain("stuck");
+    expect([...now.shown, ...now.folded].map((k) => k.glyph).sort()).toEqual(signs.map((k) => k.glyph).sort());
+  });
+
+  it("keeps its numbers and what the row laid makes of it, and lists the rest in its hover and in the figure's", () => {
+    const rest = page([]);
+    expect(rest.line).not.toContain("data-folded");
+    const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
+    for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
+    const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
+    for (const mark of ["The front foe", "Lit"]) expect(laid.line.includes(`aria-label="${mark}.`) !== folded.includes(mark), mark).toBe(true);
+    const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
+    expect(Number(size)).toBeGreaterThanOrEqual(18 * READ_SCALE);
+  });
+});
 
 describe("a refused lay (ask A1-refusal-stop)", () => {
   // The course words a refusal as a clause, as every refusal in the engine is, and the page drew it as it came: "Mattock

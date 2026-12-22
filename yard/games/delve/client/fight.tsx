@@ -412,10 +412,36 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
   );
 }
 
-/** A foe's status line's items, as `FoeLine` draws them: its statuses, its marks, and what the row leaves of it, last. */
-export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean, named: (glyph: GlyphName) => boolean = () => true): LineItem[] {
-  const tag = after === null ? [] : [chipItem(afterDigits(after))];
+/** A foe's status line's items, as `FoeLine` draws them: its statuses, its marks, the "…" of the signs `folded` away, and what the row leaves of it, last. */
+export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean, named: (glyph: GlyphName) => boolean = () => true, folded = false): LineItem[] {
+  const tag = [...(folded ? [FOLD_ITEM] : []), ...(after === null ? [] : [chipItem(afterDigits(after))])];
   return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "")), ...tag];
+}
+
+/** The least scale a foe's line is read at: its numbers over 12 px, its signs 14. */
+export const READ_SCALE = 0.7;
+
+/** The signs a crowded line leaves to the foe's hover, the first to go first. None of them has a number. */
+const FOLDS: readonly GlyphName[] = ["lit", "night", "front", "dark", "reach"];
+
+/** The width of the "…" that stands for the signs a line leaves out. */
+const FOLD_ITEM: LineItem = (u) => 4 * u + 18 * u;
+
+/**
+ * A foe's line as its plate holds it: the marks drawn, those left to its hover, and the scale. Its statuses, its numbers
+ * and what the held card makes of it always stand. Regression (a fresh player, 2026-12-22): the Risen Stone's eight signs
+ * stood in one row at half their size and could not be read.
+ */
+export function foeLineHeld(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, line: Pick<Rect, "w" | "h">, names: boolean, named: (glyph: GlyphName) => boolean = () => true): { readonly shown: readonly Mark[]; readonly folded: readonly Mark[]; readonly u: number } {
+  let shown = marks;
+  let u = lineScale(foeLineItems(statuses, shown, after, names, named), line, names);
+  for (const glyph of FOLDS) {
+    if (u >= READ_SCALE) break;
+    if (!shown.some((k) => k.glyph === glyph)) continue;
+    shown = shown.filter((k) => k.glyph !== glyph);
+    u = lineScale(foeLineItems(statuses, shown, after, names, named, true), line, names);
+  }
+  return { shown, folded: marks.filter((k) => !shown.includes(k)), u };
 }
 
 /**
@@ -456,13 +482,25 @@ export function headOver(r: Rect, head: { readonly x: number; readonly y: number
   return { position: "absolute", left: head.x - r.x, bottom: `max(${foot - head.y}px, min(calc(100% + ${gap}px), ${foot - highest}px))`, width: 0, height: 0, pointerEvents: "auto" };
 }
 
+/** The "…" of a crowded line: its hover lists the signs left out of it. */
+function FoldedSigns(props: { readonly marks: readonly Mark[]; readonly u: number }) {
+  const rows = chipsListed(null, [], props.marks);
+  const tip = useTip(listedWords({ title: "Also", line: "" }, rows));
+  return (
+    <span {...tip} {...listsAttrs(rows)} data-folded role="img" aria-label={props.marks.map((k) => `${k.tip.title}. ${k.tip.line}`).join(" ")} className="display" style={{ padding: `0 ${2 * props.u}px`, minHeight: 26 * props.u, lineHeight: 1, fontSize: 18 * props.u, color: "var(--on-plate)" }}>
+      …
+    </span>
+  );
+}
+
 /**
  * A foe's status line, in its plate under its health: its statuses, then its marks on the course (the front one, lit or
  * in the dark, a night thing, what it snaps back for), at the scale that keeps them inside the plate (table.tsx
  * `lineScale`). The plate itself is drawn with no statuses.
  */
-function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly named: (glyph: GlyphName) => boolean; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly justIn: boolean; readonly tag?: After | null; readonly head?: HeadProps }) {
+function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly named: (glyph: GlyphName) => boolean; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly justIn: boolean; readonly tag?: After | null; readonly head?: HeadProps; readonly folded?: readonly Mark[] }) {
   const arrived = useArrived(props.figure);
+  const folded = props.folded ?? [];
   const line = statusLine(props.plate);
   // What the row as laid leaves of it is the line's last chip, at its right: a tag at the plate's foot stood over the
   // marks (T7 r1 p1 fixer, 2026-12-09).
@@ -473,7 +511,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   const phone = useForm() === "phone";
   // On a phone the line prints no names (phone/names.tsx; delve-merge verify-r3 C2): its rows are reckoned without them.
   const names = namesPrinted(labels, phone);
-  const u = Math.max(lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names), phone ? PHONE_CHIP_U : 0);
+  const u = Math.max(lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named, folded.length > 0), line, names), phone ? PHONE_CHIP_U : 0);
   // On a phone the plate is one row with no room under its health: the line stands over its top edge, at the left of the
   // forecast's tag (`tag`, drawn over the right; phone/fight.tsx `phoneFoeLine`), its rows growing up.
   // A row is a name's line taller where Names prints one in it: under every status, under a mark only where it is named.
@@ -495,6 +533,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
       {props.marks.map((k) => (
         <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
       ))}
+      {folded.length > 0 && <FoldedSigns marks={folded} u={u} />}
       {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} justIn={props.justIn} />}
     </span>
   );
@@ -1358,7 +1397,9 @@ export function Fight(props: Props) {
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, readNow(e).moves, asksOf(uid));
-        const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
+        // What a desk's plate has no readable room for is listed in its figure's hover (2026-12-22).
+        const lined = phone === null ? foeLineHeld(plate.statuses, marks, foeAfter, statusLine(f.plate), names, (g) => named.get(g) === uid) : { shown: marks, folded: [] };
+        const rows = phone === null ? [...told, ...chipsListed(null, [], lined.folded)] : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const cut = cutOf(course?.foes.find((x) => x.uid === uid));
         const drawn = <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />;
         return (
@@ -1373,7 +1414,7 @@ export function Fight(props: Props) {
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], sign, says: { words: said, rows, page: foePage(e.enemy) } } })} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={lined.shown} folded={lined.folded} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], sign, says: { words: said, rows, page: foePage(e.enemy) } } })} />
             {phoneTag !== null && <AfterTag figure={fig} after={phoneTag} r={f.plate} won={after?.won === true} justIn={e.justIn} />}
           </FoeParts>
         );
