@@ -59,6 +59,13 @@ export type HitAnswer = { readonly pass: number; readonly block: boolean };
 /** One way to play a card of the hand: the foe it is aimed at, and the module's own text for the rest ("" for nothing). */
 export type PlayWay = { readonly target: EnemyUid | null; readonly how: string };
 
+/** What a module reads a typed play or act with: what it shows of itself, and the hand's cards and the foes by their typed names. */
+export type TypedAt = {
+  readonly view: Json;
+  readonly card: (named: string) => CardUid | null;
+  readonly foe: (named: string) => EnemyUid | null;
+};
+
 /**
  * How the cards of the hand may be played, where a play names more than one foe (a follower, a set of cards, a way to
  * cast it). The defining module's only, and then the whole say: core asks it for every play and reads no target off a
@@ -71,6 +78,11 @@ export type Plays<S extends Json = Json> = {
   readonly problem: (es: EncSim, s: S, card: CardUid, way: PlayWay) => string | null;
   /** The way in words, after the card's name ("on Bosun", "young"); "" for one that names nothing. */
   readonly name: (es: EncSim, s: S, card: CardUid, way: PlayWay) => string;
+  /**
+   * The way a player typed after the card's name, as the text game takes it, listed or not: the way, why it names none,
+   * or null for words that are not a way of this module's. Absent: only the listed ways can be typed.
+   */
+  readonly read?: (typed: string, card: CardUid, at: TypedAt) => PlayWay | { readonly refused: string } | null;
 };
 
 /** A module's acts in the player's turn that are no card's play: action `mech`, with the module's own payload. */
@@ -78,6 +90,8 @@ export type Acts<S extends Json = Json> = {
   readonly menu: (es: EncSim, s: S) => readonly string[];
   readonly problem: (es: EncSim, s: S, payload: string) => string | null;
   readonly name: (es: EncSim, s: S, payload: string) => string;
+  /** The act a player typed, listed or not: its payload, why it names none, or null for words that are no act's. */
+  readonly read?: (typed: string, at: TypedAt) => string | { readonly refused: string } | null;
   /** Does it. It may push effects (`runEffect`), and one that asks for a choice pauses the turn as a card's does. */
   readonly apply: (es: EncSim, s: S, payload: string) => void;
 };
