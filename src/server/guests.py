@@ -231,13 +231,15 @@ async def think(
         if not chair.mine:
             return "It is not your move."
         own, wrong = [], []
-        for line in (lines or [])[:4]:
+        for n, line in enumerate((lines or [])[:4], 1):
             if time.monotonic() > until - THINK_S:
                 wrong.append("There was no time for all your lines: ask with fewer.")
                 break
             ids, stop = await _along(chair.meant, line)
-            own += [tuple((await _along(seated.match.ahead, ids, chair.seat))["moves"])] if ids else []
-            wrong += [f"Of your line {len(own) + (not ids)}: {stop}"] if stop else []
+            seen = await _along(seated.match.ahead, ids, chair.seat) if ids else {"moves": [], "reason": None}
+            own += [tuple(seen["moves"])] if seen["moves"] else []
+            if stop := seen["reason"] or stop:
+                wrong.append(f"Your line {n} is weighed up to its move {len(seen['moves'])}: {stop}" if seen["moves"] else f"Your line {n}: {stop}")
         return "\n".join([*wrong, await _thought(chair, THINK_S, until, own)])
     return await _at_the_table(code, do)
 
