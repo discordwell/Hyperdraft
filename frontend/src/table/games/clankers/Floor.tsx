@@ -6,7 +6,7 @@ import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { styleOf, type Blow } from './beat';
 import type { Foreseen } from './foresee';
-import { across, sizeOf, type Hall, type Lying, type Spot } from './layout';
+import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
 import { Chains, Cutout, Duo, Machine, Pips, Tags, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
 import { isPart, shopOf, type Card, type Clankers, type Robot } from './types';
@@ -23,8 +23,8 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
   const beat = table.beat as (typeof table.beat & Blow) | null;
   if (!robot) return null;
   const { s, phone } = hall, { w, h } = sizeOf(robot, spot), way = who === 'you' ? -1 : 1;
-  const hangs = robot.built_this_turn && !robot.ready && !robot.may_attack;
-  const tired = !robot.ready && !hangs;
+  const hangs = robot.built_this_turn && !robot.ready && !robot.may_attack && !robot.sent;
+  const tired = !robot.ready && !hangs && !robot.sent;
   const lift = hangs ? h * 0.1 : 0;
   const parts = partsOf(board.cards[id] ? board : (play.preview!.board as Clankers), robot);
   const body = aboutTo(seen.body, id), power = aboutTo(seen.power, id), gone = body === 0;
@@ -54,8 +54,8 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who }: {
     >
       {hangs && !ghost && <span className="clk-chains"><Chains spots={[-0.2, 0.2].map((d) => ({ x: box.w * (0.5 + d), top: px(hall.girder) - (px(spot.y - lift) - box.h), bottom: box.h * 0.22 }))} /></span>}
       <span className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : part} /></span>
+      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} /></span>}
       <span className="clk-marks">
-        <Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} />
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h + px(lift) - px(phone ? 3 : 6) } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={hangs || tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
@@ -109,7 +109,7 @@ export function Core({ who, board, hall, next, open, at }: { who: Who; board: Cl
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" />
-        {open && next !== undefined && <small className="clk-if">if nobody blocks</small>}
+        {open && next !== undefined && <span className="clk-if"><small>if nobody blocks</small></span>}
       </span>
     </Thing>
   );
@@ -151,7 +151,7 @@ const Count = ({ n, ink }: { n: number; ink: string }) => <svg viewBox="-1 -1 2 
 
 /** Programs that have been run: a few photographs pinned to the wall; all of them on a line when one is to be chosen. */
 export function Programs({ who, board, hall }: { who: Who; board: Clankers; hall: Hall }) {
-  const { asked, bind } = usePlay();
+  const { asked, bind, table } = usePlay();
   const run = board[who].programs_run;
   const chosen = run.filter((id) => asked.spots.has(`thing:${id}`));
   const { s, phone } = hall;
@@ -164,11 +164,13 @@ export function Programs({ who, board, hall }: { who: Who; board: Clankers; hall
       </div>
     );
   }
-  const last = run.slice(-3);
+  // One that can be run again lies in the pile, however deep, until the machine that runs it is taken up.
+  const again = new Set(table.moves.flatMap((m) => m.targets));
+  const last = run.filter((id, i) => i >= run.length - 3 || again.has(id));
   const x = phone ? across(hall, who, 78) : across(hall, who, 566 * hall.k), y = phone ? (who === 'you' ? 60 : 84) : who === 'you' ? 150 : 232;
   return (
     <div ref={bind(`zone:${who}.programs_run`)} className="clk-run" style={{ left: x * s, top: y * s, fontSize: (phone ? 0.36 : 1) * s }}>
-      {last.map((id, i) => <span key={id} data-look={id} style={{ transform: `rotate(${(i - 1) * 7 + 2}deg) translate(${(i - (last.length - 1) / 2) * 12}em, 0)` }}><Photo card={board.cards[id]} small /></span>)}
+      {last.map((id, i) => <span key={id} ref={bind(`thing:${id}`)} data-look={id} style={{ transform: `rotate(${(i % 3 - 1) * 7 + 2}deg) translate(${(i - (last.length - 1) / 2) * (last.length > 4 ? 6 : 12)}em, 0)` }}><Photo card={board.cards[id]} small /></span>)}
     </div>
   );
 }
@@ -189,7 +191,9 @@ export function Chalk({ hall, places, seen, cores, goes }: {
     const way = held ? { d: `M${held.x - held.h * 0.45} ${held.y - (phone ? 10 : 26)}L${hall.mid - (phone ? 40 : 110)} ${held.y - (phone ? 10 : 26)}`, end: [hall.mid - (phone ? 40 : 110), held.y - (phone ? 10 : 26), 180] as [number, number, number] } : null;
     if (!attack) return way ? [way] : [];
     const to = attack.by === 'you' ? 'foe' : 'you', nut = cores[to], dir = attack.by === 'you' ? -1 : 1;
-    const many = attack.lanes.length > 4;
+    // A crowd draws one line for all that nobody stops, from whoever of them stands nearest.
+    const crowd = inPack(hall, attack) ? attack.lanes.filter((l) => l.through && !l.blocker).map((l) => ({ l, at: places.get(l.attacker) })).filter((o) => o.at)
+      .sort((a, b) => b.at!.y - a.at!.y || (a.at!.x - b.at!.x) * -dir)[0]?.l : undefined;
     return [...(way ? [way] : []), ...attack.lanes.flatMap((lane) => {
       const a = places.get(lane.attacker), b = lane.blocker ? places.get(lane.blocker) : undefined;
       if (!a) return [];
@@ -199,7 +203,7 @@ export function Chalk({ hall, places, seen, cores, goes }: {
         const x = b.x - dir * b.h * 0.42;
         out.push({ d: `M${from} ${y}L${x} ${y}`, end: [x, y, dir < 0 ? 180 : 0] });
       }
-      if (lane.through && !many) {
+      if (lane.through && (b || !crowd || lane === crowd)) {
         const x0 = b ? b.x + dir * b.h * 0.45 : from, xm = nut.x - dir * (phone ? 22 : 70);
         const r = phone ? 34 : 88, turn = (xm - x0) * dir > 20 ? xm : x0 + dir * 20;
         const angle = Math.atan2(nut.y - y, nut.x - turn), x = nut.x - Math.cos(angle) * r, yy = nut.y - Math.sin(angle) * r;

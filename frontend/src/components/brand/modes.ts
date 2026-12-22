@@ -39,8 +39,7 @@ export interface GameModeMeta {
     | '/mc'
     | '/depths'
     | '/scp'
-    | '/cats'
-    | '/clankers';
+    | '/cats';
 }
 
 export const GAME_MODES: GameModeMeta[] = [
@@ -105,7 +104,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'CLAN',
     name: 'Clankers',
     title: 'Clankers: Workshop Wars',
-    gameViewSuffix: '/clankers',
+    gameViewSuffix: '',
   },
   {
     id: 'scp',

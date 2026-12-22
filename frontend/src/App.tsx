@@ -30,7 +30,6 @@ const SCPCardViewer = lazy(() => import('./pages/SCPCardViewer'));
 const PublicMatch = lazy(() => import('./pages/PublicMatch'));
 const RulesDiff = lazy(() => import('./pages/RulesDiff'));
 const CatsGameView = lazy(() => import('./pages/CatsGameView').then(m => ({ default: m.CatsGameView })));
-const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m => ({ default: m.ClankersGameView })));
 const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 const CardGameDoor = lazy(() => import('./table/Door'));
 const CardGameMatch = lazy(() => import('./table/Match'));
@@ -114,8 +113,6 @@ export function App() {
           <Route path="/rules-diff" element={<RulesDiff />} />
           <Route path="/cats" element={<CatsGameView />} />
           <Route path="/game/:matchId/cats" element={<CatsGameView />} />
-          <Route path="/clankers" element={<ClankersGameView />} />
-          <Route path="/game/:matchId/clankers" element={<ClankersGameView />} />
           <Route path="/scp" element={<SCPGameView />} />
         </Routes>
       </Suspense>

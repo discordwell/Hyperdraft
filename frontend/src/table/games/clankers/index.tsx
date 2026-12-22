@@ -5,7 +5,7 @@ import { beat } from './beat';
 import { Board } from './Board';
 import { Face } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
-import TERMS from './terms.json';
+import SAID from './said.json';
 import { shopOf, type Clankers, type Robot } from './types';
 import './clankers.css';
 
@@ -55,7 +55,7 @@ export default defineGame<Clankers>({
   Face,
   Picture: DoorHall,
   DeckFace,
-  terms: TERMS,
+  terms: SAID.terms,
   about: (card) => ({
     text: card.text,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
@@ -63,8 +63,8 @@ export default defineGame<Clankers>({
   }),
   wiki: true,
   intro: [
-    { title: 'Weld on more, and it hits harder', text: 'Drag a gun onto a robot: it works at once. But what you weld on last is outermost, and a hit takes it off first.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: 'It breaks what stands in the way and flies on into the workshop. Bring theirs from 40 to 0. What comes off lies in the yard, for whoever takes it first.', picture: <HitScreen /> },
+    { title: 'What you weld on last is shot off first', text: 'Every gun and plate makes the robot stronger at once. A hit goes from the outside in.', picture: <WeldScreen /> },
+    { title: 'What is left of a hit goes on', text: `It flies past the robot into the workshop. Bring theirs from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute, and either side may weld it on.`, picture: <HitScreen /> },
   ],
   tell,
   beat,

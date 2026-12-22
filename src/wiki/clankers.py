@@ -2,7 +2,7 @@
 
 `build()` reads the core (`src/engine/clankers_core.py`) and the cards the decks are made of. Every number comes through a
 `{NAME}` slot out of `constants()`. The words are also what the board says when one points at them:
-`python -m src.wiki.clankers` writes them to the page's `terms.json`.
+`python -m src.wiki.clankers` writes them to the page's `said.json`.
 """
 from __future__ import annotations
 
@@ -146,9 +146,13 @@ def _card(c: C.Card) -> schema.WikiCard:
 SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted")
 
 
-def terms() -> dict[str, str]:
+def said() -> dict[str, dict]:
+    """What the page needs in words and numbers before a match is there: the hover words, and the numbers of the introduction."""
     numbers = constants()
-    return {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID}
+    return {
+        "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
+        "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
+    }
 
 
 def build() -> schema.WikiPayload:
@@ -167,4 +171,4 @@ def build() -> schema.WikiPayload:
 
 
 if __name__ == "__main__":
-    json.dump(terms(), sys.stdout, ensure_ascii=False, indent=1)
+    json.dump(said(), sys.stdout, ensure_ascii=False, indent=1)

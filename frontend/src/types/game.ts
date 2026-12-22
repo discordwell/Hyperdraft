@@ -69,13 +69,6 @@ export type ActionType =
   | 'FIN_PASS_RESPONSE'
   | 'CATS_PLAY_CARD'
   | 'CATS_CHOOSE_PILE'
-  | 'CLANKERS_PLAY_CARD'
-  | 'CLANKERS_ATTACH_PART'
-  | 'CLANKERS_ACTIVATE_ABILITY'
-  | 'CLANKERS_DECLARE_ATTACKERS'
-  | 'CLANKERS_DECLARE_BLOCKERS'
-  | 'CLANKERS_REFILL_DECISION'
-  | 'CLANKERS_END_PHASE'
   | 'SCP_GAIN'
   | 'SCP_DRAW'
   | 'SCP_PLAY'
@@ -484,10 +477,6 @@ export interface GameState {
   finance_pending_response?: FinancePendingResponse | null;
   // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
   cats?: unknown;
-  // Clankers engine — nested payload filled by ClankersModeAdapter.client_fields
-  // (src/server/modes/clankers.py); useClankersGame.ts projects it into
-  // ClankersState.
-  clankers?: unknown;
   // Per-game fields added from here on, set by the active server mode's
   // client_fields (src/server/modes). Empty until a game uses it.
   mode_state?: Record<string, unknown>;
@@ -570,15 +559,6 @@ export interface PlayerActionRequest {
   anomaly_id?: string;
   cell_id?: number;                    // SCP containment cell id for install/advance/contain
   scp_target?: string[];              // SCP ['new'] | ['cell','3'] | ['central','research'] for install / infiltrate
-  // Clankers-specific — names match src/server/models.py PlayerActionRequest
-  target_chassis_id?: string;          // weapon/add-on attach target on CLANKERS_PLAY_CARD or CLANKERS_ATTACH_PART
-  part_obj_id?: string;                // CLANKERS_ATTACH_PART floor-part id
-  source_obj_id?: string;              // CLANKERS_ACTIVATE_ABILITY source
-  ability_index?: number;              // activated-ability index
-  attacker_ids?: string[];             // CLANKERS_DECLARE_ATTACKERS chassis/part ids
-  blocker_pairs?: Record<string, string>;  // CLANKERS_DECLARE_BLOCKERS {attacker_id: blocker_id}
-  refill_decision?: boolean;           // CLANKERS_REFILL_DECISION (true=take, false=decline)
-  phase?: string;                      // CLANKERS_END_PHASE label
 }
 
 export interface ActionResultResponse {
