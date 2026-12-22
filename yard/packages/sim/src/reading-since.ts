@@ -119,10 +119,16 @@ function pairFacts(who: Who | null, ps: readonly Pair[]): Pairs {
   };
 }
 
+/** Pairs of a player's runs that are enough by themselves. */
+const ENOUGH = 20;
+
 /** Two builds' runs, those of the same seed by the same player side by side. `quick`, `was`: the form of the players whose wins this page and that build's own tell of; either may have a few runs in the other form too. Null: no run has another to stand beside. */
 export function sinceOf(now: readonly BySeed[], then: readonly BySeed[], quick: boolean, was: boolean): Since | null {
   const same = (a: BySeed, b: BySeed): boolean => a.who === b.who && a.quick === b.quick && a.kit === b.kit;
-  const all = now.flatMap((a) => then.filter((b) => same(a, b)).flatMap((b) => pairs(a, b)));
+  const pairsOf = (sets: readonly BySeed[]): Pair[] => sets.flatMap((a) => then.filter((b) => same(a, b)).flatMap((b) => pairs(a, b)));
+  // The runs whose wins the page tells of, that it says one number of a player and not two; the few in the other form help out where those are few.
+  const told = [...groupBy(pairsOf(now.filter((a) => a.quick === quick)), (p) => p.who).values()];
+  const all = told.length > 0 && told.every((ps) => ps.length >= ENOUGH) ? told.flat() : pairsOf(now);
   const whos = [...groupBy(all, (p) => p.who)].map(([who, ps]) => pairFacts(who, ps));
   const main = now.filter((a) => a.quick === quick);
   const unlike = main.flatMap((a) => {
