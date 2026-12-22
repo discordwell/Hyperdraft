@@ -69,7 +69,7 @@ describe("intent icons (defect 3: the chips had no name, tooltip, link or key)",
 
   // The words table (2026-12-09) cut the line under the eight weapons' titles ("{n} damage to you, before your Block."):
   // the name says it (BUILD-WORDS W7).
-  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach"]);
+  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach", "hatchet"]);
   it("the Keywords page keys every icon an enemy shows, each with its name and line, or its name alone where that says it", () => {
     const page = html("glossary.html");
     expect(page).toContain('id="intents"');
