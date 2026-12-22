@@ -294,6 +294,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly cardWorth?: (game: Game, card: CardId, upgraded: boolean) => number;
   /**
+   * What a Habit in hand is worth in play for the rest of the fight after this turn, in the leaf's unit, by what this
+   * module makes it do. The search tries a Habit for one turn and counts turns by the case's steps, which sees nothing of
+   * a fight won on its foes' health alone; it takes the higher of the two. 0 for a Habit the module does not fire. Absent:
+   * none.
+   */
+  readonly habitWorth?: (es: EncSim, card: CardUid) => number;
+  /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
    */
@@ -725,6 +732,12 @@ export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by
     es.log.emit({ e: "mech", by, ev, n, ...(told === null ? {} : { told }), ...(about === undefined ? {} : { about }) });
   }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);
+}
+
+/** What a Habit in hand is worth in play for the rest of the fight by the modules that fire it (`habitWorth`). */
+export function mechHabitWorth(es: EncSim, card: CardUid): number {
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return 0;
+  return modulesOf(es.game).reduce((n, m) => n + (m.habitWorth?.(es, card) ?? 0), 0);
 }
 
 /** How much less a play of this hand card costs by the modules' `costLess`, each the risk module's under the L62 comparison; 0 for a game with none. */

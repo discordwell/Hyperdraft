@@ -79,8 +79,9 @@ export function rideOn(es: EncSim, s: LineState): void {
   const hit = closingHit(es, s);
   s.closing += 1;
   // Hangtime: they close in on her line, not on her.
-  if (hit > 0 && standing(es, s, "hang") > 0) {
-    addPoints(s, null, hit);
+  const hung = hit > 0 ? standing(es, s, "hang") : 0;
+  if (hung > 0) {
+    addPoints(s, null, hit * hung);
     stood(es, s, "hang");
     emitMech(es, LINE, LINE_EV.rode, 0);
     if (es.enc.outcome === null) foesAtRide(es, s);
