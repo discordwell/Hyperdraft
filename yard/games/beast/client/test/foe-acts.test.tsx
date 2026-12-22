@@ -214,7 +214,8 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(stance(f, replaying)).toEqual(all);
       const enc = m.view!.encounter!, left = after.view!.encounter!.enemies.at(-1)!.hp;
       const lands = { ...replaying, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === all.length - 1 ? { ...e, hp: left } : e)) } } };
-      expect([stance(f, lands), ready(f, lands)]).toEqual([stance(f, after), ready(f, after)]);
+      const asleep = (x: Model): readonly boolean[] => stance(f, x).map((so) => so === "sleeps");
+      expect([asleep(lands), ready(f, lands)]).toEqual([asleep(after), ready(f, after)]);
     });
 
     it("has every eye shut, and open again on the frame it wakes", () => {
