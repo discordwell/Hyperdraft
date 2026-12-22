@@ -76,9 +76,9 @@ describe("the train as it fights", () => {
         t.cars = { [at(1)]: uids[0]!, [at(2)]: uids[1]! };
         t.order = uids;
       }, game);
-      const { screen, ...o } = client.engine.observe({ inner, lays: [], seam: [] }).inner;
+      const { screen, ...o } = client.engine.observe({ inner, seam: [] }).inner;
       if (screen.view !== "encounter") throw new Error(`no fight: ${o.run.day}`);
-      const { decoy } = client.engine.observe({ inner, lays: [], seam: [] }).fight!;
+      const { decoy } = client.engine.observe({ inner, seam: [] }).fight!;
       return screen.enemies.map((e) => onDecoy(enemyPlate(e, null, false), decoy)).flatMap((p) => [p.tip, ...p.intent!.chips.map((c) => c.tip)]).join(" ");
     };
     expect(said("cowlossus")).toContain("your decoy (no. 1)");

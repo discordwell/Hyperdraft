@@ -27,7 +27,7 @@ function left(name: string, change: (s: LtState) => LtState = (s) => s): string 
 }
 
 /** The cards laid in the fight a state stands in, as the page of that day kept them. */
-const laidOn = ({ inner: { screen } }: LtState): Lay[] => (screen.screen === "encounter" ? (screen.enc.mech[TRAIN] as unknown as TrainState).laid.map(({ card, flatcar }) => ({ card, flatcar })) : []);
+const laidOn = ({ inner: { screen } }: LtState): Lay[] => (screen.screen === "encounter" ? (screen.enc.mech![TRAIN] as unknown as TrainState).laid.map(({ card, flatcar }) => ({ card, flatcar })) : []);
 
 /** Plays a fight on to its end as a quick hand does: every card that can be laid is laid, else played, and the turn ended; and the screen it comes to. */
 function foughtOut(state: LtState): string {

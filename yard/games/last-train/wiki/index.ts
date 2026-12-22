@@ -87,7 +87,7 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
   build: { title: "Builds", line: "It builds a model out of its own health. If it can't, it hits you and your back carriage for the number beside it." },
   freeze: { title: "Freezes a carriage", line: "It freezes one of your carriages, which sits out your next pass." },
-  turn: { title: "Turns the train", line: "It turns your train end for end: your back carriage is now at the front." },
+  turn: { title: "Turns the train", line: "It turns your train end for end: your back carriage comes to the front." },
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its hit gets past your Block." },
   halve: { title: "Halves your Heat", line: "It lets out half of your Heat." },
   tip: { title: "Tips a carriage", line: "It destroys the carriage it stands on." },
