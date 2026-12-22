@@ -106,7 +106,12 @@ describe("a fight won only by clearing its room", () => {
   it("says its goal in one line at every tier, where the game says so", () => {
     expect(stage({ goal: "one" }, { standing: 3 })).toEqual(["Cage the 3 standing to win the fight."]);
     expect(stage({ goal: "one" }, null)).toEqual([`Cage the ${fight().screen.enemies.length} standing to win the fight.`]);
-    expect(stage({ goal: "one" }, { standing: 2, coming: 1 })).toEqual(["Cage the 2 standing to win the fight before the one told comes in."]);
+    expect(stage({ goal: "one" }, { standing: 2, coming: 1 })).toEqual(["Cage the 2 standing to win the fight before one more comes in."]);
+  });
+  // Three test players of Mothlight's read "before the 2 told come in" of two that come out of a foe's own fall (2026-12-22).
+  it("counts who comes in only as a foe falls with those to beat, never as something to be quicker than", () => {
+    expect(stage({ goal: "one" }, { standing: 2, onFall: 2 })).toEqual(["Cage the 2 standing, and the 2 that come as they fall, to win the fight."]);
+    expect(stage({}, { standing: 1, onFall: 1, coming: 2 })).toEqual(["Clear the room and the fight is won.", "Cage the 1 standing, and the one that comes as it falls, to win the fight before 2 more come in."]);
   });
   it("says both lines, as the first game does, where the game states none", () => {
     expect(stage({}, { standing: 3 })).toEqual(["Clear the room and the fight is won.", "The last of them are in: cage the 3 standing to win the fight."]);

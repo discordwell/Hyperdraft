@@ -11,7 +11,7 @@ export const enemies: EnemyDef[] = [];
 
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
-const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.15 }, 2: { regular: 1.2, elite: 1.2, boss: 1.2 }, 3: { regular: 1.3, elite: 1.3, boss: 1.3 } };
+const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
 const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
@@ -144,11 +144,11 @@ const sound = {
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
-const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "fears" }], ["Nightfall", hit(40)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
+const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
-  returns("When it falls: the Diamond Ring if you still hold energy, Totality if you hold none. Then the Last Dark.", { held: [ring], spent: [total] }, [last])],
+  returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
 const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 205, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);

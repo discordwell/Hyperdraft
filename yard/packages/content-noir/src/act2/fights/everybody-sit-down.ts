@@ -1,5 +1,5 @@
 // Everybody Sit Down (docs/yard/four-dollars/fights.md, 39): five people in a drawing room, and one of them did it. They
-// sit while you talk. The one you name has the last word, and it is a bigger one the longer you have talked.
+// sit while you talk, until dinner. The one you name has the last word, and it is a bigger one the longer you have talked.
 
 import type { ActionDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -17,7 +17,8 @@ const NAMED = "it_was_you_julian";
 /** What he fires for, and what each turn of talk puts on it. */
 const SHOT = 16;
 const TALK = 5;
-/** What each of them does to you on their feet. */
+/** The turn dinner is served, and what each of them does to you on their feet. */
+const DINNER = 5;
 const UP = 6;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -34,11 +35,11 @@ const blackBag = action("his_black_bag", "His Black Bag", [attack(UP)], "club");
 export const everybodySitDown: Fight = {
   kase: {
     id: SIT_DOWN, name: "Everybody Sit Down", act: 2, tier: "normal", street: false,
-    mech: says(`Name him, and he fires before it's over: ${SHOT}, and ${TALK} more for each turn you've talked.`, `He fires for ${SHOT}, and ${TALK} a turn`, {
-      rule: { id: "last_word", who: JULIAN, fires: fires.id, shot: SHOT, talk: TALK },
+    mech: says(`Name him, and he fires before it's over: ${SHOT}, and ${TALK} more for each turn you've talked. On turn ${DINNER} dinner is served, and they all get up.`, `He fires for ${SHOT}, and ${TALK} a turn`, {
+      rule: { id: "last_word", who: JULIAN, fires: fires.id, shot: SHOT, talk: TALK, dinner: DINNER, up: { [DOCTOR]: blackBag.id, [COUSIN_1]: golfClub.id, [MOTHER]: decanter.id, [COUSIN_2]: ridingCrop.id, [JULIAN]: poker.id } },
     }),
-    // Until the drawing room is painted: the best room on Crown Hill.
-    place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
+    // Turned round: the glass stands on Augie's side.
+    place: { plate: "bg/case/everybody_sit_down", mirror: true, ways: [] },
     opening: { who: { by: "enemy", enemy: MOTHER }, says: "Do be quick, Mr. Sloane. Dinner is at eight." },
     people: [],
     enemies: [slot(DOCTOR), slot(COUSIN_1), slot(MOTHER), slot(COUSIN_2), slot(JULIAN)],
@@ -46,7 +47,7 @@ export const everybodySitDown: Fight = {
     scene: { name: "The Drawing Room", pattern: null },
     beats: [
       together(
-        step("the_glass", "The glass", [symbols(3, "lens", "key")], { at: 0.26, pose: "lens" }),
+        step("the_glass", "The glass", [symbols(3, "lens", "key")], { at: 0.2, pose: "lens", subject: { thing: "the glass on the little table", at: 0.265 } }),
         step("the_alibi", "The alibi", [symbols(3, "lips", "book")], { at: 0.32, pose: "lips" }),
       ),
       together(step(NAMED, "It was you, Julian", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.36, pose: "lips", names: JULIAN })),

@@ -159,12 +159,6 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     expect([events(r, "found"), r.s.found]).toEqual([1, [1]]);
   });
 
-  it("SCP-096, which must not be looked at, hits harder for every look", () => {
-    const r = room([{ ...BIG, shy: 2 }, BIG]);
-    on(r, "over_shoulder", 1, 1);
-    expect([events(r, "faced"), r.thing(1).count]).toEqual([3, 3 * 2]);
-  });
-
   it("what SCP-3125 reads, whether a card was aimed at it this turn, is yes from the first hit and stays yes", () => {
     const r = room([{ ...BIG, hides: true }, BIG]);
     on(r, "over_shoulder", 1);
@@ -360,10 +354,9 @@ describe("a prize's better face turns the move it takes into Fright", () => {
     expect(fright(2)).toBeGreaterThanOrEqual(14);
   });
 
-  it("SCP-096's, harder by the look, is thrown back as hard as it became", () => {
-    const r = room([{ ...BIG, shy: 2 }, BIG]);
-    on(r, "prize", 1, 1);
-    expect(r.fright(1)).toBe(6 + 2 + 1);
+  it("SCP-096's is thrown back as the run it became at the look", () => {
+    const f = foeFight(["scp_096"], [["prize", 1]]);
+    expect(lineOf(playIn(f, 0, 0), 0).fright).toBeGreaterThanOrEqual(12);
   });
 });
 
@@ -392,14 +385,6 @@ describe("Lose Count takes off what has grown", () => {
       // The count goes on from nothing, by the move it made.
       expect(r.hits(1)).toBe(6 + 1);
     }
-  });
-
-  it("answers SCP-096, the look that this card itself is counted in", () => {
-    const r = room([{ ...BIG, shy: 2 }, BIG]);
-    on(r, "over_shoulder", 1, 1);
-    const f = r.fright(1);
-    on(r, "lose_count", 1, 1);
-    expect([r.thing(1).count, r.fright(1) - f]).toEqual([0, 4 + 3 * (3 * 2 + 2)]);
   });
 
   it("in a fight, the boss's next move lands as if he had never counted", () => {

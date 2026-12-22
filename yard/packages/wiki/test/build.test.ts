@@ -91,6 +91,13 @@ describe("link check", () => {
     ]);
     expect(checkLinks(files).details).toEqual(["index.html: link to cards/x.html, which does not exist", "index.html: link to a/b.html#gone, whose anchor does not exist"]);
   });
+
+  // Regression (2026-12-22): a row of the page a run is planned from has a colon in its id, and a link to it that writes
+  // the colon as an address may was counted as missing.
+  it("reads an anchor as a browser does, its escapes and all", () => {
+    const files = new Map([["index.html", '<a href="plan.html#c%3Apick">Pick</a> <a href="plan.html#c:pick">Pick</a> <a href="plan.html#c%3Agone">x</a> <a href="plan.html#50%">x</a>'], ["plan.html", '<li id="c:pick"></li>']]);
+    expect(checkLinks(files).details).toEqual(["index.html: link to plan.html#c%3Agone, whose anchor does not exist", "index.html: link to plan.html#50%, whose anchor does not exist"]);
+  });
 });
 
 describe("text collision check", () => {

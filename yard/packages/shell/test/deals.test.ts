@@ -9,6 +9,7 @@ import { NewRun } from "../src/app/NewRun.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { AgainButton, ChooseButton } from "../src/ui/Again.tsx";
 import { DealOffer, RunDeal } from "../src/ui/Deals.tsx";
+import { placeTip } from "../src/ui/Tip.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -74,6 +75,22 @@ describe("the new-run page of a game with deals", () => {
     expect(tagsWith(markup, { "data-deal-mark": "", "data-tip": "Not met yet" })).toHaveLength(4);
     expect(tagsWith(markup, { "data-control": "start" })).toHaveLength(1);
     for (const d of LIST) expect(markup).not.toContain(d.name);
+  });
+
+  // Regression (a first player of the second game, 2026-12-22): the words of a mark on the wall stood on REGULAR and HARD.
+  // Its boxes there at 1440 by 900, and in the first game's, whose wall stands beside START.
+  it("stands the words of the wall's marks over none of the page's presses", () => {
+    const markup = page(after(LOST));
+    expect(tagsWith(markup, { "data-tip-clear": "", role: "radiogroup" })).toHaveLength(1);
+    expect(markup).toMatch(/<div data-tip-clear="" class="row"[^>]*>(?:(?!<\/div>).)*data-control="back"(?:(?!<\/div>).)*data-control="start"/);
+    const tip = { w: 300, h: 80 };
+    for (const [wall, ...presses] of [
+      [{ x: 282, y: 457, w: 269, h: 54 }, { x: 291, y: 393, w: 251, h: 45 }, { x: 312, y: 529, w: 209, h: 43 }],
+      [{ x: 295, y: 743, w: 291, h: 56 }, { x: 74, y: 609, w: 512, h: 43 }, { x: 74, y: 717, w: 200, h: 109 }],
+    ] as const) {
+      const at = placeTip(wall, tip, { w: 1440, h: 900 }, presses);
+      for (const b of [wall, ...presses]) expect(at.x < b.x + b.w && b.x < at.x + tip.w && at.y < b.y + b.h && b.y < at.y + tip.h, JSON.stringify({ at, b })).toBe(false);
+    }
   });
 
   it("lays three out once he has won on Hard, with the way on with none beside them, and marks what he has won with", () => {

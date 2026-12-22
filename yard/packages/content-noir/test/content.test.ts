@@ -143,13 +143,13 @@ function flagReads(): { flag: FlagId; where: string }[] {
 
 /** The exhibits a kind of lead turns up, whatever the case (content `jobs`). */
 /** Exhibits no case sets: a kind of lead's and a caller's. */
-const givenExhibits = [...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
+const givenExhibits = [...cases.flatMap((c) => (c.pays ?? []).flatMap((w) => (w.gives ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : [])))), ...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
 
 /** The flags no operation sets: a caller's answer (content `CallerGift` sets), and a case's own rule (Old Tuesday taken off you). */
 const stringsIn = (x: unknown): string[] => (typeof x === "string" ? [x] : x !== null && typeof x === "object" ? Object.values(x).flatMap(stringsIn) : []);
 const setElsewhere = [...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("sets" in g ? [g.sets] : [])))), ...cases.flatMap((c) => stringsIn(c.mech).filter((s): s is FlagId => s in content.flags))];
 
-/** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the kinds' exhibits. */
+/** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the exhibits a kind of lead or a case's own pay gives. */
 function flagWrites(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
   for (const { where, effect } of allEffects()) for (const op of opsIn(effect)) if (op.op === "setFlag") out.push({ flag: op.flag, where });
