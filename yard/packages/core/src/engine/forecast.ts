@@ -61,7 +61,7 @@ import { statusTableOf } from "../statuses.ts";
 
 const quiet = createLog(false);
 
-/** The copy's HP: so high that no hit ends the forecast before the last one. */
+/** What the copy's HP and most HP are both raised by: no hit ends the forecast before the last one, and what heals you still finds what you are missing. */
 const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
@@ -217,7 +217,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
-    state.run.hp = UNHURT;
+    state.run.hp += UNHURT;
+    state.run.maxHp += UNHURT;
     let acting: Entry | null = null;
     let events = 0;
     let enemyTurn = false;

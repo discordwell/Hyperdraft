@@ -526,6 +526,16 @@ describe("Act 3's rooms", () => {
       expect(found(s)).toBe(true);
       expect(names(s)).toContain("Alderman Ashworth");
     });
+
+    it("the bishop forgives you after the razor, and the screen says so while you still have a choice", () => {
+      let s = start("five_chairs", SWEEP, [], 60);
+      const chair = seen(s).enemies.find((e) => e.name === "Red Sandals")!.uid;
+      s = act(act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.key.includes(`e${chair}`))!.key), "endTurn:");
+      const shown = seen(s);
+      const bishop = shown.enemies.find((e) => e.name === "Bishop Carrow")!;
+      expect([bishop.intent?.text, bishop.intent?.nothing]).toEqual(["Forgives You: heals 5", null]);
+      expect(act(s, "endTurn:").run.hp).toBe(s.run.hp - shown.incoming.afterBlock + 5);
+    });
   });
 
   it("the Midnight Reading: the dearest card in hand is read out and cannot be played, only spent; with the man at the microphone down, two are", () => {
