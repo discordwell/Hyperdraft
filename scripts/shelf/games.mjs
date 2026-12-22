@@ -14,4 +14,5 @@ export const RECIPES = {
   'only-skating': { pick: 'fight-land-light' },
   hearthstone: { pick: 'turn4-played' },
   cats: { pick: 'turn3', window: { width: 1180, height: 738 } },
+  minecraft: { pick: 'turn4', window: { width: 1180, height: 738 } },
 };

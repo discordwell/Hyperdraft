@@ -303,12 +303,11 @@ function Says() {
 }
 
 /** The marks on the ground for what is held, and under who may still act. */
-function useMarks(board: McBoard, places: Places | null): Mark[] {
+function useMarks(board: McBoard, places: Places): Mark[] {
   const { hold, asked, sent, aim, aimed, standing, table } = usePlay<McBoard>();
   const spots = sent ? '' : [...asked.spots.keys()].join();
   const free = !hold && table.yours ? [board.you.id, ...LANES.flatMap((n) => board.lanes[n].you.mobs), ...SQUARES.flatMap((q) => board.foe.base[q].piece ?? [])].filter((id) => standing(id) === 'use').join() : '';
   return useMemo(() => {
-    if (!places) return [];
     const out: Mark[] = [];
     const { L } = places;
     const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8) => out.push({ kind: 2, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
@@ -368,7 +367,7 @@ function useMarks(board: McBoard, places: Places | null): Mark[] {
 }
 
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
-function useHappenings(stage: Stage | null, places: Places | null) {
+function useHappenings(stage: Stage | null, places: Places) {
   const { table } = usePlay<McBoard>();
   const { beat, step } = table;
   useEffect(() => {
@@ -384,7 +383,7 @@ function useHappenings(stage: Stage | null, places: Places | null) {
     else if (beat.kind === 'oil' && at) stage.rise(at, [0x2f2a48, 0x58e0b0, 0x1f1c30]);
   }, [stage, beat]);
   useEffect(() => {
-    if (!stage || !places || !step || (step.kind !== 'mine' && step.kind !== 'work')) return;
+    if (!stage || !step || (step.kind !== 'mine' && step.kind !== 'work')) return;
     const who = step.by ?? 'you';
     const mob = step.kind === 'work' && step.source ? step.source : null;
     const side = step.board[who];
@@ -402,14 +401,15 @@ export function World({ board }: BoardProps<McBoard>) {
   const own = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const skies = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)];
-  const [size, setSize] = useState<[number, number] | null>(null);
+  // The window less the line above it, until the board is measured: what can be touched must be there from the first moment.
+  const [size, setSize] = useState<[number, number]>(() => [window.innerWidth, window.innerHeight - 44]);
   const [stage, setStage] = useState<Stage | null>(null);
   const [ready, setReady] = useState(false);
-  const places = useMemo(() => (size ? placesOf(...size) : null), [size]);
+  const places = useMemo(() => placesOf(...size), [size]);
 
   useLayoutEffect(() => {
     const box = own.current!;
-    const measure = () => setSize((was) => (was?.[0] === box.clientWidth && was[1] === box.clientHeight ? was : [box.clientWidth, box.clientHeight]));
+    const measure = () => box.clientWidth && setSize((was) => (was[0] === box.clientWidth && was[1] === box.clientHeight ? was : [box.clientWidth, box.clientHeight]));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(measure);
@@ -431,12 +431,12 @@ export function World({ board }: BoardProps<McBoard>) {
   const theirs = decks?.foe.id;
   const shape = JSON.stringify([seen.lanes, seen.you, seen.foe, light.clock, light.lanes, light.you.base, light.foe.base, [...ghosts]]);
   const view = useMemo(
-    () => places && viewOf(seen, light, places, { decks: { you: mine, foe: theirs }, ghosts }),
+    () => viewOf(seen, light, places, { decks: { you: mine, foe: theirs }, ghosts }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [places, board, shape, mine, theirs],
   );
-  useLayoutEffect(() => { if (stage && places) stage.size(places); }, [stage, places]);
-  useLayoutEffect(() => { if (stage && view) stage.show(view); }, [stage, view]);
+  useLayoutEffect(() => { stage?.size(places); }, [stage, places]);
+  useLayoutEffect(() => { stage?.show(view); }, [stage, view]);
   const marks = useMarks(board, places);
   useEffect(() => { stage?.mark(marks); }, [stage, marks]);
   useHappenings(stage, places);
@@ -448,22 +448,20 @@ export function World({ board }: BoardProps<McBoard>) {
   const over = carry && aim !== null && aimed !== null;
   const strikes = over && /strike|hit/.test(aimed!.kind);
   useEffect(() => {
-    const phone = !!places?.phone;
+    const { phone } = places;
     stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
   }, [stage, carry, id, strikes, over, pointer, places]);
 
-  const foot = places ? places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]) : 180;
+  const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places?.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} style={{ '--foot': `${foot}px` } as CSSProperties}>
+    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} style={{ '--foot': `${foot}px` } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <canvas ref={canvas} className="mc-world" aria-hidden />
-      {places && (
-        <div className="mc-over-world">
-          {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
-          {LANES.map((n) => <Lane key={n} n={n} board={seen} places={places} />)}
-        </div>
-      )}
+      <div className="mc-over-world">
+        {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
+        {LANES.map((n) => <Lane key={n} n={n} board={seen} places={places} />)}
+      </div>
       <Clock board={board} />
       <Life who="you" side={board.you} />
       <Life who="foe" side={board.foe} />

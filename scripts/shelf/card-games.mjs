@@ -30,6 +30,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     await page.goto(`${server}/play/${match.id}`);
     await page.waitForSelector('.t-board [data-thing]', { timeout: 90000 });
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 60000 }).catch(() => {});
+    if (await page.locator('.t-board canvas').count()) await wait(12000); // a world that lights itself first
     await wait(900);
     await page.mouse.move(2, 2);
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);

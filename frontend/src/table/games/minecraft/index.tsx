@@ -1,14 +1,32 @@
+import { useEffect, useRef } from 'react';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, tell } from './beats';
 import type { Kind, McBoard } from './board';
 import { Face } from './Face';
+import { SKY, paintSky } from './scene/sky.js';
 import { World } from './World';
 import words from './words.json';
 import './minecraft.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark' };
+
+/** Behind the door: a morning in this world. */
+function Morning() {
+  const own = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const paint = () => {
+      const { innerWidth: w, innerHeight: h } = window;
+      const small = w < 700;
+      if (own.current?.getContext('2d')) paintSky(own.current, w, h, SKY.morning, { px: small ? 3 : 4, horizon: h * 0.9, at: [w * 0.86, h * 0.13], r: small ? 20 : 34, clouds: [[w * 0.56, h * 0.07, 230, 2], [w * 0.7, h * 0.24, 280, 5], [w * 0.3, h * 0.03, 200, 1]] });
+    };
+    paint();
+    window.addEventListener('resize', paint);
+    return () => window.removeEventListener('resize', paint);
+  }, []);
+  return <canvas ref={own} className="mc-door" />;
+}
 
 /** By day you go and take what you want; the figure is in your hand. */
 function Day() {
@@ -52,7 +70,7 @@ export default defineGame<McBoard>({
   },
   Board: World,
   Face,
-  Picture: () => <div className="mc-door" />,
+  Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}><Picture of={`figure ${deck.id}`} /></span>,
   terms: words,
   about: (card) => ({
