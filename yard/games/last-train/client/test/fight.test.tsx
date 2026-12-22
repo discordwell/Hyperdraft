@@ -406,7 +406,7 @@ describe("the stage", () => {
       const kindOf = (uid: number) => String(m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.card);
       expect(sc.figures.map((f) => f.id)).toEqual([FIG.engine, ...Array.from({ length: n }, (_, i) => FIG.car(i + 1)), FIG.caboose, FIG.hero, ...m.view!.inner.encounter!.enemies.map((e) => FIG.foe(e.uid as unknown as number))]);
       // A coupled card's car by its kind; a flatcar with only a marked card on it stands bare until the whistle.
-      expect(sc.figures.map((f) => f.art)).toEqual([ART.engine, ...Array.from({ length: n }, (_, i) => (m.view!.cars[String(i + 1)] === undefined ? ART.empty : ART.car(kindOf(m.view!.cars[String(i + 1)]!)))), ART.caboose, ART.hero, ...m.obs!.inner.screen.view === "encounter" ? m.obs!.inner.screen.enemies.map((e) => ART.foe(String(e.enemy))) : []]);
+      expect(sc.figures.map((f) => f.art)).toEqual([ART.engine, ...Array.from({ length: n }, (_, i) => (m.view!.cars[String(i + 1)] === undefined ? ART.flat : ART.car(kindOf(m.view!.cars[String(i + 1)]!)))), ART.caboose, ART.hero, ...m.obs!.inner.screen.view === "encounter" ? m.obs!.inner.screen.enemies.map((e) => ART.foe(String(e.enemy))) : []]);
       // Each faces the train: a foe ahead, past the cowcatcher, faces right, and every other figure left (T7 r1 p1).
       const ahead = new Set(layoutOfModel(m, box, aspectOf)!.foes.filter((f) => f.place.at === "ahead").map((f) => f.id));
       expect(ahead.size).toBeGreaterThan(0);

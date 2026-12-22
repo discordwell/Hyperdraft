@@ -103,7 +103,10 @@ describe("the cue table on the train's whistle", () => {
     const hit = first(laid, (b) => b.beat === "hit" && b.who === gang);
     expect(hit.i).toBeGreaterThan(shot1.i);
     expect(pose2.i).toBeGreaterThan(hit.i);
-    expect(laid[pose2.i]!.beats).toEqual([{ beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
+    // The train's own motion hears the run begin at its first car, each car's turn, and the last one done.
+    expect(laid[pose1.i]!.beats.slice(0, 2)).toEqual([{ beat: "scenery", cue: "pass", n: 2 }, { beat: "scenery", cue: "car", who: FIG.car(1), n: 1 }]);
+    expect(laid.filter((c) => c.beats.some((b) => b.beat === "scenery" && b.cue === "ran")).map((c) => c.cue)[0]).toMatchObject({ t: "block", edge: "end", block: { block: "car", label: "2" } });
+    expect(laid[pose2.i]!.beats).toEqual([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
     expect(laid[pose2.i]!.at).toBeGreaterThan(laid[shot1.i]!.at);
     // Heat and Drag stamp their vehicles as the step's own log tells them, each on its own cue, by its own number (the
     // architect's shape rule 1: the trunk's train module tells no Heat, the probes' stage tells each car's): Heat the
@@ -124,14 +127,14 @@ describe("the cue table on the train's whistle", () => {
     expect(cues.beats(tell("drag", 2), at)).toEqual([{ beat: "status", who: FIG.caboose, glyph: "drag", delta: 2 }]);
   });
 
-  it("leaves a felled foe behind: it flees, at its weight, and the page cuts as the fight ends", () => {
+  it("leaves a felled foe behind, at its weight, and the page cuts as the fight ends", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const low = structuredClone(s);
     if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(low, `play:${HB[0]}:${gang}`);
     const fell = first(laid, (b) => b.beat === "defeat");
-    expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "flee", weight: "medium" });
+    expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "fall", weight: "medium" });
     expect(first(laid, (b) => b.beat === "cut").i).toBeGreaterThan(fell.i);
   });
 

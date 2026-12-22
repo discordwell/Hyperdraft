@@ -290,6 +290,8 @@ export const ART = {
   engine: "engine",
   caboose: "car_caboose",
   empty: "car_empty",
+  /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
+  flat: "car_flat",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${kind}`,
 } as const;

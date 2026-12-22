@@ -18,7 +18,7 @@ import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.chec
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { BARE, ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -214,11 +214,29 @@ describe("the train's layout", () => {
     expect(short.engine.height).toBeCloseTo(0.2 * big.size.h, 6);
     const long = trainLayout(big, { flatcars: 10, cars: {}, foes: [] }, aspectOf);
     expect(long.scale).toBeLessThan(1);
-    // Every car one length, 0.42 of the engine and tender's, coupler to coupler.
-    for (const c of [...long.cars, long.caboose]) expect(c.box.w).toBeCloseTo(0.42 * long.engine.box.w, 6);
+    // Every loaded car and the caboose one length, 0.42 of the engine and tender's, coupler to coupler; a bare flatcar
+    // short, so the more of the train is bare the larger the rest is drawn.
+    const some = trainLayout(big, { flatcars: 10, cars: { "2": ART.car("coal_shovel"), "3": ART.car("steam_hammer") }, foes: [] }, aspectOf);
+    for (const c of [some.cars[1]!, some.cars[2]!, some.caboose]) expect(c.box.w).toBeCloseTo(0.42 * some.engine.box.w, 6);
+    for (const c of [...long.cars, some.cars[0]!]) expect(c.box.w).toBeCloseTo(0.42 * BARE * (c === some.cars[0] ? some : long).engine.box.w, 6);
+    expect(long.engine.box.w).toBeGreaterThan(some.engine.box.w);
     // A foe alongside never shrinks with the train.
     const withFoe = (flatcars: number) => trainLayout(big, { flatcars, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf).foes[0]!.height;
     expect(withFoe(10)).toBe(withFoe(3));
+  });
+
+  // The land runs out to the window's sides where the window is wider than the box (DesignBox.bleed), and the line with it.
+  it("gives a long train the window's whole width, never past its sides, and leaves the hand where it was", () => {
+    const { box } = boxes.find((b) => b.box.size.w === 1440)!;
+    const wide: DesignBox = { ...box, bleed: { left: 113, right: 113 } };
+    const input: LayoutInput = { flatcars: 10, cars: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [String(i + 1), ART.car("coal_shovel")])), foes: [{ uid: 1, kind: "yard_bull", place: { at: "ahead" } }] };
+    const a = trainLayout(box, input, aspectOf);
+    const b = trainLayout(wide, input, aspectOf);
+    expect(b.engine.box.w / a.engine.box.w).toBeGreaterThan(1.15);
+    expect(b.foes[0]!.box.x).toBeGreaterThanOrEqual(-113);
+    expect(b.caboose.box.x + b.caboose.box.w).toBeLessThanOrEqual(1440 + 113);
+    expect(b.hand).toEqual(a.hand);
+    expect(b.bandTop).toBe(a.bandTop);
   });
 
   it("stands a foe aboard on its own car's roof and a boarder past the train's flatcars alongside", () => {

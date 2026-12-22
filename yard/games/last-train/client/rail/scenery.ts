@@ -15,6 +15,7 @@ import { makeGear } from "./gear.ts";
 import { makeLand } from "./land.ts";
 import type { Going, Standing } from "./parts.ts";
 import { CRUISE, FULL_ENGINE } from "./parts.ts";
+import { Pass } from "./pass.ts";
 import { Ride } from "./ride.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
@@ -52,8 +53,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const back = new Container();
   const front = new Container();
   const under = new Under();
-  back.addChild(land.back, under.root, smoke.back);
-  front.addChild(land.front, smoke.front);
+  const pass = new Pass();
+  back.addChild(land.back, under.root, smoke.back, pass.back);
+  front.addChild(pass.front, land.front, smoke.front);
 
   let scene: StageScene | null = null;
   let running: Running = { page: "title", act: 1, rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
@@ -71,7 +73,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
   const carryOf = (f: StageFigure): Carry | null => {
     const n = place(f.id);
-    if (n !== null) return ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE);
+    if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, travel.clock) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     return ride.foe(f.id, f.art, f.height, hash01(f.id, 11));
   };
@@ -109,19 +111,23 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         ride.jolt(-5);
         const e = figure(FIG.engine);
         if (e !== null) smoke.burst("whistle", e);
-      } else if (b.cue === "car" && b.who !== undefined) {
+      } else if (b.cue === "pass") pass.start(travel.clock, FIG.engine);
+      else if (b.cue === "car" && b.who !== undefined) {
         travel.car();
+        pass.car(travel.clock, b.who);
         ride.kick(b.who, b.n ?? 0, 6);
         const at = figure(b.who);
         if (at !== null) smoke.burst("fire", at);
       } else if (b.cue === "ran") {
         if (travel.rush > 0.3) ride.jolt(7);
         travel.ran();
+        pass.ran(travel.clock);
       }
     },
     snap() {
       opening = null;
       travel.ran();
+      pass.ran(travel.clock);
     },
     frame(f: SceneryFrame) {
       if (scene === null) return;
@@ -159,6 +165,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       };
       land.draw(going);
       under.draw(going, (id) => place(id) !== null);
+      pass.draw(going);
       smoke.draw(going);
     },
     carry(who) {
@@ -174,6 +181,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       gear.destroy();
       smoke.destroy();
       under.destroy();
+      pass.destroy();
       back.destroy({ children: true });
       front.destroy({ children: true });
     },

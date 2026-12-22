@@ -42,6 +42,12 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
+/**
+ * The bare flatcar cut short (art/gear.py, from the painted one): the running gear's own picture, beside the finals and
+ * not one of them. Undefined in a build without it: the painted flatcar stands in its place, squeezed to its length.
+ */
+const FLAT_CAR = Object.values(import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/flatcar.webp", { eager: true, query: "?url", import: "default" }))[0];
+
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
@@ -73,6 +79,7 @@ export function figureId(key: string): string | null {
  */
 export function paintedId(key: string): string | null {
   const id = figureId(key);
+  if (id === ART.flat) return FLAT_CAR === undefined ? ART.empty : id;
   if (id === null || !id.startsWith("car_") || FINALS[`char.${id}.idle`] !== undefined) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
@@ -88,6 +95,7 @@ export const hasOwnCar = (kind: string): boolean => FINALS[`char.car_${kind}.idl
 export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
+  if (id === ART.flat) return FLAT_CAR ?? null;
   const own = FINALS[`char.${id}.${pose}`];
   if (own !== undefined) return own;
   const idle = FINALS[`char.${id}.idle`];
@@ -199,7 +207,7 @@ const cabooseBody = (): string => {
 function vehicleOf(id: string): Vehicle | null {
   if (id === "engine" || id.startsWith("engine_")) return "engine";
   if (id === ART.caboose) return "caboose";
-  if (id === ART.empty) return "empty";
+  if (id === ART.empty || id === ART.flat) return "empty";
   return id.startsWith("car_") ? "car" : null;
 }
 
@@ -472,7 +480,7 @@ export const stage: StageTable = {
   // ./skin/theatre.tsx) once the commit that holds it is named and merged. Until then no renderer: the 2D stage and the
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
+  poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
   // never walks; a foe draws up beside it, and beaten it is left behind (the owner's pitch, BRIEF 5.37).
   looks: (key) => ({ hit: "flash", defeat: "slides", ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
@@ -487,9 +495,13 @@ export const stage: StageTable = {
   pool: "glow",
 };
 
+/** The bare flatcar's alpha box (gear/flatcar.webp). */
+const FLAT_BOX = { w: 1144, h: 406 } as const;
+
 /** A figure's idle box in its own pixels: the measured final's alpha box, or null for a figure with none. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
   const id = paintedId(key);
+  if (id === ART.flat) return FLAT_BOX;
   const s = id === null ? undefined : SIZES[`char.${id}.idle`];
   if (s === undefined) return null;
   const [l, t, r, b] = s.box;

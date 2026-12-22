@@ -28,6 +28,12 @@ export const RAIL = 0.39;
 export const ENGINE_MOST = 0.2;
 /** A car's length, coupler to coupler, as a share of the engine and tender's (packet, "The train's fit"). */
 export const CAR = 0.42;
+/**
+ * A flatcar with nothing on it, as a share of a loaded car's length: short and low, so it reads as room for a card and
+ * the rest of the train is drawn as large as the window lets it (the designer's play, 2026-12-21: at nine flatcars the
+ * engine was drawn half its size, most of the row bare).
+ */
+export const BARE = 0.62;
 /** A coupling's gap, as a share of the engine and tender's length (style/night-line/compose/screens.py `GAP`). */
 export const COUPLING = 0.012;
 /** The margin the train and every part keep inside each edge of the box. */
@@ -200,6 +206,15 @@ export function spread(wishes: readonly { readonly centre: number; readonly w: n
   return out;
 }
 
+/** A flatcar's picture on the desk's train: a bare one short, any other its card's car. */
+const deskArt = (art: string): string => (art === ART.empty ? ART.flat : art);
+
+/** A train by its flatcars' art: each one's length, and the whole row's with its couplings, as shares of the engine and tender's. */
+export function trainUnits(arts: readonly string[]): { readonly lens: readonly number[]; readonly units: number } {
+  const lens = arts.map((art) => CAR * (art === ART.empty ? BARE : 1));
+  return { lens, units: 1 + CAR + COUPLING + lens.reduce((sum, len) => sum + len + COUPLING, 0) };
+}
+
 /** A vehicle `len` long standing at `x` on the rail, as its picture's shape makes it tall. */
 function vehicleAt(id: string, art: string, x: number, len: number, rail: number, aspect: Aspect): Spot {
   const a = aspect(art);
@@ -215,15 +230,16 @@ export function bareTrain(t: { readonly cars: readonly string[]; readonly rail: 
   const El = t.engine;
   const gap = COUPLING * El;
   const Cl = CAR * El;
-  const at = (i: number): number => t.x + El + gap + i * (Cl + gap);
+  const { lens } = trainUnits(t.cars);
+  const starts = lens.map((_, i) => t.x + El + gap + lens.slice(0, i).reduce((sum, len) => sum + len * El + gap, 0));
   const engine = vehicleAt(FIG.engine, ART.engine, t.x, El, t.rail, aspect);
   const Eh = engine.height;
   const heroH = COW * Eh;
   const feet = { x: t.x + ((DECK.left + DECK.right) / 2) * El, y: t.rail - Eh + DECK.floor * Eh };
   return {
     engine,
-    cars: t.cars.map((art, i) => vehicleAt(FIG.car(i + 1), art, at(i), Cl, t.rail, aspect)),
-    caboose: vehicleAt(FIG.caboose, ART.caboose, at(t.cars.length), Cl, t.rail, aspect),
+    cars: t.cars.map((art, i) => vehicleAt(FIG.car(i + 1), deskArt(art), starts[i]!, lens[i]! * El, t.rail, aspect)),
+    caboose: vehicleAt(FIG.caboose, ART.caboose, t.x + El + gap + lens.reduce((sum, len) => sum + len * El + gap, 0), Cl, t.rail, aspect),
     hero: { id: FIG.hero, art: ART.hero, feet, height: heroH, box: standing(feet, heroH * aspect(ART.hero), heroH) },
   };
 }
@@ -255,7 +271,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const aheadTotal = aheadW.reduce((n, w) => n + w, 0) + AHEAD_GAP * Math.max(0, ahead.length - 1);
   // At most AHEAD_MOST of the width, and never less than the widest of them takes and a share of its own for each other,
   // unless that leaves the train too short for its cars' chips to stand apart: then they stand closer.
-  const units = 1 + (flatcars + 1) * (CAR + COUPLING);
+  const arts = Array.from({ length: flatcars }, (_, i) => input.cars[String(i + 1)] ?? ART.empty);
+  const { lens, units } = trainUnits(arts);
   const trainLeast = (units * CHIP.least) / (CAR + COUPLING);
   const aheadRoom = Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, ahead.length - 1)), HI - LO - AHEAD_GAP - trainLeast);
   // Too many to stand apart: each stands nearer the one before, the first at the edge and the last at the room's end.
@@ -280,11 +297,14 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const x0 = trainFrom + (room - El * units) / 2;
   const vehicle = (id: string, art: string, x: number, len: number): Spot => vehicleAt(id, art, x, len, rail, aspect);
   const engine = vehicle(FIG.engine, ART.engine, x0, El);
-  const carSpots = Array.from({ length: flatcars }, (_, i) => {
+  let at = x0 + El + gap;
+  const carSpots = lens.map((share, i) => {
     const n = i + 1;
-    return { n, spot: vehicle(FIG.car(n), input.cars[String(n)] ?? ART.empty, x0 + El + gap + i * (Cl + gap), Cl) };
+    const spot = vehicle(FIG.car(n), deskArt(arts[i]!), at, share * El);
+    at += share * El + gap;
+    return { n, spot };
   });
-  const caboose = vehicle(FIG.caboose, ART.caboose, x0 + El + gap + flatcars * (Cl + gap), Cl);
+  const caboose = vehicle(FIG.caboose, ART.caboose, at, Cl);
   const trainTop = Math.min(engine.box.y, caboose.box.y, ...carSpots.map((c) => c.spot.box.y));
 
   // ---- Daisy, whole on the footplate at the train's scale
@@ -416,16 +436,19 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     // Over its car, or over the crate a card with no car of its own stands on its deck. Regression (T7 r2 looker-screen
     // 2): a Cinder's crate rose into its chip's place, two copies of its picture a few pixels apart.
     const loadTop = laden.has(n) ? Math.min(spot.box.y, crateRect(spot.box).y) : spot.box.y;
-    let chip: Rect = under ?? { x: spot.feet.x - chipW / 2, y: loadTop - CHIP.gap - chipH, w: chipW, h: chipH };
+    // On a bare flatcar, short, no wider than leaves its number and the next one's clear.
+    const w = Math.min(chipW, spot.box.w + gap - NUMBER.over - 2);
+    const h = w === chipW ? chipH : Math.round(w * CHIP.ratio);
+    let chip: Rect = under ?? { x: spot.feet.x - w / 2, y: loadTop - CHIP.gap - h, w, h };
     if (under === undefined) {
       const over = intents.filter((r) => meets(r, chipBox(chip)));
-      if (over.length > 0) chip = { ...chip, y: Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - chipH };
+      if (over.length > 0) chip = { ...chip, y: Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - h };
       chip = { ...chip, y: Math.max(chip.y, bar.h + 2) };
     }
     // A car a foe stands on takes a lay on its own body, so the foe over it takes a play on its whole figure (early
     // slice, verifier r2 finding 3: the column from the train's top laid a card pressed on a boarder's legs).
     const top = under === undefined ? trainTop : spot.box.y;
-    return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: top, w: Cl + gap, h: rail + DROP_UNDER - top }, chip };
+    return { ...spot, flatcar: n, drop: { x: spot.box.x - gap / 2, y: top, w: spot.box.w + gap, h: rail + DROP_UNDER - top }, chip };
   });
   const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - END_COLUMN, h: HAND_H };
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };

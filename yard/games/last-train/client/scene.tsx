@@ -18,7 +18,7 @@ import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
 import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
-import { CAR, COUPLING, RAIL, bareTrain, trainLayout } from "./layout.tsx";
+import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { titleLayout } from "./title.tsx";
@@ -131,7 +131,7 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   });
   const lo = -(box.bleed?.left ?? 0) + STRIP.edge;
   const hi = w + (box.bleed?.right ?? 0) - STRIP.edge;
-  const units = 1 + (n + 1) * (CAR + COUPLING);
+  const { units } = trainUnits(cars);
   const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units);
   const scene = runningScene(box, "run", actOf(o), { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x: lo + (hi - lo - engine * units) / 2 });
   return high === 0 ? { ...scene, hidden: true } : scene;
