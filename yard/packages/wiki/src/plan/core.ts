@@ -89,8 +89,12 @@ export type OwnPlan = {
   readonly sets?: RunPlan["sets"];
   readonly keeps?: RunPlan["keeps"];
   readonly luck?: Readonly<Record<string, Luck>>;
-  /** What a fight's page of cards is in an act where a module weighs the cards (core `Mechanic.offerWeight`): `draws` is the page as core alone would draw it. */
-  readonly page?: (draws: readonly Draw[], tier: CaseTier, act: ActNo) => Partial<Offer>;
+  /**
+   * What a fight's page of cards is in an act where a module weighs the cards (core `Mechanic.offerWeight`): `draws` is the
+   * page as core alone would draw it, and `stop` the kind of stop that pays it, by its id in the map's plan (`BOSS` for the
+   * act's last), so that a kind whose fights pay another page, or none (`draws: []`), says so.
+   */
+  readonly page?: (draws: readonly Draw[], tier: CaseTier, act: ActNo, stop: StopId) => Partial<Offer>;
   /**
    * What a stop gives that core does not say, by its id in the plan: lines after core's, or in their place with `instead`;
    * offers beside core's. Where the map hides several kinds under one word they are one stop, `hidden`, and what is said
@@ -312,15 +316,15 @@ function earned(game: Game, tier: CaseTier, draws: readonly Draw[]): { readonly 
   return { span, says: offer.says, odds: `The chances on this page count ${n} a ${wordsOf(game).fight}.` };
 }
 
-/** A page of cards by act, as the game's module has it where it weighs them. */
-function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: number, share: (act: ActNo) => number = () => 1): Offer[] {
+/** A stop's page of cards by act, as the game's module has it where it weighs them. */
+function pageOffers(r: Reader, stop: StopId, tier: CaseTier, at: readonly ActNo[], every: number, share: (act: ActNo) => number = () => 1): Offer[] {
   return byAct(
     at,
     (act) => {
       const part = share(act);
       if (part === 0) return null;
       const drawn = pageDraws(r, tier);
-      const own = r.own.page?.(drawn, tier, act);
+      const own = r.own.page?.(drawn, tier, act, stop);
       const draws = own?.draws?.map((d) => (d.odds === undefined ? d : { ...d, odds: fitted(r, d.pool, d.odds) })) ?? drawn;
       if (draws.length === 0) return null;
       const came = comes(r.game, draws);
@@ -613,7 +617,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
       const relics = does.tier === "elite" ? choiceAt(r, "elite", at, acts(game)) : [];
       const once = alike(r, at);
-      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, does.pays?.card ?? does.tier, acts(game), acts(game).length, paysCards(r, at));
+      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, g.id, does.pays?.card ?? does.tier, acts(game), acts(game).length, paysCards(r, at));
       return { ...base, ...fightGives(r, does.tier, at, does.pays), offers: [...relics, ...page, ...once] };
     }
     case "rest":
@@ -681,7 +685,7 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
       ...(pays === null ? [] : [...pays.gives, ...bossHeals(game)]),
       `${before.length === 0 ? "It ends the run" : "The last one ends the run"} and pays nothing.`,
     ],
-    offers: [...relics, ...pageOffers(r, "boss", before, every), ...alike(r, cases).map((o) => ({ ...o, acts: before }))],
+    offers: [...relics, ...pageOffers(r, BOSS, "boss", before, every), ...alike(r, cases).map((o) => ({ ...o, acts: before }))],
   };
 }
 
