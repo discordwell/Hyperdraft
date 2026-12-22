@@ -243,7 +243,7 @@ function Pictures(props: Dressed) {
             </TipButton>
           }
         >
-          <Lines lines={picture.lines} phone={props.box.form === "phone"} />
+          {picture.lines.length === 0 ? null : <Lines lines={picture.lines} phone={props.box.form === "phone"} />}
         </ScenePage>
       </div>
     </div>

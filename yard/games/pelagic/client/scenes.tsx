@@ -26,8 +26,9 @@ body:has([data-strip] [data-control="rules"]) [data-region="page-rules"] { displ
 
 /**
  * The page: `picture` by its art key, named `region` for what reads it; `left` and `right`, what stands at the strip's
- * ends, their feet on one line from page to page whatever is said between them. A strip with the Rules control on it has
- * it in place of the page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
+ * ends, their feet on one line from page to page whatever is said between them (`children`; null where nobody speaks,
+ * and a desk's strip is then no wider than its button). A strip with the Rules control on it has it in place of the
+ * page's own (packages/shell/src/ui/RunBar.tsx `PageRules`), which would stand on the picture.
  */
 export function ScenePage(props: { readonly picture: string; readonly region: string; readonly box: DesignBox; readonly level: MotionLevel; readonly left?: ReactNode; readonly right: ReactNode; readonly children: ReactNode }) {
   const phone = props.box.form === "phone";
@@ -36,7 +37,7 @@ export function ScenePage(props: { readonly picture: string; readonly region: st
   const wide = Math.min(STRIP_W, w - 2 * STRIP_EDGE);
   const strip = phone
     ? { left: 0, right: 0, bottom: 0, gap: PHONE.gap, padding: `${PHONE.gap}px ${PHONE.edge}px`, borderWidth: "var(--stroke) 0 0", borderRadius: 0 }
-    : { left: (w - wide) / 2, width: wide, bottom: STRIP_EDGE, gap: 24, padding: "16px 20px" };
+    : { right: (w - wide) / 2, ...(props.children === null ? { display: "block" } : { width: wide }), bottom: STRIP_EDGE, gap: 24, padding: "16px 20px" };
   return (
     <>
       <style>{DRESS}</style>
