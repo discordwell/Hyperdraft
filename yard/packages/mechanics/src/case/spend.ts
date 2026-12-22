@@ -91,7 +91,7 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  * 2. `turnEnd` triggers (V20), with energy still there. Their Fills wait in
  *    `turnState.pooledWilds` (V15).
  * Spent cards go to the discard pile (rule 25): hand cards left to right,
- *    then the window's front card under spendFromWindow (V34a).
+ *    then the window's front card under spendFromWindow (V34a) and whoever owes you one, who leaves the run.
  * 3. Hunch (rule 26) from the spent and Both cards' symbols, then `hunch`
  *    triggers (V21), whose Fills also wait.
  * 4. Symbols, Hunch wilds and the waiting wilds are placed together, step by

@@ -18,7 +18,7 @@ export function hasOpenOptional(es: EncSim): boolean {
 }
 
 /**
- * The cards you may spend: the hand's, and the window's front card under
+ * The cards you may spend: the hand's, whoever owes you one, and the window's front card under
  * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
  * under Rosa's Tab (rule 168, V34c).
  */
@@ -27,6 +27,7 @@ export function spendableCards(es: EncSim): CardUid[] {
   const front = piles.window[0];
   const deadOk = deadSpendable(es);
   const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
+  for (const r of es.enc.rack ?? []) cards.push(r.card);
   if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
   return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 }

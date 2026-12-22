@@ -78,6 +78,7 @@ export const ENCOUNTER_CSS = `
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 .enc-tile[data-tone="done"] { background: var(--step-done); color: var(--on-step-done); border: 2px solid var(--on-step-done); --cut: var(--step-done); }
+.enc-tile[data-tone="lost"] { background: var(--chip-harm); color: var(--on-chip-harm); border: 2px solid var(--chip-harm-rim); --cut: var(--chip-harm); }
 .enc-tile[data-tone="optional"] { background: none; color: var(--step-join); border: 2px dashed var(--step-join); --cut: var(--step-band); }
 /* The optional step (BUILD-WORDS W7): one dotted frame round the step and its pay, so the pay is drawn on it. */
 .enc-optional { align-items: center; gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); border: calc(3 * var(--u)) dotted var(--step-join); border-radius: calc(9 * var(--u)); }
@@ -103,6 +104,7 @@ export const ENCOUNTER_CSS = `
   height: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
   border: 1.5px solid var(--chip-board-rim); border-top: none; border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--chip-board);
 }
+.enc-tab-life { background: var(--chip-harm); color: var(--on-chip-harm); border-color: var(--chip-harm-rim); --cut: var(--chip-harm); --glyph: var(--on-chip-harm); font-size: calc(17 * var(--u)); line-height: 1; padding-right: calc(6 * var(--u)); }
 .enc-tile-mark { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); display: inline-flex; }
 /* Rule 193 (Her Mark 4c, K4): the kit's piece a step is worked with, in its tile's bottom left corner beside the pips,
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner

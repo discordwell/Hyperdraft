@@ -40,6 +40,8 @@ export type Count =
   | { readonly count: "enemies" }
   /** Everybody beaten for good, or gone, in this fight. */
   | { readonly count: "beaten" }
+  /** The case's windows still lit (content CaseDef.windows). */
+  | { readonly count: "litWindows" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */

@@ -1,6 +1,6 @@
 // Who owes you one (core engine/favors.ts), as calling cards at the foot of the left margin. A press raises his card, its
-// words in sight, with ASK or AIM beside it, and a press again puts it back; a drag throws him at somebody or at the
-// room, as a hand card is thrown. Looking asks nobody.
+// words in sight, with ASK or AIM and SPEND beside it, and a press again puts it back; a drag throws him at somebody or
+// at the room, or lays him in a spend slot for the three symbols he shows, as a hand card's does. Looking asks nobody.
 
 import type { CSSProperties } from "react";
 import type { CardUid, HandCardView } from "@yard/core";
@@ -9,7 +9,9 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
 import { dragOf, startPress } from "./drag.ts";
 import { cannotPlay } from "./HandCard.tsx";
 import type { EncounterModel } from "./model.ts";
@@ -28,42 +30,44 @@ export function favorRects(m: EncounterModel, n: number): readonly Rect[] {
 
 export function Favors(props: { readonly m: EncounterModel }) {
   const { m } = props;
+  const store = useStore();
   const snap = useSnap();
   const rack = m.live ? (m.enc.rack ?? []) : [];
   if (rack.length === 0) return null;
   const rects = favorRects(m, rack.length);
   const top = rects[rects.length - 1]!;
   const raised = rack.findIndex((f) => f.card.uid === snap.selected);
+  const spendable = store.spendable();
   return (
     <div data-region="favors">
       <div className="enc-line enc-panel" style={{ position: "absolute", left: top.x, top: top.y - 22, padding: "0 4px", boxShadow: "none", zIndex: "var(--z-live)" }}>
         {rack.length === 1 ? "OWES YOU ONE" : "OWE YOU ONE"}
       </div>
       {rack.map((f, i) => (
-        <CallingCard key={f.card.uid} m={m} face={f.card} rect={rects[i]!} raised={raised === i} />
+        <CallingCard key={f.card.uid} m={m} face={f.card} rect={rects[i]!} raised={raised === i} staged={snap.staging.spend.includes(f.card.uid as CardUid)} />
       ))}
       {raised >= 0 &&
         (m.layout.phone === true ? (
-          <RaisedFace m={m} slot={{ uid: rack[raised]!.card.uid, paired: false, staged: false }} index={0} tab={rects[raised]!} spendable={false} />
+          <RaisedFace m={m} slot={{ uid: rack[raised]!.card.uid, paired: false, staged: false }} index={0} tab={rects[raised]!} spendable={spendable.has(rack[raised]!.card.uid)} />
         ) : (
-          <Raised m={m} face={rack[raised]!.card} rect={rects[raised]!} />
+          <Raised m={m} face={rack[raised]!.card} rect={rects[raised]!} spendable={spendable.has(rack[raised]!.card.uid)} />
         ))}
     </div>
   );
 }
 
-function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCardView; readonly rect: Rect; readonly raised: boolean }) {
+function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCardView; readonly rect: Rect; readonly raised: boolean; readonly staged: boolean }) {
   const store = useStore();
   const { m, face, rect } = props;
   const drag = dragOf(store);
   const uid = face.uid as CardUid;
   const phone = m.layout.phone === true;
-  const tip = useTip({ title: face.name, line: `${face.text} Once, any time on your turn, for nothing.` }, { acts: true });
+  const tip = useTip({ title: face.name, line: `${face.text} Once, any time on your turn, for nothing. Or spend him on the case: ${face.symbols.length} ${face.symbols[0] ?? ""}.` }, { acts: true });
   const flying = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
   const style: CSSProperties = {
     zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",
     borderRadius: 3, border: "var(--stroke-hair) solid var(--ink)", borderBottomWidth: 4, borderBottomColor: "var(--aim-line)", minHeight: 0, touchAction: "none",
-    outline: props.raised ? "3px solid var(--aim-ring)" : undefined, opacity: flying ? 0.35 : face.playable ? 1 : 0.7,
+    outline: props.raised ? "3px solid var(--aim-ring)" : undefined, opacity: flying || props.staged ? 0.35 : face.playable ? 1 : 0.7,
   };
   // A thrown card is held by its middle, whatever part of the calling card was taken.
   const held: Rect = { x: rect.x + rect.w / 2 - m.layout.card.w / 2, y: rect.y + rect.h / 2 - m.layout.card.h / 2, w: m.layout.card.w, h: m.layout.card.h };
@@ -78,13 +82,14 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
         if (!drag.swallowClick) store.select(uid);
       }}
     >
-      {face.name.toUpperCase()}
+      <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap" }}>{face.name.toUpperCase()}</span>
+      {face.symbols[0] !== undefined && <Sym name={CARD_SYMBOL[face.symbols[0]]} size={phone ? 14 : 18 * m.layout.u} />}
     </button>
   );
 }
 
 /** The raised card on the desk: beside its calling card, its foot no lower than the margin's, its control under it. */
-function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView; readonly rect: Rect }) {
+function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView; readonly rect: Rect; readonly spendable: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const { m, face, rect } = props;
@@ -118,6 +123,11 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
           <span className="paper small" data-cannot-play={face.uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
             {cannotPlay(face)}
           </span>
+        )}
+        {props.spendable && !aiming && (
+          <UiButton onClick={() => store.stage(face.uid as CardUid)} data={{ "spend-selected": String(face.uid) }}>
+            SPEND ▸
+          </UiButton>
         )}
       </div>
     </div>

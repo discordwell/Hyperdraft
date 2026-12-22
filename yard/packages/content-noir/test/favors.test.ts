@@ -64,6 +64,17 @@ describe("who owes you one", () => {
     expect(fed.run.favors).toEqual([]);
   });
 
+  it("can be spent on a case for three of a symbol, and is gone then too", () => {
+    const s = fight(["kid_donnelly", "mrs_sabo"], { at: "pruitt_against_the_ashworth_trust" });
+    const sabo = enc(s).rack!.find((r) => r.favor === MRS_SABO)!.card;
+    const after = act(s, `endTurn:${sabo}`);
+    const sworn = observe(noir, after).screen;
+    expect(sworn.view === "encounter" && sworn.beats[0]!.steps.filter((x) => x.placed > 0).map((x) => [x.name, x.placed, x.filled])).toEqual([["Swear Rosa Quill", 3, true]]);
+    expect(after.run.favors).toEqual([KID_DONNELLY]);
+    expect(enc(after).rack!.map((r) => r.favor)).toEqual([KID_DONNELLY]);
+    expect(after.run.hp).toBe(60);
+  });
+
   it("takes away whom it may, nobody else, and somebody lying down for good", () => {
     const s = fight(["mr_plumb", "lt_strand"]);
     expect(keys(s).filter((k) => k.startsWith(throwKey(s, MR_PLUMB)))).toEqual([]);

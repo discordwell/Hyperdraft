@@ -23,7 +23,7 @@
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
 import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
-import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 
 export type T2Params = {
@@ -109,19 +109,19 @@ function unseenAverage(es: EncSim): number {
  * of it, with the gap up to a full hand valued at the unseen pile's average
  * card, as cards after the window are unseen.
  */
-export function scryObjective(es: EncSim, window: readonly CardUid[], unseen = unseenAverage(es)): number {
-  return windowValue(es, window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseen;
+export function scryObjective(es: EncSim, window: readonly CardUid[], unseen = unseenAverage(es), read = windowReader(es)): number {
+  return read(window) + Math.max(0, es.game.content.tuning.draw - window.length) * unseen;
 }
 
 /** `card` at its best place in `window` (the earliest wins a tie), or left out (discarded) when leaving it out is better than every place. */
-function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid, unseen = unseenAverage(es)): CardUid[] {
+function bestPlace(es: EncSim, window: readonly CardUid[], card: CardUid, unseen: number, read: ReturnType<typeof windowReader>): CardUid[] {
   let best: { w: CardUid[]; v: number } | null = null;
   for (let i = 0; i <= window.length; i++) {
     const w = [...window.slice(0, i), card, ...window.slice(i)];
-    const v = scryObjective(es, w, unseen);
+    const v = scryObjective(es, w, unseen, read);
     if (best === null || v > best.v + 1e-9) best = { w, v };
   }
-  return best !== null && best.v + 1e-9 >= scryObjective(es, window, unseen) ? best.w : [...window];
+  return best !== null && best.v + 1e-9 >= scryObjective(es, window, unseen, read) ? best.w : [...window];
 }
 
 /**
@@ -139,13 +139,14 @@ export function scryChoice(es: EncSim): Action {
   let w = [...es.enc.piles.window];
   // The unseen pile does not change while the window is chosen: its average is read once.
   const unseen = unseenAverage(es);
-  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card, unseen);
-  let v = scryObjective(es, w, unseen);
+  const read = windowReader(es);
+  for (const card of shown.slice(w.length)) w = bestPlace(es, w, card, unseen, read);
+  let v = scryObjective(es, w, unseen, read);
   for (let pass = 0; pass < 2 * shown.length; pass++) {
     let moved = false;
     for (const card of shown) {
-      const next = bestPlace(es, w.filter((u) => u !== card), card, unseen);
-      const nv = scryObjective(es, next, unseen);
+      const next = bestPlace(es, w.filter((u) => u !== card), card, unseen, read);
+      const nv = scryObjective(es, next, unseen, read);
       if (nv > v + 1e-9) {
         w = next;
         v = nv;
@@ -179,8 +180,9 @@ export function scryExact(es: EncSim): Action {
   if (all === null) return scryChoice(es);
   let best: { w: CardUid[]; v: number } | null = null;
   const unseen = unseenAverage(es);
+  const read = windowReader(es);
   for (const w of all) {
-    const v = scryObjective(es, w, unseen);
+    const v = scryObjective(es, w, unseen, read);
     if (best === null || v > best.v + 1e-9) best = { w, v };
   }
   return { t: "scryPlace", window: best!.w };
