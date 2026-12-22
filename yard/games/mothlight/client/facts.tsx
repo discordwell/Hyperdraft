@@ -194,7 +194,7 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
   push("fight-topdeck", top);
   push("fight-draw", play(top, "chooseCard:6"));
   push("fight-effects", play(play(fight, "play:1"), "play:2"));
-  push("fight-wick", ["play:1", "endTurn:", "play:6"].reduce(play, fightWith(["anchor", "soot", "soot", "soot", "soot", "third", "soot", "soot", "soot", "soot"])));
+  push("fight-wick", ["play:1", "endTurn:", "play:6", "play:7"].reduce(play, fightWith(["anchor", "soot", "soot", "soot", "soot", "third", "third", "soot", "soot", "soot"])));
   push("fight-hesitate", play(fightWith(["hush", "fold", "beam", "wake", "dust", "soot"]), "play:1:e1"));
 }
 

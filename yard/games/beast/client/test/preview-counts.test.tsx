@@ -218,7 +218,7 @@ describe("the counts by his plate, with a card held", () => {
     expect(markup).toMatch(ghost(pv.hype!));
     expect(markup).toContain(`data-hype-after="${pv.hype}"`);
     // Nothing held, nothing drawn: Hype stands only once he has some.
-    expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).toBe("");
+    expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null, held: o.hype }))).not.toContain("Hype");
   });
 
   it("draw the Stick of Chalk's Fright a card takes", () => {

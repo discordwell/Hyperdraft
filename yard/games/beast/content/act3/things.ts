@@ -19,8 +19,8 @@
 // - Fence Walker: long thin stilt-legged things that step over the fence like a garden wall.
 // - Floodlight Moth: moths as big as cars, battering the floodlights.
 // - Storm Drain Arm: long grey arms up out of a storm drain as wide as a car.
-// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; one steps in front of whatever a card is aimed at
-//   (mechanics/cage/foes/gate_guard.ts).
+// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; one lets no bars go up beside a thing
+//   in the cage (mechanics/cage/foes/gate_guard.ts).
 // - The Extra Dog: the one too many when the kennels are counted back in; it sits in the yard and waits.
 // - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
 // - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
@@ -183,7 +183,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
   storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)] },
-  // Night Guard's (14/5; 6, 9), with no cut: what he does to the cage is to stand in front of it.
+  // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
+  // were tried, so that taking him first is dear. They cost 11 to 18 health more a room, and not reading him still cost nothing.
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
   // It sits, for 0, while it has company, and fetches when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
@@ -193,6 +194,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // five on Hard. 32 before, when it counted his draws as well.
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
+  // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22).
   runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), move("Roll Over", "reach", 5, 3), move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no

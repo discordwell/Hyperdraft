@@ -1,6 +1,7 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
-import type { Amount, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import { opsIn } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { healthToCome } from "./foes.ts";
 import { CARDS, RELICS } from "./measured.ts";
@@ -65,6 +66,9 @@ const COUNTED = 1;
 /** The damage a card is taken to deal on its last play, its burning included, and the health each point it leaves a foe with costs who has no cards. */
 const LAST = 18;
 const OUT = 1;
+/** What it costs to go on with no card left that deals damage, with one, and with two; all of it against this much health still to fell. */
+const UNARMED = [40, 16, 6] as const;
+const A_FIGHT = 60;
 
 /** What an energy that stays for the next turn is worth beside what every game's search counts for it. */
 const KEPT = 2.5;
@@ -92,13 +96,24 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   }
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
   hp += KEPT * Math.min(6, player.energy);
-  if (burnsAll) hp -= OUT * Math.max(0, healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
+  const toFell = healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0);
+  const cards = [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
+  if (burnsAll) hp -= OUT * Math.max(0, toFell - LAST * cards.length);
+  const armed = [...cards, ...piles.habits].filter((uid) => deals(es.game.content.cards[es.run.deck[uid]!.card]!)).length;
+  hp -= (UNARMED[armed] ?? 0) * Math.min(1, toFell / A_FIGHT);
   // The search lays a Power it tries the fight without among the burned cards.
   const burned = piles.exhausted.map((uid) => es.run.deck[uid]!).filter((c) => es.game.content.cards[c.card]!.type !== "habit");
   for (const c of burned) hp -= burnedLoss(es, c);
   let readers = 0;
   for (const uid of [...piles.unseen, ...piles.window, ...piles.discard]) if (BURNED.has(es.run.deck[uid]!.card)) readers++;
   return hp + Math.min(4, readers) * 0.9 * Math.min(burned.length, 12);
+}
+
+/** Whether playing this deals damage, now or as the fight goes on. */
+function deals(def: CardDef): boolean {
+  if (def.type === "junk") return false;
+  const ops = def.type === "habit" ? def.base.passives.triggers.flatMap((t) => opsIn(t.effect)) : opsIn(def.base.effect);
+  return ops.some((op) => op.op === "damage" || (op.op === "mech" && op.ev === "firefly"));
 }
 
 /** A card that burns by its own word is worth what it is with that; Soot and the starting cards are little missed. */
