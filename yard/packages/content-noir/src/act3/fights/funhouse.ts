@@ -3,7 +3,7 @@
 
 import type { ActionDef, EnemyDef, NonEmpty } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { GROWS, slot } from "../../act1/fights/fight.ts";
+import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { action, attack, cycle, says, step, symbols, together, wave } from "../../dsl.ts";
 import { GETS_UP, GUEST_FROM_BELOW } from "../enemies.ts";
@@ -27,7 +27,6 @@ export const funhouse: Fight = {
   kase: {
     id: CASE, name: "The Funhouse", act: 3, tier: "normal", street: false,
     mech: says("As every third turn ends, you change places with him: his health is yours, and yours is his.", "Every third turn: your health for his", { rule: { id: "trade", who: GLASS, every: EVERY } }),
-    grows: GROWS,
     place: { plate: "bg/case/under_crown_hill", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: GLASS }, says: "You look terrible, Mr. Sloane. I feel fine." },
     people: [],
@@ -36,7 +35,6 @@ export const funhouse: Fight = {
     scene: { name: "The House of Mirrors", pattern: cycle([], [...waits, trade] as unknown as NonEmpty<ActionDef>) },
     beats: [
       together(
-        // 7 on Hard.
         step("which_one_is_the_door", "Which one is the door", [symbols(6, "lens", "key")], { at: 0.2, pose: "lens" }),
         step("break_the_rest", "Break the rest", [symbols(6, "boot", "key")], { at: 0.3, pose: "boot" }),
       ),

@@ -12,6 +12,7 @@
 import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { HowDone, StepDef, StepGrowth } from "./content.ts";
+import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
 import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
@@ -314,7 +315,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
  * case being played.
  */
 export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, actor: EnemyUid | null): StepDef | null {
-  if ("goals" in to) return to;
+  if ("goals" in to) return asked(to, es.run.difficulty);
   const current = progressSteps(es.enc.progress).find((s) => s.key === key);
   if (current === undefined) return null;
   const e = actor === null ? undefined : enemyByUid(es, actor);

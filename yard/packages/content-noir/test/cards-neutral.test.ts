@@ -123,8 +123,8 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
     [
       "Clear Your Head",
-      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
-      "Costs 0. Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
+      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this case. Exhaust.",
+      "Costs 0. Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this case. Exhaust.",
     ],
     ["Lucky Break", "Draw 1 card.", "Draw 2 cards."],
     ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "Take 3 boxes off the rival's meter. Draw 2 cards."],
@@ -154,10 +154,10 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Wade In", "Deal 4 damage to all enemies once, plus once for each enemy on the board.", "Deal 4 damage to all enemies twice, plus once for each enemy on the board."],
     [
       "Up in Smoke",
-      "At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter.",
-      "Exhaust up to 3 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this encounter.",
+      "At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
+      "Exhaust up to 3 cards from your hand. At the start of your turn, deal 2 damage to all enemies for each card Exhausted this case.",
     ],
-    ["Big Score", "Your spend limit is 1 higher this encounter. Exhaust.", "Your spend limit is 1 higher this encounter. Draw 2 cards. Exhaust."],
+    ["Big Score", "Your spend limit is 1 higher this case. Exhaust.", "Your spend limit is 1 higher this case. Draw 2 cards. Exhaust."],
     [
       "Desk Job",
       "Your spend limit is 1 lower. Whenever the Floor gives you a wild, next turn, draw 3 cards.",
@@ -232,7 +232,7 @@ describe("neutral cards: content lints until the integrator registers them", () 
 
 describe("Junk: text as part 4 section 9 prints it", () => {
   it.each<[string, string]>([
-    ["Bruise", "Leaves your deck when the encounter ends."],
+    ["Bruise", "Leaves your deck when the case ends."],
     ["Hangover", "Can never be removed."],
     ["Chalked Palm", "Leaves your deck when the act's boss case closes."],
   ])("%s", (name, text) => {
@@ -364,7 +364,7 @@ describe("uncommons", () => {
     expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
-  it("Clear Your Head Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this encounter, the two just chosen counted", () => {
+  it("Clear Your Head Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this case, the two just chosen counted", () => {
     let s = play(game, begin("n_post", ["off_the_books", "clear_your_head", "bruise", "n_lips"]), 1);
     s = play(game, s, 2);
     expect(e(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 2 });
@@ -484,7 +484,7 @@ describe("Junk", () => {
     }
   });
 
-  it("Bruise leaves the deck when the encounter ends", () => {
+  it("Bruise leaves the deck when the case ends", () => {
     let s = end(game, begin("n_rags", ["n_lips"]));
     const bruise = junkUids(s, "bruise");
     expect(bruise).toHaveLength(1);
@@ -725,7 +725,7 @@ describe("the doubled pool's other neutral cards", () => {
     expect(enemyHp(play(game, begin("n_three", [up("wade_in")]), 1), 3)).toBe(200 - 20);
   });
 
-  it("Up in Smoke deals 2 to every enemy at the start of each turn for each card Exhausted this encounter", () => {
+  it("Up in Smoke deals 2 to every enemy at the start of each turn for each card Exhausted this case", () => {
     let s = play(game, play(game, begin("n_posts", ["up_in_smoke", "run_for_it"]), 1), 2);
     expect([e(s).piles.habits, e(s).piles.exhausted, enemyHp(s, 1)]).toEqual([[1], [2], 200]);
     s = end(game, s);

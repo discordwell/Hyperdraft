@@ -1,5 +1,6 @@
 // Act 2, Black Water: everything it puts in the game (pack.ts).
 
+import { levelled, levelledCase } from "../level.ts";
 import type { ActPack } from "../pack.ts";
 import { act2Def } from "./act.ts";
 import { act2VariantCases } from "./cases.ts";
@@ -7,7 +8,6 @@ import { act2City } from "./city.ts";
 import { act2Elites, act2Enemies } from "./enemies.ts";
 import { fightsPack } from "./fights/index.ts";
 import { act2Flags } from "./flags.ts";
-import { growing } from "./grows.ts";
 import { act2LeadBringers, act2LeadCorners, act2LeadHooks, act2LeadPictures } from "./hooks.ts";
 import { act2Jobs } from "./jobs.ts";
 import { act2Leads } from "./leads.ts";
@@ -17,8 +17,8 @@ import { act2StreetCases, act2StreetLeads } from "./street.ts";
 
 export const act2: ActPack = {
   act: act2Def,
-  enemies: [...act2Enemies, ...act2Elites, ...act2Boss, ...fightsPack.enemies],
-  cases: [...act2SpineCases, ...act2VariantCases, ...act2StreetCases, ...fightsPack.cases].map(growing),
+  enemies: [...act2Enemies, ...act2Elites, ...act2Boss, ...fightsPack.enemies].map((e) => levelled(e, 2)),
+  cases: [...act2SpineCases, ...act2VariantCases, ...act2StreetCases, ...fightsPack.cases].map((c) => levelledCase(c, 2)),
   leads: [...act2Leads, ...act2StreetLeads, ...fightsPack.leads],
   people: [...act2People, ...fightsPack.people],
   flags: [...act2Flags, ...fightsPack.flags],

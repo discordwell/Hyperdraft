@@ -34,6 +34,13 @@ export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   return best;
 }
 
+/** A step as this setting asks it (SymbolsGoal `hardCount`). */
+export function asked<S extends { readonly goals: StepGoals }>(step: S, difficulty: RunState["difficulty"]): S {
+  if (!step.goals.some((g) => g.goal === "symbols" && g.hardCount !== undefined)) return step;
+  const goals = step.goals.map((g) => (g.goal === "symbols" ? { goal: g.goal, accepts: g.accepts, count: (difficulty === "hard" ? g.hardCount : undefined) ?? g.count } : g)) as unknown as StepGoals;
+  return { ...step, goals };
+}
+
 function withExtraSymbols(step: CaseStepDef, extra: number): CaseStepDef {
   const goals = step.goals.map((g) => (g.goal === "symbols" ? { ...g, count: g.count + extra } : g)) as unknown as StepGoals;
   return { ...step, goals };
@@ -55,13 +62,16 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
 
 /**
  * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
- * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; and
- * the largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured
- * (148), and at the last boss by what the deck's papers say (readOut), all adding up. "Largest" ties go to the earliest
- * step.
+ * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; each
+ * step asking its own number on Hard where it has one (SymbolsGoal `hardCount`);
+ * and the largest symbol step +1 on Hard in Acts 2 and 3 where the game says so
+ * (136), +1 when soured (148), and at the last boss more by what the deck's
+ * papers say (readOut), all adding up. "Largest" ties go to the earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
-  const def = caseDef(game.content, caseId);
+  const plain = caseDef(game.content, caseId);
+  const own = caseSteps(plain).some((s) => asked(s, run.difficulty) !== s);
+  const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
   const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
