@@ -6,7 +6,8 @@
 // A launched workflow is a stub: it writes the record and the journal Claude Code writes when a run ends, at the
 // same paths under a scratch folder, with the result the scenario scripts. No agent and no model call runs. Its
 // agents' work is one file in the stage's lane, found as a brief says (`yard stage where`): every stage runs in a
-// real lane of a scratch repository with a bare remote, and its end merges and pushes the trunk (N6).
+// real lane of a scratch repository with a bare remote, and its end merges and pushes the trunk (N6). What a landed
+// commit's reading finds is read in the same step (read-here.ts).
 //
 // At every step the session also runs `advance` a second time with the same clock and no new input, and holds that
 // the run folder is byte for byte the same and the output the same.
@@ -21,9 +22,10 @@ import { appendJournal, type JournalRow, readJournal } from "../../run/journal.t
 import { type RunState, type StopNo, Tx, initRun, leaveStop, readState, writeState } from "../../run/state.ts";
 import { readLateNotes } from "../../brief/late-notes.ts";
 import { whereStage } from "../../run/stage.ts";
-import { snapshot } from "../stage/scratch.ts";
+import { type ScratchData, brokenFile, brokenText, rig, snapshot } from "../stage/scratch.ts";
 import { Worker } from "node:worker_threads";
-import { type LaneData, type LaneRepo, adoptLaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
+import { type LaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
+import { readHere } from "./read-here.ts";
 import { type ExtraCheck, scriptedHarness } from "./registry.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 
@@ -31,7 +33,7 @@ import { testDir } from "../../../packages/tmp/src/test.ts";
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
  * the check runs: without it the verdict is a fail, as a check the trunk has fixed fails on a lane's old copy.
  * `writes`: files it writes there, by path from that folder, each with the round after its text, standing for a record
- * the gate makes in a tracked path (a game's composed screens, run/records.ts). `exit`: the check's process exits with
+ * a check makes in a tracked path (a game's composed screens). `exit`: the check's process exits with
  * that code before it gives a verdict, as a `yard check` killed by a signal or that could not run (2) writes no file.
  */
 export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; /** Variables the check's process must have, at these values, or it fails. */ readonly env?: Readonly<Record<string, string>>; readonly examined?: number; readonly code?: string; readonly writes?: Readonly<Record<string, string>>; readonly exit?: number };
@@ -42,13 +44,15 @@ export type WorkSpec = {
   readonly agentHours?: number;
   readonly modelRuns?: number;
   readonly stopped?: readonly { readonly label: string; readonly why: string }[];
-  readonly open?: readonly { readonly what: string; readonly worst: number; readonly ask?: readonly string[]; readonly band?: string }[];
+  readonly open?: readonly { readonly what: string; readonly worst: number; readonly ask?: readonly string[] }[];
   readonly redo?: { readonly keys: readonly string[]; readonly batch: number; readonly drawn?: readonly string[]; readonly missing?: readonly string[] };
   readonly stepBack?: { readonly to: StageId; readonly why: string };
   /** The workflow has not returned at the first look: the session waits this many hours first. */
   readonly slow?: number;
   /** The workflow stays out, step after step, until the scenario lets it return (`DryRun.release`). */
   readonly held?: boolean;
+  /** What a person cannot get past in the game once its work is in (scratch.ts `brokenFile`); none mends what was there. */
+  readonly breaks?: readonly { readonly kind: string; readonly where: string }[];
   /** Files its agents write in the stage's lane besides their own, by path from the repository root; null deletes. */
   readonly lane?: Readonly<Record<string, string | null>>;
   /** Late-note rows its agents take. Every other row in the file when they read it (at launch) is `not mine`. */
@@ -134,7 +138,7 @@ export class DryRun {
 
   options(extra: Partial<AdvanceOptions> = {}): AdvanceOptions {
     // The blind builds go in the scenario's own folder, never this machine's cache.
-    return { game: this.game, runs: this.runs, repo: this.lanes.repo, harness: this.harness.dir, claude: this.claude, now: this.now(), workers: 1, launched: [], resume: null, sent: [], blindDir: join(this.root, "blind"), ...extra };
+    return { game: this.game, runs: this.runs, repo: this.lanes.repo, harness: this.harness.dir, claude: this.claude, now: this.now(), workers: 1, launched: [], resume: null, sent: [], blindDir: join(this.root, "blind"), read: readHere, ...extra };
   }
 
   async advance(extra: Partial<AdvanceOptions> = {}): Promise<AdvanceOut> {
@@ -169,14 +173,14 @@ export class DryRun {
     const run = Object.create(DryRun.prototype) as DryRun;
     const runs = join(d.root, "runs");
     const harness = { dir: d.harness, write: (path: string, text: string) => writeFileSync(join(d.harness, path), text), remove: () => rmSync(d.harness, { recursive: true, force: true }) };
-    return Object.assign(run, { ...d, runs, claude: join(d.root, "claude"), harness, lanes: adoptLaneRepo(d.lanes), game: "probe", dir: join(runs, "probe"), scriptFile: join(d.root, "script.json") });
+    return Object.assign(run, { ...d, runs, claude: join(d.root, "claude"), harness, lanes: rig(d.lanes), game: "probe", dir: join(runs, "probe"), scriptFile: join(d.root, "script.json") });
   }
 }
 
 export type DryRunData = {
   readonly root: string;
   readonly harness: string;
-  readonly lanes: LaneData;
+  readonly lanes: ScratchData;
   readonly hours: number;
   readonly launches: number;
   readonly halts: number;
@@ -239,9 +243,10 @@ function workOf(run: DryRun, l: Launch, spec: WorkSpec): void {
   // An art batch paints into the game's art run: once the trunk holds it, every later stage of the graphics lane, and
   // of several lanes, commits under it, which only the graphics lane's sparse checkout holds.
   workInLane(run.lanes.repo, run.game, l.stage, l.round, l.part, undefined, l.work === "art-batch");
-  if (spec.lane === undefined) return;
+  const files = { ...spec.lane, ...(spec.breaks === undefined ? {} : { [brokenFile(run.game)]: brokenText(run.game, spec.breaks) }) };
+  if (Object.keys(files).length === 0) return;
   const folder = whereStage({ repo: run.lanes.repo, game: run.game, stage: l.stage });
-  for (const [path, text] of Object.entries(spec.lane)) {
+  for (const [path, text] of Object.entries<string | null>(files)) {
     if (text === null) rmSync(join(folder, path), { force: true });
     else {
       mkdirSync(join(folder, path, ".."), { recursive: true });

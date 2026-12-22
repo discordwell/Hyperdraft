@@ -55,7 +55,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "words only a resting pointer opens; the desk reads them as before" },
+  side: { is: "advice", why: "words only a resting pointer opens; the desk reads them as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.phone-hover-tip", "screen.phone-title-tip"],
   reads: ["facts"],

@@ -35,7 +35,7 @@ const CHECKS = [termUnused, ruleWord, termFigures, termMakers];
 
 describe("the wiki's checks of a game's terms", () => {
   it("are gates of the wiki's stages that never hold one", () => {
-    for (const c of CHECKS) expect({ id: c.id, cls: c.cls, holds: c.holds.stage, stages: c.stages }).toEqual({ id: c.id, cls: "gate", holds: false, stages: ["W1", "F5"] });
+    for (const c of CHECKS) expect({ id: c.id, cls: c.cls, side: c.side.is, stages: c.stages }).toEqual({ id: c.id, cls: "gate", side: "advice", stages: ["W1", "F5"] });
   });
 
   it("pass a game with no registry, each with one plain finding", async () => {

@@ -13,7 +13,6 @@
 // --lanes <folder>     where each game's lanes are made, when this machine has no lanes yet (default: `<checkout>-lanes`
 //                      beside the checkout)
 // --trunk <branch>     the trunk (default: the lanes' trunk, else main). The game's start is committed on it
-// --workers N          for `pnpm game` (default 4)        --skip-loop   leave `pnpm game` to the session
 // --pictures N         the disk plan's picture count (default: the first game's)
 // --repo <dir>  --runs <dir>  --inbox <dir>  --now <iso>
 //
@@ -21,8 +20,7 @@
 // error, or intake waits for a reading.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
-import { homedir, loadavg } from "node:os";
+import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -42,7 +40,7 @@ import { git, gitTry, readConfig, sha, topOf } from "../run/lanes.ts";
 import { type StopNo, Tx, initRun, parseStops, readRun, readState, runPaths, writeState } from "../run/state.ts";
 import { addArtLines, provePointer } from "../scaffold/art.ts";
 import { ensureLanes } from "../scaffold/lanes.ts";
-import { type Proof, proveCompiles, provePlays } from "../scaffold/prove.ts";
+import { type Proof, proveCompiles, provePlayable, provePlays } from "../scaffold/prove.ts";
 import { gameFiles, gameFolder, titleOf, writeFiles } from "../scaffold/scaffold.ts";
 import { standing } from "../scaffold/standing.ts";
 
@@ -68,8 +66,6 @@ export type NewOptions = {
   readonly lanes: string;
   readonly trunk: string;
   readonly now: string;
-  readonly workers: number;
-  readonly skipLoop: boolean;
   readonly pictures?: number;
   readonly volume?: Volume;
   /** The pack's proofs (prove.ts); a test gives its own. */
@@ -99,32 +95,10 @@ function absolutePaths(repo: string, paths: readonly string[], folders: readonly
   });
 }
 
-async function defaultProofs(yard: string, id: string, workers: number, skipLoop: boolean): Promise<Proof[]> {
+async function defaultProofs(yard: string, id: string): Promise<Proof[]> {
   const out = [proveCompiles(yard, id), await provePlays(yard, id)];
-  if (out.every((p) => p.ok) && !skipLoop) out.push(proveLoopAlone(yard, id, workers));
+  if (out.every((p) => p.ok)) out.push(provePlayable(yard, id));
   return out;
-}
-
-/**
- * `pnpm game --game <id>` as the proof runs it: every step that fails is run again alone before the proof fails
- * (loops/steps.ts rerunFailures), as the loop runs again a step whose failures are all timeouts. The proof ran the loop
- * once at a load of 78 on 16 cores and failed two steps whose failures were not timeouts; both passed alone, and the run
- * started only when the command was run again by hand (harness unit HW). The evidence says the load it began at and
- * each step that passed only alone.
- */
-export function proveLoopAlone(yard: string, id: string, workers: number, loop: readonly string[] = ["pnpm", "game"]): Proof {
-  const load = Math.round(loadavg()[0]! * 10) / 10;
-  const r = spawnSync(loop[0]!, [...loop.slice(1), "--game", id, "--workers", String(workers), "--rerun-failed-alone"], { cwd: yard, encoding: "utf8", timeout: 40 * 60_000 });
-  const ok = r.status === 0;
-  const lines = `${r.stdout ?? ""}`.trim().split("\n");
-  const last = lines.filter((l) => l.startsWith("pnpm game:")).pop() ?? `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-2).join(" ");
-  const alone = lines.filter((l) => / run again alone: passed alone in /.test(l)).map((l) => l.replace(/: passed alone in .*/, "").trim());
-  const failed = lines.filter((l) => l.startsWith("FAIL ")).map((l) => l.slice(5).trim());
-  return {
-    what: "pnpm game passes",
-    ok,
-    evidence: `pnpm game --game ${id} --workers ${workers}, begun at a load of ${load}: ${last}${alone.length ? `; passed only alone: ${alone.join("; ")}` : ""}${!ok && failed.length ? `; failed: ${failed.join("; ")}` : ""}`,
-  };
 }
 
 export async function newGame(o: NewOptions): Promise<number> {
@@ -237,18 +211,16 @@ export async function newGame(o: NewOptions): Promise<number> {
   const resultFile = T0_RESULT(dir);
   if (existsSync(resultFile)) say(`proofs: recorded in ${relative(repo, resultFile)}; not run again`);
   else {
-    const proofs = await (o.prove ? o.prove(yard, id) : defaultProofs(yard, id, o.workers, o.skipLoop));
+    const proofs = await (o.prove ? o.prove(yard, id) : defaultProofs(yard, id));
     for (const p of proofs) say(`${p.ok ? "ok  " : "FAIL"} ${p.what}: ${p.evidence}`);
     if (proofs.some((p) => !p.ok)) {
       say("yard new: a proof failed; T0 has no result. Fix it and run this command again.");
       return 1;
     }
-    const loop = proofs.find((p) => p.what === "pnpm game passes");
     const intakeEntry = readIntakeLog(dir).find((e) => e.kind === "message")!;
     const gate: GateItem[] = [
       { item: "selftest at data level", ok: null, evidence: "not built (BUILD.md K1); the session judges T0 without it" },
       ...proofs.map((p) => ({ item: p.what, ok: p.ok, evidence: p.evidence })),
-      ...(loop ? [] : [{ item: "pnpm game passes", ok: null, evidence: `not run (--skip-loop): run \`pnpm game --game ${id}\` before judging T0` }]),
       { item: "the disk plan fits", ok: fit.ok, evidence: fit.lines.join("; ") },
       { item: "a test picture is an LFS pointer", ok: pointer.ok, evidence: pointer.lines.join("; ") },
       { item: "the theme read against every-game rows", ok: true, evidence: `intake read the message against the ledger's every-game rows: rows ${intakeEntry.rows.join(", ")}; ${(intakeEntry.conflicts ?? []).length === 0 ? "no conflict" : `${(intakeEntry.conflicts ?? []).length} conflicts, each in decisions.tsv`}` },
@@ -289,7 +261,7 @@ export async function newGame(o: NewOptions): Promise<number> {
 
 export async function main(argv: readonly string[]): Promise<number> {
   const usage = (why: string): number => {
-    console.error(`yard new: ${why}\nusage: pnpm yard new "<sentence>" --game <id> [--stops default|none|done] [--title <words>] [--message <file|->] (--reading <file> | --judge "<command>") [--lanes <folder>] [--trunk <branch>] [--workers N] [--skip-loop] [--pictures N]`);
+    console.error(`yard new: ${why}\nusage: pnpm yard new "<sentence>" --game <id> [--stops default|none|done] [--title <words>] [--message <file|->] (--reading <file> | --judge "<command>") [--lanes <folder>] [--trunk <branch>] [--pictures N]`);
     return 2;
   };
   let parsed;
@@ -306,8 +278,6 @@ export async function main(argv: readonly string[]): Promise<number> {
         judge: { type: "string" },
         lanes: { type: "string" },
         trunk: { type: "string" },
-        workers: { type: "string", default: "4" },
-        "skip-loop": { type: "boolean" },
         pictures: { type: "string" },
         repo: { type: "string" },
         runs: { type: "string" },
@@ -325,9 +295,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   const stops = v.stops === undefined ? null : parseStops(v.stops);
   if (v.stops !== undefined && stops === null) return usage("--stops takes default, none or done");
   if (v.reading !== undefined && v.judge !== undefined) return usage("give one judge: --reading <file> or --judge \"<command>\"");
-  const workers = Number(v.workers);
   const pictures = v.pictures === undefined ? undefined : Number(v.pictures);
-  if (!Number.isInteger(workers) || workers < 1 || (pictures !== undefined && (!Number.isInteger(pictures) || pictures < 0))) return usage("--workers and --pictures take whole numbers");
+  if (pictures !== undefined && (!Number.isInteger(pictures) || pictures < 0)) return usage("--pictures takes a whole number");
   const now = new Date(v.now ?? new Date().toISOString());
   if (Number.isNaN(now.getTime())) return usage("--now takes an ISO time");
   try {
@@ -357,8 +326,6 @@ export async function main(argv: readonly string[]): Promise<number> {
       lanes: resolve(v.lanes ?? join(dirname(repo), `${basename(repo)}-lanes`)),
       trunk,
       now: now.toISOString(),
-      workers,
-      skipLoop: v["skip-loop"] === true,
       ...(pictures === undefined ? {} : { pictures }),
       say: (l) => console.log(l),
     });
