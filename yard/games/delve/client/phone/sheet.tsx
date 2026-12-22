@@ -17,8 +17,8 @@ import { tierName } from "../../mechanics/course/words.ts";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
 import { faceFor, withoutPeek } from "../table.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, phoneCardSheet, sheetHolds } from "./fight.tsx";
-import { TAP, TEXT_LEAST } from "./rect.tsx";
+import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
+import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
 /**
  * The room a card's sheet stands in on this page: the fight's `phone.sheet` (over the stage, the course and the hand
@@ -105,9 +105,9 @@ export function PhoneSheet(props: SheetProps) {
       <div data-sheet-face="" data-tip-clear="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
         <Card face={faceFor(props.faced.face, names)} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
       </div>
-      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} style={rel(s.note)} />}
+      {props.note !== undefined && s.note !== null && <SheetNoteWords note={props.note} px={noteHolds(s.note, props.note.title, props.note.line) ?? RULES_LEAST} style={rel(s.note)} />}
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", color: "var(--paper)" }}>
-        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} />}
+        {props.note !== undefined && s.note === null && <SheetNoteWords note={props.note} px={SHEET_RULES_PX} />}
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {shown.said.title}
         </div>
@@ -132,14 +132,14 @@ export function PhoneSheet(props: SheetProps) {
   );
 }
 
-/** A sheet's note: the held thing's title and its line, the line at the rules' size. */
-function SheetNoteWords(props: { readonly note: SheetNote; readonly style?: CSSProperties }) {
+/** A sheet's note: the held thing's title and its line, the line at `px`. */
+function SheetNoteWords(props: { readonly note: SheetNote; readonly px: number; readonly style?: CSSProperties }) {
   return (
     <div data-sheet-note="" style={{ ...props.style, overflowY: "auto", color: "var(--paper)", ...(props.style === undefined ? { marginBottom: 6 } : {}) }}>
       <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
         {props.note.title}
       </div>
-      <div style={{ fontSize: SHEET_RULES_PX, lineHeight: 1.32 }}><Words text={props.note.line} /></div>
+      <div style={{ fontSize: props.px, lineHeight: 1.32 }}><Words text={props.note.line} /></div>
     </div>
   );
 }

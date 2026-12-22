@@ -559,6 +559,16 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
   return null;
 }
 
+/** The px a sheet's note sets its line at under its title, 13 or the rules' least, or null where neither holds it whole. */
+export function noteHolds(note: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
+  const title = wrap(name, SHEET_TITLE_PX, note.w, "display");
+  const holds = (px: number): boolean => {
+    const body = wrap(text, px, note.w);
+    return title.fits && body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= note.h;
+  };
+  return [SHEET_RULES_PX, RULES_LEAST].find(holds) ?? null;
+}
+
 /** Whether a fight's layout is a phone's (`fightLayout` on a phone's box). */
 export const isPhone = (l: FightLayout): l is PhoneFightLayout => "phone" in l;
 

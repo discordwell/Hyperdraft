@@ -16,10 +16,12 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
+import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { nextFace } from "../peek.tsx";
 import { faceOf } from "../table.tsx";
+import { cardFace, upgradesOf } from "../wiki.tsx";
 
 /** The meadow's first fight. */
 const FIGHT = Object.values(game.content.cases).find((c) => c.act === 1)!.id;
@@ -92,5 +94,36 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect([got.shown, got.fired]).toEqual([2, 2]);
     expect(got.line).not.toContain("{glyph:seam}");
     expect(got.words).not.toMatch(/for the rest of this fight/);
+  });
+});
+
+// A raise adds to every card (2026-12-22): a card that lifts the next one lifts it more at each metal from bluesilver up,
+// and the count is read at the metal the forge gave the card, so a lift on the row changes the tier it fires at and not
+// that count. What the forge offers, the wiki's row of tiers and a card lifted on the row each say so.
+describe("what a raise gives is shown before it is bought", () => {
+  const LIFTERS = [["cairn", "the next one 1 more", "the next one 2 more"], ["swing", "gains a tier", "gains 2 tiers"]] as const;
+
+  it.each(LIFTERS)("%s: the forge's offer says the lift, and each metal's face on the wiki draws one more", (key, first, second) => {
+    const at = (tier: number): string => cardText(game, game.content.cards[kindId(key)]!, tier, []);
+    expect(at(1)).not.toContain(first);
+    expect(at(2)).toContain(first);
+    expect(at(3)).toContain(second);
+    const raised = upgradesOf(cardFace(kindId(key))!, null)!;
+    expect(new Set(raised.map((f) => f.text)).size).toBe(raised.length);
+    const s = fight([key, "brace", "brace", "brace", "brace"]);
+    const c = inHand(s, key);
+    const up = nextFace(c, c.uid as number, observe(game, s))!;
+    expect(up.face.text).toBe(raised.find((f) => f.tier === 2)!.text);
+    expect(up.said.line).toContain(first);
+  });
+
+  it("a Swing Through a Cairn lifts fires a tier up and still says what its own metal gives", () => {
+    const s = fight(["cairn", "swing", "brace", "brace", "brace"]);
+    const laid = [inHand(s, "cairn"), inHand(s, "swing"), inHand(s, "brace")].map((c, at) => ({ uid: c.uid as number, at }));
+    const fires = preview(game, s, payloadOf(laid))!.fires;
+    const tierOf = (i: number): number | undefined => fires.find((f) => f.uid === laid[i]!.uid)?.tier;
+    expect([tierOf(1), tierOf(2)]).toEqual([2, 2]);
+    const swing = game.content.cards[kindId("swing")]!;
+    expect(cardText(game, swing, 2, [], 1)).toBe(cardText(game, swing, 1, []));
   });
 });
