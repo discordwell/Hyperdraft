@@ -103,6 +103,7 @@ export function copyTrain(s: TrainState): TrainState {
       tuned: [...fight.tuned],
       worn: { ...fight.worn },
       notes: { ...fight.notes },
+      worked: { ...fight.worked },
     },
     lastRun: { ...s.lastRun },
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
