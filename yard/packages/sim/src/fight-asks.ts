@@ -280,7 +280,7 @@ export type PlayOptions = {
  * did. A boss's day can end on any of them, and the follow named a card of the run's own deck: on the probe's deck it
  * was rejected, or changed the probe's card (T5 r3: the scaffold's boss, met after an upgrade of the run's card 1).
  */
-const DECK_FREE: Partial<Record<Action["t"], Action>> = { upgrade: { t: "finishStudy" }, buyCard: { t: "leaveFence" }, removeCard: { t: "leaveFence" }, takeCard: { t: "skipCard" } };
+const DECK_FREE: Partial<Record<Action["t"], Action>> = { upgrade: { t: "finishStudy" }, buyCard: { t: "leaveFence" }, tradeCard: { t: "leaveFence" }, removeCard: { t: "leaveFence" }, takeCard: { t: "skipCard" } };
 
 /**
  * One board played again on shuffle `k` by `bot`, booked: the run's seed changed before the follow (a cold open's new

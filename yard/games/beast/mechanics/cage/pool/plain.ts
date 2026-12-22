@@ -17,8 +17,9 @@ export const PLAIN_KINDS = {
   steel_bars: { name: "Steel Bars", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 6), c("barsNext", 6), c("weld", 1)), upgraded: face(0, c("bars", 6), c("barsNext", 6), c("barsAfter", 6), c("weld", 2)) },
   // T5 r9 (looker-rules finding 7; LN253, LN141): a quiet Block card costs only its place, so its number is its price: at
   // 9 Block and no more it led Jump Scare in the bare starter, and at 8 it read level. 2026-12-22 (the cards round, 2a):
-  // a point lower, and the Block he has left stays.
-  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, block(7), c("keepBlock", 0)), upgraded: face(0, block(7), c("keepBlock", 50)) },
+  // a point lower, and the Block he has left stays. Its better face grew what stayed by half, which the things had mostly
+  // taken; it grows what he has as it is played, its own 7 with the rest.
+  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, block(7), c("keepBlock", 0)), upgraded: face(0, block(7), c("growBlock", 50), c("keepBlock", 0)) },
   // 2026-12-22 (the cards round, 2a): a bad hand traded in. The card itself is the one more it draws, so the hand never grows.
   read_rules: { name: "Read Me the Rules", group: "plain", aimed: false, rarity: "common", base: face(0, c("trade", 2), c("drawTraded", 1)), upgraded: face(0, c("trade", 0), c("drawTraded", 1)) },
   // 2026-12-22 (the cards round, 2a): it counts the cards a turn drew, where it drew them.
