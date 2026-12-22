@@ -195,6 +195,11 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
   },
 };
 
+/** The thickest wall: of the walls standing, the one with the most health, of two as thick the one further right. */
+export function thickestWall(c: CourseState, data: (card: string) => CourseCardData): Built | null {
+  return c.built.reduce<Built | null>((best, w) => (!stands(w, data) || (best !== null && (w.health < best.health || (w.health === best.health && w.at < best.at))) ? best : w), null);
+}
+
 /**
  * Whether the wall standing at block `at` takes a batter hit as a plain one and meets a hit that reaches past walls: a
  * Gatepost stands on the course to its left. Read where a foe's hit meets the walls (index.ts `strikeWalls`).

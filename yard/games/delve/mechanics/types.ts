@@ -610,6 +610,8 @@ export type CourseState = {
   due?: CourseDue;
   /** The one wall the foe's hit under way comes down on (course/foes `strikeWall`, 2026-12-22). Absent: it goes through them as any hit does. */
   onto?: number;
+  /** The one wall the foe's hit under way does not meet, by its uid: he has dug under it (course/foes/household.ts, 2026-12-22). Absent: it meets them all. */
+  mined?: number;
   /**
    * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
    * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's
@@ -635,6 +637,8 @@ export type FoeSign = {
     | "rolls" | "digs" | "loosens" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "lowers" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
+    /** It strikes past this one wall of hers, from under it. */
+    | "past"
     /** As it falls: it drops on her, or its last shock runs along the blocks. */
     | "drops" | "runs";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
@@ -668,6 +672,8 @@ export type FoeState = {
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
   lying?: readonly number[];
+  /** The wall of hers it digs under, by its uid; or `next`, that it digs under one next turn. */
+  mines?: number | "next";
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */

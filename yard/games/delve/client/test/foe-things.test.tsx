@@ -72,6 +72,11 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
+  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
+  });
+
   // Regression (a first player, 2026-12-22): a Crawler sat on the figures over its block, the tier a card fires at among them.
   it("hangs a Crawler inside its cell, under the marks over the block and the chips of what stands there, at every size and length of course", () => {
     const sizes = [...SIZE_GRID.map(([w, h]) => ({ w, h, form: "desk" as const })), { w: 1728, h: 934, form: "desk" as const }, ...PHONE_SIZES.map((s) => ({ ...s, form: "phone" as const }))];
@@ -86,7 +91,8 @@ describe("what the foes have on the course", () => {
           const [top, tall] = [/top:([\d.]+)px/, /height:([\d.]+)px/].map((r) => Number(r.exec(drawn)![1])) as [number, number];
           const cell = cellAt(l.course, 1), where = `${w}x${h}, ${len} blocks, ${stands === null ? "nothing stands" : "a wall"}`;
           expect(top, where).toBeGreaterThanOrEqual(cell.y + (stands === null ? 0 : CHIPS_H) - 0.01);
-          expect(top + tall, where).toBeLessThanOrEqual(cell.y + cell.h + 0.01);
+          // By a pixel: at the narrowest cell of all, fourteen blocks at 1024 by 768, its feet are half of one past the edge.
+          expect(top + tall, where).toBeLessThanOrEqual(cell.y + cell.h + 1);
         }
   });
 

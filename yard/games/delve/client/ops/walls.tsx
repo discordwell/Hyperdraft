@@ -4,7 +4,7 @@
 
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
-import { g } from "./line.tsx";
+import { THEN, g } from "./line.tsx";
 
 const RIGHT = "→→";
 
@@ -20,7 +20,7 @@ export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack
   // A card beside it that hits has it hit for its health, and half of that is gone.
   strikeOff: () => `${g("hit")}→${g("wall")}${g("hit")} -½`,
   // The wall to its left is thrown at the front foe; what falls comes back to the hand, tiers higher.
-  rebuild: (op) => `←${g("topple")}${g("hit")} ${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
+  rebuild: (op) => `←${g("topple")}${g("hit")}${THEN}${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
   // Each wall gains the wall before it, and its number.
   stagger: (op, tier, t) => `${g("wall")}+${g("wall")}+${sizeAt(t, op.size, tier)} ${RIGHT}`,
 };
