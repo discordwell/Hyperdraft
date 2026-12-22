@@ -18,7 +18,7 @@ const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every:
 const RIGHT = "→→";
 
 export const STATUS_LINES: Lines<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "carryStatus"> = {
-  status: (op, tier, t) => `${statusGlyph(op.status)}${sizeAt(t, op.stacks, tier)}${op.who === "self" ? "" : WHO[op.who]}`,
+  status: (op, tier, t) => `${statusGlyph(op.status)}${typeof op.stacks === "number" ? op.stacks : sizeAt(t, op.stacks, tier)}${op.who === "self" ? "" : WHO[op.who]}`,
   statusPer: (op, tier, t, counted) => (counted === undefined ? `${statusGlyph(op.status)}${sizeAt(t, op.per, tier)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${statusGlyph(op.status)}${counted}${WHO[op.who]}`),
   tick: (op) => `${statusGlyph(op.status)}${g("hit")}${WHO[op.who]}`,
   double: (op) => `${statusGlyph(op.status)}×2${WHO[op.who]}`,

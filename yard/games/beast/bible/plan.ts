@@ -90,14 +90,14 @@ const SCALES_SAID = {
   "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
-  "the push in the cage": "the push in the cage",
+  // 2026-12-22: Cage Match pays the weaker one's push.
+  "the push in the cage": /\bthe push in the cage\b|\bthe weaker one's push\b/i,
   "things in the cage": "for each thing in the cage",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
   "panic in the cage": /\bthe panic in the cage\b|\bpanic calmed\b/i,
-  // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
-  // A3 r1's integrator (P-rules' report): the list after it grows as the families' marks join (TT-0.4).
-  "statuses on it": "for each of these on it",
+  // 2026-12-22 (the cards round): "mark" is the game's word for all eight.
+  "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
   "its Fright": /\bdouble its Fright\b|\bits Fright lands on\b/i,
   "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
@@ -107,18 +107,27 @@ const SCALES_SAID = {
   "its Creeped Out": /\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
   "Creeped Out on what is loose": "the Creeped Out on every loose thing",
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
-  "heads in the cage": "for each head in the cage",
+  // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
+  "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
   "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all) its push\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
   "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera on a loose thing\b/i,
   "Starstruck on it": "for each Starstruck on it",
-  "times it got out": "for each time it got out",
   "Hype a card gives": "for each Hype it gives",
   "your Block": /\b(?:half|three quarters|a third of|a quarter of|all) your Block\b/i,
   "cards that put up bars": /\bevery card that puts up bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
-  "cells A Hundred Days shut": "for each cell A Hundred Days shut",
+  // 2026-12-22, the cards round (Part 2e).
+  "loose things": "for each loose thing",
+  "Special Guests": "for each Special Guest",
+  "cells shut this fight": /\bfor each cell shut this fight\b|\bfor each card this draws\b/i,
+  "things shut in this run": "things you have shut in this run",
+  // 2026-12-22: the aims family's.
+  "aims at it this turn": "for each time you have already aimed a card at it this turn",
+  "points its hits lose": "for each point its hits lose",
+  "Starstruck on what is loose": "for each Starstruck on any loose thing",
+  "what its move would have hit for": "all that move would have hit you for",
 } as const;
 
 /**
@@ -145,14 +154,16 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 62 scalers (2026-12-22: Selfie's better face
- * reads Starstruck; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 71 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck; in part 2c Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
+ * the two prizes the hit they take away; in part 2e Hello, Everybody!'s, Plus One's, Knitted for You's and Slam the Door's
+ * better faces read the loose, the guests and the cell; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
  * the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
  * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 62 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 71 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -196,10 +207,10 @@ export const plan: Plan = {
     "the deck: a route's makers and readers, found and bought",
     "Ruth's pages: a card's better face",
     "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
-    // A3 r1 fixer (F1): Special Guest and On Camera stack, a guest counting one more head for each.
-    "the block: cells that pay by the square of their heads, a Special Guest counting a head more for each, and the trophies that read the block",
-    "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck, Special Guest and On Camera, each read by cards",
-    "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next",
+    // A3 r1 fixer (F1): On Camera stacks. A Special Guest is one more head and never two (2026-12-22).
+    "the block: cells that pay by the square of their heads, a Special Guest counting one head more, and the trophies that read the block",
+    "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck and On Camera, each read by cards",
+    "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next, and Conga Line goes again on one",
   ],
   scalesSaid: SCALES_SAID,
   // Section 8 and the pool (A3 r1 synthesis): six routes. The probe's were the Show and the Volume; the pool gives the

@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game, GameState, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
@@ -14,6 +14,7 @@ import type { RunPart } from "../src/kit-record.ts";
 import type { PlayedRow, Start } from "../src/kit-play.ts";
 import { CannotPlay, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
+import { MENDS, mendBuild, withRestKeys } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 
@@ -39,11 +40,44 @@ describe("the kit's files", () => {
     expect(layKit(yard)).toBe(at);
     const other = join(yard, "other");
     mkdirSync(other);
-    for (const f of KIT) writeFileSync(join(other, f), "");
+    for (const f of [...KIT, ...MENDS]) writeFileSync(join(other, f), "");
     expect(kitHash(other)).not.toBe(kitHash());
     expect(layKit(yard, other)).not.toBe(at);
     expect(readdirSync(join(yard, "packages/sim")).length).toBe(3);
     expect(readFileSync(join(src, "habits.ts"), "utf8")).toBe("the build's own\n");
+  });
+});
+
+describe("the mend of a build's search", () => {
+  const now = readFileSync(join(SRC, "model.ts"), "utf8");
+  // This tree's model.ts as it stood before the keys were mended: the hosted builds of 2026-12-22 have this text.
+  const before = now
+    .replace('import { restKey } from "./rest-key.ts";\n', "")
+    .replace("return k + restKey(es);", "return k;")
+    .replace("return k + restKey(es, true);", "return k;")
+    .replace("|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? \"\"}`;", "`;");
+
+  it("puts the rest of a position in both keys and in a won fight's, once, and refuses a search it does not know", () => {
+    expect(before).not.toContain("restKey");
+    const made = withRestKeys(before);
+    if ("why" in made) throw new Error(made.why);
+    const code = (text: string): string[] => text.split("\n").filter((l) => !l.startsWith("import ")).sort();
+    expect(code(made.text)).toEqual(code(now));
+    expect(withRestKeys(made.text)).toEqual({ text: made.text });
+    expect(withRestKeys(before.replace("export function outcomeKey", "export function endKey"))).toEqual({ why: "its outcomeKey is not written as the mend expects" });
+  });
+
+  it("is made in the build's copy whole, and made again by a newer checkout", () => {
+    const yard = testDir("yard-mend-");
+    const src = join(yard, "packages/sim/src");
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, "model.ts"), before);
+    writeFileSync(join(src, "rest-key.ts"), "an older checkout's\n");
+    mendBuild(yard);
+    mendBuild(yard);
+    expect(readdirSync(src).sort()).toEqual(["model.ts", "rest-key.ts"]);
+    expect(readFileSync(join(src, "rest-key.ts"), "utf8")).toBe(readFileSync(join(SRC, "rest-key.ts"), "utf8"));
+    expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
   });
 });
 
@@ -147,6 +181,16 @@ describe("a run read into a row", () => {
 });
 
 describe("many runs", () => {
+  // A lock folder of its own: these runs do not wait for the machine's slots, and their time is theirs alone.
+  const lock = process.env["YARD_LOCK_DIR"];
+  beforeAll(() => {
+    process.env["YARD_LOCK_DIR"] = testDir("yard-kit-lock-");
+  });
+  afterAll(() => {
+    if (lock === undefined) delete process.env["YARD_LOCK_DIR"];
+    else process.env["YARD_LOCK_DIR"] = lock;
+  });
+
   /** A kit whose worker plays nothing: what it does with a run is told by the run's seed. */
   const kit = testDir("yard-kit-fake-");
   writeFileSync(

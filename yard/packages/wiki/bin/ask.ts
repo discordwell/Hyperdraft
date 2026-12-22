@@ -29,11 +29,14 @@ export async function packGame(m: Manifest): Promise<Game> {
 /** What the game's wiki module exports (`which-game.ts`): its data beside its pack, or the first game's whole wiki; `{}` for a game with none. */
 const wikiModule = async (m: Manifest): Promise<{ readonly wikiGame?: WikiGame; readonly wikiData?: PackWikiData }> => (m.wiki === undefined ? {} : await import(pathToFileURL(pathIn(m, m.wiki)).href));
 
-/** The game's ask file: from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
+/** The game's ask file: its pack's own (`ask`), else from its terms, else from its static wiki's glossary, else none. `terms` reads another terms file (a draft's). */
 export async function askFor(m: Manifest, terms?: string): Promise<AskFile | null> {
   const given = await loadTerms(m, terms);
   const { wikiGame, wikiData } = await wikiModule(m);
   if (given !== null) {
+    // A game with rules of its own (no core content to read) writes the file's pages itself: its pack exports `ask`.
+    const { ask } = (await import(packUrl(m))) as { readonly ask?: AskFile };
+    if (ask !== undefined) return ask;
     const parts = wikiData?.own?.enemyParts;
     return shellAskFile(await packGame(m), m.id, m.title, given, parts === undefined ? undefined : (id) => parts(id).flatMap((p) => p.lines));
   }

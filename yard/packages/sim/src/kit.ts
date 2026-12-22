@@ -1,7 +1,7 @@
 // The kit: the few files that play a hosted build with the players of today. A hosted build is a pinned commit, some
 // hundreds of commits from this one, and runs its own engine and its own sim. The kit goes to the build: its files are
 // copied into a folder of their own beside the build's sim (`packages/sim/kit-<hash>/`) and run there, on the build's own
-// strongest player. Nothing of the build is written over.
+// strongest player. Nothing of the build is written over but what kit-mend.ts mends in its search.
 //
 // A kit file imports other kit files ("./x.ts"), `node:` modules, `@yard/core`, and the build's own sim ("../src/x.ts",
 // which from this folder is this folder). A name some build lacks is read off the whole module and looked for first.
@@ -10,16 +10,17 @@
 import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { MENDS } from "./kit-mend.ts";
 
 /** THE KIT'S FILES. One that lays something on a player also has its entry in kit-play.ts `LAYS`. */
 export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "habits.ts"] as const;
 
 const SRC = import.meta.dirname;
 
-/** The kit as it stands here: a hash of its files, short. */
+/** The kit as it stands here, the mends it makes to a build included: a hash of its files, short. */
 export function kitHash(src: string = SRC): string {
   const h = createHash("sha256");
-  for (const f of KIT) h.update(`${f}\n`).update(readFileSync(join(src, f)));
+  for (const f of [...KIT, ...MENDS]) h.update(`${f}\n`).update(readFileSync(join(src, f)));
   return h.digest("hex").slice(0, 8);
 }
 
