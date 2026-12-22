@@ -3,7 +3,7 @@ import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { Dug, Local, Shape } from "./engine.tsx";
 import { dugOf } from "./grid.tsx";
 
-const NONE: Local = { paid: null, aim: null, dug: [], rest: null, scene: 0 };
+const NONE: Local = { fired: null, paid: null, aim: null, dug: [], rest: null, scene: 0 };
 
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
@@ -36,7 +36,7 @@ function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, paid: i.local.paid, scene: i.local.scene, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, paid: i.local.paid, fired: i.local.fired, scene: i.local.scene, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -53,7 +53,11 @@ export const slice: Slice<Shape> = {
     const legal = step.before.legal.map((l) => ({ key: l.key as never, action: l.action }));
     const dug = dugOf(step.before, legal, step.key);
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
-    return { paid: paidBy(step, local), aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0 };
+    return { fired: null, paid: paidBy(step, local), aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0 };
+  },
+  onCue: ({ cue }, local) => {
+    if (cue.t !== "event" || cue.event.e !== "triggered" || cue.event.by.src !== "habit") return local;
+    return { ...local, fired: { uid: cue.event.by.card as number, n: (local.fired?.n ?? 0) + 1 } };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,

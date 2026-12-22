@@ -3,6 +3,7 @@ import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, P
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
@@ -28,7 +29,8 @@ export type Dug = { readonly col: number; readonly what: CellKind };
 /** What the fight just won gave back, before anything is chosen: null once the run goes on. */
 export type Paid = { readonly gold: number; readonly health: number };
 
-export type Local = { readonly paid: Paid | null; readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
+/** `fired`: the Habit that did something last in the step replayed, for its plaque to light. */
+export type Local = { readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "scene" };
 
 export type Model = {
@@ -42,6 +44,7 @@ export type Model = {
   readonly dug: readonly Dug[];
   readonly rest: { readonly heal: number } | null;
   readonly paid: Paid | null;
+  readonly fired: Fired | null;
 
   readonly scene: number;
   readonly shell: ShellState;

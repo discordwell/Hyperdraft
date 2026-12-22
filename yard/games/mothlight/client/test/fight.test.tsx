@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 import { renderState } from "../../../../harness/checks/page/sweep.tsx";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";
+import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import client from "../index.tsx";
 
 const frames = client.frames.scripted();
@@ -52,15 +53,34 @@ it("counts exhausted cards after choosing one and stopping early", () => {
   expect(html).toContain('data-control="end-turn"');
 });
 
-it("keeps the active Habit and the queued energy visible after play", () => {
+it("keeps the Habit in play on a plaque of its own, and the queued energy visible, after play", () => {
   const { state, html, enc } = fight("fight-effects");
   expect(enc.habits).toHaveLength(1);
-  expect(html).toContain(`data-tip="Habits" data-tip-line="${cardLabel(enc.habits[0]!)} — `);
+  const habit = enc.habits[0]!;
+  const plaque = `data-in-play="${habit.card}" data-card-uid="${habit.uid}" data-card-zone="habits"`;
+  expect(html).toContain(plaque);
+  expect(html).toContain(`data-tip="${cardLabel(habit)}"`);
   expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
   const next = endTurn(state);
-  expect(next.html).toContain('data-tip="Habits"');
+  expect(next.html).toContain(plaque);
   expect(next.html).not.toContain('data-tip="Next turn"');
   expect(next.enc.energy).toBe(5);
+});
+
+it("lights a Habit's plaque as it does something, and as often", () => {
+  const { state, enc } = fight("fight-wick");
+  const result = client.engine.step(state, "endTurn:" as ActionKey);
+  if (!result.ok) throw new Error(result.reason);
+  let local = client.slice.init();
+  const lit: number[] = [];
+  for (const cue of cuesOf(result.log)) {
+    const next = client.slice.onCue!({ cue } as Delivered<GameEvent>, local);
+    if (next.fired !== local.fired) lit.push(next.fired!.uid);
+    local = next;
+  }
+  // Anchor Light gives its Block as the turn ends.
+  expect(lit).toEqual([enc.habits.find((h) => h.card === "moth_anchor")!.uid]);
+  expect(local.fired!.n).toBe(1);
 });
 
 it("forecasts Anchor Light's extra Block before the attack, then lights the Wick", () => {
