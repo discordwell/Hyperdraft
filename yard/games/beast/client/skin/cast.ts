@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Goes, Kit, Motion, Point } from './kit.ts';
-import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
+import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
 import { ACT_THREE_FIGURES } from './act3.ts';
@@ -446,7 +446,7 @@ export function makeCast(key: string, close = false): Figure {
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = pose !== null ? min(1, Math.max(pose.attack ?? 0, own === null ? attack : 0)) : hero?.plays(act) === true ? 0 : attack;
     charge.value = leant;
-    flinch.value = hit * .79;
+    flinch.value = paled(hit, hero !== null);
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(time, leant, hit);
     if (hero !== null) return hero.act(time, act, room);

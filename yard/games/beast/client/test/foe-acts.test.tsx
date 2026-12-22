@@ -23,6 +23,7 @@ import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
+import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ANSWERS, FOE_ACTS, FOE_LEAD, STANCES, foeActOf, stanced, unstanced } from "../skin/foe-acts.ts";
 import { sceneOf } from "../table.tsx";
@@ -69,6 +70,18 @@ describe("a thing's own acts", () => {
       const [x] = stands(name, FOE_LEAD);
       expect(x! < -2.8 && x! > -4, `${name} ${x}`).toBe(true);
     }
+  });
+});
+
+describe("a blow on him", () => {
+  it("lights him for under a tenth of a second and never turns him to paper, however hard it was", () => {
+    for (const force of [0, 0.5, 1]) {
+      // What a blow's light runs down over (packages/shell/src/stage/director.ts, the impact).
+      const ms = 200 + 240 * force;
+      expect(paled(1, true)).toBeLessThanOrEqual(0.25);
+      expect(paled(1 - 100 / ms, true)).toBe(0);
+    }
+    expect(paled(1, false)).toBeGreaterThan(0.5);
   });
 });
 

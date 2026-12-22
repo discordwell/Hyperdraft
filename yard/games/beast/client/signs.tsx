@@ -13,6 +13,7 @@ import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { dueOf, handUp } from "./shape.tsx";
 import type { CageThing, FoeSign, PlayPreview, ThingAfter } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { FOE_LEAD } from "./skin/foe-acts.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent. */
 export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number } };
@@ -431,14 +432,26 @@ export function cutOf(plays: readonly (PlayPreview | null)[], card: number): Foe
   return all[most] === undefined || all[most] === 0 ? null : { ...cuts[most]![0]!, n: all[most]! };
 }
 
-/** The Clerk's red stamp on a card out of order, with what he cuts him for. The card's own hover says it in words. */
-export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean }) {
+/** The Clerk's stamp comes down as he does (skin/foe-acts.ts `cuts`), and on a phone, where the pile it lands on is a count, goes again. */
+const STAMPED = "@keyframes beast-stamped { from { opacity: 0; transform: scale(2.4) rotate(9deg); } 40%, to { opacity: 1; } } @keyframes beast-stamp-goes { from, 70% { opacity: 1; } to { opacity: 0; } }";
+const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
+
+/**
+ * The Clerk's red stamp on a card out of order, with what he cuts him for. The card's own hover says it in words.
+ * `was`: he has cut him for it, and his stamp lies on the card where it is out: `comes` down on it, `passes` over the
+ * phone's pile, or `lies` there with motion off.
+ */
+export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "passes" | "lies" }) {
+  const { was } = props;
+  const down = `beast-stamped ${COMES_DOWN.ms}ms ease-in ${COMES_DOWN.after}ms backwards`;
+  const moves: CSSProperties = was === "comes" ? { animation: down } : was === "passes" ? { opacity: 0, animation: `${down}, beast-stamp-goes 900ms linear ${COMES_DOWN.after + COMES_DOWN.ms}ms` } : {};
   const small = props.spine || props.w < 110;
   const w = small ? Math.min(44, props.w - 4) : 92;
   const h = small ? 28 : 50;
   const px = small ? 17 : 32;
   return (
-    <span data-cut={String(props.n)} data-preview="" aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * (small ? 0.3 : 0.39) - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none" }}>
+    <span {...(was === undefined ? { "data-cut": String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top: props.h * (small ? 0.3 : 0.39) - h / 2, width: w, height: h, boxSizing: "border-box", padding: 3, borderRadius: 6, border: `3px solid ${PALETTE.greaseRed}`, background: "color-mix(in srgb, var(--chip) 88%, transparent)", color: PALETTE.greaseRed, transform: "rotate(-11deg)", pointerEvents: "none", ...moves }}>
+      {was !== undefined && was !== "lies" && <style>{STAMPED}</style>}
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${PALETTE.greaseRed}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
         <Glyph name="hit" size={px} />
         {props.n}

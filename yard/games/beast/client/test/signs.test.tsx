@@ -35,6 +35,11 @@ function storeOf(f: FoeFight): Store<Shape> {
 function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): string {
   const store = storeOf(f);
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: f.hand[held]! as unknown as number } });
+  return drawnOf(store, w, h);
+}
+
+/** The page a store draws now. */
+function drawnOf(store: Store<Shape>, w = 1728, h = 934): string {
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
@@ -160,6 +165,39 @@ describe("a loose Clerk's order", () => {
     const two = playIn(foeFight(["clerk", "clerk"], ["put_up_bars", "hello"], { bars: 8 }), 0);
     expect(cuts(two, page(two))).toEqual([[1, 2]]);
     expect(two.s.run.hp - playIn(two, 1).s.run.hp).toBe(2);
+  });
+
+  it("leaves his stamp on the card he cut him for where that card lies out, with what he cut, until the turn ends", () => {
+    const g = playIn(f, 3);
+    const store = storeOf(g);
+    const act = (is: (key: string) => boolean) => {
+      expect(store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => is(l.key as string))!.key })).toBeNull();
+      store.settleNow();
+    };
+    const stamps = (w?: number, h?: number) => [...drawnOf(store, w, h).matchAll(/data-card-uid="(\d+)"|data-was-cut="(\d+)"/g)].reduce<{ readonly card: number; readonly out: (readonly [number, number])[] }>((a, x) => (x[1] !== undefined ? { ...a, card: Number(x[1]) } : { ...a, out: [...a.out, [a.card, Number(x[2])] as const] }), { card: -1, out: [] }).out;
+    const duck = g.hand[2]! as unknown as number;
+    expect(stamps()).toEqual([]);
+    act((key) => key.includes(String(duck)));
+    expect(stamps()).toEqual([[duck, 1]]);
+    // A phone has the pile as a count alone, and the stamp comes down on that.
+    expect(stamps(844, 390).map(([, n]) => n)).toEqual([1]);
+    act((key) => key.startsWith("endTurn"));
+    expect(stamps()).toEqual([]);
+  });
+
+  it("has its tab by the first card still in the hand, not by the empty place of one played", () => {
+    const tab = (g: FoeFight): readonly [tab: number, first: number] => {
+      const markup = page(g);
+      const zone = markup.slice(markup.indexOf('data-zone="hand"'));
+      const left = (tag: string) => Number(/left:(-?[\d.]+)px/.exec(tag)![1]);
+      const places = [...zone.slice(zone.indexOf("A TO Z")).matchAll(/<[^>]*left:(-?[\d.]+)px[^>]*z-index:(\d+)[^>]*>/g)].map(([tag]) => left(tag));
+      return [left(/<[^>]*data-hand-filed=[^>]*>/.exec(zone)![0]), places[0]!];
+    };
+    const [at, first] = tab(f);
+    // Duck lies first and is played: the tab goes on to Hello, Everybody!.
+    const [then, next] = tab(playIn(f, 2));
+    expect([first - at, next - then]).toEqual([20, 20]);
+    expect(then).toBeGreaterThan(at);
   });
 
   it("keeps a played card's place empty, lays the hand afresh round a card drawn, and stays filed until the turn ends", () => {

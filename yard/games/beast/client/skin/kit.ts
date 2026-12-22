@@ -103,6 +103,12 @@ export class Piece extends THREE.Group {
   }
 }
 
+/**
+ * How far a blow turns a figure to paper, `hit` running from 1 as it lands down to 0. The Beast is a third of the
+ * picture, so he is only lit by one, and for under a tenth of a second (2026-12-22): all white he was a hard flash.
+ */
+export const paled = (hit: number, his: boolean): number => (his ? .2 * Math.max(0, (hit - .82) / .18) : hit * .79);
+
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
   const flinch = { value: 0 }, charge = { value: 0 };
