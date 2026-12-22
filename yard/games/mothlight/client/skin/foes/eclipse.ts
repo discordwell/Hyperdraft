@@ -127,7 +127,7 @@ export const lastDark: Build = (kit) => {
   times(77, (i) => {
     const k = (roll() * 2 - 1) * 0.92, y = mix(24 - 40 * abs(k) ** 3, -26 + 22 * k * k, roll()), size = 1.2 + 3.4 * roll() ** 2.6, tint: Finish = [i % 4 === 0 ? "#ffdfa0" : i % 3 ? "#cfdcff" : "#b99cff", 0.1, 0.2, 1.25, STARS + (i % GROUPS)];
     if (abs(k * 74 + 6) < 17 && abs(y + 6) < 15) return;
-    if (size > 1.7) front.star(k * 74, y, 14 + 9 * k * k, size * 1.5, tint); else front.oval(tint, k * 74, y, 13 + 9 * k * k, size * 0.55);
+    front.glint(k * 74, y, 15 + 9 * k * k, size > 1.7 ? size * 1.5 : 1.3, tint);
   });
   // The last of the ring hangs about its head in pieces.
   const halo = joint(body, -7, 33, -4);

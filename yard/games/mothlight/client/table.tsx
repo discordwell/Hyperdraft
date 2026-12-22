@@ -38,7 +38,10 @@ const EDGE = 16;
 
 export const BAR_H = 36;
 
-export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+/** How much bigger than the rest a foe stands: keepers tower, and the old anchor is a giant for an ordinary foe. */
+const stature = (def: string): number => (def === "moth_3_weight" ? 1.2 : { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)]);
+
+export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
@@ -58,7 +61,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
   const to = win.x + w - EDGE;
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
   const spacing = (to - from) / n;
-  const foeHeight = Math.min(280, stage.h * 0.72, spacing * 0.67);
+  const foeHeight = (def: string) => { const k = stature(def); return Math.min(280 * k, stage.h * Math.min(0.8, 0.72 * k), spacing * 0.67 * k); };
   return {
     bar,
     window: win,
@@ -68,7 +71,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     // Long rules such as Tinderbox need a full face. Fan larger hands and
     // expose each full card on hover, touch or keyboard focus.
     slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS, { wholeLeast: 96 }),
-    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), from + (i + 0.5) * spacing, foeHeight, plateW))],
+    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
   };
 }
 

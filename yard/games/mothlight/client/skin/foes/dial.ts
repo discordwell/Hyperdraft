@@ -21,7 +21,7 @@ export const dial: Build = (kit) => {
   times(60, (i) => { const a = (i / 60) * TAU, big = i % 5 === 0, r0 = big ? 28.6 : 30.4; if (i % 15) stood.plume(big ? gold : cool, 0.6, [r0 * sin(a), r0 * cos(a), 4.6 - r0 * 0.05, big ? 0.7 : 0.35], [32 * sin(a), 32 * cos(a), 4.4, big ? 0.7 : 0.35]); });
   // The night as it stood when it was made.
   const sky: readonly P2[] = [[-17, 12], [-11, 18], [-7, 14.6], [13, 17], [18, 10], [15, 4], [-19, -6], [-13, -13], [-16, -18], [9, -15], [16, -9], [18, -16]];
-  sky.forEach(([x, y], i) => stood.star(x, y, 4.4, i % 3 ? 2 : 3.4, glint));
+  sky.forEach(([x, y], i) => stood.glint(x, y, 5, i % 3 ? 2 : 3.4, glint));
   for (const [a, b] of [[0, 1], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [9, 10], [10, 11]] as const) stood.plume(cool, 0.5, [...sky[a]!, 4.2, 0.26], [...sky[b]!, 4.2, 0.26]);
   // Four points, each with its own sign: a great star, a shield, three prongs, a moon gone dark.
   times(4, (i) => {

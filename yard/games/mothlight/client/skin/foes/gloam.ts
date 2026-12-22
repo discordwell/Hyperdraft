@@ -16,7 +16,7 @@ export const gloam: Build = (kit) => {
   const night: Finish = ["#07051a", 0, 0.9, 0.03], back = joint(body, 0, 0, -6), hood = joint(body, 0, 36, 4), roll = dice(9);
   const hem = (u: number, seed: number) => 0.84 + 0.16 * abs(sin(u * PI * 3 + seed)) ** 0.7 + 0.04 * sin(u * 29 + seed);
   back.skin(night, 40, 10, (u, v) => { const k = (u - 0.5) * 2, down = v * hem(u, 1.3); return [k * mix(14, 33, v ** 0.8), 41 - 84 * down - (1 - v) * 9 * k * k, -4 * k * k + 2 * v * sin(u * 14)]; });
-  times(13, (i) => back.star(roll() * 32 - 16, 24 - i * 4.4, 3, 1.4 + roll() * 2.4, i % 3 ? ["#b7a3ff", 0.1, 0.2, 0.7] : ["#eef2ff", 0.1, 0.2, 1]));
+  times(13, (i) => back.glint(roll() * 32 - 16, 24 - i * 4.4, 3, 1.4 + roll() * 2.4, i % 3 ? ["#b7a3ff", 0.1, 0.2, 0.7] : ["#eef2ff", 0.1, 0.2, 1]));
   /** Half of the curtain, hung from the shoulder: `x` 0 is its outer edge. */
   const drapes = sides.map((side) => {
     const drape = joint(body, side * 19, 0, 0), deepness = (u: number, v: number) => 9 * (1 - u * u) + (0.7 + 2.2 * v) * sin(u * PI * 5 + side);

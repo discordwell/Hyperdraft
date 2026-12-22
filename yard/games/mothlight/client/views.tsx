@@ -236,7 +236,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const l = layoutOf(box, enemies, framedOf(dress, box, o));
   // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
   const { w, h } = box.size;
   return {

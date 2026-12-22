@@ -197,6 +197,17 @@ export class Part extends THREE.Group {
     }
   }
 
+  /** The same star seen from in front and no more: for a sky of them. */
+  glint(x: number, y: number, z: number, size: number, paint: Paint = fire) {
+    const points: number[] = [x, y, z + size * 0.1];
+    times(8, (i) => { const a = (i * PI) / 4, r = i % 4 === 0 ? size : i % 2 === 0 ? size * 0.72 : size * 0.16; points.push(x + r * sin(a), y + r * cos(a), z); });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    geometry.setIndex(Array.from({ length: 8 }, (_, i) => [0, ((i + 1) % 8) + 1, i + 1]).flat());
+    geometry.computeVertexNormals();
+    this.shape(geometry, paint);
+  }
+
   /** A waning moon, `full` 0 to 1, its horns turned by `turn` from pointing left. */
   crescent(paint: Paint, x: number, y: number, z: number, radius: number, full = 0.4, turn = 0, thick = radius * 0.4) {
     const N = 26, bow = (1 - 2 * full) * radius, at = (k: number, w: number): P2 => { const a = PI / 2 - (k / N) * PI, px = w * cos(a), py = radius * sin(a); return [x + px * cos(turn) - py * sin(turn), y + px * sin(turn) + py * cos(turn)]; };

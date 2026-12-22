@@ -20,7 +20,8 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | What a card held over a foe would do | `client/outcome.tsx` |
 | Pay, prices, rest | `content/economy.ts` |
 | The wick and the lantern | `mechanics/wick.ts` |
-| The bodies: Pip and the foes | `client/skin/pip.ts`, `client/skin/foes.ts` |
+| The bodies: Pip and the foes | `client/skin/pip.ts`; `client/skin/foes.ts` names each foe's body, `client/skin/foes/` builds them out of `kit.ts` (the first fifteen are in `first.ts`), and `client/skin/tells.ts` says what of the fight a body is told, so that its rule shows on it |
+| The foes drawn flat, for a screen without WebGL | `client/sprites.ts`, `client/drawings/` |
 | The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
 | How a card or a foe strikes | `client/skin/blows.ts` reads it off the card's own data, so a new card has a blow without being named; a card named in its `OWN` has one to itself, drawn in `rares.ts`. `strikes.ts` draws each plan's blows and each foe's moves, and `client/beats.tsx` says when they come |
 | The opening pictures and the cover | drawn from the same scene: `node export-panels.mjs` in `yard/games/mothlight/`, run again when the night changes |
