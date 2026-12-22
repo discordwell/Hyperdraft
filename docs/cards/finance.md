@@ -52,7 +52,7 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 - The coming bill beside your Cash at all times, exact: Debt times the Rate of that day, and the Capital it leaves. The same for the rival.
 - The tape: four days, today first, with what you would pay on each of them if nothing changed.
 - On every Trader, its Attack and Health now, its Debt and its open Credit as places that fill up, and what falls due if it dies.
-- While an attack is lined up or being blocked, who dies and where both sides' Capital ends. A face-down order can still change it, and the board says so by showing how many lie there.
+- While an attack is lined up or being blocked, who dies and where both sides' Capital ends. A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.
 - Who is spent, who just came, what each Trader wears, and whom a Weasel bets against.
 
 There are no paintings of these animals: every card carries the name of its drawing (`draw`, "loan-shark"), and `art` is empty.
