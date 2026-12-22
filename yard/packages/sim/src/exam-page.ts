@@ -135,20 +135,24 @@ function deckLine(p: Part): string {
   const its = ran.map((s) => `${called(s.player)} held one like it in ${s.found.like} of ${s.found.runs} runs and won ${s.found.likeWon} of those (${FINDS[finds(s, p.random)]})`);
   const t = tells(p.set, p.random);
   const looked = p.random.runs >= LOOKED && p.set.runs >= LOOKED;
-  const proof = t === null ? "" : ` Cards drawn at random made one in ${p.random.like} of ${p.random.runs}, the person's cards pressed on it in ${p.set.like} of ${p.set.runs}${t.yes || !looked ? "" : ": so here the measure says NOTHING"}.`;
+  const proof = t === null ? "" : ` Cards drawn at random made one in ${p.random.like} of ${p.random.runs}, the person's cards pressed on it in ${p.set.like} of ${p.set.runs}${t.yes || !looked ? "" : ": so here the measure says NOTHING"}${p.why === null || p.why.set.runs < LOOKED ? "" : ` (it won ${p.why.set.won} of ${p.why.set.runs} with those, choosing for itself ${p.why.plain.won} of ${p.why.plain.runs})`}.`;
   const met = p.builds.flatMap((b) => passedOver(b.decks, b.arm(armOf(p.wins[0]!.player)))).filter((c) => c.offered >= 10 && c.took / c.offered < 0.1);
   const over = met.length === 0 ? "" : ` It passes over ${met.slice(0, 3).map((c) => `${p.called(c.id)} (took ${c.took} of ${c.offered})`).join(", ")}.`;
   return `Their deck: ${its.join("; ")}.${proof}${over}`;
 }
 
-/** Said where the first player does not win as often as the person. */
-function whyLine(p: Part): string | null {
-  const w = p.why;
-  if (w === null || w.set.runs < LOOKED || p.wins[0]!.wins.verdict === "passed") return null;
+const FAULT = { choosing: "its CHOOSING is at fault, since it can play the deck and does not find it", playing: "its PLAYING is at fault, since it loses with that deck too", unclear: "too close to say whether its choosing or its playing is at fault" } as const;
+
+/** What the first player won with the person's cards pressed on it, and what choosing for itself from the same starts. */
+function whyWords(w: Why): string {
   const of = (f: Found): string => `${f.won} of ${f.runs} (from ${wonFrom(f)} of ${plural(f.starts.size, "start")})`;
-  const nums = `with the person's cards pressed on it it won ${of(w.set)}, choosing for itself ${of(w.plain)}`;
-  const said = { choosing: "its CHOOSING is at fault, it can play the deck and does not find it", playing: "its PLAYING is at fault, it loses with that deck too", unclear: "too close to say whether its choosing or its playing is at fault" }[w.fault];
-  return `Why: ${nums}: ${said}.`;
+  return `with the person's cards pressed on it it won ${of(w.set)}, choosing for itself ${of(w.plain)}: ${FAULT[w.fault]}`;
+}
+
+/** Said where the first player does not win as often as the person, and one of the two is at fault. */
+function whyLine(p: Part): string | null {
+  if (p.why === null || p.why.fault === "unclear" || p.why.set.runs < LOOKED || p.wins[0]!.wins.verdict === "passed") return null;
+  return `Why: ${whyWords(p.why)}.`;
 }
 
 /** The first player's answers to both questions, game by game, before any number. */
@@ -175,14 +179,18 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
     `It asks two things wherever a person has played: does the player win at least as often from the same starts on the same build, and does it win with a deck like the ones the person won with. ${x.players.includes(TOLD) ? "Told: the strongest player, told what each card is worth on that build by a table made from some 400 quick runs. " : ""}${x.done.played} of the ${x.done.of} runs it wants are played.`,
     "",
     ...(has.length === 0 ? [] : [`- ${inShort(has)}`]),
-    ...together.map(({ player, w }) => `- **All games together, ${called(player)}:** ${w.player.won} of ${w.player.runs} (each start counted once ${rate(w.player)}) against the person's ${w.person.won} of ${w.person.runs} (${rate(w.person)}): ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)})${w.unplayed === 0 ? "" : `; ${w.unplayed} of the person's ${x.sat.length} starts are still to play`}.`),
+    ...together.map(({ player, w }) => `- **All games together, ${called(player)}:** ${w.player.won} of ${w.player.runs} (each start counted once ${rate(w.player)}) against the person's ${w.person.won} of ${w.person.runs} (${rate(w.person)}): ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)})${w.unplayed === 0 ? "" : `; still to play: ${w.unplayed} of the person's ${x.sat.length} starts`}.`),
   ];
-  for (const p of has) {
+  const looked = (p: Part): boolean => p.builds.some((b) => b.decks.length > 0);
+  // Nothing was won there and too little played: one line for all such games.
+  const small = has.filter((p) => !looked(p) && p.wins[0]!.wins.verdict === "too few");
+  for (const p of has.filter((p) => !small.includes(p))) {
     lines.push(`- ${winsLine(p)}`);
-    if (p.builds.some((b) => b.decks.length > 0)) lines.push(`  - ${deckLine(p)}`);
+    if (looked(p)) lines.push(`  - ${deckLine(p)}`);
     const why = whyLine(p);
     if (why !== null) lines.push(`  - ${why}`);
   }
+  if (small.length > 0) lines.push(`- Too few runs of a person to say, and none of them won: ${small.map((p) => `${p.name} (the person 0 of ${p.runs.length}, ${called(p.wins[0]!.player)} ${p.wins[0]!.wins.player.won} of ${p.wins[0]!.wins.player.runs})`).join("; ")}.`);
   if (not.length > 0) lines.push(`- Not played yet: ${not.map((p) => `${p.name} (${p.runs.filter((r) => r.won).length} of ${p.runs.length})`).join("; ")}.`);
   lines.push("", `Left out: ${x.short.length + x.none} runs of under ${PLAYED} actions${x.unread === 0 ? "" : `, ${x.unread} that no player can be set to`}. A run the person left counts as not won. Percentages are 95% intervals. "Like it": it took a third or more of the deck by what its cards did late in the person's run, and stands nearer to all its offers allowed than to blind picking.`);
   const lost = Object.values(x.lost).reduce((s, n) => s + n, 0);
@@ -221,6 +229,7 @@ function moreOf(x: Exam, parts: readonly Part[]): string {
       const [plain, random] = [met(b.arm(armOf(x.players[0]!))), met([...b.arm("random"), ...b.arm("drawn")])];
       if (plain.size > 0) out.push("", "The cards that did a tenth or more of a deck's late play, the most passed over first: how often each was taken when it was offered.", "", "| card | did at most | the player took | at random |", "|---|---|---|---|", ...[...plain.values()].map((c) => `| ${name(c.id)} | ${pc(c.weight)} | ${c.took} of ${c.offered} | ${random.has(c.id) ? `${random.get(c.id)!.took} of ${random.get(c.id)!.offered}` : ""} |`));
     }
+    if (p.why !== null) out.push("", `${cap(whyWords(p.why))}. The chance that luck alone sets the two so far apart: ${p.why.p < 0.01 ? "under 1%" : pc(p.why.p)}.`);
     out.push("");
   }
   return `${out.join("\n")}\n`;

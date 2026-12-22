@@ -232,7 +232,7 @@ describe("the page", () => {
     const { short, more } = of(played((arm) => arm === "set"));
     expect(short).toContain("**A Made-up Game, Hard: FAILED.** The person won 4 of 8; the strongest player 0 of 32 ");
     expect(short).toContain("held one like it in 0 of 40 runs and won 0 of those (it NEVER wins with one)");
-    expect(short).toContain("CHOOSING is at fault, it can play the deck and does not find it.");
+    expect(short).toContain("CHOOSING is at fault, since it can play the deck and does not find it.");
     expect(short).toContain("It passes over The Big One (took 0 of 80)");
     expect(more).toContain("| The Big One | 100% | 0 of 80 |");
   });
