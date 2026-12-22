@@ -1790,18 +1790,19 @@ export class Director {
       // It falters, leans back as the ground takes it, and goes at the ground's pace, in its hit pose where it has one.
       if (this.has(r, "hit")) r.pose.cut(t0, "hit");
       r.slot.to(t0, ms, this.width + this.bleed.right + r.height * 0.6, ease.falls);
+      // Off the figure it stood on, onto that one's ground.
+      const c = r.rides === null ? undefined : this.rigs.get(r.rides);
+      const drop = c === undefined ? 0 : Math.max(0, c.feetY - r.feetY);
+      r.rides = null;
+      r.feetY += drop;
+      if (drop > 0) r.lift.set(t, r.lift.at(t) - drop);
       if (r.looks.defeat === "tumbles") {
         // Head over, the way the ground goes, and flat on its back as it lands.
-        r.lift.to(t0, 240, -0.36 * r.height, ease.out).to(t0 + 240, 300, 0.3 * r.height, ease.in);
+        r.lift.to(t0, 240, -drop - 0.36 * r.height, ease.out).to(t0 + 240, 300, 0.3 * r.height, ease.in);
         r.spin.to(t0, 540, r.side * 82 * DEG, ease.inOut);
         this.dust(r, t0 + 540, 1);
       } else r.tilt.to(t0, 200, -this.lv(7 * DEG), ease.out);
-      if (r.rides !== null) {
-        // Off the figure it stood on, down to that one's ground.
-        const c = this.rigs.get(r.rides);
-        if (c !== undefined) r.lift.to(t0, 90, -0.06 * r.height, ease.out).to(t0 + 90, 240, c.feetY - r.feetY + 0.12 * r.height, ease.in);
-        r.rides = null;
-      }
+      if (drop > 0 && r.looks.defeat === "slides") r.lift.to(t0, 90, -drop - 0.06 * r.height, ease.out).to(t0 + 90, 240, 0.12 * r.height, ease.in);
       this.dust(r, t0 + 60, 0.8);
       r.leaveAt = t0 + ms;
       return;
