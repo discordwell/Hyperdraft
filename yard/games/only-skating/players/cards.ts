@@ -1,0 +1,114 @@
+// The pool's cards, measured: whole runs by the test player, some with cards in her deck from the start so that every card
+// is met often, and for each card how often she was shown it, took it and played it, and how often its own effect did
+// something (the line's `fired` naming the card). A card that is played and never seen at work is not done.
+//
+//   nice -n 12 node games/only-skating/players/cards.ts --hard --runs 25 --from 0 [--deal 3] [--habits bold] [any sim flag] > a.json
+//   node games/only-skating/players/cards.ts --read a.json b.json ...
+//
+// `--deal N`: each run starts with N cards of the pool, dealt by its seed. One process plays its runs one after another.
+
+import { readFileSync } from "node:fs";
+import type { Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
+import { applyOverrides, emptyStats, makeBot, parseFlags, playMeasuredRun, seedsOf } from "../../../packages/sim/src/index.ts";
+import type { StepSeen } from "../../../packages/sim/src/harness.ts";
+import { game as pack } from "../content/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import { CARD_KEYS, STARTER, card } from "../content/keys.ts";
+import { POOL } from "../mechanics/line/cards.ts";
+import { LINE, LINE_EV } from "../mechanics/types.ts";
+import { playerFlags } from "./forks.ts";
+import { QUICK } from "./rows.ts";
+
+/** One card over the runs: shown, taken and bought, the runs and fights it was in the deck for, played, and its effect seen: in how many of the fights it was played in, and how often. */
+type Met = { shown: number; took: number; runs: number; won: number; fights: number; played: number; playedIn: number; firedIn: number; fires: number };
+type Read = { runs: number; won: number; act: number[]; seconds: number; cards: Record<string, Met> };
+
+const flat = (es: readonly LogEntry[]): GameEvent[] => es.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
+const start = new Set<CardKey>(STARTER);
+/** The cards a run may find, junk and the starter's aside. */
+const FOUND = CARD_KEYS.filter((k) => !start.has(k) && pack.content.cards[card(k)]?.type !== "junk");
+
+/** Cards dealt to a run by its seed, none twice in it. */
+function dealt(n: number, seed: number): CardKey[] {
+  // A walk of the pool by a step that shares no factor with its size, so that each is dealt as often as the next.
+  let step = 37;
+  while (FOUND.length % step === 0) step += 2;
+  return Array.from({ length: n }, (_, i) => FOUND[((seed * n + i) * step) % FOUND.length]!);
+}
+
+function measure(game: Game, args: readonly string[], deal: number): Read {
+  const flags = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...args]);
+  const g = applyOverrides(game, flags.overrides);
+  const bot = makeBot(g, flags.spec);
+  const read: Read = { runs: 0, won: 0, act: [0, 0, 0, 0, 0], seconds: 0, cards: Object.fromEntries(FOUND.map((k) => [card(k), { shown: 0, took: 0, runs: 0, won: 0, fights: 0, played: 0, playedIn: 0, firedIn: 0, fires: 0 }])) };
+  seedsOf(flags.pool, flags.runs, flags.from).forEach((seed, i) => {
+    const held = new Set<string>();
+    let played = new Set<string>();
+    let fired = new Set<string>();
+    const stats = emptyStats();
+    const onStep = ({ before, action, after, events }: StepSeen): void => {
+      for (const c of Object.values(after.run.deck)) if (c.lifetime === "run") held.add(c.card);
+      if (action.t === "play") {
+        const id = before.run.deck[action.card]?.card;
+        if (id !== undefined && read.cards[id] !== undefined) {
+          read.cards[id].played += 1;
+          played.add(id);
+        }
+      }
+      for (const e of flat(events)) {
+        if (e.e !== "mech" || e.by !== LINE || e.ev !== LINE_EV.fired || e.about?.card === undefined) continue;
+        const id = (after.run.deck[e.about.card] ?? before.run.deck[e.about.card])?.card;
+        if (id === undefined || read.cards[id] === undefined) continue;
+        read.cards[id].fires += 1;
+        fired.add(id);
+      }
+      if (before.screen.screen === "encounter" && after.screen.screen !== "encounter") {
+        for (const id of new Set(Object.values(before.run.deck).map((c) => c.card as string))) if (read.cards[id] !== undefined) read.cards[id].fights += 1;
+        for (const id of played) read.cards[id]!.playedIn += 1;
+        for (const id of fired) read.cards[id]!.firedIn += 1;
+        played = new Set();
+        fired = new Set();
+      }
+    };
+    const row = playMeasuredRun(g, seed, bot, stats, { difficulty: flags.difficulty, cap: 20_000, tier0: "off", relics: flags.overrides.relics ?? [], cards: [...(flags.overrides.cards ?? []), ...dealt(deal, flags.from + i).map(card)], onStep });
+    read.runs += 1;
+    read.act[row.act] = (read.act[row.act] ?? 0) + (row.result === "won" ? 0 : 1);
+    if (row.result === "won") read.won += 1;
+    read.seconds += row.seconds;
+    for (const [id, m] of Object.entries(read.cards)) {
+      const s = stats.cards[id];
+      m.shown += s?.offered ?? 0;
+      m.took += (s?.picked ?? 0) + (s?.bought ?? 0);
+      if (!held.has(id)) continue;
+      m.runs += 1;
+      if (row.result === "won") m.won += 1;
+    }
+    process.stderr.write(`${i + 1}: ${row.result}, act ${row.act}, ${row.seconds.toFixed(0)} s\n`);
+  });
+  return read;
+}
+
+function table(files: readonly string[]): void {
+  const all = files.map((f) => JSON.parse(readFileSync(f, "utf8")) as Read);
+  const sum = (f: (r: Read) => number): number => all.reduce((n, r) => n + f(r), 0);
+  const pct = (a: number, b: number): string => `${b === 0 ? 0 : Math.round((100 * a) / b)}%`;
+  const runs = sum((r) => r.runs);
+  console.log(`${runs} runs, ${sum((r) => r.won)} won; the rest ended in act ${[1, 2, 3, 4].map((a) => `${a}: ${sum((r) => r.act[a] ?? 0)}`).join(", ")}; ${(sum((r) => r.seconds) / runs).toFixed(0)} s a run`);
+  console.log("`print` in the last column: a card with no clause of its own, whose whole effect is what it prints.");
+  console.log("card                  shown  took   of shown  runs   won  fights  played  a fight  seen in  times");
+  for (const k of FOUND) {
+    const of = (f: keyof Met): number => sum((r) => r.cards[card(k)]?.[f] ?? 0);
+    const fx = POOL[k].fx !== undefined;
+    console.log(
+      `${k.padEnd(21)} ${String(of("shown")).padStart(5)} ${String(of("took")).padStart(5)} ${pct(of("took"), of("shown")).padStart(10)} ${String(of("runs")).padStart(5)} ${pct(of("won"), of("runs")).padStart(5)} ${String(of("fights")).padStart(7)} ${String(of("played")).padStart(7)} ${(of("fights") === 0 ? 0 : of("played") / of("fights")).toFixed(1).padStart(8)} ${pct(of("firedIn"), of("playedIn")).padStart(8)} ${String(of("fires")).padStart(6)}${fx ? "" : "  print"}`,
+    );
+  }
+}
+
+const args = process.argv.slice(2);
+if (args[0] === "--read") table(args.slice(1));
+else {
+  const at = args.indexOf("--deal");
+  const deal = at < 0 ? 0 : Number(args[at + 1]);
+  console.log(JSON.stringify(measure(pack, at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 2)], deal)));
+}
