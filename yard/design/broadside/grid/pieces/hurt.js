@@ -17,7 +17,7 @@ const smoke = (n) => new Quads(n, 'vec4 m = viewMatrix*vec4(aA.xyz, 1.0); m.xy +
     gl_FragColor = vec4((mix(vec3(0.030, 0.036, 0.060), vec3(0.17, 0.19, 0.27), smoothstep(-0.5, 0.9, v.y + n - 0.5)) + vC.rgb*smoothstep(0.5, -0.8, v.y))*a, a); }`, 7)
 
 export function begin(space, { phone = false, calm = false } = {}) { all = []; still = calm; k = phone ? 1.3 : 1; space.scene.add(soot = smoke(160)) }
-/** p: she. x, y, z: where, in her own frame. out: [{ x, y, z }] the lights it puts out, in the order in which they go. n: how many it costs her. held: a gun or a Tug took it; lost: and that was its last */
+/** p: she. x, y, z: where, in her own frame. out: [{ x, y, z }] the lights it puts out, in the order in which they go. n: how many it costs her. held: a gun or a Tug took it, or a part of it; lost: and that was its last */
 export function take(p, { x, y = 24, z, out = [] }, { n = 0, held = false, lost = false } = {}) { all.push({ p, x, y, z, out, n: Math.max(n, out.length), held, lost, t0: clock, seed: n0++ % 97 }) }
 export const clear = () => { all = [] }
 export const busy = () => all.some((e) => clock - e.t0 < 1 + e.out.length * STEP)
@@ -34,7 +34,7 @@ export function frame(seconds, { light, mark }) {
   clock = seconds; soot.k = 0; all = all.filter((e) => clock - e.t0 < 7 && e.p.parent)
   for (const e of all) {
     const t = clock - e.t0, at = (x, y, z) => e.p.sway.localToWorld(V(x, y, z)), w = at(e.x, e.y, e.z), a = -e.p.rotation.y, s = Math.sign(e.z) || 1, end = Math.abs(e.x) > 140 && Math.abs(e.z) < 26, c = Math.cos(a), q = Math.sin(a), d = end ? [c * Math.sign(e.x), q * Math.sign(e.x)] : [-q * s, c * s] // away from her there
-    if (e.held) held(e, t, w, d, { light, mark }); else lands(e, t, w, d, light, at)
+    if (e.held) held(e, t, w, d, { light, mark }); if (!e.held || e.n > 0) lands(e, t, w, d, light, at)
   }
   soot.end(seconds)
 }
