@@ -14,6 +14,7 @@ from src.ai.scp import quick, registry, value as judge
 from src.ai.scp.bot import Budget, choices, play_on, reader, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
 from src.ai.scp.read import reading
+from src.ai.scp.win import staying, winning
 from src.cards.scp.site import CREWS, DECKS, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
@@ -22,15 +23,16 @@ from src.table.games._ladder import deal_from
 from src.table.telling import value
 
 MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
+LOOK = 1500  # positions looked at for a win nothing can stop, and as many for a loss in plain sight, before every move of a line
 FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a line, and each one after it
 #: Turns played out after this one for a guest's lines, two more than Hard looks: against Hard that won 74 of 100 matches
 #: (37 deals from both sides), four times Hard's tries at its own two turns won half.
 AHEAD = 4
 JUDGE = judge.taught("guest.json")
 #: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
-#: undone, so guards were told 90 of 100 and robbed; these believe in more monsters and are right more often. Guards led by
-#: them won 59 of 100 where the others won 50 (480 deals each).
-SLY = {**quick.THIEF, "bias": quick.THIEF["bias"] + .6, "peek": .3}
+#: undone, so guards were told 90 of 100 and robbed; these believe in more monsters, are right more often, burn out less and
+#: go for any monster that may win. Guards led by them won 60 of 100 where the others won 50 (480 deals each).
+SLY = {**quick.THIEF, "bias": quick.THIEF["bias"] + .6, "risk": quick.THIEF["risk"] + 4, "peek": .3, "last": 1.0}
 
 
 def art(card: C.Card) -> str:
@@ -119,19 +121,24 @@ class SCP(TableGame):
         known = read_by(game, me)
         thief = thieves_in(s, me, known)
 
-        def ranked(world: Any, tries: int, until: float) -> list[tuple]:
-            """The moves of ``world`` worth a look, best first."""
+        def sensible(world: Any) -> list[tuple]:
+            """The move that surely wins, if there is one, else those that do not lose in plain sight."""
             moves = choices(world)
+            win = winning(world, me, LOOK) if len(moves) > 1 else None
+            return staying(world, me, moves, LOOK) if win is None and len(moves) > 1 else moves if win is None else [win]
+
+        def ranked(world: Any, moves: list[tuple], tries: int, until: float) -> list[tuple]:
+            """The moves of ``world`` worth a look, best first."""
             if len(moves) > 1:
                 budget = Budget(tries, (AHEAD, AHEAD), max(.05, until - time.monotonic()))
-                best, worth = think(world, me, rng, budget, time.monotonic, known, JUDGE, thief)
+                best, worth = think(world, me, rng, budget, time.monotonic, known, JUDGE, thief, moves)
                 moves = [best] + [move for _value, move in worth if move != best]
             return moves
 
-        first, out = choices(s), []
+        first, out = sensible(s), []
         few = len(first) <= FEW  # all of them are weighed
         if not few:
-            first = ranked(s, FIRST_TRIES, start + seconds / 2)[:MOST_LINES]
+            first = ranked(s, first, FIRST_TRIES, start + seconds / 2)[:MOST_LINES]
         for nth, move in enumerate(first):
             world, line = s.clone(), []
             redeal(world, me, rng, known)
@@ -142,7 +149,7 @@ class SCP(TableGame):
                 world.do(move)
                 if (turn := world.to_move()) is None or turn[0] != me:
                     break
-                move = ranked(world, NEXT_TRIES, start + seconds)[0] if few or nth == 0 else quick.pick(world, rng, quick.GUARD, thief)
+                move = ranked(world, sensible(world), NEXT_TRIES, start + seconds)[0] if few or nth == 0 else quick.pick(world, rng, quick.GUARD, thief)
             out.append(tuple(line))
         return out
 

@@ -17,7 +17,7 @@ The rules in one breath:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional, Sequence
 
 from src.engine import faults
 
@@ -464,7 +464,7 @@ class Site:
             return [("drop", c) for c in self.hand[seat]]
         return [("pick", x) for x in self.asks[-1][3]]
 
-    def _targets(self, c: int) -> Optional[list]:
+    def _targets(self, c: int) -> Optional[Sequence]:  # not a list: compiled, a card that tripped (its answer is ()) ended the match
         """What a card may be pointed at when it is played or used; None when it takes no target."""
         f = self.cards[c].on.get("targets")
         return None if f is None else f(self, c)
