@@ -49,6 +49,7 @@ import * as runPolicy from "../src/run-policy.ts";
 import { Meetings } from "./first-meeting.ts";
 import type { Habit, Habits, HabitsName } from "./habits-rule.ts";
 import { habitsOf, isCareful, knows, passes, placeOf } from "./habits-rule.ts";
+import { hardLeads } from "./kit-record.ts";
 
 export type { Habit, HabitsName } from "./habits-rule.ts";
 export { HABITS, isHabits } from "./habits-rule.ts";
@@ -72,7 +73,7 @@ export function crossingAt(game: Game, obs: Observation, habits: HabitsName = "b
   return (
     (who.gift === undefined ? null : ((everywhere ? anyGiftAt(game, obs, held) : null) ?? giftAt(game, obs))) ??
     (who.rest === undefined || onBoard ? null : restAt(obs)) ??
-    (who.hard === undefined ? null : onBoard ? leadAt(obs) : forkAt(game, obs))
+    (who.hard === undefined ? null : onBoard ? leadAt(game, obs) : forkAt(game, obs))
   );
 }
 
@@ -144,9 +145,9 @@ function forkAt(game: Game, obs: Observation): Crossing | null {
 }
 
 /** A day on a board of leads: its harder leads, and every other way to spend it. A module's act ends no day and is in neither. */
-function leadAt(obs: Observation): Crossing | null {
+function leadAt(game: Game, obs: Observation): Crossing | null {
   if (obs.screen.view !== "board") return null;
-  const harder = new Set(obs.screen.leads.filter((l) => l.harder === true).map((l) => l.lead));
+  const harder = hardLeads(game, obs);
   return crossing("hard", ...split(obs.legal.filter((l) => l.action.t !== "mech"), ({ action }) => action.t === "follow" && harder.has(action.lead)));
 }
 

@@ -113,6 +113,13 @@ describe("--habits full: rests and hard fights", () => {
     };
     const { "follow:scaffold_elite": hard = 0, "offDuty:rest": heal = 0, "offDuty:study": study = 0, ...others } = days(wants("offDuty:rest"));
     expect([hard, near(hard, 0.86, 4 * N), heal, near(heal, 0.25, heal + study), others]).toEqual([hard, true, heal, true, {}]);
+    // The same on a build from before a lead said it is harder: the act's list of them says it there.
+    const silent = (under: Bot): Bot => ({ ...under, name: under.name, reset: () => {}, decide: (obs, model) => under.decide({ ...obs, screen: obs.screen.view === "board" ? { ...obs.screen, leads: obs.screen.leads.map(({ harder: _, ...l }) => l) } : obs.screen }, model) });
+    const old = Array.from({ length: N }, (_, i) => {
+      const s = withGold(board!, i);
+      return decide(silent(new HabitBot(stub, wants("offDuty:rest"), "full", { make: () => wants("offDuty:rest") })), stub, s);
+    }).filter((k) => k === "follow:scaffold_elite").length;
+    expect([old, near(old, 0.86)]).toEqual([old, true]);
     // One that takes no day off is given none.
     expect(Object.keys(days(wants("follow:scaffold_second", "follow:scaffold_third"))).filter((k) => k.startsWith("offDuty"))).toEqual([]);
   });
