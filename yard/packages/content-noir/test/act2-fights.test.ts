@@ -6,6 +6,7 @@ import type { GameState } from "@yard/core";
 import { cardUid, observe } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
+const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
 const view = (s: GameState) => {
   const v = observe(noir, s).screen;
   if (v.view !== "encounter") throw new Error("not in a fight");
@@ -492,5 +493,73 @@ describe("The Long Drift", () => {
     for (let i = 0; i < 4; i++) { seen.push(here(t).length); t = end(noir, t); }
     expect(seen).toEqual([0, 0, 0, 5]);
     expect(noir.content.cases["the_long_drift" as never]).toMatchObject({ waves: [{ turn: 4, onItsTurn: true }] });
+  });
+});
+
+describe("Coyle's Furnace", () => {
+  it("burns a page for a turn that puts nothing on them, and three at most", () => {
+    const shape = (x: GameState) => caseShape(x).join(" ");
+    let t = nearly(start(noir, { case: "the_deacons_furnace", deck: Array<string>(12).fill("snoop") }), 0);
+    t = pitch(edit(t, (x) => { x.run.hp = x.run.maxHp = 999; }), "snoop");
+    const asks: string[] = [];
+    for (let i = 0; i < 5; i++) { asks.push(shape(t)); t = end(noir, t); }
+    expect(asks.map((a) => /0\/(\d+)/.exec(a)![1])).toEqual(["4", "5", "6", "7", "7"]);
+    expect(shape(pitch(t, "snoop"))).toContain("1/7");
+  });
+});
+
+describe("The Numbers Man", () => {
+  const s = start(noir, { case: "the_policy_writer_act2", deck: Array<string>(12).fill("jab") });
+  const hit = (x: GameState, hp: number): GameState => play(noir, weak(x, "the_numbers_man", hp), uidOf(x, "jab"), man(x, "the_numbers_man")!.uid as number);
+
+  it("loses 4 gold for each 10 damage, 40 at most, and once for the same 10", () => {
+    const most = man(s, "the_numbers_man")!.maxHp;
+    const t = hit(s, most - 4);
+    expect(t.run.gold - s.run.gold).toBe(4);
+    expect(hit(t, most - 12).run.gold - s.run.gold).toBe(4);
+    expect(hit(t, 1).run.gold - s.run.gold).toBe(Math.min(40, 4 * Math.floor(most / 10)));
+  });
+
+  it("is out of the door on turn 4", () => {
+    let t = edit(s, (x) => { x.run.hp = x.run.maxHp = 999; });
+    for (let i = 0; i < 3; i++) t = end(noir, t);
+    expect(shows(t)[0]).toBe("out_the_door");
+    expect(here(end(noir, t))).not.toContain("the_numbers_man");
+  });
+});
+
+describe("The Bag Man", () => {
+  const s = edit(start(noir, { case: "the_bag_man_act2", deck: Array<string>(12).fill("jab") }), (x) => { x.run.hp = x.run.maxHp = 999; });
+  const drop = (x: GameState, i: number): GameState => play(noir, edit(x, (y) => { enc(y).enemies[i]!.hp = 1; }), uidOf(x, "jab"), enc(x).enemies[i]!.uid as number);
+  const marked = (x: GameState): number[] => view(x).enemies.filter((e) => (e.traits ?? []).some((t) => t.id === "has_the_money")).map((e) => e.uid as number);
+
+  it("walks off with the money a turn after the wrong man went down, and has it on him till then", () => {
+    const says = [0, 1, 2].map((i) => byEndTurn(drop(s, i)));
+    expect(says.filter((w) => w === "You have the money")).toHaveLength(1);
+    const wrong = drop(s, says.findIndex((w) => w !== "You have the money"));
+    const [him] = marked(wrong);
+    const next = end(noir, wrong);
+    expect(next.screen.screen === "encounter" && enc(next).enemies.find((e) => e.uid === him)!.intent!.action).toBe("walks_off_with_it");
+    expect(enc(end(noir, next)).enemies.map((e) => e.uid as number)).not.toContain(him);
+  });
+
+  it("is told by the first step, with nobody knowing before it", () => {
+    expect(marked(s)).toEqual([]);
+    const deck = Array<string>(12).fill("snoop");
+    const t = pitch(nearly(start(noir, { case: "the_bag_man_act2", deck }), 0), "snoop");
+    expect(marked(t)).toHaveLength(1);
+  });
+});
+
+describe("Coffee on the Picket Line", () => {
+  it("puts a cup a turn in your hand, which stays there till it is drunk or handed on", () => {
+    const s = start(noir, { case: "coffee_on_the_picket_line_act2", deck: Array<string>(12).fill("jab") });
+    expect([held(s, "cup_of_coffee"), byEndTurn(s)]).toEqual([1, "6 cups in the pot"]);
+    const t = play(noir, s, uidOf(s, "cup_of_coffee"));
+    expect(byEndTurn(t)).toBe("5 cups in the pot");
+    const u = end(noir, t);
+    expect(held(u, "cup_of_coffee")).toBe(1);
+    expect([held(end(noir, u), "cup_of_coffee"), byEndTurn(end(noir, u))]).toEqual([1, "5 cups in the pot"]);
+    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toBe("4 cups in the pot");
   });
 });

@@ -20,9 +20,9 @@ const LOAVES = 6;
 const FED = 3;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const loaf = face(0, [], ["unplayable", "exhaust"]);
+const loaf = { ...face(0, [], ["unplayable", "exhaust"]), once: true, spent: [{ op: "mech", id: "case", ev: "over", n: 1 }] } as const;
 const cards: readonly CardDef[] = [
-  { id: LOAF, name: "Loaf of Bread", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: { ...loaf, spent: [{ op: "mech", id: "case", ev: "over", n: 1 }] }, upgraded: { ...loaf, spent: [{ op: "mech", id: "case", ev: "over", n: 1 }] } },
+  { id: LOAF, name: "Loaf of Bread", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: loaf, upgraded: loaf },
 ];
 const over = (n: number) => [deed(n === 1 ? "a loaf over the wall" : `${n} loaves over the wall`, "loaf", { did: "rule" }, n)] as const;
 

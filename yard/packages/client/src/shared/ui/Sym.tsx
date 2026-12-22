@@ -279,6 +279,9 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A bottle on its side.
   nobody_minds:
     '<path fill-rule="evenodd" d="M1.8 10.2 H6.8 C8 10.2 8.6 7.6 11 7.6 H20 C21.4 7.6 22.2 8.4 22.2 9.8 V14.2 C22.2 15.6 21.4 16.4 20 16.4 H11 C8.6 16.4 8 13.8 6.8 13.8 H1.8 Z M13 9.8 V14.2 H19 V9.8 Z"/>',
+  // A bag with its handle, and a coin cut out of it.
+  has_the_money:
+    '<path fill-rule="evenodd" d="M8 6.6 V4.6 C8 3 9.2 2 10.6 2 H13.4 C14.8 2 16 3 16 4.6 V6.6 H20 C21.2 6.6 22 7.4 22 8.6 V19.6 C22 20.8 21.2 21.6 20 21.6 H4 C2.8 21.6 2 20.8 2 19.6 V8.6 C2 7.4 2.8 6.6 4 6.6 Z M10.2 6.6 H13.8 V4.2 H10.2 Z M12 9.8 A4.2 4.2 0 1 0 12 18.2 A4.2 4.2 0 1 0 12 9.8 Z"/>',
   // A nail going into a lid.
   on_the_lid:
     '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',

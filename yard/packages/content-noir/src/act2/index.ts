@@ -14,17 +14,17 @@ import { act2Jobs } from "./jobs.ts";
 import { act2Leads } from "./leads.ts";
 import { act2People } from "./people.ts";
 import { act2Boss, act2SpineCases } from "./spine.ts";
-import { act2StreetCases, act2StreetLeads } from "./street.ts";
+import { act2StayedLeads, act2StreetCards, act2StreetCases, act2StreetEnemies, act2StreetLeads } from "./street.ts";
 
 export const act2: ActPack = {
   act: act2Def,
-  enemies: [...act2Enemies, ...act2Elites, ...act2Boss, ...fightsPack.enemies].map((e) => levelled(e, 2)),
+  enemies: [...act2Enemies, ...act2Elites, ...act2Boss, ...act2StreetEnemies, ...fightsPack.enemies].map((e) => levelled(e, 2)),
   cases: [...act2SpineCases, ...act2VariantCases, ...act2StreetCases, ...fightsPack.cases].map((c) => levelledCase(c, 2)),
-  leads: [...act2Leads, ...act2StreetLeads, ...fightsPack.leads],
+  leads: [...act2Leads, ...act2StreetLeads, ...act2StayedLeads, ...fightsPack.leads],
   people: [...act2People, ...fightsPack.people],
   flags: [...act2Flags, ...fightsPack.flags],
   jobs: act2Jobs,
-  cards: fightsPack.cards,
+  cards: [...act2StreetCards, ...fightsPack.cards],
   relics: [...fightsPack.relics, ...callerRelics],
   callers: act2Callers,
   hooks: {

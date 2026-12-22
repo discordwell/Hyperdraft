@@ -10,7 +10,7 @@ import { SPECIAL_POLICE, STRIKE_BROKEN, WALT_HOME } from "./flags.ts";
 import { A2_11, A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./leads.ts";
 import { DOT, IDA } from "./people.ts";
 import { UNION_HALL_THE_LAST_RALLY, act2BossDef, act2ColdOpens } from "./spine.ts";
-import { act2StreetLeads } from "./street.ts";
+import { act2StayedLeads, act2StreetLeads } from "./street.ts";
 
 const dot = (says: string): Line => ({ who: { by: "person", person: DOT }, says });
 const ida = (says: string): Line => ({ who: { by: "person", person: IDA }, says });
@@ -44,7 +44,7 @@ export const act2Def: ActDef = {
   others: { bosses: fightBosses, midpoints: fightLeads("midpoint"), lateCases: [BOTH_SIDES] },
   midpoint: A2_MIDPOINT,
   elites: [...act2EliteLeads, ...fightLeads("elite")],
-  pool: [...act2PoolLeads, ...fightLeads("pool")],
+  pool: [...act2PoolLeads, ...act2StayedLeads.map((l) => l.id), ...fightLeads("pool")],
   street: [act2StreetLeads[0].id, ...act2StreetLeads.slice(1).map((l) => l.id)],
   // Act2-staged.md section 3, renamed by story v2 C7: the special police from day 5, the strike broken from day 9 (rule 185,
   // the same shape as Act 1).

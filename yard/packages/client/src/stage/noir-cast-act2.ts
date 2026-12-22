@@ -59,6 +59,9 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   judge_birdsall: { like: "judge_amory" },
   judges_nephew_1: { like: "bouncer", cut: [0x3c4a5e, 0xd8cdb8, 1.2, "", 0.04] },
   judges_nephew_2: { like: "goon", cut: [0x5e4a3c, 0xe2d3b0, 1.06, "derby", 0.08] },
+  // The Numbers Man, round with nickels. The Bag Man: three of one suit and one hat, so nobody can say which.
+  the_numbers_man: { like: "bookkeeper", cut: [0x6a4b7c, 0xf0cf7a, 1.36, "derby", 0.06] },
+  man_with_a_bag: { like: "bookkeeper", cut: [0x4d5562, 0xc8b48a, 1, "felt", 0.12] },
   // Bread over the Wall: the man on the gate. Too Heavy: two men on a crate they won't leave.
   gate_guard: { like: "flatfoot" },
   ferry_bootlegger: { like: "bootlegger" },
