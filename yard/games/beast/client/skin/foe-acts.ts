@@ -205,6 +205,10 @@ export const STANCES = {
   bends: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 320) }),
   // What cowers in a heap is up out of it, over him, its eyes open.
   looms: (t: number): FoePose => ({ attack: 0.4 * ease(t, 0, 320), tip: -0.06 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), tall: 1 + 0.06 * ease(t, 0, 320) }),
+  // O-5 gives an order, her arm half out and every camera of hers on him; and before the shutters her arm is straight out
+  // at the switch, and nothing of her moves (o5.ts).
+  orders: (t: number): FoePose => ({ attack: 0.6 * ease(t, 0, 320), tip: 0.05 * ease(t, 0, 320) }),
+  switches: (t: number): FoePose => ({ attack: ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320) }),
   // What reaches has its arms drawn right back.
   draws: (t: number): FoePose => ({ attack: -0.9 * ease(t, 0, 320), tip: -0.12 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320) }),
 
@@ -234,7 +238,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "Every Door at Once": "winds",
 };
 /**
- * How each common thing stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
+ * How each common thing, and O-5, stands while its next move will hit him, by its key (table.tsx `readyOf`): one held posture a kind
  * of body. By the move's name where two of its blows start from different places.
  */
 export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Stance>>>> = {
@@ -271,8 +275,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   quiet: "looms",
   copy: "cocks",
   patient: "cocks",
+  director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
-/** The posture a thing has before a move of its own that will hit him; null for one that has none (the Hard rooms' and the bosses'). */
+/** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
 export function readyFor(key: string, move: string): Stance | null {
   const row = READY[key];
   return row === undefined ? null : typeof row === "string" ? row : (row[move] ?? null);

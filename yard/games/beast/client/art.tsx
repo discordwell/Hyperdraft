@@ -1532,8 +1532,8 @@ export const art: ArtTable = {
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
-  // A blow flashes toward paper; a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  looks: () => ({ hit: "flash", defeat: "stays" }),
+  // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[key.replaceAll("/", ".")] !== undefined ? { picture: key } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.

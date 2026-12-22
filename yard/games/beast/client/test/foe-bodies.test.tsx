@@ -6,13 +6,15 @@ import { foeFight, thingId } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
 import { shutOn } from "../fight.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
+import type { FoePose } from "../skin/foe-pose.ts";
 import { READY, shutAs, stanced } from "../skin/foe-acts.ts";
 import type { BodyKind } from "../skin/foe-bodies.ts";
-import { BODIES, NEXT_DOWN, bodyKind } from "../skin/foe-bodies.ts";
+import { BODIES, FLINCH, NEXT_DOWN, bodyKind, flinchOf } from "../skin/foe-bodies.ts";
 import { engine } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
 
-const KINDS = Object.keys(BODIES) as BodyKind[];
+/** Every kind but stone, which takes no notice of anything. */
+const KINDS = (Object.keys(BODIES) as BodyKind[]).filter((k) => k !== "stone");
 const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
@@ -23,10 +25,41 @@ describe("the kinds of body", () => {
   });
 });
 
+describe("taking a blow", () => {
+  const at = (k: BodyKind, ms: number, hard = 0.4): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, ...flinchOf(k, ms, hard) });
+  /** How far its body is from how it stands: its place, its lean and its shape, in its own heights and radians. */
+  const off = (p: Required<FoePose>): number => Math.abs(p.across) + Math.abs(p.up) + Math.abs(p.tip) + Math.abs(p.tall - 1) + Math.abs(p.wide - 1);
+
+  it("each kind of body is thrown in its own way, is still at it as his hand draws back, and stands again in 300 ms", () => {
+    expect(new Set(KINDS.map((k) => { const p = at(k, 80); return [p.across, p.up, p.tip, p.tall, p.wide, p.spin].map((x) => x.toFixed(2)).join(" "); })).size).toBe(KINDS.length);
+    for (const k of KINDS) {
+      expect(off(at(k, 80)), k).toBeGreaterThan(0.15);
+      expect(off(at(k, 180)), k).toBeGreaterThan(0.04);
+      expect(off(at(k, FLINCH - 1)), k).toBeLessThan(0.02);
+      expect(flinchOf(k, FLINCH, 1), k).toBeNull();
+    }
+  });
+
+  it("a blow he pays more for throws it further, and its eyes are shut and then wide", () => {
+    for (const k of KINDS) {
+      expect(off(at(k, 80, 0.9)), k).toBeGreaterThan(1.4 * off(at(k, 80, 0.2)));
+      expect([at(k, 60).hit, at(k, 190).eyes > 1.3], k).toEqual([1, true]);
+    }
+  });
+
+  it("goes the way it was struck over however it stood, and stone does not go", () => {
+    const x = (key: string, toward: 1 | -1): number => { const f = makeCast(key); f.root.position.set(0, 0, 0); f.animate(1, 0, 0.6, null, { ms: 80, toward, hard: 0.4, flash: false }); return f.root.position.x; };
+    expect(x("enemy/beast_guard", 1)).toBeGreaterThan(0.1);
+    expect(x("enemy/beast_guard", -1)).toBeLessThan(-0.1);
+    expect(kindOf("scp_173")).toBe("stone");
+    expect(Math.abs(x(look.figureArt(thingId("scp_173")), 1))).toBeLessThan(0.05);
+  });
+});
+
 describe("behind the door as it slams", () => {
   it("everything starts at once, frightened, and is down one just after another, before the cell goes", () => {
     for (const k of KINDS) {
-      const { shut } = BODIES[k];
+      const shut: (t: number, late: number) => FoePose = BODIES[k].shut;
       expect(shut(0, 0), k).toMatchObject({ up: 0, down: 0, eyes: 1 });
       const start = shut(90, 0);
       expect(Math.max(start.up ?? 0, (start.tall ?? 1) - 1), k).toBeGreaterThan(0.05);
@@ -42,7 +75,7 @@ describe("behind the door as it slams", () => {
   });
 
   it("no two kinds of body lie the same way", () => {
-    const lies = KINDS.map((k) => { const p = BODIES[k].shut(700, 0); return [p.tall, p.wide, p.tip, p.across].map((x) => (x ?? 0).toFixed(2)).join(" "); });
+    const lies = KINDS.map((k) => { const p: FoePose = BODIES[k].shut(700, 0); return [p.tall, p.wide, p.tip, p.across].map((x) => (x ?? 0).toFixed(2)).join(" "); });
     expect(new Set(lies).size).toBe(KINDS.length);
   });
 

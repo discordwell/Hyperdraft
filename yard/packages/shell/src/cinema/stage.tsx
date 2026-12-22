@@ -72,7 +72,7 @@ export function makeStage(style:Cinema) {
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force);
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.struckBy(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;

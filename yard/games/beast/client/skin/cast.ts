@@ -13,10 +13,11 @@ import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
-import type { Act } from '../../../../packages/shell/src/stage/director.ts';
+import type { Act, Struck } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
 import { foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
-import { bodyKind } from './foe-bodies.ts';
+import { bodyKind, flinchOf } from './foe-bodies.ts';
+import { both } from './foe-pose.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -58,7 +59,7 @@ export function castKind(key: string): string | null {
  */
 export type Figure = {
   readonly root: THREE.Group;
-  readonly animate: (time: number, attack: number, hit: number, act?: Act | null, room?: Room) => void | readonly [across: number, up: number];
+  readonly animate: (time: number, attack: number, hit: number, act?: Act | null, struck?: Struck | null, room?: Room) => void | readonly [across: number, up: number];
   readonly plays?: (name: string) => boolean | 'goes';
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
@@ -85,12 +86,12 @@ export function makeCast(key: string, close = false): Figure {
   };
   // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
   let blow = 0;
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0 };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, pale: 0 };
   let last = 0;
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
-  const { material, flinch, charge } = gloss();
+  const { material, flinch: pallor, charge } = gloss();
   function joint(parent: THREE.Group, left = 0, up = 0, depth = 0) {
     const part = new Piece();
     parent.add(part);
@@ -513,22 +514,27 @@ export function makeCast(key: string, close = false): Figure {
   // A hard shadow on the floor under one that leaves it: the stage's own is a soft one, lost on a dark floor.
   const under = goes === null ? null : new THREE.Mesh(new THREE.CircleGeometry(.5, 40).scale(1.05, .2, 1), new THREE.MeshBasicMaterial({ color: 0x03050d, transparent: true, opacity: 0, depthWrite: false }));
   if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
-  const animate: Figure['animate'] = (time, attack, hit, act = null, room) => {
+  const animate: Figure['animate'] = (time, attack, power, act = null, struck = null, room) => {
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
     if (time !== 0) for (const [so, way] of ways) {
       way.since ??= time;
       if (!way.on && into(way, time) === 0) ways.delete(so);
     }
-    const pose = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : !measured ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
+    const stood = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : !measured ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
+    // What a blow does to its body, over how it stood; in an act of its own only its limbs are thrown.
+    const flinch = hero !== null || struck === null ? null : flinchOf(its, struck.ms, struck.hard);
+    const pose = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
+    const hit = struck === null || hero !== null ? power : flinch?.hit ?? 0;
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
+    mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
-    flinch.value = paled(hit, hero !== null);
+    pallor.value = mood.pale;
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(time, leant, hit);
     if (hero !== null) return hero.act(time, act, room);

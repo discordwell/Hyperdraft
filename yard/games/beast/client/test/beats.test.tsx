@@ -18,7 +18,7 @@ import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED } from "../../content/keys.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { cues } from "../beats.tsx";
+import { carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
@@ -176,18 +176,23 @@ describe("beast's cue table on the cage", () => {
     expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played]]);
   });
 
-  it("pops the Loud number's Fright on every thing at one moment, after the scare's blow (a real Surprise!)", () => {
+  it("pops the Loud number's Fright on every thing in one cue, after the scare's blow, the near ones first (a real Surprise!)", () => {
     const f = coldOpen();
     const target = f.weakest;
     const things = enc(f.o).enemies.map((e) => e.uid as number);
     const { laid } = f.act("Surprise!", target);
     const pops = all(laid, "hit");
     expect(pops.map((x) => [x.b.who, x.b.amount])).toEqual([[thingFigure(target), 5], ...things.map((u) => [thingFigure(u), 1])]);
-    // The Loud's pops start together, a moment after the blow, and take no attacker's weight.
+    // The Loud's pops are one cue, a moment after the blow, pass along the row at 40 to 80 ms a place, and take no
+    // attacker's weight.
     const loud = pops.slice(1);
     expect(new Set(loud.map((x) => x.c))).toEqual(new Set([loud[0]!.c]));
     expect(loud[0]!.c.at).toBeGreaterThan(pops[0]!.c.at);
     for (const x of loud) expect(x.b.by).toBeNull();
+    // From the one he has just scared, whom he stands at.
+    expect(loud.find((x) => x.b.after === 0)!.b.who).toBe(thingFigure(target));
+    const after = loud.map((x) => x.b.after!).sort((a, b) => a - b);
+    for (const [i, ms] of after.slice(1).entries()) expect([ms - after[i]! >= 40, ms - after[i]! <= 80]).toEqual([true, true]);
   });
 
   it("runs a thing into the cage after the card's beats: its afraid pose and its stamp (a real second Surprise!)", () => {
@@ -376,6 +381,15 @@ describe("beast's cue table on the cage", () => {
     const pops = all(laid, "hit");
     expect(pops.map((x) => x.b.who)).toEqual(things.map(thingFigure));
     expect(new Set(pops.map((x) => x.c.at - laid[0]!.at))).toEqual(new Set([ACT_LEAD]));
+    // He cries out at the far end, so the far one has it first and throws the rest back toward the cage.
+    expect(pops.map((x) => x.b.after! === 0)).toEqual(things.map((_, i) => i === things.length - 1));
+    expect(pops.map((x) => x.b.toward)).toEqual(things.map((_, i) => (i === things.length - 1 ? 1 : -1)));
+  });
+
+  it("carries a shout to the near ones first, each as long after the one before, the last before it is over", () => {
+    expect(carries([1, 2, 3, 4], 2).map((x) => [x.after, x.toward])).toEqual([[67, -1], [0, 1], [133, 1], [200, 1]]);
+    expect(carries([1, 2], null).map((x) => x.after)).toEqual([0, 70]);
+    expect(carries([7], 9)).toEqual([{ after: 0, toward: 1 }]);
   });
 
   // A scare that takes a thing's last nerve, then the Loud's panic on it: read forward they are one landing of 6; read

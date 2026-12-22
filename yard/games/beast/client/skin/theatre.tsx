@@ -3,7 +3,7 @@ import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
-import type { Act } from "../../../../packages/shell/src/stage/director.ts";
+import type { Act, Struck } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
 import { PORTER } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
@@ -52,10 +52,10 @@ export function inFight(key: string) {
     root,
     ...(plays === undefined ? {} : { plays }),
     // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
-    animate: (time: number, attack: number, hit: number, act: Act | null = null, stands: Room = room): readonly [number, number] => {
+    animate: (time: number, attack: number, hit: number, act: Act | null = null, struck: Struck | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
       const his = act === null || to === null ? act : { ...act, to: { across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
-      const [across, up] = animate(time, attack, hit, his, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size }) ?? [0, 0];
+      const [across, up] = animate(time, attack, hit, his, struck, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size }) ?? [0, 0];
       return [across * size, up * size];
     },
   };

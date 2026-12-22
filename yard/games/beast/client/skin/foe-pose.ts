@@ -18,9 +18,17 @@ export type FoePose = {
   readonly eyes?: number;
   /** How far down it is behind a door, 0 to 1, for the limbs that hang or fold (kit.ts `Mood`). */
   readonly down?: number;
+  /** How far its limbs are thrown by a blow it takes, 0 to 1. */
+  readonly hit?: number;
 };
 
 const { min, max } = Math;
+/** Standing one way and another at once, the second thrown `toward` the right (1) or the left (-1). */
+export const both = (a: FoePose, b: FoePose, toward: 1 | -1): FoePose => {
+  const adds = (k: "attack" | "across" | "up" | "spin" | "tip" | "down", side = 1): number => (a[k] ?? 0) + side * (b[k] ?? 0);
+  const times = (k: "tall" | "wide" | "eyes"): number => (a[k] ?? 1) * (b[k] ?? 1);
+  return { attack: adds("attack"), across: adds("across", toward), up: adds("up"), spin: adds("spin", toward), tip: adds("tip", toward), down: adds("down"), tall: times("tall"), wide: times("wide"), eyes: times("eyes"), hit: max(a.hit ?? 0, b.hit ?? 0) };
+};
 /** 0 before `from`, 1 after `to`, eased between. */
 export const ease = (t: number, from: number, to: number): number => {
   const u = min(1, max(0, (t - from) / (to - from)));
