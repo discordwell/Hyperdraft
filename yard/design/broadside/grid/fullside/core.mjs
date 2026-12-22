@@ -14,17 +14,18 @@ export const FOES = {
   breaker: { needs: 5, load: 0, shot: 'crash', most: 6, wide: 1 }, // picks her emptier side and comes on, one cell a turn
   torpedoer: { needs: 3, load: 3, shot: 'torpedo', most: 6 }, // far out on her emptier side
 }
-/** count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.
+/** free: when it costs no order. Orders are scarce here and cards are not, so that is what makes a card bold.
+ *  count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.
  *  Every reward is meant to be strong in its place and worse than a Charge out of it, so that a card can be passed (the owner, 2026-12-22: "adding a card that's kind of mid is a cost"). How far that holds, counted: README.md. */
 export const CARDS = {
   shell: { count: () => 1, shoots: 1 },
   shutter: { count: () => 1, holds: 2 },
-  double: { count: (s) => (s.came ? 3 : 1), shoots: 1 }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
-  breath: { count: (s, c) => Math.min(6, 1 + c.waited), shoots: 1, open: 1 },
+  double: { count: (s) => (s.came ? 3 : 1), shoots: 1, free: (s) => !!s.helm }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
+  breath: { count: (s, c) => Math.min(7, 1 + 2 * c.waited), shoots: 1, open: 1 },
   lamp: { count: () => 0, calls: 1 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
   trap: { count: () => 0, bites: 5 },
-  barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1 },
+  barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
 }
 /** Six Charges, two Shutters, and four that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent, and the Winch brings a foe before a gun.
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */

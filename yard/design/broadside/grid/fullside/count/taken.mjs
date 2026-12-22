@@ -16,7 +16,7 @@ const hits = (by) => ({ events }) => events.filter((e) => e.t === 'hit' && e.by 
 const strong = (id, n) => ({ was, side }) => (side ? was.guns[side].filter((c) => c?.ready && c.card === id && C.value(was, c) >= n).length : 0)
 /** What it means that its own words have happened, in one press: { was: the state before, key, side: of a shot, events, now, laid: the guns loaded this turn }. */
 const USES = {
-  double: strong('double', 3), breath: strong('breath', 3), grudge: strong('grudge', 2),
+  double: (q) => strong('double', 3)(q) + (q.key.startsWith('card:') && q.was.helm && q.was.hand.find((c) => c.uid === q.key.split(':')[1])?.id === 'double' ? 1 : 0), breath: strong('breath', 3), grudge: strong('grudge', 2),
   lamp: (q) => (strong('lamp', 0)(q) && C.away(q.was) ? 1 : 0),
   trap: hits('trap'), bombers: hits('bombers'), torpedo: hits('torpedo'),
   shutter: ({ events }) => events.filter((e) => e.t === 'hit' && e.to === 'me' && e.card === 'shutter' && e.stopped).length,
