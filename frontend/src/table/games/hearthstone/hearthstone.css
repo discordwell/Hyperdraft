@@ -294,6 +294,9 @@
 .hs-dusk[data-on] { opacity: 1; }
 .hs-beam { z-index: 40; }
 .hs-beam[data-on] { opacity: .8; animation: hs-dawn 1.3s ease-out; }
+/* Once the end is told, the board can be read again behind it. */
+.hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
+.hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 @keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { .hs-dusk { transition: none; } .hs-beam[data-on] { animation: none; } }
 

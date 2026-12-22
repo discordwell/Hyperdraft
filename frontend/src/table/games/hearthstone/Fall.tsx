@@ -350,10 +350,12 @@ export function Fall({ who, l, art, cracked, broken, stood, landed }: FallProps)
     const sheet = over.current;
     if (!broken || !sheet || !room) return;
     const lights = (...on: (HTMLCanvasElement | null)[]) => on.forEach((c) => c && (c.dataset.on = ''));
+    const rests = () => [dusk.current, beam.current].forEach((c) => c && (c.dataset.rests = ''));
     if (still() || shown.current || !live.current) {
       shown.current = true;
       made.open(sheet);
       lights(dusk.current, beam.current);
+      rests();
       return;
     }
     const from = run.current, t0 = performance.now() + (landed ? 0 : HIT_MS), corner = room.getBoundingClientRect();
@@ -377,6 +379,7 @@ export function Fall({ who, l, art, cracked, broken, stood, landed }: FallProps)
       if (air.current) made.fly(air.current, (Math.min(t, FLOWN) - BREAKS) / 1000, corner.left + left * l.u, corner.top + top * l.u, l.u);
       if (t >= FLOWN) {
         cancelAnimationFrame(frame);
+        rests();
         air.current?.getContext('2d')?.clearRect(0, 0, air.current.width, air.current.height);
       }
     };
