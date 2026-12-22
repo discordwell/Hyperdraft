@@ -717,13 +717,6 @@ describe("noise.check", () => {
     expect(noise.check(fixture)).toEqual([]);
   });
 
-  it("break: a noise kind with a rime intent, caught by noise.check: as a flag, a flag with a count, and X4b's mech operation", () => {
-    expect(codes(withBite([{ op: "attack", amount: 5, times: 1, flags: ["rime"] }]))).toEqual(["rime"]);
-    expect(codes(withBite([{ op: "attack", amount: 5, times: 1, flags: ["batter", "rime:2"] }]))).toEqual(["rime"]);
-    expect(codes(withBite([{ op: "attack", amount: 5, times: 1 }, { op: "mech", id: "course", ev: "rime", n: 1 }]))).toEqual(["rime"]);
-    expect(codes(withBite([{ op: "attack", amount: 5, times: 1, flags: ["batter", "reach"] }]))).toEqual([]);
-  });
-
   it("a case's data must parse and its kind exist; the pack must state Rise; a tell must show before its arrival", () => {
     const cases = fixture.content.cases;
     const first = Object.values(cases)[0]!;

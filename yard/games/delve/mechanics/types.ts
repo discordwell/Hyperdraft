@@ -472,12 +472,10 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
 
 /**
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
- * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
- * A rime with no hit is its own operation, `{ op: "mech", id: "course", ev: "rime", n }` (the course's `enemyOp`), and
- * both are read. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest unbroken
- * stretch (course/foes/eel.ts).
+ * `reach` passes walls. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest
+ * unbroken stretch (course/foes/eel.ts).
  */
-export type HitFlag = "batter" | "reach" | "stretch" | "rime" | `rime:${number}`;
+export type HitFlag = "batter" | "reach" | "stretch";
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 
@@ -531,8 +529,11 @@ export type CourseState = {
   len: number;
   /** What stands, ordered by `at`. */
   built: Built[];
-  /** The rightmost `n` free blocks are frozen through turn `until` (2.8). */
-  rime: { n: number; until: number };
+  /**
+   * `n` blocks are frozen through turn `until`, each of them in `at` (course/foes/frost.ts). A fight saved before
+   * 2026-12-22 can hold `n` with no `at`: the rightmost free blocks, as the Thaw's breath froze them then (`freeBlocks`).
+   */
+  rime: { n: number; until: number; at?: readonly number[] };
   /** The seam (2.9): its metal, the ore left in it, and its ore at the fight's start. */
   seam: { readonly metal: Tier; ore: number; readonly start: number };
   /** The seam's ore dug this fight: what `progress` reads. */
@@ -562,6 +563,8 @@ export type CourseState = {
   freeRaise?: true;
   /** 2026-12-22 (the Lamp-eater): the lights in the order they were set, the newest last, by uid. Absent: none set since it was kept. */
   lightsSet?: readonly number[];
+  /** 2026-12-22: the things standing, by uid, in the order they were set (age.ts). */
+  setOrder?: readonly number[];
   /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
   foes?: { [uid: string]: FoeState };
   /** 2026-12-22: the blocks a fallen Hall Miner gave back, which join the course as Wren's next turn starts (course/foes/holds.ts). Absent: none. */
@@ -592,6 +595,8 @@ export type CourseState = {
    * (course/index.ts `afterHit`), so the log says the hit before the wall it struck. Absent between hits.
    */
   due?: CourseDue;
+  /** The one wall the foe's hit under way comes down on (course/foes `strikeWall`, 2026-12-22). Absent: it goes through them as any hit does. */
+  onto?: number;
   /**
    * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
    * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's
@@ -613,8 +618,8 @@ export type FoeSign = {
   /** Who does it. */
   readonly foe: number;
   readonly kind:
-    | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "pick" | "stops" | "cap" | "sticks"
-    | "throws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns"
+    | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
+    | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives"
     /** As it falls: it drops on her, or its last shock runs along the blocks. */
@@ -640,6 +645,8 @@ export type FoeState = {
   to?: number;
   /** The cards, lights or blocks it has taken. */
   holds?: readonly number[];
+  /** It is under the ground, its block `at` cracked: no hit finds it. */
+  under?: true;
   /** It hangs over its block `at` and stands in no line: only what is under it, or a hit on every foe, finds it. */
   hangs?: true;
   /** The number on it. */
@@ -672,7 +679,7 @@ export type AtBlock = {
 export type LaidAt = { readonly uid: number; readonly at: number; readonly width: number };
 
 /** One hit of Wren's on a foe: the card or thing that makes it, its first block (-1 beside the course, `FROM_HAND` from the hand) and how many it lies on. */
-export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number };
+export type FoeHit = { readonly card: number; readonly block: number; readonly width: number; readonly laid: boolean; readonly edge: boolean; readonly amount: number; /** It is one hit on several foes at once. */ readonly sweeps?: true };
 
 /** What a hit took from a foe, for the tally: the health it had to lose, and the Guard struck off (by Break Guard too, which is no hit). */
 export type Tallied = { readonly foe: FoeRef; readonly card: number; readonly block: number; readonly width: number; readonly health: number; readonly guard: number };
@@ -693,6 +700,8 @@ export type FoesInWork = {
   /** The most the hit may land for, the foe's statuses and its Guard in it. */
   readonly most: (foe: FoeRef, hit: FoeHit) => number;
   readonly landed: (foe: FoeRef, hit: FoeHit, dealt: Dealt) => void;
+  /** Whether the foe's snap goes past any wall. */
+  readonly snapsPast: (foe: FoeRef) => boolean;
   /** A card took Guard off a foe with no hit (Break Guard). */
   readonly stripped: (foe: FoeRef, by: { readonly card: number; readonly block: number; readonly width: number }, guard: number) => void;
   /** What the Work's hits have taken so far. */
@@ -702,8 +711,8 @@ export type FoesInWork = {
 /** A foe as it stood, by what its body is made from: its uid, its enemy id and its full health. */
 export type StoodFoe = { readonly uid: number; readonly enemy: string; readonly hp: number };
 
-/** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */
-export type CourseDue = { readonly rimed: readonly number[]; readonly walls: readonly WallStruck[] };
+/** A foe's hit on the course, told after the hit: each wall it struck, nearest the foes first. */
+export type CourseDue = { readonly walls: readonly WallStruck[] };
 
 /**
  * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
@@ -866,8 +875,8 @@ export type BasePort = {
   readonly night: (foe: FoeRef) => boolean;
   /** What a foe snaps back for when a card's hit lands on it in the open (its `mech.course.snaps`); 0 for none. */
   readonly snaps: (foe: FoeRef) => number;
-  /** The foe snaps back at Wren for `amount`: a hit of its own, through her Guard (core `dealHit` from the enemy). */
-  readonly snap: (foe: FoeRef, amount: number) => void;
+  /** The foe snaps back at Wren for `amount` at a hit of `card`'s: a hit of its own, through her Guard (core `dealHit` from the enemy). */
+  readonly snap: (foe: FoeRef, amount: number, card: number) => void;
   /** A card's hit on a foe (core `dealHit`, an attack), landing for no more than `most`, and what it dealt; null for a hit not made. */
   readonly hit: (card: number, foe: FoeRef, amount: number, most?: number) => Dealt | null;
   /** Wren gains Guard (core `addBlock`). */
@@ -955,7 +964,6 @@ export const COURSE_EVENTS = {
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
   widened: "the course gained blocks (n: how many)",
-  rimed: "blocks froze (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
   beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",

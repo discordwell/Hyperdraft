@@ -298,10 +298,10 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "digs"]);
 
-/** What a foe's own rule does as a blow of its own, in the Work: the Hound's bite, the Watch's spear, the pick in the row. */
-const STRIKES: ReadonlySet<string> = new Set(["bite", "spear", "pick", "drops", "runs"]);
+/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, in their turn a rock that throws a thing down and a Root Gnawer's teeth in it, and what one drops or lets run as it falls. One that rolls into a wall or at Wren strikes as any move does, by its hit. */
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "gnaws" || s.kind === "drops" || s.kind === "runs" || (s.kind === "rolls" && "card" in s.on && s.n === undefined);
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
@@ -313,13 +313,13 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
     return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
   }
-  if (!STRIKES.has(sign.kind)) return [];
+  if (!strikes(sign)) return [];
   // What one does as it falls (2026-12-22): it is down on the stage by then, so its blow is seen on Wren alone, after a moment to read its line.
   if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return [{ beat: "hold", ms: HOLD.moves }];
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
   const d = standing(sign.foe, at);
-  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
+  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" || sign.kind === "gnaws" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
