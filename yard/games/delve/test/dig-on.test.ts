@@ -5,18 +5,19 @@
 // and pressed in the pack itself.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { DIG_ON, digOnHere } from "../mechanics/course/digon.ts";
 import { oreOf } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { digOnWorth, orePrice } from "../mechanics/course/value.ts";
-import { arrivalCost } from "../mechanics/noise/index.ts";
+import { digOnWorth } from "../mechanics/course/value.ts";
+import { weightOf } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { read, work } from "./helpers/course-fixture.ts";
 
 const KEY = `mech:${COURSE}:${DIG_ON}`;
 const quick: Game = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([k, v]) => [k, { ...v, hp: 1 }])) as Game["content"]["enemies"] } };
@@ -33,6 +34,7 @@ const offer = (s: GameState) => {
   const v = observe(game, s).screen;
   return "hub" in v ? v.hub?.find((h) => h.key === KEY) : undefined;
 };
+const here = (s: GameState) => digOnHere(game, s.run, s.run.mech![COURSE]!, { screen: "reward", opening: false })!;
 const oreIn = (s: GameState, metal: number): number => oreOf(s.run.mech![COURSE]!)[metal] ?? 0;
 
 /** Every reward page of one run, as it opens. The player there takes no act of a module's but what it must. */
@@ -69,13 +71,15 @@ describe("dig on (rule course.dig-on)", () => {
 
   it("says its ore and who goes ahead before it is pressed, and does both, three times at a fight", () => {
     let s = after(1);
-    expect([t.digOnOre, t.digOnMost, t.digOnLevels]).toEqual([[1, 2, 3], 3, 4]);
-    expect(offer(s)!.price).toBe("A Starving Wolf (16 health) goes to wait with the Great Tor");
+    expect([t.digOnOre, t.digOnMost]).toEqual([[1, 2, 3], 3]);
+    // The first dig wakes the wolf, with its own 16; the second gives it twice the step, the third three times.
+    const has = [0, 2, 5].map((n) => 16 + t.digOnHealth[0]! * n);
+    expect(offer(s)!.price).toBe(`A Starving Wolf (${has[0]} health) goes to wait with the Great Tor`);
     const ore = oreIn(s, t.seamMetal[0]!);
     for (const n of [1, 2, 3]) {
       s = press(s, KEY);
-      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1 + 4 * (n - 1) }]);
-      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${n === 1 ? "35 health, not 16" : "54 health, not 35"}`);
+      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, ...(n === 1 ? {} : { more: has[n - 1]! - 16 }) }]);
+      if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${has[n]} health, not ${has[n - 1]}`);
     }
     expect(offer(s)).toBeUndefined();
     expect(legalAction(game, s, KEY)).toBeNull();
@@ -84,19 +88,68 @@ describe("dig on (rule course.dig-on)", () => {
   it("gives each place's ore in its seam's metal", () => {
     for (const act of [1, 2, 3]) {
       const s = after(act);
-      const d = digOnHere(game, s.run, s.run.mech![COURSE]!, { screen: "reward", opening: false })!;
+      const d = here(s);
       expect([act, d.ore, d.metal]).toEqual([act, t.digOnOre[act - 1], t.seamMetal[act - 1]]);
       expect(oreIn(press(s, KEY), d.metal) - oreIn(s, d.metal)).toBe(d.ore);
     }
   }, 120_000);
 
-  it("is worth its ore at the run's price less what the one who waits costs more for it", () => {
-    const s = after(1);
-    const at = (x: GameState): number => digOnWorth(game, x.run, digOnHere(game, x.run, x.run.mech![COURSE]!, { screen: "reward", opening: false })!);
-    const ore = orePrice(game, s.run, "fell") * game.content.tuning.runWorth!;
-    const wolf = (level: number): number => arrivalCost(game, s.run, "delve_wolf", level);
-    expect(at(s)).toBeCloseTo(ore - wolf(1));
-    expect(at(press(s, KEY))).toBeCloseTo(ore - (wolf(5) - wolf(1)));
+  // 2026-12-22: the price began again at every fight, and a test player who read it dug twice after each: six times before
+  // the Great Tor, who then ended nearly three times as many of its runs.
+  it("costs more each time in one act, at this fight or the next, and starts again in the next act", () => {
+    for (const act of [1, 2, 3]) {
+      const first = after(act);
+      const adds: number[] = [];
+      let s = first;
+      while (offer(s) !== undefined) {
+        const m = here(s).more;
+        adds.push(m.who.hp - (m.was?.hp ?? 0));
+        s = press(s, KEY);
+      }
+      const own = weightOf(game, first.run, waitsIn(s.run)!.kind, 1).hp;
+      const step = t.digOnHealth[act - 1]!;
+      expect(adds).toEqual([own, step * 2, step * 3]);
+      // The one that wakes him is the cheapest.
+      expect([...adds].sort((a, b) => a - b)).toEqual(adds);
+      // Another fight won in the act: its face is fresh, and the one who waits is the same.
+      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act, stop: "another", n: 3, all: 3 } } as unknown as Json;
+      const again = here(s);
+      expect([again.left, again.more.who.hp - again.more.was!.hp]).toEqual([3, step * 4]);
+      // And in the next act.
+      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act: act + 1, stop: "another", n: 3, all: 9 } } as unknown as Json;
+      const fresh = here(s);
+      expect([fresh.left, fresh.more.who.hp - fresh.more.was!.hp]).toEqual([3, step]);
+    }
+  }, 120_000);
+
+  // 2026-12-22: the players met the price only in the boss's fight, so what the page adds up is what steps in front of him.
+  it("adds up on the page to the health the one who waits has in the boss's fight", () => {
+    for (const act of [1, 2, 3]) {
+      let s = after(act);
+      let shown = 0;
+      while (offer(s) !== undefined) {
+        const m = here(s).more;
+        shown += m.who.hp - (m.was?.hp ?? 0);
+        s = press(s, KEY);
+      }
+      const boss = game.content.acts.find((a) => a.act === act)!.boss.fallback;
+      const held = cloneState(s);
+      startEncounter({ game, state: held, log: createLog(false) }, { caseId: boss, soured: false, street: null });
+      const then = work(held, "", game).state;
+      expect([act, read(then, game).enc.enemies[0]!.enemy, read(then, game).enc.enemies[0]!.maxHp]).toEqual([act, waitsIn(s.run)!.kind, shown]);
+    }
+  }, 120_000);
+
+  it("is taken once or twice in Act 1 by the test players, and then left: the ore is the same and its price goes up", () => {
+    let s = after(1);
+    const worth = [0, 1, 2].map(() => {
+      const w = digOnWorth(game, s.run, here(s));
+      s = press(s, KEY);
+      return w;
+    });
+    expect(worth[0]).toBeGreaterThan(worth[1]!);
+    expect(worth[1]).toBeGreaterThan(worth[2]!);
+    expect([worth[0]! > 0, worth[2]! > 0]).toEqual([true, false]);
   }, 120_000);
 
   it("opens on a run saved on a reward before it was, and leaves what the pack held", () => {
@@ -104,6 +157,6 @@ describe("dig on (rule course.dig-on)", () => {
     const held = s.run.mech![COURSE] as CourseRun;
     expect(held.on).toBeUndefined();
     const then = press(s, KEY).run.mech![COURSE] as CourseRun;
-    expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1 } });
+    expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1, all: 1 } });
   }, 120_000);
 });

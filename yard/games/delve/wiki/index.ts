@@ -24,11 +24,21 @@ import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import type { RunState } from "../../../packages/core/src/index.ts";
+import type { Manual, ManualBlock } from "../../../packages/wiki/src/manual.ts";
+import { packManual } from "../../../packages/wiki/src/manual.ts";
+import type { Model } from "../../../packages/wiki/src/model.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import type { EventDef } from "../content/events.ts";
 import { EVENTS, betOf, walksOn } from "../content/events.ts";
+import type { DigDef } from "../content/digs.ts";
+import { DIGS, SWING_NOISE } from "../content/digs.ts";
+import type { Change } from "../content/events.ts";
+import { foeId } from "../content/foes.ts";
+import { getWord } from "../mechanics/course/changes.ts";
+import { siteOf } from "../mechanics/course/digsite.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
@@ -155,6 +165,17 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
 /** A thing by its name with "a" or "an", or as it is where its name is "The ...". */
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 
+/** What being a night thing means: in full on each one's own page, and once above the manual's foes, where most are one. */
+const NIGHT = `On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`;
+
+/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. */
+function manual(model: Model): Manual {
+  const whole = packManual(model);
+  const once = (b: ManualBlock): ManualBlock[] =>
+    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT}`, ""))) }] : [b];
+  return { ...whole, sections: whole.sections.map((s) => (s.id === "enemies-act-1" ? { ...s, blocks: s.blocks.flatMap(once) } : s)) };
+}
+
 /**
  * What a foe's own course data sets, on its page (W1 r1 p1, looker-rules F6, F7): whether it snaps and for how much
  * (`snaps`, rule course.snaps), and whether it is a night thing, with what the dark makes it in each place (rules
@@ -167,7 +188,7 @@ function foeParts(enemyId: string): OwnPart[] {
   const snaps = snapsOf(game, id);
   if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
   if (isNight(game, id)) {
-    lines.push(`It is a night thing. On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`);
+    lines.push(`It is a night thing. ${NIGHT}`);
   }
   return lines.length === 0 ? [] : [{ title: "On the course", lines }];
 }
@@ -198,8 +219,41 @@ function tierSaid(act: number): string {
   return below === 5000 ? `in Act ${act} half at ${tierName(top)} and half at ${tierName(low)}` : `in Act ${act} at ${tierName(top)}, or ${tierName(low)} about ${pct(below)} of the time`;
 }
 
+/** What a site holds and who sleeps in it (content/digs.ts), at the numbers of an act: the event's line where it is dug. */
+function digLine(d: DigDef, act: number): string {
+  const site = siteOf(d, d.faces[0]!);
+  const foe = d.woken.k === "waits" ? game.content.enemies[foeId(d.woken.foe)]!.name : "";
+  const swings = `${SWING_NOISE} noise a swing`;
+  const next = `comes into your next fight on turn ${NOISE.waitTurn}`;
+  const gives = (c: Change): string => (c.k === "card" ? oneOf(game.content.cards[kindId(c.kind)]!.name) : getWord(game, atAct(act), c));
+  if (d.arrow !== undefined) {
+    const looks = site.kinds.filter((k) => k === "mark").length;
+    return `You dig, at ${swings}. The arrow is as likely true as not. If it is, ${gives(d.arrow.gives)} lies under it. If it is not, it is a den: it bites for ${d.arrow.bites} health, ${oneOf(foe)} ${next}, and ${gives(d.arrow.hoard.gives)} lies past it. ${cap(said(d.arrow.marks))} of the ${said(looks)} blocks round you hide a mark that says which. Walk on whenever you like.`;
+  }
+  const rows = site.kinds.flatMap((k, at) => (k === "gold" ? [Math.floor(at / site.w)] : []));
+  const range = (row: number): string => { const [from, to] = d.gold!(row, act); return `${from} to ${to}`; };
+  const [top, foot] = [Math.min(...rows), Math.max(...rows)];
+  const gold = rows.length === 0 ? [] : [range(top) === range(foot) ? `A block of gold holds ${range(top)}` : `The first block of gold holds ${range(top)}, and the last ${range(foot)}`];
+  const finds = [...site.finds.values()].map((f) => gives(f.gives));
+  const all =
+    finds.length === 1 ? `${cap(finds[0]!)} lies at the ${d.climb ? "bottom" : "far end"}`
+    : new Set(finds).size === 1 ? `${cap(said(finds.length))} blocks hold ${finds[0]} each`
+    : `A swing takes any one of ${said(finds.length)} things: ${finds.slice(0, -1).join(", ")}, or ${finds.at(-1)}`;
+  const n = (k: number): string => (k === 1 ? "the first swing" : `swing ${k}`);
+  const woken = d.woken;
+  const wakes =
+    woken.k === "bites" ? `What sleeps in the walls wakes at ${n(d.wakes)} below it, and bites for ${woken.hp[act - 1]} health as you climb past`
+    : d.hears === "turns" ? `Each swing wakes one more ${foe}. The first ${next}, and each after it makes that one ${levels(woken.grows)} heavier`
+    : d.hears === "all" ? `${cap(oneOf(foe))} hears every swing, and at ${n(d.wakes)} it wakes and ${next}`
+    : `Each ${foe} asleep in the rock wakes at ${n(d.wakes)} on a block that touches it, and ${next}. A second makes that one ${levels(woken.grows)} heavier instead`;
+  return `You dig, at ${swings}${d.climb ? ", and as much for each block of the climb out" : ""}. ${[...gold, all, ...(d.falls === undefined ? [] : [`A loose stone falls once the block under it is gone, and takes ${d.falls} health`]), wakes].join(". ")}. Walk on whenever you like.`;
+}
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const levels = (n: number): string => (n === 1 ? "a level" : `${said(n)} levels`);
+
 /** An event with every choice as its button and the event's page say it (mechanics/course/events.ts `priceWords`, `getsWords`), at the numbers of an act; `when` stands after its name. */
 export function eventLine(e: EventDef, act: number, when = ""): string {
+  if (e.dig !== undefined) return `${e.name}${when}. ${digLine(DIGS[e.dig], act)}`;
   const choices = e.choices.filter((c) => !walksOn(c)).map((c) => {
     const pays = c.pays.length === 0 ? "" : `pay ${priceWords(game, atAct(act), c)}`;
     const gets = getsWords(game, atAct(act), c);
@@ -218,7 +272,8 @@ function runParts(): OwnPart[] {
   const fence = ECO.fence;
   const odds = (o: Readonly<Record<string, number>>): string => listed(Object.entries(o).map(([r, n]) => `${r} ${pct(n)}`));
   const gold = (g: number | { readonly min: number; readonly max: number }): string => (typeof g === "number" ? String(g) : `${g.min} to ${g.max}`);
-  const eventLines = (act: number): string[] => EVENTS.filter((e) => e.acts[0] === act).map((e) => eventLine(e, act, ` (${ACTS_SAID(e.acts)})`));
+  // One that is dug holds more in a later act, so it is said in each of its acts.
+  const eventLines = (act: number): string[] => EVENTS.filter((e) => (e.dig === undefined ? e.acts[0] === act : e.acts.some((a) => a === act))).map((e) => eventLine(e, act, ` (${ACTS_SAID(e.dig === undefined ? e.acts : [act])})`));
   const acts = game.content.acts.map((a) => a.act);
   return [
     {
@@ -312,8 +367,13 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. Where one waits already it grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
+        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig in the act gives it more health than the one before.`,
         rules: rules("course.dig-on"),
+      },
+      {
+        title: "Events you dig",
+        text: `At some Events you dig, a block at a time, for gold, ore, a card or a keepsake. Each swing makes ${SWING_NOISE} noise, which goes on to the act's count, and things sleep in the rock. You see what each block holds and what a swing at it wakes before you press, and you can walk on after any swing.`,
+        rules: rules("course.dig-event"),
       },
       {
         title: "The dark",
@@ -328,7 +388,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The act remembers",
         // looker-first-timer F7: the fights' own noise and the first turn's tell, as rule noise.act-count states them.
-        text: `Everything heard goes on to the act's count, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
         rules: rules("noise.act-count"),
       },
     ],
@@ -347,6 +407,7 @@ export const wikiData: PackWikiData = {
   exampleWords,
   exampleStyle,
   own: {
+    manual,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),

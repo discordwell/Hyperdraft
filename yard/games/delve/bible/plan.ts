@@ -29,7 +29,7 @@ import { story } from "./story.ts";
  * fixer (2026-12-11) rewrote 5 and 33 by LN99 (Light the Room keeps its block, measured against LN88) and 20 by LN98
  * (Light the Room and Struck Lode are not dealt first). T5 r8's fixer (2026-12-11; the run's results/T5/r8/p1/fixer.md)
  * rewrote 5 and 33 again (Light the Room leaves its block after the Work it is set, its retune on LN109's starter, LN88,
- * LN102), 28 and 29 by forks mason-blow (strike-base; T5 r9 wrote back strike-whole) and temper-step (two-a-step), and
+ * LN102), 28 (the hand lifts the walls, 2026-12-22) and 29 by fork temper-step (two-a-step), and
  * 34 with its reading. A3 r1's integrator (2026-12-12; synthesis 12.4, the referee's findings 3 and 7) rewrote 4 (Hone's
  * kept tier), 5 and 12 (Temper keeps its block; Light the Room reads the lights), 13 (the found cards' draw), 18 (a wall
  * that lies flat), 20, 25 (separate hits; a footing), 28 (every Fold counts; every wall), 29 (Temper as B1), 32 (the
@@ -69,7 +69,7 @@ export const PROMISES = [
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
-  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
+  "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
   // marks an edge; Temper counts every edge to its right, 2 tiers for each (`temperBar` "every", `temperShape` "flat").
   "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
@@ -139,8 +139,8 @@ export const plan: Plan = {
   scalesSaid: {
     [SCALES.cairn]: "each Cairn standing on the course",
     [SCALES.wall]: "with more drystone walls on the course",
-    // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's fire for each edge laid.
-    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|you lay this Work)\b/,
+    // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
+    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|in an unbroken row|you lay this Work)\b/,
     [SCALES.oreDug]: "for each ore dug this fight",
     [SCALES.toppled]: /each hits for their total health/,
     [SCALES.turns]: /\d+ more each time it fires/,

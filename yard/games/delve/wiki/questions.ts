@@ -241,7 +241,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too. From earlier Works it counts only ore beyond the seam's own.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. From earlier Works it counts only ore beyond the seam's own.",
       also: [
         "Does my Pick on the face feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
@@ -400,7 +400,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lose-a-card",
       q: "How do I get rid of a card?",
-      a: "Drag it onto a card of the Trader's of the same rarity, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
+      a: "Drag it onto a card of the Trader's of the same rarity, or press both, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
       also: [
         "How do I remove a card from my deck?",
         "How do I take a card out of my deck?",
@@ -422,11 +422,27 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
     },
   ],
+  "u:course.dig-event": [
+    {
+      id: "dig-at-an-event",
+      q: "Should I dig an Event out to the end?",
+      a: "No, not every time. Each swing is noise on the act's count, and the higher the count, the heavier what every later fight of the act wakes. So dig less when the act has just begun, and more when its boss is near. The page shows what a block holds and what a swing at it wakes before you press.",
+      also: [
+        "What happens when I dig at an Event?",
+        "How deep should I go down the well?",
+        "When should I stop digging?",
+        "What does the eye in the rock mean?",
+        "Why did a stone wake up?",
+        "Why is there a stone in my next fight?",
+        "Why did I lose health climbing out of the well?",
+      ],
+    },
+  ],
   "u:course.dig-on": [
     {
       id: "dig-on-pays",
       q: "Should I dig on after a fight?",
-      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig of the act makes that one heavier, so the first is cheap and the later ones are not. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
+      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig gives that one more health, and each in an act gives more than the one before: the first few are cheap, the sixth is dear. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
       also: [
         "What does Dig on do?",
         "What is the Dig on button?",

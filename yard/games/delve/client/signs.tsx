@@ -23,7 +23,7 @@ import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from
  * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
  * the one a Fieldstone faces, and the one a Great Digger has cracked.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "faces" | "cracked";
+type Now = "lit" | "raised" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "faces" | "cracked";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
@@ -40,7 +40,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
-    return f.at === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
+    return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
   }),
 ];
 const NOBODY = -1;
@@ -68,11 +68,11 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
 }
 
 /** The sign that a thing of a foe's has gone to another place: the lamp's light, and the shade with the shield. */
-const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", covers: "turns" };
+const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", raised: "lamp", covers: "turns" };
 /** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (now: readonly Sign[], done: readonly FoeSign[]): readonly Sign[] =>
   now.flatMap((s) => {
-    if (done.some((d) => s.kind !== "lit" && saidThere(s, d))) return [];
+    if (done.some((d) => (s.kind !== "lit" && s.kind !== "raised" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
     const by = MOVES_BY[s.kind as Now];
     const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
     return [moved === undefined ? s : { ...s, on: moved.on }];
@@ -157,10 +157,12 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },
   calls: { as: "tag", glyph: "horn", title: "Calls", rank: 40 },
   raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
-  turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
+  turns: { as: "range", glyph: "turned", title: "The shield goes here", rank: 30 },
+  lowers: { as: "range", glyph: "loosed", title: "The shield comes down", rank: 30, good: true },
   rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
+  loosens: { as: "seam", glyph: "seam", title: "Shakes ore loose", rank: 9, good: true },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
@@ -172,6 +174,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
+  raised: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
@@ -237,6 +240,7 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 /** What a foe is doing there already, which the log has no line for; what it will do is said in the log's own words (`signText`). */
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
+  raised: (foe) => `${foe}'s spear is up this turn, so a card laid here draws nothing. From the next turn, a card in the lamplight draws it.`,
   hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
@@ -280,17 +284,18 @@ export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
 
-/** The ore the foes will dig out of the seam this turn, on its face's block `last`. */
-export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(last) ?? []).reduce((n, s) => n + (s.kind === "digs" ? (s.n ?? 0) : 0), 0);
+/** The ore the foes will dig out of the seam this turn, on its face's block `last`; below 0 what they will shake loose into it. */
+export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(last) ?? []).reduce((n, s) => n + (s.kind === "digs" ? (s.n ?? 0) : s.kind === "loosens" ? -(s.n ?? 0) : 0), 0);
 
 /** How wide `SeamTaken` stands. */
 export const SEAM_TAKEN_W = 28;
 
-/** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2". */
+/** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2"; what one will shake loose into it, in her green: "+4". */
 export const SeamTaken = (props: { readonly n: number }) =>
   props.n === 0 ? null : (
-    <span data-sign="digs" data-sign-n={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: INK.rose, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
-      −{props.n}
+    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: props.n > 0 ? INK.rose : INK.moss, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+      {props.n > 0 ? "−" : "+"}
+      {Math.abs(props.n)}
     </span>
   );
 
@@ -385,7 +390,7 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   }
   for (const [at, signs] of props.on.block)
     for (const s of signs) {
-      if (s.kind === "lit" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
+      if (s.kind === "lit" || s.kind === "raised" || s.kind === "lamp") out.push(<Lamplight key={`${s.kind}-${s.foe}`} cell={cellAt(props.course, at)} next={s.kind === "lamp"} phone={props.phone} />);
       // A block that something lies on wears that thing's own mark (the push that makes the room), and its hover says the stone.
       if (s.kind === "stone" && !props.full.has(at)) out.push(<FallingStone key={`stone-${at}`} face={blockAt(props.course, at)} />);
     }
@@ -395,13 +400,13 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
 /** A phone's hand stands close under the course: a line's number there lies over the blank top of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
 const OVER_HAND = "calc(var(--z-live) + 1)";
 
-/** The half of her course a shield turns to: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
+/** The half of her course a shield goes to, or comes down from: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
 function Turning(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const r = spanBox(props.sign, props.course);
   if (r === null) return null;
   const [over, rim, round] = props.phone ? [3, 1.8, 9] : [9, 3.6, 22];
   return (
-    <span data-sign-range="turns" aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+    <span data-sign-range={props.sign.kind} aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${lookOf(props.sign).good === true ? INK.moss : INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
       <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
     </span>
   );
@@ -486,7 +491,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={blowsOf(signs[0]!, signs)} course={course} phone={phone} slides={slides} />)}
-      {on.range.map((s) => (s.kind === "turns" ? <Turning key={`turns-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
+      {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {tags.map((t) => (
         <span key={t.key} style={{ ...place(t.r), display: "grid", placeItems: "center", zIndex: 4, pointerEvents: "none" }}>
           <SignTag sign={t.sign} n={t.n} phone={phone} k={k} />

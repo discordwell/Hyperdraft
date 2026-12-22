@@ -195,8 +195,8 @@ both(
 both(
   "a loud card before the run-in",
   {
-    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and two fresh: the noise runs him in calm, and the door shuts",
-    at: { fight: "a2_overtime", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }, { fright: 0 }], bars: 4 },
+    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and one fresh: the noise runs him in calm, and the door shuts",
+    at: { fight: "a2_filing", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays[0]).toBe("hello");
       expect(cellsAfter(t)).toBe(1);
@@ -455,8 +455,9 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
 both(
   "the turn's order (the search's polish, A2 r1)",
   {
-    what: "two fresh Night Guards, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck after the last loud card and the bars after the run-in, which the guard still loose would cut, and the door shuts without a hold",
-    at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ fright: 0 }, { fright: 0 }] },
+    // On turn one the guards wind up (2026-12-22), and Duck saves nothing: this is a turn they hit on.
+    what: "two Night Guards about to hit, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck after the last loud card and the bars after the run-in, which the guard still loose would cut, and the door shuts without a hold",
+    at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
       expect(t.end).toBe("press");
       expect(kinds(t).slice(-2).sort()).toEqual(["duck", "put_up_bars"]);

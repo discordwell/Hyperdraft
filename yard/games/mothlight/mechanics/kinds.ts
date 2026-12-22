@@ -20,7 +20,7 @@ export type Does =
   /** 1: the lantern keeps its lights however the fight is won. 2: it gains one. */
   | "cover"
   /** Put out n lights; or one, or lose n health in the dark. */
-  | "putOut" | "putOutOrHurt"
+  | "putOut"
   /** All Block goes; `dropped` is what went. n Flame goes. */
   | "drop" | "lose"
   /** Block stays for n turns; foes take n times what it stops; hand and Block stay for a turn. */
@@ -45,7 +45,6 @@ export type CountOf =
   | "hand" | "pile" | "pileEmpty" | "drawn" | "deck" | "lacks"
   /** The Bleeding of all foes; whole twelves of Block; the Flame that came; a Firefly's extra damage. */
   | "allBleeding" | "twelves" | "came" | "brighter"
-  | "health"
   /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played. */
   | "free" | "lastPlays" | "cocoon";
 
@@ -65,7 +64,7 @@ export type Rule =
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };
 /** What must hold for the card to be played, and what it says where it does not. */
-export type Need = { readonly is: Condition; readonly or?: Condition; readonly why: string };
+export type Need = { readonly is: Condition; readonly why: string };
 export type Side = { readonly less?: Less; readonly whenBurns?: Effect; readonly needs?: Need };
 /** A card's own data under `mech.wick`: each side of it with its words (words.ts), and whether it is no use to a lantern that is never lit. */
 export type CardData = { readonly sides: readonly [Side, Side]; readonly says: readonly [string, string]; readonly light?: true };

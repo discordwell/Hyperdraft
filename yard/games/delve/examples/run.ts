@@ -1,11 +1,12 @@
 // The examples that end a fight and read the run (unit examples-noise, A1): a harder fight's pay, Keld's forge after a
 // fight won (the course's `hub`, taken by a `MechAction`), and the King's kit. Owed, by id: harder-pay, forge-raise,
-// forge-step, forge-free, dig-on, kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
+// forge-step, forge-free, dig-on, dig-event, kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
 // (noise.ts): each deck dealt in its listed order, a hand for every turn played.
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import { KIT } from "../content/kit.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
+import { outPayload, swingPayload } from "../mechanics/course/digsite.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { card, cards, expect, fight, move, shown, work } from "./noise.ts";
 
@@ -99,9 +100,10 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // course.dig-on (2026-12-22). Two roots-metal Picks fell the Diggers and no ore is dug. The face stands open, so she digs
-    // on twice: 1 bluesilver ore each time, and a Starving Wolf goes ahead to the Great Tor, then comes 4 levels heavier.
+    // on twice: 1 bluesilver ore each time. The first dig sends a Starving Wolf ahead to the Great Tor as he is; the second
+    // gives him 20 more health (tuning.digOnHealth: 10 in Act 1, times the digs made).
     id: "dig-on",
-    title: "Digging on after a fight won: 1 bluesilver ore each time, and the wolf its noise wakes waits with the Great Tor, heavier each time",
+    title: "Digging on after a fight won: 1 bluesilver ore each time; the first dig sends a wolf ahead to the Great Tor, and each one after gives him more health",
     teaches: [],
     setup: fight(3, [...cards("Pick", "pick", 2, 1, 4), ...cards("Brace", "brace", 8)], { enemies: { DiggerA: 1, DiggerB: 2 } }),
     script: [
@@ -110,7 +112,28 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
       expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
-      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 5 } }),
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 2 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 20 } }),
+    ],
+  },
+  {
+    // course.dig-event (2026-12-22; mechanics/course/digsite.ts). A Dry Well stands at the example map's first event stop in
+    // act 2. Each step down is a swing: gold, and a noise on the act's count (the fight won put 1 there). The one asleep
+    // in the wall hears the two swings below him and wakes; the climb out is 3 more noise, and he bites as she passes.
+    id: "dig-event",
+    title: "Three swings down a dry well: gold each time and a noise each time, and what woke bites on the climb out",
+    teaches: [],
+    setup: fight(3, [...cards("Pick", "pick", 2, 1, 4), ...cards("Brace", "brace", 8)], { act: 2, enemies: { DiggerA: 1, DiggerB: 2 } }),
+    script: [
+      work("{Pick1}@0,{Pick2}@1"),
+      { act: { do: "stop", kind: "bench" } },
+      expect({ check: "carried", id: NOISE, at: "count", is: 10 }),
+      { act: { do: "hub", id: COURSE, payload: swingPayload("well", 4) } },
+      expect({ check: "carried", id: NOISE, at: "count", is: 20 }),
+      { act: { do: "hub", id: COURSE, payload: swingPayload("well", 7) } },
+      { act: { do: "hub", id: COURSE, payload: swingPayload("well", 10) } },
+      expect({ check: "carried", id: NOISE, at: "count", is: 40 }, { check: "hp", is: 70 }),
+      { act: { do: "hub", id: COURSE, payload: outPayload("well") } },
+      expect({ check: "carried", id: NOISE, at: "count", is: 70 }, { check: "hp", is: 62 }),
     ],
   },
   {

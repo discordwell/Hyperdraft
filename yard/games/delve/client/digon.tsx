@@ -1,6 +1,6 @@
 // Dig on, on the page after a fight won (2026-12-22; mechanics/course/digon.ts): one control that shows all of its price
-// before the press. At its left the face as blocks, those she has dug on here gone; then the ore it gives; then who goes
-// ahead for it, as he would stand with the act's boss, his health going up where he waits already. Its words are a tooltip.
+// before the press. At its left the face as blocks, those she has dug on here gone; then the ore it gives; then the boss's
+// own head and who waits with him, the health that one has by now, and what this dig adds to it. Its words are a tooltip.
 // A press is seen: on a desk Wren digs a course out of the face in the room behind the page (skin/digs.ts), on a page with
 // no room for her the pick comes down on the control's own block (`Swing`). Either way its ore flies up to the pack, and
 // what the noise wakes hears it, and only then does the control say who waits now.
@@ -24,7 +24,7 @@ import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
-import { WaitFigure } from "./waits.tsx";
+import { BossHead, WaitFigure } from "./waits.tsx";
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
@@ -87,7 +87,7 @@ function Swing(props: { readonly n: number; readonly h: number; readonly metal: 
   useLayoutEffect(() => {
     const host = ref.current?.parentElement ?? null;
     const block = host?.querySelectorAll("[data-face-block]")[n - 1];
-    const figure = host?.querySelector("[data-wait-hp]");
+    const figure = host?.querySelector("[data-waits-for]");
     if (host === null || block === undefined || figure === null || figure === undefined) return;
     const [r, b, f] = [host.getBoundingClientRect(), block.getBoundingClientRect(), figure.getBoundingClientRect()];
     // The page's own scale on the screen, so everything here is in its pixels.
@@ -168,8 +168,8 @@ export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: numb
 }
 
 /**
- * The control, `h` tall: `k` its key while it is open. `tight`, on a phone's column (150 px): smaller words, and the boss's
- * sign over the figure instead of before it. `room`: the dig is seen in the room behind the page (`useOpenRoom`).
+ * The control, `h` tall: `k` its key while it is open. `tight`, on a phone's column (150 px): smaller words,
+ * and the health on a chip at the heads' feet. `room`: the dig is seen in the room behind the page (`useOpenRoom`).
  */
 export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly h: number; readonly tight?: boolean; readonly room?: boolean; readonly style?: CSSProperties }) {
   const { face: f, h } = props;
@@ -183,7 +183,31 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const { n: swing, before } = useDug(f, (room ? BEATS.room : BEATS.control).heard);
   // Who waits, as he did until he has heard this one.
   const { more: { who, was }, left } = before ?? f;
-  const boss = <Glyph name="boss" size={Math.round(h * (tight ? 0.32 : 0.4))} />;
+  // 2026-12-22, asked for: the boss's own small head with what he has gained so far, and what this dig adds, a sign and a number.
+  // The health stands on his side of the button: beside the ore it read as hers.
+  const adds = who.hp - (was?.hp ?? 0);
+  const px = tight ? 15 : Math.round(h * 0.4);
+  const ore = (
+    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: px, lineHeight: 1 }}>
+      <Glyph name="ore" size={px + 2} />
+      {`+${f.ore}`}
+    </span>
+  );
+  const heads = (
+    <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center" }}>
+      <BossHead foe={f.foe} h={Math.round(h * (tight ? 0.52 : 0.8))} />
+      <span key={before === null ? swing : "before"} data-waits-for={f.boss} style={{ position: "relative", display: "inline-flex", marginLeft: Math.round(h * -0.16), ...(swing === null || before !== null ? {} : { animation: `delve-dig-grows ${over(0, 1.2)}` }) }}>
+        <WaitFigure who={who} bare h={Math.round(h * (tight ? 0.5 : 0.72))} />
+      </span>
+    </span>
+  );
+  const tally = (
+    <span aria-hidden="true" data-wait-gained={was?.hp ?? 0} data-dig-adds={left > 0 ? adds : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: tight ? 2 : 3, fontSize: tight ? 12.5 : px, lineHeight: 1 }}>
+      <Glyph name="health" size={tight ? 12 : px} />
+      {was !== null && <span>{was.hp}</span>}
+      {left > 0 && <span style={{ color: INK.hot }}>{`+${adds}`}</span>}
+    </span>
+  );
   return (
     <span style={{ position: "relative", display: "inline-flex", height: h, ...props.style }}>
       <ActionButton
@@ -203,25 +227,21 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
             ))}
           </span>
         </span>
-        {f.left > 0 && (
-          <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(tight ? { alignSelf: "flex-start", marginTop: 7 } : {}), fontSize: tight ? 15 : Math.round(h * 0.4), lineHeight: 1 }}>
-            <Glyph name="ore" size={tight ? 17 : Math.round(h * 0.42)} />
-            {`+${f.ore}`}
+        {tight ? (
+          <span style={{ position: "relative", flex: "1 1 auto", height: h - 8 }}>
+            {f.left > 0 && <span style={{ position: "absolute", left: 0, top: 2, display: "flex" }}>{ore}</span>}
+            <span style={{ position: "absolute", right: 0, top: 0, display: "flex" }}>{heads}</span>
+            <span style={{ position: "absolute", right: -3, bottom: -1, display: "flex", padding: "1px 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4 }}>{tally}</span>
           </span>
-        )}
-        <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-          {!tight && boss}
-          {/* Nobody waits yet: one more comes. */}
-          {was === null && (
-            <span className="display" style={{ fontSize: tight ? 15 : Math.round(h * 0.4), lineHeight: 1 }}>
-              +
+        ) : (
+          <>
+            {f.left > 0 && ore}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: Math.round(h * 0.1) }}>
+              {heads}
+              {tally}
             </span>
-          )}
-          <span key={before === null ? swing : "before"} style={{ position: "relative", display: "inline-flex", ...(swing === null || before !== null ? {} : { animation: `delve-dig-grows ${over(0, 1.2)}` }) }}>
-            <WaitFigure who={was ?? who} to={left > 0 && was !== null ? who.hp : null} h={Math.round(h * (tight ? 0.74 : 0.86))} />
-            {tight && <span style={{ position: "absolute", right: -2, top: -5, display: "flex" }}>{boss}</span>}
-          </span>
-        </span>
+          </>
+        )}
       </ActionButton>
       {swing !== null && <Swing key={swing} n={swing} h={h} metal={f.metal} ink={ink ?? "var(--paper)"} who={f.wait.kind} room={room} />}
     </span>

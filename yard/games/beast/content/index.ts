@@ -91,7 +91,12 @@ const economy: Economy = {
   // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
   // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
   // price, as Spire's shop puts one card on sale (the same notes).
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
+  // 2026-12-22 (the owner, BRIEF 5.103, that our games stop sharing one way of paying and selling; own.md): her lift
+  // brings those on trays, two things on each, bought whole or not at all: each trophy, and each of her own two, with one
+  // of the five beside it, never two cards of one kind of deck. The good thing comes with a card that takes room in the bag.
+  // 2026-12-22 (a first-time player, whom her shop put out on the map with 5 left and his second tray unseen): nothing
+  // ends the visit but LEAVE (core `FenceDef.stays`).
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, trays: { kinds: Object.fromEntries(DECK_KINDS.flatMap((k) => k.cards.map((c) => [c, k.id]))) }, stays: "open" },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core

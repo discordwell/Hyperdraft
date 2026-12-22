@@ -20,6 +20,7 @@ import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from ".
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { atDigs, digPage, digStep } from "./helpers/dig-site.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 // ---- a fight of the pack against foes of the test's own ----------------------------------------------------------------
@@ -532,7 +533,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for nothing",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
       const rich: Setup = { seam: seam(90) };
@@ -541,7 +542,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(f.hurt()).toBeGreaterThan(0);
       expect(fight(deck, rich).work("burst@3 pick@4").hurt()).toBe(f.hurt());
       const once = f.hurt();
-      expect(f.work("burst@1").hurt()).toBe(once);
+      const again = f.work("burst@1").hurt() - once;
+      expect(again).toBeLessThan(once);
+      // As much as laid twice in a fight with no dig at all.
+      const bare = fight(deck, rich).work("burst@1");
+      const first = bare.hurt();
+      expect(bare.work("burst@1").hurt() - first).toBe(again);
     },
   },
   "edge-on-the-face": {
@@ -682,7 +688,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       let waits: number | null = null;
       for (let n = 0; n < 3; n++) {
         const [was, says] = [all(), f.digOnSays!];
-        // The first says who comes, "(16 health)"; each after him, "35 health, not 16".
+        // The first says who comes, "(36 health)"; each after him, "76 health, not 36".
         expect([says.health[1] ?? null, says.ore > 0]).toEqual([waits, true]);
         expect(says.health[0]).toBeGreaterThan(waits ?? 0);
         waits = says.health[0]!;
@@ -690,6 +696,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         expect(all() - was).toBe(says.ore);
       }
       expect(f.digOnSays).toBeNull();
+    },
+  },
+  "dig-at-an-event": {
+    says: "no",
+    shows: "a well dug to its bottom: each block held the gold the page said, and the way out took the health it said; the digging and the climb together were a whole level of the act's count, and the first a later fight wakes comes heavier for it",
+    play: () => {
+      const [run] = atDigs("well", 1, 1);
+      let s = run!;
+      const from = digPage(s)!.noise;
+      expect(from.then.hp).toBeGreaterThan(from.now.hp);
+      let noise = 0;
+      for (;;) {
+        const page = digPage(s)!;
+        const block = page.blocks.find((b) => b.swing !== null);
+        if (block === undefined) break;
+        const gold = s.run.gold;
+        s = digStep(s, block.swing!.payload).state;
+        noise += block.swing!.noise;
+        if (block.holds?.k === "gold") expect(s.run.gold - gold).toBe(block.holds.n);
+      }
+      const end = digPage(s)!;
+      expect(end.sleepers.every((x) => x.awake)).toBe(true);
+      expect(end.out.noise + noise).toBeGreaterThanOrEqual(from.of);
+      expect(digStep(s, end.out.payload).state.run.hp).toBe(s.run.hp - end.out.hp);
     },
   },
   "skip-pays": {

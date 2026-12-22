@@ -29,7 +29,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import type { LastBeat } from "./plan.ts";
 import { lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -87,6 +87,8 @@ const HOLD = {
   /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
   freezes: 640,
   spills: 480,
+  /** The Cracks of one that fell have run on to another, whose count then goes up (2026-12-22). */
+  cracksOn: 420,
   /** A foe's last act, from its fall to its blow (2026-12-22): a Crawler up its thread and down on Wren, a Watch's spear, and a Lake Eel into the water and to her, with so much for each block it runs over. It has begun under the blow that felled it. */
   letsGo: 270,
   hurls: 270,
@@ -398,7 +400,7 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "digs", "frost", "gnaws", "bursts"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts"]);
 
 /** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
 const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "drops" || s.kind === "runs";
@@ -474,6 +476,12 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     case "packed":
       if (e.about?.foe !== undefined) return [{ beat: "own", move: SPILLS, who: foeFigure(e.about.foe as unknown as number), n: e.n, ms: HOLD.spills }];
       return [{ beat: "hold", ms: HOLD.packed }];
+    case "passedOn": {
+      const to = e.about?.foe as number | undefined;
+      const { list, i } = placeOf(cue);
+      const fell = list.slice(0, i).flatMap(flat).findLast((x) => x.e === "defeated");
+      return to === undefined ? [] : [{ beat: "own", move: CRACKS_ON, who: foeFigure(fell?.e === "defeated" ? (fell.enemy as number) : to), n: to, ms: "level" in at && at.level === "off" ? 0 : HOLD.cracksOn }];
+    }
     case "rang": {
       const prev = before(cue)[0];
       return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];

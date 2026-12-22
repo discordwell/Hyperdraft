@@ -117,6 +117,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   dug: "course.dug",
   quiet: "course.quiet",
   rang: "course.rang",
+  passedOn: null,
   loosed: "course.loosed",
   packed: "course.quiet",
   walled: "course.walled",
@@ -124,6 +125,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   broke: "course.broke",
   stood: "course.stood",
   mended: "course.mended",
+  robbed: "course.walled",
   toppled: "course.toppled",
   cleared: "course.cleared",
   widened: "course.widened",
@@ -171,6 +173,12 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   rose: "course.broke",
   // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
   counted: "course.stood",
+  // The events that are dug: a swing is heard as a dig in a fight is, and who wakes as a stone that gets up.
+  swung: "course.dug",
+  stirred: "course.shied",
+  woke: "course.broke",
+  fell: "course.broke",
+  climbed: "course.nothing",
   barred: null,
   // By its kind: `SIGN_SOUND`.
   sign: null,

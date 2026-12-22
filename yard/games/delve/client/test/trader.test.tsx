@@ -18,11 +18,11 @@ import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
 import { CARD_CSS } from "../../../../packages/shell/src/ui/card/style.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, removalLine, stallLayout, stallOf, tradeLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay } from "../stall.tsx";
+import { TRADE } from "../trade.tsx";
 import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
@@ -33,6 +33,7 @@ import { INK, ramp, voxel } from "../skin.tsx";
 import { doorstep } from "../skin/world.ts";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -103,7 +104,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     expect(fence.relics).toHaveLength(3);
   });
 
-  it("draws the four with what pays for each in its tooltip, a card for a card where a price would be, and no press that takes one", () => {
+  it("draws the four with what pays for each in its tooltip, what pays where a price would be, and no press that takes one", () => {
     const page = pageOf(storeOf(withGold(base, 999)));
     const shop = zone(page, 'data-zone="shop"');
     expect(count(shop, "data-trade=")).toBe(4);
@@ -113,7 +114,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       expect(shop, c.card.name).toContain(`data-drop="${DROP.trade(c.card.card)}"`);
     }
     expect(count(shop, 'data-lit="rest"')).toBe(4);
-    expect(shop).not.toContain("<button");
+    expect(shop).not.toContain("data-action-key");
     // A card for a card is drawn where a ware for gold has its price, on her traded row alone (the coordinator, 2026-12-22).
     expect(count(shop, "data-card-for-card")).toBe(4);
     expect(count(page, "data-card-for-card")).toBe(4);
@@ -284,11 +285,10 @@ describe("a card of the pack held at her stall", () => {
     for (const target of [null, "", "block:0", ...(uncommon === undefined ? [] : [DROP.trade(uncommon.card.card)]), DROP.trade(fenceOf(s).secondShelf![0]!.card.card)]) expect(letGoAt(stall(s), COMMON, target), String(target)).toBeNull();
   });
 
-  it("has no press on a card of the pack: a click trades nothing and takes nothing out", () => {
+  it("trades nothing and takes nothing out by a press on a card of the pack", () => {
     const page = pageOf(storeOf(base));
     const pack = zone(page, 'data-zone="hand"');
     expect(count(pack, "data-pack-card=")).toBe(engine.observe(base).inner.run.deck.length);
-    expect(pack.slice(0, pack.lastIndexOf("data-pack-card="))).not.toContain("<button");
     for (const l of engine.observe(base).legal) if (l.action.t === "inner" && (l.action.action.t === "tradeCard" || l.action.action.t === "removeCard")) expect(page, l.key).not.toContain(`data-action-key="${html(l.key)}"`);
   });
 
@@ -308,9 +308,142 @@ describe("a card of the pack held at her stall", () => {
   });
 });
 
+// Regression (a player at the hosted copy, 2026-12-22): a press on one of hers lit the cards that pay for it, and a press on
+// one of those put the light out and did nothing. The second press lays the two side by side with the price, and one button
+// trades them; no press before that one spends anything.
+describe("a trade by presses", () => {
+  const base = withRubble(withGold(frame(FRAME.trader), 999));
+  const stall = (s: DelveState) => stallOf(engine.observe(s), engine.observe(s).legal)!;
+  const s0 = stall(base);
+  const starter = s0.pack.find((c) => (c.worth?.gold ?? 0) > 0 && s0.first.some((x) => s0.trade(c.uid, x.slot.card.card) !== null))!;
+  const hers = s0.first.find((x) => s0.trade(starter.uid, x.slot.card.card) !== null)!.slot.card;
+  const key = s0.trade(starter.uid, hers.card)!;
+  const RUBBLE = 9999;
+  /** Presses what `on` says as the page's own button does. */
+  const press = (store: Store<Shape>, on: Parameters<typeof pressed>[2]) =>
+    store.send({ kind: "local", msg: { t: "picked", pick: pressed(stallOf(store.obs()!, store.obs()!.legal)!, store.getSnapshot().model.picked ?? null, on) } });
+  /** The cards of the pack that stand lit on `page`. */
+  const litPack = (page: string) => new Set([...page.matchAll(/data-pack-card="(\d+)" data-lit="lit"/g)].map((m) => Number(m[1])));
+
+  it("lays hers and yours side by side with the price at the second press, in either order, and trades at the button", () => {
+    for (const draw of [pageOf, onPhone])
+      for (const [first, second] of [[{ hers: hers.card }, { mine: starter.uid }], [{ mine: starter.uid }, { hers: hers.card }]] as const) {
+        const store = storeOf(base);
+        const was = store.obs()!.inner.run;
+        for (const c of [TRADE.hers(hers.card), TRADE.mine(starter.uid)]) expect(draw(store)).toContain(`data-control="${c}"`);
+        press(store, first);
+        const one = draw(store);
+        expect(one).not.toContain('data-region="trade-pair"');
+        expect(one).not.toContain(`data-action-key="${html(key)}"`);
+        expect(one).toMatch(/>Press (a card of yours|one of hers) that glows\.</);
+        press(store, second);
+        const pair = draw(store);
+        const open = pair.slice(pair.indexOf('data-region="trade-pair"'));
+        expect(open.slice(open.indexOf('data-pair-card="give"'), open.indexOf('data-pair-card="get"'))).toContain(html(starter.card.name));
+        expect(open.slice(open.indexOf('data-pair-card="get"'))).toContain(html(hers.name));
+        expect(open).toContain(`data-action-key="${html(key)}"`);
+        expect(open).toContain("<span>75</span>");
+        // Two presses have spent nothing.
+        expect([store.obs()!.inner.run.gold, store.obs()!.inner.run.deck]).toEqual([was.gold, was.deck]);
+        expect(store.press(key)).toBeNull();
+        store.settleNow();
+        const now = store.obs()!.inner.run;
+        expect([now.gold, now.deck.length, now.deck.some((c) => c.card === hers.card)]).toEqual([was.gold - 75, was.deck.length, true]);
+        expect(draw(store)).not.toContain('data-region="trade-pair"');
+      }
+  });
+
+  it("lets both go at Escape, and one pressed again", () => {
+    const store = storeOf(base);
+    press(store, { hers: hers.card });
+    expect(litPack(pageOf(store))).toEqual(new Set(s0.pack.filter((c) => s0.trade(c.uid, hers.card) !== null).map((c) => c.uid)));
+    press(store, { hers: hers.card });
+    expect(litPack(pageOf(store)).size).toBe(0);
+    press(store, { hers: hers.card });
+    press(store, { mine: starter.uid });
+    store.cancel();
+    expect(store.getSnapshot().model.picked).toBeNull();
+    expect(pageOf(store)).not.toContain('data-region="trade-pair"');
+  });
+
+  it("turns to the card pressed where it does not trade for the one before", () => {
+    expect(pressed(s0, { mine: null, hers: hers.card }, { mine: RUBBLE })).toEqual({ mine: RUBBLE, hers: null });
+    expect(pressed(s0, { mine: RUBBLE, hers: null }, { hers: hers.card })).toEqual({ mine: null, hers: hers.card });
+  });
+
+  // The same player: with only Rubble in the hand all was grey, and it went back without a word.
+  it("says why a card trades for none of hers, held or pressed", () => {
+    for (const [s, uid, says] of [[base, RUBBLE, "Tansy won't trade for Rubble."], [withGold(base, 40), starter.uid, "It takes 75 gold with it, and you have 40."]] as const)
+      for (const draw of [pageOf, onPhone]) {
+        const store = storeOf(s);
+        press(store, { mine: uid });
+        expect(draw(store)).toContain(`>${html(says)}<`);
+        const held = storeOf(s);
+        drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: null });
+        try {
+          expect(draw(held)).toContain(`>${html(says)}<`);
+        } finally {
+          drags.set(null);
+        }
+      }
+  });
+
+  // The same player: a Rubble let go on the take-out tile went back without a word. It shakes where it lies, and her line
+  // says what the opened deck says of it; a card one of hers refuses shakes too, and stays picked.
+  it("shakes a card that a drop does not take, and says why", () => {
+    const drop = (s: DelveState, uid: number, why: string | null) => {
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "refused", uid, why } });
+      return store;
+    };
+    const rubble = s0.pack.find((c) => c.uid === RUBBLE)!;
+    const says = staysIn(s0, rubble, engine.observe(base).inner);
+    expect(says).toBe("Rubble never leaves your deck.");
+    const poor = withGold(base, 10);
+    expect(staysIn(stall(poor), starter, engine.observe(poor).inner)).toBe(removalLine("short", fenceOf(poor).removalPrice, 10));
+    for (const draw of [pageOf, onPhone]) {
+      const out = drop(base, RUBBLE, says);
+      expect(draw(out)).toContain(`>${html(says)}<`);
+      expect(count(draw(out), "animation:delve-refused-1")).toBe(1);
+      expect(out.getSnapshot().model.picked).toBeNull();
+      out.send({ kind: "local", msg: { t: "refused", uid: RUBBLE, why: says } });
+      expect(count(draw(out), "animation:delve-refused-0"), "again").toBe(1);
+      const hers = drop(base, RUBBLE, null);
+      expect(draw(hers)).toContain(`>${html("Tansy won't trade for Rubble.")}<`);
+      expect(hers.getSnapshot().model.picked).toEqual({ mine: RUBBLE, hers: null });
+      press(out, { mine: starter.uid });
+      expect(draw(out)).not.toContain("animation:delve-refused");
+    }
+  });
+
+  // The same player: her tag said a card for a card, and 11 of the 16 cards took 75 gold too, which nothing told apart.
+  it("marks each starting card with the gold it takes, and says both prices under hers while the pack holds both kinds", () => {
+    const starters = s0.pack.filter((c) => (c.worth?.gold ?? 0) > 0);
+    const plain = Object.entries(game.content.cards).find(([id, d]) => d.type !== "junk" && d.rarity === "common" && d.fenceOnly !== true && !s0.first.some((x) => x.slot.card.card === id))![0];
+    const run = base.inner.run;
+    const only = (keep: (card: string) => boolean): DelveState =>
+      ({ ...base, inner: { ...base.inner, run: { ...run, deck: Object.fromEntries([...Object.entries(run.deck).filter(([, c]) => keep(c.card)), ...(keep(plain) ? [["9500", { ...Object.values(run.deck)[0]!, uid: 9500, card: plain }]] : [])]) } } }) as unknown as DelveState;
+    const started = new Set<string>(starters.map((c) => c.card.card));
+    for (const [s, tag, ways] of [
+      [only((c) => started.has(c)), "starter", { card: false, gold: 75 }],
+      [only((c) => started.has(c) || c === plain), "either", { card: true, gold: 75 }],
+      [only((c) => c === plain), "card", { card: true, gold: 0 }],
+    ] as const) {
+      expect(waysToPay(stall(s), "common")).toEqual(ways);
+      for (const draw of [pageOf, onPhone]) {
+        const page = draw(storeOf(s));
+        const ware = page.slice(page.indexOf(`data-trade="${hers.card}"`));
+        expect(/data-card-for-card="(\w+)"/.exec(ware)![1]).toBe(tag);
+        const pack = page.slice(page.indexOf('data-zone="hand"'));
+        expect(count(pack, 'data-plus-gold="75"')).toBe(stall(s).pack.filter((c) => (c.worth?.gold ?? 0) > 0).length);
+      }
+    }
+  });
+});
+
 // ADDENDUM-13 item 3 (2026-12-20): the Mac's browser check found her page "a bare slate page". It stands in a place of
 // her own, drawn in code from the voxel parts as the title's entrance is (skin/world.ts `doorstep`): the house's door at
-// night and her handcart, each with its lamp, at the page's two sides; between them, the night and the yard. It stands
+// night, with its lamp, at the page's left; past it, the night and the yard. It stands
 // under her wares and the pack, and keeps LN9 as the difficulty page's scene does (new-run.test.tsx).
 /** The sizes the game is played at. */
 const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const;
@@ -325,8 +458,9 @@ function sceneAt(w: number, h: number) {
 
 describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
   const base = frame(FRAME.trader);
-  // The door, the cart and their lamps: inks the night, the bluffs and the yard never use.
-  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep, INK.mist].map((ink) => new Set(ramp(ink)));
+  // The door and its lamp, and what her handcart was drawn in: inks the night, the bluffs and the yard never use. Her cart's
+  // hood was mist, as the night's small stars are, so mist is not among them.
+  const PIECES = [INK.lamp, INK.wine, INK.brass, INK.iron, INK.wood, INK.ash, INK.mantleDeep].map((ink) => new Set(ramp(ink)));
 
   it("draws her page over her scene, at every size", () => {
     for (const [w, h] of SIZES) {
@@ -349,14 +483,15 @@ describe("her place behind her stall (ADDENDUM-13 item 3)", () => {
     }
   });
 
-  it("stands her door and her cart, and their lamps, at the page's two sides at every size", () => {
+  // Regression (a player at the hosted copy, 2026-12-22): her cart stood behind the pack, and the wheels that showed under
+  // a short last row read as somebody's boots. Nothing stands behind the pack.
+  it("stands her door and its lamp at the page's left, and nothing behind the pack, at every size", () => {
     for (const [w, h] of SIZES) {
       const { r, side } = sceneAt(w, h);
       const at = r.pixels.flatMap((ink, i) => (PIECES.some((p) => p.has(ink)) ? [i % r.w] : []));
-      expect(at.filter((x) => x >= side && x < r.w - side), `${w}x${h}, ${side} texels free at each side`).toEqual([]);
+      expect(at.filter((x) => x >= side), `${w}x${h}, ${side} texels at the left`).toEqual([]);
       const door = r.pixels.filter((ink) => ramp(INK.wine).includes(ink)).length;
-      const cart = r.pixels.filter((ink) => ramp(INK.mantleDeep).includes(ink)).length;
-      expect([door, cart].every((k) => k > 5), `${w}x${h}: door ${door}, cart ${cart}`).toBe(true);
+      expect(door, `${w}x${h}`).toBeGreaterThan(5);
     }
   });
 });

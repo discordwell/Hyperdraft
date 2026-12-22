@@ -159,8 +159,8 @@ function Digging(props: OpenRoom) {
 }
 
 /**
- * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door and her handcart at night
- * (world.ts `doorstep`). `clear`: the share of the page's width between the door's side and the cart's.
+ * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door at night (world.ts `doorstep`).
+ * `clear`: the share of the page's width between the door's side and the same at the right.
  */
 export function TraderRoom(props: { readonly clear: number }) {
   return <Behind scene="trader" clear={props.clear} />;

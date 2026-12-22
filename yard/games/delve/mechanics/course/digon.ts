@@ -4,8 +4,10 @@
 // the one fight that matters.
 //
 //   ore    the tuning's `digOnOre` of the place: about a third of a plain fight's, in its seam's metal
-//   who    one of the kind this fight's noise sends, as light as it comes; where one waits already, that one comes the
-//          tuning's `digOnLevels` heavier instead
+//   who    one of the kind this fight's noise sends; where one waits already, that one stays, and gains for it
+//   price  a dig that wakes him costs what he is, his own health. One while he waits gives him the tuning's `digOnHealth` of
+//          the place, times how many digs the act has then seen, at whichever fight: 16, 20, 30, 40 in Act 1. So an act's
+//          first few are cheap, and what the next one costs is told by how often she has dug on before.
 //   most   the tuning's `digOnMost` at each fight, each for the same ore
 //
 // It stands on the pages after a fight won, until she goes on. The boss's own fight has no room below it.
@@ -15,6 +17,7 @@ import { caseDef, emitMech } from "../../../../packages/core/src/index.ts";
 import type { OneMore } from "../noise/index.ts";
 import { caseNoise, oneMore, oneMoreWords, sendAhead } from "../noise/index.ts";
 import { noiseTuning } from "../noise/tuning.ts";
+import { waitsIn } from "../noise/waits.ts";
 import type { CourseRun, Wait } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { caseData, placeOf } from "./data.ts";
@@ -41,10 +44,11 @@ function faceOpen(game: Game, run: RunState): CaseId | null {
   return caseDef(game.content, won.case).tier === "boss" ? null : won.case;
 }
 
-/** How many times she has dug on at the stop the run stands on. */
-const madeHere = (run: RunState, r: Json | null): number => {
+/** How many times she has dug on at the stop the run stands on, and in the act it is in. A run saved before the act's count was kept has the last fight's. */
+const madeSoFar = (run: RunState, r: Json | null): { readonly here: number; readonly act: number } => {
   const on = (r as CourseRun | null)?.on;
-  return on !== undefined && on.act === run.act && on.stop === standsAt(run) ? on.n : 0;
+  if (on === undefined || on.act !== run.act) return { here: 0, act: 0 };
+  return { here: on.stop === standsAt(run) ? on.n : 0, act: on.all ?? on.n };
 };
 
 /** Dig on as it stands on this page, or null where no face stands open. With none left (`left` 0) it is no longer offered. */
@@ -57,10 +61,11 @@ export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt)
   const noise = caseNoise(def);
   const pi = placeIndex(placeOf(game, won, def.act));
   const ore = t.digOnOre[pi] ?? 0;
-  const made = madeHere(run, r);
+  const made = madeSoFar(run, r);
   if ("fault" in noise || ore <= 0) return null;
-  const wait: Wait = { kind: noise.sends, level: 1 };
-  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait, t.digOnLevels), made, left: Math.max(0, t.digOnMost - made) };
+  const more = waitsIn(run) === null ? 0 : (t.digOnHealth[pi] ?? 0) * (made.act + 1);
+  const wait: Wait = { kind: noise.sends, level: 1, ...(more > 0 ? { more } : {}) };
+  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait, 0), made: made.here, left: Math.max(0, t.digOnMost - made.here) };
 }
 
 /** Its ore as a person says it: "2 bluesilver ore". */
@@ -72,13 +77,13 @@ export function digOnMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
   return d === null || d.left <= 0 ? [] : [{ payload: DIG_ON, name: "Dig on", price: oneMoreWords(game, run, d.more), gives: digOnOreWords(d), leave: { worth: digOnWorth(game, run, d) } }];
 }
 
-/** Digs on once: the ore goes in the pack and one more goes ahead. */
+/** Digs on once: the ore goes in the pack, and he who waits ahead has the health of it. */
 export function digOnApply(sim: Sim, r: Json | null): CourseRun {
   const run = sim.state.run;
   const d = digOnHere(sim.game, run, r, { screen: "reward", opening: false });
   if (d === null || d.left <= 0) throw new Error("no face stands open to dig on in");
   const ore = oreOf(r);
   emitMech(sim, COURSE, "dugOn", d.ore, () => `You dig on for ${digOnOreWords(d)}. ${oneMoreWords(sim.game, run, d.more)}.`);
-  sendAhead(run, d.wait, courseTuning(sim.game).digOnLevels);
-  return { ...((r ?? {}) as object), ore: { ...ore, [d.metal]: (ore[d.metal] ?? 0) + d.ore }, on: { act: run.act, stop: standsAt(run), n: d.made + 1 } };
+  sendAhead(run, d.wait, 0);
+  return { ...((r ?? {}) as object), ore: { ...ore, [d.metal]: (ore[d.metal] ?? 0) + d.ore }, on: { act: run.act, stop: standsAt(run), n: d.made + 1, all: madeSoFar(run, r).act + 1 } };
 }

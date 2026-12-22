@@ -15,7 +15,7 @@ import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, blowsOf, each, namesOn, rimePath, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { SIGN, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
 import { courseNow, courseOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -65,6 +65,8 @@ describe("the signs on the page", () => {
   it("draw what a foe holds over the course before a card is laid, and its own sign in place of it once the Work makes one", () => {
     const foe = (ask: string, more: object) => ({ uid: 7, name: "", front: true, lit: true, night: false, snaps: 0, ask, ...more });
     expect(signsNow({ blocks: [{ at: 0 }], foes: [foe("watch", { at: 3, next: 2 }), foe("bearer", { from: 3, to: 5 }), foe("shell", {})] })).toEqual([{ foe: 7, kind: "lit", on: { block: 3 } }, { foe: 7, kind: "covers", on: { block: 3, to: 5 } }]);
+    // His spear is up: the block is as lit, and its hover says that a card laid there draws nothing yet.
+    expect(signsNow({ blocks: [], foes: [foe("watch", { at: 3, next: 2, up: true })] })).toEqual([{ foe: 7, kind: "raised", on: { block: 3 } }]);
     const pick = signsNow({ blocks: [], foes: [foe("household", { at: 3 })] });
     expect(pick.map((s) => s.kind)).toEqual(["laid-pick"]);
     expect(each([...pick, { foe: 7, kind: "pick", on: { block: 3 }, n: 24 }]).map((s) => [s.kind, s.n])).toEqual([["pick", 24]]);
@@ -141,6 +143,35 @@ describe("a Work as it is replayed", () => {
     expect(signs[turned]?.on).toEqual({ block: 0, to: 2 });
     expect(shade(turned)).toEqual([{ block: 3, to: 5 }]);
     expect(shade(turned + 1)).toEqual([{ block: 0, to: 2 }]);
+  });
+
+  it("takes the shade away as the shield comes down, and says so before Work", () => {
+    const f = foeFight([{ key: "bearer", move: "Bash" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
+    const s: DelveState = { inner: f.s, row: laysOf(f) };
+    const obs = engine.observe(s), turn = (obs.inner.screen as { readonly turn: number }).turn, { signs } = obs.turn!.after;
+    const lowered = signs.findIndex((x) => x.kind === "lowers");
+    const kinds = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).map((x) => x.kind);
+    expect([kinds(0), signs[lowered]?.on]).toEqual([expect.arrayContaining(["covers", "lowers"]), { block: 3, to: 5 }]);
+    expect(kinds(lowered + 1)).not.toContain("covers");
+  });
+
+  it("marks on the seam the ore the Mason's Break will shake loose, in her green, and counts the seam up as it does", () => {
+    const f = foeFight([{ key: "maren", move: "Break" }], [], { hard: true });
+    const s: DelveState = { inner: f.s, row: [] };
+    const shown = engine.observe(s), last = courseOf(shown)!.len - 1;
+    expect(seamTaken(signsOn(signsOf({ obs: shown, shown: null, view: engine.present(s) })), last)).toBe(-4);
+    expect(SIGN.loosens.good).toBe(true);
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error(r.reason);
+    const obs = engine.observe(r.state);
+    let view = engine.present(s);
+    const from = courseNow({ obs, shown, view })!.seam.ore;
+    for (const e of told(engine.shown(r.log, shown, obs))) {
+      view = engine.fold(view, e);
+      if (view.seam !== undefined) break;
+    }
+    expect(courseNow({ obs, shown, view })!.seam.ore).toBe(from + 4);
+    expect(courseOf(obs)!.seam.ore).toBe(from + 4);
   });
 
   // 2026-12-22, the coordinator: the ore a Digger takes has to be seen to leave, with the seam's count going down as it does.

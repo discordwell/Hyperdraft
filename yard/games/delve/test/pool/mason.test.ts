@@ -7,13 +7,13 @@ import { game } from "../../content/index.ts";
 import { MASON_KINDS } from "../../content/pool/mason.ts";
 import { course } from "../../mechanics/course/index.ts";
 import { KEEP, KEEPSAKE_WORDS } from "../../mechanics/course/keepsakes.ts";
-import { FOE_HP_AT_LEAF, WALLS_SCALE, WALL_OPS, frontWall, unbattered } from "../../mechanics/course/ops/walls.ts";
+import { FOE_HP_AT_LEAF, WALLS_SCALE, WALL_OPS, unbattered } from "../../mechanics/course/ops/walls.ts";
 import { SCALES, courseScales } from "../../mechanics/course/scales.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { FOE_HP } from "../../mechanics/course/value.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import { callsOf, eventsOf, hitsBy, stackKey } from "../helpers/fake-port.ts";
-import { foldCounted, foldSteps } from "../../mechanics/course/standing.ts";
+import { foldCounted, foldGives } from "../../mechanics/course/standing.ts";
 import { M, built, inline, laid, move, rulesWith, size, stands, unwritten, workOnce } from "./kit.ts";
 
 const wall = inline("wall", { kind: "stands", feeds: "wall", ops: [], wall: { health: size(2), mend: size(1) } });
@@ -36,11 +36,21 @@ describe("P-mason: the walls' ops (synthesis 12.2 S17 to S19)", () => {
     expect(c.built.find((b) => b.uid === 2)!.health).toBe(10 + M() + M());
   });
 
-  it("S18 guardFrom: Behind the Wall gives Guard equal to the health of the wall nearest the foes", () => {
-    const behind = move("behind", { op: "guardFrom", what: "frontWall" });
-    const { f } = workOnce([laid(3, behind, 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 7 }), built(2, wall, 2, { health: 12 })] } });
-    // Walls fire after it in the Work, so it reads their health as the Work reaches it: the nearer, block 3's, 12.
-    expect(f.guard).toBe(12);
+  const rob = move("rob", { op: "robWalls", who: "front", size: size(1) });
+  const healths = (c: { readonly built: readonly { readonly uid: number; readonly health: number }[] }) => [...c.built].sort((a, b) => a.uid - b.uid).map((b) => b.health);
+
+  it("S18 robWalls: each wall standing loses half its health, and the front foe is hit once for M and all they lost", () => {
+    // Laid to their left it fires before they mend, so it takes half of 7 and of 12; laid to their right, after it.
+    const standing = (at: number) => [built(1, wall, at, { health: 7 }), built(2, wall, at + 1, { health: 12 })];
+    const before = workOnce([laid(3, rob, 0)], { cards: [wall], course: { built: standing(1) } });
+    expect([hitsBy(before.f.calls, 3), eventsOf(before.f.calls, "robbed"), healths(before.c)]).toEqual([[M() + 3 + 6], [3, 6], [4 + M(), 6 + M()]]);
+    const after = workOnce([laid(3, rob, 2)], { cards: [wall], course: { built: standing(0) } });
+    expect([hitsBy(after.f.calls, 3), eventsOf(after.f.calls, "robbed"), healths(after.c)]).toEqual([[M() + 6 + 8], [6, 8], [6, 9]]);
+  });
+
+  it("robWalls: a wall of 1 gives nothing and stands", () => {
+    const { c, f } = workOnce([laid(3, rob, 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 1 })] } });
+    expect([hitsBy(f.calls, 3), eventsOf(f.calls, "robbed"), healths(c)]).toEqual([[M()], [], [1 + M()]]);
   });
 
   it("S19 unbatter: a wall to the right of a Gatepost takes a batter hit as a plain one", () => {
@@ -55,11 +65,14 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
   const post = stands("post", { op: "mendWalls", at: "right", size: size(1) });
   const raise = move("raise", { op: "mendWalls", at: "all", size: size(1) });
 
-  it("a mend while a Fold stands strikes the Fold's foe for the health gained (the Fold's words: every wall hits for the health it gains)", () => {
-    // A Gatepost on block 1, a Fold on 2 (one wall: no step yet), a wall on 3. It gives the Fold and the wall M each.
-    const { f } = workOnce([laid(1, post, 0)], { cards: [wall, fold], course: { built: [built(2, fold, 1, { health: 10 }), built(3, wall, 2, { health: 10 })] } });
-    expect(hitsBy(f.calls, 2)[0]).toBe(M());
-    expect(hitsBy(f.calls, 3)[0]).toBe(M());
+  it("a mend while a Fold stands strikes the Fold's foe for the health given (the Fold's words: walls hit for what cards give), and a wall's own gain strikes nothing", () => {
+    // A Gatepost on block 1, a Fold on 2, a wall on 3. The post gives each M; laid now, next to the Fold, it gives the Fold
+    // the Fold's M besides, and once it stands it gives only its own.
+    const course = { built: [built(2, fold, 1, { health: 10 }), built(3, wall, 2, { health: 10 })] };
+    const { f } = workOnce([laid(1, post, 0)], { cards: [wall, fold], course });
+    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[M(), M()], [M()]]);
+    const later = workOnce([], { cards: [wall, fold, post], course: { built: [built(1, post, 0), ...course.built] } });
+    expect([hitsBy(later.f.calls, 2), hitsBy(later.f.calls, 3)]).toEqual([[M()], [M()]]);
   });
 
   it("a mend with no Fold standing strikes nothing", () => {
@@ -75,8 +88,8 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
 
   // Regression (2026-12-22, a fresh player on Hard): laid beside Raise the Fold it hit for 13 and for 53, and gave no Guard
   // until its second turn.
-  it("a Rampart laid while a Fold stands gives Guard for the gain it hits for at once; with no Fold it gains nothing yet", () => {
-    const first = (standing: ReturnType<typeof built>[]) => workOnce([laid(1, rampart, 3)], { cards: [rampart, wall, fold], course: { built: standing } }).f;
+  it("a Rampart just laid gives Guard for what a card next to it gives it, as much as it hits for; with no Fold it gains nothing yet", () => {
+    const first = (standing: ReturnType<typeof built>[]) => workOnce([laid(1, rampart, 3), laid(9, stands("post", { op: "unbatter", at: "right" }), 4)], { cards: [rampart, wall, fold], course: { len: 5, built: standing } }).f;
     const under = first([built(2, fold, 0, { health: 10 }), built(3, wall, 1, { health: 10 }), built(4, wall, 2, { health: 10 })]);
     const hit = hitsBy(under.calls, 1)[0]!;
     expect(hit).toBeGreaterThan(M());
@@ -97,16 +110,9 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
     expect([c.built.find((b) => b.uid === 1)!.health, c.built.find((b) => b.uid === 3)!.health]).toEqual([10 + M(), 10 + M() + M()]);
   });
 
-  it("Behind the Wall with no wall standing gives no Guard", () => {
-    const behind = move("behind", { op: "guardFrom", what: "frontWall" });
-    const { f } = workOnce([laid(3, behind, 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 0, flat: true })] } });
-    expect(f.guard).toBe(0);
-  });
-
-  it("the front wall is the one on the last block, a Fold among them; a flat one is not", () => {
-    const r = rulesWith("fell", [wall, fold]);
-    const c = { built: [built(1, wall, 0, { health: 9 }), built(2, fold, 1, { health: 4 }), built(3, wall, 2, { health: 0, flat: true })] } as never;
-    expect(frontWall(c, r.data)?.uid).toBe(2);
+  it("Rob the Walls with no wall standing hits for its own M, and a flat wall is none", () => {
+    const { f } = workOnce([laid(3, move("rob", { op: "robWalls", who: "front", size: size(1) }), 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 0, flat: true })] } });
+    expect([hitsBy(f.calls, 3), eventsOf(f.calls, "robbed")]).toEqual([[M()], []]);
   });
 });
 
@@ -120,7 +126,7 @@ describe("P-mason: the mason road's cards", () => {
 
   it("each mason op's card says what it does, at its numbers", () => {
     expect(words("raisecourse")).toContain(`Every wall standing gains ${2 * M()} health`);
-    expect(words("behindwall")).toContain("Guard equal to the health of the wall nearest the foes");
+    expect(words("behindwall")).toBe(`Every wall loses half its health. Hit the front foe for ${M()} and for all they lose.`);
   });
 
   it("the ops that grow with the walls standing say so to the routes measure, and the others name no count", () => {
@@ -168,32 +174,31 @@ describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () =
     expect([f.stacks.get(stackKey(100, "blinded")), f.stacks.get(stackKey(101, "blinded"))]).toEqual([3, 3]);
   });
 
-  it("the Fold still counts the other walls, as its face says: two other walls give its first step, and a second Fold changes nothing", () => {
+  it("the Fold still counts the other walls, as its face says: with two of them it gives 3 times its size, and a second Fold changes nothing", () => {
     const op = MASON_KINDS.fold.course.ops[0] as Parameters<typeof foldCounted>[0];
     const data = rulesWith("fell", [wall, theFold]).data;
     const read = (folds: number) => {
       const c = { built: walls(folds) } as never;
-      return [foldCounted(op, c, data), foldSteps(op, c, data, courseTuning(game))];
+      return [foldCounted(op, c, data), foldGives(op, c, data, courseTuning(game))];
     };
-    expect([read(0), read(1), read(2)]).toEqual([[2, 1], [2, 1], [2, 1]]);
+    expect([read(0), read(1), read(2)]).toEqual([[2, 3], [2, 3], [2, 3]]);
   });
 
   // Regression (2026-12-21): the rules' page said "the walls standing, counted from the second", straight after "each
   // wall, the Fold among them", so a player with the Fold and one wall waited for a step the Work never gives.
-  it("the rules' page says the count as the Work reads it: the other walls and no Fold, with the size once, 3 and 6 times for two, three and four", () => {
-    const op = MASON_KINDS.fold.course.ops[0] as Parameters<typeof foldSteps>[0];
+  it("the rules' page says the count as the Work reads it: the other walls and no Fold, with the size once for one, 3, 6 and 10 times for two, three and four", () => {
+    const op = MASON_KINDS.fold.course.ops[0] as Parameters<typeof foldGives>[0];
     const data = rulesWith("fell", [wall, theFold]).data;
-    const steps = (others: number, from = op.from) => {
+    const gives = (others: number, from = op.from) => {
       const c = { built: [built(10, theFold, 0, { health: 10 }), ...Array.from({ length: others }, (_, i) => built(20 + i, wall, 1 + i, { health: 10 }))] } as never;
-      return foldSteps({ ...op, from }, c, data, courseTuning(game));
+      return foldGives({ ...op, from }, c, data, courseTuning(game));
     };
-    const times = (n: number) => (n === 1 ? "once" : `${n} times`);
     const text = (id: string) => course.rules.find((r) => r.id === id)!.text;
-    expect(steps(1)).toBe(0);
-    expect(text("course.fold-strike")).toContain(`The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size ${times(steps(2))}, with three ${times(steps(3))}, with four ${times(steps(4))}, and more after; with one, nothing more.`);
+    expect([gives(0), gives(1)]).toEqual([1, 1]);
+    expect(text("course.fold-strike")).toContain(`It gives its own size, ${gives(2)} times that with two other walls standing, ${gives(3)} times with three, ${gives(4)} times with four, and more after. It never counts itself or a second Fold.`);
     expect(text("course.count")).toContain("Raise the Fold the other walls standing from the second,");
-    // Under Mason's Plumb it pays from the first of them, and a Fold alone still gives nothing.
-    expect([steps(0, KEEP.masonplumb.from), steps(1, KEEP.masonplumb.from)]).toEqual([0, 1]);
+    // Under Mason's Plumb it pays from the first of them, and a Fold alone gives no more.
+    expect([gives(0, KEEP.masonplumb.from), gives(1, KEEP.masonplumb.from)]).toEqual([1, 3]);
     expect(KEEPSAKE_WORDS.masonplumb).toContain("Raise the Fold counts from the first other wall.");
   });
 });

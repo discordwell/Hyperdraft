@@ -30,7 +30,7 @@ import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { metalInk } from "./bar.tsx";
 import { RUN } from "./skin.tsx";
-import type { AtBoss, GlyphName, Model, Place, Shape } from "./shape.tsx";
+import type { AtBoss, AtNext, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { RUN_ART } from "./shape.tsx";
 import { WaitMark } from "./waits.tsx";
 
@@ -285,7 +285,7 @@ function HereMark(props: { readonly hero: string; readonly x: number; readonly y
  * on any part of the section (screen.text-contrast: "Trader" at 2.07:1 and "Hard fight" at 2.26:1 on the section's sky
  * at 1024 by 768); where Wren stands is her picture (`HereMark`). The key itself is the shell's (ask G2-map-key).
  */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly atBoss?: AtBoss | undefined; readonly style?: CSSProperties }) {
+export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly style?: CSSProperties }) {
   const { map, w, h } = props;
   const centres = stopCentres(map, w, h);
   const here = map.at === null ? undefined : centres.at.get(map.at);
@@ -299,6 +299,10 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
       {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
       {/* Who waits with the boss stands at his right hand, Wren's own mark at a stop's left. */}
       {props.atBoss !== undefined && foot !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
+      {props.atNext?.stops.map((id) => {
+        const c = centres.at.get(id);
+        return c === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={Math.round(centres.size * 0.8)} style={{ position: "absolute", left: c.x + centres.size * 0.62 + 4, top: c.y - centres.size * 0.42, zIndex: 1 }} />;
+      })}
       {harderAhead(map).map((s) => {
         const c = centres.at.get(s.id);
         if (c === undefined) return null;
