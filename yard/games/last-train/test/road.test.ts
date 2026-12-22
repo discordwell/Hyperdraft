@@ -24,9 +24,10 @@ import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { Term } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Way } from "../mechanics/road/index.ts";
+import { standsOnTrain } from "../mechanics/road/train.ts";
 import { fightTrain, runTrain, take, winFight } from "./helpers/chart-walk.ts";
 import type { Difficulty, Has, Run } from "./helpers/road-stops.ts";
-import { DIFFICULTIES, asks, changed, choose, firstRun, has, inFight, standing, wayOf } from "./helpers/road-stops.ts";
+import { DIFFICULTIES, asks, between, changed, choose, firstRun, has, inFight, standing, wayOf } from "./helpers/road-stops.ts";
 
 const t = TRAIN_TUNING;
 /** The money, fittings and cards a stop may ask for. */
@@ -89,8 +90,15 @@ function keepsItsWord(before: GameState, choice: string): GameState {
   let page: Page | undefined;
   for (const said of sentencesOf(way)) {
     const read = SENTENCES.find(([re]) => re.test(said));
+    // A fitting there for the taking is named, and hers.
+    const relic = Object.values(game.content.relics).find((r) => said.startsWith(`${r.name}: `));
+    if (relic !== undefined) {
+      expect(after.run.relics).toContain(relic.id);
+      want.fittings = 1;
+      continue;
+    }
     if (read === undefined) {
-      page = told(said, before, after) ?? page;
+      told(said, before, after);
       continue;
     }
     const { has: more, page: opens } = read[1](said.match(read[0])!, before);
@@ -104,14 +112,8 @@ function keepsItsWord(before: GameState, choice: string): GameState {
   return after;
 }
 
-/** A sentence that is a debt, a rider's help, or what a fight is for; or one fitting there for the taking, whose page it gives. */
-function told(said: string, before: GameState, after: GameState): Page | void {
-  const named = said.match(/^([^:]+): /);
-  const relic = named === null ? undefined : Object.values(game.content.relics).find((r) => r.name === named[1]);
-  if (relic !== undefined) {
-    expect(after.screen).toMatchObject({ screen: "reward", queue: [{ choice: "prizeRelic", options: [relic.id] }] });
-    return { fittings: 1 };
-  }
+/** A sentence that is a debt, a rider's help, or what a fight is for. */
+function told(said: string, before: GameState, after: GameState): void {
   const rider = RIDER_KEYS.find((k) => !(runTrain(before).riders ?? []).includes(k) && (runTrain(after).riders ?? []).includes(k));
   if (rider !== undefined) return void expect(said.length).toBeGreaterThan(0);
   // A bill, his own words; a fight won is its own test; the tab, the asked-for fight and a jumped row are too.
@@ -469,6 +471,15 @@ describe("a stop that asks which one", () => {
     expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
   });
 
+  // Its answer was said only as the last thing she could sell went, so nobody heard it.
+  it("a stop that takes as many as she likes answers her when she says that is all", () => {
+    for (const [stands, choice] of [["a3-auction", "sell"], ["a3-tent", "repent"]] as const) {
+      const at = choose(standing("unknown", { ...RICH, act: 3, stands }), choice).state;
+      const done = choose(choose(at, `it/${uidOf(at, "Headbutt")}`).state, "enough").state;
+      expect(mapView(game, done.run)!.scenes!.map((x) => x.id)).toEqual([`${stands}/${choice}`]);
+    }
+  });
+
   it("Death takes a rare card or a fitting for his favour, and nothing else", () => {
     const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-wait" }), "favour").state;
     expect(asks(at).ways.map((w) => w.name)).toEqual(["Give him Dead Man's Switch", "Give him Cab Lantern", "Go back"]);
@@ -517,6 +528,40 @@ describe("the Devil's bills of sale", () => {
       expect(asks(well).ways.map((w) => w.payload)).not.toContain("road:rest");
       expect(asks(well).ways).toHaveLength(3);
     }
+  });
+});
+
+// ---- the train between fights ----------------------------------------------------------------------------------------
+
+describe("the run's own train between fights", () => {
+  /** A fight won with these cards on these carriages. */
+  const fought = (s: GameState, cars: Readonly<Record<number, string>>): GameState => {
+    const f = inFight(s, "a1_gate");
+    const on = Object.fromEntries(Object.entries(cars).map(([n, name]) => [n, uidOf(f, name)]));
+    encSim({ game, state: f, log: createLog(false) }).enc.mech![TRAIN] = { ...fightTrain(f), cars: on } as never;
+    const after = winFight(f).state;
+    after.screen = { screen: "board" };
+    return after;
+  };
+  const stands = (s: GameState, n: number): (string | null)[] => standsOnTrain(s.run, runTrain(s), n).map((uid) => (uid === null ? null : game.content.cards[s.run.deck[uid as CardUid]!.card]!.name));
+
+  it("is the cards that stood in the most of its fights, in the order they mostly stood", () => {
+    const s = between({ act: 1 });
+    expect(stands(s, 3)).toEqual([null, null, null]);
+    const one = fought(s, { 1: "Coal Shovel", 3: "Steam Hammer" });
+    expect(stands(one, 3)).toEqual(["Coal Shovel", "Steam Hammer", null]);
+    const three = fought(fought(one, { 2: "Cowhand", 3: "Steam Hammer" }), { 1: "Steam Hammer", 2: "Cowhand" });
+    expect(stands(three, 3)).toEqual(["Coal Shovel", "Cowhand", "Steam Hammer"]);
+    // With room for two, the one that stood in the fewest is off.
+    expect(stands(three, 2)).toEqual(["Cowhand", "Steam Hammer"]);
+  });
+
+  it("shows the card his bill is on whether or not it ever stood, and none that has left the deck", () => {
+    const s = fought(between({ act: 1 }), { 1: "Coal Shovel", 2: "Steam Hammer" });
+    s.run.mech = { ...s.run.mech, [TRAIN]: { ...runTrain(s), road: { ...runTrain(s).road, bills: [uidOf(s, "Cowhand")] } } };
+    expect(stands(s, 2)).toContain("Cowhand");
+    delete s.run.deck[uidOf(s, "Coal Shovel")];
+    expect(stands(s, 3)).toEqual(["Steam Hammer", "Cowhand", null]);
   });
 });
 

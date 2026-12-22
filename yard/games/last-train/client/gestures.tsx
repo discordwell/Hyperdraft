@@ -14,6 +14,8 @@
 // | Wide open (`endTurn:<the marked lays>:wo`)| its last, its cost on it                                 | click it                      |
 // | move the sight (the act `aim:<foe>`)     | the foe's figure and plate, no card picked up             | click it                      |
 // | a card taken out at the shop             | REMOVE A CARD, the card in the deck it opens, the button  | click each                    |
+// | a card sold at the shop (`road:sell/`)   | SELL A CARD, the card in the deck it opens, the button    | click each                    |
+// | which one a stop takes (`road:it/`)      | the card or the fitting in the deck laid out, the button  | click each                    |
 // | a card chosen, DONE, every page's action | a button with the action's key                            | click it                      |
 //
 // No press or touch alone plays a card (the shell's hand and drag specs, the owner's deliberate drops): a hand card
@@ -24,14 +26,22 @@ import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL } from "./shape.tsx";
+import { SELL_OPEN } from "./pages.tsx";
+import { givenUid } from "./stop.tsx";
 
-export const gestures: Gestures<Shape> = (l, obs) => {
+/** The payloads of a card sold and of what a stop is given (mechanics/road/shop.ts, stops.ts). */
+const SELLS = "road:sell/";
+const GIVES = "road:it/";
+
+export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   if (a.t === "lay") return { kind: "drag", from: SEL.handCard(a.card), to: SEL.drop(DROP.flatcar(a.flatcar)) };
   if (a.t === "inner") {
     const x = a.action;
-    // At the shop REMOVE A CARD opens her deck, a card of it is picked, and the button under it takes it (page.ts, `via`).
-    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [TAKE_OUT.open, TAKE_OUT.pick(x.card as unknown as number)].map(SEL.control) };
+    // At the shop REMOVE A CARD opens her deck, a card of it is picked, and the button under it takes it (page.ts, `via`). At a stop it is open.
+    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [...(o.inner.screen.view === "study" ? [] : [TAKE_OUT.open]), TAKE_OUT.pick(x.card as unknown as number)].map(SEL.control) };
+    if (x.t === "mech" && x.payload.startsWith(SELLS)) return { kind: "click", at: SEL.action(l.key), via: [SELL_OPEN, TAKE_OUT.pick(Number(x.payload.slice(SELLS.length)))].map(SEL.control) };
+    if (x.t === "mech" && x.payload.startsWith(GIVES)) return { kind: "click", at: SEL.action(l.key), via: [SEL.control(TAKE_OUT.pick(givenUid(x.payload.slice(GIVES.length))))] };
     if (x.t === "endTurn") return { kind: "click", at: SEL.control(x.payload.endsWith(":wo") ? CONTROL.wideOpen : x.payload.endsWith(":hb") ? CONTROL.highball : CONTROL.endTurn) };
     if (x.t === "play") return { kind: "drag", from: SEL.handCard(x.card), to: x.target === null ? SEL.stageAim : SEL.drop(DROP.foe(x.target)) };
   }

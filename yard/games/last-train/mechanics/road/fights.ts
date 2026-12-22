@@ -5,7 +5,7 @@
 // - `idle`: the turns the Company Town builds nothing. `lighter`: how much less health each of its models has.
 // - `answers`: the pulls of the Devil's that Mabel answers. `sitting`: the brakes he throws that the cow is sitting on.
 //
-// `fightCloses`, once it is over: what each card's carriage did, for the Devil to go by; and, won, what is paid on top (a common
+// `fightCloses`, once it is over: what each card's carriage did, for the Devil to go by, and where it stood; and, won, what is paid on top (a common
 // fitting; both of a hard fight's; what a stop's own fight was for) and what is owed no more.
 
 import type { CaseTier, EncSim, EnemyId, RelicId, RewardGrant } from "../../../../packages/core/src/index.ts";
@@ -80,6 +80,15 @@ export function fightCloses(es: EncSim, s: TrainState | null, before: TrainRun, 
     const worked: Record<string, number> = { ...roadOf(out).worked };
     for (const [uid, n] of did) worked[uid] = (worked[uid] ?? 0) + n;
     out = onRoad(out, { worked });
+  }
+  const on = Object.entries(s?.cars ?? {}).filter(([, uid]) => run.deck[uid as never] !== undefined);
+  if (on.length > 0) {
+    const stood: Record<string, readonly [number, number]> = { ...roadOf(out).stood };
+    for (const [place, uid] of on) {
+      const [fights, places] = stood[uid] ?? [0, 0];
+      stood[uid] = [fights + 1, places + Number(place)];
+    }
+    out = onRoad(out, { stood });
   }
   if (!won) return offRoad(out, "fight");
   const pays = (g: RewardGrant): void => void enc.bonusRewards.push(g);

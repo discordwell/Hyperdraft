@@ -55,6 +55,10 @@ export function collect(sim: Sim, r: TrainRun): TrainRun {
 /** "Steam Hammer", "Steam Hammer and Cowhand": the cards he would take. */
 export const namesOf = (game: Game, run: RunState, uids: readonly number[]): string => uids.map((uid) => labelOf(game, run, uid)).join(" and ");
 
+/** A bill on these cards, by uid, and what it will cost. */
+export type Bill = { readonly cards: readonly number[]; readonly words: string };
+export const billOn = (game: Game, run: RunState, cards: readonly number[]): Bill => ({ cards, words: billWords(game, run, cards) });
+
 /** What a bill on these cards will cost, and when. */
 export const billWords = (game: Game, run: RunState, uids: readonly number[]): string =>
   `He takes ${namesOf(game, run, uids)} and ${uids.length === 1 ? "a carriage" : `${uids.length} carriages`} as Act 3 starts.`;

@@ -13,7 +13,7 @@
 // events, so a car coupled at the whistle stands on the stage before it fires. The shown log wraps each car's fire and
 // its acts in a `car` block, so the cue table sets the car's pose and shot before its hits (contract.md, `shown`).
 
-import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RunState, View } from "../../../packages/core/src/index.ts";
 import {
   NEW_PROFILE,
   actionKey,
@@ -41,8 +41,14 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
+import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
+import { standing } from "../mechanics/road/riders.ts";
+import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
+import { stopNow } from "../mechanics/road/stops.ts";
+import { carriedWords } from "../mechanics/road/terms.ts";
+import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { aimAhead, layAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
@@ -59,7 +65,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, Shape, Started, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -520,13 +526,35 @@ function reveals(e: GameEvent): boolean {
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
+/** The run's train as it stands between fights: the cards most often on it, and who rides. */
+function trainOf(g: Game, run: RunState): RunTrain {
+  const r = trainRunOf(run);
+  const { bills = [] } = roadOf(r);
+  const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
+  return {
+    cars: standsOnTrain(run, r, n).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
+    riders: (r?.riders ?? []).filter(isRider),
+  };
+}
+
+/** What a step did on the road that its pictures show: who got on and who was passed, and the train before the Devil took his carriages off it. */
+function didOnRoad(g: Game, before: RunState, after: RunState): RoadDid | null {
+  const [was, is] = [trainRunOf(before), trainRunOf(after)];
+  const taken = (is?.riders ?? []).find((k) => !(was?.riders ?? []).includes(k));
+  if (taken !== undefined && isRider(taken)) return { taken, passed: standing(before, was).filter((k) => k !== taken) };
+  const collected = after.act === 3 && before.act === 2 && (roadOf(was).bills ?? []).length > 0;
+  return collected ? { collected: trainOf(g, before) } : null;
+}
+
 function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   if (a.t === "open") {
     const r = openFight(g, s.start!.id, s.inner);
     return { ok: true, state: { inner: r.state, seam: [], start: { ...s.start!, opened: true } }, action: a, log: r.events as unknown as Log<LtEvent> };
   }
   const r = step(g, s.inner, a.t === "inner" ? a.action : actOf(a));
-  return r.ok ? { ok: true, state: { inner: r.state, seam: seamOf(r.events) }, action: a, log: r.events as unknown as Log<LtEvent> } : { ok: false, reason: REFUSED };
+  if (!r.ok) return { ok: false, reason: REFUSED };
+  const did = didOnRoad(g, s.inner.run, r.state.run);
+  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 
 /** Each start as it waits at its fight. */
@@ -551,7 +579,11 @@ export const engine: Engine<Shape> = {
     const berths = berthCards(s.inner.run, train);
     const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, boltedOf(g, s.inner.run));
     const start = startAt(s);
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }) };
+    const { run } = s.inner;
+    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
+    const { bills = [] } = roadOf(train);
+    const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

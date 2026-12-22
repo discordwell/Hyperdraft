@@ -155,7 +155,7 @@ const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.c
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === true ? { removing: true as const } : {}), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -174,7 +174,7 @@ export const slice: Slice<Shape> = {
         return { ...local, picked: msg.flatcars };
       case "removing": {
         const { removing: _shut, ...rest } = local;
-        return msg.open ? { ...rest, removing: true } : rest;
+        return msg.open === false ? rest : { ...rest, removing: msg.open };
       }
       case "details": {
         const { details: _shut, ...rest } = local;

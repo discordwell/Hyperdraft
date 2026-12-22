@@ -5,8 +5,8 @@
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { LtObs } from "./shape.tsx";
 
-/** The strip's top (the bar's foot), its height, the ground under its rail, the engine's height in it and the train's gap to the window's sides. */
-export const STRIP = { top: 36, high: 156, foot: 30, engine: 92, edge: 28 } as const;
+/** The strip's top (the bar's foot), its height, the ground under its rail, the engine's height in it and its least, the train's gap to the window's sides, and the width of the chart's key over its right end. */
+export const STRIP = { top: 36, high: 156, foot: 30, engine: 92, least: 72, edge: 28, key: 400 } as const;
 /** The least height the chart keeps under the strip: under it the page has no strip. */
 export const CHART_LEAST = 420;
 

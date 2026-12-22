@@ -4,13 +4,14 @@
 import type { CardUid, Game, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards, removableAt } from "../../../../packages/core/src/index.ts";
 import type { RoadAsk, TrainRun } from "../types.ts";
-import { billWords, nail, namesOf, nextBilled } from "./bills.ts";
+import type { Bill } from "./bills.ts";
+import { billOn, billWords, nail, namesOf, nextBilled } from "./bills.ts";
 import type { At } from "./steps.ts";
 import { changeMost, dropCard, dropFitting, earn, money, oneOfEach } from "./state.ts";
 import { owing, owedWords } from "./terms.ts";
 import { FITTING, billWorth, leaves, moneyWorth, once } from "./worth.ts";
 
-export type AskChoice = { readonly it: string; readonly name: string; readonly price: string; readonly gives: string; readonly worth: number };
+export type AskChoice = { readonly it: string; readonly name: string; readonly price: string; readonly gives: string; readonly worth: number; readonly bill?: Bill };
 type AskRow = {
   /** What the choice that asks says of itself, before. */
   readonly says: (at: At, most?: number) => string;
@@ -66,16 +67,19 @@ const taken = (sim: Sim, it: string): void => (isFitting(it) ? dropFitting(sim, 
 const REPENTING = 5;
 const FAVOUR = { run: true } as const;
 
+/** What the Devil pays for a card left on his siding, as the rules say it; he says it himself as he offers it. */
+export const SIDING_PAYS = "Leave a card on that siding, and he pays you twice what it's worth.";
+
 export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   siding: {
-    says: () => "Leave a card on that siding, and he pays you twice what it's worth. He nails a bill of sale to the card that has activated most of those you keep.",
+    says: () => `${SIDING_PAYS} He nails a bill of sale to the card that has activated most of those you keep.`,
     asks: () => "a card and a bill of sale",
     choices: ({ game, run, r }) =>
       listed(game, run).flatMap(({ uid, label }) => {
         const on = nextBilled(game, run, r, 1, uid);
         if (on.length === 0) return [];
         const pays = 2 * cardPrice(game, run, uid);
-        return [{ it: String(uid), name: `Leave ${label}`, price: `a bill of sale on ${namesOf(game, run, on)}`, gives: `Get ${pays} ${money(game)}. ${billWords(game, run, on)}`, worth: once(run, moneyWorth(pays)) + leaves(game, run, uid) + billWorth(game, run, on) }];
+        return [{ it: String(uid), name: `Leave ${label}`, price: `a bill of sale on ${namesOf(game, run, on)}`, gives: `Get ${pays} ${money(game)}. ${billWords(game, run, on)}`, worth: once(run, moneyWorth(pays)) + leaves(game, run, uid) + billWorth(game, run, on), bill: billOn(game, run, on) }];
       }),
     does: (sim, r, it) => {
       const pays = 2 * cardPrice(sim.game, sim.state.run, Number(it) as CardUid);

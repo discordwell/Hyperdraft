@@ -408,6 +408,15 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     out.push({ id, tags: [pageTag(g, s.inner), ...caseTags(s.inner), ...tags], save: s });
   };
   const has = (id: string): boolean => ids.has(id);
+  /** Fittings offered (a hard fight's, a Wreck's better one), and the page the run goes on to once one is taken. */
+  const fittingsOffered = (at: GameState): boolean => at.screen.screen === "reward" && at.screen.queue[0]?.choice !== "card";
+  const offered = (at: GameState): void => {
+    if (has("reward-relic")) return;
+    push("reward-relic", lt(own(at)));
+    const take = legalActions(g, at).find((l) => l.action.t === "takeRelic");
+    const t = take === undefined ? null : go(g, at, take.action);
+    if (t !== null) push("relic-taken", lt(own(t.s)));
+  };
 
   // Daisy's own health on every frame of the walk: what she has lost, under the tough count, from her own, never under half.
   const { maxHp } = first.run;
@@ -518,13 +527,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         if (t !== null && set !== null) push("reward-berth-set", lt(t.s), [...(won === null ? [] : [wonTag(won)]), berthTag(set)]);
       }
     } else if (sc.view === "reward") {
-      // A fitting offered (a hard fight's, a boss's), and the page the run goes on to once one is taken.
-      if (!has("reward-relic")) {
-        push("reward-relic", lt(own(s)));
-        const take = o.legal.find((l) => l.action.t === "takeRelic");
-        const t = take === undefined ? null : go(g, s, take.action);
-        if (t !== null) push("relic-taken", lt(own(t.s)));
-      }
+      offered(s);
     } else if (sc.view !== "encounter") {
       push(sc.view, lt(own(s)));
     }
@@ -545,7 +548,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   if (lost.screen.screen === "over" && lost.screen.result === "lost") push("ending-lost", lt(lost));
 
   // What the walk may not meet on the chart, from the first seed's run whose policy, Daisy tough, comes to it: a board with
-  // two stops open or more in Act 1; what a stop of the road asks, such a stop taken where the chart offers one.
+  // two stops open or more in Act 1; what a stop of the road asks, such a stop taken where the chart offers one; the fittings
+  // a hard fight pays, by the same.
   const asks = (t: GameState): boolean => legalActions(g, t).some((l) => l.action.t === "mech" && l.action.payload.startsWith(ROAD_ACT));
   const askingStop = (t: GameState, stop: string): boolean => {
     const kind = t.run.map?.stops.find((x) => x.id === stop)?.kind;
@@ -553,15 +557,17 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     return d?.does === "event";
   };
   const chartFinds: readonly (readonly [id: string, act: number | null, want: (t: GameState) => boolean, prefer: (t: GameState, stop: string) => boolean])[] = [
-    ["run-ways", 1, (t) => legalActions(g, t).filter((l) => l.action.t === "travel").length >= 2, () => false],
-    ["run-stop", null, asks, askingStop],
+    ["run-ways", 1, (t) => t.screen.screen === "board" && legalActions(g, t).filter((l) => l.action.t === "travel").length >= 2, () => false],
+    ["run-stop", null, (t) => t.screen.screen === "board" && asks(t), askingStop],
+    ["reward-relic", null, fittingsOffered, (t, stop) => t.run.map?.stops.find((x) => x.id === stop)?.kind === "hard"],
   ];
   for (const [id, act, want, prefer] of chartFinds) {
     for (let k = 2; k <= 40 && !has(id); k++) {
       let t: GameState = withHealth(newRun(g, { seed: seed(k), difficulty: "regular", ...(variant === null ? {} : { tuning: variant }) }), TOUGH, TOUGH);
       for (let i = 0; i < 2000 && t.screen.screen !== "over" && (act === null || t.run.act <= act); i++) {
-        if (t.screen.screen === "board" && want(t)) {
-          push(id, lt(own(t)));
+        if (want(t)) {
+          if (id === "reward-relic") offered(t);
+          else push(id, lt(own(t)));
           break;
         }
         const to = t.screen.screen === "board" ? legalActions(g, t).find((l) => l.action.t === "travel" && prefer(t, l.action.stop)) : undefined;

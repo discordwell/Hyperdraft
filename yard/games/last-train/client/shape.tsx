@@ -24,6 +24,7 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, Shel
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
+import type { StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
@@ -31,6 +32,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
 import { drawnAs } from "../content/keys.ts";
+import type { RiderKey } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 
 export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
@@ -65,7 +67,20 @@ export type LtState = {
   readonly seam: readonly EndingPanel[];
   /** The start this is (content/starts.ts), and whether its fight has been opened. Absent: a run of his own. */
   readonly start?: { readonly id: StartId; readonly opened: boolean };
+  /** What the last step did on the road, for its pictures: kept, as the seam is, until the next step. Absent: nothing they show. */
+  readonly did?: RoadDid;
 };
+
+/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
+export type Coupled = { readonly kind: string | null; readonly billed: boolean };
+/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. */
+export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[] };
+/** `taken`: the rider the train slowed for, and those it `passed`. `collected`: the train as it was before the Devil took what his bills were on. */
+export type RoadDid = { readonly taken?: RiderKey; readonly passed?: readonly RiderKey[]; readonly collected?: RunTrain };
+/** A rider aboard: her name and what she does for the train. */
+export type Aboard = { readonly key: RiderKey; readonly name: string; readonly text: string };
+/** The road as the pages between fights read it. `stop`: what the stop the train stands at asks, a choice that can't be taken in it too; null in a fight. */
+export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain };
 
 export type LtAction =
   /** Every action of the pack's, its key the pack's own. */
@@ -152,6 +167,12 @@ export type LtObs = {
   readonly carriages?: number;
   /** The start this is. Absent: a run of his own. */
   readonly start?: Started;
+  /** The run's train as the pages and pictures between fights draw it, and what the road asks: nothing in a fight, which a stop or an act may open on with its pictures still over it. */
+  readonly road?: RoadObs;
+  /** Who rides aboard, each with her help in words, in a fight too. Absent: nobody. */
+  readonly aboard?: readonly Aboard[];
+  /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
+  readonly billed?: readonly number[];
 };
 
 /** A start of the game's on the page (content/starts.ts): waiting at its fight, in it, or past it, won or lost. */
@@ -211,9 +232,10 @@ export type Local = {
   readonly made?: Made;
   /**
    * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
-   * its price, the deck opens only on a press of it, and its way back removes no card and takes no money); absent shut.
+   * its price, the deck opens only on a press of it, and its way back removes no card and takes no money), or `"sell"`, to
+   * pick the one she buys back; absent shut.
    */
-  readonly removing?: true;
+  readonly removing?: true | "sell";
   /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
   readonly ending?: Ending;
   /** What a foe says as it falls, while its fall plays (absent: nothing). */
@@ -287,7 +309,7 @@ export type Msg =
   | { readonly t: "won"; readonly won: Won }
   | { readonly t: "berthed"; readonly berthed: BerthSet }
   | { readonly t: "picked"; readonly flatcars: number }
-  | { readonly t: "removing"; readonly open: boolean }
+  | { readonly t: "removing"; readonly open: boolean | "sell" }
   | { readonly t: "details"; readonly on: boolean };
 
 export type Model = {
@@ -307,7 +329,7 @@ export type Model = {
   /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
   readonly brief?: readonly EnemyView[];
   readonly made?: Made;
-  readonly removing?: true;
+  readonly removing?: true | "sell";
   readonly ending?: Ending;
   readonly saying?: { readonly by: string; readonly text: string };
   readonly details?: true;

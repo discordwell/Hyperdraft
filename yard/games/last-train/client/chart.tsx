@@ -6,10 +6,9 @@
 //   (BRIEF 5.27, the owner's golden rule); the stops open now are the page's controls, one a legal `travel` each.
 // - Each fight's trouble marks (core `CaseDef.marks`, carried on each stop's view before it is chosen; LN360) hung
 //   under its stop by the trouble's sign, and said by the key over the map.
-// - Under the map, what the stop stood on offers before the next row: Water's choice (a drink or the engine shed), what a
-//   stop of the road asks (its choices, each with what it asks and gives) and a Berth's card (the board's module offers,
-//   core `hubOffers`), each its control; what the last step set or picked up, said in their place; and any other legal
-//   action as a plain control.
+// - Under the map, what the stop stood on offers before the next row: Water's choice (a drink or the engine shed) and a
+//   Berth's card, each its control; what the last step set or picked up, said in their place; and any other legal action as
+//   a plain control. A stop that asks something of her has a page of its own in the chart's place (stop.tsx).
 //
 // The map is drawn across, as the line runs: the act's twelve rows from the left to the end of the line at the right.
 // Drawn as a climb (A1 r1), rows of 44 px stops stood 60 px apart on a wide screen and over each other wherever a stop
@@ -41,20 +40,23 @@ import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { MarkSaid, foePage, roadPage } from "./wiki.tsx";
+import { MarkSaid, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BERTH } from "../content/keys.ts";
-import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
-import type { BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
+import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { BILL } from "./road.tsx";
+import { Standing } from "./staged.tsx";
+import { StopPage, stopOf } from "./stop.tsx";
 import { stripFor } from "./strip.tsx";
 import { PhoneRunBody } from "./phone/chart.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
+import { TAP } from "./phone/rect.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -251,12 +253,17 @@ function Waiting(props: { readonly act: number }) {
   );
 }
 
+/** Whether a stop is one of the road's that says its own name: an Unknown the run knows. */
+const KNOWN = (s: MapFacts["stops"][number]): boolean => s.kind === "unknown" && s.been === undefined && s.name !== undefined;
+
 /** Each stop's marks, as the map hangs them under it (RunMap `under`, by stop id); under the last, who waits there (`act`). */
 export function underOf(map: MapFacts, act: number | null = null): Readonly<Record<string, ReactNode>> {
   return Object.fromEntries(
     map.stops.flatMap((s) => {
       if (s.kind === LAST_STOP && act !== null) return [[s.id, <Waiting key={s.id} act={act} />] as const];
       const marks = marksOf(s);
+      // A stop hidden from the rest that this run knows (Ezra's) says what stands there; a phone's chart has no room for it, and says it held.
+      if (act !== null && marks.length === 0 && KNOWN(s)) return [[s.id, <span key={s.id} className="display" data-known={s.id} style={{ fontSize: 12, lineHeight: 1.05, textAlign: "center", maxWidth: 92, padding: "0 3px", borderRadius: 6, background: PAPER, opacity: s.been === "passed" ? 0.45 : 1 }}>{s.name}</span>] as const];
       if (marks.length === 0) return [];
       return [
         [
@@ -315,11 +322,26 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
             {o.run.relics.map((r) => (
               <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
             ))}
+            {(pageObs(props.model)?.aboard ?? []).map((r) => (
+              <RiderHeld key={r.key} rider={r} />
+            ))}
           </>
         }
         variant={o.run.tuning?.name ?? null}
       />
     </>
+  );
+}
+
+/** A rider aboard, as the bars draw her: her whole figure, and her name and what she does for the train. On a phone she is a tap's size. */
+export function RiderHeld(props: { readonly rider: Aboard }) {
+  const { key, name, text } = props.rider;
+  const phone = useForm() === "phone";
+  const tip = useTip({ title: name, line: text }, { page: "t:pick-up" });
+  return (
+    <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
+      <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />
+    </span>
   );
 }
 
@@ -344,20 +366,14 @@ export type RunParts = {
   readonly stops: Readonly<Record<string, ActionKey>>;
   readonly choice: readonly ChoiceItem[];
   readonly berth: readonly BerthItem[];
-  readonly ways: readonly WayItem[];
   /** Every other legal action (a forced act of the train's alone, say), each a plain control by the engine's name for it. */
   readonly plain: readonly ActionKey[];
 };
 
-/** The run page's parts read from the legal actions and the board's module offers (core `hubOffers`). */
+/** The run page's parts read from the legal actions. */
 export function runParts(m: Model): RunParts {
-  const o = pageObs(m)?.inner;
-  const hub = o?.screen.view === "board" ? (o.screen.hub ?? []) : [];
   const choice: ChoiceItem[] = [];
   const berth: BerthItem[] = [];
-  const ways: WayItem[] = [];
-  const at = o === undefined ? null : mapOf(o);
-  const page = roadPage(at?.stops.find((s) => s.id === at.at)?.kind);
   const plain: ActionKey[] = [];
   for (const l of m.legal) {
     const a = l.action.t === "inner" ? l.action.action : null;
@@ -372,17 +388,12 @@ export function runParts(m: Model): RunParts {
         berth.push({ key: l.key, ...b });
         continue;
       }
-      const h = a.payload.startsWith(ROAD_ACT) ? hub.find((x) => x.key === (l.key as string)) : undefined;
-      if (h !== undefined) {
-        ways.push({ key: l.key, name: h.name, asks: h.price, gives: h.gives ?? "", page });
-        continue;
-      }
     }
     // Buck's cards are drawn as cards, over the page (gift.tsx).
     if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
-  return { stops: stopsOpen(m.legal), choice, berth, ways, plain };
+  return { stops: stopsOpen(m.legal), choice, berth, plain };
 }
 
 /** The chart's painted frame past its sheet (`ChartSheet`'s shadow), clear of the strip over it. */
@@ -466,58 +477,6 @@ function PickedNote(props: { readonly flatcars: number; readonly style: CSSPrope
           <Words text={w.title} />
         </span>
       </span>
-    </div>
-  );
-}
-
-// ---- what a stop of the road asks -------------------------------------------------------------------------------------
-
-/** One choice of the stop the train stands at (mechanics/road/stops.ts `Way`), as the board's module offers it. */
-export type WayItem = { readonly key: ActionKey; readonly name: string; readonly asks: string; readonly gives: string; readonly page: string };
-
-/** A choice's least width and its height, and the most rows of them that stand at once. */
-const WAY = { w: 270, h: 124, gap: 10, rows: 2 } as const;
-export type WaysLay = { readonly per: number; readonly h: number; readonly scrolls: boolean };
-/** `n` choices side by side under the map, as many a row as fit; past two rows they scroll. */
-export function waysLay(n: number, w: number): WaysLay {
-  if (n === 0) return { per: 0, h: 0, scrolls: false };
-  const per = Math.min(n, Math.max(1, Math.floor((w - 2 * PAD + WAY.gap) / (WAY.w + WAY.gap))));
-  const rows = Math.ceil(n / per);
-  const shown = Math.min(rows, WAY.rows);
-  return { per, h: shown * WAY.h + (shown - 1) * WAY.gap + 16, scrolls: rows > shown };
-}
-
-/** A choice of the stop: its name, what it asks, and what it gives, all of it on its control before it is pressed. */
-export function WayButton(props: { readonly item: WayItem; readonly style?: CSSProperties }) {
-  const { key, name, asks, gives, page } = props.item;
-  const tip = useTip({ title: name, line: gives }, { page });
-  return (
-    <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "road" }} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", gap: 2, minWidth: 0, padding: "8px 12px", textAlign: "left", textTransform: "none", ...props.style }}>
-      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
-        {name}
-      </span>
-      {asks !== "" && (
-        <span data-way-asks="" style={{ fontSize: 13, lineHeight: 1.2, fontWeight: 700 }}>
-          <Words text={`For ${asks}`} />
-        </span>
-      )}
-      {gives !== "" && (
-        <span data-way-gives="" style={{ fontSize: 13, lineHeight: 1.2 }}>
-          <Words text={gives} />
-        </span>
-      )}
-    </ActionButton>
-  );
-}
-
-/** What the stop asks, each choice whole under the map. */
-function WaysRow(props: { readonly ways: readonly WayItem[]; readonly lay: WaysLay; readonly style: CSSProperties }) {
-  const { lay } = props;
-  return (
-    <div data-region="stop-ways" style={{ position: "absolute", left: PAD, right: PAD, height: lay.h - 8, display: "grid", gridTemplateColumns: `repeat(${lay.per}, minmax(0, 1fr))`, gridAutoRows: WAY.h, gap: WAY.gap, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}), ...props.style }}>
-      {props.ways.map((w) => (
-        <WayButton key={w.key} item={w} />
-      ))}
     </div>
   );
 }
@@ -701,12 +660,12 @@ const HEAD_H = 36;
 function underMap(m: Model, o: Observation, parts: RunParts, size: DesignBox["size"]): { readonly h: number; readonly nodes: readonly ReactNode[] } {
   const rows: { readonly h: number; readonly node: (style: CSSProperties) => ReactNode }[] = [];
   const berth = berthLay(parts.berth, size);
-  const ways = waysLay(parts.ways.length, size.w);
   if (parts.berth.length > 0) rows.push({ h: berth.h, node: (style) => <BerthRow key="berth" berth={parts.berth} o={o} lay={berth} style={style} /> });
   else if (m.berthed !== undefined) rows.push({ h: BERTH_SET_H, node: (style) => <BerthDone key="berth-set" set={m.berthed!} o={o} style={style} /> });
-  if (parts.ways.length > 0) rows.push({ h: ways.h, node: (style) => <WaysRow key="ways" ways={parts.ways} lay={ways} style={style} /> });
   if (parts.choice.length > 0) rows.push({ h: CHOICE_H, node: (style) => <ChoiceRow key="choice" o={o} choice={parts.choice} style={{ position: "absolute", left: PAD, right: PAD, height: CHOICE_H - 8, ...style }} /> });
   if (m.picked !== undefined) rows.push({ h: NOTE_H, node: (style) => <PickedNote key="picked" flatcars={m.picked!} style={{ position: "absolute", left: PAD, right: PAD, height: NOTE_H - 8, ...style }} /> });
+  const owes = owedLay(mapOf(o)?.owes ?? [], size.w);
+  if (owes.said.length > 0) rows.push({ h: owes.h, node: (style) => <OwedRow key="owes" lay={owes} style={{ position: "absolute", left: PAD, right: PAD, height: owes.h - 8, ...style }} /> });
   if (parts.plain.length > 0) rows.push({ h: NOTE_H, node: (style) => <PlainRow key="plain" keys={parts.plain} style={{ position: "absolute", left: PAD, right: PAD, height: NOTE_H - 8, ...style }} /> });
   let at = 0;
   const nodes = rows.map((r) => {
@@ -715,6 +674,43 @@ function underMap(m: Model, o: Observation, parts: RunParts, size: DesignBox["si
     return node;
   });
   return { h: at, nodes };
+}
+
+/** A sentence of what the run owes: its size, its line's height, and the least width of a column of them. */
+const OWED = { px: 14, line: 20, w: 560, em: 0.5 } as const;
+type OwedLay = { readonly said: readonly string[]; readonly per: number; readonly h: number };
+/** What the run owes or is owed, side by side under the chart, as many a row as each has the room to be read in. */
+function owedLay(said: readonly string[], w: number): OwedLay {
+  const per = Math.max(1, Math.min(said.length, Math.floor((w - 2 * PAD + GAP_OWED) / (OWED.w + GAP_OWED))));
+  const col = (w - 2 * PAD - (per - 1) * GAP_OWED) / per;
+  const lines = said.map((x) => Math.ceil((x.length * OWED.px * OWED.em + 12) / col));
+  let h = 8;
+  for (let i = 0; i < said.length; i += per) h += Math.max(...lines.slice(i, i + per)) * OWED.line + 4;
+  return { said, per, h: said.length === 0 ? 0 : h };
+}
+const GAP_OWED = 28;
+
+function OwedRow(props: { readonly lay: OwedLay; readonly style: CSSProperties }) {
+  return (
+    <div data-region="owes" style={{ display: "grid", gridTemplateColumns: props.lay.per === 1 ? "auto" : `repeat(${props.lay.per}, minmax(0, 1fr))`, justifyContent: "center", alignContent: "start", columnGap: GAP_OWED, rowGap: 4, ...props.style }}>
+      {props.lay.said.map((x) => (
+        <Owes key={x} said={x} />
+      ))}
+    </div>
+  );
+}
+
+/** One thing the run owes or is owed, his bills under their own sign. */
+export function Owes(props: { readonly said: string }) {
+  const bill = props.said.includes("bill of sale");
+  return (
+    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: OWED.px, lineHeight: `${OWED.line}px` }}>
+      {bill && <Standing art={BILL} h={OWED.line} style={{ flex: "none" }} />}
+      <span>
+        <Words text={props.said} />
+      </span>
+    </span>
+  );
 }
 
 /** The act's chart on its sheet, in `box`: the shell's map in the chart's inks, each stop's marks hung under it. */
@@ -778,7 +774,7 @@ function ChartHead(props: { readonly o: Observation; readonly map: MapFacts | nu
 /** How tall the strip of land over the chart is on this page (strip.tsx), 0 for none: what the page and its stage both read. */
 export function stripOf(m: Model, box: DesignBox): number {
   const o = pageObs(m)?.inner;
-  return o === undefined || box.form === "phone" ? 0 : stripFor(box.size.h, underMap(m, o, runParts(m), box.size).h);
+  return o === undefined || box.form === "phone" || stopOf(m) !== null ? 0 : stripFor(box.size.h, underMap(m, o, runParts(m), box.size).h);
 }
 
 /**
@@ -807,11 +803,11 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   );
 }
 
-/** The run page: the bar, and the act's chart under it. */
+/** The run page: the bar, and under it the stop the train stands at while it asks something (stop.tsx), else the act's chart. */
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      {props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} strip={stripOf(props.model, props.box)} />}
+      {stopOf(props.model) !== null ? <StopPage model={props.model} box={props.box} send={props.send} /> : props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} top={BAR_H} strip={stripOf(props.model, props.box)} />}
       <TrainBar model={props.model} send={props.send} />
     </div>
   );

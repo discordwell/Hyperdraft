@@ -15,7 +15,9 @@
 import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
 import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
-import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
+import type { DrawnTrain } from "./road.tsx";
+import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainNow } from "./road.tsx";
+import { ART, FIG, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
@@ -124,25 +126,46 @@ export function titleScene(box: DesignBox): StageScene {
   return runningScene(box, "title", 1, { cars: TITLE_CARS, rail, engine, x: (w - engine) / 2 });
 }
 
+/** The riders on a train alone on its rail, each where she sits (road.tsx), and the Devil's bills on its carriages: each goes with what it is on. */
+function onBoard(run: DrawnTrain, l: ReturnType<typeof bareTrain>): { readonly aboard: readonly StageFigure[]; readonly bills: readonly StageFigure[] } {
+  const spot = (id: FigureId, art: string, feet: Spot["feet"], height: number): Spot => ({ id, art, feet, height, box: { x: feet.x, y: feet.y - height, w: 0, h: height } });
+  const E = l.engine.box;
+  const aboard = run.seated.map(({ key, seat }) => {
+    const off = seat === "front" || seat === "tender" ? OFF_CARS[seat] : null;
+    const on = off !== null ? l.engine : typeof seat === "number" ? (l.cars[seat - 1] ?? l.caboose) : l.caboose;
+    const feet = off === null ? { x: on.feet.x, y: on.box.y + SUNK * on.height } : { x: E.x + off.x * E.w, y: on.feet.y - off.up * E.h };
+    return figure(spot(`rider:${key}`, key, feet, RIDER_TALL[key] * E.h), "medium", "left", on.id);
+  });
+  const bills = run.bills.flatMap((n) => {
+    const on = l.cars[n - 1];
+    // Its foot is just before the carriage's, which draws it in front, and its picture hangs above that.
+    return on === undefined ? [] : [{ ...figure(spot(`bill:${n}`, BILL, { x: on.feet.x - NAILED.left * on.box.w, y: on.feet.y + 1 }, NAILED.tall * E.h), "medium", "left", on.id), lifts: { idle: NAILED.up / NAILED.tall } }];
+  });
+  return { aboard, bills };
+}
+
 /**
- * The run's own train in the strip over the map or the reward (strip.tsx), on the act's land, each Berth's car coupled
+ * The run's own train in the strip over the map or the reward (strip.tsx), on the act's land, each carriage's car coupled
  * (the owner's pitch: "don't stop for anything"). `high` 0: the page has no room for it, and the stage stands as it is
  * under the page until one has.
  */
 export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   const { w } = box.size;
-  const n = o.flatcars ?? 0;
-  const cars = Array.from({ length: n }, (_, i) => {
-    const uid = o.berths?.find((b) => b.flatcar === i + 1)?.card;
-    const kind = uid === undefined ? null : cardKind(o.inner, uid);
-    return kind === null ? ART.empty : ART.car(kind);
-  });
+  const run = trainNow(o);
+  const { cars } = run;
   const lo = -(box.bleed?.left ?? 0) + STRIP.edge;
   const hi = w + (box.bleed?.right ?? 0) - STRIP.edge;
   const { units } = trainUnits(cars);
-  const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units);
-  const scene = runningScene(box, "run", actOf(o), { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x: lo + (hi - lo - engine * units) / 2 });
-  return high === 0 ? { ...scene, hidden: true } : scene;
+  // Drawn a little smaller where that clears the key over the strip's right end (chart.tsx `ChartHead`), where Ezra's horns come up.
+  const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units, Math.max(STRIP.least * aspectOf(ART.engine), (hi - lo - STRIP.key) / units));
+  // In the middle, or as far left of it as clears the key.
+  const x = Math.max(lo, Math.min(lo + (hi - lo - engine * units) / 2, hi - STRIP.key - engine * units));
+  const at = { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x };
+  const scene = runningScene(box, "run", actOf(o), at);
+  const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
+  // The riders stand behind the edge of what they stand on, his bills are nailed over it.
+  const whole = { ...scene, figures: [...aboard, ...scene.figures, ...bills] };
+  return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
 /** A start's own pages (start.tsx): its train on its act's line, all of it in the window. */
