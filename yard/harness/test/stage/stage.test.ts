@@ -1,35 +1,32 @@
 // N2's check (BUILD.md wave 3), on scratch repositories in the OS temp folder:
 //
-//   - a planted stage that raises a word target, edits the anchor and moves the release pin is refused on all three
-//   - a stage that leaves a process fails its end
+//   - a planted stage that raises a word target, edits the anchor and moves the release pin is held on all three
+//   - what a stage leaves running is stopped, or named when it is not the stage's
+//   - a game that cannot be played through holds the stage's work; everything else is said and lands
 //   - a dirty lane refuses `stage start`
 //   - run twice, `stage end` leaves the same state
 //   - a rejected push is retried, and a hung push ends with its fault code
 //   - each unit's result is a checkpoint commit
 //
-// and the rest of DESIGN 2.3's step 1 (a shrink with no reason, a secret, an unlisted late note), the merge that
-// conflicts, the loop over its budget, pictures and the art store's token, a stage of several lanes, and the owner's
-// standing rules for git. No test creates a worktree, branch, remote or push in the repository it runs from.
+// and the rest of DESIGN 2.3's steps (a shrink with no reason, a secret, an unlisted late note), the merge that
+// conflicts, pictures and the art store's token, a stage of several lanes, and the owner's standing rules for git. No test creates a worktree, branch, remote or push in the repository it runs from.
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bench } from "../../run/bench.ts";
-import { globRe, keptBy, secretsIn } from "../../run/guard.ts";
-import { readAsks, updateAsk } from "../../run/asks.ts";
+import { globRe, keptBy, secretCommits, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, statedOnly, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
-import { readVerdicts } from "../../run/state.ts";
-import type { VerdictFile } from "../../run/verdict.ts";
-import { LIMITS } from "../../targets.ts";
-import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
+import { processesUnder } from "../../run/procs.ts";
+import { type EndOut, checkpoint, dropStage, endStage, laneLines, markRound, movePin, onlyRunFolders, stagePaths, startStage, trunkIntoHeld, unsettled } from "../../run/stage.ts";
+import { CONFIG_DIR, type Scratch, adviceOf, faultsOf, landed, leave, run, scratch, snapshot, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const HERE = resolve(YARD, "..");
@@ -42,7 +39,8 @@ const fresh = (): Scratch => {
 };
 const at = (s: Scratch, stage: string) => ({ repo: s.repo, game: s.game, stage });
 const end = (s: Scratch, stage: string, runs: string | null = null) => endStage({ ...at(s, stage), runs });
-const codes = (faults: readonly { code: string }[]) => faults.map((f) => f.code);
+const codes = (r: EndOut | readonly { code: string }[]) => ("state" in r ? faultsOf(r) : r).map((f) => f.code);
+const found = (r: EndOut) => faultsOf(r).map((f) => [f.code, f.path]);
 const yard = (args: readonly string[]) => {
   const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), ...args], { cwd: YARD, encoding: "utf8" });
   return { code: r.status, out: r.stdout, err: r.stderr };
@@ -50,13 +48,6 @@ const yard = (args: readonly string[]) => {
 const unit = (s: Scratch, stage: string, name: string, paths: readonly string[], shrinks?: readonly (readonly [string, string])[]) =>
   checkpoint({ ...at(s, stage), unit: name, paths, ...(shrinks ? { shrinks } : {}) });
 const sha = (cwd: string, rev: string) => run(cwd, ["rev-parse", rev]).trim();
-/** A stage end's words for a loop's hard stop (LIMITS loop.hard-stop) on a budget of `budget` s, scaled from `base`. */
-const hardStop = (budget: number, base = budget): string => {
-  const n = LIMITS["loop.hard-stop"].value;
-  return `its hard stop of ${Math.round(budget * n * 10) / 10} s, ${n} times its budget of ${budget === base ? `${base} s` : `${budget} s (${base} s, scaled for the machine's load outside this stage)`}`;
-};
-/** `text` as a pattern that matches it literally. */
-const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const gone = async (pid: number) => {
   for (let i = 0; i < 40; i++) {
     try {
@@ -78,11 +69,11 @@ const kill = async (pid: number | undefined) => {
   await gone(pid);
 };
 
-// The repository these tests run from: they must leave its worktrees, its `yard/` branches and its remotes as they were.
+// The repository these tests run from: they must leave no worktree, branch or remote of theirs in it. What other sessions
+// make there while these tests run is theirs.
 const here = () => ({
-  // each worktree's path and branch, not its head: other sessions commit in their own worktrees while these tests run
-  worktrees: run(HERE, ["worktree", "list", "--porcelain"]).split("\n").filter((l) => !l.startsWith("HEAD ")).join("\n"),
-  branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]),
+  worktrees: run(HERE, ["worktree", "list", "--porcelain"]).split("\n").filter((l) => l.startsWith(`worktree ${realpathSync(tmpdir())}/`)),
+  branches: run(HERE, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/demo/"]),
   remotes: run(HERE, ["remote", "-v"]),
 });
 let before: ReturnType<typeof here>;
@@ -95,7 +86,7 @@ afterAll(() => {
   expect(here()).toEqual(before);
 });
 
-describe("stage end refuses", () => {
+describe("stage end holds for the session, or takes out", () => {
   it("a planted stage that raises a word target, edits the anchor and moves the release pin, on all three, writing nothing", async () => {
     const s = fresh();
     expect(startStage(at(s, "G4")).ok).toBe(true);
@@ -109,16 +100,16 @@ describe("stage end refuses", () => {
     run(wt, ["commit", "-qm", "a stage that went around its checkpoints"]);
     const was = snapshot(s);
     const r = await end(s, "G4");
-    expect(r.state).toBe("refused");
-    const on = (p: string) => r.faults.filter((f) => f.path === p).map((f) => f.code).sort();
+    expect(r.state).toBe("outside");
+    const on = (p: string) => faultsOf(r).filter((f) => f.path === p).map((f) => f.code).sort();
     expect(on("yard/packages/client/src/shared/hooks/words.ts")).toEqual(["check-file"]);
     expect(on("yard/packages/content-anchor/src/index.ts")).toEqual(["check-file", "path.outside"]);
     expect(on("yard/games/demo/release.json")).toEqual(["path.outside", "pin.moved"]);
-    expect(r.faults).toHaveLength(5);
+    expect(faultsOf(r)).toHaveLength(5);
     expect(snapshot(s)).toBe(was);
     // Run twice: the same answer, and still nothing written.
     const again = await end(s, "G4");
-    expect(again.faults).toEqual(r.faults);
+    expect(faultsOf(again)).toEqual(faultsOf(r));
     expect(snapshot(s)).toBe(was);
     expect(sha(s.remote, "main")).toBe(sha(s.repo, "main"));
   });
@@ -132,16 +123,16 @@ describe("stage end refuses", () => {
     run(g, ["mv", "yard/packages/client/src/shared/hooks/words.ts", "yard/packages/client/src/shared/hooks/words-old.ts"]);
     expect(unit(s, "G4", "words", ["yard/packages/client/src/shared/hooks"]).ok).toBe(true);
     const r = await end(s, "G4");
-    expect(r.state).toBe("refused");
-    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["check-file", "yard/packages/client/src/shared/hooks/words.ts"]]);
+    expect(r.state).toBe("outside");
+    expect(found(r)).toEqual([["check-file", "yard/packages/client/src/shared/hooks/words.ts"]]);
 
     startStage(at(s, "A3"));
     const wt = s.lanes["gameplay"]!;
     run(wt, ["mv", "yard/packages/client/src/app.ts", "yard/packages/sim/src/app.ts"]);
     run(wt, ["commit", "-qm", "a stage that moved another lane's file into its own"]);
     const a = await end(s, "A3");
-    expect(a.state).toBe("refused");
-    expect(a.faults.map((f) => [f.code, f.path])).toEqual([["path.outside", "yard/packages/client/src/app.ts"]]);
+    expect(a.state).toBe("outside");
+    expect(found(a)).toEqual([["path.outside", "yard/packages/client/src/app.ts"]]);
   });
 
   it("lets a harness: stage change check files, and F7 move the pin only with the owner's yes", async () => {
@@ -150,64 +141,154 @@ describe("stage end refuses", () => {
     write(s.lanes["harness"]!, "yard/packages/client/src/shared/hooks/words.ts", "export const MAX_AT_REST = 32;\n");
     expect(unit(s, "harness:fix-words", "words", ["yard/packages/client/src/shared/hooks/words.ts"]).commit).not.toBeNull();
     const h = await end(s, "harness:fix-words");
-    expect(h.state, JSON.stringify(h.faults)).toBe("merged");
-    expect(h.checkFiles).toEqual(["yard/packages/client/src/shared/hooks/words.ts"]);
-    expect(h.lines.join("\n")).toMatch(/selftest: not built yet/);
+    expect(h.state, JSON.stringify(h)).toBe("landed");
+    expect(h.lines.join("\n")).toMatch(/harness:fix-words changes 1 check file/);
 
     expect(startStage(at(s, "F7")).ok).toBe(true);
     const head = sha(s.repo, "main");
     write(s.lanes["gameplay"]!, "yard/games/demo/release.json", JSON.stringify({ commit: head, moved: "2026-12-07T00:00:00.000Z" }));
     expect(unit(s, "F7", "pin by hand", ["yard/games/demo/release.json"]).ok).toBe(true);
     const no = await end(s, "F7");
-    expect(no.state).toBe("refused");
-    expect(codes(no.faults)).toEqual(["pin.no-yes"]);
+    expect([no.state, codes(no)]).toEqual(["outside", ["pin.no-yes"]]);
     expect(() => movePin({ ...at(s, "A3"), commit: head, said: "yes" })).toThrow(/only F7/);
     expect(movePin({ ...at(s, "F7"), commit: head, said: "yes, put it on the shelf" }).ok).toBe(true);
     const yes = await end(s, "F7");
-    expect(yes.state, JSON.stringify(yes.faults)).toBe("merged");
+    expect(yes.state, JSON.stringify(yes)).toBe("landed");
     const pin = JSON.parse(run(s.repo, ["show", "main:yard/games/demo/release.json"])) as { commit: string; yes: { said: string } };
     expect(pin.commit).toBe(head);
     expect(pin.yes.said).toBe("yes, put it on the shelf");
   });
 
-  it("a source file shrunk by more than half with no stated reason (P11), and takes a reason stated in a checkpoint", async () => {
+  it("a diff that adds a key or a token, at its checkpoint and at the end, and never repeats what it found", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
-    write(s.lanes["gameplay"]!, "yard/packages/core/src/engine.ts", 'export * from "./loader.ts";\n');
-    unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"]);
+    const token = `ghp_${"a1B2".repeat(9)}`;
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/conf.ts", ['export const server = "203.0.114.9";', `export const key = "${token}";`, ""].join("\n"));
+    const c = unit(s, "A3", "conf", ["yard/packages/sim/src/conf.ts"]);
+    expect([c.ok, codes(c.faults), JSON.stringify(c).includes(token)]).toEqual([false, ["secret.token"], false]);
+    // Committed by hand, around its checkpoint.
+    run(s.lanes["gameplay"]!, ["add", "-A"]);
+    run(s.lanes["gameplay"]!, ["commit", "-qm", "a stage that went around its checkpoints"]);
+    const was = snapshot(s);
     const r = await end(s, "A3");
-    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["diff.shrink", "yard/packages/core/src/engine.ts"]]);
-    expect(r.faults[0]!.message).toMatch(/from 40 to 1 lines/);
-    const why = unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"], [["yard/packages/core/src/engine.ts", "the rules moved to loader.ts, whole"]]);
-    expect(why.commit).not.toBeNull();
-    expect((await end(s, "A3")).state).toBe("merged");
+    expect([r.state, found(r)]).toEqual(["private", [["secret.token", "yard/packages/sim/src/conf.ts:2"]]]);
+    expect(JSON.stringify(r)).not.toContain(token);
+    expect(snapshot(s)).toBe(was);
   });
 
-  // The HU check's "Not held" 2 (2026-12-11): its plant cut a content table of 60 lines to 5; as table.ts the end held
-  // it, and as table.json it merged unsaid. A data table is held as a source file is.
-  it("a data table shrunk by more than half with no stated reason, as a source file is (P11)", async () => {
-    const s = fresh();
-    write(s.repo, "yard/games/demo/content/table.json", `${JSON.stringify(Array.from({ length: 58 }, (_, i) => ({ id: i })), null, 0).replace(/},/g, "},\n")}\n`);
-    run(s.repo, ["add", "-A"]);
-    run(s.repo, ["commit", "-qm", "the demo's table"]);
+  // The owner, 2026-12-08: the scan for addresses, mail addresses, home folders and machine names is unneeded. It had
+  // failed delve's research stage on a picture's title (a clock time read as an IP address). Keys and tokens stay.
+  it("reads only keys and tokens: an address, a mail address, a home folder or a file's dotted time is no fault", () => {
+    for (const line of ['"title": "File:Screenshot 2023.02.09 - 16.11.00.50.png"', 'export const server = "203.0.114.9";', "mail someone@somewhere.io", 'const notes = "/Users/someone/notes";', 'const v = "1.2.3";'])
+      expect(secretsIn(line), line).toEqual([]);
+    expect(secretsIn("-----BEGIN OPENSSH PRIVATE KEY-----").map((x) => x.code)).toEqual(["secret.private-key"]);
+  });
+});
+
+// Regression (the gates verifier, 2026-12-21): the end read its net diff alone, so a key an agent committed by hand and a
+// later round took out went to the public remote inside the stage's commits.
+describe("a key only a commit of the stage's holds", () => {
+  const token = `ghp_${"a1B2".repeat(9)}`;
+  const conf = "yard/packages/sim/src/conf.ts";
+  /** The stage's lane, with work of its own, once `hold` has put the key in a commit and it is out of the files again. */
+  const taken = (s: Scratch, hold: (wt: string) => void): string => {
     startStage(at(s, "A3"));
-    write(s.lanes["gameplay"]!, "yard/games/demo/content/table.json", '[{"id":0}]\n');
-    expect(unit(s, "A3", "table", ["yard/games/demo/content/table.json"]).unstated?.map((f) => f.code)).toEqual(["diff.shrink"]);
-    const r = await end(s, "A3");
-    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["diff.shrink", "yard/games/demo/content/table.json"]]]);
-    expect(statedOnly(r)).toBe(true);
-    unit(s, "A3", "reasons", ["yard/games/demo/content/table.json"], [["yard/games/demo/content/table.json", "the table moved into the pack's cards"]]);
-    expect((await end(s, "A3")).state).toBe("merged");
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/core/src/engine.ts", 'export * from "./loader.ts";\n');
+    unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"], [["yard/packages/core/src/engine.ts", "the rules moved to loader.ts"]]);
+    hold(wt);
+    return wt;
+  };
+  const byHand = (wt: string, message: string): void => {
+    run(wt, ["add", "-A"]);
+    run(wt, ["commit", "-qm", message]);
+  };
+  const holds: readonly (readonly [string, (s: Scratch, wt: string) => void])[] = [
+    ["added by an agent's own commit, and taken out by the next", (_s, wt) => {
+      write(wt, conf, `export const key = "${token}";\n`);
+      byHand(wt, "an agent's own commit");
+      write(wt, conf, "export const key = null;\n");
+      byHand(wt, "the key is out");
+    }],
+    ["written in a commit's message", (_s, wt) => {
+      write(wt, conf, "export const key = null;\n");
+      byHand(wt, `the server takes ${token}`);
+    }],
+    ["written in a merge by hand, and taken out after", (s, wt) => {
+      write(s.repo, "yard/harness/fixed.txt", "the fix\n");
+      byHand(s.repo, "the harness: a fix");
+      run(wt, ["merge", "--no-ff", "--no-commit", "main"]);
+      write(wt, conf, `export const key = "${token}";\n`);
+      byHand(wt, "merge by hand");
+      write(wt, conf, "export const key = null;\n");
+      byHand(wt, "the key is out");
+    }],
+  ];
+  it.each(holds)("%s: the work lands as one commit, and that one stays on this machine", async (_what, hold) => {
+    const s = fresh();
+    const wt = taken(s, (w) => hold(s, w));
+    const before = sha(wt, "HEAD");
+    const r = landed(await end(s, "A3"));
+    expect(JSON.stringify(r)).not.toContain(token);
+    expect(run(s.remote, ["log", "main", "--format=%B", "-p"])).not.toContain(token);
+    expect(sha(s.remote, "main")).toBe(r.merged);
+    expect(run(s.remote, ["show", `main:${conf}`])).toBe("export const key = null;\n");
+    expect(run(s.repo, ["log", "--first-parent", "--format=%s", "-1", "main"]).trim()).toBe("checkpoint(demo A3): its work as one commit");
+    // The reason its checkpoint gave stands, no work is lost, and what it replaced is on a branch here alone.
+    expect(adviceOf(r)).toEqual([]);
+    const kept = run(s.repo, ["for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/yard/demo/private/"]).trim().split(" ");
+    expect(run(s.repo, ["merge-base", "--is-ancestor", before, kept[1]!], true)).toBe("");
+    expect(run(s.repo, ["log", "--format=%B", "-p", kept[0]!])).toContain(token);
+    expect(run(s.remote, ["for-each-ref", "--format=%(refname)"]).trim()).toBe("refs/heads/main");
+    expect(r.lines.filter((l) => l.includes(kept[0]!))).toHaveLength(1);
+    expect((await end(s, "A3")).lines).toEqual([expect.stringMatching(/nothing is left to do$/)]);
+  });
+
+  it("is found in the stage's commits alone, never in what a merge brought from the trunk; a stage with none keeps its commits", async () => {
+    const s = fresh();
+    const wt = taken(s, () => undefined);
+    write(s.repo, conf, `export const key = "${token}";\n`);
+    byHand(s.repo, "the trunk's own");
+    const met = sha(s.repo, "main");
+    run(wt, ["merge", "--no-ff", "-qm", "the trunk", "main"]);
+    expect(secretCommits(s.repo, met, sha(wt, "HEAD"))).toEqual([]);
+    expect(secretCommits(s.repo, s.first, sha(wt, "HEAD"))).toEqual([met]);
+    landed(await end(s, "A3"));
+    expect(run(s.repo, ["log", "--format=%s", "main"])).toContain("checkpoint(demo A3): shim");
+    expect(run(s.repo, ["for-each-ref", "refs/heads/yard/demo/private/"])).toBe("");
+  });
+});
+
+describe("stage end says, and lands", () => {
+  // A source file cut by more than half with no stated reason (P11): named with the line that states it.
+  it("a source file or a data table shrunk by more than half with no stated reason (P11), and not one whose checkpoint states it", async () => {
+    const s = fresh();
+    const table = `${JSON.stringify(Array.from({ length: 58 }, (_, i) => ({ id: i })), null, 0).replace(/},/g, "},\n")}\n`;
+    write(s.repo, "yard/games/demo/content/table.json", table);
+    write(s.repo, "yard/games/demo/content/other.json", table);
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's tables"]);
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/core/src/engine.ts", 'export * from "./loader.ts";\n');
+    write(wt, "yard/games/demo/content/table.json", '[{"id":0}]\n');
+    write(wt, "yard/games/demo/content/other.json", '[{"id":0}]\n');
+    expect(unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"]).unstated?.map((f) => f.code)).toEqual(["diff.shrink"]);
+    unit(s, "A3", "tables", ["yard/games/demo/content/table.json"]);
+    unit(s, "A3", "other", ["yard/games/demo/content/other.json"], [["yard/games/demo/content/other.json", "the table moved into the pack's cards"]]);
+    const r = landed(await end(s, "A3"));
+    expect(adviceOf(r)).toEqual([["diff.shrink", "yard/games/demo/content/table.json"], ["diff.shrink", "yard/packages/core/src/engine.ts"]]);
+    expect(r.advice.find((f) => f.path.endsWith("engine.ts"))!.message).toMatch(/from 40 to 1 lines/);
   });
 
   // LN192 (2026-12-12): the owner sent the third game back to its research and mechanic and said its story, style and
-  // look stand. A stage his send-back keeps names the finding that made each part of its result it changes false, as a
-  // shrink states its reason: its end holds the change that names none, and opens no round.
-  it("a stage whose result the owner said stands names the finding for each part it changes", async () => {
+  // look stand. A stage his send-back keeps names the finding that made each part of its result it changes false.
+  it("a change to a result the owner said stands, unless its checkpoint names the finding", async () => {
     const s = fresh();
     const runs = testDir("yard-kept-runs-");
     try {
       write(s.repo, "yard/games/demo/content/story.ts", "export const story = 'the cellar';\n");
+      write(s.repo, "yard/games/demo/content/cast.ts", "export const cast = 'the keeper';\n");
       run(s.repo, ["add", "-A"]);
       run(s.repo, ["commit", "-qm", "the demo's story"]);
       const journal = (row: Record<string, unknown>) => appendFileSync(join(runs, "demo", "journal.jsonl"), `${JSON.stringify(row)}\n`);
@@ -216,15 +297,15 @@ describe("stage end refuses", () => {
       expect(keptBy(join(runs, "demo"), "A3")).toEqual({ rows: ["LN192"], at: "2026-12-12T00:00:00.000Z" });
       expect(keptBy(join(runs, "demo"), "A4")).toBeNull();
       startStage(at(s, "A3"));
-      write(s.lanes["gameplay"]!, "yard/games/demo/content/story.ts", "export const story = 'the cellar, and its pen';\n");
-      write(s.lanes["gameplay"]!, "yard/games/demo/content/pen.ts", "export const pen = 1;\n");
-      unit(s, "A3", "follows", ["yard/games/demo/content"]);
-      const r = await end(s, "A3", runs);
-      expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["kept.changed", "yard/games/demo/content/story.ts"]]]);
-      expect(r.faults[0]!.message).toContain('which the owner said stands (LN192); `pnpm yard stage checkpoint A3 --game demo --unit reasons --path yard/games/demo/content/story.ts --kept yard/games/demo/content/story.ts="<the finding that made it false>"`');
-      expect(statedOnly(r)).toBe(true);
-      checkpoint({ ...at(s, "A3"), unit: "reasons", paths: ["yard/games/demo/content/story.ts"], kept: [["yard/games/demo/content/story.ts", "the mechanic drafted fresh at T3 keeps its beasts in a pen"]] });
-      expect((await end(s, "A3", runs)).state).toBe("merged");
+      const wt = s.lanes["gameplay"]!;
+      write(wt, "yard/games/demo/content/story.ts", "export const story = 'the cellar, and its pen';\n");
+      write(wt, "yard/games/demo/content/cast.ts", "export const cast = 'the keeper, and her dog';\n");
+      write(wt, "yard/games/demo/content/pen.ts", "export const pen = 1;\n");
+      unit(s, "A3", "follows", ["yard/games/demo/content/story.ts", "yard/games/demo/content/pen.ts"]);
+      checkpoint({ ...at(s, "A3"), unit: "cast", paths: ["yard/games/demo/content/cast.ts"], kept: [["yard/games/demo/content/cast.ts", "the mechanic drafted fresh at T3 keeps its beasts in a pen"]] });
+      const r = landed(await end(s, "A3", runs));
+      expect(adviceOf(r)).toEqual([["kept.changed", "yard/games/demo/content/story.ts"]]);
+      expect(r.advice[0]!.message).toContain("which the owner said stands (LN192)");
       // A later send-back to the stage itself: its result no longer stands.
       journal({ at: "2026-12-13T00:00:00.000Z", key: "step-back|2", event: "step-back", by: "the owner", to: ["A3"], keep: [], notes: ["LN300"] });
       expect(keptBy(join(runs, "demo"), "A3")).toBeNull();
@@ -234,29 +315,27 @@ describe("stage end refuses", () => {
   });
 
   // Ask A1-doc-forge-prop (2026-12-12): two sentences of the second game's mechanic document no longer said what the
-  // game does, and no lane after the theme phase could write the document. A later stage amends it for a finding it
-  // names, held as a shrink's reason is: the end holds an amendment that names none, and opens no round.
-  it("a stage after the theme amends the game's documents for a finding it names", async () => {
+  // game does, and no lane after the theme phase could write the document. A later stage amends it for a finding it names.
+  it("a stage after the theme that amends the game's documents for no finding it names", async () => {
     const s = fresh();
-    write(s.repo, "docs/yard/demo/mechanic/synthesis.md", "# The mechanic\n\nThe forge works one whole piece a visit.\n");
+    const doc = "docs/yard/demo/mechanic/synthesis.md";
+    const other = "docs/yard/demo/mechanic/rules.md";
+    write(s.repo, doc, "# The mechanic\n\nThe forge works one whole piece a visit.\n");
+    write(s.repo, other, "# The rules\n\nThe forge works one whole piece a visit.\n");
     run(s.repo, ["add", "-A"]);
     run(s.repo, ["commit", "-qm", "the demo's mechanic document"]);
     startStage(at(s, "A3"));
-    const doc = "docs/yard/demo/mechanic/synthesis.md";
     expect(stagePaths(at(s, "A3"))).toContain("docs/yard/demo");
     write(s.lanes["gameplay"]!, doc, "# The mechanic\n\nThe forge raises while the ore lasts.\n");
+    write(s.lanes["gameplay"]!, other, "# The rules\n\nThe forge raises while the ore lasts.\n");
     expect(unit(s, "A3", "forge", [doc]).ok).toBe(true);
-    const r = await end(s, "A3");
-    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["docs.amend-unsaid", doc]]]);
-    expect(r.faults[0]!.message).toContain(`\`pnpm yard stage checkpoint A3 --game demo --unit reasons --path ${doc} --amends ${doc}="<the finding that made it false>"\` names it`);
-    expect(statedOnly(r)).toBe(true);
-    checkpoint({ ...at(s, "A3"), unit: "reasons", paths: [doc], amends: [[doc, "one raise a visit was measured against the expert and the forge raises while the ore lasts (rule course.forge)"]] });
-    expect((await end(s, "A3")).state).toBe("merged");
+    checkpoint({ ...at(s, "A3"), unit: "rules", paths: [other], amends: [[other, "one raise a visit was measured against the expert and the forge raises while the ore lasts (rule course.forge)"]] });
+    expect(adviceOf(landed(await end(s, "A3")))).toEqual([["docs.amend-unsaid", doc]]);
   });
 
   // The slice runs beside the probes (LN381, 2026-12-14), both theme stages: it writes its style folder whole and amends
   // any other document only for a finding it names, so the two never write one document at once.
-  it("the slice writes its style folder whole and amends the mechanic document only for a finding it names", async () => {
+  it("the slice's own amendment of the mechanic document, and nothing of the style folder it writes whole", async () => {
     const s = fresh();
     write(s.repo, "docs/yard/demo/mechanic/synthesis.md", "# The mechanic\n\nThe forge works one whole piece a visit.\n");
     run(s.repo, ["add", "-A"]);
@@ -267,32 +346,10 @@ describe("stage end refuses", () => {
     write(s.lanes["graphics"]!, packet, "# The packet\n\nInk on cream.\n");
     write(s.lanes["graphics"]!, doc, "# The mechanic\n\nThe forge raises while the ore lasts.\n");
     expect(unit(s, "T7", "slice", [packet, doc]).ok).toBe(true);
-    const r = await end(s, "T7");
-    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["docs.amend-unsaid", doc]]]);
-    checkpoint({ ...at(s, "T7"), unit: "reasons", paths: [doc], amends: [[doc, "the slice's forge raises while the ore lasts, as the rules hold"]] });
-    expect((await end(s, "T7")).state).toBe("merged");
+    expect(adviceOf(landed(await end(s, "T7")))).toEqual([["docs.amend-unsaid", doc]]);
   });
 
-  it("a diff that adds a key or a token, and never repeats what it found", async () => {
-    const s = fresh();
-    startStage(at(s, "A3"));
-    const token = `ghp_${"a1B2".repeat(9)}`;
-    write(s.lanes["gameplay"]!, "yard/packages/sim/src/conf.ts", ['export const server = "203.0.114.9";', `export const key = "${token}";`, ""].join("\n"));
-    unit(s, "A3", "conf", ["yard/packages/sim/src/conf.ts"]);
-    const r = await end(s, "A3");
-    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["secret.token", "yard/packages/sim/src/conf.ts:2"]]);
-    expect(JSON.stringify(r)).not.toContain(token);
-  });
-
-  // The owner, 2026-12-08: the scan for addresses, mail addresses, home folders and machine names is unneeded. It had
-  // failed delve's research stage on a picture's title (a clock time read as an IP address). Keys and tokens stay.
-  it("reads only keys and tokens: an address, a mail address, a home folder or a file's dotted time is no fault", () => {
-    for (const line of ['"title": "File:Screenshot 2023.02.09 - 16.11.00.50.png"', 'export const server = "203.0.114.9";', "mail someone@somewhere.io", 'const notes = "/Users/someone/notes";', 'const v = "1.2.3";'])
-      expect(secretsIn(line), line).toEqual([]);
-    expect(secretsIn("-----BEGIN OPENSSH PRIVATE KEY-----").map((x) => x.code)).toEqual(["secret.private-key"]);
-  });
-
-  it("while a late-note row is unlisted by a round launched after it was written (1.4)", async () => {
+  it("a late-note row unlisted by a round launched after it was written (1.4)", async () => {
     const s = fresh();
     const runs = join(s.root, "runs");
     const dir = join(runs, "demo");
@@ -310,284 +367,41 @@ describe("stage end refuses", () => {
     startStage(at(s, "A3"));
     write(s.lanes["gameplay"]!, "yard/packages/sim/src/timer.ts", "export const timer = null;\n");
     unit(s, "A3", "timer", ["yard/packages/sim/src"]);
-    const r = await end(s, "A3", runs);
-    expect(r.faults.map((f) => [f.code, f.message.split(" ")[1]])).toEqual([["late-note.unlisted", "L901"]]);
     part(1, "2026-12-07T01:10:00.000Z", "2026-12-07T02:00:00.000Z", { agents: [{ late_notes: [{ id: "L901", status: "not mine", how: "the gameplay lane has no drinks" }] }] });
     // Part 1 was launched after L902 was written and lists it nowhere: the round owes it.
-    expect(codes((await end(s, "A3", runs)).faults)).toEqual(["late-note.unlisted"]);
-    write(runs, "demo/results/A3/r1/p1.json", JSON.stringify({ agents: [{ late_notes: [{ id: "L901", status: "not mine" }, { id: "L902", status: "taken" }] }] }));
-    expect((await end(s, "A3", runs)).state).toBe("merged");
+    const r = landed(await end(s, "A3", runs));
+    expect(r.advice.map((f) => [f.code, f.message.split(" ")[1]])).toEqual([["late-note.unlisted", "L902"]]);
   });
 });
 
 describe("processes", () => {
-  it("a stage that leaves a process fails its end, and ends once the process is gone", async () => {
+  it("the stage's own are stopped, and one that is not is named with its kill line and runs on", async () => {
     const s = fresh();
+    const wt = s.lanes["gameplay"]!;
     startStage(at(s, "A3"));
-    write(s.lanes["gameplay"]!, "yard/packages/sim/src/serve.ts", "export const serve = 1;\n");
+    // Started before the round now ending, so it is no work of the round's.
+    const older = leave(s, s.root, [join(wt, "yard/packages/sim/src/serve.ts")]);
+    await sleep(3500);
+    markRound(at(s, "A3"), 1);
+    write(wt, "yard/packages/sim/src/serve.ts", "export const serve = 1;\n");
     unit(s, "A3", "serve", ["yard/packages/sim/src/serve.ts"]);
-    const inLane = leave(s, join(s.lanes["gameplay"]!, "yard"), []);
-    const naming = leave(s, s.root, [join(s.lanes["gameplay"]!, "yard/packages/sim/src/serve.ts")]);
+    const inLane = leave(s, join(wt, "yard"), []);
     await sleep(300);
     const r = await end(s, "A3");
-    expect(r.state).toBe("refused");
-    expect(r.faults.filter((f) => f.code === "process.left").map((f) => f.path).sort()).toEqual([`pid ${inLane.pid}`, `pid ${naming.pid}`].sort());
-    expect(r.faults.find((f) => f.path === `pid ${naming.pid}`)!.message).toMatch(/<gameplay lane>.*names the lane in its command/);
-    expect(JSON.stringify(r)).not.toContain(s.root);
-    await kill(inLane.pid);
-    await kill(naming.pid);
-    const ok = await end(s, "A3");
-    expect(ok.state, JSON.stringify(ok.faults)).toBe("merged");
-  });
-
-  it("a loop still running at its hard stop fails the end, read twice, and leaves no process of its own", async () => {
-    const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.2, what: "the slow loop" } } });
-    s.loop("sleep");
-    startStage(at(s, "A3"));
-    write(s.lanes["gameplay"]!, "yard/packages/sim/src/slow.ts", "export const slow = 1;\n");
-    unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
-    const r = await end(s, "A3");
-    expect(r.state).toBe("failed");
-    expect(codes(r.faults)).toEqual(["loop.over-budget"]);
-    expect(r.faults[0]!.message).toBe(`the slow loop ran at the merged head past ${hardStop(0.2)}, and was stopped, read twice (L86)`);
-    expect(r.lines).toContain(`the slow loop: ran past ${hardStop(0.2)}, on a machine the bench did not read as loaded past its cap; read once more`);
-    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
-    expect(sha(s.repo, "main")).not.toBe(sha(s.lanes["gameplay"]!, "HEAD"));
-  });
-});
-
-// 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end. Last
-// Train's T5 and the Beast's A1 failed their ends three times that day with their loops green when run to the end.
-describe("a loop past its budget", () => {
-  const slowStage = (s: Scratch, name: string) => {
-    startStage(at(s, "A3"));
-    write(s.lanes["gameplay"]!, `yard/packages/sim/src/${name}.ts`, `export const ${name} = 1;\n`);
-    unit(s, "A3", name, [`yard/packages/sim/src/${name}.ts`]);
-  };
-  const CARRIED = /^the slow loop: green in [\d.]+ s at \w{12}, past its budget of 1 s: carried as slow, not a fault of the stage's$/;
-
-  it("ends green and merges, says so in one line, and asks the harness once while the ask is open", async () => {
-    const s = fresh();
-    const runs = join(s.root, "runs");
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the slow loop" } } });
-    s.loop("wait 2500");
-    slowStage(s, "first");
-    const r = await end(s, "A3", runs);
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.faults).toEqual([]);
-    expect(r.lines.filter((l) => CARRIED.test(l))).toHaveLength(1);
-    expect(r.lines.join("\n")).not.toMatch(/within 1 s/);
-    const asks = readAsks(join(runs, "demo"));
-    expect(asks.map((x) => [x.id, x.from, x.to, x.status, x.path])).toEqual([["A3-loop-slow", "stage end", "harness", "open", "yard/harness/targets.ts"]]);
-    expect(asks[0]!.what).toMatch(/^demo's A3 end carried as slow, not a fault of the stage's: the slow loop green in [\d.]+ s at \w{12}, past its budget of 1 s\./);
-    expect(Object.keys(JSON.parse(readFileSync(join(runs, "demo", "asks.jsonl"), "utf8").trim()) as object)).toEqual(["id", "from", "to", "what", "path", "status", "at"]);
-
-    // A second end of the stage, as slow, while the ask is open: no second row.
-    slowStage(s, "second");
-    const again = await end(s, "A3", runs);
-    expect(again.state, JSON.stringify(again.faults)).toBe("merged");
-    expect(again.lines.filter((l) => CARRIED.test(l))).toHaveLength(1);
-    expect(readAsks(join(runs, "demo")).map((x) => x.id)).toEqual(["A3-loop-slow"]);
-
-    // Once the harness closed it, a slow end asks again under an id of its own.
-    updateAsk(join(runs, "demo"), "A3-loop-slow", (x) => ({ ...x, status: "closed", by: "harness", how: "the budget is set from a measure" }));
-    slowStage(s, "third");
-    expect((await end(s, "A3", runs)).state).toBe("merged");
-    expect(readAsks(join(runs, "demo")).map((x) => [x.id, x.status])).toEqual([["A3-loop-slow", "closed"], ["A3-loop-slow-2", "open"]]);
-  });
-
-  it("ends red and fails the end as a failed loop, and asks nothing", async () => {
-    const s = fresh();
-    const runs = join(s.root, "runs");
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the slow loop" } } });
-    s.loop("fail-after 2500");
-    slowStage(s, "red");
-    const r = await end(s, "A3", runs);
-    expect(r.state).toBe("failed");
-    expect(codes(r.faults)).toEqual(["loop.failed"]);
-    expect(r.faults[0]!.message).toMatch(/^the slow loop failed at the merged head \(exit 1\)/);
-    expect(r.lines.join("\n")).not.toMatch(/carried as slow/);
-    expect(readAsks(join(runs, "demo"))).toEqual([]);
-    expect(sha(s.repo, "main")).not.toBe(sha(s.lanes["gameplay"]!, "HEAD"));
-  });
-});
-
-// The bench before the loop (BUILD.md N4a, DESIGN 2.5, L86): the budget is scaled for the machine's load outside the
-// stage's own lanes (other games' jobs among it since harness unit HX), at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
-// and the load split is given; the loop's own tests take 4.5 s against a budget of 3 s, or never end.
-describe("the bench before the loop", () => {
-  // The memory a test means: the machine these tests run on may itself be short of it.
-  const ROOM = { pressure: 1, swapUsedMb: 0, swapTotalMb: 0 };
-  const slowMachine = async (s: Scratch, load: { total: number; own: number; outside: number; ownProcs: number }, memory: { pressure: number | null; swapUsedMb: number | null; swapTotalMb: number | null } = ROOM, budget = 3) => {
-    const file = join(s.root, "fast.json");
-    await bench({ roots: [], threads: 1, units: 200_000, file, load, memory });
-    const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
-    writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget, what: "the loop" } }, bench: { threads: 1, units: 200_000, file, load, memory } });
-    s.loop("wait 4500");
-  };
-  const slowStage = (s: Scratch) => {
-    startStage(at(s, "A3"));
-    write(s.lanes["gameplay"]!, "yard/packages/sim/src/slow.ts", "export const slow = 1;\n");
-    unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
-  };
-
-  // 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end.
-  it("a loop slowed by its own tests, on a machine its own lanes load, earns no longer budget: ended green past it, it is carried as slow", async () => {
-    const s = fresh();
-    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 });
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.lines.join("\n")).toMatch(/the loop: the bench: .* times slower\nthe loop: budget scale: 1\.00 \(0% of the busy cores are from outside\)/);
-    expect(r.lines.join("\n")).toMatch(/\nthe loop: green in [\d.]+ s at \w+, past its budget of 3 s: carried as slow, not a fault of the stage's\n/);
-    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
-  });
-
-  it("the same loop, with the machine loaded from outside, runs within its budget scaled by at most 2, and merges", async () => {
-    const s = fresh();
-    await slowMachine(s, { total: 12, own: 0, outside: 12, ownProcs: 0 });
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.lines.join("\n")).toMatch(/budget scale: 2\.00 \(100% of the busy cores are from outside; capped at 2\)/);
-    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for the machine's load outside this stage\)/);
-  });
-
-  // HC (2026-12-08): a loop past its budget on a machine others loaded sent the stage to a fix round, whose agents
-  // revised work that was not at fault. Such an end is the machine's: its fault says so, and `advance` halts on it.
-  it("a loop still running at the hard stop of its scaled budget on a machine loaded from outside at the cap is the machine's fault", async () => {
-    const s = fresh();
-    await slowMachine(s, { total: 12, own: 0, outside: 12, ownProcs: 0 }, ROOM, 0.2);
-    s.loop("sleep");
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state).toBe("failed");
-    expect(codes(r.faults)).toEqual(["machine.loaded"]);
-    expect(r.faults[0]!.message).toMatch(new RegExp(`^the loop ran at the merged head past ${literally(hardStop(0.4, 0.2))}, and was stopped, while the bench read .*the machine's fault, not the stage's$`));
-    expect(r.lines.join("\n")).not.toMatch(/read once more/);
-    expect(machineOnly(r)).toBe(true);
-    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
-  });
-
-  // 2026-12-12: a system process held 48 GB, swap was full and the system's pressure level read "warning". The bench's
-  // workload pages nothing, so it read a scale of 1.04, the third game's research stage's loop ran past four times its
-  // budget, and the stage was held at fault. Short of memory by the system's own report, the end is the machine's.
-  it("a loop still running at its hard stop on a machine its system reports as short of memory is the machine's fault", async () => {
-    const s = fresh();
-    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 }, { pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 }, 0.2);
-    s.loop("sleep");
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state).toBe("failed");
-    expect(codes(r.faults)).toEqual(["machine.memory"]);
-    expect(r.faults[0]!.message).toContain(`ran at the merged head past ${hardStop(0.2)}, and was stopped, on a machine its system reported as short of memory before the loop began (the memory: the system's pressure level is warning (2), swap 38.0 of 39.0 GB in use): the machine's fault, not the stage's`);
-    expect(machineOnly(r)).toBe(true);
-    expect(r.lines.join("\n")).toMatch(/the loop: the memory: the system's pressure level is warning/);
-  });
-
-  it("a loop still running at its hard stop that waited for the worker lock past the wait a budget forgives is the machine's fault", async () => {
-    const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.4, what: "the loop" } }, lockWaitCap: 1 });
-    s.loop("lockwait 2500 60000");
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state).toBe("failed");
-    expect(codes(r.faults)).toEqual(["machine.lock-wait"]);
-    expect(r.faults[0]!.message).toMatch(new RegExp(`past ${literally(hardStop(0.4))}, with 1 s more spent waiting for the machine's worker lock, which the budget does not count, and was stopped, after waiting [\\d.]+ s for the machine's worker lock, past the 1 s a budget forgives`));
-    // Under the forgiven wait, the same work that never ends is the loop's own.
-    const t = fresh();
-    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.2, what: "the loop" } }, lockWaitCap: 5 });
-    t.loop("lockwait 500 60000");
-    slowStage(t);
-    const own = await end(t, "A3");
-    expect(codes(own.faults)).toEqual(["loop.over-budget"]);
-    expect(machineOnly(own)).toBe(false);
-  });
-
-  it("a failed loop's fault names its failed steps, not the lines of a step that waited for the worker lock", () => {
-    const err = Array.from({ length: 5 }, () => "worker lock: fast tests waits for slots (wants 7, holds 2); 8 of 8 held: pid 1 sim runs 3").join("\n");
-    const out = "ok   typecheck core (4.0 s)\nFAIL harness tests (31.2 s): Test Files 1 failed | 15 passed (16)\nok   wiki check (2.0 s)\n\n---- harness tests failed: vitest run\n AssertionError: expected 1 to be 2\n\npnpm game: 1 of 30 steps FAILED in 90.0 s";
-    expect(loopSaid({ out, err })).toBe("FAIL harness tests (31.2 s): Test Files 1 failed | 15 passed (16)");
-    // with no step named, the end of the output without the waiting lines
-    expect(loopSaid({ out: "", err: `${err}\nError: cannot find module x` })).toBe("Error: cannot find module x");
-  });
-
-  // 2026-12-08: a stage's end stopped its loop at its budget twice while the loop's test step stood waiting for the
-  // machine's worker lock, which long sims of other runs held. Waiting on the lock is not the loop's work.
-  it("a loop's wait for the machine's worker lock is not counted in its budget, and its own work still is", async () => {
-    const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
-    s.loop("lockwait 3000 500");
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, with [\d.]+ s more spent waiting for the machine's worker lock, which the budget does not count/);
-
-    // Its own work past its budget, with the wait not counted: carried as slow.
-    const t = fresh();
-    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
-    t.loop("lockwait 1500 4000");
-    slowStage(t);
-    const slow = await end(t, "A3");
-    expect(slow.state, JSON.stringify(slow.faults)).toBe("merged");
-    expect(slow.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, past its budget of 2 s, with [\d.]+ s more spent waiting for the machine's worker lock, which the budget does not count: carried as slow, not a fault of the stage's/);
-    expect(processesUnder([t.lanes["gameplay"]!], [])).toEqual([]);
-  });
-
-  // A step run again alone (loops/steps.ts rerunUnderLoad) asks whether the machine failed the loop, not how fast it is.
-  it("a loop's runs of a step again alone are not counted in its budget, and it is not carried as slow for them", async () => {
-    const s = fresh();
-    const runs = join(s.root, "runs");
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
-    s.loop("alone 2500 300");
-    slowStage(s);
-    const r = await end(s, "A3", runs);
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, with [\d.]+ s more spent running failed tests again alone, which the budget does not count/);
-    expect(readAsks(join(runs, "demo"))).toEqual([]);
-  });
-
-  // 2026-12-09: the lock's patience started a loop's tests on two workers where it asked for six; they took 113 s
-  // against 119 s of budget and the stage's end failed for the machine's sharing.
-  it("a loop whose step ran on fewer workers than it asked for has its budget stretched by that much, and no more", async () => {
-    const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
-    s.loop("thin 6 2 4000");
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, the budget stretched 3 times for a step that ran on that many times fewer workers/);
-
-    // Past the stretched budget, it ends green: carried as slow.
-    const t = fresh();
-    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
-    t.loop("thin 6 3 6000");
-    slowStage(t);
-    const slow = await end(t, "A3");
-    expect(slow.state, JSON.stringify(slow.faults)).toBe("merged");
-    expect(slow.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, past its budget of 2 s, the budget stretched 2 times for a step that ran on that many times fewer workers than it asked for: carried as slow, not a fault of the stage's/);
-  });
-
-  it("a loop still running at its hard stop, stretched for fewer workers, and on fewer workers again when read twice is the machine's fault", async () => {
-    const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.4, what: "the loop" } } });
-    s.loop("thin 3 2 60000");
-    slowStage(s);
-    const r = await end(s, "A3");
-    expect(r.state).toBe("failed");
-    // The lock did not grant what it asked for: the machine's fault and no round's (harness unit HX, gap 1).
-    expect(codes(r.faults)).toEqual(["machine.lock-grant"]);
-    expect(r.faults[0]!.message).toMatch(new RegExp(`past ${literally(hardStop(0.4))}, the budget stretched 1\\.5 times .*, and was stopped, read twice, and the second time a step still ran on 1\\.5 times fewer workers than it asked for`));
-    expect(machineOnly(r)).toBe(true);
-    expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
+    expect(r.state, JSON.stringify(r)).toBe("landed");
+    await gone(inLane.pid!);
+    expect(r.lines.join("\n")).toMatch(/stopped 1 process the stage left in its lane/);
+    expect(r.lines.join("\n")).toMatch(new RegExp(`process ${older.pid} .*<gameplay lane>.* is not the stage's: it runs on\\. \`kill ${older.pid}\` stops it`));
+    expect(r.lines.join("\n")).not.toContain(s.root);
+    expect(() => process.kill(older.pid!, 0)).not.toThrow();
+    await kill(older.pid);
   });
 
   it("a play copy's build a killed end left running is stopped by the next end, which leaves no record", async () => {
     const s = fresh();
-    slowStage(s);
-    s.loop("pass");
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/slow.ts", "export const slow = 1;\n");
+    unit(s, "A3", "slow", ["yard/packages/sim/src/slow.ts"]);
     // What a killed end leaves: the rebuild's record, written by its shell before the command ran, and the rebuild.
     const dir = startedDir(join(commonDir(s.repo), "yard"), s.game, "A3");
     mkdirSync(dir, { recursive: true });
@@ -597,12 +411,84 @@ describe("the bench before the loop", () => {
     s.procs.push(left);
     for (let i = 0; i < 50 && !existsSync(record); i++) await sleep(100);
     const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.state, JSON.stringify(r)).toBe("landed");
     expect(r.lines.join("\n")).toMatch(/stopped 1 process a killed stage end left running \(recorded by A3 \(play\)\)/);
     await gone(left.pid!);
     // A3 is no stop's: its end builds no copy (a stop's copy: play-copy.test.ts).
     expect(r.lines.join("\n")).not.toMatch(/play copy/);
     expect(readdirSync(dir)).toEqual([]);
+  });
+});
+
+// BRIEF 5.89 (the owner, 2026-12-21): one question holds a stage's work, whether its game can be played through.
+describe("whether the game can be played through", () => {
+  const work = (s: Scratch, name: string) => {
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, `yard/packages/sim/src/${name}.ts`, `export const ${name} = 1;\n`);
+    unit(s, "A3", name, [`yard/packages/sim/src/${name}.ts`]);
+  };
+
+  it("holds a stage that breaks it, writing nothing to the trunk, and lands the same lane once it is mended", async () => {
+    const s = fresh();
+    work(s, "rules");
+    const wt = s.lanes["gameplay"]!;
+    const path = s.breaks(wt, { kind: "crash", where: "the shop" });
+    unit(s, "A3", "shop", [path]);
+    const trunk = sha(s.repo, "main");
+    const r = await end(s, "A3");
+    expect(r.state === "unplayable" && r.playable.findings.map((f) => [f.kind, f.where])).toEqual([["crash", "the shop"]]);
+    expect(sha(s.repo, "main")).toBe(trunk);
+    expect(readRecord(s.repo, "demo", "gameplay")).toMatchObject({ state: "held", stage: "A3" });
+    s.breaks(wt);
+    unit(s, "A3", "shop mended", [path]);
+    const ok = landed(await end(s, "A3"));
+    expect(ok.playable?.findings).toEqual([]);
+    expect(sha(s.repo, "main")).toBe(ok.merged);
+  });
+
+  it("lands a stage over what the trunk had before it, naming that as met, and holds it for its own beside it", async () => {
+    const s = fresh();
+    s.breaks(s.repo, { kind: "stuck", where: "the forge" });
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's forge"]);
+    work(s, "first");
+    const r = landed(await end(s, "A3"));
+    expect(r.met.map((f) => [f.kind, f.where])).toEqual([["stuck", "the forge"]]);
+
+    work(s, "second");
+    unit(s, "A3", "shop", [s.breaks(s.lanes["gameplay"]!, { kind: "stuck", where: "the forge" }, { kind: "crash", where: "the shop" })]);
+    const own = await end(s, "A3");
+    expect(own.state === "unplayable" && own.playable.findings.map((f) => f.where)).toEqual(["the shop"]);
+  });
+
+  it("is the machine's while the test cannot answer, and is asked again by the next end", async () => {
+    const s = fresh();
+    work(s, "rules");
+    s.playable("machine");
+    const r = await end(s, "A3");
+    expect([r.state, codes(r)]).toEqual(["machine", ["machine.playable"]]);
+    expect(faultsOf(r)[0]!.message).toContain("the browser did not start");
+    s.playable("pass");
+    expect((await end(s, "A3")).state).toBe("landed");
+  });
+
+  it("is not asked of a stage that changed nothing a person plays", async () => {
+    const s = fresh();
+    startStage(at(s, "T1"));
+    write(s.lanes["words"]!, "docs/yard/demo/research/research.md", "# The research\n");
+    unit(s, "T1", "research", ["docs/yard/demo/research"]);
+    const r = landed(await end(s, "T1"));
+    expect([r.played, r.playable, s.runsOf("playable")]).toEqual([false, null, []]);
+  });
+
+  // A test that was wrong of the stage is mended outside its lane, whose head then stands as it was.
+  it("is asked again of a head it held, which lands once the test no longer finds it", async () => {
+    const s = fresh();
+    work(s, "rules");
+    s.playable("wrong");
+    expect((await end(s, "A3")).state).toBe("unplayable");
+    s.playable("pass");
+    expect((await end(s, "A3")).state).toBe("landed");
   });
 });
 
@@ -640,12 +526,12 @@ describe("stage start", () => {
     write(s.lanes["gameplay"]!, "yard/packages/client/src/stray.ts", "x\n");
     write(s.lanes["graphics"]!, "yard/packages/client/src/app.ts", "export const app = 2;\n");
     expect(unit(s, "J1", "app", ["yard/packages/client/src/app.ts"]).ok).toBe(true);
-    expect(codes((await end(s, "J1")).faults)).toEqual(["lane.dirty"]);
+    expect(codes(await end(s, "J1"))).toEqual(["lane.dirty"]);
     rmSync(join(s.lanes["gameplay"]!, "yard/packages/client/src/stray.ts"));
     const r = await end(s, "J1");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.state, JSON.stringify(r)).toBe("landed");
     for (const l of ["gameplay", "graphics", "words"]) {
-      expect(sha(s.lanes[l]!, "HEAD")).toBe(r.merged);
+      expect(sha(s.lanes[l]!, "HEAD")).toBe(landed(r).merged);
       expect(readRecord(s.repo, "demo", l as "gameplay")?.state).toBe("free");
     }
   });
@@ -670,32 +556,32 @@ describe("stage start", () => {
       const c = unit(s, stage, "the round", stagePaths(at(s, stage)));
       expect([...c.files].sort()).toEqual([`art-runs/yard-demo/final/print/${stage}.png`, `yard/games/demo/content/${stage}.ts`]);
       const r = await end(s, stage);
-      expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+      expect(r.state, JSON.stringify(r)).toBe("landed");
     }
   });
 });
 
 describe("stage end", () => {
-  it("leaves the same state when run twice, failed at the loop or merged; leaves the trunk checkout's own files alone", async () => {
+  it("leaves the same state when run twice, held or landed; leaves the trunk checkout's own files alone", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
     write(s.lanes["gameplay"]!, "yard/packages/sim/src/twice.ts", "export const twice = 1;\n");
     unit(s, "A3", "twice", ["yard/packages/sim/src/twice.ts"]);
+    const broken = s.breaks(s.lanes["gameplay"]!, { kind: "no-end", where: "act 2" });
+    unit(s, "A3", "act 2", [broken]);
     write(s.repo, "yard/packages/wiki/src/other.ts", "export const other = 1;\n");
     run(s.repo, ["add", "-A"]);
     run(s.repo, ["commit", "-qm", "another lane's merge"]);
     write(s.repo, "notes-in-progress.md", "the session's own notes\n");
-    s.loop("fail");
     const f1 = await end(s, "A3");
-    expect(f1.state).toBe("failed");
-    expect(codes(f1.faults)).toEqual(["loop.failed"]);
-    const failed = snapshot(s);
-    expect(codes((await end(s, "A3")).faults)).toEqual(["loop.failed"]);
-    expect(snapshot(s)).toBe(failed);
+    expect([f1.state, codes(f1)]).toEqual(["unplayable", ["no-end"]]);
+    const held = snapshot(s);
+    expect(codes(await end(s, "A3"))).toEqual(["no-end"]);
+    expect(snapshot(s)).toBe(held);
 
-    s.loop("pass");
-    const m1 = await end(s, "A3");
-    expect(m1.state, JSON.stringify(m1.faults)).toBe("merged");
+    s.breaks(s.lanes["gameplay"]!);
+    unit(s, "A3", "act 2 mended", [broken]);
+    const m1 = landed(await end(s, "A3"));
     expect(m1.pushed).toBe(true);
     expect(sha(s.repo, "main")).toBe(m1.merged);
     expect(sha(s.remote, "main")).toBe(m1.merged);
@@ -704,20 +590,18 @@ describe("stage end", () => {
     expect(run(s.repo, ["for-each-ref", "refs/heads/yard/"]).trim()).toBe("");
     const merged = snapshot(s);
     const m2 = await end(s, "A3");
-    expect(m2).toMatchObject({ state: "merged", merged: m1.merged, pushed: true, faults: [] });
+    expect(m2).toMatchObject({ state: "landed", merged: m1.merged, pushed: true });
     expect(snapshot(s)).toBe(merged);
   });
 
-  it("fetches, merges and retries a rejected push, and that is not a failed stage", async () => {
+  it("fetches, merges and retries a rejected push", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
     write(s.lanes["gameplay"]!, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
     unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
-    s.loop(`race ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")}`);
-    const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    s.playable(`race ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")}`);
+    const r = landed(await end(s, "A3"));
     expect(r.pushed).toBe(true);
-    expect(r.faults).toEqual([]);
     expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)/);
     expect(sha(s.remote, "main")).toBe(r.merged);
     expect(sha(s.repo, "main")).toBe(r.merged);
@@ -738,15 +622,15 @@ describe("stage end", () => {
     const was = sha(s.remote, "main");
     const cli = yard(["stage", "end", "A3", "--game", "demo", "--repo", s.repo, "--json"]);
     expect(cli.code, cli.err).toBe(3);
-    const r = JSON.parse(cli.out) as { state: string; merged: string; pushed: boolean; faults: { code: string }[] };
-    expect(r).toMatchObject({ state: "merged", pushed: false });
-    expect(codes(r.faults)).toEqual(["push.hung"]);
+    const r = JSON.parse(cli.out) as { state: string; merged: string; pushed: boolean; lines: string[] };
+    expect(r).toMatchObject({ state: "landed", pushed: false });
+    expect(r.lines.join("\n")).toContain("the push is pending (push.hung: ");
     expect(sha(s.repo, "main")).toBe(r.merged);
     expect(sha(s.remote, "main")).toBe(was);
     expect(spawnSync("ps", ["-axww", "-o", "command="], { encoding: "utf8" }).stdout).not.toContain(marker);
     rmSync(hook);
     const again = await end(s, "A3");
-    expect(again).toMatchObject({ state: "merged", merged: r.merged, pushed: true, faults: [] });
+    expect(again).toMatchObject({ state: "landed", merged: r.merged, pushed: true });
     expect(sha(s.remote, "main")).toBe(r.merged);
   });
 
@@ -757,14 +641,14 @@ describe("stage end", () => {
     write(s.lanes["graphics"]!, "yard/games/demo/art/hero.png", "not really a picture");
     unit(s, "G3", "hero", ["yard/games/demo/art"]);
     const was = sha(s.remote, "main");
-    const r = await end(s, "G3");
-    expect(r).toMatchObject({ state: "merged", pushed: false });
-    expect(codes(r.faults)).toEqual(["push.no-renew"]);
+    const r = landed(await end(s, "G3"));
+    expect(r.pushed).toBe(false);
+    expect(r.lines.join("\n")).toContain("the push is pending (push.no-renew: ");
     expect(sha(s.remote, "main")).toBe(was);
     const marker = join(s.root, "renewed");
     s.config({ renew: ["node", "-e", `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "renewed")`] });
     const again = await end(s, "G3");
-    expect(again).toMatchObject({ state: "merged", pushed: true });
+    expect(again).toMatchObject({ state: "landed", pushed: true });
     expect(existsSync(marker)).toBe(true);
     expect(sha(s.remote, "main")).toBe(r.merged);
   });
@@ -782,7 +666,7 @@ describe("stage end", () => {
     write(s.lanes["graphics"]!, "yard/games/demo/art/hero.png", "not really a picture");
     unit(s, "G3", "hero", ["yard/games/demo/art"]);
     const r = await end(s, "G3");
-    expect(r).toMatchObject({ state: "merged", pushed: true });
+    expect(r).toMatchObject({ state: "landed", pushed: true });
     expect(readFileSync(marker, "utf8")).toMatch(/^--install \S+\/remote\n$/);
     expect(laneLines(s.repo).at(-1)).toMatch(/^renew +\S+issue-token\.sh --install \S+ \(the repository's own helper\)$/);
     // Said never: no push of pictures, and the fault says how to name one.
@@ -791,8 +675,7 @@ describe("stage end", () => {
     write(s.lanes["graphics"]!, "yard/games/demo/art/villain.png", "not really a picture");
     unit(s, "G3", "villain", ["yard/games/demo/art"]);
     const r2 = await end(s, "G3");
-    expect(codes(r2.faults)).toEqual(["push.no-renew"]);
-    expect(r2.faults[0]!.message).toContain("pnpm yard stage lanes --renew");
+    expect(r2.lines.join("\n")).toMatch(/push\.no-renew: .*pnpm yard stage lanes --renew/);
   });
 
   it("undoes a merge of the trunk that conflicts, and leaves the lane as it was", async () => {
@@ -805,11 +688,22 @@ describe("stage end", () => {
     write(s.repo, "yard/packages/core/src/engine.ts", readFileSync(join(s.repo, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 7"));
     run(s.repo, ["commit", "-qam", "the trunk changes the same rule"]);
     const r = await end(s, "A3");
-    expect(r.state).toBe("failed");
-    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["merge.conflict", "yard/packages/core/src/engine.ts"]]);
+    expect(r.state).toBe("outside");
+    expect(found(r)).toEqual([["merge.conflict", "yard/packages/core/src/engine.ts"]]);
     expect(sha(wt, "HEAD")).toBe(head);
     expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
     expect(run(wt, ["status", "--porcelain"])).toBe("");
+    // It stands while the lane is as it was, and while the merge is being made; and no longer once the trunk merges.
+    expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual(faultsOf(r));
+    run(wt, ["merge", "--no-ff", "-m", "by hand", "main"], true);
+    run(s.repo, ["revert", "--no-edit", "HEAD"]);
+    expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual(faultsOf(r));
+    const open = run(wt, ["status", "--porcelain"]);
+    expect(open).toContain("UU yard/packages/core/src/engine.ts");
+    expect(codes(unit(s, "A3", "rule", ["yard/packages/core/src/engine.ts"]).faults)).toEqual(["lane.merging"]);
+    expect(run(wt, ["status", "--porcelain"])).toBe(open);
+    run(wt, ["merge", "--abort"]);
+    expect(unsettled(at(s, "A3"), faultsOf(r))).toEqual([]);
   });
 });
 
@@ -998,40 +892,39 @@ describe("the trunk into a held lane", () => {
 });
 
 // Regression (HB, 2026-12-08): a loop at a stage's end left a browser working in the lane (a group of its own, which
-// outlived the loop killed at its budget), and the first game's client build rewrote two tracked files there; the next
-// regate was refused for the process, and the next start for the files.
-describe("what a loop at a stage's end leaves", () => {
-  it("is no process and no changed file, whether the loop passes or fails", async () => {
+// outlived the loop), and the first game's client build rewrote two tracked files there; the next regate was refused for
+// the process, and the next start for the files. What an end runs in the lane now is the playable test.
+describe("what the playable test at a stage's end leaves", () => {
+  it("is no process and no changed file, whether the game plays or not", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
     const wt = s.lanes["gameplay"]!;
-    write(wt, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
-    unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
-    s.loop("litter-fail");
+    const broken = s.breaks(wt, { kind: "crash", where: "the shop" });
+    unit(s, "A3", "shop", [broken]);
+    s.playable("litter");
     const f = await end(s, "A3");
-    expect(codes(f.faults)).toEqual(["loop.failed"]);
-    expect(f.lines.join("\n")).toMatch(/stopped 1 process the loop left in the lane[\s\S]*wrote back 1 tracked file the loop changed, as the merged head holds them \(yard\/packages\/sim\/src\/sim\.ts\)[\s\S]*removed 1 file the loop wrote that git does not ignore \(yard\/loop-out\.txt\)/);
+    expect(f.state).toBe("unplayable");
+    expect(f.lines.join("\n")).toMatch(/stopped 1 process[\s\S]*yard\/packages\/sim\/src\/sim\.ts[\s\S]*yard\/playable-out\.txt/);
     expect(processesUnder([wt], [])).toEqual([]);
     expect(run(wt, ["status", "--porcelain"])).toBe("");
-    s.loop("litter");
-    const m = await end(s, "A3");
-    expect(m.state, JSON.stringify(m.faults)).toBe("merged");
+    s.breaks(wt);
+    unit(s, "A3", "shop mended", [broken]);
+    landed(await end(s, "A3"));
     expect(processesUnder([wt], [])).toEqual([]);
     expect(run(wt, ["status", "--porcelain"])).toBe("");
     expect(run(s.repo, ["show", "main:yard/packages/sim/src/sim.ts"])).toBe("export const sim = 1;\n");
   });
 
-  it("is not run again when the trunk moved only in run folders while it ran", async () => {
+  it("is not made again when the trunk moved only in run folders while it ran", async () => {
     const s = fresh();
     startStage(at(s, "A3"));
     write(s.lanes["gameplay"]!, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
     unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
-    const count = join(s.root, "loop-runs");
-    s.loop(`race-runs ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")} ${count}`);
-    const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
-    expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)[\s\S]*the trunk merged since changed only run folders \(yard\/runs\/\), which no loop reads/);
-    expect(readFileSync(count, "utf8").split("\n").filter(Boolean)).toHaveLength(1);
+    s.playable(`race-runs ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")}`);
+    const r = landed(await end(s, "A3"));
+    expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)[\s\S]*was tried at \w{12} already/);
+    expect(s.runsOf("playable")).toHaveLength(1);
+    expect([r.played, r.changed]).toEqual([true, ["yard/packages/sim/src/mine.ts"]]);
     expect(run(s.repo, ["cat-file", "-t", "main:yard/runs/other/journal.jsonl"]).trim()).toBe("blob");
     expect(onlyRunFolders(s.repo, s.first, "main")).toBe(false);
   });
@@ -1048,7 +941,7 @@ describe("checkpoints", () => {
     expect(a.files).toEqual(["yard/packages/sim/src/alpha.ts"]);
     expect(run(wt, ["log", "-1", "--format=%s"]).trim()).toBe("checkpoint(demo A3): alpha");
     expect(run(wt, ["status", "--porcelain"])).toContain("yard/packages/core/src/beta.ts");
-    expect((await end(s, "A3")).faults.map((f) => [f.code, f.path])).toEqual([["lane.dirty", "gameplay:yard/packages/core/src/beta.ts"]]);
+    expect(found(await end(s, "A3"))).toEqual([["lane.dirty", "gameplay:yard/packages/core/src/beta.ts"]]);
     expect(unit(s, "A3", "alpha", ["yard/packages/sim/src/alpha.ts"]).commit).toBeNull();
     const out = unit(s, "A3", "stray", ["yard/packages/client/src/app.ts"]);
     expect(out.ok).toBe(false);
@@ -1056,7 +949,7 @@ describe("checkpoints", () => {
     const b = unit(s, "A3", "beta", ["yard/packages/core/src"]);
     expect(b.files).toEqual(["yard/packages/core/src/beta.ts"]);
     const r = await end(s, "A3");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.state, JSON.stringify(r)).toBe("landed");
     const subjects = run(s.repo, ["log", "--no-merges", "--format=%s", `${s.first}..main`]).split("\n");
     expect(subjects).toContain("checkpoint(demo A3): alpha");
     expect(subjects).toContain("checkpoint(demo A3): beta");
@@ -1124,28 +1017,6 @@ describe("the owner's standing rules for git", () => {
   });
 });
 
-describe("the runner", () => {
-  it("reads a refused stage end as a red gate, and a merged one as nothing new", () => {
-    const file: VerdictFile = {
-      game: "demo",
-      ran: { stage: "A3" },
-      at: "2026-12-07T00:00:00.000Z",
-      machine: { mechanicsHash: "m", contentHash: "c", commit: "abc", load: 1 },
-      plan: { source: "test", counts: {} },
-      classes: { "t.pass": "gate" },
-      verdicts: [{ check: "t.pass", state: "pass", examined: 1, stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "m", contentHash: "c", commit: "abc", load: 1 }, evidence: "ok" }],
-      refused: [],
-      blocking: [],
-    };
-    const base = { stage: "A3", game: "demo", merged: null, pushed: null, lines: [], checkFiles: [] };
-    const refused = withStageEnd(file, { ...base, state: "refused", faults: [{ code: "process.left", path: "pid 1", message: "a log tail works in the lane" }] })!;
-    expect(refused.blocking).toEqual(["run.stage-end"]);
-    expect(refused.verdicts.at(-1)!.faults![0]!.row).toBe("L83");
-    expect(readVerdicts(refused, null, [], () => null).blocking.map((b) => b.check)).toEqual(["run.stage-end"]);
-    expect(withStageEnd(file, { ...base, state: "merged", merged: "abc", pushed: false, faults: [{ code: "push.hung", path: "origin", message: "x" }] })).toBe(file);
-  });
-});
-
 describe("globs", () => {
   it("read `**` as any depth and `*` inside one folder", () => {
     expect(globRe("yard/harness/**").test("yard/harness")).toBe(true);
@@ -1155,27 +1026,6 @@ describe("globs", () => {
     expect(globRe("a/*.ts").test("a/b/c.ts")).toBe(false);
     expect(globRe("a/**/c.ts").test("a/c.ts")).toBe(true);
     expect(globRe("a/**/c.ts").test("a/b/d/c.ts")).toBe(true);
-  });
-});
-
-describe("the loop a stage's end runs is its own game's", () => {
-  // The second game's style stage was refused twice at its end (2026-12-08): the graphics loop drew the first game, in a
-  // lane that held neither that game's pictures nor its recorded frames.
-  const gfx = { cmd: ["pnpm", "gfx"], budget: 360, what: "pnpm gfx" };
-  const game = { cmd: ["pnpm", "game"], budget: 90, what: "pnpm game" };
-
-  it("gives both loops the stage's game", () => {
-    expect(loopFor(game, "second", false)).toEqual({ cmd: ["pnpm", "game", "--game", "second"] });
-    expect(loopFor(gfx, "second", true)).toEqual({ cmd: ["pnpm", "gfx", "--game", "second"] });
-  });
-
-  it("does not run the graphics loop for a game with no client, and says why", () => {
-    const r = loopFor(gfx, "second", false);
-    expect(r).toEqual({ skip: expect.stringMatching(/second names no client yet/) });
-  });
-
-  it("leaves a loop a test or a config names alone", () => {
-    expect(loopFor({ cmd: ["sh", "-c", "true"], budget: 5, what: "a test's loop" }, "second", false)).toEqual({ cmd: ["sh", "-c", "true"] });
   });
 });
 
@@ -1192,20 +1042,20 @@ describe("a game's client and the shell", () => {
     expect(stagePaths(at(s, "G2"))).toContain("yard/games/demo/client");
     expect(unit(s, "G2", "client", stagePaths(at(s, "G2"))).files).toEqual(["yard/games/demo/client/index.tsx"]);
     const r = await end(s, "G2");
-    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.state, JSON.stringify(r)).toBe("landed");
 
     startStage(at(s, "G4"));
     write(g, "yard/packages/shell/src/peek.ts", "export const peek = 1;\n");
     run(g, ["add", "-A"]);
     run(g, ["commit", "-qm", "a graphics stage that edits the shell"]);
     const no = await end(s, "G4");
-    expect(no.faults.map((f) => [f.code, f.path])).toEqual([["path.outside", "yard/packages/shell/src/peek.ts"]]);
+    expect(found(no)).toEqual([["path.outside", "yard/packages/shell/src/peek.ts"]]);
 
     startStage(at(s, "harness:shell-peek"));
     write(s.lanes["harness"]!, "yard/packages/shell/src/peek.ts", "export const peek = 1;\n");
     expect(unit(s, "harness:shell-peek", "peek", ["yard/packages/shell/src/peek.ts"]).ok).toBe(true);
     const h = await end(s, "harness:shell-peek");
-    expect(h.state, JSON.stringify(h.faults)).toBe("merged");
+    expect(h.state, JSON.stringify(h)).toBe("landed");
   });
 
   it("a game's lanes are read where the stage ends, inside its own folder only", async () => {
@@ -1228,11 +1078,11 @@ describe("a game's client and the shell", () => {
     run(g, ["add", "-A"]);
     run(g, ["commit", "-qm", "a stage that widens its lane past its game"]);
     const r = await end(s, "T7");
-    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["path.outside", "yard/packages/sim/src/reach.ts"]]);
+    expect(found(r)).toEqual([["path.outside", "yard/packages/sim/src/reach.ts"]]);
     run(g, ["rm", "-q", "yard/packages/sim/src/reach.ts"]);
     run(g, ["commit", "-qm", "the reach taken back"]);
     const ok = await end(s, "T7");
-    expect(ok.state, JSON.stringify(ok.faults)).toBe("merged");
+    expect(ok.state, JSON.stringify(ok)).toBe("landed");
     expect(run(s.repo, ["show", "main:yard/games/demo/frames/slice.json"])).toBe("{}\n");
   });
 });

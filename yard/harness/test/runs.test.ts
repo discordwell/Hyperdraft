@@ -118,7 +118,8 @@ describe("bot runs played on this build", () => {
     writeFileSync(join(dir, "r-holed-0003.jsonl"), `${holed.join("\n")}\n`);
     // A file with no header.
     writeFileSync(join(dir, "r-headless-01.jsonl"), '{"t":"act","n":1,"key":"endTurn"}\n');
-  }, 300_000);
+    // Twelve whole runs played: 40 s of one core's work, which took over 120 s on a machine at load 300 (2026-12-21).
+  }, 600_000);
 
   it("counts each run that replays once, folded only among the runs that replayed, and lists the rest with why", async () => {
     const r = await readRuns({ folders: [dir], root: YARD, least: 10, reference: null, workers: 1, builds: null });

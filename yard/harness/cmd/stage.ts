@@ -22,9 +22,10 @@
 //        [--amends <path>=<the finding a later stage's amendment to the game's documents follows>]...
 //       commits one unit's result: its paths and nothing else (the stage's integrator runs it at each result)
 //   pnpm yard stage gate <stage> --game <id> [--workers N]
-//       `yard check --stage` run by the lane's own tree
+//       `yard check --stage` run by the lane's own tree: what the stage's reading will say, before it lands
 //   pnpm yard stage end <stage> --game <id> [--json]
-//       refuse, merge, loop, fast-forward, push, reap; run twice it leaves the same state
+//       merges the trunk, tries the game (`pnpm yard playable`), and lands: fast-forward, push, reap; run twice it leaves
+//       the same state. It starts no reading: `pnpm yard read` does
 //   pnpm yard stage copy <stage> --game <id>
 //       a stage a stop's page needs, after its end: its stop's play copy built again in its lane at the commit the end
 //       merged (run/play-copy.ts); its end builds it, and this remakes one that did not build or was removed
@@ -36,7 +37,7 @@
 // --repo <dir>   the repository (default: the one this harness is in)
 // --runs <dir>   the runs folder (default yard/runs), for the late-notes file and the stage's results
 //
-// Exit: 0 done; 1 refused or failed; 2 a usage or setup error; 3 `end` merged the stage and its push is pending.
+// Exit: 0 done; 1 refused or failed; 2 a usage or setup error; 3 `end` landed the stage and its push is pending.
 
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,7 +156,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.log(makeSeatScratch(repo, { game, stage, round, part, seat: str("seat")! }));
       return 0;
     }
-    if (stage === undefined || game === undefined || !["start", "where", "checkpoint", "gate", "end", "drop"].includes(what ?? "")) {
+    if (stage === undefined || game === undefined || !["start", "where", "checkpoint", "gate", "end", "copy", "drop"].includes(what ?? "")) {
       console.error(USAGE);
       return 2;
     }
@@ -221,10 +222,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     if (values["json"]) console.log(JSON.stringify(r));
     else {
       for (const l of r.lines) console.log(l);
-      printFaults(r.faults);
-      console.log(`stage end: ${r.state}${r.merged ? ` at ${r.merged.slice(0, 12)}` : ""}${r.state === "merged" && r.pushed === false ? ", push pending" : ""}`);
+      if (r.state === "unplayable") for (const f of r.playable.findings) console.error(`  ${f.kind} ${f.where}: ${f.what}\n    see it: ${f.again}`);
+      else printFaults(r.state === "landed" ? r.advice : r.faults);
+      console.log(`stage end: ${r.state}${r.state === "landed" ? ` at ${r.merged.slice(0, 12)}${r.pushed === false ? ", push pending" : ""}` : ""}`);
     }
-    return r.state !== "merged" ? 1 : r.pushed === false ? 3 : 0;
+    return r.state !== "landed" ? 1 : r.pushed === false ? 3 : 0;
   } catch (e) {
     console.error(`yard stage ${what ?? ""}: ${e instanceof Error ? e.message : String(e)}`);
     return 2;
