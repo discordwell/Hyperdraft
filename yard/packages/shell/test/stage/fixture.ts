@@ -87,7 +87,7 @@ export type FxEvent =
   | { readonly e: "kill"; readonly who: FigureId; readonly amount: number }
   /** The fight is won: the picture changes. */
   | { readonly e: "won" }
-  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
+  | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */

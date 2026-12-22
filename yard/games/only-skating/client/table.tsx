@@ -32,6 +32,7 @@ import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.
 import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
+import { getsUpSays } from "../mechanics/line/habits.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
 import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
@@ -809,12 +810,12 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
   const god = phone ? null : bailiffGod(e.enemy as string);
   const seen = mech?.line.management.seen.find((x) => x.uid === (e.uid as number));
   const fat = mech?.line.management.fat.find((x) => x.uid === (e.uid as number));
-  const half = mech?.line.management.half.find((x) => x.uid === (e.uid as number));
+  const up = mech?.line.management.getsUp.find((x) => x.uid === (e.uid as number));
   return [
     // A boss's rule stands on his plate from the first turn (line/habits.ts).
     ...(seen === undefined ? [] : [{ glyph: "seen", n: seen.best, tip: `A landing no bigger than your best on him does half.${seen.best === 0 ? "" : ` Your best is ${seen.best}.`}` }]),
     ...(fat === undefined ? [] : [{ glyph: "fat", n: fat.per, tip: `Every ${fat.per} health a landing takes off him hits you for 1. Block stops it.` }]),
-    ...(half === undefined ? [] : [{ glyph: "half", n: half.at, tip: `Your next landing takes it to ${half.at} at most.` }]),
+    ...(up === undefined ? [] : [{ glyph: "gets_up", n: up.with, tip: getsUpSays(`${up.with} health`) }]),
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),

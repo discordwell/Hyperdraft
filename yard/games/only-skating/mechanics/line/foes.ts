@@ -135,6 +135,8 @@ export const FOE_EV = {
   ate: "ate",
   /** Old No's sign went up against a kind; n: the kind's place in `KINDS`. */
   signed: "signed",
+  /** A foe she felled got back up; n: the health it has. */
+  gotUp: "gotUp",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
   /** The Receiver took the Block she had left; n: how much. */
