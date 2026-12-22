@@ -1,14 +1,14 @@
 {
- "commit": "91460e24ea595255b366a75df2f3cecb343d8c51",
+ "commit": "d81144c7bf6ce574c1cc4606b0024fd93871d122",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T20:50:30Z",
+ "moved": "2026-12-22T21:50:50Z",
  "news": {
-  "said": "The cage bursts before your eyes",
-  "at": "2026-12-22T20:50:30Z"
+  "said": "A lift that runs on their push",
+  "at": "2026-12-22T21:50:50Z"
  }
 }
