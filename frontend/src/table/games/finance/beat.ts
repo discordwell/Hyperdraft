@@ -18,6 +18,16 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     return was === null || !SIDES.some((s) => board[s].floor.includes(of)) ? {} : { [`${of}.${key}`]: was + by };
   };
   switch (raw.what) {
+    case 'play': {
+      // An order goes to what it is for. (A Trader and a fixture come to stand, and need no throw.)
+      const its = step.board.cards[id];
+      if (!its || typeof its.draw !== 'string' || (its.kind !== 'order' && its.kind !== 'gear')) return null;
+      const stands = (t: unknown): t is string => typeof t === 'string' && SIDES.some((s) => board[s].floor.includes(t) || board[s].fixtures.includes(t) || board[s].face_down.includes(t));
+      const hit = all.slice(at + 1).filter((r) => /^(hurt|debt|leave|now|grow|take)$/.test(r.what ?? '')).map((r) => r.id);
+      const seats = all.slice(at + 1).filter((r) => r.what === 'capital').map((r) => r.seat as string);
+      const aims = [raw.aims as unknown[], hit].map((ids) => [...new Set((ids ?? []).filter(stands))]).find((ids) => ids.length) ?? [...new Set(seats)];
+      return aims.length ? { kind: 'throw', thrown: its.draw, at: aims, lasts: 0.9 } : null;
+    }
     case 'clash': {
       const a = String(raw.attacker), b = String(raw.blocker);
       return { kind: 'blow', striker: a, struck: b, back: Number(raw.back) > 0, set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
