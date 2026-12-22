@@ -1,0 +1,345 @@
+[
+ {
+  "out": "../in/ship/body-0.png",
+  "size": "2048x1024",
+  "transparent": true,
+  "refs": [
+   "../in/concept/ship-1-freighter.png"
+  ],
+  "prompt": "Edit of the first reference picture. The same living spaceship, the same camera exactly from the side, bow to the right, the same length and position in the picture, the same painting quality and light. Fully transparent background with clean real alpha, including through every gap between the rib frames and through thin membrane where it would be see-through. The rib frames of her middle stand EMPTY: remove every shipping container, so that one looks right through the eight open bays; keep the two rows of bays (eight wide, two high) clear, evenly spaced and in the same place as in the first reference. Remove all arms and hands completely; leave smooth closed skin where they joined the keel. She is gentle, pale and almost homely."
+ },
+ {
+  "out": "../in/ship/body-1.png",
+  "size": "2048x1024",
+  "transparent": true,
+  "refs": [
+   "../in/ship/body-0.png",
+   "../in/concept/ship-3-horror.png"
+  ],
+  "prompt": "Edit of the first reference picture. The same living spaceship, the same camera exactly from the side, bow to the right, the same length and position in the picture, the same painting quality and light. Fully transparent background with clean real alpha, including through every gap between the rib frames and through thin membrane where it would be see-through. The rib frames of her middle stand EMPTY: remove every shipping container, so that one looks right through the eight open bays; keep the two rows of bays (eight wide, two high) clear, evenly spaced and in the same place as in the first reference. Remove all arms and hands completely; leave smooth closed skin where they joined the keel. A little further on: small ridges of bone have started along her back, a few dusky scars, the skin a shade darker in the hollows, the bow a little leaner. Still a kindly freighter."
+ },
+ {
+  "out": "../in/ship/body-2.png",
+  "size": "2048x1024",
+  "transparent": true,
+  "refs": [
+   "../in/ship/body-0.png",
+   "../in/concept/ship-3-horror.png"
+  ],
+  "prompt": "Edit of the first reference picture. The same living spaceship, the same camera exactly from the side, bow to the right, the same length and position in the picture, the same painting quality and light. Fully transparent background with clean real alpha, including through every gap between the rib frames and through thin membrane where it would be see-through. The rib frames of her middle stand EMPTY: remove every shipping container, so that one looks right through the eight open bays; keep the two rows of bays (eight wide, two high) clear, evenly spaced and in the same place as in the first reference. Remove all arms and hands completely; leave smooth closed skin where they joined the keel. Half way: bone plates over the brow, a ridge of thin spines with membrane along the back, plum and blue-green in the hollows, throat grooves deeper, muscle over the rib frames, tail torn and regrown longer."
+ },
+ {
+  "out": "../in/ship/body-3.png",
+  "size": "2048x1024",
+  "transparent": true,
+  "refs": [
+   "../in/ship/body-0.png",
+   "../in/concept/ship-3-horror.png"
+  ],
+  "prompt": "Edit of the first reference picture. The same living spaceship, the same camera exactly from the side, bow to the right, the same length and position in the picture, the same painting quality and light. Fully transparent background with clean real alpha, including through every gap between the rib frames and through thin membrane where it would be see-through. The rib frames of her middle stand EMPTY: remove every shipping container, so that one looks right through the eight open bays; keep the two rows of bays (eight wide, two high) clear, evenly spaced and in the same place as in the first reference. Remove all arms and hands completely; leave smooth closed skin where they joined the keel. Far gone: long and muscular, dark plum skin with an oil sheen, bone showing at the bow like the edge of a beak, tall spines and sails of membrane, ribbed flanks, a pale pulse of light under the skin."
+ },
+ {
+  "out": "../in/ship/body-4.png",
+  "size": "2048x1024",
+  "transparent": true,
+  "refs": [
+   "../in/ship/body-0.png",
+   "../in/concept/ship-3-horror.png"
+  ],
+  "prompt": "Edit of the first reference picture. The same living spaceship, the same camera exactly from the side, bow to the right, the same length and position in the picture, the same painting quality and light. Fully transparent background with clean real alpha, including through every gap between the rib frames and through thin membrane where it would be see-through. The rib frames of her middle stand EMPTY: remove every shipping container, so that one looks right through the eight open bays; keep the two rows of bays (eight wide, two high) clear, evenly spaced and in the same place as in the first reference. Remove all arms and hands completely; leave smooth closed skin where they joined the keel. The end of it, a biomechanical horror that fleets are afraid of, in the manner of the second reference: wine-black, a split bow of old bone, crowned with spines, sails of membrane, wet, majestic, not gory. No guns."
+ },
+ {
+  "out": "../in/ship/box-moss.png",
+  "size": "1024x512",
+  "transparent": true,
+  "prompt": "One real corrugated steel shipping container, faded moss green, scuffed, chipped and a little rusted, seen exactly from the side, straight on, filling the picture from edge to edge, soft cool light from upper left. Photoreal. No lettering. Transparent background."
+ },
+ {
+  "out": "../in/ship/box-brick.png",
+  "size": "1024x512",
+  "transparent": true,
+  "prompt": "One real corrugated steel shipping container, faded brick red, scuffed, chipped and a little rusted, seen exactly from the side, straight on, filling the picture from edge to edge, soft cool light from upper left. Photoreal. No lettering. Transparent background."
+ },
+ {
+  "out": "../in/ship/box-mustard.png",
+  "size": "1024x512",
+  "transparent": true,
+  "prompt": "One real corrugated steel shipping container, faded mustard yellow, scuffed, chipped and a little rusted, seen exactly from the side, straight on, filling the picture from edge to edge, soft cool light from upper left. Photoreal. No lettering. Transparent background."
+ },
+ {
+  "out": "../in/ship/box-blue.png",
+  "size": "1024x512",
+  "transparent": true,
+  "prompt": "One real corrugated steel shipping container, faded pale blue, scuffed, chipped and a little rusted, seen exactly from the side, straight on, filling the picture from edge to edge, soft cool light from upper left. Photoreal. No lettering. Transparent background."
+ },
+ {
+  "out": "../in/ship/box-white.png",
+  "size": "1024x512",
+  "transparent": true,
+  "prompt": "One real corrugated steel shipping container, dirty white, scuffed, chipped and a little rusted, seen exactly from the side, straight on, filling the picture from edge to edge, soft cool light from upper left. Photoreal. No lettering. Transparent background."
+ },
+ {
+  "out": "../in/ship/box-plum.png",
+  "size": "1024x512",
+  "transparent": true,
+  "prompt": "One real corrugated steel shipping container, faded plum, scuffed, chipped and a little rusted, seen exactly from the side, straight on, filling the picture from edge to edge, soft cool light from upper left. Photoreal. No lettering. Transparent background."
+ },
+ {
+  "out": "../in/hand/arm-pale.png",
+  "size": "2048x512",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. A long, smooth, muscled living tentacle-like arm without any hand, perfectly straight and horizontal, running off both ends of the picture at the same thickness, ivory, rose and grey-lilac skin, long tendons under it, faint veins, light through its thin edge."
+ },
+ {
+  "out": "../in/hand/arm-dark.png",
+  "size": "2048x512",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. A long, smooth, muscled living tentacle-like arm without any hand, perfectly straight and horizontal, running off both ends of the picture at the same thickness, dark plum and wine-black wet skin with an oil sheen, ridges of bone along it."
+ },
+ {
+  "out": "../in/hand/arm-metal.png",
+  "size": "2048x512",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. A long living arm without any hand, perfectly straight and horizontal, running off both ends of the picture at the same thickness: pale flesh that has grown over and between black armour rings and cables taken from a warship."
+ },
+ {
+  "out": "../in/hand/plain-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a long-fingered, nearly human hand, five slim fingers, slightly too many joints. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/plain-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/plain-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a long-fingered, nearly human hand, five slim fingers, slightly too many joints. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/claw-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: three great hooked claws of old bone on a muscled palm. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/claw-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/claw-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: three great hooked claws of old bone on a muscled palm. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/clamp-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a black naval docking clamp half swallowed by pale flesh, used as a hand. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/clamp-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/clamp-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a black naval docking clamp half swallowed by pale flesh, used as a hand. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/maw-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a hand whose palm is a round soft lipped mouth ringed with small blunt teeth, fingers like petals round it. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/maw-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/maw-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a hand whose palm is a round soft lipped mouth ringed with small blunt teeth, fingers like petals round it. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/hook-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a single black steel cargo hook grown into a wrist of tendon. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/hook-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/hook-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a single black steel cargo hook grown into a wrist of tendon. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/seam-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a slender hand whose fingertips are drawn out into fine needles of bone trailing sutures of tendon, a surgeon's hand. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/seam-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/seam-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a slender hand whose fingertips are drawn out into fine needles of bone trailing sutures of tendon, a surgeon's hand. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/tongue-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a broad wet muscular tongue-like paddle with soft suckers, that curls instead of fingers. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/tongue-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/tongue-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a broad wet muscular tongue-like paddle with soft suckers, that curls instead of fingers. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/coil-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a thick constrictor coil, the arm's end winding on itself like a snake. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/coil-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/coil-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a thick constrictor coil, the arm's end winding on itself like a snake. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/net-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a webbed hand, wide skin stretched between seven long fingers like a cast net. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/net-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/net-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a webbed hand, wide skin stretched between seven long fingers like a cast net. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/small-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: three small neat hands growing from one wrist. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/small-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/small-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: three small neat hands growing from one wrist. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/fist-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a huge heavy fist of callus and bone, knuckles crossing over. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/fist-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/fist-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a huge heavy fist of callus and bone, knuckles crossing over. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/eye-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a hand with one calm pale eye in the back of it. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/eye-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/eye-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a hand with one calm pale eye in the back of it. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/gun-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: the breech and short black barrel of a naval gun held and overgrown by a hand of tendon. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/gun-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/gun-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: the breech and short black barrel of a naval gun held and overgrown by a hand of tendon. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/shield-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a broad curved shield of grey bone plate grown out of the back of a hand. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/shield-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/shield-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a broad curved shield of grey bone plate grown out of the back of a hand. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/bell-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a pale trumpet-shaped bell of skin and cartilage at a wrist. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/bell-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/bell-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: a pale trumpet-shaped bell of skin and cartilage at a wrist. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ },
+ {
+  "out": "../in/hand/jaw-open.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: long bone jaws like a pike's at the end of a wrist, a few small teeth. Ivory, rose and grey-lilac living skin unless named otherwise. It is open and reaching, the fingers or parts spread, about to take hold."
+ },
+ {
+  "out": "../in/hand/jaw-shut.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "refs": [
+   "../in/hand/jaw-open.png"
+  ],
+  "prompt": "Photoreal, wet, living, like a practical creature effect of the highest quality; cool key light from upper left, faint blue-green rim light. Transparent background, real alpha, nothing else in the picture. No blood, no gore. The end of one long arm, pointing straight up in the middle of the picture, the wrist running off the bottom edge in the centre, seen from the back of the hand: long bone jaws like a pike's at the end of a wrist, a few small teeth. Ivory, rose and grey-lilac living skin unless named otherwise. It is closed tight, as if gripping something the size of a melon, seen as it would look with the thing taken away."
+ }
+]
