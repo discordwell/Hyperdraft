@@ -1,4 +1,6 @@
-# Hearthstone
+# Nine Fires
+
+The name is the owner's (2026-12-22: "Nine Fires is a good name."). In the code its id is `hearthstone`, the game it grew out of.
 
 Two heroes, nine classes, thirty cards each. Mana is not given: you burn your own cards for it.
 

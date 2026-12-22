@@ -11,7 +11,7 @@ import random
 from dataclasses import asdict, dataclass, field
 from typing import Any, Optional
 
-from src.ai.draft.drafter import SPELLS, Drafter, best_deck, whole
+from src.ai.draft.drafter import EYES, SPELLS, Drafter, best_deck, whole
 from src.cards.cube import BASICS, CUBE, colour_of
 from src.cards.cube.plans import PLANS
 from src.engine import draft_core as D
@@ -51,10 +51,10 @@ class Drafting:
 
     def __init__(self, run: Run):
         """Raises ``Refused`` when today's packs are not the ones the picks were made from."""
-        self.run = run
+        self.run, self.eye = run, EYES[run.level]        # how the three others look at a card
         self.packs: list[list[str]] = []        # what lay in front of the person at each pick so far
         self.pod: Optional[R.Pod] = None if run.pools else R.Pod(
-            R.deal_packs(run.seed, CUBE, colour_of), [Drafter(f"{run.seed} {name}") for name in NAMES])
+            R.deal_packs(run.seed, CUBE, colour_of), [Drafter(f"{run.seed} {name}", eye=self.eye) for name in NAMES])
         for names in run.picks if self.pod else ():
             self._take(names)
 
@@ -135,7 +135,7 @@ class Drafting:
         """The forty of a seat: 0 is the person."""
         if who == 0:
             return whole(self.run.deck["spells"], self.run.deck["lands"])
-        spells, lands, _ = best_deck(self.run.pools[who])
+        spells, lands, _ = best_deck(self.run.pools[who], eye=self.eye)
         return whole(spells, lands)
 
     # ---------------------------------------------------------------- the matches
@@ -157,7 +157,7 @@ class Drafting:
         return min((k for k in (1, 2, 3) if k not in met), key=lambda k: (abs(won[k] - won[0]), k))
 
     def _lands(self, who: int) -> dict[str, int]:
-        return best_deck(self.run.pools[who])[1]
+        return best_deck(self.run.pools[who], eye=self.eye)[1]
 
     def began(self, match_id: str) -> None:
         self.run.matches.append({"foe": self.next_foe(), "match": match_id, "won": None})
@@ -172,12 +172,12 @@ class Drafting:
         match["took"] = None if last else "" if won else self._takes(foe, self.run.deck["spells"])
         winner, loser = (a, b) if first else (b, a)
         self.run.others.append({"a": a, "b": b, "won": winner,
-                                "took": None if last else self._takes(winner, best_deck(self.run.pools[loser])[0])})
+                                "took": None if last else self._takes(winner, best_deck(self.run.pools[loser], eye=self.eye)[0])})
 
     def _takes(self, who: int, beaten: list[str]) -> Optional[str]:
         """The card one of the three takes from the deck it beat: the one its own deck gains most by."""
         pool = self.run.pools[who]
-        card = max(sorted(set(beaten)), key=lambda n: best_deck(pool + [n])[2], default=None)
+        card = max(sorted(set(beaten)), key=lambda n: best_deck(pool + [n], eye=self.eye)[2], default=None)
         if card is not None:
             pool.append(card)
         return card
@@ -194,7 +194,7 @@ class Drafting:
 
     def beaten(self) -> list[str]:
         """The spells of the deck the person played last."""
-        return best_deck(self.run.pools[self.run.matches[-1]["foe"]])[0]
+        return best_deck(self.run.pools[self.run.matches[-1]["foe"]], eye=self.eye)[0]
 
     def swap(self) -> Optional[dict[str, str]]:
         """The card just won and the one it would best replace, when it belongs in the deck as it stands."""

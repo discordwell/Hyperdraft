@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import threading
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -140,8 +141,9 @@ def _make(source: Path, width: int) -> Path:
 
 
 def ahead() -> None:
-    """Every deck's painting at the sizes a game's first page draws, so no visitor waits for them to be made. Only our
-    own sets: others' servers are asked when a page asks for the card."""
+    """Every deck's painting at the sizes a game's first page draws, so no visitor waits for them to be made. Where the
+    pictures are kept for good (``HYPERDRAFT_PICTURES_AHEAD``, set in production), also the draft's 240 cards, whose
+    first pack lay black on the table for seconds: once, one a second."""
     from src.table.game import GAME_IDS, table_game
 
     for game in filter(None, map(table_game, GAME_IDS)):
@@ -151,6 +153,14 @@ def ahead() -> None:
             if source is not None:
                 for width in WIDTHS:
                     _make(source, width)
+    if os.environ.get("HYPERDRAFT_PICTURES_AHEAD") != "1":
+        return
+    for name in (f"{kind}/{card}" for kind in ("face", "art") for card in sorted(_cube_printings())):
+        try:
+            _find("cube", name, fetch=False)
+        except scryfall.Away:
+            _find("cube", name)
+            time.sleep(1)
 
 
 async def _in(threads: ThreadPoolExecutor, do: Callable[..., Any], *args: Any) -> Any:

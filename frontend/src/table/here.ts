@@ -72,7 +72,8 @@ export interface Play<B extends Board = Board> {
   /** Rest on a move's button: it is previewed until null. */
   rest: (move: Move | null) => void;
   drop: () => void;
-  note: (words: string, at?: string | null) => void;
+  /** Say something where it is needed; null takes it away. */
+  note: (words: string | null, at?: string | null) => void;
   look: (id: string | null, pinned?: boolean, at?: HTMLElement) => void;
 
   /** A ref for the element that stands for a key: "thing:<id>", "ghost:<id>", "place:<name>", "theirs:<name>" (a place as

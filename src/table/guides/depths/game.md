@@ -10,7 +10,7 @@ Any loaded boat at a depth the shot crosses, ends included, can take it and fire
 
 Each turn: 1 card, 3 Torpedoes, 2 Sonar, kept up to 10. Every 3 rounds the light sinks one depth; what lies in it is seen.
 
-Pack: +1 power for each shot your side fired before it this turn. Silent: pay 1 Sonar to fire and stay dark; they must look before they can guard. Homing: no loss to distance. Ambush: +2 power while dark. Quick: fires at once. Ram: spare damage hits the Flagship. Escort: guarding spends no torpedo. Cover: guards any shot. Pressure: +1 power for each depth below the Surface.
+Pack: +1 power for each shot your side fired before it this turn. Silent: pay 1 Sonar to fire and stay dark; they must look before they can guard. Homing: no loss to distance. Ambush: +2 power while dark. Quick: fires at once. Ram: spare damage hits the Flagship. Escort: guarding spends no torpedo. Cover: guards any shot. Aircraft: cannot guard. Pressure: +1 power for each depth below the Surface.
 
 ## A turn in order
 

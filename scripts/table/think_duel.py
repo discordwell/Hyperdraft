@@ -41,7 +41,10 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
             queue.clear()
         began = time.monotonic()
         lines = rules.lines(game, seat, deck, ask.search, seed + n)
-        fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries) if len(lines) > 1 and ask.tries else []
+        if not lines:  # it has nothing to say: the bot's own way out is to end the turn
+            return able[-1]
+        until = began + ask.time if ask.time else 0.0
+        fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries, until=until) if len(lines) > 1 and (ask.tries or until) else []
         best = fared[0].line if fared else lines[0]
         tally["turns"] += 1
         tally["lines"] += len(lines)
@@ -91,12 +94,15 @@ def main() -> None:
     ask.add_argument("game")
     ask.add_argument("--against", default="hard")
     ask.add_argument("--tries", type=int, default=400, help="matches played out for one turn; 0: the search's first line")
+    ask.add_argument("--time", type=float, default=0.0, help="seconds a turn instead of tries, as a visiting AI gets them")
     ask.add_argument("--search", type=float, default=2.0, help="seconds for finding the lines")
     ask.add_argument("--seconds", type=float, default=60.0)
     ask.add_argument("--procs", type=int, default=3)
     ask.add_argument("--decks", default="", help="only these for the thinker")
     ask.add_argument("--record", help="a file to add the result to, one JSON a line")
     ask = ask.parse_args()
+    if ask.time:
+        ask.tries = 0
     with multiprocessing.get_context("spawn").Pool(ask.procs) as pool:
         parts = pool.map(work, [(n + 1, ask) for n in range(ask.procs)])
     won: dict[str, list[float]] = defaultdict(list)
@@ -107,7 +113,7 @@ def main() -> None:
         for k, v in t.items():
             tally[k] += v
     everything = [x for got in won.values() for x in got]
-    print(f"{ask.game}: think ({ask.tries} tries) against {ask.against}: {share(everything)}; {tally['lines'] / tally['turns']:.1f} lines, "
+    print(f"{ask.game}: think ({f'{ask.time:g} s' if ask.time else f'{ask.tries} tries'}) against {ask.against}: {share(everything)}; {tally['lines'] / tally['turns']:.1f} lines, "
           f"{tally['seconds'] / tally['turns']:.2f}s a turn, first line changed {100 * tally['changed'] / tally['turns']:.0f}%")
     print("  " + "; ".join(f"{deck} {share(got)}" for deck, got in sorted(won.items())))
     if ask.record:

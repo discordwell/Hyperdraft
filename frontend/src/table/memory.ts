@@ -1,4 +1,5 @@
-/** What this browser remembers of the card games: a match left standing, the pace, which introductions were seen. */
+/** What this browser remembers of the card games: a match left standing, the pace, which introductions were seen; `record.ts`
+ * keeps how the matches went. */
 import type { Level, Page } from './types';
 
 export interface Left {
@@ -19,7 +20,7 @@ const PACE = 'hyperdraft:table:pace';
 const PICKED = 'hyperdraft:table:picked';
 const INTRO = 'hyperdraft:table:intro';
 
-function read<T>(key: string, or: T): T {
+export function read<T>(key: string, or: T): T {
   try {
     const kept = localStorage.getItem(key);
     return kept === null ? or : (JSON.parse(kept) as T);
@@ -28,7 +29,7 @@ function read<T>(key: string, or: T): T {
   }
 }
 
-function write(key: string, value: unknown): void {
+export function write(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch { /* private window: nothing is remembered */ }
@@ -47,6 +48,9 @@ export function remember(page: Omit<Page, 'steps'>, turn: number): void {
   }
   write(LEFT, all);
 }
+
+/** This match was begun here and is not known to be over. */
+export const isLeft = ({ id, game }: Pick<Page, 'id' | 'game'>): boolean => leftMatches()[game]?.id === id;
 
 export function forget(id: string): void {
   write(LEFT, Object.fromEntries(Object.entries(leftMatches()).filter(([, m]) => m.id !== id)));
