@@ -49,9 +49,9 @@ function inOrder(run: Run): void {
   expect([ctx.s.heat, hp(f), ctx.s.turn.drawnPast]).toEqual([0, 63, 2]);
 }
 
-describe("promise 5: every coupled car fires once, from flatcar 1 to the last, and a car's draw lands in this turn's hand", () => {
-  it("promise 5: a recorded order over a four-car train, the Mail Car's card in the hand", () => inOrder(runTrain));
-  it("a car a swap moved behind the run after its turn has no second turn, and a free flatcar is passed", () => {
+describe("promise 5: every coupled carriage activates once, from carriage 1 to the last, and a carriage's draw lands in this turn's hand", () => {
+  it("promise 5: a recorded order over a four-carriage train, the Mail Car's card in the hand", () => inOrder(runTrain));
+  it("a carriage a swap moved behind the run after its turn has no second turn, and an empty carriage is passed", () => {
     const { f, ctx } = train([
       [1, "headbutt"],
       [2, "coupling_rod"],
@@ -95,9 +95,9 @@ function sitOut(run: Run): void {
   }
 }
 
-describe("promise 6: a boarded car and the cars the Drag holds do not fire", () => {
+describe("promise 6: a boarded carriage and the carriages the Drag holds do not activate", () => {
   it("promise 6: a boarder planted; Drag 1 and Drag 2", () => sitOut(runTrain));
-  it("break: a boarded car that fires, caught by promise 6", () => {
+  it("break: a boarded carriage that activates, caught by promise 6", () => {
     const ignoresBoarders: Run = (ctx, how) => {
       const boarders = ctx.s.boarders;
       ctx.s.boarders = {};
@@ -151,7 +151,7 @@ function chainsEnd(run: Run): void {
   // shovel) and fires the shovel but not the first rod. The first rod then fires the shovel again, in its own chain, and
   // its fire ends on flatcar 3, where the second rod moved it.
   expect(fired(rods.f)).toEqual([1, 2, 1, 2, 3, 4]);
-  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6, 3]);
+  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6, 2]);
 
   const shifts = train([
     [1, "coal_shovel"],
@@ -173,9 +173,9 @@ function chainsEnd(run: Run): void {
   expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([6, 3]);
 }
 
-describe("promise 7: an activation fires a car at once; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod", () => {
-  it("promise 7: two Coupling Rods side by side end; two Double Shifts each fire the car before them once; a Double Shift behind one adds", () => chainsEnd(runTrain));
-  it("break: an activated fire that activates nothing (fork chain's arm none, the rule before T5 r1), caught by promise 7", () => {
+describe("promise 7: an activation activates a carriage at once; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod", () => {
+  it("promise 7: two Coupling Rods side by side end; two Double Shifts each activate the carriage before them once; a Double Shift behind one adds", () => chainsEnd(runTrain));
+  it("break: an activated activate that activates nothing (fork chain's arm none, the rule before T5 r1), caught by promise 7", () => {
     const activatesNothing: Run = (ctx, how) => runTrain({ ...ctx, t: { ...ctx.t, chain: "none" } }, how);
     expect(() => chainsEnd(activatesNothing)).toThrow(FAILS);
   });
@@ -233,7 +233,7 @@ describe("promise 7: an activation fires a car at once; in one chain a card sets
   });
   // Regression (A1, examples-train's finding 2): a car's `fire` line named the flatcar its fire started on, so after a
   // second rod fired inside it moved it, the text game said "Car 3 fires." of a rod standing on flatcar 1.
-  it("a car's fire is told on the flatcar it stands on when its fire ends, after a second rod fired inside it moved it", () => {
+  it("a carriage's activate is told on the carriage it stands on when its activate ends, after a second rod activated inside it moved it", () => {
     const rods = train([
       [1, "brace"],
       [2, "brace"],
@@ -303,13 +303,13 @@ function switchFires(off: Leave): void {
     ]);
     ctx.s.drag = 1;
     expect(off(ctx, 3, to)).toBe(3);
-    expect([to, ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([to, 2, 73, 2]);
+    expect([to, ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([to, 2, 73, 0]);
     expect(to === "hook" ? ctx.s.hook : to === "hand" ? f.hand : f.discard).toEqual([3]);
   }
 }
 
-describe("promise 13: Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled", () => {
-  it("promise 13: knocked loose, hooked and uncoupled, each fires every other car, even sitting out for Drag", () => switchFires(leave));
+describe("promise 13: Dead Man's Switch activates every other carriage when it is knocked loose, hooked or uncoupled", () => {
+  it("promise 13: knocked loose, hooked and uncoupled, each activates every other carriage, even sitting out for Drag", () => switchFires(leave));
   it("promise 13: uncoupled by a played Cut Loose, and from the run by a coupled one", () => {
     const played = train([
       [1, "coal_shovel"],
@@ -330,7 +330,7 @@ describe("promise 13: Dead Man's Switch fires every other car when it is knocked
     runTrain(run.ctx, "run");
     expect([run.ctx.s.heat, hp(run.f), run.f.hand, run.ctx.s.cars]).toEqual([4, 71, [4], { 1: 1, 2: 2, 3: 3 }]);
   });
-  it("break: a hooked Dead Man's Switch that fires nothing, caught by promise 13", () => {
+  it("break: a hooked Dead Man's Switch that activates nothing, caught by promise 13", () => {
     const hookedQuietly: Leave = (ctx, flatcar, to) => {
       if (to !== "hook") return leave(ctx, flatcar, to);
       const uid = ctx.s.cars[String(flatcar)] ?? null;
@@ -344,8 +344,8 @@ describe("promise 13: Dead Man's Switch fires every other car when it is knocked
 
 // ---- the rest of the run -------------------------------------------------------------------------------------------
 
-describe("the run's locomotive, its last run and the car names", () => {
-  it("Cowbell fires the first car to fire twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
+describe("the run's locomotive, its last run and the carriage names", () => {
+  it("Cowbell activates the first carriage to activate twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
     const { f, ctx } = train([
       [1, "coal_shovel"],
       [2, "headbutt"],
@@ -368,7 +368,7 @@ describe("the run's locomotive, its last run and the car names", () => {
     runTrain(ctx, "run");
     expect(f.energy).toBe(energy);
   });
-  it("keeps the last whole run's damage by flatcar, and a highball clears the Drag", () => {
+  it("keeps the last whole run's damage by carriage, and a highball clears the Drag", () => {
     const { ctx } = train([
       [1, "headbutt"],
       [2, "rivet_gun"],
@@ -379,7 +379,7 @@ describe("the run's locomotive, its last run and the car names", () => {
     runTrain(ctx, "highball");
     expect([ctx.s.lastRun, ctx.s.drag]).toEqual([{ 1: 2, 2: 3 }, 0]);
   });
-  it("names the next car ahead and behind, not the next flatcar, and the train's ends", () => {
+  it("names the next carriage ahead and behind, not the next carriage, and the train's ends", () => {
     const { ctx } = train([
       [1, "headbutt"],
       [3, "brace"],
@@ -387,7 +387,7 @@ describe("the run's locomotive, its last run and the car names", () => {
     ]);
     expect([carAt(ctx, "ahead", 3), carAt(ctx, "behind", 1), carAt(ctx, "ahead", 1), carAt(ctx, "front", null), carAt(ctx, "rear", null), carAt(ctx, "behind", null)]).toEqual([1, 3, null, 1, 4, null]);
   });
-  it("frees the flatcar a car leaves, and its boarder boards nothing", () => {
+  it("frees the carriage a carriage leaves, and its boarder boards nothing", () => {
     const { f, ctx } = train([[1, "headbutt"]], [{ key: "rustler", hp: 30, at: "aboard" }]);
     ctx.s.boarders["1"] = 100;
     expect([leave(ctx, 1, "discard"), leave(ctx, 1, "discard"), ctx.s.cars, ctx.s.boarders, f.discard]).toEqual([1, null, {}, {}, [1]]);

@@ -25,25 +25,26 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords as Measured } from "../../art/faces.ts";
-import { LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf } from "../../art/faces.ts";
+import { LINE_AT_11, PLUS_CLEAR, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, wordsWide } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { FACE_LEAST, FACE_RATIO, SHOP_CARD, drawerFace } from "../faces.ts";
-import { BERTH_FACE, berthLayout } from "../chart.tsx";
+import { BERTH_FACE, deckRow } from "../chart.tsx";
 import { REWARD_CARD, crateOf, deckRows, rewardCard, shedRows } from "../pages.tsx";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
-import { SLOT } from "../layout.tsx";
+import { END_COLUMN, HAND_LAY, HAND_X, SLOT } from "../layout.tsx";
+import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
 
 type Heights = { readonly whole: number; readonly cut: number };
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"), "utf8")) as { readonly widths: readonly number[]; readonly metrics: FaceMetrics; readonly faces: readonly Measured[] };
 const M = FIXTURE.metrics;
 
 /** A face's words as the test reads them: the browser's measure where there is one, else the estimate. */
-type Face = { readonly title: string; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
+type Face = { readonly title: string; readonly tier: number; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
 
 /** The estimate of a text at a face `w` wide: its lines at 11 px in each line box, and its widest line. */
-function estimated(f: Pick<Measured, "text" | "marks">, w: number): Heights & { readonly widest: number } {
-  const e = estimateText(M, f.text, w - 2 * padOf(w), f.marks);
+function estimated(f: Pick<Measured, "text" | "marks" | "tier">, w: number): Heights & { readonly widest: number } {
+  const e = estimateText(M, f.text, wordsWide(w, f.tier), f.marks);
   return { whole: e.lines * LINE_AT_11.whole, cut: e.lines * LINE_AT_11.cut, widest: e.widest };
 }
 
@@ -52,6 +53,7 @@ const FACES: readonly Face[] = faceTexts().map((f) => {
   const m = FIXTURE.faces.find((x) => x.card === f.card && x.tier === f.tier && x.title === f.title && x.text === f.text && JSON.stringify(x.marks) === JSON.stringify(f.marks));
   return {
     title: f.title,
+    tier: f.tier,
     rarity: f.rarity,
     measured: m !== undefined,
     titleAt10: m?.titleAt10 ?? estimateTitle(M, f.title),
@@ -80,18 +82,18 @@ function barHeight(f: Face, w: number): number {
 function stepOf(f: Face, w: number, h: number): number {
   const at = f.at(w);
   const pad = padOf(w);
-  if (at.widest > w - 2 * pad) return 5;
+  if (at.widest > wordsWide(w, f.tier)) return 5;
   const gap = w < 136 ? 2 : 3;
   for (let step = 0; step < 5; step++) {
     const win = windowHeight(w - 2 * pad, h, pad, step);
-    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win);
+    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win) - (f.tier > 0 ? PLUS_CLEAR.foot : 0);
     if ((step === 0 ? at.whole : at.cut) <= room + 0.3) return step;
   }
   return 5;
 }
 
 const boxOf = (w: number, h: number): DesignBox => {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`${w} by ${h} is a size of the grid`);
   return b.box;
 };
@@ -100,14 +102,20 @@ const FENCE = game.content.economy.fence;
 /** The deck a run starts with, as the copies of each card: the piles the Cash Cow's pick and the shed draw. */
 const STARTER = Object.values(game.content.starterDeck.reduce<Record<string, number>>((n, c) => ({ ...n, [String(c)]: (n[String(c)] ?? 0) + 1 }), {}));
 
+/** A hand of `n` as the page lays it: a card's size in it. */
+const handFace = (n: number, box: DesignBox): { readonly w: number; readonly h: number } => {
+  const { w, h } = layHand(n, box.size.w - HAND_X - END_COLUMN, HAND_LAY)[0]!;
+  return { w, h };
+};
+
 /** Each face the client draws a card whole at, on a page drawn in `box`. */
 function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w: number; readonly h: number }[] {
   return [
-    { where: "the hand", w: SLOT.w, h: SLOT.h },
+    { where: "the hand", ...handFace(5, box) },
     { where: "the deck drawer", ...drawerFace(box) },
     { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
     { where: "the reward", ...rewardCard(box, 0) },
-    { where: "the reward over a Berth's row", ...rewardCard(box, berthLayout(1).h) },
+    { where: "the reward over a Berth's row", ...rewardCard(box, deckRow(1, box.size).h) },
     { where: "a Berth's row", ...BERTH_FACE },
     { where: "the Cash Cow's pick of the deck", ...deckRows(box, STARTER).face },
     { where: "the engine shed", ...shedRows(box, STARTER).face },
@@ -149,7 +157,7 @@ describe("a card's face, at every size the client draws one", () => {
     }
   });
 
-  it.each(SIZE_GRID.map(([w, h]) => ({ w, h })))("holds every card's words whole on every page at $w by $h", ({ w, h }) => {
+  it.each([...SIZE_GRID, [1728, 934] as const].map(([w, h]) => ({ w, h })))("holds every card's words whole on every page at $w by $h", ({ w, h }) => {
     for (const s of sizesAt(boxOf(w, h))) {
       const past = FACES.filter((f) => stepOf(f, s.w, s.h) > 4).map((f) => `${s.where} (${s.w} by ${s.h}): ${f.title}${f.measured ? "" : " (estimated)"}`);
       expect(past).toEqual([]);
@@ -166,6 +174,9 @@ describe("a card's face, at every size the client draws one", () => {
 
   it("draws the crate and the reward at their full size where the page is wide enough", () => {
     expect(crateOf(boxOf(1440, 900), FENCE.cards, FENCE.relics).card).toEqual(SHOP_CARD);
+    expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(REWARD_CARD);
     expect(sizesAt(boxOf(1440, 900)).find((s) => s.where === "the reward")).toMatchObject(REWARD_CARD);
+    // His window: a hand of up to seven at the wide size.
+    expect([5, 7].map((n) => handFace(n, boxOf(1728, 934)).w)).toEqual([HAND_LAY.w, HAND_LAY.w]);
   });
 });

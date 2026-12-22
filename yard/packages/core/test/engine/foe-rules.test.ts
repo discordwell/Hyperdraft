@@ -27,7 +27,7 @@ const fight = (foes: FoeRules, over: Parameters<typeof sim>[0] = {}): EncSim => 
   module.foes = foes;
   // The engine's own operations, since the harness's stand-in for an attack asks no module.
   const s = sim({ caseId: K.fight, turn: 2, enemies: [{ enemy: E.dummy, intent: A.jab }], ...over });
-  const es: EncSim = { ...s, game: { ...s.game, rules: { ...s.game.rules, ops: coreOps } } };
+  const es: EncSim = { ...s, game: { ...s.game, rules: { ...s.game.rules, ops: { ...s.game.rules.ops, ...coreOps } } } };
   es.enc.mech = { case: {}, drink: {} };
   return es;
 };

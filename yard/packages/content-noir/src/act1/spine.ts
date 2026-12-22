@@ -389,7 +389,7 @@ export const theLedgerCage: CaseDef = {
   place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
   // Dot behind the wire of his cage at the right (person.dot_cage).
   opening: ragmanArrives,
-  people: [{ who: DOT, at: { x: 0.84, lift: 0.1 }, figure: "person.dot_cage" }],
+  people: [{ who: DOT, at: { x: 0.92, lift: 0.1 }, figure: "person.dot_cage" }],
   enemies: ragmanEnemies,
   waves: [hisPickers],
   scene: loft,

@@ -30,8 +30,8 @@ export type TrackBeat = { readonly steps: readonly TrackStep[] };
 /** Why a wave comes in (rules 176, 180, 182). */
 export type WaveWhy = "turn" | "called" | "cleared" | "again";
 
-/** How a won encounter ended: its last step filled (rule 39), or its room cleared with no wave left (rule 181). */
-export type EncounterWay = "cracked" | "passed";
+/** How a won encounter ended: its last step filled (rule 39), its room cleared with no wave left (rule 181), or closed for nothing (`getOut`, or a rival who got there first). */
+export type EncounterWay = "cracked" | "passed" | "unpaid";
 
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
@@ -82,6 +82,8 @@ export type GameEvent =
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
+  /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. */
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -139,7 +141,8 @@ export type GameEvent =
   | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null; readonly panel?: string }
   /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
   | { readonly e: "stepWorked"; readonly step: StepKey }
-  | { readonly e: "meter"; readonly delta: number; readonly after: number }
+  /** `page`: a page you owe on, not a race (content RivalDef `page`); `after` null once it is torn out. */
+  | { readonly e: "meter"; readonly delta: number; readonly after: number | null; readonly page?: true }
   | { readonly e: "meterFull" }
   // Turn structure
   /**

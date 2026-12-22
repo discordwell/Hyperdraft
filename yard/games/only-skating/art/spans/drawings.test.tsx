@@ -4,13 +4,15 @@
 import { writeFileSync } from "node:fs";
 import { it } from "vitest";
 import { art, stage } from "../../client/art.tsx";
+import { BELOW_IDS } from "../../client/skin/below/names.ts";
 import { FIGURE_IDS } from "../../client/standins.tsx";
 
 it("writes each figure's drawings", () => {
   const out = process.env["SPANS_OUT"];
   if (out === undefined) throw new Error("SPANS_OUT names the file to write");
   const drawn: Record<string, Record<string, string>> = {};
-  for (const id of FIGURE_IDS) {
+  // The undercity's people are painted, with no stand-in of their own.
+  for (const id of [...FIGURE_IDS, ...BELOW_IDS]) {
     const key = id === "player" ? "hero" : `enemy/${id}`;
     const idle = art.figure(key, "idle");
     if (idle === null) continue;

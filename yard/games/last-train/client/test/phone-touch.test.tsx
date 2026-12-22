@@ -1,6 +1,6 @@
 // What a hand card let go does here, on the desk and on a phone, by the shell's one rule (ui/hand/plays.ts) over this
 // game's ways and places. Regression (LN503, and the owner again on 2026-12-22): an attack let go on the open ground
-// with one foe standing sprang back to the hand. A flatcar takes only a card let go right on it. A targeted play taken
+// with one foe standing sprang back to the hand. A carriage takes only a card let go right on it. A targeted play taken
 // back by UNDO brings the fight back as it stood, the card in the hand. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-touch.test.tsx
 
@@ -25,17 +25,17 @@ function* cards(): Generator<{ readonly id: string; readonly model: Model; reado
       const { model, box } = drawnAt(id, size, form);
       const l = layoutOfModel(model, box, aspectOf);
       if (l === null) continue;
-      const places = [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, "", () => "")];
       for (const h of presentedHand(model)?.hand ?? []) {
         const uid = h.uid as unknown as number;
         const card = { ways: waysOf(model.legal, uid) };
+        const places = [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid) }, new Map(), () => "")];
         yield { id: `${id} on a ${form}, card ${uid}`, model, uid, letGo: (over) => dropCard(card, spotsOf(card, places), over, { up: false, marked: [] }) };
       }
     }
 }
 
 describe("a hand card let go", () => {
-  it("on the open ground is played where it has one way to be played, flatcars or none, and stays up where it has several", () => {
+  it("on the open ground is played where it has one way to be played, carriages or none, and stays up where it has several", () => {
     let [sole, several] = [0, 0];
     for (const { id, model, uid, letGo } of cards()) {
       const plays = playsOf(model.legal, uid);
@@ -51,7 +51,7 @@ describe("a hand card let go", () => {
     expect(several).toBeGreaterThan(0);
   });
 
-  it("is played at the foe or laid on the flatcar it is let go over, and goes back over the hand", () => {
+  it("is played at the foe or laid on the carriage it is let go over, and goes back over the hand", () => {
     for (const { id, model, uid, letGo } of cards()) {
       for (const p of playsOf(model.legal, uid)) if (p.target !== null) expect(letGo(DROP.foe(p.target)), id).toEqual({ t: "play", key: p.key });
       for (const l of laysOf(model.legal, uid)) expect(letGo(DROP.flatcar(l.flatcar)), id).toEqual({ t: "play", key: l.key });

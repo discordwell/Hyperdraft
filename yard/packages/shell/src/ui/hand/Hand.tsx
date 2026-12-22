@@ -61,7 +61,7 @@ const LOOK = { w: 224, h: 306 } as const;
 const LIFT = 12;
 const HINT = { w: 190, h: 24 } as const;
 const BARE: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", letterSpacing: "normal", textAlign: "inherit", fontFamily: "var(--font-body)" };
-const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", border: "2px dashed var(--focus)", borderRadius: "var(--radius)" };
+const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", borderWidth: 2, borderStyle: "dashed", borderColor: "var(--focus)", borderRadius: "var(--radius)" };
 const RING_LIT: CSSProperties = { borderStyle: "solid", background: "color-mix(in srgb, var(--focus) 16%, transparent)" };
 
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
