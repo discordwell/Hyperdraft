@@ -9,7 +9,7 @@
 // taken by a key (its number) and the place named by another (fight.tsx `fightKeys`).
 
 import type { CSSProperties, PointerEvent as ReactPointer, ReactNode } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Send, StatusChip } from "../../../../packages/shell/src/game.ts";
@@ -201,7 +201,7 @@ function StungMark(props: { readonly fig: string; readonly n: number; readonly s
   );
 }
 /** Where that hangs on a creature's plate: over its corner, on the body, so the plate stays as wide as its numbers. */
-const corner = (size: number): CSSProperties => ({ position: "absolute", left: `calc(100% - ${Math.round(size * 1.6)}px)`, bottom: "calc(100% - 3px)", zIndex: 1 });
+const corner = (size: number): CSSProperties => ({ position: "absolute", left: `calc(100% - ${Math.round(size * 1.6)}px)`, bottom: "calc(100% - 1px)", zIndex: 1 });
 /** The same in words. `turn`: whose turn it is taken at. */
 const stungLine = (s: { readonly n: number; readonly sinks: boolean } | null, turn: string): string => (s === null ? "" : `Its Sting takes ${s.n} as ${turn} starts${s.sinks ? ", and it sinks" : ""}.`);
 
@@ -684,7 +684,10 @@ function RiderAnchor(props: { readonly g: Rider; readonly host: Fish; readonly w
   const named = !g.pale && names?.fish.has(g.id) === true;
   const goal = named ? g.id : host.id;
   const press = names?.fish.has(goal) === true ? names.press : null;
+  // The one pointed at lies over the other guest of its host: the two swell and shift under a still pointer.
+  const [looked, setLooked] = useState(false);
   const look = (on: boolean): void => {
+    setLooked(on);
     live.look(on ? g.id : null);
     live.hover(on ? host.id : null);
   };
@@ -702,7 +705,7 @@ function RiderAnchor(props: { readonly g: Rider; readonly host: Fish; readonly w
   const k = smaller(m) * props.wide * m.k;
   const ring: CSSProperties = named ? { ...PLATE.aimed, ...(names!.marked.has(g.id) ? { background: "rgba(201,245,101,.34)" } : {}), ...(props.over === DROP.follower(g.id) ? PLATE.landing : {}), borderRadius: "46%" } : {};
   return (
-    <Pinned name={`fig:${g.fig}`} at={props.pin} k={m.k} style={{ zIndex: 2 }} attrs={{ "data-drop": DROP.follower(goal), "data-named": named ? (names!.marked.has(g.id) ? "marked" : "") : undefined }}>
+    <Pinned name={`fig:${g.fig}`} at={props.pin} k={m.k} style={{ zIndex: looked ? 3 : 2 }} attrs={{ "data-drop": DROP.follower(goal), "data-named": named ? (names!.marked.has(g.id) ? "marked" : "") : undefined }}>
       <div {...tip} role="img" aria-label={`${g.name}, ${g.pale ? "would ride" : "rides"} on ${host.name}`} data-rider={g.id} data-on={host.id} data-pale={g.pale ? "" : undefined} data-goes={g.goes ?? undefined} style={{ ...bare, ...ring, boxSizing: "border-box", width: Math.max(26, w * k), height: Math.max(22, h * k), cursor: press !== null ? "pointer" : props.grabs ? "grab" : "default", touchAction: "none", ...(g.pale ? { pointerEvents: "none" } : {}) }} />
     </Pinned>
   );
