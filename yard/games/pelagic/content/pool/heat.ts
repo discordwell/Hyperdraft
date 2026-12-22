@@ -240,11 +240,11 @@ export const HEAT: Cards = {
     cost: cost(2, "heat", "heat"),
     plain: {
       text: "Vent the whole fall. Each kin takes 1 for every three food burned.",
-      rule: ["cast: vent(99); hit(kins,burnednow//3)"],
+      rule: ["cast: vent(all); hit(kins,burnednow//3)"],
     },
     practised: {
       text: "Vent the whole fall. Each kin takes 1 for each food burned.",
-      rule: ["cast: vent(99); hit(kins,burnednow)"],
+      rule: ["cast: vent(all); hit(kins,burnednow)"],
     },
   }),
 
@@ -294,7 +294,7 @@ export const HEAT: Cards = {
   }),
 
   "deep-mantis-shrimp": follower({
-    name: "Mantis Shrimp", animal: "mantis shrimp", rarity: "uncommon", step: 3, builds: ["gulp", "sting"],
+    name: "Mantis Shrimp", animal: "mantis shrimp", rarity: "uncommon", step: 4, builds: ["gulp", "sting"],
     cost: cost(2, "heat"), body: [2, 3],
     plain: {
       text: "It strikes once more for each guest it carries.",

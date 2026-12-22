@@ -8,7 +8,7 @@ import type { EncSim } from "../../../../packages/core/src/index.ts";
 import type { Colour, FallState, ManaCost, Source } from "../types.ts";
 import { COLOUR_WORD, COLOURS } from "../types.ts";
 import { cardByUid, faceAt, wordsOf } from "./data.ts";
-import { floorStatic, keepsakeStatic, keptStatic } from "./floor.ts";
+import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
 import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { fallTuning } from "./tuning.ts";
@@ -28,12 +28,12 @@ export function refillMana(es: EncSim, s: FallState): void {
   }
   for (const c of s.stones.colours ?? []) s.mana[c] += 1;
   // What a keepsake gave as the fight opened is for the first turn.
-  s.lays = 1 + keepsakeStatic(es, s, "lays") + floorStatic(es, s, "lays") + (es.enc.turn <= 1 ? s.lays : 0);
+  s.lays = 1 + keepsakeStatic(es, s, "lays") + floorSum(es, s, "lays") + (es.enc.turn <= 1 ? s.lays : 0);
 }
 
-/** Unspent mana is gone, but for what a follower holds for her. */
+/** Unspent mana is gone, but for what her followers hold for her. */
 export function loseMana(es: EncSim, s: FallState): void {
-  const held = Math.min(manaNow(s), floorStatic(es, s, "hold"));
+  const held = Math.min(manaNow(s), floorSum(es, s, "hold"));
   if (held > 0) s.flags[HELD] = held;
   s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
   for (const x of s.sources) if (x.colours.length === 2) x.rested = true;
