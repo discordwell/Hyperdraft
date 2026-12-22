@@ -1,14 +1,14 @@
 {
- "commit": "4104a24a9f5820cc03e2f59add34d51cfc889616",
+ "commit": "2868436722f64c9a3bbe02cc4aa917651998995b",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T12:02:38Z",
+ "moved": "2026-12-22T12:33:14Z",
  "news": {
-  "said": "The Doorman checks your bag",
-  "at": "2026-12-22T12:02:38Z"
+  "said": "Fuller cells show more cards",
+  "at": "2026-12-22T12:33:14Z"
  }
 }
