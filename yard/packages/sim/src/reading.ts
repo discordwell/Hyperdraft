@@ -4,7 +4,8 @@
 // Five kinds of run are played (reading-plan.ts says how many, and in what order):
 //
 // - plain: a player as it is. Where its runs end, and how often it wins.
-// - before: the same on the build hosted before this one, on the same seeds: what the last change did. Where the game's
+// - before: the same on the build hosted before this one, on the same seeds: what the last change did, told run by run
+//   (`Since`). Runs its own page kept are not played again. Where the game's
 //   own list of what its cards are worth to a test player changed too, the player chooses otherwise, and what it wins more
 //   may be its choosing and not the game: then both builds are played with cards drawn, as below, and those compared.
 // - deck: one kind of deck forced: its cards always taken, the other kinds' never. On the plain runs' seeds, whose own
@@ -25,7 +26,7 @@
 // told to do with it, so the two sides differ in nothing else.
 
 import type { KitRow } from "./kit-row.ts";
-import { mix, unit } from "./model.ts";
+import { mix, mixString, unit } from "./model.ts";
 
 /** The two test players: the strongest there is, and the same with a person's habits. */
 export type Who = "strongest" | "habits";
@@ -50,6 +51,29 @@ export type Failed = { readonly arm: Arm; readonly seed: number; readonly why: s
 export type Sure = "sure" | "likely" | "close";
 
 export const sureOf = (p: number): Sure => (p < 0.001 ? "sure" : p < 0.05 ? "likely" : "close");
+
+/**
+ * The chance that luck alone takes the sum of these at least as far from 0 as it is, had each come out for or against by
+ * the toss of a coin: the exact test of runs in pairs. Whole numbers.
+ */
+export function signFlip(ds: readonly number[]): number {
+  const sizes = ds.map(Math.abs).filter((d) => d > 0);
+  const most = sizes.reduce((s, d) => s + d, 0);
+  /** The chance of each sum, from -most to most. */
+  let chance = new Float64Array(2 * most + 1);
+  chance[most] = 1;
+  for (const d of sizes) {
+    const next = new Float64Array(chance.length);
+    chance.forEach((p, i) => {
+      if (p === 0) return;
+      next[i - d]! += p / 2;
+      next[i + d]! += p / 2;
+    });
+    chance = next;
+  }
+  const seen = Math.abs(ds.reduce((s, d) => s + d, 0));
+  return Math.min(1, chance.reduce((s, p, i) => (Math.abs(i - most) >= seen ? s + p : s), 0));
+}
 
 /** The items by a key each has, in the order the keys first come. */
 export function groupBy<T, K>(xs: readonly T[], key: (x: T) => K): Map<K, T[]> {
@@ -163,6 +187,41 @@ export type PlayerFacts = Count & {
   readonly mostlyWon: boolean;
 };
 
+/**
+ * What one run came to, kept so that a later build can be set beside this one run by run: its seed, 1 where it was won, the
+ * fights it won, the act and day it ended, and a mark of all it did. Two runs with one mark did the same from first to last.
+ */
+export type SeedRun = readonly [seed: number, won: 0 | 1, fights: number, act: number, day: number, did: string];
+
+/** The runs of one player, in one form (`quick`), by one kit. Only runs alike in all three can be set side by side. */
+export type BySeed = { readonly who: Who; readonly quick: boolean; readonly kit: string; readonly runs: readonly SeedRun[] };
+
+/** Runs of two builds on the same seeds. `onlyNow`, `onlyThen`: the pairs won in one of the two alone. */
+export type Pairs = {
+  /** Null: both players' together. */
+  readonly who: Who | null;
+  readonly now: Came;
+  readonly then: Came;
+  readonly onlyNow: number;
+  readonly onlyThen: number;
+  /** The chance that luck alone sets the runs won, and the fights won in a run, this far apart. */
+  readonly pWon: number;
+  readonly pFights: number;
+};
+
+/** This build beside the one before it, on the same seeds. */
+export type Since = {
+  /** Each run beside one by the same player in the same form: all of them together, then each player's. */
+  readonly like: readonly Pairs[];
+  /**
+   * For a player that played this reading in another form than the page before had it in, or by another kit: that page's
+   * runs beside this one's. The player changed there as well as the build, so nothing is claimed from it.
+   */
+  readonly unlike: readonly (Pairs & { /** The form it had then. */ readonly quick: boolean })[];
+  /** The acts of a whole run in each build, by the runs that were won. Null: none was won in one of them. */
+  readonly acts: { readonly now: number; readonly then: number } | null;
+};
+
 /** The build hosted before this one, as the same players found it: from runs of this reading, or from its own. */
 export type Before = {
   readonly commit: string;
@@ -172,6 +231,8 @@ export type Before = {
   readonly broke: number;
   /** The list of what the cards are worth changed between the two, so `players` drew their cards, and these are this build's runs that did. */
   readonly drawn: readonly PlayerFacts[] | null;
+  /** Run by run. Missing or null: its page is from before runs were kept, and only the counts can be compared. */
+  readonly since?: Since | null;
 };
 
 /** The player's own picks, and cards drawn at random by the same player. */
@@ -275,6 +336,8 @@ export type Facts = {
   readonly kit: string;
   readonly pilot: Pilot | null;
   readonly players: readonly PlayerFacts[];
+  /** Every plain run, for the reading of the next build. Missing in a page from before they were kept. */
+  readonly seeds?: readonly BySeed[];
   /** Null: no build was hosted before this one, or these players cannot play it. */
   readonly before: Before | null;
   readonly broken: readonly Broken[];
@@ -323,6 +386,68 @@ export function playerFacts(who: Who, all: readonly KitRow[], unfinished = 0): P
     unfinished,
     mostlyWon: longestWon(rows),
   };
+}
+
+// ---- two builds, run by run ----------------------------------------------------------------------------------------
+
+/** All a run did, as a short mark: what it met, what each fight cost, what it chose and what it ended with. What the kit only notes beside that is left out, so a newer kit's rows of the same run have the same mark. */
+export function didOf(r: KitRow): string {
+  const said = [
+    [r.result, r.act, r.day],
+    r.fights.map((f) => [f.act, f.day, f.case, f.hpIn, f.hpOut, f.maxHp, f.turns, f.won]),
+    r.cards.map((c) => [c.act, c.from, c.offered, c.took]),
+    r.rests.map((x) => [x.act, x.hp, x.maxHp, x.chose]),
+    r.forks.map((x) => [x.act, x.hp, x.took]),
+    r.deck,
+    r.relics,
+  ];
+  return mixString(JSON.stringify(said)).toString(36);
+}
+
+/** The runs that ended, by the player that played them. */
+export function bySeed(played: readonly Played[]): BySeed[] {
+  const its = played.filter((p) => ended(p.row));
+  return [...groupBy(its, (p) => `${p.arm.who} ${p.arm.quick} ${p.row.kit}`).values()].map((ps) => ({
+    ...{ who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: ps[0]!.row.kit },
+    runs: [...new Map(ps.map(({ row: r }): [number, SeedRun] => [r.seed, [r.seed, won(r) ? 1 : 0, fightsWon(r), r.act, r.day, didOf(r)]])).values()].sort((a, b) => a[0] - b[0]),
+  }));
+}
+
+type Pair = { readonly who: Who; readonly now: SeedRun; readonly then: SeedRun };
+
+function pairs(now: BySeed, then: BySeed): Pair[] {
+  const its = new Map(then.runs.map((r) => [r[0], r]));
+  return now.runs.flatMap((r) => (its.has(r[0]) ? [{ who: now.who, now: r, then: its.get(r[0])! }] : []));
+}
+
+const cameOf = (runs: readonly SeedRun[]): Came => ({ won: runs.filter((r) => r[1] === 1).length, runs: runs.length, fights: tenth(runs.reduce((s, r) => s + r[2], 0) / Math.max(1, runs.length)) });
+
+function pairFacts(who: Who | null, ps: readonly Pair[]): Pairs {
+  /** Runs on one seed have its luck in common, whoever played them, so they are one toss and not two. */
+  const flip = (field: 1 | 2): number => signFlip([...groupBy(ps, (p) => p.now[0]).values()].map((same) => same.reduce((s, p) => s + p.now[field] - p.then[field], 0)));
+  return {
+    who,
+    ...{ now: cameOf(ps.map((p) => p.now)), then: cameOf(ps.map((p) => p.then)) },
+    ...{ onlyNow: ps.filter((p) => p.now[1] > p.then[1]).length, onlyThen: ps.filter((p) => p.then[1] > p.now[1]).length },
+    ...{ pWon: flip(1), pFights: flip(2) },
+  };
+}
+
+/** Two builds' runs, those of the same seed by the same player side by side. `quick`: the form this reading's players had. Null: no run has another to stand beside. */
+export function sinceOf(now: readonly BySeed[], then: readonly BySeed[], quick: boolean): Since | null {
+  const same = (a: BySeed, b: BySeed): boolean => a.who === b.who && a.quick === b.quick && a.kit === b.kit;
+  const all = now.flatMap((a) => then.filter((b) => same(a, b)).flatMap((b) => pairs(a, b)));
+  const whos = [...groupBy(all, (p) => p.who)].map(([who, ps]) => pairFacts(who, ps));
+  const main = now.filter((a) => a.quick === quick);
+  const unlike = main.flatMap((a) => {
+    const [most] = then.filter((b) => b.who === a.who).sort((x, y) => y.runs.length - x.runs.length);
+    if (most === undefined || same(a, most)) return [];
+    const ps = pairs(a, most);
+    return ps.length === 0 ? [] : [{ ...pairFacts(a.who, ps), quick: most.quick }];
+  });
+  const whole = (sets: readonly BySeed[]): number => Math.max(0, ...sets.flatMap((s) => s.runs.filter((r) => r[1] === 1).map((r) => r[3])));
+  const acts = { now: whole(now), then: whole(then) };
+  return all.length + unlike.length === 0 ? null : { like: all.length === 0 ? [] : whos.length === 1 ? whos : [pairFacts(null, all), ...whos], unlike, acts: Math.min(acts.now, acts.then) === 0 ? null : acts };
 }
 
 /** Whether most of the longest tenth of the runs were won. */
@@ -573,7 +698,7 @@ export type Read = {
   /** What the trial of the quick player came to; null where there was none. */
   readonly pilot: Pilot | null;
   /** The build hosted before this one; `players` from its own reading, or null to take them from this one's runs of it. */
-  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null; /** The game's list of what its cards are worth to a test player is another there. */ readonly otherList: boolean } | null;
+  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null; /** Its own page's runs, where they were kept. */ readonly seeds?: readonly BySeed[]; /** The game's list of what its cards are worth to a test player is another there. */ readonly otherList: boolean } | null;
   /** Passing a card pays something in this build. */
   readonly paid: boolean;
   /** See `Facts`. With two or more to tell apart, nothing need be said of what winning decks held instead. */
@@ -596,6 +721,11 @@ export function factsOf(r: Read): Facts {
   const decks = deckFacts(its, quick);
   const base = its.find((p) => p.arm.arm !== "plain")?.arm.who ?? players[0]?.who;
   const rows = its.filter((p) => ended(p.row));
+  const plain = bySeed(its.filter((p) => p.arm.arm === "plain"));
+  /** Of the runs of one seed by one player, those of this reading come after the page before's and stand for them. */
+  const since = drew ? sinceOf(bySeed(its.filter((p) => p.arm.arm === "drawn")), bySeed(then(r.played)), quick) : sinceOf(plain, joined([...(r.before?.seeds ?? []), ...bySeed(then(r.played))]), quick);
+  const known = r.before?.known ?? null;
+  const was = known ?? (r.before === null || (before.length === 0 && since === null) ? null : { commit: r.before.commit, built: r.before.built, players: before, broke: brokenOf(then(r.played), then(r.failed)).reduce((s, b) => s + b.runs, 0), drawn: drew ? facts("drawn") : null });
   return {
     v: 2,
     same: null,
@@ -604,8 +734,9 @@ export function factsOf(r: Read): Facts {
     kit: kitOf(its),
     pilot: r.pilot,
     players,
+    seeds: plain,
     without: rows.length === 0 ? [] : r.refused.map((x) => x.who),
-    before: r.before === null ? null : (r.before.known ?? (before.length === 0 ? null : { commit: r.before.commit, built: r.before.built, players: before, broke: brokenOf(then(r.played), then(r.failed)).reduce((s, b) => s + b.runs, 0), drawn: drew ? facts("drawn") : null })),
+    before: was === null ? null : { ...was, since },
     broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(its, failed)],
     picks: picksOf(its, quick),
     blind: blindOf(its, r.paid),
@@ -615,6 +746,11 @@ export function factsOf(r: Read): Facts {
     held: r.kinds.length > 1 || base === undefined ? null : heldFacts(base, of("plain", base), r.cardName),
     cards: cardFacts(its, r.cardName),
   };
+}
+
+/** Sets of runs of one player as one set each, a later run of a seed in place of an earlier. */
+function joined(sets: readonly BySeed[]): BySeed[] {
+  return [...groupBy(sets, (s) => `${s.who} ${s.quick} ${s.kit}`).values()].map((ss) => ({ ...ss[0]!, runs: [...new Map(ss.flatMap((s) => s.runs).map((r) => [r[0], r])).values()] }));
 }
 
 /** How many runs of two builds are set side by side to see whether they are the same game. */

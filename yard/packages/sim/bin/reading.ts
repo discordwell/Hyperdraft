@@ -24,7 +24,7 @@ import type { Lease } from "../../lock/src/index.ts";
 import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
 import { readRows } from "../src/kit-row.ts";
-import type { Before, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
+import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
 import { factsOf, gaveUp, kitOf, knownFrom, pilotOf, sameGame } from "../src/reading.ts";
 import type { Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
@@ -153,8 +153,11 @@ const lastFile = args.get("last") ?? join(to, `${game}.json`);
 /** Kept with the rows: the file it came from may by now hold this build's own facts. */
 const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null);
 if (last !== null && last.commit === before) writeWhole(file("last.json"), JSON.stringify(last));
-/** What the build before's own reading says, if the players of this one made it. */
-const known = (): Before | null => (last === null || last.commit !== before || otherList || pilot === null ? null : knownFrom(last, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
+/** The build before's runs from its own page, where that kept them: none need be played again that the same player played in the same form. */
+const lastSeeds: readonly BySeed[] = last === null || last.commit !== before || otherList ? [] : (last.seeds ?? []);
+const knownRuns = (who: Who, quick: boolean): number => lastSeeds.find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
+/** What its page says, if the players of this one made it: all there is where it kept no runs. */
+const known = (): Before | null => (last === null || last.commit !== before || otherList || pilot === null || (last.seeds !== undefined && (["strongest", "habits"] as const).some((w) => !refused.has(w) && knownRuns(w, pilot!.quick) < SHAPE.plainLeast)) ? null : knownFrom(last, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
 /** Why the build before cannot be played by these players; then nothing is said of what changed. */
 let beforeCannot: string | null = readJson<string>("before-cannot.json");
 const refused = new Map<Who, string>(readJson<[Who, string][]>("refused.json") ?? []);
@@ -205,7 +208,7 @@ function take(): Chunk | null {
   const long = longOnes();
   if (long !== null) return long;
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, alike: alike() === null, before: before !== null && beforeCannot === null && known() === null && !(plainOnly && otherList), byDrawn: otherList, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : kinds, given, played: allPlayed(), pilot, alike: alike() === null, before: before !== null && beforeCannot === null && known() === null && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
@@ -350,7 +353,7 @@ const read = factsOf({
   failed: [...allFailed(), ...cutOff],
   refused: [...refused].map(([who, why]) => ({ who, why })),
   pilot,
-  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList },
+  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), seeds: lastSeeds, otherList },
   paid,
   kinds,
   stated: stated.length > 0,
@@ -358,6 +361,8 @@ const read = factsOf({
 });
 const facts: Facts = alike() === true ? { ...last!, commit, built: read.built, read: read.read, stated: read.stated, same: last!.same ?? { commit: last!.commit, built: last!.built } } : read;
 const text = page(facts);
-writeWhole(join(to, `${game}.json`), `${JSON.stringify(facts, null, 1)}\n`);
+/** A list of plain values on one line: a run is a line, not eight. */
+const listed = (text: string): string => text.replace(/\[\s+((?:(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),?\s+)+)\]/g, (_all, its: string) => `[${its.trim().replace(/,\n\s*/g, ", ")}]`);
+writeWhole(join(to, `${game}.json`), `${listed(JSON.stringify(facts, null, 1))}\n`);
 writeWhole(join(to, `${game}.md`), text);
 console.log(text);

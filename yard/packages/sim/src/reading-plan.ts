@@ -25,11 +25,12 @@ export const SHAPE = {
   plainUntil: 0.4,
   drawnUntil: 0.75,
   /** However much time is gone, each player gets this many runs of this build and of the one before, before any other kind starts: they are the first lines. */
+  first: 20,
+  /** Then these and the kinds of deck go up together to so many, the one behind next. */
   plainLeast: 40,
   /** Runs of each player on the build before. */
   beforeEach: 80,
-  /** Runs of each kind of deck, forced: this many whatever the clock says, and up to so many. */
-  deckLeast: 40,
+  /** Runs of each kind of deck, forced, at the most. */
   deckEach: 80,
   deckUntil: 0.55,
   /** Runs enough: 200 leave 7 in 100 either way. */
@@ -140,8 +141,10 @@ export type Ask = {
   readonly design: Design | null;
   /** Whether this build is the same game as the one before is to be found out first: that one's page would stand. */
   readonly alike: boolean;
-  /** The build before this one is to be played too: there is one, and no reading of it by the same players. */
+  /** The build before this one is to be played too: there is one, and what is known of it is not enough. */
   readonly before: boolean;
+  /** How many of that build's runs by a player in a form are there already, from its own page. They began at the first seed. */
+  readonly known: (who: Who, quick: boolean) => number;
   /** Where `before`: the two are to be compared with cards drawn at random, since what the player holds the cards worth changed between them. */
   readonly byDrawn: boolean;
   /** The share of the time that is gone. */
@@ -179,8 +182,9 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   const given = (arm: Arm["arm"], who?: Who, quick?: boolean): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who) && (quick === undefined || c.arm.quick === quick));
   const count = (cs: readonly Chunk[]): number => cs.reduce((s, c) => s + c.runs, 0);
   const rows = (arm: Arm["arm"], who?: Who, quick?: boolean): KitRow[] => a.played.filter((p) => p.arm.arm === arm && (who === undefined || p.arm.who === who) && (quick === undefined || p.arm.quick === quick)).map((p) => p.row);
+  const asIs = (arm: "plain" | "before", who: Who, quick: boolean): number => count(given(arm, who, quick)) + (arm === "before" ? a.known(who, quick) : 0);
   const asItIs = (arm: "plain" | "before", who: Who, quick: boolean, most: number): Chunk => {
-    const from = count(given(arm, who, quick));
+    const from = asIs(arm, who, quick);
     const like = [...rows("plain", who, quick), ...rows("before", who, quick)];
     return { file: `${arm}-${who}${quick ? "-quick" : ""}-${from}`, arm: { arm, who, quick }, seeds: "confirm", from, runs: Math.max(1, Math.min(most - from, chunkSize(like))) };
   };
@@ -208,28 +212,30 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   }
   const { quick } = a.pilot;
 
-  const early = a.design === null && (a.byDrawn || given("drawn").length === 0);
-  if (early) {
-    const [fewest, fewestBefore] = [least(a.whos, (w) => count(given("plain", w, quick))), least(a.whos, (w) => count(given("before", w, quick)))];
-    const [plain, before] = [count(given("plain", fewest, quick)), count(given("before", fewestBefore, quick))];
-    const time = a.gone < SHAPE.plainUntil;
-    if (plain < SHAPE.plainLeast) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-    if (a.before && !a.byDrawn && before < Math.min(plain, SHAPE.beforeEach) && (time || before < SHAPE.plainLeast)) return asItIs("before", fewestBefore, quick, SHAPE.beforeEach);
-    if (a.before && a.byDrawn) {
-      const [now, then] = [count(given("drawn")), count(thenDrawn)];
-      if (Math.min(now, then) < (time ? SHAPE.beforeEach : SHAPE.plainLeast)) return drawing(then <= now ? "before" : "drawn", quick, SHAPE.beforeEach);
-    }
-    if (time && plain < SHAPE.plainEach) return asItIs("plain", fewest, quick, SHAPE.plainEach);
-  }
-
-  const [first] = a.kinds.length > 1 && early ? a.whos : [];
-  if (first !== undefined) {
-    const its = (k: DeckKind): Chunk[] => given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name);
-    const kind = least(a.kinds, (k) => count(its(k)));
-    const from = count(its(kind));
-    const like = rows("deck").length > 0 ? rows("deck") : rows("plain", first, quick);
-    // All kinds as many, however little the time: the next chunk takes the one behind no further than the rest.
-    if (from < SHAPE.deckLeast || (from < SHAPE.deckEach && a.gone < SHAPE.deckUntil)) return { file: `deck-${kind.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who: first, quick, deck: kind.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) };
+  if (a.design === null && (a.byDrawn || given("drawn").length === 0)) {
+    type Part = { readonly has: number; readonly most: number; readonly until: number; readonly chunk: () => Chunk };
+    const its = (arm: "plain" | "before", most: number): Part[] => a.whos.map((w) => ({ has: asIs(arm, w, quick), most, until: SHAPE.plainUntil, chunk: () => asItIs(arm, w, quick, most) }));
+    const [now, then] = [count(given("drawn")), count(thenDrawn)];
+    const before: Part[] = !a.before
+      ? []
+      : !a.byDrawn
+        ? its("before", SHAPE.beforeEach)
+        : (["before", "drawn"] as const).map((arm) => ({ has: arm === "drawn" ? now : then, most: SHAPE.beforeEach, until: SHAPE.plainUntil, chunk: () => drawing(arm, quick, SHAPE.beforeEach) }));
+    const who = a.whos[0]!;
+    const kinds = (a.kinds.length > 1 ? a.kinds : []).map((k): Part => {
+      const from = count(given("deck").filter((c) => c.arm.arm === "deck" && c.arm.deck === k.name));
+      const like = rows("deck").length > 0 ? rows("deck") : rows("plain", who, quick);
+      return { has: from, most: SHAPE.deckEach, until: SHAPE.deckUntil, chunk: () => ({ file: `deck-${k.name.replace(/\W+/g, "-")}-${from}`, arm: { arm: "deck", who, quick, deck: k.name }, seeds: "confirm", from, runs: Math.min(SHAPE.deckEach - from, SHAPE.deckChunk, chunkSize(like)) }) };
+    });
+    const plain = its("plain", SHAPE.plainEach);
+    const behind = (ps: readonly Part[], enough: number): Part | undefined => ps.filter((p) => p.has < Math.min(enough, p.most)).sort((x, y) => x.has - y.has)[0];
+    const next =
+      behind(plain, SHAPE.first) ??
+      behind(before, SHAPE.first) ??
+      // As many of each, however little the time: the next chunk takes the one behind.
+      behind([...plain, ...before, ...kinds], SHAPE.plainLeast) ??
+      behind([...before, ...plain, ...kinds].filter((p) => a.gone < p.until), SHAPE.plainEach);
+    if (next !== undefined) return next.chunk();
   }
 
   const drawn = count(given("drawn"));

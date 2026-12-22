@@ -2,7 +2,7 @@
 // facts). Every line says how many runs it rests on and how sure it is, in names a player sees. What is not sure enough
 // says so or is left out, and no line says again what another has said.
 
-import type { Before, Blinds, Broken, Came, Cards, Cost, Count, DeckFacts, Decks, End, Facts, Held, Measure, Picks, PlayerFacts, Stands, Who } from "./reading.ts";
+import type { Before, Blinds, Broken, Came, Cards, Cost, Count, DeckFacts, Decks, End, Facts, Held, Measure, Pairs, Picks, PlayerFacts, Since, Stands, Who } from "./reading.ts";
 import { ALIKE, costApart, fisher, holm, room, sureOf } from "./reading.ts";
 
 /** The most lines a page has. */
@@ -173,23 +173,75 @@ const NAMED = 3;
 /** How many acts a whole run has: a won one went through them all. Null where nobody won. */
 const whole = (ps: readonly PlayerFacts[]): number | null => ps.reduce((n: number | null, p) => (p.won === 0 ? n : Math.max(n ?? 0, p.acts.length)), null);
 
+/** The build before, as a line names it. */
+const theBuildBefore = (was: Before): string => `the build before (${short(was.commit)}, of ${dayOf(was.built)})`;
+
+/** That the build before was read with its players in another form, and what they came to on the same seeds: a reader has both pages and would set the two counts side by side. */
+function otherFormLine(unlike: Since["unlike"], quick: boolean): string {
+  const its = unlike.filter((u) => u.now.runs >= FEW);
+  if (its.length === 0) return "";
+  const then = its[0]!.quick;
+  const how = then === quick ? "with an earlier version of these players" : then ? "with players that skipped playing ahead between fights, which these do" : "with players that also played ahead between fights, which these skip";
+  return ` The page of that build was made ${how}, so its counts are not to be set beside these: on the same seeds ${list(its.map((u) => `${PLAYER[u.who!]} won ${share(u.then)} there and ${u.now.won} here`))}.`;
+}
+
+/**
+ * What the last change did to how often runs are won and how far they get, told run by run: each run stands beside the one
+ * the same player played on the same seed of the build before, which settles it with far fewer runs than two counts need.
+ * Null: too few such runs.
+ */
+function sinceLine(since: Since, was: Before, quick: boolean): string | null {
+  const unlike = otherFormLine(since.unlike, quick);
+  const all = since.like[0];
+  if (all === undefined || all.now.runs < FEW) return unlike === "" ? null : `Too few runs of ${theBuildBefore(was)} were played the way this one's were to say what changed.${unlike}`;
+  const longer = since.acts !== null && since.acts.now !== since.acts.then ? since.acts : null;
+  /** Where a run has an act more, it wins more fights and gets no further. */
+  const far = (p: Pairs): number => (longer === null ? p.pFights : 1);
+  const called = (p: number): boolean => sureOf(p) !== "close";
+  const [won, fights] = holm([all.pWon, far(all)]) as [number, number];
+  const each = since.like.filter((p) => p.who !== null && p.now.runs >= FEW);
+  const alone = holm(each.flatMap((p) => [p.pWon, far(p)]));
+  const own = each.map((p, i) => ({ p, sure: Math.min(alone[2 * i]!, alone[2 * i + 1]!) }));
+  const moved = called(won) || called(fights) ? [] : own.filter((o) => called(o.sure));
+  const verdict = called(won)
+    ? `${all.onlyNow > all.onlyThen ? "Easier" : "Harder"} than ${theBuildBefore(was)}, ${sureOf(won)}`
+    : called(fights)
+      ? `Runs get ${all.now.fights > all.then.fights ? "further" : "less far"} than in ${theBuildBefore(was)}, ${sureOf(fights)}`
+      : moved.length > 0
+        ? `Since ${theBuildBefore(was)} it changed for ${list(moved.map((o) => PLAYER[o.p.who!]))} alone, ${sureOf(Math.max(...moved.map((o) => o.sure)))}`
+        : `Nothing moved enough to call since ${theBuildBefore(was)}`;
+  const counts = `of ${runs(all.now.runs)} played on both with the same seeds, ${all.onlyThen || "none"} were won only there and ${all.onlyNow || "none"} only here`;
+  const further = longer === null ? `, and a run wins ${all.now.fights} fights where it won ${all.then.fights}` : `. A whole run is ${longer.now} acts now, and was ${longer.then}`;
+  const theirs = own.map(({ p }) => `${PLAYER[p.who!]} won ${share(p.now)} where it had won ${p.then.won}${moved.length > 0 && longer === null ? ` (${p.now.fights} fights a run, and ${p.then.fights} then)` : ""}`);
+  return `${verdict}${was.drawn === null ? "" : DRAWN}: ${counts}${further}.${theirs.length === 0 ? "" : ` ${capital(list(theirs))}.`}${unlike}`;
+}
+
+const DRAWN = ", with cards drawn at random in both, because the game's own list of what its cards are worth to a test player changed too, and one that wins more may only be choosing better";
+
 /**
  * What the last change did, a line for each player it moved: its wins, the acts its runs end in, what a fight costs it,
- * and the fights that end them. Both builds were played on the same seeds by the same players.
+ * and the fights that end them. The wins are told run by run where the page before kept its runs (`sinceLine`), and by the
+ * two counts where it did not.
  */
 export function changes(now: Facts, was: Before): string[] {
+  const told = was.since ? sinceLine(was.since, was, now.pilot?.quick ?? false) : null;
   const both = (was.drawn ?? now.players).flatMap((p) => was.players.filter((q) => q.who === p.who && Math.min(p.runs, q.runs) >= FEW).map((q) => ({ p, q })));
-  const since = `the build before (${short(was.commit)}, of ${dayOf(was.built)})${was.drawn === null ? "" : ", with cards drawn at random in both, because the game's own list of what its cards are worth to a test player changed too, and one that wins more may only be choosing better"}`;
-  if (both.length === 0) return [];
+  const mended = was.broke > 0 && now.broken.length === 0 ? " The runs that broke there no longer do." : "";
+  if (both.length === 0) return told === null ? [] : [`${told}${mended}`];
+  const since = `${theBuildBefore(was)}${was.drawn === null ? "" : DRAWN}`;
   const [long, longThen] = [whole(was.drawn ?? now.players), whole(was.players)];
   const grown = long !== null && longThen !== null && long !== longThen ? `a whole run is ${long} acts now, and was ${longThen}` : "";
   /** In an act only one of the builds has, nobody could die in the other. */
   const acted = grown === "" ? Infinity : Math.min(long!, longThen!);
   type Moved = { readonly who: Who; readonly kind: "wins" | "act" | "cost" | "end"; readonly act: number; readonly text: string; readonly p: number };
-  const wins = both.map(({ p, q }): Moved => ({ who: p.who, kind: "wins", act: 0, text: `wins ${p.won * q.runs > q.won * p.runs ? "more" : "less"}, ${share(p)} runs against ${share(q)}`, p: fisher(p, q) }));
+  const wins = (told === null ? both : []).map(({ p, q }): Moved => ({ who: p.who, kind: "wins", act: 0, text: `wins ${p.won * q.runs > q.won * p.runs ? "more" : "less"}, ${share(p)} runs against ${share(q)}`, p: fisher(p, q) }));
   const rest = both.flatMap(({ p, q }): Moved[] => {
     const lostIn = (x: PlayerFacts, act: number): Count => ({ won: x.acts.find((a) => a.act === act)?.lost ?? 0, runs: x.runs });
-    const lostAt = (x: PlayerFacts, e: End): Count => ({ won: x.ends.find((y) => y.act === e.act && y.case === e.case)?.lost ?? 0, runs: x.runs });
+    /** Of the runs that met it: a fight that fewer runs come to ends fewer, and is no easier. */
+    const lostAt = (x: PlayerFacts, e: End): Count | null => {
+      const its = x.ends.find((y) => y.act === e.act && y.case === e.case);
+      return its === undefined ? null : { won: its.lost, runs: its.met };
+    };
     const more = (a: Count, b: Count): string => (a.won * b.runs > b.won * a.runs ? "more" : "less");
     const acts = [...new Set([...p.acts, ...q.acts].map((a) => a.act))].filter((act) => act <= acted).map((act): Moved => {
       const [a, b] = [lostIn(p, act), lostIn(q, act)];
@@ -200,22 +252,22 @@ export function changes(now: Facts, was: Before): string[] {
       const enough = (x: Cost | undefined): x is Cost => x !== undefined && x.runs >= FEW;
       return enough(c) && enough(then) && Math.abs(c.mean - then.mean) >= FELT && NTH[c.nth - 1] !== undefined ? [{ who: p.who, kind: "cost", act: c.act, text: `loses ${Math.round(c.mean)} health in the ${NTH[c.nth - 1]} fight of Act ${c.act}, against ${Math.round(then.mean)}`, p: costApart(c, then) }] : [];
     });
-    const ends = [...new Map([...p.ends, ...q.ends].filter((e) => e.name !== "" && e.act <= acted).map((e) => [`${e.act} ${e.case}`, e])).values()].map((e): Moved => {
+    const ends = [...new Map([...p.ends, ...q.ends].filter((e) => e.name !== "" && e.act <= acted).map((e) => [`${e.act} ${e.case}`, e])).values()].flatMap((e): Moved[] => {
       const [a, b] = [lostAt(p, e), lostAt(q, e)];
-      return { who: p.who, kind: "end", act: e.act, text: `is ended ${more(a, b)} by ${fightAt(e)}, ${share(a)} runs against ${share(b)}`, p: fisher(a, b) };
+      return a === null || b === null ? [] : [{ who: p.who, kind: "end", act: e.act, text: `is ended ${more(a, b)} by ${fightAt(e)}, ${share(a)} runs that met it against ${share(b)}`, p: fisher(a, b) }];
     });
     return [...acts, ...costs, ...ends];
   });
   // Half of the one-in-twenty goes to the wins, which matter most, and half to everything else.
   const ps = holm(rest.map((m) => m.p));
   const moved = [...wins.map((m) => ({ ...m, p: Math.min(1, 2 * wins.length * m.p) })), ...rest.map((m, i) => ({ ...m, p: Math.min(1, 2 * ps[i]!) }))].filter((m) => sureOf(m.p) !== "close");
-  const mended = was.broke > 0 && now.broken.length === 0 ? " The runs that broke there no longer do." : "";
   const out = both.flatMap(({ p }): string[] => {
     const its = (kind: Moved["kind"], most: number): Moved[] => moved.filter((m) => m.who === p.who && m.kind === kind).sort((a, b) => a.p - b.p).slice(0, most);
     const acts = its("act", 2);
     const named = [...its("wins", 1), ...acts, ...its("cost", 1), ...its("end", 1).filter((e) => !acts.some((a) => a.act === e.act))].slice(0, NAMED);
     return named.length === 0 ? [] : [`${capital(PLAYER[p.who])} ${named.map((m) => `${m.text} (${sureOf(m.p)})`).join("; ")}`];
   });
+  if (told !== null) return [`${told}${mended}`, ...out.map((l) => `${l}.`)];
   if (out.length > 0) return out.map((l, i) => `${i === 0 ? `Since ${since}: ${grown === "" ? "" : `${grown}; `}${l.slice(0, 1).toLowerCase()}${l.slice(1)}` : l}.${i === out.length - 1 ? mended : ""}`);
   return [`${grown === "" ? `Nothing moved enough to call since ${since}` : `Since ${since} ${grown}, and nothing else moved enough to call`}: ${both.map(({ p, q }) => `${PLAYER[p.who]} won ${share(p)} runs, and ${share(q)} then`).join("; ")}.${mended}`];
 }
