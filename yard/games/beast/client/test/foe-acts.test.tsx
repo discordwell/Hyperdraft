@@ -111,14 +111,14 @@ describe("how a thing stands while its rule holds it so", () => {
   it("is what the fight says of it now", () => {
     expect(stance(foeFight(["patient", { key: "patient", in: true }], ["duck"]))).toEqual([null, "lies"]);
     expect(stance(foeFight(["big_moth", "monitor"], ["duck"]))).toEqual([null, null]);
-    expect(stance(foeFight(["big_moth", { key: "monitor", in: true }], ["duck"]))).toEqual(["leans", null]);
+    expect(stance(foeFight(["big_moth", { key: "monitor", in: true }], ["duck"], { bars: 40 }))).toEqual(["leans", null]);
     const h = foeFight(["head", "monitor"], ["surprise", "duck"]);
     expect([h, playIn(h, 0, 1), playIn(playIn(h, 0, 1), 1)].map((g) => stance(g)[0])).toEqual([null, "order", null]);
     const v = foeFight(["vents", "monitor"], ["surprise", "duck"]);
     expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => stance(g)[0])).toEqual([null, null, "hides"]);
     expect(stance(foeFight(["hands", "monitor"], ["duck"]))).toEqual(["holds", null]);
     expect(stance(foeFight(["monitor", "hands"], ["duck"]))).toEqual([null, null]);
-    expect(stance(foeFight([{ key: "bear", in: true }, { key: "monitor", in: true }], ["duck"]))).toEqual(["hugs", null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, { key: "monitor", in: true }], ["duck"], { bars: 40 }))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "monitor"], ["duck"]))).toEqual([null, null]);
     // The Clerk's stapler goes while there is a card left to cut for.
     const desk = foeFight(["clerk"], ["duck"]);
@@ -129,7 +129,10 @@ describe("how a thing stands while its rule holds it so", () => {
     // The swarm climbs the bars once one more card is more than they hold.
     const heap = foeFight([{ key: "rats", in: true }, "monitor"], ["duck", "duck"], { bars: 6 });
     expect([heap, playIn(heap, 0), playIn(playIn(heap, 0), 1)].map((g) => stance(g)[0])).toEqual([null, null, "strains"]);
-    expect(stance(foeFight(["rats", { key: "monitor", in: true }], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight(["rats", { key: "monitor", in: true }], ["duck"], { bars: 40 }))).toEqual([null, null]);
+    // All of them shove at the bars where they are too few to hold them, and none does while they hold.
+    const crowd = (bars: number) => foeFight([{ key: "moth", in: true }, { key: "guard", in: true }, "clerk"], ["duck"], { bars });
+    expect([40, 2].map((bars) => stance(crowd(bars)))).toEqual([[null, null, "snaps"], ["shoves", "shoves", "snaps"]]);
     const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
     expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
     const dial = foeFight(["scp_914"], ["surprise"]);

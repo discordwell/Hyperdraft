@@ -1,12 +1,18 @@
 // The door's moment on the page (2026-12-22): as it slams, the bars shake where the cage stands, with everything he caught
 // behind them (skin/foe-bodies.ts `shut` is what they do in there); then the shut cell goes to its place in the room with
 // them in it. The stage moves the things, and the cell is read off where the stage has them, so the two never part.
+// And the open cage's, with more in it than its bars hold (the coordinator, 2026-12-22): they bow and shake while he can
+// still think better of it, and as it bursts they bow right out, the gate flies off, and they spring back without it.
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { FigureId, Rect } from "../../../packages/shell/src/game.ts";
+import type { FigureId, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { look } from "./art.tsx";
+import type { CageBent } from "./shape.tsx";
+import { GIVES } from "./skin/foe-bodies.ts";
+import { ease, heave } from "./skin/foe-pose.ts";
 
 /** How long the bars shake, and how far at first, as a share of the cage's width. */
 const SHAKES = { ms: 300, far: 0.05 };
@@ -18,7 +24,7 @@ const GIVE_UP = 4000;
 const shake = (ms: number): number => (ms >= SHAKES.ms ? 0 : SHAKES.far * (1 - ms / SHAKES.ms) ** 2 * Math.cos(ms / 13));
 
 /** Runs `frame` on the page's clock from now, with the ms since, until it answers false. */
-function run(clock: { now(): number; loop(frame: () => boolean): void }, frame: (ms: number) => boolean): () => void {
+export function run(clock: { now(): number; loop(frame: () => boolean): void }, frame: (ms: number) => boolean): () => void {
   const began = clock.now();
   let on = frame(0);
   if (on) clock.loop(() => (on &&= frame(clock.now() - began)));
@@ -31,7 +37,80 @@ function run(clock: { now(): number; loop(frame: () => boolean): void }, frame: 
 export type Door = "there" | "going" | null;
 
 /** Whether the page moves at all. */
-const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) !== "off";
+export const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) !== "off";
+
+/** How the open cage stands: whole; bowed, too much in it for its bars; and once it burst, until his next turn. */
+const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null } } as const satisfies Readonly<Record<string, CageBent>>;
+/** From one to the other of them, where it does not burst. */
+const BENDS = 220;
+/** The gate's way through the air, and how long it lies where it came down. */
+const FLIES = { ms: 540, lies: 300 };
+/** How long the bars ring after they gave. */
+const RINGS = 520;
+
+/** The open cage's bars, and what becomes of them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
+export function CageBars(props: { readonly size: Size; readonly tight: boolean; readonly burst: boolean; readonly attrs?: Readonly<Record<string, string>> }) {
+  const bars = useRef<HTMLSpanElement>(null);
+  const gate = useRef<HTMLDivElement>(null);
+  const store = useStore();
+  const moves = useMoves();
+  const { size, tight, burst } = props;
+  const to: CageBent = burst ? STANDS.burst : tight ? STANDS.tight : STANDS.whole;
+  const now = useRef(size);
+  now.current = size;
+  // As it was drawn last, so what comes next goes on from there. Emptied, the cage is laid out lower at once.
+  const was = useRef<CageBent | null>(null);
+  const stood = useRef(size.h);
+  useLayoutEffect(() => {
+    const from = was.current;
+    const draw = (bent: CageBent, h: number, x = 0) => {
+      was.current = bent;
+      if (bars.current === null) return;
+      bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent);
+      bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
+    };
+    if (from === null || !moves) {
+      draw(to, now.current.h);
+      if (!moves || !tight || burst) return;
+    }
+    const bent = from ?? to, high = stood.current;
+    return run(store.clock, (ms) => {
+      const { w, h } = now.current;
+      if (burst) {
+        // It gives, `GIVES` in, with all of them against it; then the bars ring, and the gate is over the room.
+        const u = ms / GIVES, on = ms - GIVES, k = Math.exp(-on / 130);
+        if (on < 0) draw({ bow: bent.bow + (1.15 - bent.bow) * u ** 2 + 0.05 * Math.sin(ms / 7), gate: (bent.gate ?? 1) * (1 - ease(ms, 0, 60)) }, high * (1 + 0.05 * u ** 2), 0.012 * w * Math.sin(ms / 9) * u);
+        else draw({ bow: to.bow + k * Math.cos(on / 34), gate: null }, h + (high * 1.05 - h) * (1 - ease(on, 0, 140)), 0.03 * w * k * Math.sin(on / 21));
+        if (gate.current !== null) {
+          const v = Math.min(1, Math.max(0, on / FLIES.ms)), lies = on - FLIES.ms;
+          gate.current.style.opacity = on < 0 ? "0" : String(1 - ease(lies, FLIES.lies - 160, FLIES.lies));
+          // Up over all of them to the right, nearer as it comes, and flat on the floor.
+          gate.current.style.transform = `translate(${w * (0.62 + 2.2 * v ** 0.8)}px, ${h * (0.04 - 5 * v * (1 - v) + 0.36 * v ** 3)}px) scale(${1 + 0.35 * v}, ${(1 + 0.35 * v) * (1 - 0.72 * ease(lies, -50, 10))}) rotate(${430 * v + 20 * ease(lies, -60, 0)}deg)`;
+        }
+        if (on < Math.max(RINGS, FLIES.ms + FLIES.lies)) return true;
+        draw(to, h);
+        return false;
+      }
+      const k = ease(ms, 0, BENDS), over = Math.sin(Math.PI * k) * 0.35 * Math.sign(to.bow - bent.bow);
+      const shoved = tight ? 0.28 * heave(ms) + 0.03 * Math.sin(ms / 23) * heave(ms) : 0;
+      // On a held clock it stands as it ends up.
+      if (ms === 0 && store.clock.frozen()) draw(to, h);
+      else draw({ bow: Math.max(0, bent.bow + (to.bow - bent.bow) * k + over + shoved), gate: (bent.gate ?? 0) + ((to.gate ?? 0) - (bent.gate ?? 0)) * k }, h);
+      if (tight || ms < BENDS) return true;
+      draw(to, h);
+      return false;
+    });
+  }, [store, moves, tight, burst]);
+  useLayoutEffect(() => {
+    stood.current = size.h;
+  });
+  return (
+    <>
+      <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to) }} />
+      {burst && moves && <div ref={gate} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, opacity: 0, lineHeight: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: look.gate({ w: size.w * 0.42, h: size.h * 0.8 }) }} />}
+    </>
+  );
+}
 
 /** The cage as the door that wins the fight slams: it shakes on its foot. */
 export function Slammed(props: { readonly children: ReactNode }) {

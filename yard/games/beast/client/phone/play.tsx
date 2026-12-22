@@ -64,7 +64,7 @@ import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
-import { Slammed } from "../door.tsx";
+import { CageBars, Slammed } from "../door.tsx";
 import { CagePay, payRows } from "../pay.tsx";
 import { Beds, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
@@ -109,6 +109,9 @@ export type PhoneFightBits = {
   readonly done: ActionKey | null;
   readonly enemyOf: (uid: number) => string;
   readonly inCage: number;
+  /** Its door would burst it, as the turn stands or with the card held played; and it has, in the turn's end that is playing. */
+  readonly tight: boolean;
+  readonly burst: boolean;
   /** The things still to come (table.tsx `comingOf`), and every thing of the fight, those among them. */
   readonly coming: ReturnType<typeof comingOf>;
   readonly total: number;
@@ -246,12 +249,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
             <DrawnBox svg={look.cell({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} />
           </Slammed>
         ) : (
-          <DrawnBox svg={look.cage({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} />
+          <CageBars size={{ w: l.cage.w, h: l.cage.h }} tight={b.tight} burst={b.burst} attrs={{ "data-open-cage": String(b.inCage) }} />
         )}
       </div>
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-          {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} />}
+          {!shutting && door !== "there" && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} tight={b.tight} burst={b.burst} />}
           {!shutting && door !== "there" && b.cage.oneHand !== undefined && <RungTag room={b.cage.oneHand} plays={b.heldPlays} rect={l.cage} />}
           {b.cage.oneHand !== undefined && <Beds cage={b.cage} plays={b.heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
