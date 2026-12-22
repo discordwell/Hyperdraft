@@ -2,7 +2,7 @@
 // gods keep grows with it, so a save from before a change lacks what came with it.
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { continueRetired, createLog, encSim, initEncMech, initRunMech } from "../../../packages/core/src/index.ts";
+import { continueRetired, createLog, encSim, gameForRun, initEncMech, initRunMech } from "../../../packages/core/src/index.ts";
 
 type Fields = Record<string, unknown>;
 const isFields = (x: unknown): x is Fields => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -35,7 +35,9 @@ function grown(game: Game, saved: GameState): GameState {
 /** An earlier build's save, going on under this one; null where it holds a card, a part or a fight this one cannot show. */
 export function goesOn(game: Game, saved: GameState): GameState | null {
   try {
-    return continueRetired(game, grown(game, saved));
+    // On a board it goes on on that board.
+    const under = gameForRun(game, saved.run);
+    return continueRetired(under, grown(under, saved));
   } catch {
     return null;
   }

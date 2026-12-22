@@ -6,9 +6,10 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, NamedTuning, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
+import { boards } from "../deals/index.ts";
 import { DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
@@ -224,9 +225,12 @@ const words: Partial<Words> = {
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
+/** The game on her own board: every other tuning of it is a board Wheels lends out (`deals/`). */
+const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "Your own board", about: "The run on your own board.", sets: {} };
+
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the line and the debt.
  * It changes several times a day while somebody is in the middle of a run, so a run saved by any earlier build goes on
  * where this one can still show it (`anyBuild`; client/engine.tsx `migrateSave`).
  */
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = { content, tunings: withDeals({ base: content, list: [AS_IT_IS] }, boards(content)), anyBuild: true, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };

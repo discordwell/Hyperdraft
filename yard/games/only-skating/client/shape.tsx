@@ -37,7 +37,9 @@ import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Chance } from "./chance.ts";
 import type { Best, Left } from "./end.tsx";
+import type { Road } from "./hindsight.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -155,7 +157,7 @@ export type Seized = { readonly by: number; readonly card: string };
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
 /** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace };
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace; /** On a lost run's last page, as the step that lost it left: what would have kept her up (chance.ts). */ readonly chance?: Chance };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -200,7 +202,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what Nibs says of a run just lost (hindsight.ts). */ readonly road?: Road; readonly nibs?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -243,6 +245,8 @@ export type Model = {
   /** The run's biggest landing, and the boss who stood as it was lost (end.tsx). */
   readonly best?: Best | null;
   readonly left?: Left | null;
+  /** What Nibs says of it (hindsight.ts). */
+  readonly nibs?: string | null;
   readonly shell: ShellState;
 };
 

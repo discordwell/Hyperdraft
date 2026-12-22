@@ -40,18 +40,23 @@ export const PLAIN_DEALS: DealDress = {
   words: { wall: "Deals", none: { title: "No deal", line: "The run as it is." } },
 };
 
-const useDress = (): DealDress => useStore().game.views.deals ?? PLAIN_DEALS;
+export const useDress = (): DealDress => useStore().game.views.deals ?? PLAIN_DEALS;
+/** What the game calls one of them. */
+export const oneDeal = (dress: DealDress): string => dress.words.one ?? "deal";
+/** A run with none of them, after "Start a new run on Hard". */
+export const withNone = (dress: DealDress): string => dress.words.again?.none ?? ` with no ${oneDeal(dress)}`;
 
 /** One way on, laid on the table: a deal, or none. A press starts the run on Hard at once. */
 function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly won: number; readonly send: Send<G>; readonly style: CSSProperties }) {
   const store = useStore();
-  const { Card, words } = useDress();
+  const dress = useDress();
+  const { Card, words } = dress;
   const phone = useForm() === "phone";
   const [over, setOver] = useState(false);
   const [focus, setFocus] = useState(false);
   const { deal } = props;
   const name = deal?.name ?? words.none.title;
-  const tip = useTip({ title: name, line: deal === null ? "Start a new run on Hard with no deal." : "Start a new run on Hard with this deal." });
+  const tip = useTip({ title: name, line: `Start a new run on Hard${deal === null ? withNone(dress) : ` with this ${oneDeal(dress)}`}.` });
   return (
     <button
       type="button"
@@ -80,13 +85,14 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
  */
 export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; readonly none?: boolean; readonly style?: CSSProperties }) {
   const deals = useStore().dealsNow();
+  const { widest = 300 } = useDress();
   const phone = useForm() === "phone";
   if (deals === null || deals.offered.length === 0) return null;
   const won = (d: Deal) => deals.wall.find((m) => m.deal.id === d.id)?.won ?? 0;
   return (
     <div data-region="deals" style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: phone ? 8 : 20, ...props.style }}>
       {deals.offered.map((d) => (
-        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={{ flex: "1 1 0", maxWidth: 300 }} />
+        <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={{ flex: "1 1 0", maxWidth: widest }} />
       ))}
       {props.none !== false && <Laid deal={null} won={0} send={props.send} style={{ flex: phone ? "0 0 104px" : "0 1 190px" }} />}
     </div>
@@ -96,16 +102,17 @@ export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; 
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 /** What a mark on the wall says when pointed at: the deal by its own words and how the player has done with it. */
-function wallTip(m: DealMark, open: boolean): TipWords {
-  if (!m.seen) return { title: "Not met yet", line: open ? "It will be laid out for a later run on Hard." : "Win a run on Hard, and deals are laid out for the next one." };
+function wallTip(m: DealMark, open: boolean, one: string): TipWords {
+  if (!m.seen) return { title: "Not met yet", line: open ? "It will be laid out for a later run on Hard." : `Win a run on Hard, and ${one}s are laid out for the next one.` };
   return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? `You have won with it ${times(m.won)}.` : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
 }
 
 /** One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. */
 function WallMark(props: { readonly mark: DealMark; readonly open: boolean; readonly size: number; readonly wall: () => HTMLElement | null }) {
-  const { Mark } = useDress();
+  const dress = useDress();
+  const { Mark } = dress;
   const m = props.mark;
-  const words = wallTip(m, props.open);
+  const words = wallTip(m, props.open, oneDeal(dress));
   const tip = useTip(words, { anchor: props.wall });
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", width: props.size, height: props.size }}>

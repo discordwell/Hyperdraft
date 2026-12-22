@@ -123,7 +123,7 @@ const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: n
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>
-  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, e.enemy, e.hp), 0);
+  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es, e.enemy, e.hp), 0);
 
 /** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
 const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);

@@ -8,6 +8,7 @@ import { capitalize, caseDef, dealHit, defOf, emitMech, enemyByUid, enemyDef, en
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLanded } from "./bar.ts";
+import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -48,7 +49,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
 export const KEEPS_DOWN = 3;
 
 /** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
-export const getsUpSays = (health: string): string => `When he falls he gets back up once, with ${health}. A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.`;
+export const getsUpSays = (health: string, forGood = true): string => `When he falls he gets back up once, with ${health}.${forGood ? ` A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.` : ""}`;
 
 /** What a foe that gets back up says of itself (`FoeLine.getsUp`). */
 export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says: getsUpSays("half his health") };
@@ -56,11 +57,15 @@ export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says
 /** The same said over him as it happens, in as few words: he gets up, or he is kept down and she learns by what. */
 export const UP_SAYS = { up: getsUpTrait.name, down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
 
-/** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. */
-export const secondPart = (game: Game, enemy: EnemyId, maxHp: number): number => (foeLineOf(game, enemy)?.getsUp === true ? Math.ceil(maxHp / 2) : 0);
+/** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. Under Encore everybody does, but for Velvet and what's in her. */
+export function secondPart(es: EncSim, enemy: EnemyId, maxHp: number): number {
+  const d = foeLineOf(es.game, enemy);
+  if (d?.getsUp === true) return Math.ceil(maxHp / 2);
+  return isEncore(es.game) && d?.role !== "velvet" && d?.role !== "receiver" ? Math.ceil(maxHp * encoreUp(es.run.act)) : 0;
+}
 
 /** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es, e.enemy, e.maxHp));
 
 /** The foes the case set out with, one by one: the health each came with, what it gets back up with, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
@@ -71,7 +76,7 @@ export function ownFoes(es: EncSim): { readonly uid: number; readonly max: numbe
     if (slot === undefined) return [];
     const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
     const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es.game, slot.enemy, max), on }];
+    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es, slot.enemy, max), on }];
   });
 }
 
@@ -83,7 +88,7 @@ export function wholeFight(es: EncSim): number {
 }
 
 /** Whether what the line fells as it stands stays down. */
-export const keepsDown = (es: EncSim, s: LineState): boolean => kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+export const keepsDown = (es: EncSim, s: LineState): boolean => !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
 
 /** A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said to be. */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {

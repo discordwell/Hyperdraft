@@ -2,8 +2,8 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/end.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Best, WonRun } from "../end.tsx";
-import { DARES, bestOf, bestRead, dareAfter, heldWords, leftOf, leftRead, leftWords } from "../end.tsx";
+import type { Best } from "../end.tsx";
+import { bestOf, bestRead, endingTitle, heldWords, leftOf, leftRead, leftWords } from "../end.tsx";
 
 type Step = Parameters<typeof bestOf>[0];
 const foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
@@ -51,12 +51,10 @@ describe("how close a lost run was", () => {
   });
 });
 
-describe("a won run's one thing not done yet", () => {
-  const run: WonRun = { ending: "a4-down", hard: false, blessings: 6, cards: 26, best: 640 };
-  it("is the first neither this run nor one before it did, and none once all are done", () => {
-    expect(dareAfter(run, [])?.id).toBe("free");
-    expect(dareAfter({ ...run, ending: "a4-free" }, [])?.id).toBe("hard");
-    expect(dareAfter(run, ["free", "hard"])?.id).toBe("clean");
-    expect(dareAfter(run, DARES.map((d) => d.id))).toBeNull();
+describe("a won ending's title", () => {
+  it("says there is another ending until he has seen both, whatever else this browser kept", () => {
+    expect(endingTitle("Down at Last", "a4-down", ["hard", "few"])).toBe("Down at Last, one of its two endings.");
+    expect(endingTitle("Down at Last", "a4-down", ["hard", "free"])).toBe("Down at Last");
+    expect(endingTitle("Free and Clear", "a4-free", ["down"])).toBe("Free and Clear");
   });
 });

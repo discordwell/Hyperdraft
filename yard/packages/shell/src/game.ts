@@ -376,7 +376,13 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /** One of them, inside the shell's own sentences ("Choose a board"); "deal" where the game does not say. */
+    readonly one?: string;
+    /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
+    readonly again?: { readonly none: string; readonly on: (name: string) => string };
   };
+  /** The widest one lies on a page, in design px; 300 where the game does not say. */
+  readonly widest?: number;
 };
 
 export type Views<G extends GameShape> = {

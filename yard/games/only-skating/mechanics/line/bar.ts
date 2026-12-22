@@ -15,6 +15,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
+import { saysNo } from "./boards.ts";
 import { isPlain, symbolsAt } from "./data.ts";
 import { standing } from "./effects.ts";
 import { partDid } from "./parts.ts";
@@ -59,6 +60,7 @@ export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Ba
   const t = lineTuning(es.game);
   const out = symbolsHere(es, s, d, tier);
   if (barSize(out) === 0) return out;
+  if (saysNo(s, kindHere(es, s, d, tier))) return emptyBar();
   if (out.spin > 0) out.spin += s.windUps;
   // 2026-12-20, LN663 (T5 r7 finding 3): the owner's Bell-Metal Bearings, built as given: the second trick of a kind she
   // plays in a turn puts a third of that kind on the bar, for any kind. Before it, the first spin trick each turn had one

@@ -1,0 +1,212 @@
+// The boards Wheels lends out (deals/): every file of the folder is listed, each starts a run that names it, every rule that
+// asks for a board asks for one there is, each does in a fight what its sentence says, and a run on her own board has none
+// of it. A run on a board saved by an earlier build goes on on that board.
+
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import { contentHash, dealsOf, gameForRun, legalActions, newRun, observe, playsDeal, seed } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
+import { boards } from "../deals/index.ts";
+import { ENCORE, HOLD_TIMES, NO_SKIN, NO_TIMES, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, godsMayShow } from "../mechanics/line/boards.ts";
+import { cardLineOf, lineHeld } from "../mechanics/line/data.ts";
+import { goesOn } from "../mechanics/saved.ts";
+import { lineRunOf } from "../mechanics/state.ts";
+import type { LineView } from "../mechanics/types.ts";
+import { endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
+import { plantHand } from "./helpers/fixture.ts";
+
+const ROOT = join(import.meta.dirname, "..");
+const BOARDS = boards(game.content);
+const under = (id: string): Game => gameForRun(game, { tuning: `deal-${id}` });
+const RAIL = "a1-first-boots";
+const LINE_CARDS = ["kickflip", "kickflip", "kickflip", "fifty_fifty", "ollie", "stomp", "tail_grab"];
+
+/** A fight on a board with this hand, against one foe; more energy than it can spend. */
+function table(g: Game, hand: readonly string[], opts: Parameters<typeof fightOf>[3] = {}): GameState {
+  const s = plantHand(g, fightOf(g, fight(RAIL), LINE_CARDS, opts), [...hand]);
+  read(g, s).enc.player.energy = 9;
+  read(g, s).enc.enemies.splice(1);
+  return s;
+}
+const plays = (g: Game, s: GameState, key: string): GameState => play(g, s, inHand(g, s, key)[0]!).state;
+const view = (g: Game, s: GameState): LineView => (observe(g, s).screen as unknown as { mech: { line: LineView } }).mech.line;
+const ends = (g: Game, s: GameState): string[] => legalActions(g, s).map((l) => l.key as string).filter((k) => k.startsWith("endTurn:"));
+
+describe("the boards", () => {
+  it("every file of deals/ is listed by its own name", () => {
+    const files = readdirSync(join(ROOT, "deals")).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.replace(/\.ts$/, ""));
+    expect(Object.keys(BOARDS).sort()).toEqual(files.sort());
+  });
+
+  it("every rule that asks for a board asks for one of these", () => {
+    const src = readdirSync(join(ROOT, "mechanics"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(join(ROOT, "mechanics", f), "utf8")).join("\n");
+    const asked = [...src.matchAll(/playsDeal\([^"()]*"([^"]*)"\)/g)].map((m) => m[1]!);
+    expect(asked.filter((id) => !(id in BOARDS))).toEqual([]);
+  });
+
+  it.each(dealsOf(game))("$name starts a run that names it, and an earlier build's save of it goes on", (deal) => {
+    const state = newRun(game, { seed: seed(1), difficulty: "hard", tuning: deal.tuning });
+    const g = gameForRun(game, state.run);
+    expect(playsDeal(g, deal.id)).toBe(true);
+    expect(observe(g, state).run.tuning).toMatchObject({ title: deal.name, deal: deal.face });
+    const again = goesOn(game, { ...state, contentHash: "an earlier build" });
+    expect(again?.run.tuning).toBe(deal.tuning);
+    expect(again?.contentHash).toBe(contentHash(g.content));
+  });
+});
+
+describe("Hold It", () => {
+  const g = under("hold-it");
+  const held = plays(g, plays(g, table(g, ["kickflip", "ollie", "stomp"]), "kickflip"), "ollie");
+
+  it("takes no landing before a ride, by the button or by a card, and says why", () => {
+    expect(ends(g, held)).toEqual(["endTurn:ride"]);
+    expect(view(g, held).board).toMatchObject({ on: "hold-it", held: true });
+    const stomp = observe(g, held).screen as unknown as { hand: readonly { name: string; blocked?: string | null; why?: string | null }[] };
+    expect(JSON.stringify(stomp.hand.find((c) => c.name === "Stomp"))).toContain(RIDE_FIRST);
+    expect(ends(game, plays(game, table(game, ["kickflip"]), "kickflip")).some((k) => k.startsWith("endTurn:land"))).toBe(true);
+  });
+
+  it("triples every point in the line on a ride, as the ride says beforehand, and then lands", () => {
+    const was = lineIn(g, held);
+    const [tricks, plain] = [was.trickPoints, was.plainPoints];
+    expect(view(g, held).ride.words).toContain(`${tricks + plain} points to ${(tricks + plain) * HOLD_TIMES}.`);
+    const s = endTurn(g, held).state;
+    expect([lineIn(g, s).trickPoints, lineIn(g, s).plainPoints]).toEqual([tricks * HOLD_TIMES, plain * HOLD_TIMES]);
+    expect(ends(g, s).some((k) => k.startsWith("endTurn:land"))).toBe(true);
+    const twice = endTurn(g, s).state;
+    expect(lineIn(g, twice).trickPoints).toBe(tricks * HOLD_TIMES ** 2);
+  });
+
+  it("lands at once on a turn she may not ride", () => {
+    const s = structuredClone(held);
+    lineIn(g, s).whistled = true;
+    expect(ends(g, s).length).toBeGreaterThan(0);
+    expect(ends(g, s)).not.toContain("endTurn:ride");
+  });
+});
+
+describe("No.", () => {
+  const g = under("no");
+
+  it("refuses nothing in the first fight, and counts everything double, as the cards say", () => {
+    const s = table(g, ["kickflip", "ollie"]);
+    const [flip, ollie] = (["kickflip", "ollie"] as const).map((k) => cardLineOf(g, Object.values(g.content.cards).find((c) => (c.id as string) === k)!)!);
+    const landed = plays(g, plays(g, s, "kickflip"), "ollie");
+    expect(lineIn(g, landed).trickPoints).toBe(flip!.points[0] * NO_TIMES);
+    expect(lineIn(g, landed).plainPoints).toBe(ollie!.points[0] * NO_TIMES);
+    expect(lineHeld(g, flip!, 0, { relics: [], spot: null, notches: {} }).d.points[0]).toBe(flip!.points[0] * NO_TIMES);
+    expect(view(g, s).board).toMatchObject({ on: "no", refused: null });
+  });
+
+  it("counts the kind done most in the last fight for nothing in the next, the later of two level", () => {
+    let s = plays(g, plays(g, table(g, ["kickflip", "fifty_fifty"]), "kickflip"), "fifty_fifty");
+    expect(view(g, s).board).toMatchObject({ next: "grind" });
+    for (const e of read(g, s).enc.enemies) e.hp = 1;
+    s = endTurn(g, s, `land:${read(g, s).enc.enemies[0]!.uid}`).state;
+    expect(lineRunOf(s.run)?.refused).toBe("grind");
+    let next = plantHand(g, nextFight(g, s, fight(RAIL)), ["fifty_fifty", "kickflip"]);
+    expect(view(g, next).board).toMatchObject({ refused: "grind" });
+    next = plays(g, next, "fifty_fifty");
+    expect(lineIn(g, next)).toMatchObject({ trickPoints: 0, plainPoints: 0, tricksThisTurn: 0, bar: { grind: 0 } });
+    next = plays(g, next, "kickflip");
+    expect(lineIn(g, next)).toMatchObject({ tricksThisTurn: 1, bar: { flip: 1 } });
+    expect(lineIn(g, next).trickPoints).toBeGreaterThan(0);
+  });
+
+  it("keeps no refusal on her own board, and the run's counts on any", () => {
+    let s = plays(game, table(game, ["kickflip"]), "kickflip");
+    for (const e of read(game, s).enc.enemies) e.hp = 1;
+    s = endTurn(game, s, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
+    expect(lineRunOf(s.run)).toMatchObject({ tally: { did: { flip: 1 }, turn: 1 } });
+    expect(lineRunOf(s.run)?.refused).toBeUndefined();
+  });
+});
+
+describe("Encore", () => {
+  const g = under("encore");
+  const line = (s: GameState): GameState => plays(g, s, "kickflip");
+  const foe = (s: GameState) => read(g, s).enc.enemies[0]!;
+
+  it("gets everybody up once, with a quarter of their health in Act 1 and half after it, whatever the line", () => {
+    for (const [act, share] of [[1, ENCORE.up.first], [2, ENCORE.up.later]] as const) {
+      let s = line(table(g, ["kickflip", "kickflip"], { act }));
+      const { uid, maxHp } = foe(s);
+      Object.assign(lineIn(g, s).bar, { spin: 1, grind: 1, hands: 1 });
+      foe(s).hp = 1;
+      expect(view(g, s).lands[0]!.landing.up).toEqual([uid]);
+      expect(view(g, s).lands[0]!.landing.endsFight).toBe(false);
+      s = endTurn(g, s, `land:${uid}`).state;
+      expect(foe(s).hp).toBe(Math.ceil(maxHp * share));
+      s = line(plantHand(g, s, ["kickflip"]));
+      foe(s).hp = 1;
+      expect(view(g, s).lands[0]!.landing.endsFight).toBe(true);
+    }
+  });
+
+  it("counts each landing double the one before, as the button says", () => {
+    let s = line(table(g, ["kickflip"]));
+    foe(s).hp = foe(s).maxHp = 4000;
+    const first = view(g, s).lands[0]!.landing.deals;
+    for (const n of [1, 2]) {
+      s = endTurn(g, s, `land:${foe(s).uid}`).state;
+      s = line(plantHand(g, s, ["kickflip"]));
+      const was = foe(s).hp;
+      const { landing, words } = view(g, s).lands[0]!;
+      expect(view(g, s).board).toEqual({ on: "encore", times: ENCORE.times ** n });
+      expect([landing.deals, words]).toEqual([first * ENCORE.times ** n, expect.stringContaining(`× ${ENCORE.times ** n} for the encore`)]);
+      expect(was - foe(endTurn(g, s, `land:${foe(s).uid}`).state).hp).toBe(landing.deals);
+    }
+  });
+
+  it("says of nobody that three kinds keep him down", () => {
+    expect(JSON.stringify(g.content.enemies)).not.toContain("keeps him down");
+    expect(JSON.stringify(game.content.enemies)).toContain("keeps him down");
+  });
+});
+
+/** Why a card in hand cannot be played, as the page has it. */
+const whyNot = (g: Game, s: GameState, name: string): string => JSON.stringify((observe(g, s).screen as unknown as { hand: readonly { name: string }[] }).hand.find((c) => c.name === name));
+
+describe("All the Skin You've Got", () => {
+  const g = under("all-the-skin");
+
+  it("takes its health for each trick and for no other card, and refuses the trick that would take the last of it", () => {
+    const s = table(g, ["kickflip", "kickflip", "ollie"], { hp: SKIN_COSTS * 2 });
+    const one = plays(g, s, "kickflip");
+    expect(one.run.hp).toBe(SKIN_COSTS);
+    expect(whyNot(g, one, "Kickflip")).toContain(NO_SKIN);
+    expect(plays(g, one, "ollie").run.hp).toBe(SKIN_COSTS);
+    expect(plays(game, table(game, ["kickflip"], { hp: 9 }), "kickflip").run.hp).toBe(9);
+  });
+
+  it("starts with four hundred health, and nothing in the pack gives any back", () => {
+    expect(newRun(game, { seed: seed(1), difficulty: "hard", tuning: "deal-all-the-skin" }).run).toMatchObject({ hp: 400, maxHp: 400 });
+    const { economy, acts, cards, relics, notOffered } = g.content;
+    expect([economy.restHeal, economy.bossHealMissing.hard, ...acts.map((a) => a.healsIn?.hard ?? 0)].every((n) => n === 0)).toBe(true);
+    const left = new Set<string>(notOffered ?? []);
+    const heals = [...Object.values(cards), ...Object.values(relics)].filter((x) => /\bheals?\b|most health|get \d+ health/i.test(JSON.stringify(x))).map((x) => x.id as string);
+    expect(heals.filter((id) => !left.has(id))).toEqual([]);
+    expect([godsMayShow(g, "regrowth"), godsMayShow(game, "regrowth")]).toEqual([false, true]);
+  });
+});
+
+describe("One-Trick Pony", () => {
+  const g = under("one-trick-pony");
+
+  it("does the turn's one trick three times with its words, refuses a second, and takes any other card", () => {
+    const s = plays(g, table(g, ["fifty_fifty", "kickflip", "ollie"]), "fifty_fifty");
+    const own = plays(game, table(game, ["fifty_fifty"]), "fifty_fifty");
+    expect(lineIn(g, s).trickPoints).toBe(lineIn(game, own).trickPoints * PONY_TIMES);
+    expect(lineIn(g, s).bar.grind).toBe(lineIn(game, own).bar.grind * PONY_TIMES);
+    expect(read(g, s).enc.player.block).toBe(read(game, own).enc.player.block * PONY_TIMES);
+    expect(read(g, s).enc.player.energy).toBe(read(game, own).enc.player.energy);
+    expect(whyNot(g, s, "Kickflip")).toContain(ONE_A_TURN);
+    expect(lineIn(g, plays(g, s, "ollie")).cards.length).toBe(PONY_TIMES + 1);
+    const next = plantHand(g, endTurn(g, s).state, ["kickflip"]);
+    expect(whyNot(g, next, "Kickflip")).not.toContain(ONE_A_TURN);
+  });
+});

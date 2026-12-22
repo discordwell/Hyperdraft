@@ -15,6 +15,8 @@
 // finds it in the first parts she is offered, in place of one of them, and takes it (one that only a shop sells, in the
 // first shop where she can pay for it); `careful-wood_chipper` never has it.
 //
+// A row on one of Wheels's boards (deals/) has its id after an @: `careful@hold-it`.
+//
 //   node games/only-skating/players/rows.ts --rows blind,habits,careful --runs 60 [--from 0] [--workers 4] --out rows.jsonl
 //   node games/only-skating/players/rows.ts --read rows.jsonl [more.jsonl]
 //
@@ -24,8 +26,8 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Action, GameState, LegalAction, Observation, RelicId } from "../../../packages/core/src/index.ts";
-import { actionKey, compareRiskWrites, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState, LegalAction, Observation, RelicId } from "../../../packages/core/src/index.ts";
+import { actionKey, compareRiskWrites, dealsOf, gameForRun, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import type { Bot, BotSpec, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
@@ -70,13 +72,19 @@ export type Run = {
   readonly fed?: readonly string[];
 };
 
-/** A row's player, and the part it is given (`gives`) or never has. */
-type Arm = { readonly player: string; readonly part: RelicId | null; readonly gives: boolean };
+/** A row's player, the board it is on (null for her own), and the part it is given (`gives`) or never has. */
+type Arm = { readonly player: string; readonly board: string | null; readonly part: RelicId | null; readonly gives: boolean };
 export function armOf(row: string): Arm {
-  const m = /^([a-z]+)(?:([+-])([a-z_]+))?$/.exec(row);
-  if (m === null || !(ROWS as readonly string[]).includes(m[1]!) || (m[3] !== undefined && !(PART_KEYS as readonly string[]).includes(m[3]))) throw new Error(`no row ${row}: ${ROWS.join(", ")}, or one of them with a part, as careful+wood_chipper or careful-wood_chipper`);
-  return { player: m[1]!, part: m[3] === undefined ? null : part(m[3] as PartKey), gives: m[2] === "+" };
+  const m = /^([a-z]+)(?:@([a-z-]+))?(?:([+-])([a-z_]+))?$/.exec(row);
+  if (m === null || !(ROWS as readonly string[]).includes(m[1]!) || (m[2] !== undefined && !BOARDS.includes(m[2])) || (m[4] !== undefined && !(PART_KEYS as readonly string[]).includes(m[4]))) throw new Error(`no row ${row}: ${ROWS.join(", ")}, or one of them with a part, as careful+wood_chipper or careful-wood_chipper, or on a board, as careful@${BOARDS[0]}`);
+  return { player: m[1]!, board: m[2] ?? null, part: m[4] === undefined ? null : part(m[4] as PartKey), gives: m[3] === "+" };
 }
+const BOARDS = dealsOf(game).map((d) => d.id);
+/** The game a row plays: on its board, or her own. */
+const gameOf = (row: string): Game => {
+  const { board } = armOf(row);
+  return board === null ? game : gameForRun(game, { tuning: `deal-${board}` });
+};
 
 const kindCards = new Map(DECK_KINDS.map((k) => [k.id, new Set<string>(k.cards)]));
 const anyKind = new Set<string>(DECK_KINDS.flatMap((k) => k.cards as readonly string[]));
@@ -135,7 +143,7 @@ class WithoutBot implements Bot {
 
 export const playerOf = (row: string): Bot => {
   const { player, part: named, gives } = armOf(row);
-  const inner = makeBot(game, specOf(player));
+  const inner = makeBot(gameOf(row), specOf(player));
   const bot = kindCards.has(player) ? new KindBot(inner, player) : inner;
   return named === null || gives ? bot : new WithoutBot(bot, named);
 };
@@ -164,7 +172,8 @@ const ENDLESS = 100;
 /** `from`: the run taken up where it stands there, not from its start; the row then has the fights after it alone. */
 export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), from?: GameState): Run {
   const t0 = Date.now();
-  let state: GameState = from ?? newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  const played = gameOf(row);
+  let state: GameState = from ?? newRun(played, { seed: seed(runSeed), difficulty: "hard" });
   bot.reset();
   const fights: [string, number, number, number, number][] = [];
   let open: [string, number, number, number, number] | null = null;
@@ -188,7 +197,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
       state = gift.state;
       owes = null;
     }
-    const legal = legalAction(game, state, gift !== null ? actionKey(gift.takes) : bot.decide(observe(game, state), publicModel(game, state)).key);
+    const legal = legalAction(played, state, gift !== null ? actionKey(gift.takes) : bot.decide(observe(played, state), publicModel(played, state)).key);
     if (legal === null) throw new Error("the player chose what is not legal");
     const eaten = /^mech:line:feed:(\d+)$/.exec(legal.key as string);
     if (eaten !== null) fed.push(Object.entries(state.run.deck).find(([uid]) => uid === eaten[1])![1].card as string);
@@ -196,7 +205,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
       fights.push(open);
       break;
     }
-    const r = step(game, state, legal.action, { events: false });
+    const r = step(played, state, legal.action, { events: false });
     if (!r.ok) throw new Error("a legal action was rejected");
     if (r.state.run.act > state.run.act) {
       state = r.state;

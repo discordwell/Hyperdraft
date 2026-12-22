@@ -1,29 +1,33 @@
 // The end of a run, in words both forms draw (views.tsx `Ending`, phone/pages.tsx `PhoneEnding`): what she did, what it
-// does to his wins in a row, how close a lost run was, and on a won one a thing he has not done yet, for the next run.
+// does to his wins in a row, how close a lost run was, and after a win on Hard the boards Wheels has for the next one.
 //
 // The biggest landing and what stood as she fell are counted here as the run is played (slice.tsx `onStep`) and kept in
 // the save beside the ending, since core's last page holds the run and no fight. What he has done over his runs is kept
 // by this browser under the game's own key, as the shell keeps his last runs (session/past.ts); it is never sent.
 
 import type { CSSProperties } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Block, Committed, Send } from "../../../packages/shell/src/game.ts";
+import type { Block, Committed, DealMark, Send } from "../../../packages/shell/src/game.ts";
 import type { RunSaid } from "../../../packages/shell/src/session/past.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { isBlock } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { game } from "../content/index.ts";
+import { Meant } from "./boards.tsx";
 import { cardLanding } from "./playback.ts";
 import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { scenePictureKey } from "./slice.tsx";
+import { CAST_FIGURE } from "./standins.tsx";
 
 /** The run's biggest landing: what it dealt, and the foe it is told by: the most of a foe it felled, or the one it was landed on. */
 export type Best = { readonly deals: number; readonly on: string };
@@ -93,10 +97,11 @@ export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
   return { where: `in Act ${o.run.act}`, by: by === undefined ? null : { name: by.name, foe: by.enemy as string } };
 }
 
-// ---- what he has not done yet ---------------------------------------------------------------------------------------------
+// ---- the two endings ------------------------------------------------------------------------------------------------------
 
-/** What this browser has seen him win, by id. */
+/** What this browser has seen him win, by id; it held more once, and those stay in it unread. */
 const DONE_KEY = "yard.only-skating.done";
+const ENDING_ID: Readonly<Record<EndingKey, string>> = { "a4-free": "free", "a4-down": "down" };
 function readDone(): readonly string[] {
   try {
     const x: unknown = JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]");
@@ -113,20 +118,23 @@ function writeDone(ids: readonly string[]): void {
   }
 }
 
-export type WonRun = { readonly ending: EndingKey | null; readonly hard: boolean; readonly blessings: number; readonly cards: number; readonly best: number };
-/** The things to do that a run does not have to: each with whether a won run did it, in the order they are asked. */
-export const DARES: readonly { readonly id: string; readonly says: string; readonly did: (r: WonRun) => boolean }[] = [
-  { id: "free", says: "skate with Velvet instead of landing on her.", did: (r) => r.ending === "a4-free" },
-  { id: "hard", says: "win on Hard.", did: (r) => r.hard },
-  { id: "clean", says: "win with no blessing.", did: (r) => r.blessings === 0 },
-  { id: "thousand", says: "land 1,000 at once.", did: (r) => r.best >= 1000 },
-  { id: "all-eight", says: "win with all eight blessings.", did: (r) => r.blessings >= 8 },
-  { id: "few", says: "win with 20 cards or fewer.", did: (r) => r.cards <= 20 },
-];
-/** The first dare neither this won run nor one before it did, or null with every one done. */
-export const dareAfter = (r: WonRun, done: readonly string[]): (typeof DARES)[number] | null => DARES.find((d) => !done.includes(d.id) && !d.did(r)) ?? null;
+/** The ending's title as its page says it: until he has seen both, that there is another. */
+export const endingTitle = (title: string, ending: EndingKey, seen: readonly string[]): string =>
+  Object.entries(ENDING_ID).every(([key, id]) => key === ending || seen.includes(id)) ? title : `${title}, one of its two endings.`;
 
-export const wonRun = (o: SkateObs, ending: EndingKey | null, best: Best | null): WonRun => ({ ending, hard: o.run.difficulty === "hard", blessings: o.gods.places.filter((p) => p.blessing !== null).length, cards: o.run.deck.length, best: best?.deals ?? 0 });
+/** The title of the ending a won run played; it is put among those he has seen. */
+function EndingTitle(props: { readonly title: string; readonly ending: EndingKey; readonly size: string }) {
+  const [seen] = useState(readDone);
+  const id = ENDING_ID[props.ending];
+  useEffect(() => {
+    if (!seen.includes(id)) writeDone([...seen, id]);
+  }, [seen, id]);
+  return (
+    <p data-ending={props.ending} className="display" style={{ ...P, fontSize: props.size, color: BRASS }}>
+      {endingTitle(props.title, props.ending, seen)}
+    </p>
+  );
+}
 
 const P: CSSProperties = { margin: 0, textWrap: "balance" };
 const BRASS = "var(--game-brass, var(--hot))";
@@ -138,10 +146,13 @@ const inside = (name: string): string => name.replace(/^The /, "the ");
 /** The ending's one press to the next run, won or lost; ui/Again.tsx says the difficulty after it. */
 export const AGAIN_WORDS = "Drop in again";
 
+/** What a won run on Regular is told of: her boards are lent on Hard. */
+const ON_HARD = "Win on Hard, and Wheels lends you one of her boards.";
+
 /** Which of its pictures a won ending's page keeps beside its words. */
 const KEPT: Readonly<Record<EndingKey, number>> = { "a4-down": 2, "a4-free": 3 };
 
-type EndModel = { readonly obs: SkateObs | null; readonly best?: Best | null; readonly left?: Left | null; readonly ending?: EndingKey | null };
+type EndModel = { readonly obs: SkateObs | null; readonly best?: Best | null; readonly left?: Left | null; readonly ending?: EndingKey | null; readonly nibs?: string | null };
 
 /**
  * The end of a run on both forms: its picture at the left, the words and the ways on at the right. A won run keeps the
@@ -151,8 +162,10 @@ type EndModel = { readonly obs: SkateObs | null; readonly best?: Best | null; re
 export function EndingPage(props: { readonly model: EndModel; readonly send: Send<Shape>; readonly box: DesignBox; readonly plate: string; readonly said: { readonly by: string; readonly text: string } | null; readonly named: string | null; readonly where: string | null }) {
   const { obs: o, best = null, left = null, ending = null } = props.model;
   const phone = props.box.form === "phone";
+  const offers = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   if (o?.screen.view !== "over") return null;
   const won = o.screen.result === "won";
+  if (offers) return <WonPage o={o} best={best} ending={ending} named={props.named} send={props.send} box={props.box} plate={props.plate} />;
   const w = Math.round(props.box.size.w * (phone ? 0.42 : 0.48));
   const gap = phone ? 6 : 14;
   return (
@@ -160,17 +173,14 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
       <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} foe={!won} w={w} />
       <div className="col" style={{ alignItems: "flex-start", gap, minWidth: 0, flex: "0 1 auto", maxWidth: Math.round(props.box.size.w * (phone ? 0.5 : 0.41)) }}>
         <h1 style={{ margin: 0, fontSize: phone ? 34 : 64, lineHeight: 1 }}>{won ? "You won" : "You lost"}</h1>
-        {props.named !== null && (
-          <p data-ending={ending} className="display" style={{ ...P, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", color: BRASS }}>
-            {props.named}
-          </p>
-        )}
+        {props.named !== null && ending !== null && <EndingTitle title={props.named} ending={ending} size={phone ? "var(--fs-lg)" : "var(--fs-xl)"} />}
         {props.said !== null && (
           <div data-loss-act={o.run.act}>
             <Captions lines={[{ by: props.said.by, text: props.said.text }]} words="story" />
           </div>
         )}
         {!won && <Close left={left} phone={phone} />}
+        {!won && props.model.nibs != null && <Nibs says={props.model.nibs} seen={o.run.act > 1} phone={phone} />}
         {props.where !== null && (
           <p data-loss-where style={{ ...P, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", color: "var(--game-pearl)" }}>
             {props.where}
@@ -178,16 +188,106 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
         )}
         <RunDid o={o} best={best} phone={phone} />
         <EndLine style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
-        {won && <Dare run={wonRun(o, ending, best)} phone={phone} />}
+        {won && <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{ON_HARD}</p>}
         <div className="row" style={{ gap: phone ? 8 : 12, flexWrap: "wrap", marginTop: phone ? 2 : 12 }}>
-          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} />
+          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={won ? undefined : { fontSize: phone ? 22 : 40, padding: phone ? "8px 20px" : "16px 38px", ...(phone ? {} : { marginRight: 12 }) }} />
           <ChooseButton send={props.send} />
-          <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={QUIET}>
-            TITLE
-          </TipButton>
+          <TitleButton send={props.send} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** What Wheels says over the three: of the run just won, and which of them she means. */
+export function wheelsSays(run: { readonly board: string | null; readonly wall: readonly DealMark[] }): { readonly line: string; readonly meant: string | null } {
+  if (run.wall.every((m) => m.won > 0)) return { line: "That's the lot. Go round again.", meant: null };
+  if (run.board !== null) return { line: "Hang it back up. It's got character now.", meant: null };
+  return { line: "Take one. It never ends well.", meant: null };
+}
+
+/**
+ * How the page comes: she rolls in with her cart, the three come off it one after the other, a sixth of a second apart,
+ * and the board just won on has its paint scraped off where it hangs. Nothing that is pressed moves: only what is drawn on it.
+ */
+const COMES = (won: string | null): string => `
+@keyframes wheels-in { from { transform: translateX(-110%); } }
+@keyframes board-off { from { transform: translate(-60%, -150%) rotate(-64deg) scale(.3); opacity: 0; } 30% { opacity: 1; } }
+@keyframes board-told { from { opacity: 0; } }
+@keyframes scraped { from { stroke-dashoffset: 125; } to { stroke-dashoffset: 0; } }
+[data-region="won-page"] .wheels-cart { animation: wheels-in 620ms cubic-bezier(.15,.7,.3,1) backwards; }
+${[0, 1, 2].map((i) => `[data-region="won-page"] [data-region="deals"] > :nth-child(${i + 1}) { & svg { animation: board-off 380ms cubic-bezier(.2,1.25,.4,1) ${480 + i * 167}ms backwards; } & .board-name, & .board-says { animation: board-told 200ms ease-out ${700 + i * 167}ms backwards; } }`).join("\n")}
+${won === null ? "" : `[data-region="won-page"] [data-deal-mark="${won}"] [data-scraped] path { stroke-dasharray: 125; animation: scraped 520ms ease-in 1200ms backwards; }`}
+`;
+
+/** A run won on Hard: what it was, and Wheels with three boards for the next one. Her words are the page's own; the boards are `boards.tsx`'s. */
+function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; readonly ending: EndingKey | null; readonly named: string | null; readonly send: Send<Shape>; readonly box: DesignBox; readonly plate: string }) {
+  const { shell } = useSnap();
+  const store = useStore();
+  const { o, best, ending, send } = props;
+  const phone = props.box.form === "phone";
+  const board = store.deal();
+  const says = wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [] });
+  const tall = phone ? 82 : 170;
+  const title = (
+    <>
+      <h1 style={{ margin: 0, fontSize: phone ? 32 : 64, lineHeight: 1, whiteSpace: "nowrap" }}>{board === null ? "You won" : `You won on ${board.name}`}</h1>
+      {props.named !== null && ending !== null && <EndingTitle title={props.named} ending={ending} size={phone ? "var(--fs-md)" : "var(--fs-xl)"} />}
+    </>
+  );
+  const wheels = (
+    <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, alignItems: "center", flex: "none", height: tall }}>
+      <div className="wheels-cart" style={{ flex: "none", height: tall, width: Math.round(tall * 1.2) }}>
+        <Art artKey="char/mentor/idle" w={Math.round(tall * 1.2)} h={tall} fit="contain" />
+      </div>
+      <div className="col" style={{ gap: phone ? 4 : 0, alignItems: "flex-start" }}>
+        {phone && <RunDid o={o} best={best} phone />}
+        <p data-region="wheels-says" style={{ ...P, fontStyle: "italic", fontSize: phone ? 18 : 30 }}>{`\u201c${says.line}\u201d`}</p>
+      </div>
+    </div>
+  );
+  const ways = (
+    <div className="row" style={{ gap: phone ? 8 : 12, alignItems: "center", alignSelf: "stretch", marginTop: "auto" }}>
+      <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={send} noDeal style={QUIET} />
+      <ChooseButton send={send} deals={false} />
+      <TitleButton send={send} />
+      <span style={{ marginLeft: "auto" }}>
+        <DealWall />
+      </span>
+    </div>
+  );
+  return (
+    <div data-region="won-page" className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 6 : 14, padding: phone ? "8px 14px" : "36px 60px" }}>
+      {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
+      {phone ? (
+        <div className="row" style={{ gap: 14, alignItems: "baseline" }}>
+          {title}
+          <EndLine style={{ ...P, fontSize: "var(--fs-md)", marginLeft: "auto" }} />
+        </div>
+      ) : (
+        <div className="row" style={{ gap: 52, alignItems: "center" }}>
+          <EndPicture art={ending === null ? props.plate : scenePictureKey(ending, KEPT[ending])} foe={false} w={560} />
+          <div className="col" style={{ alignItems: "flex-start", gap: 12 }}>
+            {title}
+            <RunDid o={o} best={best} phone={false} />
+            <EndLine style={{ ...P, fontSize: "var(--fs-lg)" }} />
+          </div>
+        </div>
+      )}
+      {wheels}
+      <Meant.Provider value={says.meant}>
+        <DealOffer send={send} none={false} style={{ gap: phone ? 18 : 44, justifyContent: "space-between" }} />
+      </Meant.Provider>
+      {ways}
+    </div>
+  );
+}
+
+function TitleButton(props: { readonly send: Send<Shape> }) {
+  return (
+    <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={QUIET}>
+      TITLE
+    </TipButton>
   );
 }
 
@@ -233,6 +333,21 @@ function Close(props: { readonly left: Left | null; readonly phone: boolean }) {
     </div>
   );
 }
+/** Whose picture is his (standins.tsx `CAST_FIGURE`). */
+const NIBS = CAST_FIGURE["tagalong"]!;
+
+/** What Nibs has to say of it, beside his face once she has met him (`seen`): in Act 1 the words stand alone. */
+function Nibs(props: { readonly says: string; readonly seen: boolean; readonly phone: boolean }) {
+  const { phone } = props;
+  const h = phone ? 46 : 104;
+  return (
+    <div data-region="nibs" className="row" style={{ gap: phone ? 8 : 16, alignItems: "center" }}>
+      {props.seen && <FoePicture foe={NIBS} px={h} />}
+      <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", color: BRASS, ...(props.seen ? { fontStyle: "italic" } : {}) }}>{props.seen ? `\u201c${props.says}\u201d` : props.says}</p>
+    </div>
+  );
+}
+
 /** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */
 export const heldWords = (l: Left): string | null => (l.held || l.line * 4 < l.hp ? null : l.line >= l.hp ? `You were holding ${num(l.line)}. That wins it.` : `You were holding ${num(l.line)}.`);
 export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${num(l.hp)} of ${num(l.of)} left.`);
@@ -251,21 +366,5 @@ function RunDid(props: { readonly o: SkateObs; readonly best: Best | null; reado
       )}
       <p style={{ ...P, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", opacity: 0.85 }}>{[many(o.run.deck.length, "card"), many(o.run.relics.length, "part"), many(blessings, "blessing")].join(", ")}</p>
     </div>
-  );
-}
-
-/** A won run's last word: one thing he has not done yet, by this browser's memory of his wins; this win is put in it. */
-function Dare(props: { readonly run: WonRun; readonly phone: boolean }) {
-  const store = useStore();
-  const { run, phone } = props;
-  const counted = store.ended()?.end != null;
-  const dare = dareAfter(run, [...readDone(), ...(store.past.streaks.hard.wins > 0 ? ["hard"] : [])]);
-  useEffect(() => {
-    if (counted) writeDone([...new Set([...readDone(), ...DARES.filter((d) => d.did(run)).map((d) => d.id)])]);
-  });
-  return dare === null ? null : (
-    <p data-region="dare" data-dare={dare.id} style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", borderLeft: `3px solid ${BRASS}`, paddingLeft: 10 }}>
-      Not done yet: {dare.says}
-    </p>
   );
 }
