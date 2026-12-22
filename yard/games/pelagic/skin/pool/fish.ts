@@ -20,15 +20,15 @@ function bristlemouth({ body, moves }: Rig) {
   for (let i = 0; i < 3; i++) rear.tube(p.dusk, [[-3 - i * 5, 10 - i, 0, .9], [-6 - i * 3.6, 21 - i * 2.4, 0, .3]], 0, undefined, 1)
   tail.fin(p.lilac, [[4, 2], [-8, 10], [-19, 20], [-23, 18], [-14, 3], [-12, 0], [-14, -3], [-22, -17], [-18, -19], [-8, -10], [4, -2]], 0, 1.4)
   const lamps = Array.from({ length: 7 }, (_, i) => {
-    const x = 9 - i * 6.7, y = -7.2 + i * .75, r = 3 - i * .16
-    rear.oval(p.plum, x, y, 8.6 - i * .9, r * 1.36, r * 1.36, 2)
-    const lamp = rear.joint(x, y, 10.4 - i * .9)
+    const x = 9 - i * 6.7, y = -7.2 + i * .75, r = 2.5 - i * .1
+    rear.oval(p.plum, x, y, 10 - i * 1.1, r * 1.3, r * 1.3, 2)
+    const lamp = rear.joint(x, y, 11.8 - i * 1.1)
     lamp.oval(p.core, 0, 0, 0, r, r, 1.6, 0, 1)
     return lamp
   })
   const skull = body.joint(-2, 1), jaw = body.joint(-1, -4)
-  skull.fin(p.wine, [[-6, -3], [6, 4], [44, 8], [38, -1], [12, -11], [0, -13]], -1, 3)
-  skull.tube(hide, [[-9, 2, 0, 12.6], [4, 6, 0, 13, 11], [17, 10, 0, 9.6, 10], [31, 11, 0, 5.6, 7], [42, 10, 0, 3.4, 5], [47, 9, 0, .1]], 0, p.rose, 5)
+  skull.fin(p.wine, [[-6, -3], [6, 4], [41, 8], [32, -1], [12, -11], [0, -13]], -1, 3)
+  skull.tube(hide, [[-15, 2.4, 0, 6, 5], [-10, 2.8, 0, 10.4, 9.6], [-4, 3.6, 0, 12.8, 11.4], [5, 6.4, 0, 12.8, 11], [17, 10, 0, 9.6, 10], [31, 11, 0, 5.6, 7], [42, 10, 0, 3.4, 5], [47, 9, 0, .1]], 0, p.rose, 5)
   eye(skull, 23, 14, 8, 5, p.cream)
   jaw.tube(p.rose, [[-10, 1, 0, 2.4], [-5, -1, 0, 6, 5], [6, -4, 0, 7, 8], [22, -5, 0, 4.4, 7], [37, -2, 0, 3.2, 5], [48, 4, 0, .1]], 0, p.wine, 5)
   for (let i = 0; i < 9; i++) {
@@ -46,7 +46,7 @@ function bristlemouth({ body, moves }: Rig) {
     tail.rotation.z = -.35 * recoil + .3 * sink
     // The light runs from the gill to the tail, every lamp burns as it bites, and they go out one by one as it dies.
     lamps.forEach((lamp, i) => {
-      lamp.scale.setScalar(1 + .22 * sin(t * 3 - i * .8) + .16 * strike)
+      lamp.scale.setScalar(1 + .2 * sin(t * 3 - i * .8) * (1 - strike) + .2 * strike)
       lamp.visible = sink < .3 + i * .1
     })
     body.position.x += 8 * strike - 5 * coil - 60 * leave
@@ -71,13 +71,14 @@ function handsaw({ body, moves }: Rig) {
   })
   body.fin(web, [[14, -6], [0, -13], [-16, -26], [-18, -23], [-3, -6]], 8, 1.2)
   rear.fin(web, [[-14, -6], [-20, -17], [-24, -16], [-34, -7]], 0, 1.2)
-  const jaw = body.joint(30, -4)
-  body.fin(p.wine, [[28, -8], [30, 4], [62, 6], [48, -2], [40, -10]], 0, 3)
-  body.tube(coat, [[28, 1, 0, 9.4, 8], [42, 4, 0, 7.4, 7], [56, 5, 0, 4.6, 5], [68, 3, 0, 2], [71, 2, 0, .1]], 0, p.foam, 5)
+  const skull = body.joint(30), jaw = body.joint(30, -4)
+  skull.fin(p.wine, [[-4, -6], [0, 4], [30, 5], [17, -5], [6, -11]], 0, 3)
+  jaw.fin(p.wine, [[-2, -2], [26, -1], [15, 7], [5, 9]], 0, 3)
+  skull.tube(coat, [[-9, 1, 0, 6, 5], [-3, 1, 0, 9.4, 8], [12, 4, 0, 7.4, 7], [26, 5, 0, 4.6, 5], [38, 3, 0, 2], [41, 2, 0, .1]], 0, p.foam, 5)
   jaw.tube(coat, [[-4, -1, 0, 6], [10, -3, 0, 5, 6], [26, -2, 0, 3.8, 5], [40, 3, 0, .1]], 0, p.foam, 5)
-  eye(body, 42, 6.4, 6.4, 6, p.iris)
-  for (const [x, h] of [[48, 9], [54, 17], [63, 12]] as const) {
-    body.tube(p.foam, [[x, 3, 4, 2], [x + .6, 3 - h * .5, 4.6, 1.2], [x - 1.4, 3 - h, 4, .05]])
+  eye(skull, 12, 6.4, 6.4, 6, p.iris)
+  for (const [x, h] of [[18, 9], [24, 17], [33, 12]] as const) {
+    skull.tube(p.foam, [[x, 3, 4, 2], [x + .6, 3 - h * .5, 4.6, 1.2], [x - 1.4, 3 - h, 4, .05]])
   }
   for (const [x, h] of [[16, 8], [25, 14], [34, 9]] as const) {
     jaw.tube(p.foam, [[x, -2, 4, 2], [x + .6, h * .5 - 2, 4.6, 1.2], [x - 1.4, h - 2, 4, .05]])
@@ -89,11 +90,12 @@ function handsaw({ body, moves }: Rig) {
       tooth.rotation.z = .07 * saw + 1.12 * down - .2 * strike + (i % 2 ? .12 : -.12) * strike
       tooth.scale.y = 1 + .16 * strike
     })
-    jaw.rotation.z = -.34 - .05 * breath - .34 * strike + .22 * coil + .1 * recoil - .3 * sink
-    rear.rotation.z = -.08 + .05 * breath - .42 * coil + .2 * strike + .55 * recoil + .3 * sink
+    skull.rotation.z = .4 * strike - .06 * coil
+    jaw.rotation.z = -.34 - .05 * breath - .56 * strike + .22 * coil + .1 * recoil - .3 * sink
+    rear.rotation.z = -.08 + .05 * breath - .42 * coil + .06 * strike + .55 * recoil + .3 * sink
     tail.rotation.y = (.45 * sin(t * 2.8) + .5 * strike) * (1 - sink)
-    body.rotation.z += .1 + .3 * strike
-    body.position.x -= 60 * leave
+    body.rotation.z += .1 + .14 * strike
+    body.position.x += 12 * strike - 8 * coil - 60 * leave
   })
 }
 
@@ -115,22 +117,25 @@ function snipeEel({ body, moves }: Rig) {
   lower.tube(coat, [[-2, -.4, 0, 2.5], [9, -.8, 0, 2], [20, -2, 0, 1.8], [30, -6, 0, 1.6], [37, -13, 0, 1.3], [40, -20, 0, .3]], 0, p.opal, 6)
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
-    const swing = (1.36 - 1.12 * strike + .26 * coil + .5 * recoil) * (1 - .8 * sink)
-    // From the neck back: each length turns by the wave where it lies.
-    let x = 34 + 30 * strike - 10 * coil, y = 2, turn = 0
+    const swing = (1.36 + .26 * coil + .5 * recoil) * (1 - .8 * sink)
+    // From the neck back: each length turns by the wave where it lies. The whip runs straight at the head first, while
+    // the tail is still wound.
+    let x = 34 + 22 * strike - 10 * coil, y = 2, turn = 0
     ribbon.forEach((part, i) => {
       const u = i / lengths
-      const wave = swing * (.55 + .6 * u) * sin(i * .5 - t * 1.7 * live + .5 + 2.4 * strike)
+      const wave = swing * (.55 + .6 * u) * (1 - strike * (1 - 1.5 * u)) * sin(i * .5 - t * 1.7 * live + .5 + 2.4 * strike)
       turn = wave + sink * 1.5 * (u * 1.5 - .4)
       part.position.set(x, y, -i * .12)
       part.rotation.z = turn
+      part.scale.y = 1 + .5 * strike
       x -= step * cos(turn)
       y -= step * sin(turn)
     })
     const neck = ribbon[0]!
     head.position.set(neck.position.x, neck.position.y, 0)
     head.rotation.z = .55 * neck.rotation.z + .1 * coil - .5 * sink
-    const apart = .05 + .03 * breath + .24 * coil - .1 * strike + .18 * recoil
+    head.scale.setScalar(1 + .3 * strike)
+    const apart = .05 + .03 * breath + .24 * coil + .12 * strike + .18 * recoil
     upper.rotation.z = apart
     lower.rotation.z = -apart
     body.position.x -= 70 * leave
@@ -243,7 +248,10 @@ function kitefin({ body, moves }: Rig) {
 }
 
 // Drawn as one looks down on it, then tipped back. A wing is a fan of rays about its shoulder, and each ray leans so
-// that its two edges meet its neighbours': the ripple runs round the rim with no step in it.
+// that its two edges meet its neighbours': the ripple runs round the rim with no step in it. The rays take no shading,
+// or each would catch the light by itself like a fold of paper: the spots and the rounded back give the form.
+const flat = 1
+const freckles = [[4, .62, 5.2], [2, .55, 2.6], [3, .8, 2.2], [5, .34, 2], [6, .74, 3], [7, .5, 2.2], [8, .7, 1.8], [1, .74, 1.8]] as const
 function skate({ body, moves }: Rig) {
   const coat = p.pearl, disc = body.joint()
   const count = 10, rim = new T.CatmullRomCurve3(([[58, 1], [44, 13], [26, 31], [9, 51], [-4, 58], [-15, 52], [-25, 34], [-36, 10]] as const)
@@ -251,19 +259,26 @@ function skate({ body, moves }: Rig) {
   const rays = [-1, 1].flatMap(s => Array.from({ length: count }, (_, i) => {
     const ray = disc.joint(), a = rim[i]!, b = rim[i + 1]!
     ray.matrixAutoUpdate = false
-    ray.fin(p.opal, [[-4, 0], [a.x, a.y * s], [b.x, b.y * s]], 0, 1.8)
-    ray.fin(coat, [[a.x * .84, a.y * s * .84], [a.x, a.y * s], [b.x, b.y * s], [b.x * .84, b.y * s * .84]], .4, 1.8)
+    ray.fin(p.lilac, [[-4, 0], [a.x, a.y * s], [b.x, b.y * s]], 0, 1.8, flat)
+    ray.fin(coat, [[a.x * .9, a.y * s * .9], [a.x, a.y * s], [b.x, b.y * s], [b.x * .9, b.y * s * .9]], .4, 1.8, flat)
+    for (const [at, out, r] of freckles) {
+      if (at !== i) continue
+      const x = (a.x + b.x) / 2 * out, y = (a.y + b.y) / 2 * out * s
+      ray.oval(p.dusk, x, y, 1.9, r, r * .86, .6, 0, flat)
+      if (r > 5) ray.oval(p.plum, x, y, 2.3, r * .56, r * .5, .6, 0, flat)
+    }
     // The far side shows when it dies, and has its gills.
     if (i > 2 && i < 6) ray.tube(p.rose, [[.42 * b.x + 8, .2 * b.y * s, -2, .1], [.42 * b.x + 8, .3 * b.y * s, -2, 1.2], [.42 * b.x + 6, .4 * b.y * s, -2, .1]], 0, undefined, 1)
     return { ray, s, i, a, b }
   }))
-  disc.tube(coat, [[-38, 0, 0, 3.4], [-32, 0, 0, 5, 4], [-14, 0, 1, 8, 6], [8, 0, 2, 10.6, 7], [28, 0, 2, 9, 6], [46, 0, 1, 3.6, 3], [59, 0, 0, .3]], 0, coat, 5)
+  disc.tube(coat, [[-38, 0, 0, 3.4], [-32, 0, 0, 5, 4], [-14, 0, 1, 8, 6], [8, 0, 2, 10.6, 7], [28, 0, 2, 9, 6], [46, 0, 1, 3.6, 3], [59, 0, 0, .3]], 0, p.opal, 5)
   for (const s of [-1, 1]) {
     disc.oval(coat, 25, 7 * s, 6, 6, 5, 5)
     eye(disc, 25.6, 7.6 * s, 7.6, 4.8, p.iris)
     disc.oval(p.dusk, 16, 7 * s, 7, 2.6, 1.6, 1.4, .5 * s)
-    disc.fin(p.opal, soft([[-28, 3 * s], [-33, 14 * s], [-42, 18 * s], [-47, 12 * s], [-40, 2 * s]]), -1, 1.8)
+    disc.fin(p.lilac, soft([[-28, 3 * s], [-33, 14 * s], [-42, 18 * s], [-47, 12 * s], [-40, 2 * s]]), -1, 1.8, flat)
   }
+  for (let i = 0; i < 4; i++) disc.tube(p.foam, [[10 - i * 11, 0, 8 - i * .9, 2.2], [5 - i * 11, 0, 16 - i * 1.4, .05]], 0, undefined, 1)
   const tail = disc.joint(-36, 0, 0)
   const whip = tail.tube(coat, [[4, 0, 0, 3.6], [-18, 1, 3, 2.8], [-40, -1, 9, 2.1], [-60, 1, 18, 1.4], [-76, 0, 29, .1]], 0, p.opal, 5)
   for (let i = 0; i < 6; i++) {
@@ -291,8 +306,8 @@ function skate({ body, moves }: Rig) {
   })
 }
 
-// Old, deep and slow to turn, brown as the wreck it lives in. Everything hard on it is ivory: the spines, the brow, the
-// spurs of the gill plate, the studs along its side, and the lip it leads with.
+// Old, deep and slow to turn, brown as the wreck it lives in. Everything hard on it is ivory: the spines, the
+// ridge and spurs of the gill plate, the studs along its side, and the lip it leads with.
 function wreckfish({ body, moves }: Rig) {
   const coat = '#8a745c', web = '#5b4637', pale = '#c9ad83'
   body.tube(coat, [[-46, 0, 0, 7, 5], [-33, 1, 0, 13, 9], [-14, 3, 0, 24, 16], [6, 4, 0, 29, 20], [21, 2, 0, 26, 19], [31, -1, 0, 18, 15], [36, -3, 0, 11]], 4, pale, 6)
@@ -321,9 +336,10 @@ function wreckfish({ body, moves }: Rig) {
   jaw.tube(p.cream, [[2, 1, 14, .6], [15, 2, 12.4, 3], [30, 6, 9, 4], [43, 13, 4, 3.6], [49, 18, 0, 1.4], [50, 19, 0, .2]], 0, undefined, 4)
   for (const [x, h] of [[26, 7], [35, 9]] as const) jaw.tube(p.foam, [[x, x * .3 - 3, 8, 2.4], [x - .6, x * .3 - 2 + h, 8, .1]], 0, undefined, 1)
   eye(body, 24, 11, 17, 6.4, p.hunt)
-  body.tube(p.cream, [[37, 9.4, 11, .3], [32, 14.6, 14.6, 2.4], [24, 19.4, 16.4, 3], [14, 22, 15.6, 2.4], [4, 24.4, 14, .1]], 0, undefined, 4)
   body.tube(web, [[13, 15, 17.6, .2], [7.6, 6, 20.4, 1.6], [8, -8, 19.8, 1.6], [13, -16, 14.6, .2]])
-  for (let i = 0; i < 3; i++) body.tube(p.cream, [[10, 9 - i * 8, 19.4, 2.4], [-2 + i * 2, 11 - i * 9, 21.4, .1]], 0, undefined, 2)
+  for (const [y, r, back] of [[10, 3.4, 18], [1, 2.4, 11], [-7, 2.2, 9]] as const) {
+    body.tube(p.cream, [[14, y - 1, 17.6, .4], [9, y, 19.4, r], [10 - back, y + back * .2, 21, .1]], 0, undefined, 3)
+  }
   for (let i = 0; i < 5; i++) {
     const x = -5 - i * 7.4, y = 13 - i * 2.4, z = 17.8 - i * 2.5, r = 3.2 - i * .34
     body.tube(p.cream, [[x + r, y, z - 1, r * .9], [x - r, y, z, r], [x - r * 3.4, y + r * .9, z + 1.6, .1]], 0, undefined, 2)
