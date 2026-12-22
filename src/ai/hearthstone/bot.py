@@ -275,13 +275,13 @@ def reached(game: Game, me: int, line: tuple[Move, ...], seed: int) -> Game:
     return g
 
 
-def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int, eager: int = 0) -> float:
+def tried(game: Game, me: int, line: tuple[Move, ...], weigh: Judge, ahead: int, seed: int, eager: int = 0, wide: int = 0, deep: int = 0) -> float:
     """``me``'s chance after ``line`` in the deal ``seed`` makes of what is hidden, ``ahead`` turns on. Where the deal has
     no such move, the quick player goes on from there."""
     g = reached(game, me, line, seed)
     if g.turn != game.turn:
         ahead -= 1
-    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead, eager)
+    return weigh.chance(g, me) if g.over else carried_on(g, me, weigh, ahead, eager, NEAR, wide, deep)
 
 
 def slain(g: Game, me: int, weigh: Judge, eager: int, nodes: int) -> Optional[bool]:
@@ -341,7 +341,7 @@ def wins_now(g: Game, nodes: int, near: int) -> bool:
     return search.far(g) <= near and search.line(Sight(g, ((),))) is not None
 
 
-def carried_on(g: Game, me: int, weigh: Judge, turns: int, eager: int = 0, near: int = NEAR, width: int = 0, nodes: int = 0) -> float:
+def carried_on(g: Game, me: int, weigh: Judge, turns: int, eager: int = 0, near: int = NEAR, width: int = 0, nodes: int = 0, full: int = 99) -> float:
     """``me``'s chance after ``turns`` more turns of either side, the one running included. Uses ``g`` up."""
     while g.phase == "mulligan":
         for id in toss(g, g.active):
@@ -350,8 +350,9 @@ def carried_on(g: Game, me: int, weigh: Judge, turns: int, eager: int = 0, near:
     while True:
         if eager and g.ask is None and wins_now(g, eager, near):
             return float(g.active == me)
-        g = full_turn(g, weigh, width, nodes) if width else quick_turn(g, weigh)
+        g = full_turn(g, weigh, width, nodes) if width and full > 0 else quick_turn(g, weigh)
         turns -= 1
+        full -= 1
         if g.over or turns <= 0:
             mover = g.active
             chance = weigh.chance(g, mover)
@@ -371,6 +372,8 @@ class Level:
     seconds: float = 2.0  # when a person waits
     sure: int = 0  # positions looked at for a win this turn, and as many again for a way not to lose in the next; 0: it looks for neither
     eager: int = 0  # positions looked at for a win in each turn played on
+    wide: int = 0  # how wide each of these turns is searched, at most so many positions; 0: move by move
+    deep: int = 0
     twice: int = 0  # deals in which the best plans are looked at once more, for a win the other side has after them
 
 
@@ -424,7 +427,7 @@ class Bot:
                     break
                 deal = self.rng.getrandbits(40)
                 for i in alive:
-                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal, e.eager)
+                    total[i] += tried(game, me, lines[i], self.weigh, e.ahead, deal, e.eager, e.wide, e.deep)
                     count[i] += 1
             alive.sort(key=lambda i: -total[i] / max(1, count[i]))
             if r < rounds - 1:
