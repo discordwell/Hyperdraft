@@ -10,7 +10,7 @@ const kind = (id: string, name: string, keys: readonly CardKey[]): DeckKind => (
 export const DECK_KINDS: readonly DeckKind[] = [
   kind("firebox", "Firebox", ["coal_shovel", "hot_box", "bellows", "stokers_pride", "runaway_boiler", "steam_hammer", "scalding_jet", "well_done", "firebox_blast", "pressure_valve"]),
   kind("works", "the Works", ["double_shift", "coupling_rod", "trip_hammer", "flywheel", "rivet_gun", "open_her_up", "kerosene", "cut_loose", "dead_mans_switch"]),
-  kind("dining", "the Dining Car", ["mail_car", "salvage_crew", "dining_car", "whistle_stop", "kitchen_car", "pressure_valve", "rivet_gun"]),
+  kind("dining", "the Dining Car", ["mail_car", "milk_run", "graze", "hot_lunch", "chew_the_cud", "salvage_crew", "whistle_stop", "ticket_punch", "dine_and_dash", "porter", "greener_grass", "return_ticket", "dining_car", "kitchen_car", "all_aboard", "baggage_car", "gravy_train", "round_trip", "pressure_valve", "rivet_gun"]),
   kind("ash", "Ash", ["ash_hopper", "spark_shower", "ash_blanket", "blowdown", "clinkers_rake", "open_her_up"]),
   kind("bullbar", "the Bull Bar", ["cowcatcher", "armour_plate", "cow_tipping", "hot_box", "ash_blanket", "ram"]),
   kind("wreckers", "the Wreckers", ["powder_car", "kerosene", "cut_loose", "dead_mans_switch"]),
