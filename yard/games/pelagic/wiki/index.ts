@@ -20,8 +20,6 @@ import { FALL } from "../mechanics/types.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardHead, fallCardText, frenzyIsThrough, numberWord } from "../mechanics/fall/words.ts";
 import { enemyParts } from "./foes.ts";
-import { cardForms } from "./forms.ts";
-import { oddsOf } from "./odds.ts";
 import { caseParts, runParts } from "./run.ts";
 
 const SECTION_TITLES: Readonly<Record<string, string>> = { [FALL]: "The rules" };
@@ -143,13 +141,6 @@ function manual(model: Model): Manual {
   const m = packManual(known);
   return { ...m, sections: m.sections.map((s) => own[s.id]?.() ?? s) };
 }
-
-/**
- * Each card's plain and practised form side by side, and the odds of a run: data for the two pages the wiki's kit is to
- * draw for every game (the owner, 2026-12-22). `packages/wiki` has no place for them yet, so they stand here by name.
- */
-export const upgrades = cardForms(game);
-export const odds = oddsOf(game);
 
 export const wikiData: PackWikiData = {
   differ: HOW_TO_PLAY,

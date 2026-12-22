@@ -70,6 +70,9 @@ export const VOICES: readonly string[] = ["doc", "desk_sergeant", "housekeeper",
  */
 export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.standsAs));
 
+/** A person who stands in another person's painting until their own is made: person id to that person (acts/ `wears`). */
+export const WEARS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.wears));
+
 /** Which way a person drawn as an enemy faces in their own painting (the finals' manifest `people[<id>].facing`). */
 export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { trapped_sandhog: "left" };
 

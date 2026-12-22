@@ -236,18 +236,18 @@ async function playOf(dir: string, n: StopNo, run: RunConfig, manifest: Manifest
   const copy = readCopy(dir, n);
   const first: FirstScreen["play"] =
     copy !== null
-      ? { command: `pnpm yard play --game ${game}`, address: playAddress(), built: `Built from ${/^the /.test(stageOf(copy.stage).title) ? "" : "the "}${stageOf(copy.stage).title} as it passed on ${dayOf(copy.built)}.`, lacks: [] }
-      : { command: `pnpm yard play --game ${game} --build`, address: playAddress(), built: null, lacks: repo === null ? [] : conesLacking(repo, clientImports(repo, game).outside) };
+      ? { command: `pnpm yard stage-play --game ${game}`, address: playAddress(), built: `Built from ${/^the /.test(stageOf(copy.stage).title) ? "" : "the "}${stageOf(copy.stage).title} as it passed on ${dayOf(copy.built)}.`, lacks: [] }
+      : { command: `pnpm yard stage-play --game ${game} --build`, address: playAddress(), built: null, lacks: repo === null ? [] : conesLacking(repo, clientImports(repo, game).outside) };
   const raw = readJson(join(dir, "stops", `${n}`, "play.json"), unread);
   if (Array.isArray(raw)) {
     const items = raw.map(obj).map((x) => ({ label: str(x["label"]) || "Play", href: str(x["href"]) || null, command: str(x["command"]) || null, note: str(x["note"]) }));
     return { items, recorded: true, first, copy };
   }
-  const serve = (variant: string) => `pnpm yard play --game ${game} --variant ${variant}`;
+  const serve = (variant: string) => `pnpm yard stage-play --game ${game} --variant ${variant}`;
   // Each of the game's other variants by the name the game gives it (the second game's slice, 2026-12-09: the stops named
   // variants `base` and `bold-1` the game did not have, through a command that did not exist yet).
   const wanted: PlayItem[] = [
-    ...(n === 1 ? [{ label: "The text game", href: null, command: `pnpm yard play --game ${game} --text`, note: "The probe pack." }] : []),
+    ...(n === 1 ? [{ label: "The text game", href: null, command: `pnpm yard stage-play --game ${game} --text`, note: "The probe pack." }] : []),
     ...(n === 1 ? [] : ((await variantsOfGame(manifest, unread)) ?? []).filter((v) => !v.isDefault).map((v) => ({ label: v.title, href: null, command: serve(v.name), note: v.about }))),
   ];
   for (const d of readDirections(dir)) for (const v of d.variants) if (!wanted.some((w) => w.command === serve(v))) wanted.push({ label: v, href: null, command: serve(v), note: `"${d.words}": ${d.axis}.` });

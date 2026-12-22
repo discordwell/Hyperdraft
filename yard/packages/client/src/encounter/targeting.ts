@@ -129,5 +129,6 @@ export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: numbe
 /** The raised card's plays, while it waits for its second press; null with none raised, or one spent or being aimed. */
 export function raisedPlay(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }): readonly PlayOption[] | null {
   if (snap.aiming !== null || snap.selected === null) return null;
-  return m.hand.find((h) => h.uid === snap.selected)?.staged === false ? m.playsOf(snap.selected) : null;
+  const mine = m.hand.find((h) => h.uid === snap.selected)?.staged === false || (m.enc.rack ?? []).some((f) => f.card.uid === snap.selected);
+  return mine ? m.playsOf(snap.selected) : null;
 }

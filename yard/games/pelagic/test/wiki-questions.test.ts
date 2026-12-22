@@ -16,7 +16,7 @@ import { Water, played } from "./helpers/water.ts";
 type Proof = { readonly says: "yes" | "no" | "fact"; readonly plays: readonly Row[]; readonly holds?: () => void };
 const refused = (does: (w: Water) => unknown) => (w: Water) => expect(() => does(w)).toThrow("was refused");
 
-// The Lancetfish Grows 1 on turn 1, and so strikes for 4 with Through on turn 2 and for 8 without it on turn 3. An Isopod
+// The hunter Grows 1 on turn 1, and so strikes for 4 with Through on turn 2 and for 8 without it on turn 3. An Isopod
 // is 1/4 with a shell and waits on turn 2; a squid is 2/2 and strikes.
 const LIGHT = 4;
 const HEAVY = 8;
@@ -119,12 +119,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "sting-adds": { says: "fact", plays: [[{ stung: 3, floor: ["rockfish+^4"] }, (w) => w.end([["rockfish+", "g>h"]]), { also: (w) => expect(w.mark("hunter", "stung")).toBe(3) }]] },
   "sting-wins": { says: "yes", plays: [[{ stung: 3, health: 3 }, (w) => w.end(), { hurt: 0, also: (w) => expect(w.state.screen.screen).not.toBe("encounter") }]] },
   "dazzle-block": { says: "no", plays: [[{ floor: ["grenadier"], kin: ["kin-isopod-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 0 }], [{ floor: ["grenadier"], hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["grenadier", "s"]]), { dealt: 2 }]] },
-  // The Broadbill strikes for 4 on turn 2 and twice for 4 on turn 3.
+  // The hunter of `twice` strikes for 4 on turn 2 and twice for 4 on turn 3.
   "dazzle-hunter": {
     says: "no",
     plays: [
-      [{ hunt: "boss-1", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 4 }],
-      [{ hunt: "boss-1", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 2 }],
+      [{ hunt: "twice", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 4 }],
+      [{ hunt: "twice", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 2 }],
     ],
   },
   // ---- ink
@@ -136,10 +136,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   // ---- the hunt. A Hagfish strikes on turn 2 and eats on turn 3.
   "hunt-eat-when": { says: "fact", plays: [[{ kin: ["kin-hagfish-1"], food: 3 }, (w) => w.end().end(), { food: 2, kin: ["kin-hagfish-1 3/3"], hurt: LIGHT + 2 + HEAVY }], [{ kin: ["kin-hagfish-1"] }, (w) => w.end().end(), { kin: ["kin-hagfish-1 2/2"], hurt: LIGHT + 2 + HEAVY + 2 }]] },
   "hunt-eat-emptied": { says: "fact", plays: [[{ floor: ["goatfish"], kin: ["kin-hagfish-1"], food: 2 }, (w) => w.end().end([["goatfish", "e"]]), { kin: ["kin-hagfish-1 2/2"], hurt: LIGHT + 2 + HEAVY }]] },
-  // The Blue Shark strikes for 5, then 10, then eats up to 3 and strikes for 3, then for 11 with Through.
-  "hunt-eat-strike": { says: "no", plays: [[{ hunt: "a1-shark", food: 3 }, (w) => w.end().end().end(), { food: 0, hurt: 5 + 10 + 3 }], [{ hunt: "a1-shark", food: 3 }, (w) => w.end().end().end().end(), { hurt: 5 + 10 + 3 + 11 + 3 }]] },
+  // The hunter of `eater` strikes for 5, then 10, then eats up to 3 and strikes for 3, then for 11 with Through.
+  "hunt-eat-strike": { says: "no", plays: [[{ hunt: "eater", food: 3 }, (w) => w.end().end().end(), { food: 0, hurt: 5 + 10 + 3 }], [{ hunt: "eater", food: 3 }, (w) => w.end().end().end().end(), { hurt: 5 + 10 + 3 + 11 + 3 }]] },
   "hunt-eat-dropped": { says: "fact", plays: [[{ hand: ["scraps"], kin: ["kin-hagfish-1"] }, (w) => w.cast("scraps").end(), { food: 2, hurt: LIGHT + 2 }]] },
-  "strike-many": { says: "no", plays: [[{ hunt: "boss-1", floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { hurt: 4 + 4 }]] },
+  "strike-many": { says: "no", plays: [[{ hunt: "twice", floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { hurt: 4 + 4 }]] },
   "beckon-guarded": {
     says: "fact",
     plays: [
@@ -193,7 +193,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "held-two": { says: "yes", plays: [[{ hand: ["false-bottom", "false-bottom", "rockfish"] }, (w) => w.cast("false-bottom").cast("false-bottom").cast("rockfish"), { dealt: 2 }]] },
   // ---- how the words meet
-  "hunt-shares": { says: "fact", plays: [[{ hunt: "a1-shark", food: 3 }, (w) => w.end().end().end(), { food: 0 }], [{ kin: ["kin-hagfish-1", "kin-hagfish-1"], food: 1 }, (w) => w.end().end(), { kin: ["kin-hagfish-1 3/3", "kin-hagfish-1 2/2"], food: 0 }]] },
+  "hunt-shares": { says: "fact", plays: [[{ hunt: "eater", food: 3 }, (w) => w.end().end().end(), { food: 0 }], [{ kin: ["kin-hagfish-1", "kin-hagfish-1"], food: 1 }, (w) => w.end().end(), { kin: ["kin-hagfish-1 3/3", "kin-hagfish-1 2/2"], food: 0 }]] },
   "vent-or-eat": { says: "fact", plays: [[{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["goatfish", "e"]]), { dealt: 0, floor: ["ventworm 1/4", "goatfish 3/4"] }], [{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 }]] },
   "strike-kin": { says: "no", plays: [[{ floor: ["wreckfish"], kin: ["kin-squid-1"] }, (w) => w.end([["wreckfish", "s"]]), { dealt: 4, kin: ["kin-squid-1 2/2"] }], [{ floor: ["wreckfish"], kin: ["kin-squid-1"] }, refused((w) => w.end([["wreckfish", "s>kin-squid-1"]])), {}]] },
   "through-sum": { says: "fact", plays: [[{ floor: ["fry"] }, (w) => w.end([["fry", "g>h"]]), { hurt: 2 }], [{ floor: ["grenadier^1"] }, (w) => w.end([["grenadier", "g>h"]]), { hurt: LIGHT - 2 - 1 }]] },
@@ -205,7 +205,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "young-does": { says: "fact", plays: [[{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish", { young: true }).end().end([["wreckfish", "s"]]), { dealt: 1 }], [{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish", { young: true }).end([["wreckfish", "g>h"]]), { hurt: 2, food: 1 }]] },
   // A Thread hits the 3/3 for 1 and leaves it Stung 2: were the two added, it would sink.
   "sting-damage": { says: "no", plays: [[{ floor: ["rockfish^1"], kin: ["kin-thread-1"] }, (w) => w.end().end([["rockfish", "g>kin-thread-1"]]), { floor: ["rockfish 3/3"], also: (w) => expect(w.follower("rockfish").damage).toBe(2) }]] },
-  "dazzle-odd": { says: "fact", plays: [[{ hunt: "a1-shark", hand: ["bomber-worm"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).end(), { hurt: 2 }], [{ hunt: "a1-shark" }, (w) => w.end(), { hurt: 5 }]] },
+  "dazzle-odd": { says: "fact", plays: [[{ hunt: "eater", hand: ["bomber-worm"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).end(), { hurt: 2 }], [{ hunt: "eater" }, (w) => w.end(), { hurt: 5 }]] },
   "ink-trick": { says: "no", plays: [[{ floor: ["grouper"], hand: ["nip"] }, (w) => w.ink("nip:h"), { floor: ["grouper 2/3"], dealt: 1 }], [{ floor: ["grouper"], hand: ["nip"] }, (w) => w.cast("nip", { at: "hunter" }), { floor: ["grouper 3/3"], dealt: 2 }]] },
   "ink-again": { says: "no", plays: [[{ hand: ["krill", "krill", "krill"] }, refused((w) => w.ink("krill").ink("krill", "krill")), {}]] },
   "new-again": { says: "yes", plays: [[{ floor: ["wreckfish"], hand: ["undertow"] }, refused((w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish").end([["wreckfish", "s"]])), {}], [{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish").end([["wreckfish", "g>h"]]), { hurt: 0 }]] },

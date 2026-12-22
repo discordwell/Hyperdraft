@@ -63,6 +63,8 @@ export function publicKey(state: GameState): number {
     for (const h of enc.piles.hand) parts.push(h.uid, h.paired ? 1 : 0);
     parts.push(-1, ...enc.piles.window, -2, ...enc.piles.discard, -3, ...enc.piles.exhausted);
     for (const e of enc.enemies) parts.push(e.uid, e.hp, e.block);
+    for (const d of enc.down ?? []) parts.push(-6, d.enemy.uid, d.up);
+    for (const f of enc.rack ?? []) parts.push(-7, f.card);
     for (const st of progressSteps(enc.progress)) parts.push(st.placed, st.filled ? 1 : 0);
     const choice = enc.pending?.choice;
     if (choice !== undefined) parts.push(-4, ...(choice.choice === "scryPlace" ? [...choice.revealed, -5, choice.shuffledAt ?? -1] : [choice.remaining]));
@@ -175,6 +177,7 @@ export function nodeKey(es: EncSim): string {
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
+  if (enc.rack !== undefined) k += `r${enc.rack.map((f) => f.card).join(",")}`;
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
   k += `|${ts.drinksPlayed}`;
@@ -245,6 +248,8 @@ export function outcomeKey(es: EncSim): string {
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
     .sort()
     .join(";");
+  if (enc.rack !== undefined) k += `;owed ${enc.rack.map((f) => f.favor).join(",")}`;
+  for (const d of enc.down ?? []) k += `;down ${d.enemy.enemy}:${d.enemy.maxHp}:${d.up}`;
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""},`;
   const o = enc.progress.optional;
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;

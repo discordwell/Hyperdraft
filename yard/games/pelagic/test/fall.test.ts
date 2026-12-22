@@ -276,8 +276,8 @@ describe("a fight opens", () => {
 describe("what is told", () => {
   it("each thing once, with whose doing it was", () => {
     const w = at({ floor: ["toll", "wee"], hand: ["drown"] });
-    const ways = legalActions(pack, w.state).filter((l) => l.action.t === "play" && l.action.how === `f${w.follower("wee").id}`);
-    const r = act(pack, w.state, ways[0]!.key);
+    const ways = legalActions(w.game, w.state).filter((l) => l.action.t === "play" && l.action.how === `f${w.follower("wee").id}`);
+    const r = act(w.game, w.state, ways[0]!.key);
     const told = flat(r.events as never).flatMap((e) => (e.e === "mech" ? [`${e.ev} ${(e.about as { own?: { cause?: { key: string } } } | undefined)?.own?.cause?.key ?? ""}`] : []));
     expect(told).toEqual(["sink drown", "drop wee", "sounds toll", "drop toll"]);
   });

@@ -1,0 +1,292 @@
+// The chance of having met a thing by a point of a run (src/plan/odds.ts): by hand where a hand can work it out, and
+// against runs rolled out one draw at a time from the same plan, by code that shares nothing with it.
+
+import { describe, expect, it } from "vitest";
+import { held, rolls } from "../src/plan/held.ts";
+import type { Deal, Dealt } from "../src/plan/held.ts";
+import { alike, oddsAlong, standsAt } from "../src/plan/odds.ts";
+import type { Act, Draw, Offer, Pool, RunPlan, Thing } from "../src/plan/plan.ts";
+import { planFaults } from "../src/plan/plan.ts";
+
+const things = (kind: string, rarity: string, n: number): Thing[] => Array.from({ length: n }, (_, i) => ({ id: `${kind}:${rarity}${i}`, kind, name: `${rarity} ${i}`, rarity, forms: [{ text: "Deal 6." }] }));
+const all = (of: readonly Thing[], more: Partial<Pool> = {}): Pool => ({ holds: of.map((t) => ({ id: t.id })), ...more });
+const act = (stops: readonly string[], more: Partial<Act> = {}): Act => ({
+  name: "Act 1",
+  holds: Object.fromEntries([...new Set(stops.map((s) => standsAt(s).kind))].map((k) => [k, { least: 1, mean: 5, most: 9 }])),
+  ways: [{ name: "The usual way", stops }],
+  ...more,
+});
+const plan = (more: Partial<RunPlan> & Pick<RunPlan, "things" | "pools" | "stops" | "acts">): RunPlan => ({ game: "toy", title: "Toy", kinds: [...new Set(more.things.map((t) => t.kind))].map((id) => ({ id, one: id, many: `${id}s` })), ...more });
+/** The chance of having seen it, and of its having been his to have, after each stop. */
+const along = (p: RunPlan, id: string): { seen: number[]; free: number[] } => {
+  expect(planFaults(p)).toEqual([]);
+  const points = oddsAlong(p, p.acts.map((a) => a.ways[0]!.stops), id).slice(1);
+  return { seen: points.map((x) => x.seen), free: points.map((x) => x.free) };
+};
+const near = (got: readonly number[], want: readonly number[]): void => {
+  expect(got).toHaveLength(want.length);
+  got.forEach((g, i) => expect(g, `after stop ${i + 1}`).toBeCloseTo(want[i]!, 6));
+};
+
+describe("the chance of having met a thing, by hand", () => {
+  it("three different of ten: three tenths each time, and what is not taken may come again", () => {
+    const cards = things("card", "common", 10);
+    const p = plan({ things: cards, pools: { all: all(cards) }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["fight", "fight", "fight"])] });
+    near(along(p, "card:common0").free, [0.3, 0.51, 0.657]);
+  });
+
+  it("rolls the rarity first, then any of that rarity", () => {
+    const cards = [...things("card", "common", 6), ...things("card", "rare", 2)];
+    const one: Offer = { how: "choose", draws: [{ pool: "all", odds: { common: 90, rare: 10 } }] };
+    const p = plan({ things: cards, pools: { all: all(cards) }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [one] }], acts: [act(["fight", "fight"])] });
+    near(along(p, "card:rare0").free, [0.05, 1 - 0.95 ** 2]);
+    near(along(p, "card:common0").free, [0.15, 1 - 0.85 ** 2]);
+  });
+
+  it("gives something else where the rarity rolled has run out", () => {
+    const cards = [...things("card", "common", 3), ...things("card", "rare", 1)];
+    // Two cards, both rolled rare: the one rare, then any of the three commons.
+    const p = plan({ things: cards, pools: { all: all(cards) }, stops: [{ id: "boss", name: "Boss", as: "boss", offers: [{ how: "choose", draws: [{ pool: "all", times: 2, odds: { rare: 1 } }] }] }], acts: [act(["boss"])] });
+    near(along(p, "card:rare0").free, [1]);
+    near(along(p, "card:common0").free, [1 / 3]);
+  });
+
+  it("follows a luck that climbs with every common and starts over with a rare", () => {
+    const cards = [...things("card", "common", 5), ...things("card", "rare", 1)];
+    const luck = { rare: { raises: "rare", from: "common", start: -10, adds: { common: 20 } } };
+    const p = plan({ things: cards, pools: { all: all(cards) }, luck, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all", odds: { common: 90, rare: 10 }, luck: "rare" }] }] }], acts: [act(["fight", "fight", "fight"])] });
+    // 10 - 10, then 10 + 10, then 10 + 30, of those that have not had it.
+    near(along(p, "card:rare0").free, [0, 0.2, 0.2 + 0.8 * 0.4]);
+  });
+
+  it("three rares are three rares whatever the luck, and start it over", () => {
+    const cards = [...things("card", "common", 9), ...things("card", "rare", 4)];
+    const luck = { rare: { raises: "rare", from: "common", start: -10, adds: { common: 20 } } };
+    const p = plan({
+      things: cards, pools: { all: all(cards) }, luck,
+      stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all", odds: { common: 90, rare: 10 }, luck: "rare" }] }] }, { id: "boss", name: "Boss", as: "boss", offers: [{ how: "choose", draws: [{ pool: "all", odds: { rare: 1 }, times: 3, luck: "rare" }] }] }],
+      acts: [act(["fight", "boss", "fight"])],
+    });
+    near(along(p, "card:rare0").free, [0, 0.75, 0.75]);
+  });
+
+  it("a thing weighs more once he has taken one of the set it leans on, and a set that is only sold turns nothing", () => {
+    const [mine, hot, ...rest] = things("card", "common", 4);
+    const holds = [{ id: mine!.id, leans: { once: "hot", weight: 3 } }, { id: hot!.id }, ...rest.map((t) => ({ id: t.id }))];
+    const one: Offer = { how: "choose", draws: [{ pool: "all" }] };
+    const p = plan({ things: [mine!, hot!, ...rest], sets: { hot: [hot!.id] }, pools: { all: { holds } }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [one] }, { id: "shop", name: "Shop", as: "shop", offers: [{ ...one, how: "buy" }] }], acts: [act(["fight", "fight"])] });
+    // It first, or the hot one and then three in six, or either of the two others and then one in four.
+    near(along(p, mine!.id).free, [1 / 4, 1 / 4 + (1 / 4) * (3 / 6) + (2 / 4) * (1 / 4)]);
+    near(along({ ...p, acts: [act(["shop", "fight"])] }, mine!.id).free, [0, 1 / 4]);
+    expect(planFaults({ ...p, sets: {} }).join()).toMatch(/leans on hot in the pool all, which is no set/);
+  });
+
+  it("a thing he has does not come again", () => {
+    const relics = things("relic", "common", 5);
+    const given = plan({ things: relics, pools: { all: all(relics, { leaves: "owned" }) }, stops: [{ id: "hard", name: "Hard fight", as: "hard", offers: [{ how: "given", draws: [{ pool: "all" }] }] }], acts: [act(["hard", "hard", "hard"])] });
+    near(along(given, "relic:common0").free, [1 / 5, 2 / 5, 3 / 5]);
+    const chosen = plan({ things: relics, pools: { all: all(relics, { leaves: "owned" }) }, stops: [{ id: "treasure", name: "Treasure", as: "treasure", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["treasure", "treasure"])] });
+    near(along(chosen, "relic:common0").free, [3 / 5, 3 / 5 + (2 / 5) * (3 / 4)]);
+  });
+
+  it("a thing he has is gone from every pool that holds it", () => {
+    const relics = [...things("relic", "common", 4), ...things("relic", "shop", 1)];
+    const p = plan({
+      things: relics,
+      pools: { found: all(relics.slice(0, 4), { leaves: "owned" }), sold: all(relics, { leaves: "owned" }) },
+      stops: [{ id: "hard", name: "Hard fight", as: "hard", offers: [{ how: "given", draws: [{ pool: "found", times: 2 }] }] }, { id: "shop", name: "Shop", as: "shop", offers: [{ how: "buy", draws: [{ pool: "sold" }] }] }],
+      acts: [act(["hard", "shop"])],
+    });
+    // Two of four given; if it is not one of them, three things are left for the shop.
+    near(along(p, "relic:common0").seen, [1 / 2, 1 / 2 + (1 / 2) * (1 / 3)]);
+    near(along(p, "relic:common0").free, [1 / 2, 1 / 2]);
+    near(along(p, "relic:shop0").seen, [0, 1 / 3]);
+  });
+
+  it("nobody asks twice until all have asked", () => {
+    const people = things("person", "", 9);
+    const p = plan({ things: people, pools: { all: all(people, { leaves: "seen" }) }, stops: [{ id: "boat", name: "Lifeboat", as: "other", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["boat", "boat", "boat", "boat"])] });
+    near(along(p, "person:0").free, [1 / 3, 2 / 3, 1, 1]);
+  });
+
+  it("a thing for sale is seen and not his; one seen in a shop still comes for nothing", () => {
+    const cards = things("card", "common", 10);
+    const p = plan({ things: cards, pools: { all: all(cards) }, stops: [{ id: "shop", name: "Shop", as: "shop", offers: [{ how: "buy", draws: [{ pool: "all", times: 5 }] }] }, { id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["shop", "fight"])] });
+    near(along(p, "card:common0").seen, [0.5, 1 - 0.5 * 0.7]);
+    near(along(p, "card:common0").free, [0, 0.3]);
+  });
+
+  it("a part one foe carries comes when that foe stands there, and no foe stands in an act twice", () => {
+    const parts = things("part", "", 8);
+    const who = parts.map((t, i) => ({ name: `Foe ${i}`, chance: 1 / 8, offers: [{ how: "choose" as const, draws: [{ pool: `foe${i}` }], chance: 0.5 }] }));
+    const pools = Object.fromEntries(parts.map((t, i) => [`foe${i}`, all([t])]));
+    const stop = { id: "fight", name: "Fight", as: "fight" as const };
+    const apart = plan({ things: parts, pools, stops: [{ ...stop, once: true }], acts: [act(["fight", "fight", "fight", "fight"], { who: { fight: who } })] });
+    near(along(apart, "part:0").free, [1 / 16, 2 / 16, 3 / 16, 4 / 16]);
+    const again = plan({ things: parts, pools, stops: [stop], acts: [act(["fight", "fight"], { who: { fight: who } })] });
+    near(along(again, "part:0").free, [1 / 16, 1 - (15 / 16) ** 2]);
+    const named = plan({ things: parts, pools, stops: [{ ...stop, once: true }], acts: [act(["fight@Foe 0", "fight@Foe 1", "fight"], { who: { fight: who } })] });
+    near(along(named, "part:0").free, [1 / 2, 1 / 2, 1 / 2]);
+    near(along(named, "part:2").free, [0, 0, 1 / 12]);
+  });
+});
+
+/** Rolls a run out of a plan, a draw at a time, as a dealer would: written apart from odds.ts on purpose. */
+function dealt(p: RunPlan): Deal {
+  const things = new Map(p.things.map((t) => [t.id, t]));
+  return (run, route, pick) => {
+    const roll = rolls(run + 1_000_003);
+    const had = new Set<string>();
+    const took: string[] = [];
+    const shown = new Set<string>();
+    const luck = new Map(Object.entries(p.luck ?? {}).map(([k, l]) => [k, l.start]));
+    const one = (d: Draw, act: number, laid: readonly string[]): string | null => {
+      const pool = p.pools[d.pool]!;
+      const may = pool.holds.filter((h) => !laid.includes(h.id) && (h.acts?.includes(act + 1) ?? true));
+      let left = may.filter((h) => !(pool.leaves === "owned" ? had : pool.leaves === "seen" ? shown : new Set()).has(h.id));
+      if (left.length === 0 && pool.leaves === "seen") left = may;
+      if (left.length === 0) return null;
+      if (d.odds !== undefined) {
+        const l = d.luck === undefined ? undefined : p.luck![d.luck]!;
+        const whole = Object.values(d.odds).reduce((a, b) => a + b, 0);
+        const odds = { ...d.odds };
+        if (l !== undefined && odds[l.raises] !== undefined && l.from !== undefined && odds[l.from] !== undefined) {
+          const raised = Math.min(odds[l.raises]! + odds[l.from]!, Math.max(0, odds[l.raises]! + luck.get(d.luck!)!));
+          odds[l.from] = odds[l.from]! + odds[l.raises]! - raised;
+          odds[l.raises] = raised;
+        }
+        let at = roll() * whole;
+        const rarity = Object.keys(odds).find((r) => (at -= odds[r]!) < 0)!;
+        const of = left.filter((h) => things.get(h.id)!.rarity === rarity);
+        if (of.length > 0) left = of;
+      }
+      const weighs = (h: Pool["holds"][number]): number => (h.leans !== undefined && p.sets![h.leans.once]!.some((x) => had.has(x)) ? h.leans.weight : (h.weight ?? 1));
+      let at = roll() * left.reduce((a, h) => a + weighs(h), 0);
+      const got = left.find((h) => (at -= weighs(h)) < 0)!.id;
+      if (d.luck !== undefined) {
+        const l = p.luck![d.luck]!;
+        const rarity = things.get(got)!.rarity!;
+        luck.set(d.luck, rarity === l.raises ? l.start : luck.get(d.luck)! + (l.adds[rarity] ?? 0));
+      }
+      return got;
+    };
+    const meet = (offers: readonly Offer[], act: number): Dealt => {
+      const free: string[] = [];
+      const sale: string[] = [];
+      for (const o of offers) {
+        if (!(o.acts?.includes(act + 1) ?? true) || roll() >= (o.chance ?? 1)) continue;
+        const laid: string[] = [];
+        const keep = o.keeps === undefined ? undefined : p.keeps![o.keeps]!;
+        // How many he has of each group he has enough of, a thing he has twice counted twice.
+        const groups = (keep?.pools ?? []).map((k) => ({ k, n: took.filter((x) => p.pools[k]!.holds.some((h) => h.id === x)).length })).filter((g) => g.n >= keep!.of);
+        const draws = o.draws.flatMap((d) => Array.from({ length: d.times ?? 1 }, () => d));
+        if (groups.length > 0 && roll() < keep!.chance) {
+          let at = roll() * groups.reduce((a, g) => a + g.n, 0);
+          draws[draws.length - 1] = { ...draws.at(-1)!, pool: groups.find((g) => (at -= g.n) < 0)!.k };
+        }
+        for (const d of draws) laid.push(...[one(d, act, laid)].filter((x) => x !== null));
+        laid.forEach((x) => shown.add(x));
+        if (o.how === "buy") sale.push(...laid);
+        else free.push(...laid);
+        const got = o.how === "given" ? laid : o.how === "buy" ? [] : Array.from({ length: Math.min(o.take ?? 1, laid.length) }, () => laid.splice(pick(laid.length), 1)[0]!);
+        got.forEach((x) => (had.add(x), took.push(x)));
+      }
+      return { free, sale };
+    };
+    const stops = new Map(p.stops.map((s) => [s.id, s]));
+    return [
+      meet(p.opens ?? [], 0),
+      ...route.flatMap((way, act) => {
+        const been = new Set<string>();
+        return way.map((at) => {
+          const { kind } = standsAt(at);
+          const stop = stops.get(kind)!;
+          const crew = (p.acts[act]!.who?.[kind] ?? []).filter((w) => stop.once !== true || !been.has(w.name));
+          let on = roll() * crew.reduce((a, w) => a + w.chance, 0);
+          const who = crew.find((w) => (on -= w.chance) < 0);
+          if (who !== undefined) been.add(who.name);
+          return meet([...(stop.offers ?? []), ...(who?.offers ?? [])], act);
+        });
+      }),
+    ];
+  };
+}
+
+describe("the chance of having met a thing, against runs rolled out of the same plan", () => {
+  const cards = [...things("card", "common", 14), ...things("card", "uncommon", 9), ...things("card", "rare", 5)];
+  const relics = [...things("relic", "common", 7), ...things("relic", "uncommon", 5), ...things("relic", "rare", 3), ...things("relic", "shop", 3)];
+  const odds = { common: 60, uncommon: 35, rare: 5 };
+  const full = plan({
+    things: [...cards, ...relics],
+    luck: { rare: { raises: "rare", from: "common", start: -5, adds: { common: 1 } } },
+    sets: { hot: [cards[3]!.id, cards[16]!.id, cards[25]!.id] },
+    pools: {
+      cards: { holds: cards.map((c, i) => ({ id: c.id, ...(i % 7 === 0 ? { weight: 3 } : {}), ...(i % 5 === 1 ? { acts: [2] } : {}), ...(i % 4 === 2 ? { leans: { once: "hot", weight: 4 } } : {}) })) },
+      found: all(relics.slice(0, 15), { leaves: "owned" }),
+      sold: all(relics, { leaves: "owned" }),
+    },
+    opens: [{ how: "choose", draws: [{ pool: "found", times: 2 }] }],
+    stops: [
+      { id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "cards", odds, luck: "rare", times: 3 }] }, { how: "given", draws: [{ pool: "found" }], chance: 0.15 }] },
+      { id: "hard", name: "Hard fight", as: "hard", offers: [{ how: "given", draws: [{ pool: "found", odds: { common: 50, uncommon: 33, rare: 17 } }] }, { how: "choose", draws: [{ pool: "cards", odds: { common: 0, uncommon: 60, rare: 40 }, luck: "rare", times: 3 }] }] },
+      { id: "shop", name: "Shop", as: "shop", offers: [{ how: "buy", draws: [{ pool: "cards", odds, times: 5 }] }, { how: "buy", draws: [{ pool: "sold", times: 2 }] }] },
+      { id: "treasure", name: "Treasure", as: "treasure", offers: [{ how: "choose", take: 2, draws: [{ pool: "found", times: 4 }] }] },
+      { id: "boss", name: "Boss", as: "boss", offers: [{ how: "choose", draws: [{ pool: "cards", odds: { rare: 1 }, luck: "rare", times: 3 }] }], },
+    ],
+    acts: [act(["fight", "fight", "shop", "hard", "treasure", "fight", "boss"]), { ...act(["fight", "hard", "shop", "fight", "hard", "boss"]), name: "Act 2" }],
+  });
+
+  it("agrees within a point over ten thousand runs, for every card and artifact", () => {
+    expect(planFaults(full)).toEqual([]);
+    const got = held(full, dealt(full));
+    expect(got.apart).toEqual([]);
+    expect(got.widest).toBeLessThan(1);
+  });
+
+  it("agrees where a pool is all seen and begins again, and where no foe stands twice", () => {
+    const people = things("person", "", 5);
+    const parts = things("part", "", 6);
+    const p = plan({
+      things: [...people, ...parts],
+      pools: { people: all(people, { leaves: "seen" }), a: all(parts.slice(0, 4)), b: all(parts.slice(2)) },
+      stops: [
+        { id: "boat", name: "Lifeboat", as: "other", offers: [{ how: "choose", draws: [{ pool: "people", times: 2 }], chance: 0.6 }] },
+        { id: "fight", name: "Fight", as: "fight", once: true },
+      ],
+      acts: [act(["boat", "fight", "boat", "fight", "boat", "fight", "boat", "boat"], {
+        who: { fight: [{ name: "A", chance: 0.25, offers: [{ how: "choose", draws: [{ pool: "a", times: 2 }] }] }, { name: "B", chance: 0.25, offers: [{ how: "choose", draws: [{ pool: "b" }] }] }, { name: "C", chance: 0.25 }, { name: "D", chance: 0.25 }] },
+      })],
+    });
+    expect(planFaults(p)).toEqual([]);
+    expect(held(p, dealt(p)).apart).toEqual([]);
+  });
+
+  it("agrees where a page keeps a place for more of what he has", () => {
+    const some = [...things("card", "common", 16), ...things("card", "uncommon", 12)];
+    const group = (n: number): Pool => all(some.filter((_, i) => i % 5 === n || i % 7 === n));
+    const page: Offer = { how: "choose", draws: [{ pool: "cards", odds: { common: 60, uncommon: 40 }, times: 3 }] };
+    const p = plan({
+      things: some,
+      pools: { cards: all(some), a: group(0), b: group(1), c: group(2) },
+      keeps: { more: { pools: ["a", "b", "c"], of: 2, chance: 0.8 } },
+      stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ ...page, keeps: "more" }] }, { id: "shop", name: "Shop", as: "shop", offers: [{ ...page, how: "buy" }] }],
+      acts: [act(["fight", "fight", "fight", "fight", "shop", "fight", "fight"]), { ...act(["fight", "fight", "fight", "fight", "fight"]), name: "Act 2" }],
+    });
+    expect(planFaults(p)).toEqual([]);
+    expect(held(p, dealt(p)).apart).toEqual([]);
+    // The same runs held against a plan that says nothing of the place kept.
+    const { keeps: _keeps, ...silent } = p;
+    const stops = p.stops.map((s) => ({ ...s, offers: s.offers!.map(({ keeps: _k, ...o }) => o) }));
+    expect(held({ ...silent, stops }, dealt(p)).apart).not.toEqual([]);
+  });
+
+  it("shows a plan that says a rule wrongly", () => {
+    const wrong = { ...full, luck: { rare: { ...full.luck!["rare"]!, adds: { common: 10 } } } };
+    expect(held(wrong, dealt(full), { runs: 4000 }).apart.join("\n")).toMatch(/alike with card:rare/);
+  });
+
+  it("holds things together that no draw tells apart", () => {
+    const groups = alike(full, "relic").map((g) => `${g.rarity} ${g.ids.length}`);
+    expect(groups).toEqual(["common 7", "uncommon 5", "rare 3", "shop 3"]);
+  });
+});

@@ -7,7 +7,7 @@
 
 import { pathToFileURL } from "node:url";
 import type { Game, Manifest } from "@yard/core";
-import { ManifestError, gameArg, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
+import { ManifestError, gameArg, onCore, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
 import type { WikiGame } from "../src/build.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
@@ -32,7 +32,7 @@ export async function wikiFrom(manifest: Manifest, what: string): Promise<WikiFr
 
 /** The game's wiki on what its pack declares, under its manifest's title and hook, with its wiki module's data. */
 async function onPack(manifest: Manifest, what: string, data: PackWikiData): Promise<WikiGame> {
-  const pack = (await import(packUrl(manifest))) as Readonly<Record<string, Game | undefined>>;
+  const pack = (await import(packUrl(onCore(manifest, what)))) as Readonly<Record<string, Game | undefined>>;
   const game = pack[manifest.pack.export];
   if (game === undefined) throw new ManifestError(`${manifest.id}'s pack ${manifest.pack.module} exports no \`${manifest.pack.export}\`, so ${what} has no game to build`);
   // The game's registry (its wiki/terms.ts), where it has one, feeds the glossary (load-terms.ts).

@@ -28,8 +28,8 @@ const COMMONS = {
 /** A drafted deck of each build as Act 2 begins, three keepsakes and three cards practised; and what Act 2 adds to it. */
 const DRAFTED = {
   shoal: {
-    cards: "krill+ krill bristlemouth+ bristlemouth bristlemouth little-fry spawning-run+ herring-ball lantern-shark comb-jelly salp humboldt-squid grouper",
-    keepsakes: "bright_pebble mermaids_purse sea_glass", late: "spawn-and-die cleaner-shrimp octopus-squid", more: "cork torn_sail",
+    cards: "krill+ krill bristlemouth+ bristlemouth bristlemouth little-fry spawning-run+ herring-ball lantern-shark comb-jelly salp moray cleaner-shrimp",
+    keepsakes: "bright_pebble mermaids_purse sea_glass", late: "spawn-and-die krill octopus-squid", more: "cork torn_sail",
   },
   rise: {
     cards: "lanternfish+ lanternfish glass-shrimp+ snipe-eel nautilus+ moray undertow comb-jelly false-bottom pyrosome krill follow-the-light grouper",
@@ -40,11 +40,11 @@ const DRAFTED = {
     keepsakes: "rusty_bell picked_bones bit_of_amber", late: "immortal-jelly humboldt-squid bone-worm", more: "rib_cage torn_sail",
   },
   vent: {
-    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout settle ventworm+ vent-skate giant-larvacean hot-light sea-lily down-they-go",
+    cards: "vent-shrimp+ vent-shrimp boil-up+ boil-up eelpout eelpout settle ventworm+ vent-skate giant-larvacean down-they-go wreckfish wreckfish",
     keepsakes: "kettle pumice lunch_tin", late: "barrel-shrimp king-crab settle", more: "ash_tray bill_chip",
   },
   gulp: {
-    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider glass-shrimp settle settle+ humboldt-squid moray sea-pigs handsaw-fish",
+    cards: "sea-cucumber+ sea-cucumber grenadier splitting-star squat-lobster+ sea-spider sea-spider settle settle+ humboldt-squid wreckfish sea-pigs handsaw-fish",
     keepsakes: "jawbone gizzard_stone lunch_tin", late: "immortal-jelly squat-lobster humboldt-squid", more: "sunken_log bill_chip",
   },
 } as const;
@@ -66,6 +66,23 @@ export const DECK_GROUPS: Readonly<Record<string, readonly string[]>> = {
   drafted: Object.keys(DRAFTED),
   late: Object.keys(DRAFTED).map((b) => `${b}-late`),
 };
+
+/**
+ * A deck by its name, or one a step away from it: `bones-6+hollow_stone` holds one keepsake more, and
+ * `starter:rockfish>krill` has a Krill for each of its Rockfish.
+ */
+export function deckNamed(name: string): Deck | null {
+  const [, base = "", swap, keepsake] = /^([^:+]+)(?::([^+]+))?(?:\+(.+))?$/.exec(name) ?? [];
+  const deck = DECKS[base];
+  if (deck === undefined) return null;
+  const [old, by] = swap?.split(">") ?? [];
+  return { ...deck, cards: deck.cards.map((c) => (c === old && by !== undefined ? by : c)), keepsakes: keepsake === undefined ? deck.keepsakes : [...deck.keepsakes.filter((k) => k !== keepsake), keepsake] };
+}
+/** The deck this one is a step away from, and the step; null for a deck as it is. */
+export function stepOf(name: string): { readonly from: string; readonly step: string } | null {
+  const at = name.search(/[:+]/);
+  return at < 0 ? null : { from: name.slice(0, at), step: name.slice(at) };
+}
 
 /** The whole deck as a run holds it: its cards, then the sources that follow them. */
 export function deckOf(game: Game, d: Deck): readonly { readonly card: string; readonly tier: 0 | 1 }[] {

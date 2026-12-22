@@ -13,6 +13,7 @@ import type { PelagicTuning } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { NAMED_CARDS } from "./cards.ts";
 import type { NamedCard } from "./cards.ts";
+import { deckKinds } from "./deck-kinds.ts";
 import { FIGHT_DEFS, fightId } from "./fights.ts";
 import { FOE_DEFS } from "./foes.ts";
 import { SLICE_KEEPSAKES, keepsakeCore } from "./keepsakes.ts";
@@ -240,4 +241,4 @@ const words: Partial<Words> = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words, deckKinds: deckKinds(DECK_CARDS) };
