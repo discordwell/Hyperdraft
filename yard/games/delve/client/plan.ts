@@ -34,7 +34,8 @@ export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
 /** A foe's last act: the beat its fall is played on, till its blow lands, with the blocks it runs over, from the card that felled it back to Wren. */
-export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[] };
+export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[]; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
+export const ontoOf = (b: Beat): string | null => (runOf(b) === null ? null : ((b as LastBeat).onto ?? null));
 export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
 
 /** The King as the page has him now: his Rise, and whether he has Guard. The Guard he makes himself is the dark he stands in. */

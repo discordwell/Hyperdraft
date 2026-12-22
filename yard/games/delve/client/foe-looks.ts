@@ -119,6 +119,8 @@ export const KING_STANDS = { body: .82, slab: .041, most: 5, each: 3 } as const;
 export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));
 /** How far his head is over the height the page keeps for him, as a share of it, on so many slabs. */
 export const kingOver = (slabs: number): number => KING_STANDS.body+slabs*KING_STANDS.slab-1;
+/** A Hall Miner goes over backward onto the King behind him. */
+export const TOPPLES = "topples";
 /** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
 export const SPILLS = "spills";
 /** The Cracks of one that fell run on along the ground to another (Fault Line): the beat's `who` is the fallen one, its `n` the uid of the one that has them now. */

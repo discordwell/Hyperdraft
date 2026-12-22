@@ -92,7 +92,7 @@ export function struckBy(e: DelveEvent): number | null {
 /** What a foe does as it falls, told right after its fall; null for one that only falls. */
 export function lastActOf(rest: readonly DelveEvent[], foe: number): FoeSign | null {
   const sign = rest.find((e) => e.e === "mech" && e.by === COURSE), said = sign === undefined ? null : signIn(sign as Mech);
-  return said !== null && said.foe === foe && (said.kind === "drops" || said.kind === "runs" || said.kind === "spear") ? said : null;
+  return said !== null && said.foe === foe && (said.kind === "drops" || said.kind === "runs" || said.kind === "spear" || said.kind === "topples") ? said : null;
 }
 
 /** Whom a fire lands its blows on, a blow each. */

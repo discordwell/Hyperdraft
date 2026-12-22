@@ -21,7 +21,8 @@
 //   (2026-12-22, a rule asked for: no hidden blow takes more than about half her health past walls; test/hard.test.ts);
 // - each kit piece takes off one part of a turn, never a whole turn: the shield his first blow, the horn how many come
 //   (only the rank he opened with stands by him), the bucket his mend, the sack the dark (the fight's `litWhen`);
-// - his rank, the Hall Miners, stand in front of him and give him Guard while they stand, so the row cuts through them
+// - his rank, the Hall Miners, stand in front of him and give him Guard while they stand, and each falls onto him when
+//   he is felled (hallminer.ts), so the row cuts through them
 //   or works round them (LN45 (1): "summon a bunch of dudes in front of him and force you to chomp through them"), and
 //   they leave the moment he falls, so his fight ends with him (ask A3-arrivals-long: "the two boss fights ran on after
 //   the boss fell"; the pack's rule for every boss, content `bossFallEnds`, A4 r1 integrator).
@@ -97,10 +98,13 @@ type Foe = {
 
 /** The King's numbers, named so his tests read them. */
 export const KING = {
-  // 2026-12-22, the critic's start for a King who always takes: at 1000 so he won 14 fights of 24, at 850 12.
-  hp: [640, 850],
+  // 2026-12-22, the critic's start for a King who always takes, 640 and 850; and on top of it what the two Miners he
+  // opens with bring down on him as they fall (hallminer.ts), so that a kill on turn one asks as much as it did.
+  hp: [800, 1005],
+  /** The parts his health bar is cut in: at each notch between two a Hall Miner steps in front of him (as asked, 2026-12-22). */
+  parts: 4,
   /** One Hall Miner comes when none has empty arms, while fewer than this many stand, unless the kit holds the horn (story 7.4). */
-  rankCap: 4,
+  rankCap: 3,
   /** The Hall Miners standing in front of him as his fight opens. */
   rankAtStart: 2,
   /** What he mends at each of his moves, unless the kit holds the menders' bucket. */
