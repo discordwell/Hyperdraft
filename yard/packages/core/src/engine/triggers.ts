@@ -42,6 +42,7 @@ export type HookEvent =
   | { readonly on: "enemyDefeated"; readonly enemy: EnemyUid }
   /** Rule 54 (LN466): the enemy that came in after the encounter started. */
   | { readonly on: "enemyArrived"; readonly enemy: EnemyUid }
+  | { readonly on: "enemyAttacked"; readonly enemy: EnemyUid }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
   | { readonly on: "caseClosed" };
 
@@ -76,6 +77,7 @@ function subjectOf(event: HookEvent): Subject | null {
       return event.subject;
     case "enemyDefeated":
     case "enemyArrived":
+    case "enemyAttacked":
       return { subj: "enemy", uid: event.enemy };
     default:
       return null;

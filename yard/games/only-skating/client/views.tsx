@@ -31,7 +31,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { BAR_H, RunBar } from "./bar.tsx";
+import { BAR_H, RunBar, placeNow } from "./bar.tsx";
+import { PartNote } from "./pops.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -41,7 +42,7 @@ import { PHONE_PAGES } from "./phone/pages.tsx";
 import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { CUT_WORDS, GodsAnswer, Offer, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
-import { ART, FIG, PLATE, TERM, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
+import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { Size } from "./shop.tsx";
 import { PartForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
@@ -266,7 +267,7 @@ function RestStop(props: Props) {
   const names = game.words?.dayOffName;
   return (
     <>
-      <PlaceBehind act={o.run.act} w={props.box.size.w} h={props.box.size.h} region="rest" />
+      <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="rest" />
       <Bar {...props} />
       <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28 }}>
         {rest !== undefined && (
@@ -282,15 +283,15 @@ function RestStop(props: Props) {
 }
 
 /**
- * The act's own place behind a page between fights, darkened under its words as the ending's is: the Rest, a reward, the
+ * Where she is, behind a page between fights, darkened under its words as the ending's is: the Rest, a reward, the
  * Shop and the fix stood as pale tiles on a bare page while the fights and scenes were the look's (T7 r5 p1,
  * looker-screen 4, first-timer 11; LN518). Act 4's is the pump room: its one stop comes before the Last Park is seen. A
  * picture, never a control.
  */
-export function PlaceBehind(props: { readonly act: number; readonly w: number; readonly h: number; readonly region: string }) {
+export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string }) {
   return (
     <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey={props.act >= 4 ? PLATE["pump-room"] : ART.plate(props.act)} w={props.w} h={props.h} fit="cover" />
+      <Art artKey={plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
       <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: PLACE_DIM }} />
     </div>
   );
@@ -406,7 +407,7 @@ function Reward(props: Props) {
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
   return (
     <>
-      {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind act={o?.run.act ?? 1} w={w} h={h} region="reward" />}
+      {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind o={o} w={w} h={h} region="reward" />}
       <Bar {...props} />
       {/* At home the body lets a pointer through to Wheels and Velvet behind it, and its own controls take theirs (T7 r6,
           looker-rules 4: a hover at their middles reached the reward's region, and "She runs the cart" never opened). */}
@@ -417,6 +418,7 @@ function Reward(props: Props) {
             had no heading, and the cut was said only to a screen reader). */}
         {!home && m.won != null && <FightWon coin={m.won} cut={m.cut ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
+        {choice?.choice === "card" && choice.all === true && <PartNote part="shopping_cart" relics={o?.run.relics ?? []} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "prizeRelic" && !home && (
@@ -496,7 +498,7 @@ function Shop(props: Props) {
   const partH = Math.floor((size.h - 2 * SHELF.parts) / 3);
   return (
     <>
-      <PlaceBehind act={pageObs(m)?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="fence" />
+      <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />
       <Bar {...props} />
       {shop !== null && (
         <ShopWithDeck
@@ -587,9 +589,10 @@ function Fix(props: Props) {
   const finish = legal.find((l) => l.action.t === "finishStudy");
   return (
     <>
-      <PlaceBehind act={o?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="study" />
+      <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="study" />
       <Bar {...props} />
       <Body region="study" rect={under(props)}>
+        {o?.screen.view === "study" && <PartNote part="stencil" relics={o.run.relics} />}
         {o?.screen.view === "study" && <Offered zone={ZONE.fix} size={o.screen.upgrades.length > 5 ? SMALL : CARD} width={o.screen.upgrades.length > 5 ? SMALL_ROW : undefined} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid, tip: fixWords(o.run.deck.find((d) => d.uid === c.uid) ?? null, c) }))} />}
         {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
         <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
@@ -643,8 +646,8 @@ export function lossWhere(o: Pick<Observation, "run"> | null): string | null {
   const glyphs = mapGlyphs(game);
   const fights = map.stops.filter((x) => x.been === "taken" && ["fight", "hard", "boss"].includes(glyphs[x.kind] ?? "")).length;
   const act = o.run.act;
-  const name = game.content.acts.find((a) => a.act === act)?.name;
-  const where = name === undefined ? `Act ${act}` : `Act ${act}, ${name}`;
+  const name = placeNow(o);
+  const where = name === null ? `Act ${act}` : `Act ${act}, ${name}`;
   return fights > 0 ? `${where}. She fell in fight ${fights}.` : `${where}.`;
 }
 
@@ -673,7 +676,7 @@ function Ending(props: Props) {
   return (
     <Body region="ending" rect={{ x: 0, y: 0, w, h }}>
       <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        <Art artKey={ART.plate(act)} w={w} h={h} fit="cover" />
+        <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(act)} w={w} h={h} fit="cover" />
         {/* The page's own ground laid over it, so its words read as they did on the bare page. */}
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
@@ -696,7 +699,7 @@ function EndingWords(props: Props & { readonly won: boolean; readonly named: str
           {named}
         </p>
       )}
-      {!won && <LossPicture act={act} w={Math.min(560, Math.round(props.box.size.w * 0.46))} where={lossWhere(pageObs(props.model))} />}
+      {!won && <LossPicture plate={isUnder(pageObs(props.model)) ? PLATE.undercity : ART.plate(act)} w={Math.min(560, Math.round(props.box.size.w * 0.46))} where={lossWhere(pageObs(props.model))} />}
       {said !== null && (
         <div data-loss-act={act} style={{ position: "relative" }}>
           <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
@@ -717,12 +720,12 @@ function EndingWords(props: Props & { readonly won: boolean; readonly named: str
  * A lost run's picture: the act's place where she fell, framed as a picture of the run's (story 8.6: one picture an act),
  * and under it where she fell (`lossWhere`).
  */
-export function LossPicture(props: { readonly act: number; readonly w: number; readonly where: string | null }) {
+export function LossPicture(props: { readonly plate: string; readonly w: number; readonly where: string | null }) {
   const h = Math.round((props.w * 9) / 16);
   return (
     <figure data-region="loss-picture" style={{ position: "relative", margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
       <div aria-hidden="true" style={{ width: props.w, height: h, overflow: "hidden", border: "2px solid var(--line)", boxShadow: "0 10px 30px var(--shadow)" }}>
-        <Art artKey={ART.plate(props.act)} w={props.w} h={h} fit="cover" />
+        <Art artKey={props.plate} w={props.w} h={h} fit="cover" />
       </div>
       {props.where !== null && (
         <figcaption data-loss-where style={{ fontSize: "var(--fs-md)", color: "var(--game-pearl)" }}>

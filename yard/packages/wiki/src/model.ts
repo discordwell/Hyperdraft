@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
@@ -184,7 +184,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
   const behaviour = describeEnemy(game, def);
   const itc = withVoice({ game, combat: null }, "it");
-  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: actionText(itc, act, "enemy"), chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
+  const intents = def.pattern.actions.map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
