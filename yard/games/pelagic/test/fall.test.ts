@@ -1,0 +1,247 @@
+// The rules under every card: in what order things happen, who makes room, what is counted when, what a card costs and
+// what the deck deals. The cards here are made for the test; a hunter alone strikes for 4 on turn 2.
+
+import { describe, expect, it } from "vitest";
+import { legalActions } from "../../../packages/core/src/index.ts";
+import { FIGHTS, STARTER } from "../content/keys.ts";
+import { idOf } from "../mechanics/fall/data.ts";
+import { costNow, manaNow } from "../mechanics/fall/mana.ts";
+import { fallOf } from "../mechanics/state.ts";
+import { act, endTurn, fallIn, fightOf, flat, packWith, read } from "./helpers/fight.ts";
+import type { Given } from "./helpers/water.ts";
+import { Water } from "./helpers/water.ts";
+
+const mine = { of: "mine", least: 1, most: 1 } as const;
+const pack = packWith(
+  {
+    wee: { body: [1, 1], cost: { generic: 1, pips: {} } },
+    big: { body: [5, 5], cost: { generic: 5, pips: {} } },
+    drown: { rule: ["cast: sink(aim)"], ask: mine },
+    pull: { rule: ["cast: lift(aim)"], ask: mine },
+    spill: { rule: ["cast: drop(2)"] },
+    shoal: { rule: ["cast: fry(6)"] },
+    still: {},
+    // hearers
+    toll: { body: [1, 9], rule: ["sinks yours: drop(1)"] },
+    counter: { body: [1, 9], rule: ["joins yours: hit(hunter,1)"] },
+    adder: { body: [1, 9], rule: ["trick: grow(me,1)"] },
+    doubler: { body: [1, 9], rule: ["trick: double(me)"] },
+    // loops
+    spring: { body: [1, 9], rule: ["drops: drop(1)"] },
+    echo: { body: [1, 9], rule: ["drops: hit(hunter,1); drop(1)"] },
+    // moves itself
+    bouncer: { body: [1, 1], rule: ["joins: lift(me)"] },
+    mayfly: { body: [1, 1], rule: ["joins: sink(me)"] },
+    phoenix: { body: [1, 1], rule: ["sinks oncefight: rejoin(me)"] },
+    boomerang: { rule: ["cast: hit(hunter,1); comeback(1)"] },
+    // counts
+    tide: { rule: ["cast: drop(yours); fry(1); drop(yours)"] },
+    burst: { rule: ["cast: drop(3); hit(hunter,food)"] },
+    // foes
+    spiny: { body: [1, 9], rule: ["struck: hit(it,2)"] },
+    // looks
+    scry: { rule: ["cast: look(3)"] },
+    seer: { body: [1, 1], rule: ["joins: look(2); drop(1)", "ends: look(3)"] },
+    reader: { body: [1, 9], rule: ["draws: hit(hunter,1)"] },
+    glow: { cost: { generic: 1, pips: { glow: 1 } } },
+    gold: { cost: { generic: 1, pips: { glow: 1, drift: 1 } } },
+    two: { cost: { generic: 2, pips: {} } },
+  },
+  { kelp: "fight: fry(1); hit(hunter,3)" },
+);
+const at = (given: Given): Water => new Water(given, pack);
+const FULL = Array(6).fill("big") as string[];
+
+describe("one thing after another", () => {
+  it("those who hear a thing answer in the order they joined, each once", () => {
+    expect(at({ floor: ["adder", "doubler", "wee"], hand: ["still"] }).cast("still").floor).toEqual(["adder 2/10", "doubler 2/9", "wee 1/1"]);
+    const a = at({ floor: ["toll", "wee", "toll"], hand: ["drown"] }).cast("drown", { name: ["wee"] });
+    expect(a.food).toBe(1 + 2);
+  });
+  it("one that sinks before its turn to answer says nothing; its own sinking it always hears", () => {
+    const w = at({ floor: ["toll", "toll"], hand: ["drown"] }).cast("drown", { name: ["toll"] });
+    expect(w.food).toBe(3 + 1 + 1);
+  });
+  it("what a trick does is done whole before anything answers it", () => {
+    const w = at({ floor: ["big^1"], hand: ["burst"], keepsakes: ["cork"] }).cast("burst");
+    expect([w.dealt, w.food]).toEqual([3, 3]);
+  });
+  it("a count is taken as its line starts: a follower that joins in the middle of it is not in it", () => {
+    expect(at({ floor: ["big", "big"], hand: ["tide"] }).cast("tide").food).toBe(4);
+  });
+  it("a thing that sets itself off goes on ninety-nine times in a turn and no more", () => {
+    const w = at({ floor: ["echo"], hand: ["spill"] }).cast("spill");
+    expect([w.dealt, w.food]).toEqual([99, 2 + 99]);
+    const both = at({ floor: ["spring", "echo"], hand: ["spill"] }).cast("spill");
+    expect([both.dealt, both.food]).toEqual([99, 2 + 99 + 99]);
+  });
+  it("a foe that hits one is who it answers, and a kin sinks of the answer", () => {
+    expect(at({ floor: ["spiny"], kin: ["kin-squid-1"] }).end([["spiny", "g>kin-squid-1"]]).kin).toEqual([]);
+    expect(at({ floor: ["spiny"] }).end([["spiny", "g>h"]]).dealt).toBe(2);
+  });
+});
+
+describe("the floor", () => {
+  it("six fry on to a full floor are six that join and six that sink", () => {
+    const w = at({ floor: [...FULL.slice(1), "counter"], hand: ["shoal"] }).cast("shoal");
+    expect([w.dealt, w.food, w.floor.length]).toEqual([6, 6, 6]);
+    expect(w.floor.filter((f) => f.startsWith("big")).length).toBe(5);
+  });
+  it("a seventh sinks a fry first, then the smallest, and it may be the newcomer; its joining is done before", () => {
+    expect(at({ floor: ["fry", ...FULL.slice(1)], hand: ["wee"] }).cast("wee").floor).toEqual([...(Array(5).fill("big 5/5") as string[]), "wee 1/1"]);
+    const w = at({ floor: FULL, hand: ["krill"] }).cast("krill");
+    expect([w.floor.length, w.spent]).toEqual([6, ["krill"]]);
+  });
+  it("a card that leaves or sinks as it joins lies where it went, once", () => {
+    const up = at({ hand: ["bouncer"] }).cast("bouncer");
+    expect([up.floor, up.hand, up.spent]).toEqual([[], ["bouncer"], []]);
+    const down = at({ hand: ["mayfly"] }).cast("mayfly");
+    expect([down.floor, down.hand, down.spent, down.food]).toEqual([[], [], ["mayfly"], 1]);
+    const back = at({ hand: ["phoenix", "drown", "drown"] }).cast("phoenix").cast("drown", { name: ["phoenix"] });
+    expect([back.floor, back.spent]).toEqual([["phoenix 1/1"], ["drown"]]);
+    expect(back.cast("drown", { name: ["phoenix"] }).spent).toEqual(["drown", "drown", "phoenix"]);
+  });
+  it("a trick that comes back to the hand is played again, and pays again", () => {
+    const w = at({ hand: ["boomerang"] }).cast("boomerang").cast("boomerang");
+    expect([w.dealt, w.hand, w.spent]).toEqual([2, ["boomerang"], []]);
+  });
+  it("one that goes back to the hand loses its growth, its damage and its place", () => {
+    expect(at({ floor: ["big^3"], hand: ["pull"] }).cast("pull", { name: ["big"] }).cast("big").floor).toEqual(["big 5/5"]);
+  });
+  it("a new follower strikes from her next turn, and guards at once", () => {
+    const w = at({ hand: ["big"] }).cast("big");
+    expect(() => w.end([["big", "s"]])).toThrow();
+    expect(w.end([["big", "g>h"]]).hurt).toBe(0);
+    expect(w.end([["big", "s"]]).dealt).toBe(5);
+  });
+});
+
+describe("looks", () => {
+  const deck = ["nip", "big", "wee", "scraps"];
+  it("she takes one of the cards shown, and the others go under the deck in their order", () => {
+    const w = at({ hand: ["scry"], deck }).cast("scry");
+    expect(legalActions(pack, w.state).map((l) => l.action.t)).toEqual(["scryPlace", "scryPlace", "scryPlace"]);
+    w.pick("big");
+    expect([w.hand, w.deck, w.spent]).toEqual([["big"], ["scraps", "nip", "wee"], ["scry"]]);
+  });
+  it("a look waits until all the rest of the play is done, and the follower stands meanwhile", () => {
+    const w = at({ hand: ["seer"], deck }).cast("seer");
+    expect([w.food, w.floor, w.es.enc.pending === null]).toEqual([1, ["seer 1/1"], false]);
+    expect(w.pick("nip").hand).toEqual(["nip"]);
+  });
+  it("nothing is asked after END TURN: the dearest card is taken", () => {
+    const w = at({ floor: ["seer"], deck: ["nip", "big", "wee", "scraps", "still", "still"] }).end();
+    expect([w.es.enc.pending, w.hand]).toEqual([null, ["big", "scraps", "still"]]);
+  });
+  it("a card taken is no card drawn", () => {
+    expect(at({ floor: ["reader"], hand: ["scry"], deck }).cast("scry").pick("big").dealt).toBe(0);
+  });
+});
+
+describe("mana", () => {
+  /** As a turn starts with these laid: only what they give. */
+  const refilled = (sources: string[], hand: string[]): Water => {
+    const w = at({ sources, hand });
+    w.take({ t: "endTurn", payload: "" });
+    return w;
+  };
+  it("a colour is paid by that colour alone, and what is short is said", () => {
+    const w = refilled(["source-heat", "source-heat"], ["glow"]);
+    expect(manaNow(w.s)).toBe(2);
+    expect(() => w.cast("glow")).toThrow();
+    expect(refilled(["source-heat", "source-glow"], ["glow"]).cast("glow").s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: 0 });
+  });
+  it("a source of two colours pays either, as the cost needs it", () => {
+    const w = refilled(["dim-water", "source-glow", "source-heat"], ["gold"]);
+    w.cast("gold");
+    expect(manaNow(w.s)).toBe(0);
+    // Glow is wanted by the card, so the plain Glow must not pay the generic part before the two-coloured one has chosen.
+    const odd = refilled(["dim-water", "dim-water", "source-heat"], ["gold"]);
+    odd.cast("gold");
+    expect(manaNow(odd.s)).toBe(0);
+  });
+  it("mana comes anew each turn, and what is left is gone", () => {
+    const w = refilled(["source-heat", "source-heat"], ["two"]);
+    w.take({ t: "endTurn", payload: "" });
+    expect(manaNow(w.s)).toBe(2);
+  });
+  it("one source a turn", () => {
+    const w = refilled([], ["source-glow", "source-heat"]).cast("source-glow");
+    expect([w.sources, w.s.mana.glow]).toEqual([1, 1]);
+    expect(() => w.cast("source-heat")).toThrow();
+    expect(w.end().cast("source-heat").sources).toBe(2);
+  });
+  it("a Young one costs 1, and the whole card its price", () => {
+    const w = at({ hand: ["wreckfish"] });
+    const uid = w.es.enc.piles.hand[0]!.uid;
+    expect(costNow(w.es, w.s, uid)).toEqual({ generic: 4, pips: {} });
+    expect(w.cast("wreckfish", { young: true }).paid).toBe(1);
+  });
+});
+
+describe("the ink", () => {
+  it("each colour does its own; the next ink takes a card more, once a turn", () => {
+    const w = at({ hand: ["krill", "big", "wee", "still"], kin: ["kin-thread-1"] }).ink("big:h");
+    expect([w.dealt, w.kin]).toEqual([1, []]);
+    expect(() => w.ink("wee:g", "still:d")).toThrow();
+    w.end();
+    expect(() => w.ink("wee:g")).toThrow();
+    w.ink("wee:g", "still:d");
+    expect([w.mark("hunter", "dazzled"), w.floor]).toEqual([1, ["ghost 0/3"]]);
+  });
+});
+
+describe("a fight opens", () => {
+  const deck = STARTER.map(idOf);
+  it("on six cards, two or three of them sources, and never a turn after without a source or a card to play while the deck holds one", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      let s = fightOf(pack, "a1_long", deck, { seed, hp: 80 });
+      const kinds = (): [number, number] => {
+        const es = read(pack, s);
+        const n = es.enc.piles.hand.filter((h) => es.run.deck[h.uid]!.card.startsWith("source_")).length;
+        return [n, es.enc.piles.hand.length - n];
+      };
+      const [sources, others] = kinds();
+      expect([seed, sources === 2 || sources === 3, sources + others]).toEqual([seed, true, 6]);
+      for (let turn = 2; turn <= 4 && s.screen.screen === "encounter"; turn++) {
+        const lay = legalActions(pack, s).find((l) => l.action.t === "play" && read(pack, s).run.deck[l.action.card]!.card.startsWith("source_"));
+        if (lay !== undefined) s = act(pack, s, lay.key).state;
+        s = endTurn(pack, s).state;
+        const [a, b] = kinds();
+        const left = read(pack, s).enc.piles.unseen.map((u) => read(pack, s).run.deck[u]!.card.startsWith("source_"));
+        expect([seed, turn, a > 0 || !left.includes(true), b > 0 || !left.includes(false)]).toEqual([seed, turn, true, true]);
+      }
+    }
+  });
+  it("with a stone for Act 2 and two for Act 3: she picks their colours before anything else, and they pay each turn", () => {
+    let s = fightOf(pack, "a2_red", [...deck, "still"], { act: 2 });
+    expect(legalActions(pack, s).every((l) => l.action.t === "mech")).toBe(true);
+    s = act(pack, s, legalActions(pack, s)[0]!.key).state;
+    expect(manaNow(fallIn(pack, s))).toBe(1);
+    s = endTurn(pack, s).state;
+    expect(manaNow(fallIn(pack, s))).toBe(1);
+    expect(fallIn(pack, fightOf(pack, "a3_unfed", deck, { act: 3 })).stones.n).toBe(2);
+  });
+  it("with the kit beside her at the whale, able to act, and what waits for room comes when there is some", () => {
+    const boss = FIGHTS.find((f) => f.act === 3 && f.tier === "boss")!.key;
+    const s = fightOf(pack, idOf(boss), deck, { act: 3, kit: ["kit-first", "kit-freed", "kit-sparks", "kit-unfed", "kit-pigs"] });
+    const f = fallIn(pack, s);
+    expect([f.followers.length, f.kitWaiting.length, f.followers.every((x) => !x.isNew)]).toEqual([6, 2, true]);
+    expect(f.ledger.turn.joined).toBe(0);
+  });
+  it("with what her keepsakes do as it opens, once", () => {
+    const s = fightOf(pack, "a1_first_fangs", deck, { keepsakes: ["kelp"] });
+    const es = read(pack, s);
+    expect([fallOf(es)!.followers.map((f) => f.key), es.enc.enemies[0]!.maxHp - es.enc.enemies[0]!.hp]).toEqual([["fry"], 3]);
+  });
+});
+
+describe("what is told", () => {
+  it("each thing once, with whose doing it was", () => {
+    const w = at({ floor: ["toll", "wee"], hand: ["drown"] });
+    const ways = legalActions(pack, w.state).filter((l) => l.action.t === "play" && l.action.how === `f${w.follower("wee").id}`);
+    const r = act(pack, w.state, ways[0]!.key);
+    const told = flat(r.events as never).flatMap((e) => (e.e === "mech" ? [`${e.ev} ${(e.about as { own?: { cause?: { key: string } } } | undefined)?.own?.cause?.key ?? ""}`] : []));
+    expect(told).toEqual(["sink drown", "drop wee", "sounds toll", "drop toll"]);
+  });
+});
