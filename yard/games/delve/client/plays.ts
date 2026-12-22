@@ -1,0 +1,122 @@
+// A card's act on the stage, read off the Work's log (../../../packages/shell/src/game.ts Beat "pose"): the pose beat
+// that names the card, with where it acts, on whom, how many blows, what it digs and what acts after it (plan.ts). The
+// skin plays it (skin/actor.ts, skin/acts.ts).
+//
+// A turn is a chain: she acts along her row and each act runs straight into the next. So the more things a Work fires,
+// the shorter each one's way in, and a long turn never gets slow (BRIEF 5.99, 2026-12-22).
+
+import type { Block, FigureId, Log } from "../../../packages/shell/src/game.ts";
+import { isBlock } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { cardData, cardWidth } from "../mechanics/course/data.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
+import type { ActBeat, Plan, Spot } from "./plan.ts";
+import type { DelveEvent, DelveObs, DelveView } from "./shape.tsx";
+import { HERO, foeFigure } from "./shape.tsx";
+import { moveOf } from "./skin/acts.ts";
+import { METAL } from "./skin.tsx";
+import { courseOf } from "./table.tsx";
+
+type At = { readonly view: DelveView; readonly obs: DelveObs | null; readonly before?: DelveObs | null };
+type Mech = Extract<DelveEvent, { readonly e: "mech" }>;
+
+const isCourse = (e: DelveEvent, ev: string): e is Mech => e.e === "mech" && e.by === COURSE && e.ev === ev;
+const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? x.children.flatMap(flat) : [x]);
+
+/** The way in to an act, in ms at Normal: from the card's beat to its blow, or to its work done. */
+const LEAD = {
+  /** From her own place to a foe, and to the rock face. */
+  far: 330,
+  /** From one foe's side, or the block before, to the next: she set off as the last blow landed. */
+  chained: 250,
+  /** To a block, for what no blow follows. */
+  block: 270,
+  /** A thing that stands already, or stands beside the course: seen to, not built again. */
+  tended: 190,
+  /** The same card once more: drawn back and done again where she is. */
+  again: 170,
+} as const;
+/** The shell starts nothing after a pose sooner than this (packages/shell/src/stage/timing.ts `pose`). */
+const LEAST = 140;
+
+/** How much of its way in an act keeps in a Work that fires `n` things. */
+export const paceOf = (n: number): number => (n <= 3 ? 1 : n >= 10 ? .5 : [.9, .8, .72, .65, .6, .55][n-4]!);
+
+/** The things a list of a Work's events fires, each with what it does: the events up to the next. */
+function firesOf(list: Log<DelveEvent>): { readonly fired: Mech; readonly does: readonly DelveEvent[] }[] {
+  const out: { fired: Mech; does: DelveEvent[] }[] = [];
+  for (const x of list) {
+    if (!isBlock(x) && isCourse(x, "fired")) out.push({ fired: x, does: [] });
+    else out.at(-1)?.does.push(...flat(x));
+  }
+  return out;
+}
+
+/** The card of a uid, by its id, or null where no page knows it (a log made by hand). */
+function cardOf(uid: number | undefined, at: At): string | null {
+  if (uid === undefined) return null;
+  for (const o of [at.before, at.obs]) {
+    const card = o?.inner.run.deck?.find((c) => (c.uid as unknown as number) === uid)?.card;
+    if (card !== undefined) return card;
+  }
+  return null;
+}
+
+/** The middle of the blocks a card lies on. */
+function spotOf(fired: Mech, card: string): Spot {
+  const block = fired.about?.block ?? -1;
+  if (block < 0) return null;
+  const def = game.content.cards[card as keyof typeof game.content.cards], data = cardData(game, card);
+  const width = def === undefined || data === null ? 1 : cardWidth(def, data, COURSE_TUNING);
+  return block + (Math.max(1, width) - 1) / 2;
+}
+
+/** Whom a fire lands its blows on, a blow each. */
+const blowsOf = (does: readonly DelveEvent[]): FigureId[] => does.flatMap((e) => (e.e === "hit" && e.attack && e.target.unit === "enemy" ? [foeFigure(e.target.uid)] : []));
+/** Whom a fire is done to: those it strikes, else those it marks. */
+function onOf(does: readonly DelveEvent[]): FigureId[] {
+  const struck = blowsOf(does);
+  const marked = does.flatMap((e) => ((e.e === "status" || e.e === "block") && e.unit.unit === "enemy" ? [foeFigure(e.unit.uid)] : []));
+  return [...new Set(struck.length > 0 ? struck : marked)];
+}
+const digsOf = (does: readonly DelveEvent[]): number => {
+  const first = does[0];
+  return first !== undefined && (isCourse(first, "dug") || isCourse(first, "quiet")) ? first.n : 0;
+};
+
+/** The metal of the seam being dug, as its ink, or null in a fight with none. */
+function metalOf(at: At): string | null {
+  const seam = courseOf(at.before ?? at.obs)?.seam;
+  const name = seam === undefined ? undefined : TIER_NAMES[seam.metal];
+  return name === undefined ? null : METAL[name];
+}
+
+/** The pose beat of a `fired` event of the Work whose events are `list`, or null where nobody knows its card. */
+export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | null {
+  const fires = firesOf(list);
+  const i = fires.findIndex((f) => f.fired === fired);
+  const card = cardOf(fired.about?.card, at);
+  if (i < 0 || card === null) return null;
+  const { does } = fires[i]!;
+  const spot = spotOf(fired, card), digs = digsOf(does), blows = blowsOf(does);
+  const move = moveOf(card, digs > 0);
+  let on = onOf(does);
+  if (on.length === 0 && move.stand === "foe") {
+    const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
+    if (front !== undefined) on = [foeFigure(front.uid)];
+  }
+  let nth = 1;
+  while (fires[i-nth]?.fired.about?.card === fired.about?.card) nth++;
+  const built = fires.slice(0, i+1).some((f) => f.does.some((e) => isCourse(e, "built") && e.about?.card === fired.about?.card));
+  const type = move.pieces.some((p) => p.of === "wall" || p.of === "cairn" || p.of === "prop" || p.of === "glow") && move.stand === "block";
+  const stood = spot === null || (type && !built && at.view.row.every((l) => l.uid !== (fired.about?.card as unknown as number)));
+  const next = fires[i+1], then = next === undefined ? null : cardOf(next.fired.about?.card, at);
+  const plan: Plan = {
+    spot, on, blows, digs, nth, stood,
+    metal: metalOf(at),
+    lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 ? LEAD.chained : LEAD.far) : LEAD.block))),
+    then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, on: onOf(next.does)[0] ?? null },
+  };
+  return { beat: "pose", who: HERO, pose: card, as: "idle", plan };
+}
