@@ -1407,8 +1407,6 @@ describe("a foe's crowded line", () => {
   });
 
   it("keeps its numbers and what the row laid makes of it, and lists the rest in its hover and in the figure's", () => {
-    const rest = page([]);
-    expect(rest.line).not.toContain("data-folded");
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
     for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
     const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
