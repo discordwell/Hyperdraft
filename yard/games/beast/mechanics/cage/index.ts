@@ -37,7 +37,7 @@ import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
-import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./foes/index.ts";
+import { foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
 import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
@@ -463,6 +463,8 @@ export const cage: Mechanic = {
     },
     text: cageOpText,
   },
+  // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
+  playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) ? "hand" : null),
   // Cards of his hand a card's word asks for: Read Me the Rules' discards, and what goes in the Cardboard Box (ops/turn.ts).
   handChoice: {
     take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
