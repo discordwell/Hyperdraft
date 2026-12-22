@@ -3,11 +3,11 @@
 // game's numbers is read against.
 //
 //   node games/last-train/players/whole.ts [--runs 40] [--from 0] [--bot greedy|t2] [--tuning core-ash] [--regular] [--threads 7]
-//        [--with 'tuning.mech.train.highball=1'] [--out rows.jsonl] [--cards] [--fights]
+//        [--with 'tuning.mech.train.highball=1'] [--foes 2e:hp=120,hits=130] [--out rows.jsonl] [--cards] [--fights]
 //   node games/last-train/players/whole.ts --read rows.jsonl [--read more.jsonl] [--cards] [--fights]
 //
 // One row a run goes to --out, and --read prints the same of rows already played. --cards and --fights add a line for each.
-// The nth run is the same start under every tuning.
+// --foes plays an act's foes at a share of their numbers (scaled.ts). The nth run is the same start under every tuning.
 
 import { appendFileSync, readFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -22,6 +22,7 @@ import { KINDS } from "../mechanics/train/cards.ts";
 import { applySets, loadPack } from "./forks.ts";
 import type { FightRecord } from "./record.ts";
 import { playFight, trainRunOf } from "./record.ts";
+import { scaled } from "./scaled.ts";
 
 type Fight = Pick<FightRecord, "fight" | "act" | "tier" | "won" | "capped" | "hpStart" | "hpEnd" | "turns" | "flatcars"> & { readonly deck: readonly string[] };
 type Offer = { readonly offered: readonly string[]; readonly taken: string | null };
@@ -36,7 +37,7 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, out: { type: "string" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
@@ -132,7 +133,8 @@ function print(rows: readonly Row[]): void {
 }
 
 if (isMainThread) {
-  if (o.read !== undefined) print(o.read.flatMap((f) => readFileSync(f, "utf8").trim().split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Row)));
+  // The last line of a file still being written is not whole.
+  if (o.read !== undefined) print(o.read.flatMap((f) => readFileSync(f, "utf8").split("\n").slice(0, -1).map((l) => JSON.parse(l) as Row)));
   else {
     let at = Number(o.from);
     const end = at + Number(o.runs);
@@ -154,7 +156,7 @@ if (isMainThread) {
   }
 } else {
   const sets = Object.fromEntries(o.with.map((w): [string, Json] => [w.slice(0, w.indexOf("=")), JSON.parse(w.slice(w.indexOf("=") + 1)) as Json]));
-  const game = applySets(withNamedTuning(await loadPack(), o.tuning), sets, "--with");
+  const game = o.foes.reduce(scaled, applySets(withNamedTuning(await loadPack(), o.tuning), sets, "--with"));
   parentPort!.on("message", (n: number | null) => {
     if (n === null) parentPort!.close();
     else parentPort!.postMessage(playNth(game, n));
