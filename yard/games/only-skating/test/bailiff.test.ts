@@ -14,7 +14,10 @@ import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { bailiffsYours } from "../mechanics/state.ts";
-import { DEBT, KINDS } from "../mechanics/types.ts";
+import { DEBT, KINDS, emptyBar } from "../mechanics/types.ts";
+import { landPrice } from "../mechanics/line/observe.ts";
+import { game } from "../content/index.ts";
+import { fight } from "../content/keys.ts";
 import { debtIn, endTurn, fightOf, flat, lineIn, nextFight, play, read, yoursDealt } from "./helpers/fight.ts";
 import { FOE, FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
 
@@ -394,6 +397,27 @@ describe("a Bailiff whose debt is paid fights on her side", () => {
     const s = plantHand(quiet, fightOf(quiet, FX.boss, DECK, { debt: paid("hands") }), ["kickflip"], 9);
     expect(helps(playAndLand(quiet, s, ["kickflip"]))).toEqual([]);
     expect(helps(endTurn(quiet, s, "ride"))).toEqual([]);
+  });
+
+  it("hits nobody who came in as her landing cleared the room, and hits one who got back up from it; the Land button says which", () => {
+    const at = (key: string): GameState => {
+      const s = structuredClone(fightOf(game, fight(key) as string, DECK, { debt: paid("flip"), difficulty: "hard", act: 2 }));
+      debtIn(game, s).landed.flip = 2;
+      const line = lineIn(game, s);
+      line.cards = [{ uid: 1, key: "ollie", tier: 0, points: 90_000, plain: false, put: emptyBar() }];
+      line.trickPoints = 90_000;
+      return s;
+    };
+    const hits = debtTuning(game).yours.per[1]! * 2;
+    for (const [key, dealt] of [["a2-boss", []], ["a2-hunt", [hits]]] as const) {
+      const s = at(key);
+      const foe = read(game, s).enc.enemies[0]!.uid as number;
+      const says = landPrice(read(game, s), lineIn(game, s), foe).words;
+      const r = endTurn(game, s, `land:${foe}`);
+      expect([key, yoursDealt(events(r))]).toEqual([key, dealt]);
+      expect([key, says.includes(`Bailiff hits for ${hits} more.`)]).toEqual([key, dealt.length > 0]);
+      expect([key, read(game, r.state).enc.enemies.map((e) => e.maxHp - e.hp)[0]]).toEqual([key, dealt.length > 0 ? Math.floor(read(game, s).enc.enemies[0]!.maxHp / 2) + hits : 0]);
+    }
   });
 
   it("while his debt is owed he hits nobody for her", () => {
