@@ -7,7 +7,7 @@ import type { Game, MapRules, MapState } from "../../src/index.ts";
 import { mapFaults, makeMap } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { seed } from "../../src/ids.ts";
-import { mkCase, world } from "./world.ts";
+import { mkAct, mkCase, world } from "./world.ts";
 
 const RULES: MapRules = {
   kinds: {
@@ -115,5 +115,33 @@ describe("a counted kind a player only comes to by choice", () => {
     const from = map.stops.find((s) => s.to.includes(elite.id))!;
     const alone = { ...map, stops: map.stops.map((s) => (s.id === from.id ? { ...s, to: [elite.id] } : s)) };
     expect(mapFaults(game, alone)).toContainEqual(`${from.id} leads to a elite and nowhere else`);
+  });
+});
+
+// Beast, 2026-12-22: a rest belongs on the first half of its later acts' maps, and the first act's maps were to stay as they were.
+describe("a count that names its acts", () => {
+  const cases = [mkCase("n1"), mkCase("n2"), mkCase("n3"), mkCase("m1", { act: 2 }), mkCase("m2", { act: 2 }), mkCase("m3", { act: 2 })];
+  const twoActs = (rules: MapRules): Game => {
+    const g = world({ cases, acts: [mkAct({ act: 1, pool: ["n1", "n2", "n3"] }), mkAct({ act: 2, pool: ["m1", "m2", "m3"] })] });
+    return { ...g, content: { ...g.content, map: rules } };
+  };
+  // The second act here has no elite rooms, so the elites' count names the first.
+  const counts: MapRules["counts"] = { elite: { ...RULES.counts!["elite"]!, acts: [1] } };
+  const plain = twoActs({ ...RULES, counts });
+  const named = twoActs({ ...RULES, counts: { ...counts, rest: { ways: 2, before: { row: 4, least: 1 }, acts: [2] } } });
+  const mapIn = (game: Game, act: 1 | 2, s: number): MapState => makeMap(game, { ...initialRun(game, { seed: seed(s), difficulty: "regular" }), act }, act);
+  const early = (map: MapState): number => map.stops.filter((s) => s.kind === "rest" && s.row < 4).length;
+
+  it("holds on their maps and leaves every other act's as it was", () => {
+    let none = 0;
+    for (let n = 1; n <= 200; n++) {
+      const s = n * 7919 + 1;
+      expect(mapIn(named, 1, s), `seed ${n}`).toEqual(mapIn(plain, 1, s));
+      const second = mapIn(named, 2, s);
+      expect(mapFaults(named, second), `seed ${n}`).toEqual([]);
+      expect(early(second), `seed ${n}`).toBeGreaterThanOrEqual(1);
+      if (early(mapIn(plain, 2, s)) === 0) none++;
+    }
+    expect(none).toBeGreaterThan(0);
   });
 });
