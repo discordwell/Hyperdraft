@@ -1,32 +1,27 @@
 // Moult: the pack. Cards in content/cards, beasts and their fights in content/foes, the rule in mechanics/moult.ts.
 
-import type { CardDef, Content, Game, LeadDef, Passives, RelicDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, cardId, caseId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
+import type { CardDef, Content, Game, LeadDef, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardId, caseId, indexById, leadId } from "../../../packages/core/src/index.ts";
 import { eventFaults, eventHub, rules } from "../../../packages/mechanics/src/index.ts";
 import { EVENTS } from "./events.ts";
 import { economy, road } from "./road.ts";
 import { firstCards } from "./cards/first.ts";
-import { rule } from "./cards/kit.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
+import { favors, jarCards, jars } from "./potions.ts";
+import { WEDGE, relics } from "./relics.ts";
+import { withBeasts } from "../mechanics/beasts.ts";
 import { moultRule } from "../mechanics/moult.ts";
-
-// ---- relics ---------------------------------------------------------------------------------------------------------
-
-const relic = (id: string, name: string, rarity: RelicDef["rarity"], says: string, passives: Passives): RelicDef => ({ id: relicId(id), name, rarity, says, passives });
-const RELICS = [
-  relic("wedge", "Iron Wedge", "starter" as RelicDef["rarity"], "The first time each fight that you end your turn Soft, foes do half damage until your next.", { triggers: [], statics: [rule("wedge")] }),
-  relic("stone", "Stomach Stone", "common", "When you moult, keep 6 Shell.", { triggers: [], statics: [rule("keeps", 6)] }),
-];
+import { withThings } from "../mechanics/things.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
-const CARDS: CardDef[] = [...firstCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }];
+const CARDS: CardDef[] = [...firstCards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }];
 const FOES = [...beasts1];
 const FIGHTS = [...fights1];
 
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
 const lead = (kind: LeadDef["kind"], target: string): LeadDef => ({ id: leadId(kind), act: 1, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(target) }, reads: [] });
-const LEADS = [lead("midpoint", "a1_hornet"), lead("elite", "a1_ants"), lead("pool", "a1_sexton"), lead("street", "a1_tiger")];
+const LEADS = [lead("midpoint", "a1_sextons"), lead("elite", "a1_antlion"), lead("pool", "a1_heap"), lead("street", "a1_trapjaw")];
 
 // ---- numbers: prices, pay and the map in content/road.ts --------------------------------------------------------------------------------------------------------
 
@@ -46,8 +41,8 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health
 
 const content: Content = {
   name: "moult", economy, tuning,
-  cards: indexById(CARDS), relics: indexById(RELICS), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
-  acts: [{ act: 1, name: "Hanger Wood", coldOpens: [caseId("a1_hornet")], boss: { variants: [], fallback: caseId("a1_stag") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
+  cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(LEADS), people: {}, flags: {},
+  acts: [{ act: 1, name: "Hanger Wood", coldOpens: [caseId("a1_watchman")], boss: { variants: [], fallback: caseId("a1_stag") }, midpoint: leadId("midpoint"), elites: [leadId("elite")], pool: [leadId("pool")], street: [leadId("street")] }],
   starterDeck: ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "plate", "crusher", "eyes"].map((k) => cardId(k)),
   hardJunk: cardId("grit_in"),
   map: road(FIGHTS, FOES),
@@ -57,4 +52,4 @@ const content: Content = {
   },
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: { ...moultRule, check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS) } } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withThings({ ...withBeasts(moultRule), check: (g) => eventFaults(g, EVENTS), hub: eventHub(EVENTS) }, { start: WEDGE, jars }) } }, statuses, words };
