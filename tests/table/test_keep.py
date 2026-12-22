@@ -94,10 +94,11 @@ def _without(body, kind: int, at: int):
     def look(w):
         if type(w) is not list:
             return w
-        if w[:2] == ["o", kind]:
-            dropped.append(w[at])
-            w = w[:at] + w[at + 1:]
-        return [w[0], *map(look, w[1:])] if w else w
+        if w[:2] in (["o", kind], ["b", kind]):
+            here = at + (w[0] == "b")  # what it holds stands before its fields
+            dropped.append(w[here])
+            w = w[:here] + w[here + 1:]
+        return [look(x) for x in w]
 
     def numbered(w) -> bool:
         return type(w) is list and w != [] and (w[0] not in "tfpeg" or any(map(numbered, w[1:])))

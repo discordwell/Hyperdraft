@@ -170,7 +170,7 @@ class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
     #: Nothing in the rules reads what has happened longer ago than the move it happened in.
-    passing = {"GameState.event_log": EventLog(), "PrioritySystem._zone_abilities": {}}
+    passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
