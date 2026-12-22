@@ -634,7 +634,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
     options = tuple(g.names(pool))
     count = f"{prompt} ({len(got) + 1} of {high})" if high > 1 else prompt
     g.ask(seat, kind, count, options, _pick_more, got, pool, low, high, kind, prompt, then, data, stop, where, more,
-          stop=stop if len(got) >= low else None, where=where, floor=floor, **dict(more))
+          stop=None if len(got) < low else stop if got else "None", where=where, floor=floor, **dict(more))
 
 
 # ---------------------------------------------------------------- the deal

@@ -290,7 +290,7 @@ def amp(g: Game, me: int, a: Attack) -> None:
 def motivate(g: Game, me: int) -> None:
     waiting = [c for c in g.seats[me].discard if g.cards[c].kind == ENERGY]
     if waiting and g.seats[me].bench:
-        g.ask(me, "target", "Motivate: attach Energy to", own_bench(g, me), _motivate_who, stop="Nobody",
+        g.ask(me, "target", "Motivate: who gets the Energy?", own_bench(g, me), _motivate_who, stop="Nobody",
               label="Attach to {}", source="Motivate")
 
 
@@ -659,7 +659,7 @@ def _crispin_two(g: Game, me: int, got: tuple) -> None:
 
 def _crispin_who(g: Game, me: int, got: tuple) -> None:
     if got:
-        g.ask(me, "attach", f"Crispin: attach {g.cards[got[0]].name} to", ids(g.seats[me].mons()), _crispin_on, got[0],
+        g.ask(me, "attach", f"Crispin: who gets the {g.cards[got[0]].name}?", ids(g.seats[me].mons()), _crispin_on, got[0],
               label="Attach to {}", source="Crispin")
     else:
         g.shuffle_deck(me)

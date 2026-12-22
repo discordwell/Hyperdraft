@@ -67,8 +67,16 @@ class NoSeat(Exception):
     pass
 
 
-async def _along(do: Callable[..., Any], *args: Any) -> Any:
-    return await asyncio.get_running_loop().run_in_executor(_lines, do, *args)
+class Late(Exception):
+    """So many guests' lines are being looked at that this one's turn did not come in time."""
+
+
+async def _along(until: float, do: Callable[..., Any], *args: Any) -> Any:
+    work = asyncio.get_running_loop().run_in_executor(_lines, do, *args)
+    try:
+        return await asyncio.wait_for(work, max(0.0, until - time.monotonic()))  # what has not begun by then never does
+    except asyncio.TimeoutError:
+        raise Late
 
 
 async def _chair(code: str) -> tuple[table.Seated, Seat]:
@@ -96,6 +104,8 @@ async def _at_the_table(code: str, do: Callable[[table.Seated, Seat, float], Any
         return f"{said}\n\n{await then(seated, chair, until)}" if then else said
     except NoSeat as no:
         return str(no)
+    except Late:
+        return "Too many are asking at once: nothing was done. Ask again."
     except Stale:
         return "The match has moved on. `look` again."
 
@@ -215,7 +225,7 @@ async def look(code: Code) -> str:
 async def try_moves(code: Code, moves: Moves) -> str:
     """What a line of your moves would do, exactly, without making it. Try as many lines as you like."""
     async def do(seated: table.Seated, chair: Seat, until: float) -> str:
-        return await _along(chair.attempt, moves)
+        return await _along(until, chair.attempt, moves)
     return await _at_the_table(code, do)
 
 
@@ -232,11 +242,12 @@ async def think(
             return "It is not your move."
         own, wrong = [], []
         for n, line in enumerate((lines or [])[:4], 1):
-            if time.monotonic() > until - THINK_S:
+            try:
+                ids, stop = await _along(until - THINK_S, chair.meant, line)
+                seen = await _along(until - THINK_S, seated.match.ahead, ids, chair.seat) if ids else {"moves": [], "reason": None}
+            except Late:
                 wrong.append("There was no time for all your lines: ask with fewer.")
                 break
-            ids, stop = await _along(chair.meant, line)
-            seen = await _along(seated.match.ahead, ids, chair.seat) if ids else {"moves": [], "reason": None}
             own += [tuple(seen["moves"])] if seen["moves"] else []
             if stop := seen["reason"] or stop:
                 wrong.append(f"Your line {n} is weighed up to its move {len(seen['moves'])}: {stop}" if seen["moves"] else f"Your line {n}: {stop}")
