@@ -32,9 +32,10 @@ const tokensOf = (s: string): string[] => [...new Set((s.toLowerCase().match(/[\
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const whole = (s: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escape(s)}(?![\\p{L}\\p{N}])`, "iu");
 
-/** The pages the panel can draw from the game's terms alone (no wiki file beside the page): one per term. */
+/** The pages the panel can draw from the game's terms alone (no wiki file beside the page): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
-  return terms.terms.map((t) => ({
+  const own = (terms.pages ?? []).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,
     title: t.name,
@@ -46,7 +47,7 @@ export function termPages(terms: GameTerms): AskPage[] {
     reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
     ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
     ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
-  }));
+  })), ...own];
 }
 
 /** Whether a question says a page's whole title, in any case; a foe's without its "The" too, one or several ("the heelers"). */
@@ -152,10 +153,13 @@ function withoutWorks(q: string, named: readonly Span[]): string {
   return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
 }
 
+/** "The rest of my hand": what is left, no stop of a map ("What happens to the rest of my hand?" asks of no Rest). */
+const LEFT_OVER = /(?<=(?<![\p{L}\p{N}])the\s+)rest(?=\s+of(?![\p{L}\p{N}]))/giu;
+
 /** The pages ranked for a question, best first, each with its score; none that match nothing. */
 function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly p: AskPage; readonly s: number }[] {
   const named = namedSpans(question, pages, terms);
-  const q = withoutWorks(question, named);
+  const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))

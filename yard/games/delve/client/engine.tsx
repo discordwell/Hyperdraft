@@ -581,11 +581,16 @@ export const engine: Engine<Shape> = {
     if (e.e === "row") return { ...(e.card === null ? unsigned(v) : v), row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "turnStarted") v = unsigned(v);
     const sign = signIn(e as GameEvent);
-    if (sign !== null) return { ...v, signs: [...(v.signs ?? []), sign] };
+    if (sign !== null) {
+      const turn = v.inner.encounter?.turn ?? 0;
+      return { ...v, signs: [...(v.signs ?? []), sign], signed: { turn, n: v.signed?.turn === turn ? v.signed.n + 1 : 1 } };
+    }
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
     if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) > 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
     const inner = foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES);
-    return e.e === "encounterEnded" ? { ...v, inner, ore: 0 } : { ...v, inner };
+    if (e.e !== "encounterEnded") return { ...v, inner };
+    const { signed: _signed, ...over } = v;
+    return { ...over, inner, ore: 0 };
   },
   // Every field of the view: the replay keeps the folded view when this finds nothing.
   differ: (a, b) => {

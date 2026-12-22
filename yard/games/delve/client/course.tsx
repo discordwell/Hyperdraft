@@ -322,7 +322,7 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
   const lamp = b.stands?.lamp === true ? ` ${LAMP_WORDS(b.stands.name, b.stands.flat).line}` : b.stands?.dark === true ? ` ${TAKEN_LIGHT}` : "";
   if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. The course is full, so a card laid here sends it to the discard pile." : "It stands here for the fight and fires at every Work.") + what + lamp + covers };
   if (b.rime) return { title, line: `Frozen: ${FROZEN_LINE.charAt(0).toLowerCase()}${FROZEN_LINE.slice(1)}` };
-  if (b.shut === true) return { title, line: "Nothing can be laid here this turn." };
+  if (b.shut !== undefined) return { title, line: `${b.shut} holds this block. No card can be laid here this turn.` };
   if (b.face && course.seam.ore > 0) return { title, line: faceWords(floor, diggers) };
   return { title, line: "Drag a card here to lay it." };
 }
@@ -469,6 +469,9 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
  */
 export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
 
+/** The least a laid card's words are drawn at while its picture has room to give (a fresh player, 2026-12-22: a laid Raise the Fold's were 11 px). */
+const LAID_TEXT = 14;
+
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
 export function rowFace(o: DelveObs, uid: number): Faced | null {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
@@ -518,7 +521,7 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
       <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
-          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
+          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} textLeast={LAID_TEXT} />
         </Peekable>
       </span>
     </ActionButton>

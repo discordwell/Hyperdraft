@@ -74,6 +74,28 @@ describe("the Lake Eel on the page", () => {
   });
 });
 
+describe("a move that her row changes", () => {
+  it("is over the foe's head as the row will bring it: the Climber's arm, the Horn-blower's horn", () => {
+    const CLIMBER: FoePut = { key: "climber" };
+    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 24], ["reach", null]]);
+    expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 12]]);
+    const HORN: FoePut = { key: "hornblower" };
+    expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
+    expect(head(laid([HORN], [null, null, null, null, { kind: "pick", tier: 3 }]))).toEqual([["hit", 12]]);
+  });
+});
+
+describe("the harder foes of the caves on the page", () => {
+  it("the Foreman's blows change with the cards laid", () => {
+    const blows = (n: number) => laid([{ key: "foreman", move: "Sweep" }], Array.from({ length: n }, () => "brace" as const));
+    expect([1, 2, 3, 4].map((n) => engine.observe(blows(n)).turn!.after.foes[0]!.counted!.parts.map((p) => (p.part === "hit" ? [p.perHit, p.hits] : p.part)))).toEqual([[[14, 2]], [[14, 1]], [[14, 2]], [[14, 3]]]);
+  });
+
+  it("the Lake Serpent's health is cut in six", () => {
+    for (const box of ["desk", "phone"] as const) expect([...render(laid([{ key: "serpent" }], [null]), box).matchAll(/data-hp-cut="(\d+)"/g)].map((m) => Number(m[1])), box).toEqual([40, 80, 120, 160, 200]);
+  });
+});
+
 describe("the Lamp-eater on the page", () => {
   it("its blow on its head turns to a hand as a light is laid, with a hand on that light, and its hover says it eats and does nothing else", () => {
     const EATER: FoePut = { key: "hungry" };
@@ -86,6 +108,23 @@ describe("the Lamp-eater on the page", () => {
       expect(page, box).toContain("Each turn it eats your newest light and does nothing else. With none to eat, it grabs you.");
       expect(page, box).toContain("This turn it uses Feed instead.");
       expect(page, box).not.toContain("Next is Reach.");
+    }
+  });
+});
+
+describe("the Mender on the page", () => {
+  const FOES: readonly FoePut[] = [{ key: "household", hp: 1 }, { key: "tender", move: "Hammer" }];
+
+  it("wears from the first turn that he gets the fallen up, and the Miner the row will fell wears that he will be up again", () => {
+    const [idle, fells] = [laid(FOES, [null]), laid(FOES, ["pick"])];
+    for (const box of ["desk", "phone"] as const) {
+      const [before, after] = [render(idle, box), render(fells, box)];
+      for (const page of [before, after]) {
+        expect(page, box).toContain("Each turn he gets a fallen foe up again, as good as new, once each, and strikes as well.");
+        expect(page, box).toContain("Fell another foe while he stands, and on his turn it gets up again, as good as new.");
+      }
+      const onMiner = (page: string) => /data-head-of="[^"]*"[^>]*>.*?data-sign="raises"/s.test(page);
+      expect([onMiner(before), onMiner(after)], box).toEqual([false, box === "desk"]);
     }
   });
 });
