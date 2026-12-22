@@ -77,8 +77,8 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
   plans(s); draw(s, RULES.hand)
   return s
 }
-function come(s, kind, f, l, wait) {
-  const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null };
+function come(s, kind, f, l, wait, quiet) {
+  const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
   s.pieces.push(p); say({ t: 'new', piece: bodyOf(s, p) })
 }
@@ -353,7 +353,7 @@ export function end(s) {
   if (by) { swing(s, by); if (!s.now?.by) s.helm = null }
   for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if (c.ready) c.waited++; c.ready = !s.now?.by }
   s.now = null
-  for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.quiet ? Math.abs(e.l) * quieter(s, Math.sign(e.l)) : e.l, e.wait ?? 1)
+  for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.quiet ? Math.abs(e.l) * quieter(s, Math.sign(e.l)) : e.l, e.wait ?? 1, e.quiet)
   s.late = s.late.filter((e) => e.t !== s.turn)
   won(s)
   s.turn++
