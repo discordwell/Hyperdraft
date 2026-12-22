@@ -5,7 +5,8 @@
 one before. Taken up again, a match is played from its moves; when that does not come to the very position that was
 written, the rules have changed, and it goes on from the position instead.
 
-The first stays for good. The second goes a day after the match is over.
+The setup and the moves stay for good, and by them a match opens under the rules it was played by. Its position and its
+steps go a day after it is over, or when it was left alone for a week, and are not written while the disk is short of room.
 
 A match with a guest has a third small file named after the guest's code, which says which match it sits in; the code of
 a guest who drafts says which draft, for all its matches. Only the server writes these files, and a name from outside
@@ -13,30 +14,38 @@ becomes a path only when it is an id or a code and nothing else."""
 from __future__ import annotations
 
 import dataclasses
+import functools
 import json
 import logging
 import os
 import re
+import shutil
 import threading
 import time
 import weakref
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from src.table.game import Setup
-from src.table.match import Match, Stale, Standing, Step
+from src.table.match import Match, Stale, Standing, Step, mark
 
 log = logging.getLogger(__name__)
 
 FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
-STEPS_S = 24 * 3600
+OVER_S = 24 * 3600  # so long the position of a match stays that is over,
+ALONE_S = 7 * 24 * 3600  # and so long that of one nobody has moved in
 SWEEP_S = 3600
+FREE_LEAST = 2 << 30  # bytes the disk keeps free of positions: what else is on it matters more
+HELD_MOST = 3 << 30  # bytes all positions may take
 _ID = re.compile(r"[0-9a-f]{12,32}")
 _CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
 #: How many steps of each reader are in a match's file, for the matches this process has written.
 _told: "weakref.WeakKeyDictionary[Match, tuple[Path, dict[str, int]]]" = weakref.WeakKeyDictionary()
 #: One for each match: a guest's move and the end of the bot's turn save the same match at once, and the later one stays.
 _writing: "weakref.WeakKeyDictionary[Match, threading.Lock]" = weakref.WeakKeyDictionary()
+#: Held where files take the place of others, so that ``sweep`` never puts an older match over a newer one.
+_files = threading.Lock()
+_held = 0  # bytes of positions and steps in the folder: counted by ``sweep``, and by every save since
 _swept = -SWEEP_S
 
 
@@ -58,24 +67,64 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
     path.parent.mkdir(parents=True, exist_ok=True)
     with _writing.setdefault(match, threading.Lock()):
         now, written = match.written()
-        _save_steps(match, path.with_suffix(".steps"), now)  # first, so that every step the match counts is there
-        _replace(path, json.dumps({"id": match.id, "setup": dataclasses.asdict(match.setup), "guest": guest, **written},
-                                  separators=(",", ":")))
+        record = {"id": match.id, "setup": dataclasses.asdict(match.setup), "guest": guest, **written}
+        with _files:
+            _write(match, path, now, record)
         if guest:
             sit(guest["code"], folder, match=match.id)
     return now
 
 
+def _write(match: Match, path: Path, now: Standing, record: dict[str, Any]) -> None:
+    global _held
+    steps = path.with_suffix(".steps")
+    had = _size(path, steps)
+    if room(path.parent):
+        _save_steps(match, steps, now)  # first, so that every step the match counts is there
+        _replace(path, _text(record))
+    else:
+        _told.pop(match, None)
+        _let_go(path, record)
+    _held += _size(path, steps) - had
+
+
+def _text(record: dict[str, Any]) -> str:
+    return json.dumps(record, separators=(",", ":"))
+
+
+def _let_go(path: Path, record: dict[str, Any]) -> None:
+    """Keep of a match what it can be played again from, and a mark by which to know that it came out as it was."""
+    _replace(path, _text({**{k: record[k] for k in ("id", "setup", "guest", "log", "over")}, "mark": mark(record)}))
+    path.with_suffix(".steps").unlink(missing_ok=True)
+
+
+def _size(path: Path, steps: Path) -> int:
+    """What a match takes for its position and its steps."""
+    return path.stat().st_size + steps.stat().st_size if steps.is_file() and path.is_file() else 0
+
+
+def room(folder: Path) -> bool:
+    """Whether positions may be written: the setups and the moves always are."""
+    return _held <= HELD_MOST and shutil.disk_usage(folder).free >= FREE_LEAST
+
+
 def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
     """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing."""
     path = (folder or FOLDER) / f"{code}.json"
-    return json.loads(path.read_text()) if _CODE.fullmatch(code) and path.is_file() else {}
+    if not _CODE.fullmatch(code) or not path.is_file():
+        return {}
+    try:
+        at = json.loads(path.read_text())
+        return {what: at[what] for what in ("match", "draft") if isinstance(at.get(what), str)}
+    except (OSError, ValueError, AttributeError) as why:
+        log.warning("%s cannot be read: %r", path.name, why)
+        return {}
 
 
 def sit(code: str, folder: Optional[Path] = None, **at: str) -> None:
     """Remember where a code sits. What was said first stays: a drafter's code opens its draft, whichever match it plays."""
     path = (folder or FOLDER) / f"{code}.json"
-    if _CODE.fullmatch(code) and not path.is_file():
+    if _CODE.fullmatch(code) and not sits_at(code, folder):
         path.parent.mkdir(parents=True, exist_ok=True)
         _replace(path, json.dumps(at))
 
@@ -85,18 +134,34 @@ def _record(match_id: str, folder: Optional[Path] = None) -> Optional[dict[str, 
     return json.loads(path.read_text()) if path is not None and path.is_file() else None
 
 
+def _or_stale(read: Callable) -> Callable:
+    """A file that is empty, cut off or no match of ours is told as a match that cannot go on, and never breaks a request."""
+    @functools.wraps(read)
+    def reading(match_id: str, folder: Optional[Path] = None) -> Any:
+        try:
+            return read(match_id, folder)
+        except Stale:
+            raise
+        except Exception as why:
+            log.warning("match %s cannot be read: %r", match_id, why)
+            raise Stale(f"it cannot be read: {why!r}") from why
+    return reading
+
+
 def _setup(record: dict[str, Any]) -> Setup:
     """The setup as it was: JSON has made lists of the pairs in it, one for each seat, and a compiled core takes no list."""
     pairs = lambda held: {name: tuple(value) if isinstance(value, list) else value for name, value in held.items()}
     return Setup(**{**pairs(record["setup"]), "options": pairs(record["setup"]["options"])})
 
 
+@_or_stale
 def setup_of(match_id: str, folder: Optional[Path] = None) -> Optional[Setup]:
-    """What the match was dealt from, also when it cannot be taken up any more."""
+    """What the match was dealt from, also when it cannot be taken up any more. Raises ``Stale`` when that cannot be read."""
     record = _record(match_id, folder)
-    return record and _setup(record)
+    return None if record is None else _setup(record)
 
 
+@_or_stale
 def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, Optional[dict[str, Any]]]]:
     """The match as it was left and what was kept of its guest, or None when there is none. Raises ``Stale`` when it cannot go
     on under today's rules."""
@@ -106,16 +171,16 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     setup, guest = _setup(record), record.get("guest")
     try:
         match = Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"])
-        if "steps" not in record:  # begun before 2026-12-22: it holds its moves and no more
+        if "steps" not in record and "mark" not in record:  # begun before 2026-12-22: it holds its moves and no more
             match.replayed_unseen()
             return match, guest
         if match.same(record):
             return match, guest
         why: object = "its moves lead elsewhere now"
     except Exception as broke:  # what the moves do under other rules is anybody's guess
-        if "steps" not in record:
-            raise Stale(str(broke)) from broke
         why = broke
+    if "steps" not in record:  # it holds no position
+        raise Stale(str(why))
     match = Match.stood(match_id, setup, record, _load_steps(_path(match_id, folder).with_suffix(".steps"), record["steps"]))
     log.info("match %s (%s) goes on from its position: %s", match_id, setup.game, why)
     return match, guest
@@ -124,7 +189,7 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
 # ── the steps ────────────────────────────────────────────────────────────────
 def _save_steps(match: Match, path: Path, now: Standing) -> None:
     at, there = _told.pop(match, (None, {}))
-    anew = at != path  # not written by this process yet, or not to its end: whatever lies there is of no use
+    anew = at != path or not path.is_file()  # not written by this process yet, or not to its end: whatever lies there is of no use
     lines = []
     for who, steps in now.seen.items():
         have = 0 if anew else there[who]
@@ -183,18 +248,47 @@ def _changed(was: Any, changes: Any) -> Any:
 
 # ── what goes ────────────────────────────────────────────────────────────────
 def sweep(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
-    """Drop the steps of matches that have been over for a day: they only say what was on the screen. The setup and the moves of
-    every match stay for good."""
-    now, dropped = now or time.time(), 0
-    for steps in (folder or FOLDER).glob("*.steps"):
-        if now - steps.stat().st_mtime > STEPS_S and (record := _record(steps.stem, folder)) and record["over"]:
-            steps.unlink(missing_ok=True)
-            dropped += 1
+    """Drop the position and the steps of matches that are over or left alone. The setup and the moves of every match stay
+    for good."""
+    global _held
+    now, folder, dropped, held = now or time.time(), folder or FOLDER, 0, 0
+    for steps in folder.glob("*.steps"):
+        try:
+            if _dropped(steps, now):
+                dropped += 1
+            else:
+                held += _size(steps.with_suffix(".json"), steps)
+        except Exception as why:  # one file that cannot be read keeps nobody from the others
+            log.warning("%s stays as it is: %r", steps.name, why)
+    _held = held
+    if folder.is_dir() and not room(folder):
+        log.warning("no room for positions: those there are take %d MB", held >> 20)
     return dropped
 
 
+def _dropped(steps: Path, now: float) -> bool:
+    path = steps.with_suffix(".json")
+    saved = path.stat().st_mtime_ns
+    alone = now - saved / 1e9
+    if alone <= OVER_S:
+        return False
+    text = path.read_text()
+    if alone <= ALONE_S and '"over":true' not in text:  # most of them: not worth reading as JSON
+        return False
+    record = json.loads(text)
+    with _files:
+        if path.stat().st_mtime_ns != saved:  # somebody has just moved in it
+            return False
+        if "steps" in record:
+            _let_go(path, record)
+        else:
+            steps.unlink()
+    return True
+
+
 def sweep_now_and_then() -> None:
+    """Once an hour, beside whatever is going on: nobody waits for it."""
     global _swept
     if time.monotonic() - _swept > SWEEP_S:
         _swept = time.monotonic()
-        sweep()
+        threading.Thread(target=sweep, args=(None, FOLDER), name="sweep", daemon=True).start()

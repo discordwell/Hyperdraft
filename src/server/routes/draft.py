@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 import re
 import uuid
@@ -21,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from src.ai.draft.run import NAMES, Drafting, Refused, Run
+from src.server.openings import counted
 from src.server.quiet import touched
 from src.server.routes import table
 from src.table import store
@@ -28,6 +30,7 @@ from src.table.drafting import Chair
 from src.table.game import Setup
 from src.table.guest import Guest, new_code
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk
@@ -54,7 +57,8 @@ def _load(run_id: str) -> Drafting:
             raise HTTPException(status_code=404, detail="This draft is over and gone.")
         try:
             drafting = Drafting(Run.of(json.loads(path.read_text())))
-        except (Refused, TypeError):
+        except Exception as why:    # cards that are gone, or a file that is empty or cut off
+            log.warning("draft %s cannot be read: %r", run_id, why)
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
         _save(drafting.run)     # with its packs, when it was begun before they were kept
         _open[run_id] = drafting
@@ -97,7 +101,7 @@ def _guest_of(drafting: Drafting) -> Optional[Guest]:
     run = drafting.run
     if run.guest is None:
         return None
-    guest = _guests.setdefault(run.id, Guest(**run.guest))
+    guest = _guests.setdefault(run.id, Guest.of(run.guest))
     _guests.move_to_end(run.id)
     while len(_guests) > 200:
         _guests.popitem(last=False)
@@ -150,7 +154,7 @@ class Build(BaseModel):
     lands: dict[str, int]
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(counted)])
 async def begin(ask: Begin) -> dict[str, Any]:
     return await _page(await open_run(ask))
 
