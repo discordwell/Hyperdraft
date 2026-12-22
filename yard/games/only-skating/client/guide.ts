@@ -15,7 +15,8 @@ type Seen = TutorialSeen<Shape>;
 
 const enc = (s: Seen) => encounterOf(s.obs);
 const newBoots = (s: Seen): boolean => enc(s)?.case.id === fight(NEWCOMER);
-const here = (s: Seen): boolean => newBoots(s) || s.again;
+/** Her words wait while a card is up: the stage says how it is played (fight.tsx `StageTake`), and the card is there to be read. */
+const here = (s: Seen): boolean => (newBoots(s) || s.again) && s.model.aim === null;
 const turn = (s: Seen): number => enc(s)?.turn ?? 1;
 const energy = (s: Seen): number => enc(s)?.energy ?? 0;
 const tricks = (s: Seen): number => mechOf(s.obs)?.line.cards.length ?? 0;
@@ -30,24 +31,24 @@ const press = (s: Seen): string => ({ mouse: "Click", touch: "Tap", keys: "Pick"
 const HAND = `[data-zone="${ZONE.hand}"]`;
 const RIDE = SEL.control(CONTROL.endTurn);
 const LAND = "[data-land]";
-/** The foes' numbers and intents, which the words never stand on. */
-const FOES = "[data-plate-of], [data-intent-of], [data-land]";
+/** The foes' numbers and intents and the line's, which the words never stand on. */
+const NUMBERS = `[data-plate-of], [data-intent-of], [data-land], ${SEL.control(CONTROL.line)}`;
 const by = game.words?.hero ?? "Scuff";
 const RIDE_WORD = RIDE_ON.toUpperCase();
 
 export const tutorial: readonly TutorialStep<Shape>[] = [
-  { id: "trick", by, says: (s) => `${press(s)} a trick, then the stage. It goes on my line.`, at: HAND, clear: FOES, when: here, done: (s) => tricks(s) > 0 || ended(s) !== null },
-  { id: "stack", by, says: () => "Now another. The whole line is one big hit.", at: HAND, clear: FOES, when: here, done: (s) => energy(s) === 0 || tricks(s) > 2 || ended(s) !== null },
+  { id: "trick", by, says: (s) => `${press(s)} a trick, then the stage. It goes on my line.`, at: HAND, clear: NUMBERS, when: here, done: (s) => tricks(s) > 0 || ended(s) !== null },
+  { id: "stack", by, says: () => "Now another. The whole line is one big hit.", at: HAND, clear: NUMBERS, when: here, done: (s) => energy(s) === 0 || tricks(s) > 2 || ended(s) !== null },
   {
     id: "ride",
     by,
     says: (s) => (newBoots(s) ? `They're still doing up their boots. ${RIDE_WORD}: the line stays.` : `${RIDE_WORD}: the line stays, but they get a go at me.`),
     at: RIDE,
-    clear: FOES,
+    clear: NUMBERS,
     when: here,
     done: (s) => ended(s) !== null,
   },
-  { id: "add", by, says: (s) => (newBoots(s) ? "Boots are on. They hit this turn, so make it bigger." : "Make it bigger."), at: HAND, clear: FOES, when: here, done: (s) => energy(s) === 0 || (turn(s) > 2 && ended(s) !== null) },
-  { id: "land", by, says: () => `Now ${LAND_WORD.toUpperCase()} it on one of them. All of it, at once.`, at: LAND, clear: FOES, when: here, done: (s) => ended(s) === "land" },
-  { id: "choice", by, says: () => "That's all there is to it. Ride to make it bigger, land before it hurts.", at: RIDE, clear: FOES, when: here, done: (s) => tricks(s) > 0 },
+  { id: "add", by, says: (s) => (newBoots(s) ? "Boots are on. They hit this turn, so make it bigger." : "Make it bigger."), at: HAND, clear: NUMBERS, when: here, done: (s) => energy(s) === 0 || (turn(s) > 2 && ended(s) !== null) },
+  { id: "land", by, says: () => `Now ${LAND_WORD.toUpperCase()} it on one of them. All of it, at once.`, at: LAND, clear: NUMBERS, when: here, done: (s) => ended(s) === "land" },
+  { id: "choice", by, says: () => "That's all there is to it. Ride to make it bigger, land before it hurts.", at: RIDE, clear: NUMBERS, when: here, done: (s) => tricks(s) > 0 },
 ];

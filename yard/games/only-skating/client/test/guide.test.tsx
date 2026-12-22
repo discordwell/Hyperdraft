@@ -13,7 +13,7 @@ import { act, endTurn, fightOf, inHand, play } from "../../test/helpers/fight.ts
 import { tutorial } from "../guide.ts";
 import type { Shape, SkateObs } from "../shape.tsx";
 
-const seenOf = (s: GameState, key: string | null, again = false) => ({ model: null, obs: observe(game, s) as SkateObs, page: "fight", step: key === null ? null : { key }, input: "mouse", again }) as unknown as TutorialSeen<Shape>;
+const seenOf = (s: GameState, key: string | null, again = false, aim: number | null = null) => ({ model: { aim }, obs: observe(game, s) as SkateObs, page: "fight", step: key === null ? null : { key }, input: "mouse", again }) as unknown as TutorialSeen<Shape>;
 const idAt = (from: number, seen: TutorialSeen<Shape>): string | null => {
   const step = tutorial[stepAt(tutorial, from, seen)];
   return step === undefined || step.when?.(seen) === false ? null : step.id;
@@ -32,6 +32,10 @@ describe("the first fight's guide", () => {
     s = endTurn(game, s, "ride").state;
     expect(idAt(at("ride"), seenOf(s, "endTurn:ride"))).toBe("add");
     expect(tutorial[at("add")]!.says(seenOf(s, null))).toMatch(/hit this turn/);
+  });
+
+  it("waits while a card is up, for the stage says how it is played", () => {
+    expect(idAt(0, seenOf(fightOf(game, fight(NEWCOMER), STARTER), null, false, 3))).toBeNull();
   });
 
   it("keeps each line short", () => {
