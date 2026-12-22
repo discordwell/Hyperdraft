@@ -60,6 +60,8 @@ export type Source = {
   readonly exampleStyle?: ExampleStyle;
   /** `left out`: the site holds nothing of the last act's own foes and fights (left-out.ts); absent, it folds them away until asked. */
   readonly lastAct?: "left out";
+  /** The first act it holds back, where that is earlier than the last (ask.ts `foldsFrom`). */
+  readonly foldsFrom?: number;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
