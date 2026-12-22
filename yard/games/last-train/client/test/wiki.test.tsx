@@ -7,15 +7,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LAST_STOP, cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardTextAt, enemyId, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
-import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
+import { askOwn, shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { game } from "../../content/index.ts";
+import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import { bossName, underOf } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
@@ -26,12 +27,13 @@ import client from "../index.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { encounterOf, laysOf, playsOf, presentedHand } from "../table.tsx";
-import { cardFace, foePage, refusal, thingPage, trophyPage, upgradesFor, why } from "../wiki.tsx";
+import { cardFace, foePage, foeSigns, refusal, thingPage, trophyPage, upgradesFor, why } from "../wiki.tsx";
 import { PHONES, attr, drawnAt, onPhone, scripted } from "./page-at.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
-const ask = shellAskFile(game, "last-train", client.words.title, terms);
-const held = new Set(ask.pages.map((p) => p.id));
+const ask = shellAskFile(game, "last-train", client.words.title, terms, askOwn(wikiData));
+/** Every page the file has: open from the start, or once a run has come far enough. */
+const held = new Set([ask.pages, ask.later ?? [], ask.met ?? []].flat().map((p) => p.id));
 const cards = Object.values(game.content.cards);
 const at = { game, combat: null };
 const plain = (x: string): string => x.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -91,9 +93,8 @@ describe("the cards in the wiki", () => {
 });
 
 describe("a thing's wiki page", () => {
-  it("is one the ask file holds for every foe but those first met in the last act, and none for those", () => {
-    for (const id of Object.keys(game.content.enemies)) expect(foePage(id), id).toBe(held.has(`e:${id}`) ? `e:${id}` : null);
-    expect(foePage("tie_burner")).toBeNull();
+  it("is one the ask file holds for every foe and every fitting", () => {
+    for (const id of Object.keys(game.content.enemies)) expect(held.has(foePage(id)!), id).toBe(true);
     expect(foePage("no_such_foe")).toBeNull();
     for (const id of Object.keys(game.content.relics)) expect(held.has(trophyPage(id)!), id).toBe(true);
     expect(trophyPage("no_such_fitting")).toBeNull();
@@ -114,10 +115,10 @@ describe("a thing's wiki page", () => {
       ["Hits a carriage", "u:train.car-hit"],
       ["The Hangman Express", "e:hangman"],
       ["Cowbell costs 150", "r:brass_bell"],
-      ["Unknown: you see what it is when you get there", "t:map"],
+      ["Unknown: you see what it is when you get there", "t:unknown"],
       ["Your deck, 12 cards", "t:deck"],
       ["Daisy", "t:health"],
-      ["The Drovers", null],
+      ["The Drovers", "e:drover"],
       ["Skip", null],
     ] as const)
       expect(thingPage(title), title).toBe(page);
@@ -127,18 +128,17 @@ describe("a thing's wiki page", () => {
   const NO_PAGE = /^(Back|Go back|That's everything|Keep rolling|No\.|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|\d+ more|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
-    const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
     const lost = new Set<string>();
     for (const p of PAGES)
       for (const t of tipsOf(p.drawn.markup)) {
         if (t.page !== null) {
           if (!held.has(t.page)) lost.add(`${t.title}: ${t.page} is no page of the ask file (${p.where})`);
-        } else if (!NO_PAGE.test(t.title) && !hidden.includes(t.title)) lost.add(`${t.title}: no page (${p.where})`);
+        } else if (!NO_PAGE.test(t.title)) lost.add(`${t.title}: no page (${p.where})`);
       }
     expect([...lost]).toEqual([]);
   });
 
-  it("is reached from the boss drawn at the end of the map, but for the last act's, whom the wiki names nowhere", () => {
+  it("is reached from the boss drawn at the end of the map", () => {
     const { store } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
     const waits = (act: number) => {
       const under = underOf({ stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act)["end"];
@@ -146,8 +146,7 @@ describe("a thing's wiki page", () => {
     };
     expect(waits(1)).toEqual([["The Hangman Express", "e:hangman"]]);
     expect(waits(2)).toEqual([["The Company Town", "e:company_town"]]);
-    expect(waits(3)).toEqual([[bossName(3), null]]);
-    expect(thingPage(`${bossName(3)}: pays 0`)).toBeNull();
+    expect(waits(3)).toEqual([[bossName(3), "e:devil"]]);
   });
 
   it("is the locomotive's, the caboose's and each foe's where they stand on the stage, on both forms", () => {
@@ -163,6 +162,35 @@ describe("a thing's wiki page", () => {
   // A picked card's places are pressed there: nothing that only explains stands over them.
   it("gives way on the stage to a card picked up", () => {
     for (const drawn of [drawnAt("fight-aim", { w: 1440, h: 900 }, "desk"), onPhone("fight-aim", PHONES[1]!, "touch")]) expect(drawn.markup).not.toContain("data-figure-said");
+  });
+});
+
+describe("a foe's page", () => {
+  const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
+  const text = (id: string): string[] => [file.pages, file.later ?? [], file.met ?? []].flat().find((p) => p.id === id)!.text.split("\n");
+
+  it("draws every move with a sign of its own, but a move that does nothing", () => {
+    for (const d of Object.values(game.content.enemies))
+      for (const m of foeSigns(d.id)) {
+        const line = text(`e:${d.id}`).find((l) => l.startsWith(`${m.of}: `));
+        expect(line, `${d.name}: ${m.of}`).toBeDefined();
+        expect(m.signs.every((s) => s.glyph in client.glyphs && s.glyph !== "act"), `${d.name}: ${m.of}: ${m.signs.map((s) => s.glyph).join(", ")}`).toBe(true);
+      }
+  });
+
+  it("waits for its act, and the Devil's second half for the fall of the first", () => {
+    const [open, later, met] = [file.pages, file.later ?? [], file.met ?? []].map((ps) => ps.map((p) => p.id));
+    expect(open).not.toContain("e:devil");
+    expect(later).toContain("e:devil");
+    expect(open).not.toContain("u:fights-3");
+    expect(later).toContain("u:fights-3");
+    expect(met).toContain("e:devil_aboard");
+    expect([...open!, ...later!]).not.toContain("e:devil_aboard");
+    // His own page says that there is more, and not what.
+    const name = game.content.enemies[enemyId("devil_aboard")]!.name;
+    const devil = file.later!.find((p) => p.id === "e:devil")!.text;
+    expect(devil).toContain("the fight isn't over");
+    expect([...file.pages, ...file.later!].filter((p) => p.text.includes(name)).map((p) => p.id)).toEqual([]);
   });
 });
 

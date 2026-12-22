@@ -21,7 +21,7 @@ export const ACT1_EVENTS = {
     act: 1,
     choices: [
       { key: "trust", name: "Trust him", steps: [{ do: "owe", what: "bum_steer", for: { left: 1 } }] },
-      { key: "rob", name: "Take the scrip he was paid", steps: [{ do: "money", n: 35 }] },
+      { key: "rob", name: "Take the money he was paid", steps: [{ do: "money", n: 35 }] },
     ],
   },
   "a1-sorry": {

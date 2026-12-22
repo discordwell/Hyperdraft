@@ -35,7 +35,7 @@ import { BILL } from "./road.tsx";
 import { BillOn } from "./stop.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { views } from "./views.tsx";
-import { cardFace, thingPage, upgradesFor, why } from "./wiki.tsx";
+import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
 import { BLOCK_WORDS, KINDS } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
@@ -75,7 +75,7 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, why, thingPage },
+  wiki: { cardFace, foeSigns, why, thingPage },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

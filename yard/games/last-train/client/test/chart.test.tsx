@@ -212,7 +212,7 @@ describe("the act's chart", () => {
     }
     const unknown = tips(draw(modelOf(act2))).filter((x) => x.stop === UNKNOWN_STOP);
     expect(unknown.length).toBeGreaterThan(0);
-    for (const x of unknown) expect([x.title, thingPage(x.title)]).toEqual([`Unknown: ${UNKNOWN_SAYS}`, "t:map"]);
+    for (const x of unknown) expect([x.title, thingPage(x.title)]).toEqual([`Unknown: ${UNKNOWN_SAYS}`, "t:unknown"]);
   });
 
   // LN540: a fight's gold is drawn from its tier's range, so the map says the range a fight there pays, as core's own

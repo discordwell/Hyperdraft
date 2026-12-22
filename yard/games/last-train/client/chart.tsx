@@ -46,6 +46,7 @@ import { game } from "../content/index.ts";
 import { BERTH } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
+import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
@@ -337,7 +338,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 export function RiderHeld(props: { readonly rider: Aboard }) {
   const { key, name, text } = props.rider;
   const phone = useForm() === "phone";
-  const tip = useTip({ title: name, line: text }, { page: "t:pick-up" });
+  const tip = useTip({ title: name, line: text }, { page: `u:${riderPage(key)}` });
   return (
     <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
       <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />
@@ -426,7 +427,7 @@ function ChoiceRow(props: { readonly o: Observation; readonly choice: readonly C
 export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly style?: CSSProperties }) {
   const { key, what } = props.item;
   const name = W.dayOffName[what];
-  const tip = useTip(what === "rest" ? { title: `${name}: heal ${props.heal}`, line: cap(W.dayOffAction.rest) } : { title: name, line: cap(W.dayOffAction[what]) });
+  const tip = useTip({ title: name, line: what === "rest" ? `Heal ${props.heal} health.` : `${cap(W.dayOffAction[what])}.` });
   const glyph: GlyphName = what === "rest" ? "water" : what === "study" ? "shed" : "shop";
   return (
     <ActionButton actionKey={key} tip={tip} moveOn={what} attrs={{ "data-choice": what }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none", ...props.style }}>

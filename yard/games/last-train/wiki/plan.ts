@@ -91,7 +91,7 @@ export const own: OwnPlan = {
       ],
     },
   },
-  hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On row ")).map((l) => l.replace("On row ", "At stop ")) }] },
+  hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On day ")) }] },
   taken: `What an Unknown can give is not counted, nor that cards of the builds you hold most come up more often, nor ${orList([...apart].map((d) => d.name))}, nor what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
   deal: {
     game: counted,
