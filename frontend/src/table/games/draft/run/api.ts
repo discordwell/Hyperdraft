@@ -1,7 +1,7 @@
 /** A draft as the server tells it (`src/server/routes/draft.py`): one page, whatever was asked. */
 import { TableError } from '../../../api';
 import { countRun } from '../../../record';
-import type { Level } from '../../../types';
+import type { Level, Visitor } from '../../../types';
 import type { Card, Colour } from '../../../magic';
 
 /** A card as it lies in a pack; it is known by its name, for there is one of each. */
@@ -39,6 +39,8 @@ interface Always {
   picks: { made: number; of: number };
   least: number;
   cards: Record<string, PackCard>;
+  /** The person's own AI, when it drafts and plays in their place and they watch. */
+  guest: Visitor | null;
 }
 
 export interface Picking extends Always {
@@ -85,7 +87,7 @@ async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
 }
 
 export const draft = {
-  begin: (level: Level) => ask('', { level }),
+  begin: (level: Level, guest = false) => ask('', { level, guest }),
   look: (id: string) => ask(`/${id}`),
   pick: (id: string, cards: string[], made: number) => ask(`/${id}/pick`, { cards, made }),
   build: (id: string, deck: Lists) => ask(`/${id}/deck`, deck),
@@ -105,7 +107,7 @@ export interface Kept {
 }
 /** Remembers where the draft stands. One that was left standing here and is over now goes into the record. */
 export function keep(run: Run): void {
-  if (run.phase === 'over' && kept()?.id === run.id) countRun('draft', { id: run.id, level: run.level, won: run.record[0], lost: run.record[1] });
+  if (run.phase === 'over' && kept()?.id === run.id && !run.guest) countRun('draft', { id: run.id, level: run.level, won: run.record[0], lost: run.record[1] });
   try {
     if (run.phase === 'over') localStorage.removeItem(KEPT);
     else localStorage.setItem(KEPT, JSON.stringify({ id: run.id, level: run.level, at: whereOf(run) } satisfies Kept));
@@ -123,6 +125,9 @@ export const unkeep = (): void => {
     localStorage.removeItem(KEPT);
   } catch { /* nothing kept */ }
 };
+
+/** The person's place by its name: theirs, or the AI's that sits in it. */
+export const nameAt = (run: Run, row: { seat: number; name: string }): string => (row.seat === 0 && run.guest ? run.guest.name ?? 'Your AI' : row.name);
 
 export function whereOf(run: Run): string {
   if (run.phase === 'pick') return `Pack ${run.round} of ${run.rounds}, ${run.pool.length} cards taken`;

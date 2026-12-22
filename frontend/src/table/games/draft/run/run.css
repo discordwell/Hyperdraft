@@ -103,6 +103,7 @@
 .dr-spoils-in { display: grid; grid-template-rows: 122px 56px minmax(0, 1fr) 142px; } .dr-spoils h1 { align-self: center; text-align: center; font: 600 29px/1.1 var(--t-font); }
 .dr-spread { min-height: 0; margin: 0 66px 6px; display: grid; align-content: center; } .dr-spoils .dr-mine::before { right: 300px; } .dr-mine > .dr-go { margin-right: 14px; } .dr-spoils .dr-mine { padding-right: 40px; }
 .dr-go[data-small] { width: 88px; font-size: 17px; }
+.dr-theirs { margin: 0; cursor: default; font-size: 18px; } .dr-theirs:hover { transform: none; }
 
 /* ---- the end */
 /* the record is what is read from across the room; under it the four decks, one at a time */
