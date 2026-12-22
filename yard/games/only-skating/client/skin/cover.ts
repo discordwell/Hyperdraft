@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { BACKS, paper, type Back } from './backs.ts';
+import { bendLeg, reach } from './blocking.ts';
 import { makeCast, type Cast } from './cast.ts';
 import { group, rgb, soot, type Pt } from './materials.ts';
+import { blend } from './poses.ts';
 import { ink } from './things.ts';
 import { trickFor } from './plays.ts';
 import { TALL, stanceOf, type Stance, type Trick } from './tricks.ts';
@@ -23,6 +25,8 @@ export type Cover = {
   readonly put?: readonly [number, number];
   /** The picture's tilt, in degrees. */
   readonly lean?: number;
+  /** The place behind keeps its feet on the ground however the picture is tilted. */
+  readonly level?: true;
   /** The moment of the trick, 0 to 1 of the whole of it, and what the picture does otherwise than the card's own move. */
   readonly at?: number;
   readonly trick?: Partial<Trick>;
@@ -58,15 +62,25 @@ export type LightName = keyof typeof LIGHTS;
 /** What a picture's own things are built with: all in the rig's units (she stands 94 high, her place the origin, x the way she rides). */
 export type Scenery = {
   readonly all: T.Group;
+  /** The same place, for what is printed in the light's two inks with the city: the ground, a wall. */
+  readonly back: T.Group;
   readonly her: T.Group;
   /** A place that goes with a part of her: `board`, `crown`, `fist1` (the front hand), `fist-1`, `shoe1`, `shoe-1`. */
   readonly on: (part: string) => T.Group;
+  /** Where a place on a part of her is; her front hand (1) or her back one (-1) put somewhere; a foot put somewhere, its knee bent that way. All as she stands, before she is turned or tipped. */
+  readonly at: (part: string, on: Pt) => Pt;
+  readonly hand: (side: 1 | -1, to: Pt, elbow?: Pt) => void;
+  readonly foot: (side: 1 | -1, to: Pt, knee: Pt) => void;
   readonly stance: Stance;
   readonly trick: Trick;
   readonly light: Light;
   /** Another figure of the cast, `tall` high, its feet at a place; Scuff again at another moment of the trick with `at`. */
+  /** Takes the board from under her: the picture has it elsewhere. */
+  readonly drop: () => void;
   readonly cast: (key: string, x: number, y: number, z: number, tall: number, turn?: number, move?: Parameters<Cast['pose']>[0]) => T.Group;
-  readonly again: (at: number, ink: number, opacity: number, shift?: Pt) => T.Group;
+  /** A second Scuff, as sharp as the first, in a stance of her own; her feet at a place. */
+  readonly twin: (at: number, shift?: Pt, pose?: (s: Loose) => void) => T.Group;
+  readonly again: (at: number, ink: number, opacity: number, shift?: Pt, pose?: (s: Loose) => void) => T.Group;
 };
 
 let scuff: Cast | null = null;
@@ -139,7 +153,7 @@ const PRINT = `
     }
     far/=32.; round/=19.; lit/=19.;
     // Smoke gathers at the feet of everything far off.
-    c=mix(c,inks(far.r/max(.001,far.a)+.2*smoke+.16*exp(-1.2*d)*(1.-far.r)+.1*smoothstep(.1,-1.,at.y)),far.a);
+    c=mix(c,inks(dot(far.rgb,vec3(.27,.6,.13))/max(.001,far.a)+.2*smoke+.16*exp(-1.2*d)+.1*smoothstep(.1,-1.,at.y)),far.a);
     c=mix(c,hot,.42*min(1.,round));
     c*=1.-.5*dot(p-.5,p-.5);
     vec4 f=texture2D(front,p);
@@ -157,21 +171,33 @@ export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, lig
   const stance: Loose = { ...stanceOf(trick, c.at ?? .4) };
   c.pose?.(stance);
   const seen: T.Object3D[] = [], dress = group(actors); dress.scale.setScalar(1/TALL); dress.position.y = -.5;
+  const behind = group(sky); behind.scale.copy(dress.scale); behind.position.copy(dress.position);
   scuff ??= makeCast('player', 0, 'asked', true);
   scuff.root.traverse(o => { o.visible = true; }); scuff.pose('roll', .4, 0, 0, stance);
   if (c.she !== 'gone') actors.add(scuff.root);
   if (c.she === undefined) seen.push(scuff.root.getObjectByName('stance')!);
   const her = scuff.root, made: T.Object3D[] = [], worn: T.Object3D[] = [];
   const scenery: Scenery = {
-    all: dress, her, stance, trick, light: L,
+    all: dress, back: behind, her, stance, trick, light: L,
     on(part) { const g = group(her.getObjectByName(part)!); worn.push(g); return g; },
+    at(part, on) { her.updateWorldMatrix(true, true); const v = her.getObjectByName(part)!.localToWorld(new T.Vector3(...on)); return her.getObjectByName('stance')!.worldToLocal(v).toArray(); },
+    hand(side, to, elbow) {
+      const s = her.getObjectByName('sleeve'+side)!.position.toArray() as Pt, m = blend(s, to, .52);
+      reach(her, side, elbow ?? [m[0]+side*5, m[1]-5, m[2]+4], to);
+    },
+    drop() { her.getObjectByName('board')!.visible = false; },
+    foot(side, to, knee) { bendLeg(her, side, knee, to); },
     cast(key, x, y, z, tall, turn = 0, move = 'idle') {
       const actor = makeCast(key, made.length, 'asked', false); actor.pose(move, .6);
       actor.root.scale.setScalar(tall); actor.root.position.set(x, y+tall/2, z); actor.root.rotation.y = turn*deg;
       dress.add(actor.root); made.push(actor.root); return actor.root;
     },
-    again(at, hex, opacity, shift = [0, 0, 0]) {
-      const actor = makeCast('player', 0, 'asked', false); actor.pose('roll', .4, 0, 0, stanceOf(trick, at));
+    twin(at, shift = [0, 0, 0], pose = c.pose) {
+      const actor = makeCast('player', 0, 'asked', true), s: Loose = { ...stanceOf(trick, at) }; pose?.(s); actor.pose('roll', .4, 0, 0, s);
+      actor.root.scale.setScalar(TALL); actor.root.position.set(shift[0], TALL/2+shift[1], shift[2]); dress.add(actor.root); return actor.root;
+    },
+    again(at, hex, opacity, shift = [0, 0, 0], pose = c.pose) {
+      const actor = makeCast('player', 0, 'asked', false), s: Loose = { ...stanceOf(trick, at) }; pose?.(s); actor.pose('roll', .4, 0, 0, s);
       const flat = ink(hex, opacity);
       actor.root.traverse(o => { if (o instanceof T.Mesh) o.material = flat; });
       actor.root.scale.setScalar(TALL); actor.root.position.set(shift[0], TALL/2+shift[1], shift[2]);
@@ -186,7 +212,8 @@ export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, lig
   aim(lens, seen, c);
   // The paper stands square to the lens, its ground at the lens's own height.
   const [x, y, size] = c.look ?? [0, 0, 1], stand = group(sky, lens.position.x, lens.position.y, lens.position.z);
-  stand.rotation.y = c.from[0]*deg;
+  stand.rotation.y = c.from[0]*deg; if (c.level) stand.rotateZ((c.lean ?? 0)*deg);
+  behind.traverse(o => { o.renderOrder = 5000; });
   const sheet = (far: number, order: number) => { const g = group(stand, x*far/100, y*far/100, -far); g.scale.set(size*far/100, Math.abs(size)*far/100, 1); return paper(g, order); };
   BACKS[c.back]({ far: sheet(9, 0), mid: sheet(6, 1), near: sheet(3.5, 2) });
 
