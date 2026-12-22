@@ -78,6 +78,10 @@ def short(world: Any, seat: str) -> tuple[int, combat.Attack]:
         return life, ()
     outcome = combat._BlockSolver(snapshot, LIFE).plan(attacks, value_only=True).outcome
     left = dict(outcome.life)[foe]
+    # The solver looks at six blockers: each further one is taken to stop one of the strongest attackers whole.
+    more = sum(u.seat == foe and u.can_block for u in units) - combat.MAX_BLOCK_SIDE
+    if more > 0:
+        return left + sum(sorted((snapshot.by_id[a].power for a, _ in attacks), reverse=True)[:more]), attacks
     return (min(0, left) if foe in outcome.lost else left), attacks
 
 

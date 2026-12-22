@@ -1207,7 +1207,8 @@ def _aftermath(snapshot: Snapshot, attacks: Attack, outcome: Outcome, score: Sco
 
 def _margin(snapshot: Snapshot, score: Score) -> float:
     """``score.thin`` for each blocker the old attacker could not do without in the next attack: one removal spell on it
-    and the match is lost. For an attacker who lives through it with all of them."""
+    and the match is lost. For an attacker who lives through it with all of them. Only an attack that kills counts, so
+    each is dropped at the first blocks that hold it: asked for the worst they could do instead, one full board took minutes."""
     thin = getattr(score, "thin", 0.0)
     power = sum(u.power * (2 if "double_strike" in u.keywords else 1) + u.ping
                 for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack)
@@ -1217,7 +1218,7 @@ def _margin(snapshot: Snapshot, score: Score) -> float:
     for blocker in snapshot.units:
         if blocker.seat == snapshot.defender and blocker.can_block:
             short = replace(snapshot, units=tuple(u for u in snapshot.units if u.id != blocker.id))
-            found = _crack_back(short, score, None, float("inf"))
+            found = _crack_back(short, score, None, score.lost)
             needed += found is not None and snapshot.defender in found[-1].lost
     return thin * needed
 
