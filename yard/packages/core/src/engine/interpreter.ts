@@ -33,7 +33,7 @@ import { aboutToAttack } from "./intents.ts";
 import { blowsOf } from "./blows.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { opsIn, progressSteps, windowsLit } from "../query.ts";
+import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
 import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 import { mechCount } from "../mechanic.ts";
@@ -198,7 +198,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "inHand":
       return enc.piles.hand.length;
     case "filledSteps":
-      return progressSteps(enc.progress).filter((s) => s.filled && s.over !== true).length;
+      return stepsFilled(enc.progress);
     case "deed":
       return progressSteps(enc.progress).find((s) => s.deeds !== undefined)?.deeds?.last ?? 0;
     case "enemiesNamed":

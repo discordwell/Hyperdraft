@@ -56,7 +56,8 @@ import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
-import { callerAct, callerNow, giftWords, wayWords } from "./run/callers.ts";
+import type { PromiseView } from "./run/callers.ts";
+import { callerAct, callerNow, giftWords, promisesOf, wayWords } from "./run/callers.ts";
 import { atDoor, doorAct } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
@@ -883,6 +884,8 @@ export type RunView = {
   readonly flags: readonly FlagId[];
   /** How many ordinary cases the run has closed with its fists (RunState `byFists`); absent for none. */
   readonly byFists?: number;
+  /** What was promised for an answer at the office, kept or still open, in order (run/callers.ts); absent when nothing was. */
+  readonly promises?: readonly PromiseView[];
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
   /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
@@ -1291,7 +1294,7 @@ function closingSays(es: EncSim, ends: StepKey): { readonly fall: { readonly key
   const again = left.length > 0 && mayGetUp(es, goal.enemy) && !enc.enemies.some((e) => e.enemy === goal.enemy && (e.falls ?? 0) > 0);
   return {
     fall: { key: ends, says: `When it fills, ${others ? "everybody else runs and " : ""}the case closes.${again ? ` ${name} gets up once, unless every other step is done first.` : ""}` },
-    rest: again && left.length === 1 ? { key: left[0]!.key, says: `Once it fills, ${name.replace(/^The /, "the ")} stays down when beaten.` } : null,
+    rest: again && left.length === 1 ? { key: left[0]!.key, says: `Once it fills, ${name.startsWith("The ") ? `the ${name.slice(4)}` : name} stays down when beaten.` } : null,
   };
 }
 
@@ -1830,6 +1833,10 @@ export function observe(game: Game, state: GameState): Observation {
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       ...(run.byFists === undefined ? {} : { byFists: run.byFists }),
+      ...((): { readonly promises?: readonly PromiseView[] } => {
+        const promises = promisesOf(game, run);
+        return promises.length === 0 ? {} : { promises };
+      })(),
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
       ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
         const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));
