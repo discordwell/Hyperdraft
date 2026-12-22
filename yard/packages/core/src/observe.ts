@@ -508,9 +508,10 @@ export type EncounterView = {
   /**
    * Rule 181, the fist: in an ordinary case once its last wave is in, how many
    * stand to be beaten to pass it; null otherwise (decision 5, 2026-12-04: drawn
-   * only once the last wave is in). It shows state, never time.
+   * only once the last wave is in). It shows state, never time. `coming` and
+   * `onFall`: who a module still brings in (mechanic.ts, the hooks of those names).
    */
-  readonly fightThrough: { readonly standing: number; readonly coming?: number } | null;
+  readonly fightThrough: { readonly standing: number; readonly coming?: number; readonly onFall?: number } | null;
   /**
    * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
@@ -1260,8 +1261,8 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
-  const coming = mechComing(es);
-  return coming > 0 ? { standing: enc.enemies.length, coming } : { standing: enc.enemies.length };
+  const [coming, onFall] = [mechComing(es), mechComing(es, "onFall")];
+  return { standing: enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
 }
 
 // ---------------------------------------------------------------------------

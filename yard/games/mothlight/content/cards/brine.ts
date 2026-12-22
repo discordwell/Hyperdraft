@@ -41,7 +41,7 @@ export const brineCards: CardDef[] = [
   habit("red", "Red Tide", "rare", 1, () => [status("bleeding", 4, "allEnemies")], (up) => [rule("red", 1), ...(up ? [turnStart([status("bleeding", 4, "allEnemies")])] : [])],
     ["Apply $0. Your hits do 1 more damage for each Bleeding on the foe.",
     "Each turn, apply $0. Your hits do 1 more damage for each Bleeding on the foe."]),
-  card("shark", "Blood Moon", "rare", 1, (up) => [status("bleeding", 8), status("bleeding", just(brine, 1 + up))],
+  card("shark", "Blood Moon", "rare", 1, (up) => [status("bleeding", 5), status("bleeding", just(brine, 1 + up))],
     ["Apply $0. Then double its Bleeding.",
     "Apply $0. Then triple its Bleeding."], { burns: true }),
 ];
