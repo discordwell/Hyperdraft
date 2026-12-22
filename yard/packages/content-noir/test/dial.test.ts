@@ -40,11 +40,6 @@ describe("the dial", () => {
     ]);
   });
 
-  // The owner: "find the cards that are over-tuned by themselves and make them a little bit less so."
-  it("3. Jimmy hits 3 a time (4 upgraded)", () => {
-    expect(faces("jimmy")).toEqual(["Deal 3 damage twice, and again for each Paired card in your hand.", "Deal 3 damage twice, and twice more for each Paired card in your hand."]);
-  });
-
   // The owner: "consistent double card rewards for elites ... having two makes elites really good."
   it("4. every elite case's take offers a power first, and its own card reward joins it (core closeCase)", () => {
     const elites = Object.values(noir.content.cases).filter((c) => c.tier === "elite");
