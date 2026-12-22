@@ -533,6 +533,8 @@ export type OptionalStepDef = {
   readonly name: string;
   readonly goal: SymbolsGoal;
   readonly reward: Effect;
+  /** What filling it does by the case's own rule, a clause; its tile is named then, since it is no bonus on the side. */
+  readonly does?: string;
 };
 
 /** Rules 60-62. */

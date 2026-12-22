@@ -257,7 +257,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           return {
             key: o.key,
             state: o.filled ? "done" : "locked",
-            name: null,
+            // One that pays nothing on the side does something by the case's rule, so it says what it is.
+            name: o.rewardParts.length === 0 && !o.filled ? o.name : null,
             ways: w,
             tab: tabOf(o.onFillParts),
             reward: rewardMarks(o.rewardParts),
