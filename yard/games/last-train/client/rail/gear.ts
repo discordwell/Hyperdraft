@@ -286,6 +286,17 @@ function sheetOf(name: string, then: (source: ImageSource) => void): () => void 
   };
 }
 
+/**
+ * The page is sent a figure's painting no larger than it is drawn (sent.ts), and the gear is cut in the painting's own
+ * px: how much smaller than its painting the drawing here is (a figure's poses are painted on one size of sheet).
+ * Regression (2026-12-22, the two lines joined): the built game's engine came at three quarters of its size and its
+ * cars at under half, and their wheels at the whole of it.
+ */
+function sentAt(id: string | null, w: number): number {
+  const painted = SIZES[`char.${id}.idle`];
+  return painted === undefined ? 1 : w / painted.w;
+}
+
 export function makeGear(): Gear {
   const sheet = {} as Sheet;
   let ready = false;
@@ -302,7 +313,7 @@ export function makeGear(): Gear {
       horses = new Texture({ source });
     }),
   ];
-  const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
+  const rigs = new WeakMap<Container, { art: string; run: Run | null; whole: Container }>();
   return {
     dress(who, art, layer, g) {
       const id = paintedId(art.art);
@@ -312,7 +323,8 @@ export function makeGear(): Gear {
       let rig = rigs.get(layer);
       if (!rig || rig.art !== art.art) {
         for (const child of layer.removeChildren()) child.destroy({ children: true });
-        const group = layer.addChild(new Container());
+        const whole = layer.addChild(new Container());
+        const group = whole.addChild(new Container());
         const paint: Paint = (part, x, y, scale = 1) => {
           const sprite = group.addChild(new Sprite(sheet[part]));
           sprite.anchor.set(0.5);
@@ -320,10 +332,11 @@ export function makeGear(): Gear {
           sprite.scale.set(scale);
           return sprite;
         };
-        rig = { art: art.art, run: runs ? rider(id, horses!, group) : assemble(paint, group, art.art) };
+        rig = { art: art.art, whole, run: runs ? rider(id, horses!, group) : assemble(paint, group, art.art) };
         rigs.set(layer, rig);
       }
       if (rig.run === null) return false;
+      rig.whole.scale.set(sentAt(id, art.w));
       for (let i = 0; i < g.standing.length; ++i) {
         const at = g.standing[i]!;
         if (at.id === who) return rig.run(g, at, art.pose) === true;

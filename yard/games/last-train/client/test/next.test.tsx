@@ -45,6 +45,18 @@ describe("the pictures that come next", () => {
     expect(at(list, figureUrl(ART.foe("company_town"), "idle"))).toBeLessThan(at(list, art.picture(backdropOf(1))));
   });
 
+  // Regression (2026-12-22, the two lines joined): the land and the wheels were in no list, so on a slow line a fight
+  // opened on a train with no wheels in front of an empty night.
+  it("counts the land of the act and the train's wheels with its place, before the cards", () => {
+    const list = nextPictures(runOn(2, ["ram"]));
+    const file = (part: string): number => list.findIndex((u) => u?.includes(part) === true);
+    for (const part of ["land/2-near", "land/2-floor", "gear/running", "gear/horses"]) {
+      expect(file(part), part).toBeGreaterThanOrEqual(0);
+      expect(file(part), part).toBeLessThan(at(list, art.picture("card/ram")));
+    }
+    expect(file("land/3-near")).toBeGreaterThan(at(list, art.picture("card/ram")));
+  });
+
   it("names every final in the end", () => {
     const all = new Set(nextPictures(null));
     expect(FINAL_NAMES.filter((n) => !all.has(finalUrl(n)))).toEqual([]);
