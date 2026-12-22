@@ -105,10 +105,12 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const who = ({ b, on }) => `<li class="${on.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${on.length ? beside(on) : 'before no side'}</span></li>`
     // a swing that costs nothing: who lies under it and has not hit her
     const all = (d.wheel === null ? d.F?.turns[0].events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
-    return { run, hits, aims, harm: sum(run) + sum(hits), first: [
+    // what goes back to those that fired it
+    const sent = t?.events.filter((e) => e.t === 'hit' && e.by === 'returnFire') ?? [], falls = sent.filter((e) => e.dmg).length
+    return { run, hits, aims, falls, harm: sum(run) + sum(hits), first: [
       ...(run.length ? [`<li class="bad">Runs over ${run.length > 1 ? `${run.length} things` : `a ${name(run[0].who)}`}<em>${sum(run)}</em></li>`] : []),
       ...(free.length ? [`<li class="two"><div>Runs over ${free.length > 1 ? `${free.length} foes` : `a ${name(free[0].kind)}`}, free</div></li>`] : []),
-      ...(hits.length ? [`<li class="bad"><div>Hit on ${at.length > 1 ? `${at.length} sides` : side(at[0])}</div><em>${sum(hits)}</em></li>`] : []),
+      ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>Hit on ${at.length > 1 ? `${at.length} sides` : side(at[0])}</div><em>${sum(hits)}</em>${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }
   const side = (n) => `<u data-side="${n}">${n}</u>`
@@ -120,8 +122,8 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     return all.slice(0, most).join('') + (more > 0 ? `<li class="none">and ${more} more</li>` : '') || '<li class="none">Nobody before her sides</li>'
   }
   const NAMES = { null: 'Next turn', '-1': 'Port', 0: 'Ahead', 1: 'Starboard' }
-  function rows(D, { chosen, can, gaze, helm }) {
-    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && d.wheel ? '<span>ordered</span>' : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone && !d.over && facts(d, D).harm ? `<em>${facts(d, D).harm}</em>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
+  function rows(D, { chosen, can, gaze, helm, card }) {
+    const row = (d, i) => `<div class="deal${d.wheel === null ? ' next' : ''}${chosen === d.wheel ? ' on' : ''}${gaze === i ? ' seen' : ''}" data-deal="${i}" ${d.wheel !== null ? `data-wheel="${d.wheel}"` : ''}><h4>${d.wheel === -1 ? '◄ ' : ''}${NAMES[d.wheel]}${d.wheel === 1 ? ' ►' : ''}${d.wheel !== null && chosen === d.wheel && (d.wheel || card) ? `<span>${card ? esc(card) : 'ordered'}</span>` : ''}${d.wheel === null && helm ? `<span>${esc(helm)}</span>` : ''}${phone && !d.over && facts(d, D).harm ? `<em>${facts(d, D).harm}</em>` : ''}</h4>${glyph(d)}${phone ? '' : `<ul>${says(d, 2, D)}</ul><ul class="all">${says(d, 99, D)}</ul>`}</div>`
     return `<section class="deals">${phone ? '' : '<h3>Who will stand before her sides</h3>'}${D.slice(0, 1).map(row).join('')}${D.length > 1 ? `<h3>${phone ? 'The turn after' : 'The turn after: a card to the wheel turns her'}</h3>${D.slice(1).map((d, i) => row(d, i + 1)).join('')}${can ? '' : ''}` : ''}</section>`
   }
   return { slots, paint, rows, says, lane, NAMES }
