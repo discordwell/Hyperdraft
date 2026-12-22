@@ -5,6 +5,7 @@ what is hidden, makes a line and has both sides play on. Nothing here knows more
 """
 from __future__ import annotations
 
+import math
 import random
 from dataclasses import replace
 from typing import Any, Callable, Optional
@@ -21,6 +22,11 @@ MOST = 24  # moves of one line
 LOOKS = 10  # deals for a first look at a line
 STEMS = 2  # beginnings of a turn that are built on
 SLACK = 0.03  # and how much worse than the best turn so far such a beginning may be
+GIFTS = frozenset(("Pot of Greed",))
+AGAIN = 0.035  # what looking again is worth where a line stops at a card it drew or turned up, in logits for each card in hand
+"""The quick player plays the rest of such a turn here, a visitor chooses it anew: with Hard in its place 395 such lines won 2.6 (+-0.5) of 100
+matches more, the more the fuller the hand (2026-12-22). Without this a line that draws cards looked worse than one that draws none."""
+CHOOSES = frozenset(("play", "use", "pick", "summon", "flip", "call"))  # after an attack or a guess there was nothing in it
 SIGHT = 600  # moves tried to see whether a line leaves them a win that lies open
 
 
@@ -66,6 +72,16 @@ def loosely(n: Duel, seat: int, rng: Any, heat: float) -> Move:
     return best
 
 
+def gift(n: Duel) -> Optional[Move]:
+    """A card in the hand of whoever is to move that only draws, if it may be played now: it goes before anything else, for what it draws
+    may change the rest."""
+    me = n.ask.seat
+    for c in n.hand[me]:
+        if n.name[c] in GIFTS and len(n.deck[me]) > 6 and ("play", c, ()) in Y.moves(n):
+            return ("play", c, ())
+    return None
+
+
 def follow(world: Duel, seat: int, start: Line, rng: Any, how: Callable[[Duel], Optional[Move]]) -> tuple[Line, Duel, bool]:
     """``start`` and then what ``how`` says until it says nothing, as long as the turn is ``seat``'s and nothing was turned up; where
     that leads when the other side lets it happen, and whether ``seat`` could go on from there without looking again."""
@@ -73,6 +89,8 @@ def follow(world: Duel, seat: int, start: Line, rng: Any, how: Callable[[Duel], 
     goes_on = True
     while goes_on and len(line) < MOST:
         m = start[len(line)] if len(line) < len(start) else how(n)
+        if m is not None and (m == END or m[0] == "set" and n.name[m[1]] in GIFTS):
+            m = gift(n) or m
         if m is None or m not in Y.moves(n, every=True):
             break
         Y.take(n, m)
@@ -149,6 +167,8 @@ def grown(d: Duel, seat: int, world: Duel, rng: Any, late: Callable[[], bool], m
 
 def turns(d: Duel, seat: int, rng: Any, count: int, late: Callable[[], bool], sampled: int = 120, firsts: int = 4, step: int = 40) -> list[Line]:
     """Up to ``count`` ways to go on from here that come to different things, the bot's own first."""
+    if d.ask.kind == "main" and d.phase != "battle" and (first_of_all := gift(d)) is not None:
+        return [(first_of_all,)]
     world = dealt(d, seat, rng)
     found: list[Line] = []
     met: set = set()
@@ -193,11 +213,15 @@ def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3) -> float:
     the other side answers, or the deal has no such move, ``seat`` goes on by itself."""
     rng = random.Random(seed)
     n = dealt(d, seat, rng)
-    for m in line:
+    again = 0.0
+    for i, m in enumerate(line):
         if n.over is not None or n.ask.seat != seat or m not in Y.moves(n, every=True):
             break
         Y.take(n, m)
         if not let(n, seat, rng):
             break
+        if i == len(line) - 1 and m[0] in CHOOSES:
+            again = AGAIN * len(n.hand[seat])
     sense.play_out(n, rng, d.turn + ahead)
-    return judge.chance(n, seat)
+    chance = judge.chance(n, seat)
+    return chance / (chance + (1 - chance) * math.exp(-again))
