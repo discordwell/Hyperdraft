@@ -1,6 +1,7 @@
 /** Loads a game's module, dresses the page in its theme, and says so when something is not there. */
 import { Component, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { anewIfOld } from '../anew';
 import { DRAFT } from '../routes';
 import { loadGame, type GameModule } from './module';
 import './table.css';
@@ -46,6 +47,9 @@ export function Dressed({ game, page, children }: { game: GameModule; page: 'doo
 class Whole extends Component<{ children: ReactNode }, { tripped: boolean }> {
   state = { tripped: false };
   static getDerivedStateFromError = () => ({ tripped: true });
+  componentDidCatch() {
+    void anewIfOld(); // an older page may not know what a newer server tells it
+  }
   render() {
     if (!this.state.tripped) return this.props.children;
     return <Plain title="The table tripped. Your match is kept."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Pick it up</button></Plain>;

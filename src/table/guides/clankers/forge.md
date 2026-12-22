@@ -12,7 +12,7 @@ Smelter Frame grows for each part welded on it, also for one from the yard and f
 
 Apex Coilgun doubles what goes through: put it on a robot they cannot block well, or after BUZZSAW MK-III has cut the armour away.
 
-Heavy Assembly takes over all the parts of a damaged chassis: the tall robot gets a new body and loses one turn of attacking.
+Heavy Assembly takes over all the parts of a damaged chassis and attacks at once: the tall robot gets a new body and loses no turn. If the old one attacks first, its guns do not strike again: there is one attack a turn.
 
 Modular Railgun jumps from the robot that has attacked to one that has not, or over a naked gun as one more layer.
 

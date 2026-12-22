@@ -5,16 +5,20 @@ its port and bots in ``src/ai/<id>``; this is the seam where the table meets the
 """
 from __future__ import annotations
 
+import functools
 import importlib
+import logging
 import random
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
-from src.ai.core.fork import fork_for_seat
+from src.ai.core.fork import fork_for_seat, state_digest
 from src.ai.core.port import Action, Decision, GamePort, Result
-from src.table import telling
+from src.table import keep, telling
 from src.table.patience import on_the_clock
+
+log = logging.getLogger(__name__)
 
 LEVELS = ("regular", "hard")
 
@@ -210,6 +214,51 @@ class TableGame:
             if moves[-1].chance or not self.port.apply(world, moves[-1]).ok:
                 break
         return [tuple(moves)] if moves else []
+
+    # ---------------------------------------------------------------- on the disk
+    #: Fields (``Mon.memo``) that hold what is worked out from the rest or over already, and what they are kept as.
+    passing: Mapping[str, Any] = {}
+
+    def printed(self) -> Optional[Mapping[str, Any]]:
+        """All that every match of this game shares, by names that stay: its cards. A match on the disk holds a card by this
+        name and has it as it is printed on the day it goes on. None: the game is no plain data (``keep.py``), and a match
+        goes on only where the same moves lead to the same position."""
+        return None
+
+    def stood(self, game: Any) -> None:
+        """``game`` was made from what a match on the disk holds: work out again what it holds of its cards' numbers."""
+
+    @functools.cached_property
+    def _shared(self) -> keep.Printed:
+        return keep.Printed(self.printed())
+
+    def position(self, game: Any) -> dict[str, Any]:
+        """``game`` for the disk: ``position``, from which it can be stood up (None where it cannot), ``cards``, which it names and
+        which have to be there then, and ``digest``, which says whether another game is the same where there is no position."""
+        position, cards = None, []
+        if self.printed() is not None:
+            try:
+                position, cards = keep.write(game, self._shared, self.passing)
+            except keep.Unkept as why:
+                log.warning("%s: a position is not kept, for it holds %s", self.id, why)
+            except Exception:  # the match is there to be played, also when it cannot be written down whole
+                log.exception("%s: a position could not be kept", self.id)
+        return {"position": position, "cards": cards, "digest": None if position else self.digest(game)}
+
+    def digest(self, game: Any) -> Optional[str]:
+        """Equal for two games in the same position. None for a game that cannot say."""
+        facts = getattr(self.port, "facts", None)
+        return state_digest(game, facts(game) if facts else None) if facts or hasattr(game, "state") else None
+
+    def stand_up(self, kept: dict[str, Any], fresh: Any) -> Any:
+        """The game of ``position`` under today's rules. ``fresh`` is a match of the same setup, dealt today."""
+        if self.printed() is None or not kept.get("position"):
+            raise keep.Unfit(f"{self.name} keeps no position")
+        if gone := [name for name in kept.get("cards", ()) if name not in self._shared.cards]:
+            raise keep.Unfit(f"there is no {' and no '.join(gone)} any more")
+        game = keep.read(kept["position"], self._shared, fresh)
+        self.stood(game)
+        return game
 
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
         """The things that happened inside one move, in order, for the client to show one after another."""
