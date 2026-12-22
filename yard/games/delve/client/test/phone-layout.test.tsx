@@ -15,13 +15,14 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
-import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.tsx";
+import { traderLine } from "../stall.tsx";
+import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneRemovalLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
@@ -361,35 +362,21 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
-    // delve-merge (ADDENDUM-5): the lane's shelves (five cards, her own two, three keepsakes) and her removal's offer,
-    // with why it cannot be opened under it, her line over it as each state says it and a way on more than Leave.
-    const price = 175;
-    const states = [true, false].flatMap((card) =>
-      [false, true].flatMap((keepsake) => {
-        const buy = card ? 1 : 0;
-        const keeps = keepsake ? 1 : 0;
-        const line = (used: boolean, removals: number) => traderLine({ removalUsed: used, removalPrice: price }, removals, buy, keeps) ?? "";
-        return [
-          { line: line(false, 3), why: null, gone: false },
-          { line: line(false, 0), why: removalLine("short", price, 40), gone: false },
-          { line: line(false, 0), why: removalLine("none", price, 400), gone: false },
-          { line: line(true, 0), why: removalLine("used", price, 40), gone: false },
-          { line: line(true, 0), why: null, gone: true },
-        ];
-      }),
-    );
+    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; her
+    // line over her cards as each state says it, and a way on more than Leave. An old visit's stall holds three or five.
+    const lines = [traderLine(true, true, true), traderLine(false, true, true), traderLine(false, false, true), null].map((l) => l ?? "");
     for (const s of SIZES)
-      for (const st of states) {
-        const t = phoneTraderLayout(s, { first: 5, own: 2, keepsakes: 3, ...st, leftover: 1 });
-        keep(t, `the trader, "${st.line}", why "${st.why}", gone ${st.gone}`);
-        expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
-        for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
-      }
-  });
-
-  it("keeps her removal's deck whole, Back and every card a finger's press", () => {
-    for (const s of SIZES)
-      for (const cards of [1, 10, 30]) keep(phoneRemovalLayout(s, { cards }), `her deck of ${cards}`);
+      for (const line of lines)
+        for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const)
+          for (const pack of [1, 11, 40]) {
+            const t = phoneTraderLayout(s, { first, own, keepsakes: 3, pack, line, leftover: 1 });
+            keep(t, `the trader, "${line}", ${first} to trade for, a pack of ${pack}`);
+            expect(t.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
+            for (const w of t.wares) expect(Math.min(w.r.w, w.r.h)).toBeGreaterThanOrEqual(TAP);
+            // Two cards of hers and two of the pack stand whole unscrolled on the shortest phone.
+            const whole = (of: RegExp) => t.parts.filter((p) => of.test(p.name)).length;
+            expect([whole(/^first \d+$/) >= 2, whole(/^pack \d+$/) >= Math.min(pack, 2)], at(s)).toEqual([true, true]);
+          }
   });
 
   it("keeps the ending, the title and the drawers whole", () => {

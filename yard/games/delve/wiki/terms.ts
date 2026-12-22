@@ -965,7 +965,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells keepsakes and a few cards for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     // The deals (deals/): each says its own face here, as on every page. Whose wagers they are is not said: the King is

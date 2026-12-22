@@ -190,10 +190,16 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   return bossProbe(game, end, bot, p) + kept;
 }
 
-/** The options worth a rollout, best scored first: the cheap scorer's best `options`, with at most `removals` Fence removals among them. */
+/** The options worth a rollout, best scored first: the cheap scorer's best `options`, with at most `removals` Fence removals among them and one trade for each card on a trade shelf. */
 export function lookaheadOptions(ranked: readonly Scored[], p: LookaheadParams): Scored[] {
   let removals = 0;
-  return ranked.filter((s) => s.legal.action.t !== "removeCard" || removals++ < p.removals).slice(0, p.options);
+  const traded = new Set<string>();
+  return ranked
+    .filter(({ legal: { action: a } }) => {
+      if (a.t === "removeCard") return removals++ < p.removals;
+      return a.t !== "tradeCard" || (!traded.has(a.card) && traded.add(a.card) !== undefined);
+    })
+    .slice(0, p.options);
 }
 
 /** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible and with no run spread. */

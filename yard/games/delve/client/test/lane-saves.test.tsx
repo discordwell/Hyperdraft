@@ -34,7 +34,7 @@ import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { CONTROL, HERO, VALUE } from "../shape.tsx";
+import { DROP, HERO, VALUE } from "../shape.tsx";
 
 const FIXTURES = join(import.meta.dirname, "fixtures");
 const DIR = join(FIXTURES, "lane-a87f8dc1b");
@@ -169,13 +169,13 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       const { store, state } = pageHolding(text);
       expect(store.send({ kind: "continue" })).toBeNull();
       store.settleNow();
-      // The visit as it was: her three cards at their prices, her two keepsakes, no shelf of her own.
+      // The visit as it was: her three cards, each now for a card of the pack, her two keepsakes, no shelf of her own.
       const now = state();
       if (now.inner.screen.screen !== "fence") throw new Error(`${f} did not open at the Trader`);
       expect(now.inner.screen.stock).toEqual(had);
       const o = store.obs()!;
       const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-      expect(fence?.cards.map((c) => [c.card.card, c.price])).toEqual(had.cards.map((c) => [c.offer.card, c.price]));
+      expect(fence?.cards.map((c) => [c.card.card, c.price])).toEqual(had.cards.map((c) => [c.offer.card, 0]));
       expect(fence?.secondShelf).toBeUndefined();
       const page = pageOf(store);
       const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="keepsakes"'));
@@ -183,27 +183,26 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       expect(page).not.toContain('data-zone="own"');
       expect(page).not.toContain("data-own-caption");
       expect(page.split("data-keepsake-ware=").length - 1).toBe(had.relics.length);
-      expect(page).toContain(`data-control="${CONTROL.remove}"`);
-      // She sells from it: the cheapest card bought, its gold paid, then the way on.
-      const cheapest = [...had.cards].sort((a, b) => a.price - b.price)[0]!;
-      const gold = o.inner.run.gold;
-      const buy = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === cheapest.offer.card)!;
-      expect(store.press(buy.key)).toBeNull();
+      expect(page).toContain(`data-drop="${DROP.takeOut}"`);
+      // She trades from it: a card of the pack given, one of hers had; then the way on.
+      const size = o.inner.run.deck.length;
+      const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");
+      expect(trade, `${f}: a trade`).toBeDefined();
+      expect(store.press(trade!.key)).toBeNull();
       store.settleNow();
-      expect(state().inner.run.gold).toBe(gold - cheapest.price);
+      expect(Object.keys(state().inner.run.deck)).toHaveLength(size);
       if (state().inner.screen.screen === "fence") {
         const leave = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveFence")!;
         expect(store.press(leave.key)).toBeNull();
         store.settleNow();
       }
       expect(state().inner.screen.screen).not.toBe("fence");
-      // The next visit (core `openFence`: the visit counted, then its stock rolled) is the head's: five cards, one at half
-      // price, two of her own and three keepsakes.
+      // The next visit (core `openFence`: the visit counted, then its stock rolled) is the head's: four cards to trade for,
+      // two of her own and three keepsakes.
       const run = state().inner.run;
       const next = rollFenceStock(gameForRun(game, run), { ...run, fenceVisits: run.fenceVisits + 1 });
-      expect(next.cards).toHaveLength(5);
+      expect(next.cards.map((c) => c.price)).toEqual([0, 0, 0, 0]);
       expect(next.secondShelf).toHaveLength(2);
       expect(next.relics).toHaveLength(3);
-      expect(next.cards.filter((c) => c.price < game.content.economy.cardPrice[game.content.cards[c.offer.card]!.rarity as "common" | "uncommon" | "rare"])).toHaveLength(1);
     });
 });

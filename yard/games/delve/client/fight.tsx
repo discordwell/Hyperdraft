@@ -1073,7 +1073,7 @@ function useDropKey(m: Model): ActionKey | null {
 }
 
 /** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. A phone's tab writes its own opacity. */
-function LiftedFromHand() {
+export function LiftedFromHand() {
   const uid = useDragged();
   return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
 }

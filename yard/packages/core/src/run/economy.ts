@@ -145,6 +145,10 @@ export function economyFaults(content: Content): readonly string[] {
     else if (price?.markup !== undefined) out.push(...wholeFaults(`${at}.markup`, price.markup));
     else if (price?.byRarity !== undefined) for (const r of ["common", "uncommon", "rare"] as const) out.push(...wholeFaults(`${at}.byRarity.${r}`, price.byRarity[r]));
   }
+  if (eco.fence.trade !== undefined) {
+    out.push(...wholeFaults("economy.fence.trade.starter", eco.fence.trade.starter));
+    for (const k of ["halfPrice", "fixed"] as const) if ((eco.fence[k] ?? 0) > 0) out.push(`economy.fence.${k} is ${eco.fence[k]} and the first shelf is traded for: it has no price and no tier of its own`);
+  }
   const fenceOnly = new Set<string>();
   for (const def of Object.values(content.cards)) {
     if (def.type === "junk" || def.fenceOnly !== true) continue;

@@ -100,7 +100,7 @@ export class RunRecord {
 
     if (screen.view === "fence") {
       const onSale = [...screen.cards, ...(screen.secondShelf ?? [])].filter((c) => !c.sold).map((c) => c.card.card as string);
-      if (action.t === "buyCard") {
+      if (action.t === "buyCard" || action.t === "tradeCard") {
         this.cards.push({ act, from: "shop", offered: onSale, took: action.card });
         this.shop = null;
       } else if (action.t === "leaveFence") {

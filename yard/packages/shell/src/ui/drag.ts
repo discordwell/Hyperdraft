@@ -93,13 +93,31 @@ export function designRect(el: EventTarget | null): Rect {
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
 }
 
-/** Every `data-drop` element on the page, where it stands in design pixels. */
+/** The part of `el` that the boxes it scrolls in leave in sight, in client pixels, or null where they leave none. */
+function inSight(el: HTMLElement): { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } | null {
+  let { left, top, right, bottom } = el.getBoundingClientRect();
+  for (let up = el.parentElement; up !== null; up = up.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(up);
+    if (overflowX === "visible" && overflowY === "visible") continue;
+    const r = up.getBoundingClientRect();
+    left = Math.max(left, r.left);
+    top = Math.max(top, r.top);
+    right = Math.min(right, r.right);
+    bottom = Math.min(bottom, r.bottom);
+  }
+  return right > left && bottom > top ? { left, top, right, bottom } : null;
+}
+
+/**
+ * Every `data-drop` element on the page, where it stands in design pixels: the part of it in sight, so a card let go
+ * beside a shelf that scrolls never lands on a target the shelf hides there (Delve's trader on a phone, 2026-12-22).
+ */
 export function targetsOnPage(): DropTarget[] {
   if (typeof document === "undefined") return [];
   const b = appBox() ?? { left: 0, top: 0, scale: 1 };
-  return [...document.querySelectorAll<HTMLElement>("[data-drop]")].map((el) => {
-    const r = el.getBoundingClientRect();
-    return { name: el.dataset["drop"]!, rect: { x: (r.left - b.left) / b.scale, y: (r.top - b.top) / b.scale, w: r.width / b.scale, h: r.height / b.scale } };
+  return [...document.querySelectorAll<HTMLElement>("[data-drop]")].flatMap((el) => {
+    const r = inSight(el);
+    return r === null ? [] : [{ name: el.dataset["drop"]!, rect: { x: (r.left - b.left) / b.scale, y: (r.top - b.top) / b.scale, w: (r.right - r.left) / b.scale, h: (r.bottom - r.top) / b.scale } }];
   });
 }
 

@@ -403,7 +403,7 @@ export const RUN_POOL = {
     rarePity: { start: 0, perCommon: 100 },
     upgradedOfferByAct: [0, 2500, 5000],
     // ADDENDUM-12 part 2 (2026-12-19; LN538, LN541): Spire's shop, five cards and three keepsakes (content/index.ts).
-    fence: { cards: 5, relics: 3 },
+    fence: { cards: 4, relics: 3 },
   },
 } as const;
 

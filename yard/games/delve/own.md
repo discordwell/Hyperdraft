@@ -11,8 +11,8 @@ behind it. A card, a foe or a stop that does not press on that belongs to anothe
 |---|---|
 | What a won fight gives | The ore dug in it, to raise a card at the forge at once, and a card, or none. How loud the fight was goes on to the next one. |
 | What you spend, and where it comes from | Ore, dug on the course in place of a blow, in the act's own metal: it raises cards, a tier at a time. Gold is for the trader at the door. |
-| What is for sale, and how much of it | Tansy's pack: cards a fight could give, two only she has, and keepsakes. The counts are still a stand-in. **Next:** she trades, so a card of yours pays for one of hers of the same rarity, and gold is for the rest. |
-| How you get rid of a card | On the fire at home, in place of the night's sleep, or to Tansy for gold. **Next:** as the other half of a trade. |
+| What is for sale, and how much of it | Tansy trades. Four cards a fight could give, each for a card of yours of the same rarity, and hers comes in the metal of the one you give. A card of the first pack counts below a common: it takes 75 gold with it. Gold is for the rest: two cards only she has, and keepsakes. |
+| How you get rid of a card | As the other half of a trade, which leaves the deck as big as it was. To make it smaller: on the fire at home, in place of the night's sleep, or one a visit to Tansy, for gold. |
 | How an artifact comes | A hard fight pays one beside its card; an event gives one for a price or on a gamble. |
 | What a hard fight has that nothing else does | A foe that asks for a course laid another way, and ore for about one raise more than she dug. |
 | What makes a card better | The forge, after every won fight, for ore: stone, bluesilver, lake-iron, roots-metal, each only as deep as its seam lies. A tier changes what the card multiplies. |

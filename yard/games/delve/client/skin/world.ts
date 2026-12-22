@@ -103,10 +103,9 @@ function night(r: Raster, clear: (x: number) => boolean, moon: number | null) {
 }
 
 // ADDENDUM-13 item 3 (2026-12-20): Tansy at the door, at night. The house's
-// door stands at the left and her handcart at the right, each in the `side`
-// texels her shelves leave free, and so do the stars and the moon. Behind her
-// wares there is only the sky, the bluffs and the yard. A side too narrow for
-// its piece goes without it.
+// door stands in the `side` texels at the left and her handcart in those at the
+// right, and so do the stars and the moon. Between them there is only the sky,
+// the bluffs and the yard. A side too narrow for its piece goes without it.
 export function doorstep(w: number, h: number, side: number) {
   const r=land(w,h);
   night(r,x => x < side || x >= w-side,side >= 12 ? Math.round(w-side/2) : null);

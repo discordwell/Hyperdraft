@@ -17,7 +17,7 @@
 // How a save is made: the shell's Store over delve's client, a page's memory storage and run log (this commit named in
 // it), a new run on Hard of seed 1, played by the sim's T2 bot at a beam of 10, the slot copied out as the page wrote it
 // at each moment. Each of RUNS is a run of its own: steered on the map to the stop its moments stand at (the Trader's
-// door, an event), and to buy the Trader's cheapest card at its first visit. Act 1's map may set the event and the door on
+// door, an event), and to make the first trade it can at the Trader's at its first visit. Act 1's map may set the event and the door on
 // one row, where a run comes to one of them, so the event is kept from a run of its own (ADDENDUM-16 item 0).
 
 import { execFileSync } from "node:child_process";
@@ -57,7 +57,7 @@ function commitHere(): string {
   return git("rev-parse", "--short=9", "HEAD");
 }
 
-/** In Act 1, toward a moment still to keep: on the map a step to the Trader's door, else to an event; her cheapest card at a first visit. */
+/** In Act 1, toward a moment still to keep: on the map a step to the Trader's door, else to an event; the first trade her stall allows at a first visit. */
 function steer(s: DelveState, o: DelveObs, todo: ReadonlySet<Moment>): readonly string[] | null {
   if (s.inner.run.act !== 1) return null;
   const scr = o.inner.screen;
@@ -69,9 +69,8 @@ function steer(s: DelveState, o: DelveObs, todo: ReadonlySet<Moment>): readonly 
     return go === undefined ? null : [go.key];
   }
   if (scr.view === "fence" && !scr.cards.some((c) => c.sold) && todo.has("a1-trader-bought")) {
-    const buys = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "buyCard" ? [{ key: l.key, card: l.action.action.card }] : []));
-    const cheapest = buys.map((b) => ({ ...b, price: scr.cards.find((c) => c.card.card === b.card)?.price ?? Infinity })).sort((a, b) => a.price - b.price)[0];
-    if (cheapest !== undefined && cheapest.price < Infinity) return [cheapest.key];
+    const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");
+    if (trade !== undefined) return [trade.key];
   }
   return null;
 }

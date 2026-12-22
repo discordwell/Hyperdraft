@@ -7,6 +7,9 @@
 
 import type { Draw, Held as HeldThing, Luck, Offer, Rarity, Route, RunPlan, Stop, StopId } from "./plan.ts";
 
+/** Whether an offer's things are wares: seen by him, and his only once he pays, in money or with a card of his. */
+const isWare = (o: Offer): boolean => o.how === "buy" || o.how === "trade";
+
 /** How things stand after one stop: of all runs that go this way, the share that has met the thing. */
 export type Point = {
   /** The act and the stop in it, both from 0; stop -1 is what the run is given before its first. */
@@ -319,7 +322,7 @@ export class Odds {
       for (let t = 0; t < (d.times ?? 1); t++) {
         const after = new Ways<Laid>((l) => `${lucky(l.luck)}|${l.of.join()}|${l.other}`);
         for (const l of laid) {
-          if (this.pools.has(d.pool)) this.draw(d, lots, s, l, (more, lot) => (lot === MINE && o.how !== "buy" ? (free += more.p) : after.add(more)));
+          if (this.pools.has(d.pool)) this.draw(d, lots, s, l, (more, lot) => (lot === MINE && !isWare(o) ? (free += more.p) : after.add(more)));
           else after.add({ ...l, other: l.other + 1 });
         }
         laid = after.all();
@@ -355,7 +358,7 @@ export class Odds {
   private leave(o: Offer, s: Standing, lots: readonly Lot[], l: Laid, next: Ways<Standing>): void {
     const stands: Standing = { ...s, p: l.p, met: s.met || l.of[MINE]! > 0, luck: l.luck, shown: this.once ? add(s.shown, l.of) : [] };
     const turns = lots.some((lot, k) => l.of[k]! > 0 && lot.sets.length > 0);
-    if ((!this.owned && !turns) || o.how === "buy") return next.add(stands);
+    if ((!this.owned && !turns) || isWare(o)) return next.add(stands);
     const count = sum(l.of) + l.other;
     if (!this.owned && o.how === "choose" && (o.take ?? 1) === 1 && count > 0) {
       // One taken, and all that lasts of it is the sets it turns.
@@ -513,7 +516,7 @@ function countLeaning(plan: RunPlan, route: Route): Leanings {
   type Laying = { readonly take: number; readonly chance: number; readonly keep: number; readonly places: readonly { readonly pool: string; readonly odds: readonly (readonly [Rarity, number])[] }[] };
   const laying = (all: readonly Offer[], act: number): readonly Laying[] =>
     all.flatMap((o): Laying[] => {
-      if (o.how === "buy" || !(o.acts?.includes(act + 1) ?? true)) return [];
+      if (isWare(o) || !(o.acts?.includes(act + 1) ?? true)) return [];
       const places = o.draws.flatMap((d) => Array.from({ length: d.times ?? 1 }, () => ({ pool: d.pool, odds: Object.entries(d.odds ?? {}) })));
       return [{ take: o.how === "given" ? places.length : (o.take ?? 1), chance: o.chance ?? 1, keep: keeps.findIndex((k) => k.id === o.keeps), places }];
     });

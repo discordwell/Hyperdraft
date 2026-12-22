@@ -338,6 +338,8 @@ function keyText(a: Action): string {
     case "takeCard":
     case "buyCard":
       return `${a.t}:${a.card}`;
+    case "tradeCard":
+      return `tradeCard:${a.give}:${a.card}`;
     case "takeRelic":
     case "buyRelic":
       return `${a.t}:${a.relic}`;

@@ -48,7 +48,7 @@ import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadIn
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay } from "./run/rewards.ts";
-import { keptNames } from "./run/fence.ts";
+import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
@@ -712,6 +712,12 @@ export type FenceView = {
    * `buyCard` as the first shelf's are. Absent where the game's Fence has none.
    */
   readonly secondShelf?: readonly FenceCardView[];
+  /**
+   * The first shelf is traded for (content `FenceDef.trade`; run/fence.ts `tradeWorth`): its cards carry no price and
+   * stand at the found tier until a card is given for one. `starter`: the money a starting card needs on top. Absent
+   * where that shelf is sold for money.
+   */
+  readonly trade?: { readonly starter: number };
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
@@ -1525,9 +1531,11 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "fence": {
       const forSale = (c: FenceCard): FenceCardView => ({ card: offerView(game, c.offer, wilds, run), price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold });
       const second = screen.stock.secondShelf;
+      const trade = game.content.economy.fence.trade;
       return {
         view: "fence",
-        cards: screen.stock.cards.map(forSale),
+        cards: (trade === undefined ? screen.stock.cards : screen.stock.cards.map((c) => asTraded(game, c))).map(forSale),
+        ...(trade === undefined ? {} : { trade }),
         ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,

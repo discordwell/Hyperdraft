@@ -780,6 +780,13 @@ export type FenceDef = {
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
   readonly odds?: "normal" | "elite";
+  /**
+   * The first shelf is traded for and never sold: a card of the deck pays for one there of its own rarity, and the card
+   * comes at the tier of the one given, so work put into a card goes with it. A starting card is worth less than a common:
+   * it pays for one with `starter` in money on top (run/fence.ts `tradeWorth`). Such a shelf has no price, so none of it
+   * is at half price or a tier up. Absent: the first shelf is sold for money. (delve, 2026-12-22; BRIEF 5.103)
+   */
+  readonly trade?: { readonly starter: number };
 };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */

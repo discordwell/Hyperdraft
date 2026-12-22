@@ -198,7 +198,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       }
     }
     if (action.t === "takeCard") for (const c of facesTaken(obs, action.card)) cardStat(stats, c.card).picked++;
-    if (action.t === "buyCard") cardStat(stats, action.card).bought++;
+    if (action.t === "buyCard" || action.t === "tradeCard") cardStat(stats, action.card).bought++;
     if (action.t === "takeRelic") relicStat(stats, action.relic).taken++;
     if (action.t === "buyRelic") relicStat(stats, action.relic).bought++;
     if (action.t === "play" && before.screen.screen === "encounter") {

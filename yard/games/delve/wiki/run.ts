@@ -24,7 +24,7 @@ export const STOPS: readonly { readonly id: string; readonly name: string; reado
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
   { id: "rest", name: "Rest", line: `One night at home, spent one way: sleep and heal ${Math.floor((ECO.maxHp * ECO.restHeal) / 10000)} health, no more than you are missing; or sit up with Keld, who raises any one card a tier for no ore, as high as her forge goes in that act; or burn a card, out of your deck for good.`, said: ["Rests"] },
-  { id: "trader", name: "Trader", line: "The Trader sells cards and keepsakes for gold, and takes a card out of your deck for gold.", said: ["the Trader"] },
+  { id: "trader", name: "Trader", line: "A card of yours pays for one of the Trader's of the same rarity. For gold the Trader sells keepsakes and cards no fight gives, and takes a card out of your deck.", said: ["the Trader"] },
 ];
 
 /** What a stop holds, as the glossary says it. */
@@ -43,7 +43,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
     id: "run.trader",
     title: "Trader",
     text: `${stop("trader")} The first card taken out costs ${ECO.removal.base} gold, and each one after it ${ECO.removal.step} more.`,
-    asks: ["shop", "shops", "store", "merchant", "vendor", "buy", "sell", "remove a card", "remove cards", "get rid of a card"],
+    asks: ["shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
   { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight."), asks: ["elite", "elites", "hard fights"] },
   { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work fires them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },

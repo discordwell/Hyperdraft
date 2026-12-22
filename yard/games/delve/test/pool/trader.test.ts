@@ -122,11 +122,10 @@ describe("P-trader: sold on her second shelf alone", () => {
           const base = game.content.economy.cardPrice[KINDS[(c.offer.card as string).slice(6) as KindKey].rarity as "uncommon" | "rare"];
           expect(c.price).toBe(base + base / 5);
         }
-        // The first shelf holds none of hers: five cards a fight would offer, one at half price.
-        expect(stock.cards).toHaveLength(5);
+        // The first shelf holds none of hers: four cards a fight would offer, traded for and so without a price.
+        expect(stock.cards.map((c) => c.price)).toEqual([0, 0, 0, 0]);
         for (const c of stock.cards) expect(ids).not.toContain(c.offer.card);
-        expect(stock.cards.filter((c) => c.price < game.content.economy.cardPrice[KINDS[(c.offer.card as string).slice(6) as KindKey].rarity as "common"]).length).toBe(1);
-        expect(cardsForSale(stock)).toHaveLength(7);
+        expect(cardsForSale(stock)).toHaveLength(6);
         pairs.add(second.map((c) => c.offer.card).sort().join());
       }
     expect(pairs.size).toBeGreaterThan(6);

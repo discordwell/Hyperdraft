@@ -46,6 +46,8 @@ export type Action =
   | { readonly t: "buyCard"; readonly card: CardId }
   | { readonly t: "buyRelic"; readonly relic: RelicId }
   | { readonly t: "removeCard"; readonly card: CardUid }
+  /** A card of the deck given for one on a trade shelf (content `FenceDef.trade`). */
+  | { readonly t: "tradeCard"; readonly give: CardUid; readonly card: CardId }
   | { readonly t: "leaveFence" }
   // Study (rule 110)
   | { readonly t: "upgrade"; readonly card: CardUid }

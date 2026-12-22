@@ -33,7 +33,7 @@ import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { workable } from "./off-duty.ts";
 import { raiseMostHealth } from "./most-health.ts";
 
-type RewardRarity = keyof ByRarity<number>;
+export type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
 
 /** Roll counters within one offer stream: three per card (rarity, pick, upgrade). */

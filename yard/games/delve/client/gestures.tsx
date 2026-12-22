@@ -9,10 +9,9 @@
 //   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
-//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
-//                                                             the trader takes out, after a click on her removal's
-//                                                             offer, which opens her deck: ADDENDUM-12, LN539; a
+//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a
 //                                                             card of a night at the bunk, after a click on its choice)
+//   inner  a drag of a card of the pack at the trader's, onto one of hers, or onto the tile where it leaves the deck
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
@@ -44,9 +43,10 @@ export const gestures: Gestures<Shape> = (l, o) => {
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
     case "inner": {
-      // ADDENDUM-12 (2026-12-19; LN539): a card the trader takes out is pressed in her deck, which a press on her
-      // removal's offer opens over her page.
-      if (a.action.t === "removeCard") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.remove)] };
+      // 2026-12-22 (stall.tsx): at the trader's a card of the pack is dragged onto the one it pays for, or onto the tile
+      // where it leaves the deck.
+      if (a.action.t === "tradeCard") return { kind: "drag", from: handCard(a.action.give), to: sel.drop(DROP.trade(a.action.card)) };
+      if (a.action.t === "removeCard") return { kind: "drag", from: handCard(a.action.card), to: sel.drop(DROP.takeOut) };
       // A card Keld raises in a night at the bunk, or one that burns, is pressed in the list its choice opens (bunk.tsx).
       const night = a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload)?.[1] : undefined;
       if (night === "sit" || night === "burn") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL[night])] };

@@ -162,18 +162,18 @@ describe("a run saved on the hosted build b5251c643 (ADDENDUM-15 item 0)", () =>
       expect(now.screen.stock).toEqual(stock);
       const o = store.obs()!;
       const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-      expect(fence?.cards.map((c) => [c.card.card, c.price, c.sold === true])).toEqual(stock.cards.map((c) => [c.offer.card, c.price, c.sold === true]));
+      expect(fence?.cards.map((c) => [c.card.card, c.price, c.sold === true])).toEqual(stock.cards.map((c) => [c.offer.card, 0, c.sold === true]));
       expect(fence?.secondShelf?.map((c) => c.card.card)).toEqual(stock.secondShelf?.map((c) => c.offer.card));
       expect(fence?.relics.map((r) => r.relic)).toEqual(stock.relics.map((r) => r.relic));
       const page = pageOf(store);
       for (const c of stock.cards.filter((x) => x.sold === true)) expect(page, `${f}: ${c.offer.card} bought`).toMatch(/data-stock="sold"/);
-      // She sells from it: the cheapest card not yet bought, its gold paid.
-      const left = stock.cards.filter((c) => c.sold !== true && c.price <= now.run.gold).sort((a, b) => a.price - b.price)[0];
-      if (left !== undefined) {
-        const buy = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === left.offer.card)!;
-        expect(store.press(buy.key)).toBeNull();
-        store.settleNow();
-        expect(state().inner.run.gold).toBe(now.run.gold - left.price);
-      }
+      // She trades from it: a card of the pack given, one of hers had, the deck as big as it was.
+      const trade = o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard");
+      if (trade === undefined || trade.action.t !== "inner" || trade.action.action.t !== "tradeCard") return;
+      const { give, card } = trade.action.action;
+      expect(store.press(trade.key)).toBeNull();
+      store.settleNow();
+      const deck = state().inner.run.deck;
+      expect([give in deck, Object.values(deck).some((c) => c.card === card), Object.keys(deck).length]).toEqual([false, true, Object.keys(now.run.deck).length]);
     });
 });

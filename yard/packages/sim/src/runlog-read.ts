@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import type { Action, CardDef, CardFaceView, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
 import * as core from "@yard/core";
-import { cardsForSale, cardsTaken, facesTaken, observe } from "@yard/core";
+import { cardsForSale, cardsTaken, facesTaken, observe, tradeWorth } from "@yard/core";
 import type { CaseLine, RecorderState, Refusal, RunLog, RunLogAction, RunSummary, TallyState } from "@yard/protocol";
 import { RunLogError, buildOf, readRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
 import { gameForLog } from "./runlog.ts";
@@ -283,6 +283,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
         const a = l.action;
         if (a.t === "buyCard") return { key: l.key, buy: a.card, price: cardsForSale(v).find((c) => c.slot.card.card === a.card)?.slot.price ?? null, ...cardFeatures(game, a.card) };
         if (a.t === "buyRelic") return { key: l.key, buyRelic: a.relic, price: v.relics.find((r) => r.relic === a.relic)?.price ?? null };
+        if (a.t === "tradeCard") return { key: l.key, trade: a.card, give: card(a.give), price: tradeWorth(game, card(a.give) ?? "")?.gold ?? null, ...cardFeatures(game, a.card) };
         if (a.t === "removeCard") return { key: l.key, remove: card(a.card), price: v.removalPrice };
         return { key: l.key, leave: true };
       });
@@ -448,6 +449,7 @@ export function runAccount(run: ReadRun): RunAccount {
       if (a.t === "buyCard") fenceOffer.taken.push(a.card);
       if (a.t === "buyRelic") fenceOffer.taken.push(a.relic);
       if (a.t === "removeCard") fenceOffer.taken.push(`-${id(a.card)}`);
+      if (a.t === "tradeCard") fenceOffer.taken.push(`-${id(a.give)}`, a.card);
       if (a.t === "leaveFence") {
         offers.push({ ...fenceOffer, kind: "fence" });
         fenceOffer = null;
@@ -462,10 +464,11 @@ export function runAccount(run: ReadRun): RunAccount {
       if (a.t === "buyCard") off.did.push(a.card);
       if (a.t === "buyRelic") off.did.push(a.relic);
       if (a.t === "removeCard") off.did.push(`-${id(a.card)}`);
+      if (a.t === "tradeCard") off.did.push(`-${id(a.give)}`, a.card);
     } else if (s.screen.screen === "board") off = null;
     // A card's life: plays, and in the play's block what it dealt and the Block it gave.
     if (a.t === "play") life(cards, id(a.card)).played++;
-    const via = a.t === "takeCard" ? "reward" : a.t === "buyCard" || a.t === "removeCard" ? "fence" : a.t === "upgrade" ? "study" : s.screen.screen === "encounter" ? "fight" : "event";
+    const via = a.t === "takeCard" ? "reward" : a.t === "buyCard" || a.t === "tradeCard" || a.t === "removeCard" ? "fence" : a.t === "upgrade" ? "study" : s.screen.screen === "encounter" ? "fight" : "event";
     for (const b of st.events) {
       const evs = flatEvents([b]);
       if (a.t === "play" && b.block === "play") {
@@ -529,7 +532,7 @@ export function median(xs: readonly number[]): number | null {
 export function legalCard(s: GameState, l: LegalAction): string | null {
   const a = l.action;
   if (a.t === "play" || a.t === "chooseCard" || a.t === "removeCard" || a.t === "upgrade") return cardIdOf(s, a.card);
-  if (a.t === "takeCard" || a.t === "buyCard") return a.card;
+  if (a.t === "takeCard" || a.t === "buyCard" || a.t === "tradeCard") return a.card;
   return null;
 }
 

@@ -351,10 +351,12 @@ function shopOffers(r: Reader): Offer[] {
   const notes = [
     ...(fence.halfPrice > 0 ? [`${capitalize(numberWord(fence.halfPrice))} of them ${fence.halfPrice === 1 ? "is" : "are"} at half price.`] : []),
     ...(fixed > 0 ? [`${capitalize(numberWord(fixed))} come ${lower(cardSteps(r.game)[1] ?? "upgraded")}, for ${shareWords(fence.fixedMarkup ?? 0)} as much again.`] : []),
-    ...(eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
+    ...(fence.trade !== undefined ? [`A card of yours pays for one of the same rarity, and a starting card and ${fence.trade.starter} ${moneyWord(wordsOf(r.game))} pay for a common. What you get is as well made as the card you give.`] : eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
   ];
   const both: Pool = { holds: [...r.pools[POOL.shelf]!.holds, ...((fence.shopOnly ?? 0) > 0 ? r.pools[POOL.own]!.holds : [])] };
-  const out: Offer[] = fence.cards === 0 ? [] : [{ how: "buy", draws, price: prices(eco.cardPrice, both, r.rarity), ...(notes.length === 0 ? {} : { note: notes.join(" ") }) }];
+  const { trade } = fence;
+  const first: Offer = trade === undefined ? { how: "buy", draws, price: prices(eco.cardPrice, both, r.rarity) } : { how: "trade", draws };
+  const out: Offer[] = fence.cards === 0 ? [] : [{ ...first, ...(notes.length === 0 ? {} : { note: notes.join(" ") }) }];
   const second = fence.secondShelf;
   if (second !== undefined && r.pools[POOL.second] !== undefined) {
     const by = second.price?.byRarity ?? eco.cardPrice;

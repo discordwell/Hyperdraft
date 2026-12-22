@@ -287,7 +287,7 @@ export function fightOf(seat: RunSeat, start: GameState): { readonly fight: RunF
 // ---- between fights ---------------------------------------------------------------------------------------------------
 
 /** Actions that gain or lose a card or a relic: the plan's, never the player's. */
-const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "removeCard", "upgrade"]);
+const GAINS: ReadonlySet<string> = new Set(["takeCard", "buyCard", "takeRelic", "buyRelic", "tradeCard", "removeCard", "upgrade"]);
 
 /** The forge's raise of a card: the uid it raises, or null for any other action. */
 function raiseOf(a: LegalAction): number | null {

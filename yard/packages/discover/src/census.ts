@@ -333,7 +333,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     const own = legalAction(game, state, key);
     if (own === null) throw new Error(`census: the player chose ${key}, which is not legal`);
     if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && (own.action.t === "takeCard" || own.action.t === "skipCard")) key = drafted(game, state, obs.legal, job.arm.draft, pick) ?? key;
-    else if ((own.action.t === "buyCard" || own.action.t === "removeCard") && job.arm.draft !== "own") key = obs.legal.find((l) => l.action.t === "leaveFence")?.key ?? obs.legal.find((l) => l.action.t !== "buyCard" && l.action.t !== "removeCard")?.key ?? key;
+    else if ((own.action.t === "buyCard" || own.action.t === "tradeCard" || own.action.t === "removeCard") && job.arm.draft !== "own") key = obs.legal.find((l) => l.action.t === "leaveFence")?.key ?? obs.legal.find((l) => l.action.t !== "buyCard" && l.action.t !== "tradeCard" && l.action.t !== "removeCard")?.key ?? key;
     const legal = legalAction(game, state, key);
     if (legal === null) throw new Error(`census: the drafter chose ${key}, which is not legal`);
     const inFight = state.screen.screen === "encounter";

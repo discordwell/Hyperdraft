@@ -112,7 +112,8 @@ function record(dir: string, name: string): PlayerRun {
         }
         if (action.t === "buyCard") visit.bought.push(action.card);
         if (action.t === "buyRelic") visit.bought.push(action.relic);
-        if (action.t === "removeCard") visit.removed.push(before.run.deck[action.card].card);
+        if (action.t === "tradeCard") visit.bought.push(action.card);
+        if (action.t === "removeCard" || action.t === "tradeCard") visit.removed.push(before.run.deck[action.t === "tradeCard" ? action.give : action.card].card);
       } else visit = null;
       if (action.t === "play" && open !== null) {
         const o = open as NonNullable<typeof open>;

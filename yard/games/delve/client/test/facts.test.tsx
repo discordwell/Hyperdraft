@@ -210,6 +210,7 @@ describe("the scripted frames", () => {
     expect(obsOf(FRAME.cache).event?.chose).not.toBeNull();
     expect(screenOf(FRAME.trader).view).toBe("fence");
     expect(byId(FRAME.trader).tags).toContain("page:service");
+    expect(byId(FRAME.traderTraded).tags.some((t) => /^press:.*tradeCard:/.test(t))).toBe(true);
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
     expect(nightsAt(obsOf(FRAME.rest))?.heals).toBeGreaterThan(0);

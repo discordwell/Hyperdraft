@@ -116,6 +116,13 @@ describe("the chance of having met a thing, by hand", () => {
     near(along(p, "card:common0").free, [0, 0.3]);
   });
 
+  it("a thing to be had for a card of his own is seen and not his, as one for sale", () => {
+    const cards = things("card", "common", 10);
+    const p = plan({ things: cards, pools: { all: all(cards) }, stops: [{ id: "shop", name: "Shop", as: "shop", offers: [{ how: "trade", draws: [{ pool: "all", times: 5 }] }] }, { id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["shop", "fight"])] });
+    near(along(p, "card:common0").seen, [0.5, 1 - 0.5 * 0.7]);
+    near(along(p, "card:common0").free, [0, 0.3]);
+  });
+
   it("a part one foe carries comes when that foe stands there, and no foe stands in an act twice", () => {
     const parts = things("part", "", 8);
     const who = parts.map((t, i) => ({ name: `Foe ${i}`, chance: 1 / 8, offers: [{ how: "choose" as const, draws: [{ pool: `foe${i}` }], chance: 0.5 }] }));
