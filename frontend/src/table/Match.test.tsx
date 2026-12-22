@@ -729,6 +729,17 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // A blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again (2026-12-22).
+    it('a second touch in the same place gives it to what the first aimed at, though that has slid away', async () => {
+      first = page([step(0, board({ foe: { life: 9, units: ['imp', 'cub'] }, cards }))], { moves: [MOVES[0], move('bolt-cub', { source: 'bolt', targets: ['cub'] })] });
+      await sit();
+      press(screen.getByLabelText('Bolt'), 'touch', 30, 300);
+      press(screen.getByLabelText('Imp'), 'touch', 200, 80);
+      expect(moves()).toEqual([]);
+      press(screen.getByLabelText('Cub'), 'touch', 203, 84);
+      await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    });
+
     // A creature sent to attack wanted a third touch (2026-12-22): its place was not known for the open board it had been shown on.
     it('lifted by a touch, it goes to the only place there is by the next', async () => {
       first = page([step(0, board())], { moves: [move('go', { source: 'rock', placement: 'field' })] });
