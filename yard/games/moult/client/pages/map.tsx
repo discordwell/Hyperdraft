@@ -1,0 +1,220 @@
+// The act's map: chalk tracks going up through the wood, every stop on them, and the boss at the top from the first step.
+// Beside it, how many of each kind of stop the roads ahead hold. Pointing at a stop shows the roads through it and counts
+// those; a press on one further on marks it, and the counts keep to the roads through every mark. On a phone held
+// sideways the wood is walked from left to right.
+
+import type { CSSProperties, PointerEvent } from "react";
+import { useMemo, useState } from "react";
+import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { hashId } from "../../../../packages/shell/src/art/seed.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../../content/index.ts";
+import { PLACES } from "../../content/tracks.ts";
+import { PICTURES } from "../stage/pictures.ts";
+import type { Props } from "./page.tsx";
+import { Page, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import type { Span } from "./routes.ts";
+import { countsFrom, reach, through, waysOf } from "./routes.ts";
+
+type Point = { readonly x: number; readonly y: number };
+type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
+
+/** The kinds, in the order the counts stand. */
+const KINDS = ["fight", "hard", "event", "shop", "rest", "chest"] as const;
+
+/** Where each stop stands: its row up the page and its place across it, a little out of line, as a track goes round a tree. */
+export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): ReadonlyMap<string, Point> {
+  const { w, h, u, phone } = room;
+  const seed = hashId(map.stops.map((s) => s.id + s.kind).join());
+  return new Map(map.stops.map((s): readonly [string, Point] => {
+    const n = hashId(`${seed}:${s.id}`);
+    const off = ((n % 100) / 100 - 0.5) * 2;
+    const slip = (((n >> 8) % 100) / 100 - 0.5) * 2;
+    const sway = Math.sin(s.row * 0.8 + (seed % 7));
+    const place = s.col - (PLACES - 1) / 2;
+    if (phone) {
+      const step = (w - 50 - 128) / (map.rows - 1);
+      if (s.kind === LAST_STOP) return [s.id, { x: w - 74, y: h / 2 }];
+      return [s.id, { x: 40 + s.row * step, y: h / 2 + place * ((h - 56) / (PLACES - 1)) + off * 4 }];
+    }
+    const foot = h - 40 * u;
+    const step = (foot - 206 * u) / (map.rows - 1);
+    const mid = w / 2 + 70 * u;
+    if (s.kind === LAST_STOP) return [s.id, { x: mid, y: 158 * u }];
+    return [s.id, { x: mid + place * 142 * u + sway * 26 * u + off * 32 * u, y: foot - s.row * step + slip * 5 * u }];
+  }));
+}
+
+/** A track between two stops, bent once. */
+function track(a: Point, b: Point, seed: string): string {
+  const bend = ((hashId(seed) % 100) / 100 - 0.5) * 0.24;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const m = { x: a.x + dx / 2 - dy * bend, y: a.y + dy / 2 + dx * bend };
+  const f = (n: number): string => n.toFixed(1);
+  return `M${f(a.x)} ${f(a.y)}Q${f(m.x)} ${f(m.y)} ${f(b.x)} ${f(b.y)}`;
+}
+
+/** The marks a player has put on a map, for as long as the page is open: by the map they are on. */
+const marked = new Map<string, readonly string[]>();
+
+export type ChartProps = {
+  readonly map: MapView;
+  readonly act: number;
+  /** The legal key that goes to each stop; none on a map that is only looked at. */
+  readonly open: Readonly<Record<string, ActionKey>>;
+  readonly room: Room;
+};
+
+export function Chart({ map, act, open, room }: ChartProps) {
+  const store = useStore();
+  const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
+  const spots = useMemo(() => spotsOf(map, room), [sign, room.w, room.h]);
+  const ways = useMemo(() => waysOf(map), [map]);
+  const [over, setOver] = useState<string | null>(null);
+  const [marks, setMarks] = useState<readonly string[]>(marked.get(sign) ?? []);
+  const from = map.next.length > 0 ? map.next : map.at === null ? map.stops.filter((s) => s.row === 0).map((s) => s.id) : (ways.on.get(map.at) ?? []);
+  const ahead = reach(ways.on, from);
+  const kept = marks.filter((x) => ahead.has(x));
+  const planned = kept.length === 0 ? ahead : through(ways, kept, ahead);
+  const pointed = over !== null && planned.has(over) ? over : null;
+  const lit = pointed === null ? planned : through(ways, [pointed], planned);
+  const counts = countsFrom(map, ways, pointed === null ? from : [pointed], lit);
+  const plain = lit.size === ahead.size;
+  const mark = (id: string): void => {
+    const next = kept.includes(id) ? kept.filter((x) => x !== id) : [...kept.filter((x) => through(ways, [x], ahead).has(id)), id];
+    marked.set(sign, next);
+    setMarks(next);
+  };
+  const point = (e: PointerEvent): void => {
+    if (e.pointerType === "mouse") setOver((e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null);
+  };
+  const last = map.stops.at(-1)!;
+  const taken = map.stops.filter((s) => s.been === "taken").map((s) => s.id);
+  const go = (id: string): void => {
+    const key = open[id];
+    if (key !== undefined) store.send({ kind: "act", key });
+    else if (ahead.has(id) && id !== last.id) mark(id);
+  };
+  const { u, phone } = room;
+  return (
+    <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
+      <svg width={room.w} height={room.h} fill="none" strokeLinecap="round" aria-hidden="true">
+        {(["edge", "chalk"] as const).map((of) =>
+          map.paths.map(([a, b]) => {
+            const been = taken.includes(a) && taken[taken.indexOf(a) + 1] === b;
+            const here = a === map.at || ahead.has(a);
+            const on = ahead.has(b) && here && lit.has(b) && (lit.has(a) || a === map.at);
+            return <path key={`${of}${a}${b}`} {...(of === "chalk" ? { "data-path": `${a}>${b}` } : {})} className={`m-track-${of}`} data-as={been ? "been" : on ? (plain ? "ahead" : "lit") : "off"} d={track(spots.get(a)!, spots.get(b)!, a + b)} />;
+          }),
+        )}
+      </svg>
+      <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
+      {map.stops.filter((s) => s !== last).map((s) => (
+        <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} onGo={go} />
+      ))}
+      <aside className="m-ahead">
+        <h1>{game.content.acts.find((a) => a.act === act)?.name}</h1>
+        {!phone && (
+          <>
+            <p>{pointed !== null ? "On the roads through there:" : kept.length > 0 ? "On the roads you marked:" : map.at === null ? `On the roads up to ${theOf(last.name)}:` : "On the roads ahead:"}</p>
+            <ul>
+              {KINDS.filter((k) => map.kinds[k] !== undefined).map((k) => (
+                <Count key={k} kind={k} word={map.kinds[k]!} span={counts.get(k) ?? { least: 0, most: 0 }} />
+              ))}
+            </ul>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+const theOf = (name: string | undefined): string => (name === undefined ? "the boss" : name.replace(/^The /, "the "));
+
+function Count(props: { readonly kind: string; readonly word: string; readonly span: Span }) {
+  const { least, most } = props.span;
+  return (
+    <li data-kind={props.kind} data-none={most === 0 ? "" : undefined}>
+      <i><Glyph name={props.kind} size={26} /></i>
+      <span>{props.word}</span>
+      <b>{least === most ? least : `${least} to ${most}`}</b>
+    </li>
+  );
+}
+
+const said = (s: string): string => (s === "" ? "" : `${s[0]!.toUpperCase()}${s.slice(1)}.`);
+
+/** What pointing at a stop says. */
+function wordsOf(s: MapStopView, word: string): { readonly title: string; readonly line: string } {
+  if (s.kind === "hard") return { title: s.name ?? word, line: `The worst beasts in the wood. Pays ${s.says}.` };
+  if (s.kind === "fight") return { title: s.name ?? word, line: `Pays ${s.says}.` };
+  if (s.kind === "event") return { title: s.name ?? word, line: s.name === undefined ? "Somebody there, and a choice." : said(s.says) };
+  if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for gold, or have a card taken out of your deck." };
+  if (s.kind === "rest") return { title: word, line: `${said(s.says)} One or the other.` };
+  if (s.kind === "chest") return { title: word, line: "Three relics. Take one." };
+  return { title: word, line: said(s.says) };
+}
+
+type StopProps = { readonly stop: MapStopView; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly onGo: (id: string) => void };
+
+function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, onGo }: StopProps) {
+  const store = useStore();
+  const { title, line } = wordsOf(s, word);
+  const tip = useTip({ title, line });
+  const open = actionKey !== undefined;
+  const attrs = {
+    "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-mark": mark ? "" : undefined,
+    ...(here ? { "aria-current": "location" as const } : {}),
+  };
+  const place: CSSProperties = { left: at.x, top: at.y };
+  const body = <i><Glyph name={s.kind} size={26} /></i>;
+  if (!open && !plan)
+    return <span {...tip} {...attrs} className="m-stop" role="img" aria-label={s.been === "taken" ? `${word}, behind you` : word} style={place}>{body}</span>;
+  return (
+    <button type="button" {...tip} {...attrs} className="m-stop" style={place} aria-label={open ? `${word}. ${line}` : `${word}, ${mark ? "marked" : "further on"}`} {...(open ? { "data-action-key": actionKey, "data-action-name": store.nameOf(actionKey), "data-control": `stop-${s.id}` } : { "aria-pressed": mark, tabIndex: -1 })} onClick={() => onGo(s.id)}>
+      {body}
+    </button>
+  );
+}
+
+/** The boss, drawn as his outline until she stands before him, and his name. */
+function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly act: number; readonly open: boolean; readonly actionKey: ActionKey | undefined; readonly onGo: () => void }) {
+  const store = useStore();
+  const { stop: s, open } = props;
+  const name = s.name ?? "Boss";
+  const tip = useTip({ title: name, line: "The last of this act. Win and you are healed, and take one of three relics." });
+  const foe = Object.values(game.content.cases).find((c) => c.name === s.name && c.act === props.act)?.enemies[0]?.enemy as string | undefined;
+  const pic = foe === undefined ? undefined : (PICTURES[`foe/${foe.replaceAll("_", "-")}/rest`] ?? PICTURES[`foe/${foe.replaceAll("_", "-")}`]);
+  const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
+  const body = <>
+    {pic === undefined ? <Glyph name="last" size={96} /> : <img src={pic.url} alt="" draggable={false} />}
+    <b>{name}</b>
+  </>;
+  if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;
+  return (
+    <button type="button" {...tip} {...attrs} className="m-boss" aria-label={`Fight ${name}`} data-action-key={props.actionKey} data-action-name={store.nameOf(props.actionKey)} data-control={`stop-${s.id}`} onClick={props.onGo}>
+      {body}
+    </button>
+  );
+}
+
+const roomFor = (box: Props["box"]): Room => {
+  const { w, h } = roomOf(box);
+  return { w, h, u: unitOf(box), phone: onPhone(box) };
+};
+
+/** The run between fights: the act's map, each stop she may go to a press. */
+export function RunMapPage(props: Props & { readonly open: Readonly<Record<string, ActionKey>> }) {
+  const o = pageObs(props.model);
+  const map = o?.run.map;
+  return (
+    <Page {...props} region="run">
+      {map !== undefined && <Chart map={map} act={o!.run.act} open={props.open} room={roomFor(props.box)} />}
+    </Page>
+  );
+}

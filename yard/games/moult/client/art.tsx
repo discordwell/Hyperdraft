@@ -4,9 +4,10 @@
 // and its hero's id in `HERO_ART`; `picture` and `figure` draw them by the shell's rule (packages/shell/src/art/names.ts
 // `callOf`), which the wiring check asks the table by. A key with no final keeps its stand-in.
 
-import type { ArtTable, Drawn, StageTable, Theatre } from "../../../packages/shell/src/game.ts";
+import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
+import { Theatre } from "./stage/Theatre.tsx";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
 
@@ -79,13 +80,6 @@ const FINALS: Readonly<Record<string, string>> = {};
 /** The art run's id of the hero's figure: its finals are `char.<HERO_ART>.<pose>`. */
 const HERO_ART: string | null = null;
 
-/**
- * Each figure's poses painted off the ground (a jump, a ride in the air), by the art key the stage asks (`hero`,
- * `enemy/<id>`): `liftsOf(<the finals' manifest>.characters.<id>)` (packages/shell/src/game.ts), so the stage raises
- * the pose and keeps its shadow on the floor. Empty while no pose is painted in the air.
- */
-export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = {};
-
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: (key, pose) => {
@@ -96,27 +90,15 @@ export const art: ArtTable = {
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
 };
 
-/**
- * What the stage draws: every figure's poses (its idle first), how it takes a hit and falls, the backdrop, the light. A
- * game whose defeat is no death (a foe caged or held) gives its foes the defeat look `stays` and names each, once down,
- * as kind `down` in its scene (packages/shell/src/game.ts DefeatLook, StageFigure): it stays in its defeat pose.
- */
-/**
- * A stage of the game's own (game.ts `Theatre`: a 3D stage, `client/skin/theatre.tsx`, built in the round or merged from
- * the branch that built it outside: T7), or null for the 2D stage. The 2D stage stays: the shell draws it where WebGL2
- * is missing, on a page opened with `?nowebgl` and where the game's stage throws, and the screen checks read it. A
- * game's stage reads the scene and the beats (beats.tsx), never the game's state; `pnpm gfx:input` holds that
- * (packages/shell/gfx/input/stage-contract.spec.ts).
- */
-const RENDERER: Theatre | null = null;
-
+/** What the stage draws. Its figures, how they are hit and how they fall are the theatre's own (stage/Theatre.tsx). */
 export const stage: StageTable = {
-  ...(RENDERER === null ? {} : { renderer: RENDERER }),
-  poses: () => ["idle", "play", "attack"],
-  looks: () => ({ hit: "flash", defeat: "fade" }),
+  renderer: Theatre,
+  drawsFlat: true,
+  poses: () => ["idle"],
+  looks: () => ({ hit: "own", defeat: "stays" }),
   backdrop: () => ({ drawn: backdrop }),
-  pool: "rings",
+  pool: null,
 };
 
 /** Whether a figure is drawn by its stand-in: the game has neither its picture nor a stage of its own. */
-export const isStandIn = (key: string): boolean => RENDERER === null && art.figure(key, "idle") === null;
+export const isStandIn = (key: string): boolean => art.figure(key, "idle") === null;

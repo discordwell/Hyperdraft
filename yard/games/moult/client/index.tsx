@@ -22,11 +22,14 @@ import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
+import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { tileOf, viewsOf } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
 import { faceOf } from "./table.tsx";
+
+installLook();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
@@ -53,6 +56,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile" },
     keywords: {},
+    block: { word: "Shell", line: "Stops damage. What is left stays on from turn to turn." },
     terms,
     // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },

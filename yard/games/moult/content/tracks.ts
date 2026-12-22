@@ -7,7 +7,7 @@
 // A stop's `col` is its place across the page, 0 to 6, with gaps; its id is the row and the place ("3e").
 
 import type { ActNo, CaseId, Game, Json, MapState, MapStop, Mechanic, RunState, Seed, StopKind } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, rngKeys, rollBelow } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, rngKeys, rollBelow } from "../../../packages/core/src/index.ts";
 
 /** Places across the page. */
 export const PLACES = 7;
@@ -172,12 +172,14 @@ export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers): Ma
   return { act, stops: [...stops, { id: last, row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] }], at: null, taken: [], passed: [] };
 }
 
-/** The game's rule, with the act's tracks laid as the act starts. */
+/** The game's rule, with the act's tracks laid as the act starts, and its boss named at the top of them from the first step. */
 export function withTracks<S extends Json, R extends Json>(rule: Mechanic<S, R>, openers: Openers): Mechanic<S, R> {
   const run = rule.run;
-  if (run === undefined) throw new Error("the game's rule keeps nothing through a run");
+  const hub = rule.hub;
+  if (run === undefined || hub === undefined) throw new Error("the game's rule keeps nothing through a run, or does nothing between fights");
   return {
     ...rule,
+    hub: { ...hub, stands: (game, on, r, stop) => (stop.kind === LAST_STOP ? { name: game.content.cases[bossCase(game, on)]!.name, says: "" } : (hub.stands?.(game, on, r, stop) ?? null)) },
     run: {
       ...run,
       settle: (sim, r, after) => {

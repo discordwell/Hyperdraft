@@ -32,7 +32,9 @@ import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } f
 import type { MapDirection } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
-import { LIFTS } from "./art.tsx";
+import { sceneOf } from "./stage/scene.ts";
+import { RunMapPage } from "./pages/map.tsx";
+import { NewRun, Title } from "./pages/title.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -175,6 +177,7 @@ const Tag = (props: { readonly price: number; readonly full?: number | undefined
 /** The run layer: the grid dug down through, one cell a legal action (grid.tsx). */
 function Run(props: Dressed) {
   const o = pageObs(props.model);
+  if (o?.run.map !== undefined && !props.model.legal.some((l) => l.action.t === "offDuty")) return <RunMapPage {...props} open={stopsOpen(props.model.legal)} />;
   return (
     <>
       <Bar {...props} />
@@ -515,34 +518,14 @@ export function route(m: Model): Route {
   }
 }
 
-/** What the stage stands in a fight: the hero and each enemy the replay still shows, where the table puts their plates. */
-export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
-  const o = pageObs(m);
-  const enc = encounterOf(o);
-  if (o === null || enc === null) return null;
-  const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
-  const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
-  return {
-    rect: l.stage,
-    backdrop: `bg/${enc.case.id}`,
-    figures: l.figures.map((f) => {
-      const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      const art = e === undefined ? "hero" : `enemy/${e.enemy}`;
-      return { id: f.id, art, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
-    }),
-    acting: null,
-    bandTop: l.bandTop,
-  };
-}
-
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   return {
+    title: Title,
+    newRun: NewRun,
     run: at(Run),
     layer: layerOf,
     fight: at(Fight),
@@ -554,7 +537,10 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
-    stage: (m, box) => scene(m, box, dress),
+    stage: (m, box) => {
+      const o = pageObs(m);
+      return o === null ? null : sceneOf(m, box, framedOf(dress, box, o));
+    },
     keys,
   };
 }

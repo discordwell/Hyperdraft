@@ -3,6 +3,7 @@
 // kind's colour laid over the top, ribbed once, twice or three times by its rarity, on one hard shadow.
 
 import { DRAWN } from "./glyphs.tsx";
+import { PAGES_CSS } from "./pages/style.ts";
 import { FACES_CSS, INK } from "./skin.tsx";
 
 const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
@@ -64,11 +65,12 @@ button { text-transform: none; font-weight: 600; letter-spacing: 0; box-shadow: 
 button:has([data-card]), button[data-stop] { box-shadow: none; }
 button:active:not(:disabled) { translate: 2px 2px; box-shadow: 1px 1px 0 var(--shadow); }
 button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
+.tip, .tip * { text-transform: none; }
 .tip { box-shadow: 4px 4px 0 var(--shadow); }
 `;
 
 /** The whole of it, for a page's own `<style>` or the document's. */
-export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}`;
+export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}\n${PAGES_CSS}`;
 
 /** Puts it in the document once, after the skin's sheet. */
 export function installLook(doc: Document | undefined = globalThis.document): void {
