@@ -1,20 +1,140 @@
-// Hanger Wood. Stand-ins for the proof of the rule; the beasts of ~foes-act1 take their places.
+// Hanger Wood. Fifteen beasts, each with a question of its own; the design and what is true of each animal are in the
+// notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { beast, cracks, fight, grows, leaks, move, plates, strikes } from "./kit.ts";
+import { beast, cracks, does, fall, fight, grows, move, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
-  beast("hornet", "Hornet", { hp: 52, moves: [move("sting", "Sting", "bite", strikes(11)), move("jaws", "Jaws", "bite", strikes(7, 2)), move("stoop", "Stoop", "bite", strikes(18))] }),
-  beast("sexton", "Sexton", { hp: 58, lunge: move("lunge", "Goes for her", "bite", strikes(13)), moves: [move("shove", "Shove", "bite", strikes(10)), move("dig", "Digs", null, grows(3)), move("bury", "Bury", "bite", strikes(15))] }),
-  beast("tiger", "Tiger Beetle", { hp: 48, lunge: move("lunge", "Goes for her", "bite", strikes(16)), moves: [move("crouch", "Crouch", null, plates(8), grows(1)), move("rush", "Rush", "bite", strikes(24)), move("nip", "Nip", "bite", strikes(9))] }),
-  beast("ant", "Wood Ant", { hp: 22, lunge: move("lunge", "Goes for her", "bite", strikes(6)), moves: [move("bite", "Bite", "bite", strikes(6)), move("spray", "Acid", null, cracks(1)), move("hold", "Hold", "bite", strikes(8), leaks(1))] }),
-  beast("stag", "Stag Beetle", { hp: 200, role: "boss", lunge: move("lunge", "Goes for her", "bite", strikes(18)), moves: [move("under", "Gets Under", "bite", strikes(14)), move("lift", "Lift", null, grows(3), plates(12)), move("throw", "Throw", "bite", strikes(28)), move("jaws", "Jaws", "bite", strikes(9, 2))] }),
+  // ---- ordinary ----
+  beast("watchman", "Lousy Watchman", {
+    hp: 70,
+    moves: [move("shove", "Shove", "club", strikes(8)), move("wings", "Opens its wing-cases", null, winds()), move("charge", "Charge", "reach", strikes(22))],
+    put: [move("back", "On its back", null, does("lies", 0))],
+    lunge: move("lunge", "Barges", "club", strikes(9)),
+    rules: [{ is: "topples", on: "charge" }], grows: { charge: 4 }, blind: ["back"],
+  }),
+  beast("trapjaw", "Trap-jaw", {
+    hp: 66,
+    moves: [move("jaws", "Jaws", "hook", strikes(12)), move("stings", "Stings, and draws its jaws open", "knife", strikes(6))],
+    put: [move("spent", "Jaws shut", null, does("spent", 0))],
+    rules: [{ is: "springs", on: "jaws" }], grows: { jaws: 4 },
+  }),
+  beast("corpse_carrier", "Corpse-carrier", {
+    hp: 26,
+    moves: [move("stab", "Stab", "knife", strikes(9)), move("sticks", "Sticks on a body", null, does("body", 1))],
+    order: { cycle: ["stab", "stab", "sticks"] },
+    lunge: move("lunge", "Runs in", "knife", strikes(11)),
+    rules: [{ is: "bodies", n: 5 }],
+  }),
+  beast("bombardier", "Bombardier", {
+    hp: 46,
+    moves: [move("spray", "Spray", "water", strikes(13)), move("refills", "Refills", null, winds())],
+    lunge: move("lunge", "Kicks", "club", strikes(9)),
+    rules: [{ is: "heats", on: "spray", n: 4 }], grows: { spray: 2 },
+  }),
+  ...[["sexton", "Sexton"], ["sexton_hen", "Sexton's Wife"]].map(([id, name]) => beast(id!, name!, {
+    hp: 36,
+    moves: [move("bite", "Bite", "bite", strikes(8)), move("digs", "Digs", null, plates(10))],
+    order: { cycle: ["bite", "bite", "digs"] },
+    put: [move("buries", "Buries the dead", null, does("buries", 0))],
+    lunge: move("lunge", "Rushes", "bite", strikes(8)),
+    rules: [{ is: "buries", into: "grub", count: 3, bite: 12, lunge: 12 }],
+  })),
+  beast("grub", "Grub", { hp: 11, moves: [move("bite", "Bite", "bite", strikes(4))], rules: [{ is: "small" }] }),
+  beast("ked", "Deer Ked", {
+    hp: 18,
+    moves: [move("bite", "Bite", "bite", strikes(4))],
+    put: [move("drinks", "Drinks", "bite", past(4))],
+    rules: [{ is: "stays", n: 4 }],
+  }),
+  beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 2 }] }),
+  beast("snail_hunter", "Snail-hunter", {
+    hp: 50,
+    moves: [move("nip", "Nip", "bite", strikes(8)), move("squeaks", "Squeaks", null, winds()), move("reaches", "Reaches in", "hook", past(17))],
+    lunge: move("lunge", "Snaps", "bite", strikes(10)),
+    rules: [{ is: "reaches" }], grows: { reaches: 3 },
+  }),
+  beast("squire", "Hedge Squire", {
+    hp: 36,
+    moves: [move("boathook", "Boathook", "hook", strikes(8)), move("watches", "Watches your back seam", null, does("watches", 0))],
+    put: [move("swings", "Swings", "club", strikes(15))],
+    lunge: move("lunge", "Runs at you", "hook", strikes(13)),
+    rules: [{ is: "dresses" }],
+  }),
+
+  // ---- hard ----
+  beast("antlion", "Ant-lion", {
+    hp: 165, role: "elite",
+    moves: [move("sand", "Flings sand", "earth", strikes(11))],
+    put: [move("jaws", "Jaws", "hook", strikes(44))],
+    rules: [{ is: "pit", deep: 3, more: 2, sand: 2, bite: 44 }],
+  }),
+  beast("slater", "The Slater", {
+    hp: 150, role: "elite",
+    moves: [
+      move("grows", "Grows plate", null, plates(24)), move("leans", "Leans on you", "club", strikes(16)),
+      move("back", "Casts the back half", "club", strikes(12), does("back", 0)), move("front", "Casts the front half", "club", strikes(12), does("front", 0)),
+    ],
+    lunge: move("lunge", "Walks over you", "club", strikes(14)),
+    rules: [{ is: "halves", wears: 10 }],
+  }),
+  beast("annis", "Annis Thrupp", {
+    hp: 155, role: "elite",
+    moves: [
+      move("crusher", "Crusher", "club", strikes(12)), move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)),
+      move("mallet", "Mallet", "club", strikes(30)), move("pulls", "Pulls a plate off", "hook", strikes(6), does("strips", 10)),
+    ],
+    put: [
+      move("cutter", "Cutter", "knife", strikes(5, 3)), move("waits", "Waits for you to put something on", null, grows(3)),
+      move("cutter2", "Cutter", "knife", strikes(6, 4)), move("kicks", "Kicks your legs away", "club", strikes(18), does("trips", 1)),
+    ],
+    rules: [{ is: "either", soft: { crusher: "cutter", wedge: "waits", mallet: "cutter2", pulls: "kicks" } }],
+    grows: { crusher: 3, wedge: 3, mallet: 3, pulls: 3, cutter: 1, cutter2: 1, kicks: 3 },
+  }),
+
+  // ---- bosses ----
+  beast("stag", "The Stag", {
+    hp: 260, role: "boss",
+    moves: [
+      move("shoulders", "Shoulders you", "club", strikes(12)), move("under", "Gets his horns under you", null, winds()),
+      move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(14, 2)),
+    ],
+    lunge: move("lunge", "Hooks at you", "hook", strikes(17)),
+    rules: [{ is: "throws" }], grows: { shoulders: 5, lands: 3, lunge: 3 },
+  }),
+  beast("wallfish", "The Wallfish", {
+    hp: 270, role: "boss",
+    moves: [move("rasps", "Rasps", "bite", strikes(12)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(28)), move("rolls", "Rolls over you", "club", strikes(17))],
+    put: [move("shut", "Behind its door", null, does("shut", 10)), move("out", "Comes out", null, does("out", 0))],
+    lunge: move("lunge", "Rears and drops", "club", strikes(16)),
+    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 45, heals: 10, then: "dart" }], grows: { rasps: 4, dart: 4, rolls: 4, lunge: 3 }, blind: ["shut", "out"],
+  }),
+  beast("hornet", "The Hornet", {
+    hp: 240, role: "boss",
+    moves: [move("bites", "Bites", "bite", strikes(4, 3)), move("circles", "Circles", null, winds()), move("sting", "Sting", "knife", strikes(20)), move("worries", "Bites", "bite", strikes(5, 4))],
+    put: [move("carries", "Carries you off", "reach", strikes(14), past(26))],
+    lunge: move("lunge", "Darts in", "bite", strikes(8, 2)),
+    rules: [{ is: "limbs", drop: 26 }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
+  }),
 ];
 
 export const fights1: CaseDef[] = [
-  fight(1, "a1_hornet", "One Hornet", "normal", "hornet"),
-  fight(1, "a1_sexton", "The Sexton", "normal", "sexton"),
-  fight(1, "a1_tiger", "Tiger Beetle", "normal", "tiger"),
-  fight(1, "a1_ants", "Three Ants", "normal", "ant", "ant", "ant"),
+  fight(1, "a1_watchman", "Lousy Watchman", "normal", "watchman"),
+  fight(1, "a1_trapjaw", "Trap-jaw", "normal", "trapjaw"),
+  fight(1, "a1_heap", "The Heap and the Spray", "normal", "bombardier@refills", "corpse_carrier"),
+  fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"),
+  fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"),
+  fight(1, "a1_keds", "Flies on a Man", "normal", "ked", "ked", "ked", "squire@watches"),
+  fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter@squeaks", "trapjaw@stings"),
+  fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"),
+  fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"),
+  fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"),
+  fight(1, "a1_widow", "Sexton and Corpse-carrier", "normal", "sexton", "corpse_carrier@sticks"),
+  fight(1, "a1_nest", "Pismires and Bombardier", "normal", "pismire", "pismire", "pismire", "bombardier@refills"),
+  fight(1, "a1_antlion", "The Ant-lion", "elite", "antlion"),
+  fight(1, "a1_slater", "The Slater", "elite", "slater"),
+  fight(1, "a1_annis", "Annis Thrupp", "elite", "annis"),
   fight(1, "a1_stag", "The Stag", "boss", "stag"),
+  fight(1, "a1_wallfish", "The Wallfish", "boss", "wallfish"),
+  fight(1, "a1_hornet", "The Hornet", "boss", "hornet"),
 ];
