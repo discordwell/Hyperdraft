@@ -129,10 +129,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "fewer", each: 4, says: "It strikes once for every 4 health it has left." },
     turns: [[rest("Circle")], [light(1)], [light(1)], [light(2)], [light(3)], [light(3)], [light(3)]],
     frenzy: [[light(3)]] },
-  // Whose the food is: fed, it is gone sooner and strikes harder. It needs a floor that can spare food (content/map.ts).
+  // Whose the food is: fed, it is gone sooner and strikes harder, so it never strikes three times. It needs a floor that can
+  // spare food (content/map.ts).
   "a1-tiger": { name: "Tiger Shark", health: 34,
     own: { word: "leaves", at: 9, says: "When it has eaten 9 food, it swims away and you win." },
-    turns: [[grow(1)], [eat(2), light(3)], [eat(2), heavy(5)], [eat(2), light(3), light(2), light(2)], [eat(2), heavy(6), light(2), light(2)], [eat(2), light(4), light(2)], [eat(2), heavy(6), light(2)]],
+    turns: [[grow(1)], [eat(2), light(3)], [eat(2), heavy(5)], [eat(2), light(3), light(2)], [eat(2), heavy(6), light(2)], [eat(2), light(4), light(2)], [eat(2), heavy(6), light(2)]],
     frenzy: [[eat(2), light(4), heavy(6)]] },
   // Guards with a bite: a bird a turn, and each dies of whatever it meets.
   "a1-gannets": { name: "Gannets", health: 22,
