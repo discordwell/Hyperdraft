@@ -45,6 +45,7 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Optional
 
+from . import faults
 from . import depths
 from .depths import DepthBand
 from .depths_combat import (
@@ -703,7 +704,7 @@ def _answer_offer(game, turn: Optional[DepthsTurn], a: DepthsAction, events: lis
         charges.pay_cost(a.seat, offer.cost)
     state.depths_offers = offers(state)[1:]
     if a.kind == "pay":
-        for event in offer.effect(state, a.seat, offer.source) or []:
+        for event in faults.effect(state, offer.source, "effect", offer.effect, state, a.seat, offer.source):
             _emit(game, event, events)
         check_sba(game)
     if turn is not None and turn.step == CLOSING and not offers(state) and not game.is_game_over():

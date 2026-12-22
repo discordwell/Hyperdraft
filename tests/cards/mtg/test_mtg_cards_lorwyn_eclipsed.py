@@ -1,8 +1,10 @@
 """Lorwyn Eclipsed cards, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
+import pytest
 from mtg_card_kit import Table
 
-from src.engine.types import ZoneType
+from src.engine.stack import TriggeredStackItem
+from src.engine.types import Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
 
 ECL = "src.cards.lorwyn_eclipsed"
@@ -235,3 +237,41 @@ def test_formidable_speaker_trades_a_discard_for_a_creature_and_untaps():
     t.activate(speaker, "Untap", [tapped.id])
     t.resolve()
     assert not tapped.state.tapped and speaker.state.tapped
+
+
+# --- Cards that walk the stack --------------------------------------------------
+
+@pytest.mark.parametrize("module, name", [(ECL, "Hexing Squelcher"), ("src.cards.tarkir_dragonstorm", "Mistrise Village")])
+def test_a_spell_cast_while_a_triggered_ability_waits_cant_be_countered(module, name):
+    """Regression: these cards read every item on the stack, and a triggered ability had no card to read. A match on
+    the site died there with Hexing Squelcher in play and any ability waiting."""
+    t = Table()
+    source = t.card(module, name)
+    waiting = TriggeredStackItem(id="", controller=t.you.id, source_id=source.id, source_card_name=name,
+                                 trigger_event=Event(type=EventType.TURN_START), effect_fn=lambda event, state: [])
+    t.game.stack.push(waiting)
+    t.lands("Mountain", 1)
+    if name == "Mistrise Village":
+        t.lands("Island", 1)
+        t.activate(source, "can't be countered")
+        t.resolve()
+        t.game.stack.push(waiting)
+    shock = t.any_card("Shock", ZoneType.HAND)
+    t.cast(shock, [t.opp.id])
+    assert [item.can_be_countered for item in t.game.stack.items if item.card_id == shock.id] == [False]
+
+
+def test_jeskai_revelation_returns_a_spell_from_a_stack_with_a_triggered_ability_on_it():
+    from src.cards.tarkir_dragonstorm import _return_to_owners_hand
+
+    t = Table()
+    bear = t.card(*GROUND)
+    waiting = TriggeredStackItem(id="", controller=t.you.id, source_id=bear.id, source_card_name="Bear Cub",
+                                 trigger_event=Event(type=EventType.TURN_START), effect_fn=lambda event, state: [])
+    t.lands("Mountain", 1, owner=t.opp)
+    shock = t.any_card("Shock", ZoneType.HAND, owner=t.opp)
+    t.game.stack.push(waiting)
+    t.cast(shock, [t.you.id], player=t.opp)
+    for event in _return_to_owners_hand(shock.id, t.state, "x"):
+        t.game.emit(event)
+    assert shock.zone == ZoneType.HAND and t.game.stack.items == [waiting]

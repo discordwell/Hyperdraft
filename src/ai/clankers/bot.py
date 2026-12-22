@@ -386,7 +386,10 @@ class Bot:
         robots = sum(c.kind == C.CHASSIS for c in early)
         dear = [x for x, c in cards if c.cost > 3]
         back = dear[2:] if robots else [x for x, c in cards if c.kind != C.CHASSIS or c.cost > 3][1:]
-        return ("back under", back[-1]) if back else ("keep",)
+        if not back:
+            return ("keep",)
+        name = s.names[back[-1]].name
+        return "back under", next(x for x, c in cards if c.name == name)  # of cards alike the port lists the first
 
     # ------------------------------------------------------------ blocks
     def _block(self, s: C.State) -> C.Move:

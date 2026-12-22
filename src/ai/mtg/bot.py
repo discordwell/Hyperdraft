@@ -50,7 +50,7 @@ class Tier:
 
 TIERS = {
     "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0, seconds=4.0),
-    "regular": Tier(nodes=24, width=1, depth=5, aims=2, picks=8, attack=1500, blur=1.0, seconds=2.0),
+    "regular": Tier(nodes=16, width=1, depth=4, aims=1, picks=6, attack=800, blur=2.5, seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
@@ -76,13 +76,14 @@ class Bot:
         self.plan: list[tuple[Any, Action]] = []
         self.coming: tuple = ()     # creatures it means to play after this combat
         self.done_with: Any = None  # the position it last chose to leave as it is
-        self.spent = 0
+        self.spent, self.nodes = 0, self.tier.nodes
         self.until: Optional[float] = None
 
     # -- one decision --------------------------------------------------------
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
-        self.spent, self.until = 0, None if self.clock is None else self.clock() + self.tier.seconds
+        self.spent, self.nodes = 0, self.tier.nodes
+        self.until = None if self.clock is None else self.clock() + self.tier.seconds
         kind = decision.kind
         if kind == "mulligan":
             return opening.mulligan_action(game, decision, port, self._own_deck(game))
@@ -99,7 +100,7 @@ class Bot:
         return self._choose(game, decision, port)
 
     def _spent_up(self) -> bool:
-        return self.spent >= self.tier.nodes or (self.until is not None and self.clock() > self.until)
+        return self.spent >= self.nodes or (self.until is not None and self.clock() > self.until)
 
     def _own_deck(self, game: Any) -> Optional[str]:
         if self.deck is None:
@@ -426,7 +427,7 @@ class Bot:
     def _choose(self, game: Any, decision: Decision, port: GamePort) -> Action:
         choice = game.state.pending_choice
         eye = W.Eye.of(game, self.seat)
-        options = self._pays(self._world(game), choice) or self._selections(game, choice, eye, self.tier.picks)
+        options = self._selections(game, choice, eye, self.tier.picks)
         if len(options) > 1:
             world = self._world(game)
             mold, best = Mold(world), None
@@ -435,7 +436,8 @@ class Bot:
                 if not P.PORT.apply(child, option).ok:
                     continue
                 child, seen = self._settle(child, eye)
-                value = self._value(child, seen)
+                self.nodes = self.spent + max(4, self.tier.nodes // len(options))
+                value = self._search(child, seen).value     # with what it lets the seat do this turn
                 if best is None or value > best[0] + 1e-6:
                     best = (value, option)
             if best is not None:
@@ -462,7 +464,7 @@ class Bot:
             cost = ManaCost.parse(obj.characteristics.mana_cost or "")
             if CardType.LAND not in obj.characteristics.types and system.can_cast(self.seat, cost, for_card=obj):
                 sums |= {n + cost.mana_value for n in sums}
-        have = len(system.get_untapped_mana_sources(self.seat))
+        have = sum(source.most for source in system.get_untapped_mana_sources(self.seat))
         return max(n for n in sums if n <= have)
 
     def _selections(self, game: Any, choice: Any, eye: W.Eye, most: int) -> list[Action]:
@@ -509,8 +511,7 @@ class Bot:
         if obj.zone == ZoneType.BATTLEFIELD:
             worth = _thing(game, obj)
             return worth if obj.controller != seat else -worth if kind in ("sacrifice", "discard") else 0.3 * worth
-        if obj.zone == ZoneType.GRAVEYARD and any(
-                o in state.objects and state.objects[o].owner != seat for o in choice.options if isinstance(o, str)):
+        if obj.zone == ZoneType.GRAVEYARD and any(i in state.objects and state.objects[i].owner != seat for i in _ids(choice)):
             return worth if obj.owner != seat else -worth       # either graveyard: it is to be exiled
         if obj.zone == ZoneType.HAND and obj.owner == seat and kind not in ("hand_to_battlefield", "cast"):
             return -worth

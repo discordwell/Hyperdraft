@@ -11,7 +11,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
      cards: {id: Card}}
 
     Side    {id, life, hand: [id] (the foe's: those you have seen), hand_size, library: n, top: [id] (the cards on top of
-             it you know), creatures, lands, others, graveyard, exile: [id], pool: {"R": 1} (mana already made),
+             it you know), creatures, lands, others, graveyard, exile: [id], exile_face_down: n, pool: {"R": 1} (mana already made),
              mana: {total, "W": n, ...} (what the untapped sources can still make), land_drop: bool}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
@@ -166,7 +166,6 @@ class MagicTable(TableGame):
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:
-            game.state.options.auto_resolve_triggers = False  # an ability waits on the stack, where it can be answered
             P.PORT.start(game)
             for seat in {setup.you, setup.guest} - {None}:
                 sit(game, list(game.state.players)[seat])

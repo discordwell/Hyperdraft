@@ -127,7 +127,7 @@ class Mind:
                     g = lines[i].floor.copy()
                     S.redeal(g, self.seat, random.Random(deal))
                     C.apply(g, ("end",))
-                    won[i] += S.play_out(g, self.seat, w=self.w)
+                    won[i] += S.play_out(g, self.seat, self.level.turns, self.w)
                 played += 1
                 if clock is not None and clock():
                     break

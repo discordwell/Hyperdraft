@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.cat_house.port import PORT, cat_id, covered, heard
+from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
@@ -285,7 +285,7 @@ def test_powers_that_ask_leave_the_choice_to_the_winner():
     t.trick("sneaky:2", "couch", "sneaky:1")  # a cat from their deck fights for the hand that holds it
     assert t.at(1, "couch") == {"sneaky:1", "sneaky:2"}
     fed = Table("earl", "sneaky:9", their_lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl").trick("earl", "couch", "sneaky:9")
-    assert fed.choose("earl", "bowl").scores == (0, -5) and fed.at(0, "couch") == set()
+    assert fed.choose("earl").scores == (0, -5) and fed.at(0, "couch") == set()
 
 
 def test_the_prima_donna_leads_again():
@@ -326,6 +326,16 @@ def test_the_books_agree_with_the_room(seed):
         assert len(everywhere) + len(on_the_floor) == 28 and len(set(everywhere)) == len(everywhere)
 
 
+@pytest.mark.parametrize("answer", ["sneaky:1", *sorted(k for k, c in CATS.items() if c.number < 5)])
+def test_the_earls_offer_can_be_taken(answer):
+    """It was refused every time, and the match broke when one of the two cats had run off."""
+    h = Table("earl", answer).trick("earl", "couch", answer).h
+    while h.phase == E.CHOOSE:
+        d = PORT.decision(h)
+        assert all(PORT.apply(h.copy(), a).ok for a in PORT.legal(h, d))
+        assert PORT.apply(h, PORT.legal(h, d)[-1]).ok
+
+
 def test_a_covered_lead_is_named_to_its_owner_only():
     h = Table("knives unobserved", "sleek:7 sleek:6").h
     said = {a.id: (a.label, heard(h, a)) for a in PORT.legal(h, PORT.decision(h))}
@@ -349,3 +359,15 @@ def test_every_board_and_every_look_ahead_can_be_told_in_words():
         if match.legal():
             match.act(rng.choice(match.legal()).id)
     assert unsure
+
+
+@pytest.mark.parametrize("deck", DECKS)
+def test_every_move_offered_has_a_name_of_its_own_and_can_be_made(deck):
+    for seed, other in enumerate(DECKS):
+        a, b = DECKS[deck], DECKS[other]
+        h, rng = E.deal(((a.head, a.cats), (b.head, b.cats)), seed), random.Random(seed)
+        while (d := PORT.decision(h)) is not None:
+            moves = PORT.legal(h, d)
+            assert len({m.id for m in moves}) == len({m.label for m in moves}) == len(moves)
+            assert [move_of(h, m) for m in moves] == E.legal(h)
+            assert PORT.apply(h, rng.choice(moves)).ok

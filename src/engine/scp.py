@@ -22,6 +22,7 @@ from __future__ import annotations
 import random
 from typing import Any, Callable, Optional
 
+from . import faults
 from .turn_state import _get_rng
 from .types import (
     CardDefinition,
@@ -554,7 +555,7 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
     else:  # an operation or an event
         effect = getattr(cd, "scp_effect", None)
         if callable(effect):
-            events.extend(effect(game, player_id) or [])
+            events.extend(faults.effect(state, card_id, "effect", effect, game, player_id))
         events.extend(_relocate(game, obj, ZoneType.GRAVEYARD))
     events.extend(check_scp_win(game))
     return True, "", events

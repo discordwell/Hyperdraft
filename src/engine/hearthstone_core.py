@@ -137,7 +137,9 @@ class Stone(NamedTuple):
 class Minion:
     __slots__ = ("id", "key", "atk", "hp", "top", "kw", "temp", "sick", "swings", "frozen", "extra", "from_deck", "note")
 
-    def __init__(self, id: int, card: Def):
+    def __init__(self, id: int = 0, card: Optional[Def] = None):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.key = id, card.key
         self.atk, self.hp, self.top, self.kw = card.atk, card.hp, card.hp, card.kw
         self.temp = 0  # Attack until the end of the turn
@@ -165,7 +167,7 @@ class Side:
                  "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
                  "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
 
-    def __init__(self, cls: str, cards: Iterable[str]):
+    def __init__(self, cls: str = "", cards: Iterable[str] = ()):
         self.cls = cls
         self.list = tuple(cards)
         self.hero_id = self.power_id = 0

@@ -6,7 +6,7 @@ import { keepTabInside } from '../../components/draft/focus';
 import { CloseSign } from './icons';
 
 export function Sheet({ title, count, onClose, children, className = '', side }: {
-  title: ReactNode;
+  title: string;
   count?: number;
   onClose: () => void;
   children: ReactNode;
@@ -34,7 +34,7 @@ export function Sheet({ title, count, onClose, children, className = '', side }:
   }, []);
   const sheet = (
     <div className="t-shade" data-side={side ? '' : undefined} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={own} className={`t-sheet ${className}`} role="dialog" aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
+      <div ref={own} className={`t-sheet ${className}`} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
         <div className="t-sheet-head">
           <strong>{title}</strong>
           {count !== undefined && <span>{count}</span>}

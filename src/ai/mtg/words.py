@@ -43,7 +43,7 @@ class Words:
             return ident in self.state.zones[f"hand_{self.reader}"].objects
         if obj.zone == ZoneType.LIBRARY:
             return False
-        return not obj.state.face_down or obj.controller == self.reader
+        return not obj.state.face_down or (obj.controller == self.reader and obj.zone != ZoneType.EXILE)
 
     def card(self, ident: str) -> str:
         """A card's name, with its place among those of its name that lie beside it."""
