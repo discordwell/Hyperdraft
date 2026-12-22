@@ -26,15 +26,19 @@ minion(W, "fire_imp", "Grinning Goblin", 1, 3, 2, "When played: Take 2 damage. E
        "kamigawa/squee_goblin_nabob", play=_scorched(2), ember=lambda g, me, card, t: g.summon(me, "imp"))
 
 
+def _hungry(g, me, src, t):
+    g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t)
+
+
 def _fed(g, me, ask, id):
     card = g.burn_from_hand(me, id)
     g.hit(ask.note, card.d.cost + g.spell_damage(me), id, me)
+    g.hit(own_hero(g, me), card.d.cost, id, me)
 
 
-spell(W, "feed_the_fire", "Feed the Fire", 1, "Burn a card. Deal damage equal to its printed cost to a minion.",
-      "kamigawa/honden_of_cleansing_fire",
-      lambda g, me, src, t: g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t),
-      "any:minion", chosen=_fed, playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")
+spell(W, "feed_the_fire", "Feed the Fire", 1,
+      "Burn a card. Deal damage equal to its printed cost to a minion and to your own hero.",
+      "kamigawa/honden_of_cleansing_fire", _hungry, "any:minion", chosen=_fed, playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")
 
 
 def _rite(g, me, src, t):
