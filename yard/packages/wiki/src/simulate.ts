@@ -240,6 +240,9 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         for (const [i, got] of t.actions) {
           if (i < claim.after) continue;
+          // A move a game's own rule shows, which no order holds, stands in the order's place, and the order runs on
+          // under it (core `FoeRules.move`; 2026-12-22, Delve!'s Crawler over block 1).
+          if (!claim.order.some((want) => is(got, want))) continue;
           seen++;
           if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
         }

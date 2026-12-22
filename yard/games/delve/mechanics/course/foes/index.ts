@@ -18,12 +18,13 @@ import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
+import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { bearer, crawler, eel, hound, household, watch };
+export const FOES: { readonly [key: string]: Foe } = { bearer, crawler, eel, hound, household, shell, watch };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
