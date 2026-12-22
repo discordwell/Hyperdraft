@@ -27,12 +27,12 @@ export function ribbon(p: T.Object3D, hex: number, at: readonly { readonly on: P
   const m = new T.Mesh(g, inked); p.add(m); return m;
 }
 /** The way a body went round: `turns` of it, `r` wide, from a height to a height, its head at `end` (degrees round from the way she rides). */
-export function swirl(p: T.Object3D, hex: number, o: { readonly turns: number; readonly r: number; readonly y: readonly [number, number]; readonly wide: number; readonly end?: number; readonly x?: number; readonly z?: number; readonly grow?: number }): T.Mesh {
+export function swirl(p: T.Object3D, hex: number, o: { readonly turns: number; readonly r: number; readonly y: readonly [number, number]; readonly wide: number; readonly end?: number; readonly x?: number; readonly z?: number; readonly grow?: number; readonly white?: number }): T.Mesh {
   const n = Math.round(60*Math.abs(o.turns))+8;
   return ribbon(p, hex, Array.from({ length: n+1 }, (_, i) => {
     const t = i/n, a = (o.end ?? 0)*Math.PI/180+(1-t)*o.turns*Math.PI*2, r = o.r*(1+(o.grow ?? 0)*(1-t));
     return { on: [(o.x ?? 0)+r*Math.cos(a), o.y[0]+(o.y[1]-o.y[0])*t, (o.z ?? 0)+r*Math.sin(a)], face: [.25*Math.cos(a), 1, .25*Math.sin(a)] };
-  }), o.wide);
+  }), o.wide, o.white);
 }
 /** The way a board went over, round its length: hung on the board (`Scenery.on('board')`) or anywhere. */
 export function flick(p: T.Object3D, hex: number, o: { readonly turns: number; readonly r: number; readonly wide: number; readonly x: readonly number[]; readonly end?: number }): void {
@@ -142,7 +142,7 @@ export function ghost(p: T.Object3D): T.Group {
 /** The kitchen sink. */
 export function sink(p: T.Object3D): T.Group {
   const g = group(p);
-  box(g, P.wax, 0, 40, 0, 88, 7, 50, 3); loft(g, P.wax, [[8, 26, 14], [14, 34, 19], [38, 39, 21]], .5); box(g, P.steel, 0, 42.5, 4, 70, 3, 34, 1); box(g, P.shadow, 0, 44.2, 4, 64, .6, 30);
+  box(g, P.wax, 0, 40, 0, 88, 7, 50, 3); loft(g, P.wax, [[4, 34, 17], [6, 36, 19], [38, 39, 21]], .16); box(g, P.steel, 0, 42.5, 4, 70, 3, 34, 1); box(g, P.shadow, 0, 44.2, 4, 64, .6, 30);
   rod(g, P.nickel, [0, 8, 0], [0, -2, 0], 4); cord(g, P.nickel, [[0, 8, 0], [2, -4, 2], [14, -8, 2], [16, 2, 2], [30, 4, 0]], 3.4);
   cord(g, P.silver, [[0, 42, -18], [0, 72, -18], [0, 84, -10], [0, 82, 4], [0, 72, 8]], 3.6); rod(g, P.silver, [0, 73, 8], [0, 68, 8], 4.4);
   for (const s of [-1, 1]) { rod(g, P.silver, [s*18, 43, -18], [s*18, 54, -18], 3); for (const a of [0, Math.PI/2]) box(g, P.silver, s*18, 56, -18, 15, 3.4, 3.4, 1).rotation.y = a+.4; egg(g, s < 0 ? P.ion : P.vigil, s*18, 58.6, -18, 2.4); }
@@ -180,4 +180,53 @@ export function candle(p: T.Object3D, h = 46): T.Group {
   const g = group(p), r = random(9); loft(g, P.wax, [[0, 11, 11], [6, 9.4, 9.4], [h-3, 9, 9], [h, 9.6, 9.6], [h+1, 7, 7]], 1, .05);
   for (let i = 0; i < 11; i++) { const a = i*.6, l = h*(.3+.6*r()); cord(g, P.wax, [[9*Math.cos(a), h, 9*Math.sin(a)], [10*Math.cos(a), h-l*.6, 10*Math.sin(a)], [10.4*Math.cos(a), h-l, 10.4*Math.sin(a)]], 1.9); egg(g, P.wax, 10.4*Math.cos(a), h-l, 10.4*Math.sin(a), 2.5, 3.2, 2.5); }
   rod(g, P.deep, [0, h, 0], [0, h+6, 0], .8); loft(g, P.wick, [[h+3, 1, 1], [h+8, 4.6, 4.6], [h+13, 3.6, 3.6], [h+21, .3, .3]]); egg(g, P.flare, 0, h+9, 0, 2.4, 4.4, 2.6); return g;
+}
+
+/** A dead man's hand, up out of the ground with its fingers shut on something at `at`, `k` times a man's size, turned `round` degrees. */
+export function bones(p: T.Object3D, at: Pt, k = 1, round = 0): T.Group {
+  const g = group(p, ...at); g.scale.setScalar(k); g.rotation.y = round*Math.PI/180;
+  const bone = (a: Pt, b: Pt, r: number) => { rod(g, P.bone, a, b, r, r*.86); egg(g, P.wax, ...a, r*1.35); egg(g, P.wax, ...b, r*1.25); };
+  bone([-1.6, -46, -3], [-1.4, -14, -4], 1.7); bone([2.6, -46, -5], [2, -14, -4], 1.4); egg(g, P.bone, 0, -11.5, -3.6, 5, 3, 2.6);
+  for (let i = 0; i < 4; i++) { const x = -5.4+i*3.6, l = [.9, 1, .96, .8][i]!; bone([x*.7, -10, -3.4], [x, 1, -5], 1.15); bone([x, 1, -5], [x*1.12, 7*l, -1], 1.05); bone([x*1.12, 7*l, -1], [x*1.16, 7.4*l, 5], .95); bone([x*1.16, 7.4*l, 5], [x*1.16, 3, 8.4*l], .8); }
+  bone([-4, -9, -2], [-9, -4, 2], 1.2); bone([-9, -4, 2], [-7, -1, 7], 1.05); weather(g, 90, -60); return g;
+}
+/** A wing, its root at the origin, spread up and back along x: `n` feathers in two rows. */
+export function wing(p: T.Object3D, k = 1, n = 9): T.Group {
+  const g = group(p); g.scale.setScalar(k);
+  for (const [row, long, z] of [[0, 34, 0], [1, 20, 1.6]] as const) for (let i = 0; i < n; i++) {
+    const a = 2.95-i*.17, l = long*(1-.055*i), x = -1.2*i*.2, q = group(g, x, i*1.5, z+i*.08); q.rotation.z = a;
+    plate(q, row ? P.wax : i%2 ? P.wax : P.edge, [[0, -1.6], [l*.7, -2.6], [l*.94, -1.4], [l, .4], [l*.86, 1.9], [0, 1.7]], -.3, .6, .1);
+  }
+  weather(g, 90, -60); return g;
+}
+/** Bullet holes in a wall that stands at `z`, all over it but where `keep` says no. */
+export function holes(p: T.Object3D, z: number, w: number, h: number, n: number, keep: (x: number, y: number) => boolean): void {
+  const r = random(71), dark = ink(0x000000), pale = ink(0xd8d8d8), put = (m: T.Material, x: number, y: number, k: number, d: number, sides: number) => { const o = new T.Mesh(new T.CircleGeometry(k, sides), m); o.position.set(x, y, z+d); o.rotation.z = r()*6; p.add(o); };
+  for (let i = 0; i < n; i++) { const x = (r()-.5)*w, y = r()*h, k = 1.9+1.5*r(); if (!keep(x, y)) continue; put(pale, x, y, k*2.1, .3, 7); put(dark, x, y, k, .6, 9); }
+}
+/** Strands of gum between two places, thick where they stick. */
+export function gum(p: T.Object3D, hex: number, a: Pt, b: Pt, wide: number, n = 5): void {
+  const r = random(17), c = ink(hex);
+  for (let i = 0; i < n; i++) {
+    const k = n === 1 ? 0 : (i/(n-1)-.5)*2, x0 = a[0]+k*wide, x1 = b[0]+k*wide*1.25, z0 = a[2]+(r()-.5)*4, z1 = b[2]+(r()-.5)*5;
+    loft(group(p, 0, 0, 0), c, Array.from({ length: 11 }, (_, j) => { const t = j/10, w = .7+3*Math.abs(2*t-1)**3; return [b[1]+(a[1]-b[1])*t, w, w, x1+(x0-x1)*t-Math.sin(t*3.14)*k*2, z1+(z0-z1)*t]; }));
+  }
+  egg(p, c, a[0], a[1], a[2], wide*1.7, 2, 6); egg(p, c, b[0], b[1], b[2], wide*1.9, 1.6, 6.4);
+}
+
+/** An arm of hers that comes from nowhere: a sleeve from its shoulder by its elbow to a glove. */
+export function arm(p: T.Object3D, a: Pt, b: Pt, c: Pt): T.Group {
+  const g = group(p); rod(g, P.teal, a, b, 5.6, 4.6); egg(g, P.teal, ...b, 4.9); rod(g, P.teal, b, c, 4.6, 3.9); const d = new T.Vector3(...c).sub(new T.Vector3(...b)).normalize(), at = (k: number, x = 0): Pt => [c[0]+d.x*k-d.y*x, c[1]+d.y*k+d.x*x, c[2]+d.z*k];
+  rod(g, P.deep, at(-2), at(3), 4.3); egg(g, P.shadow, ...at(6), 4.6, 5, 3.4); for (let i = 0; i < 4; i++) rod(g, P.shadow, at(8, (i-1.5)*2.1), at(15-Math.abs(i-1.4)*1.4, (i-1.5)*3.5), 1.25, .9); rod(g, P.shadow, at(5, 3.6), at(9, 7.6), 1.3, 1); weather(g, 90, -60); return g;
+}
+/** A rose with its stalk, as thrown at the winner. */
+export function rose(p: T.Object3D, at: Pt, turn: number, k = 1): void {
+  const g = group(p, ...at); g.rotation.z = turn; g.scale.setScalar(k); rod(g, P.fern, [0, -24, 0], [0, 0, 0], .9); plate(g, P.green, [[0, -14], [7, -10], [9, -5], [3, -8]], 0, .6, 0);
+  const c = ink(0xff3f7f), d = ink(0xb3154f); egg(g, d, 0, 2, 0, 5.4, 5, 5.4); for (let i = 0; i < 5; i++) egg(g, i%2 ? c : d, Math.cos(i*1.26)*3.4, 3.4, Math.sin(i*1.26)*3.4, 3.3, 4, 3.3); egg(g, c, 0, 5.4, 0, 2.6);
+}
+/** A road over the plain, winding away to `to`: in the light's own fire. */
+export function road(p: T.Object3D, at: readonly (readonly [number, number])[], wide: number, tone = 0xffffff): void {
+  const path = new T.CatmullRomCurve3(at.map(([x, z]) => new T.Vector3(x, .6, z))), n = 160, pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= n; i++) { const v = path.getPoint(i/n), t = path.getTangent(i/n); for (const s of [-1, 1]) pos.push(v.x-t.z*s*wide/2, v.y, v.z+t.x*s*wide/2); if (i) { const a = i*2-2; idx.push(a, a+1, a+2, a+1, a+3, a+2); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); p.add(new T.Mesh(g, ink(tone)));
 }
