@@ -22,6 +22,7 @@ import { getOut } from "./getOut.ts";
 import { nextEnergy } from "./nextEnergy.ts";
 import { playsYours } from "./playsYours.ts";
 import { tag, untag } from "./tag.ts";
+import { giveBack } from "./giveBack.ts";
 import { addJunk } from "./addJunk.ts";
 import { addCard } from "./addCard.ts";
 import { setFlag } from "./setFlag.ts";
@@ -37,9 +38,16 @@ import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
 import { turnAround } from "./turnAround.ts";
+import { trade } from "./trade.ts";
 import { twice } from "./twice.ts";
 import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
+import { comeBack } from "./comeBack.ts";
+import { takeGrit } from "./takeGrit.ts";
+import { shakeOff } from "./shakeOff.ts";
+import { bleedNow } from "./bleedNow.ts";
+import { soberUp } from "./soberUp.ts";
+import { thisTurn } from "./thisTurn.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -62,6 +70,7 @@ export const coreOps: CoreOps = {
   playsYours,
   tag,
   untag,
+  giveBack,
   addJunk,
   addCard,
   setFlag,
@@ -76,9 +85,16 @@ export const coreOps: CoreOps = {
   topdeck,
   exhaustFromHand,
   giveBoth,
+  trade,
   twice,
   spread,
   turnAround,
   drawUntil,
   mech,
+  comeBack,
+  takeGrit,
+  shakeOff,
+  bleedNow,
+  soberUp,
+  thisTurn,
 };

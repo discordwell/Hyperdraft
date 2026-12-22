@@ -19,6 +19,8 @@ nothing. The shortest whole one is `ShopWithDeck` in `games/only-skating/client/
 - `key: null` leaves a card in: it stands dim, and `why` says why.
 - `copy` puts cards alike in one pile. `wide` gives the picked card a phone's whole column, for cards that say much.
 - `draw` puts the game's own card in place of the shell's.
+- Before a pick, the place the picked card will take and the button with its price already stand there, grey, so nothing moves
+  when one is picked.
 - The gesture names both presses, or a bot stops there: `via: [TAKE_OUT.open, TAKE_OUT.pick(uid)]`, each as `[data-control="…"]`.
 
 ## Cards that stay in play
@@ -32,6 +34,29 @@ The shell counts each finished run by itself. A game says where it stands and wh
 `whatBeat` in `packages/protocol`), and a page it draws itself places the parts from `src/ui/Past.tsx`: `<StreakLine />` and
 `<LastRuns />` by NEW RUN, `<GivesUp />` where a new run ends a saved one, `<BeatBy />` and `<EndLine />` on an ending. A streak
 ends at a loss; a run given up counts as neither, and the page says so. A browser that finished no run sees none of it.
+
+## The new-run page
+
+The shell draws one, and most games keep it. A game that wants its own ground gives `views.newRun` and puts the shell's parts on
+it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Hard, `difficultyLine(words, difficulty)` says what
+that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
+are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
+
+## A card's face
+
+A face shares its height between its picture and its words (`fitText` in `src/ui/card/Card.tsx`). In order: the words stand at
+their largest with the picture whole; the words get smaller; the picture gets lower, while it is still 22 px high; and only when
+nothing else holds the words does the picture go. A game whose player reads the hand from a distance sets `textLeast`, the size
+its words are kept at: they go under it, down to 12 px, only to keep the picture.
+
+- A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
+- `roomyRow` (`src/ui/hand.ts`) stands a hand as large as its row allows. `handRow` lays the same cards smaller, then as a fan,
+  when there are too many.
+
+## A thing offered
+
+`<ThingOffer thing actionKey width take />` (`src/ui/Offer.tsx`) draws a trophy to take: its picture, its name and what it does,
+the whole of it the button. `words` puts the game's own drawing in place of the text, for one that names a card and can show it.
 
 ## Before the script
 

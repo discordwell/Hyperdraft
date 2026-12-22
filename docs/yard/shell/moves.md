@@ -63,6 +63,16 @@ For a move that strikes nobody: it runs evenly for 700 ms. `ms` on the pose sets
 `attack` stays at 0 through a `"goes"` move, so draw the blow from `act`. The foe is knocked back on the frame it is struck,
 and `to` stays at the place it stood in.
 
+## Who comes and who goes
+
+- A figure that comes or falls is let through where it stands, on both stages. `looks(art).goesAfter` leaves one lying as it
+  fell for so many ms first, for a game that draws the fall.
+- One that stood dark in its place until its turn came gives `was`, the id it stood there under. The stage carries that figure
+  on into the light, where it would have drawn a second one beside it.
+- Name who comes from the moment they come, not from the end of the turn: the page the player sees is the one before the step
+  until the replay is over. `cameIn` in `games/beast/client/table.tsx` reads them from the newest observation.
+- The page is at rest only when the plates and intents of the last to come are up. `__yard.settled()` waits for it.
+
 ## A stage of your own
 
 A game that draws its own stage with `StageDriver` gives `plays: (who, name) => ...` where it gives `poses` and `looks`.

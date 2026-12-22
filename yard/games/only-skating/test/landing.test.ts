@@ -200,7 +200,7 @@ describe("the landing", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, marked: true, sand: 30 })).deals).toBe(0);
   });
 
-  it("the blessings and parts a landing reads: Edge counts one more spin, Blood In a third more and costs 1 health, the Wheels a tenth a blessing awake, Trench Wheels 3 a paid ride", () => {
+  it("the blessings and parts a landing reads: Edge counts one more spin, Blood In a third more and costs 1 health, the Wheels a quarter a blessing awake, Trench Wheels 20 a paid ride", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }, FX.rail, { debt: holding(["edge"]) })).deals, "three spins and Edge is a 720").toBe(80);
     // On the bowl's foe of 260, whom it does not fell: once a fight is won core takes no more health.
     const blood = lineOf(FX.boss, { trickPoints: 30 }, { debt: holding(["bloodIn"]) });
@@ -209,9 +209,9 @@ describe("the landing", () => {
     const before = blood.es.run.hp;
     deal(blood.es, blood.s, foe);
     expect(blood.es.run.hp).toBe(before - 1);
-    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two awake: a fifth more").toBe(36);
+    expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"]) })).deals, "two awake: half as much again").toBe(45);
     expect(landingOf(...at(fixture, { trickPoints: 30 }, FX.rail, { parts: ["gods_wheels"], debt: holding(["callus", "more"], false) })).deals, "asleep, none").toBe(30);
-    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 6, rounded once").toBe(18);
+    expect(landingOf(...at(fixture, { trickPoints: 10, bar: barOf({ spin: 1 }), ridden: 2 }, FX.rail, { parts: ["trench_wheels"] })).deals, "12.5 and 40, rounded once").toBe(52);
   });
 
   it("the cards behind a landing, by share: each its points, and spin's part to the spin tricks by their spins", () => {

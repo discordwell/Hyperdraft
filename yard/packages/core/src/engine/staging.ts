@@ -7,7 +7,7 @@ import type { CaseDef, EnemySlot, Line } from "../content.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
-import { caseDef } from "./lookup.ts";
+import { caseHere } from "../run/jobs.ts";
 import { openBeatIndex, openSteps, progressSteps } from "../query.ts";
 import { beatLine, beatStart, peopleIn, stepLine } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
@@ -56,7 +56,7 @@ export function openNextBeat(es: EncSim, was: number): void {
     if (fight && !left.some((s) => s.key === enc.stage.augie)) workStep(es, left[0]!.key);
     return;
   }
-  const def = caseDef(es.game.content, enc.caseId);
+  const def = caseHere(es);
   const beat = def.beats[open];
   if (beat === undefined) return;
   enc.stage.augie = beatStart(def, open);
@@ -85,7 +85,7 @@ function runOnOpen(es: EncSim, effect: Effect): void {
  */
 export function stepFilledStaging(es: EncSim, key: StepKey, beat: number, lost = false): { readonly line?: Line; readonly leaves?: readonly PersonId[] } {
   const { enc } = es;
-  const def = caseDef(es.game.content, enc.caseId);
+  const def = caseHere(es);
   const line = lost ? null : lineSaid(es, def, stepLine(def, key));
   if (line !== null) enc.stage.line = { step: key };
   // The step itself is marked filled already: those leaving are the ones it now takes out of the picture.

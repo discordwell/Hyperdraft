@@ -59,7 +59,7 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 
 type Lay = {
   readonly flag: keyof Laid;
-  /** `inner` with `value` of the flag on top. `salt` is the run's; the rest of the flags are in `laid`. */
+  /** `inner` with `value` of the flag on top. `salt` is the sim's `--salt` for the run, `make` makes `inner` on another game; the rest of the flags are in `laid`. */
   readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot }) => Promise<Bot>;
   /** `value` as a row says it; absent, as it is. */
   readonly said?: (value: string) => string;
@@ -90,7 +90,7 @@ const LAYS: readonly Lay[] = [
     flag: "habits",
     on: async (game, inner, name, { salt, make }) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
-      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
+      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, or one of them without a habit of its own (full-gift), not ${name}`);
       return new HabitBot(game, inner, name, { salt, make });
     },
   },
@@ -142,9 +142,10 @@ export async function playerOf(ask: Ask): Promise<Player> {
   const game = applyOverrides(base, config.overrides);
   for (const flag of ["prefer", "omit"] as const) forcesSomething(game, flag, config.spec[flag] ?? []);
   let signed: string[] | null = null;
-  const make = async (game: Game, salt: number): Promise<Bot> => {
+  const make = async (game: Game, of: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
-    const { spec } = salt === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(17 + salt)]);
+    const salt = 17 + of;
+    const { spec } = of === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(salt)]);
     const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
     let bot = under(game);
     for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });

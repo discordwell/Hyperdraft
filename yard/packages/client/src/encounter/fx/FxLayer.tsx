@@ -79,6 +79,10 @@ export function FxLayer(props: { readonly act: number }) {
             </div>
           );
         }
+        if (it.kind === "light") {
+          const out = 10 * (1 - ease(f));
+          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: it.at.x - out, top: it.at.y - out, width: it.at.w + 2 * out, height: it.at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
+        }
         const dy = it.dir === "down" ? -46 + 40 * ease(f) : -36 * ease(f);
         return (
           <div key={it.id} data-fx="pop" style={{ position: "absolute", left: it.at.x - 100, width: 200, top: it.at.y + dy - 20, textAlign: "center" }}>

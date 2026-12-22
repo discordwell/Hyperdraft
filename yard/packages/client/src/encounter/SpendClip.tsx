@@ -36,6 +36,7 @@ import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
+import { hunchWith, kindsOf } from "./hunch.ts";
 import { poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { PaysNow, SaysShort } from "./Says.tsx";
@@ -280,11 +281,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
-  const kinds = new Set<SymId>();
-  for (const uid of staged) for (const sym of m.faceOf(uid)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
+  const kinds = new Set<SymId>(kindsOf(m, staged));
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
+  const near = f === null || staged.length === 0 ? null : hunchWith(m, store.currentSession(), staged, store.spendable());
+  const adds = kindsOf(m, near === null ? [] : [near.card]);
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
   const armed = guard === "kills" && snap.endArmed === "kills";
@@ -374,6 +376,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             ))}
             <span data-preview="true" style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
               +{s.hunch}
+              <Sym name="wild" size={sym} />
+            </span>
+          </Part>
+        )}
+        {near !== null && (
+          // One card short of a Hunch, and the hand holds it: the kinds staged, those it would add ringed, and the wilds waiting.
+          <Part tip={{ page: "t:hunch", title: "One card from a Hunch", line: `Spend ${m.faceOf(near.card)!.name} too and you get ${near.wilds} wild.` }} reduced={reduced} family="board" u={u} attrs={{ "data-hunch-near": near.card }} style={{ borderStyle: "dashed" }}>
+            {KINDS.map((k) => (
+              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ opacity: kinds.has(k) ? 1 : adds.has(k) ? 0.75 : 0.25, ...(adds.has(k) && !kinds.has(k) ? { outline: "1.5px dashed currentColor", outlineOffset: 1, borderRadius: 3 } : {}) }} />
+            ))}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2, opacity: 0.6 }}>
+              +{near.wilds}
               <Sym name="wild" size={sym} />
             </span>
           </Part>
