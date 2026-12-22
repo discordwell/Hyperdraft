@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Stage } from './stage.ts';
+import { standBack } from './stage.ts';
 import { P, random } from './palette.ts';
 import { box, canvas, egg, group, mesh, rgb, rod, v as point, type Pt } from './materials.ts';
 import { ground, poolOfLight, underSheet } from './pictures.ts';
@@ -38,7 +39,7 @@ function apron(s:Stage,low:boolean) {
         gl_FragColor=vec4(col,cover);
       }`
   });
-  mesh(s.actors,mat,new T.PlaneGeometry(9,5),0,0,-4);
+  mesh(s.actors,mat,new T.PlaneGeometry(9,7),0,0,-4);
 }
 
 function steps(s:Stage) {
@@ -112,6 +113,7 @@ export function rolling(s:Stage) {
 export function down(s:Stage) {
   ground(s,'bg.park.last');
   s.sea.setViewOffset(s.w,s.h,0,-111,s.w,s.h);
+  standBack(s,1.26,.4);
   apron(s,true);
   steps(s);
   const w=stand(s,'wheels',-3.15,.428,-1.1,1.58,'idle',.16);

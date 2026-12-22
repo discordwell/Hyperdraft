@@ -27,7 +27,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { EndingPage } from "../end.tsx";
 import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import { OfferNotes, PartNote } from "../pops.tsx";
@@ -354,11 +354,17 @@ function PhoneRest(props: Props) {
   const rest = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
   const fix = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
   const names = game.words?.dayOffName;
+  const door = lastDoor(m);
   const r = columnRoom(props);
   const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
   return (
     <Page {...props} region="rest" behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
       <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
+        {door !== null && (
+          <Choice k={door.key} glyph="boss" word="Drop in" size={size} tip={{ title: door.name, line: "The last fight." }} claim={{}}>
+            {door.name}
+          </Choice>
+        )}
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
             <span data-value-of={VALUE.restHeal}>+{heal}</span>
@@ -366,7 +372,7 @@ function PhoneRest(props: Props) {
         )}
         {fix !== undefined && <Choice k={fix.key} glyph="upgrade" word={names?.study ?? "Fix"} size={size} tip={{ title: names?.study ?? "Fix", line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }} claim={{}} />}
       </div>
-      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty"} />
+      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty" || l.key === door?.key} />
     </Page>
   );
 }

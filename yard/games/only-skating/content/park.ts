@@ -85,9 +85,9 @@ export const PARK_ROOM: NonEmpty<FoeKey> = ["velvet", ...Array.from({ length: DE
 const FOES4: readonly EnemyDef[] = [bySetting((at) => foeDefOf("velvet", velvet(at), { role: "velvet" })), bySetting((at) => foeDefOf("receiver", receiver(at), { role: "receiver" })), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })];
 
 /**
- * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it heals
- * all she is missing on Regular (content/map.ts `SEAM_HEAL`), so the Rest's live choices there are fixing the board and
- * the gods' last offer of two (LN614, LN634). Core's act still names a board's parts, which a run on a map reads none
+ * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it gives
+ * back half of what she is missing (content/map.ts `healsInto`), so a rest there is worth as much as a fix, and the
+ * gods' last offer of two stands beside them (LN614, LN634). Core's act still names a board's parts, which a run on a map reads none
  * of: each is the park.
  */
 export function act4(): ActPack {

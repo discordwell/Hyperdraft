@@ -722,6 +722,8 @@ export type ActDef = {
   readonly pool: readonly LeadId[];
   /** What this act's fights pay by their tier, in place of the economy's (`goldRange`). Absent, or a tier left out: the economy's. */
   readonly gold?: { readonly [T in CaseTier]?: Gold };
+  /** The share of her missing health given back as this act begins, in place of the economy's `bossHealMissing`. Absent: the economy's. */
+  readonly healsIn?: Economy["bossHealMissing"];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**

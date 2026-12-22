@@ -240,9 +240,9 @@ describe("Act 4 as a run comes to it (LN613)", () => {
     return r.state;
   };
 
-  it("goes from Act 3 to the pump room, healed (LN634), where the gods offer two and a save loads, and from there to the park, where one loads too", async () => {
+  it("goes from Act 3 to the pump room, half of what the Lord took given back (LN634), where the gods offer two and a save loads, and from there to the park, where one loads too", async () => {
     const { game, state } = await arrive();
-    expect([state.run.act, state.run.hp, state.screen.screen]).toEqual([4, state.run.maxHp, "board"]);
+    expect([state.run.act, state.run.hp, state.screen.screen]).toEqual([4, 9 + Math.floor((state.run.maxHp - 9) / 2), "board"]);
     expect(state.run.map!.stops.map((s) => s.kind)).toEqual(["rest", LAST_STOP]);
     expect(legalActions(game, state).filter((l) => l.key.startsWith(`mech:${DEBT}:take:`))).toHaveLength(2);
     const loaded = JSON.parse(JSON.stringify(state)) as GameState;

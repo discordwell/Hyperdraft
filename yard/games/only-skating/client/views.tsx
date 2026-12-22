@@ -39,13 +39,13 @@ import { EndingPage } from "./end.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
-import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { ZineMap, lastDoor, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { CUT_WORDS, GodsAnswer, Offer, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { Size } from "./shop.tsx";
 import { PartForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shopOf } from "./shop.tsx";
-import { bibleScene, pictureOf } from "./slice.tsx";
+import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -255,6 +255,9 @@ function stopSaysOf(o: Observation, starts: string): string | null {
 /**
  * A Rest (map kind `rest`, core `choosingAt`): her sleeping bag, and the two things a Rest offers, one or the other:
  * rest, with the health it gives back, or fix a card. The gods' offer stands beside them, as it does at every Rest.
+ *
+ * The last one, the pump room, keeps its scene's picture and who is in it, and once she has rested or fixed, its door:
+ * the map's page there held one dotted line to one stop.
  */
 function RestStop(props: Props) {
   const m = props.model;
@@ -265,11 +268,18 @@ function RestStop(props: Props) {
   const fix = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
   const band = bandOf(o, m.answer ?? null);
   const names = game.words?.dayOffName;
+  const door = lastDoor(m);
+  const last = atPump(o);
   return (
     <>
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="rest" />
       <Bar {...props} />
-      <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28 }}>
+      <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28, ...(last ? { alignItems: "flex-end" } : {}) }}>
+        {door !== null && (
+          <Choice k={door.key} glyph="boss" word="Drop in" tip={{ title: door.name, line: "The last fight." }} claim={{}}>
+            {door.name}
+          </Choice>
+        )}
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
             <span data-value-of={VALUE.restHeal}>+{heal}</span>
@@ -289,15 +299,20 @@ function RestStop(props: Props) {
  * picture, never a control.
  */
 export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string }) {
+  const pump = props.region === "rest" && atPump(props.o);
   return (
     <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey={plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
-      <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: PLACE_DIM }} />
+      <Art artKey={pump ? scenePictureKey("a4-rest", 1) : plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
+      <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: pump ? PUMP_DIM : PLACE_DIM }} />
     </div>
   );
 }
 /** How much of the page's ground lies over the place behind it: the ending's. */
 const PLACE_DIM = 0.72;
+/** The pump room's: its people are seen, and the choices stand below their faces. */
+const PUMP_DIM = 0.25;
+/** Whether she is at the run's last Rest, before the one fight of its last act. */
+const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4;
 
 /** One of a Rest's two things: its glyph, its word and what it gives, the whole of it the control that takes it. */
 function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
@@ -780,7 +795,7 @@ function RestedOver(props: Props) {
 
 /**
  * Where the model says the page is: the presented observation's screen. A page of the map where she must first rest or
- * fix (a Rest's choice: its legal acts are `offDuty`) is the Rest's own page.
+ * fix (a Rest's choice: its legal acts are `offDuty`) is the Rest's own page, and so is the last one's door.
  */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
@@ -795,7 +810,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
-      return m.legal.some((l) => l.action.t === "offDuty") ? { view: "rest" } : { view: "run" };
+      return m.legal.some((l) => l.action.t === "offDuty") || lastDoor(m) !== null ? { view: "rest" } : { view: "run" };
   }
 }
 

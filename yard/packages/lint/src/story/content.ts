@@ -256,7 +256,7 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
       { kind: "boss-close", scene: prev.boss.fallback },
       { kind: "rewards" },
       ...(has(`a${prev.act}.closing`) ? [{ kind: "closing" as const, scene: `a${prev.act}.closing` }] : []),
-      { kind: "heal", regular: c.economy.bossHealMissing.regular / 10000, hard: c.economy.bossHealMissing.hard / 10000 },
+      { kind: "heal", regular: (a.healsIn ?? c.economy.bossHealMissing).regular / 10000, hard: (a.healsIn ?? c.economy.bossHealMissing).hard / 10000 },
       { kind: "act-card", words: a.card?.line ?? a.name },
       ...(has(`a${a.act}.opening`) ? [{ kind: "opening" as const, scene: `a${a.act}.opening` }] : []),
       ...(safe === undefined ? [] : [{ kind: "safe" as const, place: safe }]),

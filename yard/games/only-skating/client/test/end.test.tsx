@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Best, WonRun } from "../end.tsx";
-import { DARES, bestOf, bestRead, dareAfter, leftOf, leftRead, leftWords } from "../end.tsx";
+import { DARES, bestOf, bestRead, dareAfter, heldWords, leftOf, leftRead, leftWords } from "../end.tsx";
 
 type Step = Parameters<typeof bestOf>[0];
 const foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
@@ -33,6 +33,9 @@ describe("how close a lost run was", () => {
     const l = leftOf(step("endTurn:ride", lost))!;
     expect(l).toEqual({ name: "The Receiver", hp: 700, of: 1300, held: false, line: 420 });
     expect(leftWords(l)).toBe("The Receiver had 700 of 1,300 left.");
+    expect(heldWords(l)).toBe("You were holding 420.");
+    expect(heldWords({ ...l, hp: 420 })).toBe("You were holding 420. That wins it.");
+    expect(heldWords({ ...l, line: 10 })).toBeNull();
   });
   it("counts what her last landing did, and holds nothing over for it", () => {
     const l = leftOf(step("endTurn:land:1", lost, [{ e: "hp", unit: { unit: "enemy", uid: 1 }, before: 700, after: 280 }]))!;

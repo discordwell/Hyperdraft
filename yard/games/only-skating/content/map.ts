@@ -169,16 +169,17 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
   return out;
 })();
 
-/**
- * The heal between acts the story's seams ask (story 8: full on Regular, near-full on Hard), as core's share of what is
- * missing in basis points (`Economy.bossHealMissing`). Core holds one share for every seam, so every seam must ask the same.
- */
-export const SEAM_HEAL: { readonly regular: number; readonly hard: number } = (() => {
-  const heals = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [step] : [])));
-  const first = heals[0];
-  if (first === undefined || heals.some((h) => h.regular !== first.regular || h.hard !== first.hard)) throw new Error("content/map.ts: the story's seams ask no heal, or two different heals");
-  return { regular: Math.round(first.regular * 10000), hard: Math.round(first.hard * 10000) };
-})();
+/** The heal between acts the story's seams ask (story 8), into each act, as core's share of what is missing in basis points. */
+const SEAM_HEALS: ReadonlyMap<number, { readonly regular: number; readonly hard: number }> = new Map(
+  story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [[seam.to, { regular: Math.round(step.regular * 10000), hard: Math.round(step.hard * 10000) }] as const] : []))),
+);
+/** What most seams ask, the first's (`Economy.bossHealMissing`): full on Regular, near-full on Hard. */
+export const SEAM_HEAL = [...SEAM_HEALS.values()][0]!;
+/** An act's own, where its seam asks another share (`ActDef.healsIn`). */
+export function healsInto(act: number): { readonly healsIn?: typeof SEAM_HEAL } {
+  const own = SEAM_HEALS.get(act);
+  return own === undefined || (own.regular === SEAM_HEAL.regular && own.hard === SEAM_HEAL.hard) ? {} : { healsIn: own };
+}
 
 /** The scenes whose lines the pack plays: the map's and the seams'. */
 const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? [sceneOf(step.scene)] : [])));

@@ -216,20 +216,22 @@ function Close(props: { readonly left: Left | null; readonly phone: boolean }) {
   return (
     <div data-region="beaten" className="col" style={{ alignItems: "flex-start", gap: 6 }}>
       <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)" }}>{says}</p>
-      {/* A line is one blow: how close she was is the one she was still holding. */}
-      {left !== null && left.line > 0 && (
-        <p data-region="unlanded" style={{ ...P, fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)" }}>
-          The line you never landed: <b className="display" style={{ fontSize: "1.4em", lineHeight: 1, color: BRASS }}>{num(left.line)}</b>
-        </p>
-      )}
       {left !== null && !left.held && (
         <span aria-hidden="true" style={{ display: "block", width: phone ? 200 : 380, height: phone ? 8 : 12, border: "1px solid var(--line)", background: "var(--back)" }}>
           <span style={{ display: "block", height: "100%", width: `${Math.max(1, (100 * left.hp) / left.of)}%`, background: "var(--hp-boss)" }} />
         </span>
       )}
+      {/* A line is one blow: how close she was is the one she was still holding. */}
+      {left !== null && heldWords(left) !== null && (
+        <p data-region="unlanded" style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", color: BRASS }}>
+          {heldWords(left)}
+        </p>
+      )}
     </div>
   );
 }
+/** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */
+export const heldWords = (l: Left): string | null => (l.held || l.line * 4 < l.hp ? null : l.line >= l.hp ? `You were holding ${num(l.line)}. That wins it.` : `You were holding ${num(l.line)}.`);
 export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${num(l.hp)} of ${num(l.of)} left.`);
 
 /** What the run was: its biggest landing, and what she carried. */
