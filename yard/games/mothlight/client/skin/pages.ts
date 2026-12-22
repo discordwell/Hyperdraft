@@ -116,7 +116,7 @@ ${fireInks}
 @keyframes moth-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 
 /* What a fight paid */
-.paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: center; }
+.paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
 .paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
 
@@ -212,6 +212,7 @@ ${fireInks}
 .deck { display: flex; flex-wrap: wrap; gap: 26px 18px; justify-content: center; align-content: flex-start; padding: 14px 4px 30px; }
 .deck-pile { position: relative; isolation: isolate; }
 .deck-pile > .under { position: absolute; border-radius: 10px; background: var(--card); border: 1.5px solid var(--card-frame); inset: 0; }
+.shore .deck-pile > .edge { position: absolute; top: 0; width: 4px; height: calc(100% - 24px); min-width: 0; min-height: 0; padding: 0; border: none; background: none; }
 .deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 1; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }

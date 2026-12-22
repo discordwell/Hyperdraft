@@ -69,8 +69,8 @@ export function roomOf(box: Box, sides: boolean, lines = 0): { readonly w: numbe
   return { w: box.size.w - 2 * (sides ? Math.max(124, 272 * u) : Math.max(12, 40 * u)), h: box.size.h - BAR_H - head - foot - Math.max(12, 34 * u) };
 }
 
-/** `copies`: how many of the same card stand in the one place. */
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: number };
+/** `copies`: what taking each of the same cards under this one does. */
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[] };
 
 /** Cards laid out to choose from, each its own button. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
@@ -80,7 +80,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
     <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 16 : 1) }}>
       {props.cards.map((c) => (
         <div key={c.face.uid}>
-          <Pile of={c.copies ?? 1}>
+          <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined ? {} : { keys: c.copies })}>
             <DealCard {...c} at={face} size={size} zone={props.zone} />
           </Pile>
           {c.under}
@@ -234,7 +234,8 @@ export function Study(props: PageProps) {
   const now = new Map(o.run.deck.map((c) => [c.uid, c]));
   const cards = pilesOf(upgrades).map(({ card: c, uids }): Dealt => {
     const was = now.get(c.uid);
-    return { copies: uids.length, face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) };
+    const better = (uid: number) => keyOf(legal, (a) => a.t === "upgrade" && a.card === uid);
+    return { copies: uids.slice(1).map(better), face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, k: better(c.uid) };
   });
   return (
     <Shore

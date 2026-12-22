@@ -2,6 +2,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { Model } from "../engine.tsx";
 import type { ShoreProps } from "../shore.tsx";
@@ -26,14 +28,22 @@ export function pilesOf<C extends Owned>(deck: readonly C[]): readonly Copies<C>
   return [...piles.values()].sort((a, b) => place(a) - place(b) || a.card.name.localeCompare(b.card.name) || a.card.tier - b.card.tier);
 }
 
-/** A card with its copies under it, and how many there are. */
-export function Pile({ of, children }: { readonly of: number; readonly children: ReactNode }) {
+/**
+ * A card with its copies under it, and how many there are. `keys`: what taking each of the copies does, where the page
+ * offers them; the edge a copy shows is its own to press, so everything the rules allow can be done here.
+ */
+export function Pile({ of, keys = [], children }: { readonly of: number; readonly keys?: readonly (ActionKey | null)[]; readonly children: ReactNode }) {
   return (
     <div className="deck-pile" data-copies={of}>
       {Array.from({ length: Math.min(3, of - 1) }, (_, i) => (
         <span key={i} className="under" style={{ transform: `translate(${(i + 1) * 4}px, ${(i + 1) * -5}px)`, zIndex: -1 - i } as CSSProperties} />
       ))}
       {children}
+      {keys.map((k, i) => (
+        <ActionButton key={k} actionKey={k} tip={null} className="edge" style={{ left: `calc(100% + ${i * 4}px)` }} attrs={{ tabIndex: "-1", "aria-hidden": "true" }}>
+          {null}
+        </ActionButton>
+      ))}
       {of > 1 && (
         <span className="count" aria-label={`${of} of them`}>
           ×{of}
