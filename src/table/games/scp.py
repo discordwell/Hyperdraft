@@ -28,9 +28,9 @@ FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a 
 AHEAD = 4
 JUDGE = judge.taught("guest.json")
 #: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
-#: undone, so guards were told 90 of 100 and robbed; these believe in more monsters, are right more often and burn out less.
-#: Guards led by them won 58 of 100 where the others won 50 (480 deals each).
-SLY = {**quick.THIEF, "bias": quick.THIEF["bias"] + .6, "risk": quick.THIEF["risk"] + 4, "peek": .3}
+#: undone, so guards were told 90 of 100 and robbed; these believe in more monsters, are right more often, burn out less and
+#: go for any monster that may win. Guards led by them won 60 of 100 where the others won 50 (480 deals each).
+SLY = {**quick.THIEF, "bias": quick.THIEF["bias"] + .6, "risk": quick.THIEF["risk"] + 4, "peek": .3, "last": 1.0}
 
 
 def art(card: C.Card) -> str:

@@ -154,9 +154,19 @@ def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int
     if cell.card in s.seen:
         worth = s.worth(cell.card, THIEVES) if s.cards[cell.card].kind == MONSTER else worth
     win = worth * p["point"] * _urgent(s, THIEVES) + near * worth * p["deny"] * _urgent(s, GUARDS)
-    if s.score[THIEVES] + worth >= TARGET[THIEVES]:
-        win += 12
+    left = TARGET[THIEVES] - s.score[THIEVES]
+    if "last" not in p:
+        win += 12 if worth >= left else 0
+    elif left <= 4:  # by how many of the monsters it may be would win the match, not by whether their average would
+        win += 12 * p["last"] * (float(worth >= left) if cell.card in s.seen else enough_for(s, left))
     return chance * win + (1 - chance) * (.4 * cell.heat - lose + (cell.heat * p["money"] if called else 0))
+
+
+def enough_for(s: Site, left: int) -> float:
+    """The share of the monsters the thieves have not seen that are worth ``left`` points or more."""
+    worths = [s.cards[c].worth for zone in (s.deck[GUARDS], s.hand[GUARDS], [x.card for x in s.cells if x.card >= 0]) for c in zone
+              if c not in s.seen and s.cards[c].kind == MONSTER]
+    return sum(w >= left for w in worths) / len(worths) if worths else 0.0
 
 
 def worth_office(s: Site, share: float) -> float:
