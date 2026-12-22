@@ -1510,10 +1510,10 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"close/sluice_gate","kind":"hub","contentId":"close/sluice_gate","file":"close.sluice_gate","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/split_pea","kind":"hub","contentId":"close/split_pea","file":"close.split_pea","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/stewards_report","kind":"hub","contentId":"close/stewards_report","file":"close.stewards_report","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"close/stop_press","kind":"hub","contentId":"close/stop_press","file":"close.stop_press","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
 ];
 
 const PART_3: readonly CatalogRow[] = [
+  {"key":"close/stop_press","kind":"hub","contentId":"close/stop_press","file":"close.stop_press","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/stop_press.fire_unanswered","kind":"hub","contentId":"close/stop_press.fire_unanswered","file":"close.stop_press.fire_unanswered","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/study","kind":"hub","contentId":"close/study","file":"close.study","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/study.fought","kind":"hub","contentId":"close/study.fought","file":"close.study.fought","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1525,9 +1525,6 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"close/two_drunks","kind":"hub","contentId":"close/two_drunks","file":"close.two_drunks","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/under_the_pier","kind":"hub","contentId":"close/under_the_pier","file":"close.under_the_pier","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/ushers","kind":"hub","contentId":"close/ushers","file":"close.ushers","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"close/wake","kind":"hub","contentId":"close/wake","file":"close.wake","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/water_tower","kind":"hub","contentId":"close/water_tower","file":"close.water_tower","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/water_tower.fought","kind":"hub","contentId":"close/water_tower.fought","file":"close.water_tower.fought","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
