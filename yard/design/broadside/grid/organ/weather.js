@@ -56,9 +56,10 @@ const head = (t) => { const l = LINE.T0.findLast((l) => t >= l.t) ?? LINE.T0[0],
 const rail = (s) => { const P = LINE.P, i = clamp(s / 0.33, 0, P.length - 1.001), a = Math.min(P.length - 2, Math.floor(i)); return [lerp(P[a][0], P[a + 1][0], i - a), lerp(P[a][1], P[a + 1][1], i - a)] }
 
 // ---------------------------------------------------------------- all of it
+/** On a phone there is only the train: a cloud is a stain there, and steam a row of beads */
 export function weather({ phone = false } = {}) {
-  const steam = without('breath') ? null : new Steam(phone ? 24 : 190), over = without('weather') ? null : bank(phone ? 2 : 8), noise = rng(77); let t = 400, last = null, due = [], roll = 0 // the evening is under way already
-  U.uDrift.value.z = phone || !over ? 0 : 1; U.uWind.value.set(...WIND)
+  const steam = phone || without('breath') ? null : new Steam(190), over = phone || without('weather') ? null : bank(8), noise = rng(77); let t = 400, last = null, due = [], roll = 0 // the evening is under way already
+  U.uDrift.value.z = over ? 1 : 0; U.uWind.value.set(...WIND)
   const V = new T.Vector3(), at = (p, x, y, z) => { p.sway.localToWorld(V.set(x, y, z)); return [V.x, V.y, V.z] }
   /** the mouths that steam: three tall pipes on her port side, none like another */
   const THICK = [1, 0.62, 0.40], mouths = (p) => p.chimneys ??= [-138, -14, 92].map((x) => p.body.pipes.filter((q) => q.main && q.s === -1 && Math.abs(q.x - x) < 26).sort((a, b) => b.H - a.H)[0]).filter(Boolean)
@@ -69,10 +70,10 @@ export function weather({ phone = false } = {}) {
     /** one picture of her, dt seconds after the last. hush: how far the evening holds its breath */
     tick(p, dt, light, hush) {
       if (over && over.parent !== p.sway) p.sway.add(over)
-      const every = phone ? 14 : 1.9; if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); const m = mouths(p); m.forEach((q, i) => { for (let a = i * 0.7; a < 80; a += every * (1 + 0.15 * i)) breathe(p, q, t - a, THICK[i]) }); due = m.map(() => t + every * noise()) }
+      const every = 1.9; if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); const m = mouths(p); m.forEach((q, i) => { for (let a = i * 0.7; a < 80; a += every * (1 + 0.15 * i)) breathe(p, q, t - a, THICK[i]) }); due = m.map(() => t + every * noise()) }
       if (!calm) t += dt; U.uAir1.value = t; U.uDrift.value.x = WIND[0] * t; U.uDrift.value.y = WIND[1] * t
       const torn = U.uTorn.value, new1 = p.fired.filter((e) => e?.t0 && !e.hung && (e.hung = true)); if (!calm) for (const e of new1) { const s = e.s || Math.sign(e.x) || 1, o = at(p, 0, 0, 0), q = e.end ? at(p, e.end, 0, 0) : at(p, 0, 0, s), out = [q[0] - o[0], q[2] - o[2]] /* the way the gun looks */
-        if (steam && !phone) for (let i = 0; i < 4; i++) { const v = 2.5 + noise() * 6.5, u = (i - 1.5) * 12 + (noise() - 0.5) * 9, r = 4 + noise() * 12; steam.puff(e.end ? at(p, e.end * (HALF + r), 2, u) : at(p, e.x + u, 2, s * (64 + r)), [out[0] * v, 0.4 + noise() * 0.5, out[1] * v], 75 + noise() * 35, 9, 30 + noise() * 14, 0.60, t + noise() * 1.6) }
+        if (steam) for (let i = 0; i < 4; i++) { const v = 2.5 + noise() * 6.5, u = (i - 1.5) * 12 + (noise() - 0.5) * 9, r = 4 + noise() * 12; steam.puff(e.end ? at(p, e.end * (HALF + r), 2, u) : at(p, e.x + u, 2, s * (64 + r)), [out[0] * v, 0.4 + noise() * 0.5, out[1] * v], 75 + noise() * 35, 9, 30 + noise() * 14, 0.60, t + noise() * 1.6) }
         if (s > 0) roll |= 1; else roll |= 2 }
       for (const [i, bit] of [['x', 1], ['y', 2]]) { const on = roll & bit; torn[i] = on ? Math.min(1, torn[i] + dt * 1.1) : torn[i] * Math.exp(-dt / 13); if (on && torn[i] >= 1) roll &= ~bit } // a side tears the cloud over it, and it closes again in its own time
       if (steam && !calm) mouths(p).forEach((q, i) => { while (due[i] <= t) { breathe(p, q, due[i], THICK[i] * (1 - 0.7 * hush)); due[i] += every * (0.85 + noise() * 0.3) } })
