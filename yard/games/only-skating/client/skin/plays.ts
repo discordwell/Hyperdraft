@@ -3,6 +3,9 @@ import { SLAM_LANDS, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
 
 export { SLAM_LANDS };
 
+/** What is left of the golden hand's moment, run off (theatre.tsx). */
+export const FIVE_OVER = 'five_over';
+
 /** A landing's line is done again trick by trick: a card's trick, quick and on the spot, by this name (`Beat.pose`). */
 const LINE = 'line/';
 export const inLine = (slug: string): string => LINE + slug;

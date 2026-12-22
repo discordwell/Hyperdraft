@@ -26,6 +26,7 @@ import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf } from "./data.ts";
 import { ACTS, clauseWords, countSaid, shareOf } from "./effects.ts";
+import { GREETING } from "./hand.ts";
 import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, shareWord, symbolWords } from "./say.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
@@ -216,6 +217,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
+    { id: "line.hand", text: `Land ${numberWord(t.hand.tricks)} tricks in one line and a golden hand comes down with a ${GREETING.high_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
     ...(codex
       ? [
           {

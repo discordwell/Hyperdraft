@@ -10,6 +10,8 @@
 //   when the bar she lands holds the 720's spins, else the slug of the line's last card), then one attack at every foe
 //   the landing reaches, its hits landing on the hits' own cues, a fall on each that falls; each Ultimate it lands is a
 //   stamp on her (LN509).
+// - The golden hand (line/hand.ts): it comes down once the blow has landed, and she leaps to meet it; its coin is stamped
+//   on her as it goes. A click runs what is left of it off at once.
 // - A ride: a hold on the line's count; what Dead Hang holds is a stamp on her.
 // - A foe's act: the light moves to it, and it attacks her as often as it hits her, by the act's own way (a gun shoots,
 //   a brute bites, a knife walks up). Coin a hit takes is stamped on the foe who took it. Her marks (Grabbed, Roped,
@@ -39,13 +41,14 @@ import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
+import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { forceOf, landedIn, landedOn, landingOn, playbackOf } from "./playback.ts";
-import { SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
+import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -77,6 +80,8 @@ export const HOLD = {
   letGo: 1000 + 60 * OWNER_LINE.length,
   /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
   seen: 1000 + 60 * SEEN_LINE.length,
+  /** The golden hand with motion off: the two hands together, long enough to be seen. */
+  handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
   hang: 700,
   /** The Receiver coming out of her: the run's last boss, held as a boss's coming (LN620). */
@@ -262,6 +267,23 @@ function landingBeats(block: Block<GameEvent>, landed: Mech, at: At): readonly B
   return [pose, ...blow];
 }
 
+/** How much of the golden hand's moment is watched before its coin is paid: she is on her way down, both arms up. */
+const HAND_PAYS = 0.8;
+/** It waits for her to be back in her place from the blow, ms. */
+const HAND_WAITS = 220;
+
+/** The golden hand's moment (skin/golden.ts), held until its coin is paid; a page with motion off holds the two hands together. */
+function handBeats(e: Mech, at: At): readonly Beat[] {
+  const pose = handAt(lineTuning(playedBy(at.before ?? at.obs)), e.n)?.greeting;
+  if (pose === undefined) return [];
+  const { ms } = trickFor(pose);
+  if (at.level === "off") return [{ beat: "pose", who: HERO, pose, as: AS.trick, ms: HOLD.handStill }, { beat: "hold", ms: HOLD.handStill, press: "ends" }];
+  return [{ beat: "pose", who: HERO, pose, as: AS.trick, after: HAND_WAITS, ms }, { beat: "hold", ms: HAND_WAITS + Math.round(ms * HAND_PAYS), press: "ends" }];
+}
+
+/** The hand's coin: stamped on her as what is left of the moment runs off, quickly where a click cut it short. */
+const handPays = (coin: number, at: At): readonly Beat[] => [...(at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: FIVE_OVER, as: AS.trick, ms: trickFor(FIVE_OVER).ms } as const]), stamp(HERO, "gold", coin)];
+
 // ---- a foe's act -------------------------------------------------------------------------------------------------
 
 /**
@@ -381,6 +403,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
     case LINE_EV.ultimate:
       return KINDS[e.n] === undefined ? [] : [stamp(HERO, "ultimate")];
+    case LINE_EV.hand:
+      return handBeats(e, at);
     case LINE_EV.rode:
       return [hold(HOLD.ride, at.level)];
     case LINE_EV.held:
@@ -463,6 +487,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hit":
       return isHeroHit(e) ? [hitBeat(e), ...lootOf(cue, at)] : [hitBeat(e, landedForce(e, cue, at))];
     case "gold": {
+      const { list, i } = placeOf(cue), last = list[i - 1];
+      if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);
       // Coin a foe's act takes is stamped on the foe who took it: a loot's on the blow that takes it (`lootOf`), any
       // other (a fee, the strongbox) where it is taken.
       if (e.delta >= 0 || hitAfter(cue)) return [];

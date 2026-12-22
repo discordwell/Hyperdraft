@@ -283,6 +283,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       : sit ? -.32 : dealer ? .105 : old ? .21 : lord || guard ? -.15 : -.28;
     head.rotation.set(chin+idle*.026-h*.24+fit*.06, sergeant ? -.53 : gaze+.37*turn, -body.rotation.z*.59+h*.34);
     if(sergeant) head.rotation.x=-.087-.19*k-.12*h;
+    if(trick?.look) head.rotation.x -= .52*trick.look;
     if(hang) {
       head.position.set(-2,36.1,6.7);
       head.rotation.set(.58,.08,.17);
@@ -410,6 +411,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
         fist.children[1]!.visible = k <= .66;
       }
       fist.position.set(...target); fist.position.z += scuff ? 1 : 2;
+      if (scuff && s>0) fist.scale.y = fist.scale.x*(1-.45*(trick?.clench ?? 0));
       fist.rotation.z = sergeant ? (s<0 ? weapon : second).rotation.z : scuff ? Math.atan2(target[0]-elbow[0], elbow[1]-target[1])
         : dealer ? (sit ? .96 : hang ? s*.28 : k||h ? Math.atan2(target[0]-elbow[0],elbow[1]-target[1]) : s<0 ? .56 : -.15) : lord && s === -1 ? -k*1.31 : lord ? -.89 : drop ? Math.PI/2 : tilt;
     }

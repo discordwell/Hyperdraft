@@ -19,6 +19,7 @@ import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadT
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, spinsCounted, standing as standing_, stood } from "./effects.ts";
+import { giveHand, handFor } from "./hand.ts";
 import { deal, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { payHeld, rideOn } from "./ride.ts";
@@ -214,6 +215,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   const t = lineTuning(es.game);
   const bar: BarRead = { ...s.bar };
   const before = velvetOf(es);
+  const hand = handFor(es, s);
   // The cards that changed this landing's multiplier are heard as it is counted.
   if (standing_(es, s, "allSpin") > 0 && barSize(bar) > bar.spin) stood(es, s, "allSpin");
   if (spinsCounted(es, s, bar) > 2) stood(es, s, "pastTwo");
@@ -222,6 +224,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   emitLanded(es, s, foe, bar);
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const landing = deal(es, s, foe);
+  // The golden hand answers the blow itself, before anything the landing sets off.
+  if (hand !== null) giveHand(es, hand);
   // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
   if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
     const after = enemyByUid(es, before.uid);
