@@ -683,7 +683,7 @@ export function Lever(props: LeverProps) {
       )}
       {stopped !== null && (
         <div role="status" data-stopped="" style={{ position: "absolute", left: hub.x + LEVER.right * k - STOPPED_W, top: hub.y - LEVER.press * k - 10, width: STOPPED_W, transform: "translateY(-100%)", display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
-          <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px", textAlign: "center" }}>{stopped.why}</span>
+          <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px", textAlign: "center", textWrap: "balance" }}>{stopped.why}</span>
         </div>
       )}
     </div>

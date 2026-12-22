@@ -108,7 +108,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       role="dialog"
       aria-label={card.name}
       onContextMenu={(e) => e.preventDefault()}
-      style={{ ...at(s.box), zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--game-band) 94%, transparent)", borderBottom: "var(--stroke-hair) solid var(--line)", ...(s.box.x > 0 ? { borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8 } : {}), color: "var(--paper)", touchAction: "manipulation" }}
+      style={{ ...at(s.box), zIndex: "calc(var(--z-dialog) + 1)", background: "var(--game-band)", borderBottom: "var(--stroke-hair) solid var(--line)", ...(s.box.x > 0 ? { borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8 } : {}), color: "var(--paper)", touchAction: "manipulation" }}
     >
       <div data-sheet-face="" aria-hidden="true" style={{ ...rel(s.face), borderRadius: 6, overflow: "hidden", border: "2px solid var(--line)", boxSizing: "border-box", background: "var(--plate)" }}>
         <Art artKey={`card/${String(card.card)}`} w={s.face.w} h={s.face.h} fit="cover" alt="" />
@@ -152,7 +152,7 @@ export function PhoneDetails(props: { readonly room: Rect; readonly rows: readon
   // One column of three rows, or two.
   const cols = rows.length <= 3 ? [rows] : [rows.slice(0, 3), rows.slice(3)];
   return (
-    <div data-region="comes" role="dialog" aria-label="What comes at Daisy this turn" style={{ ...at(props.room), boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--game-band) 94%, transparent)", borderBottom: "var(--stroke-hair) solid var(--line)", borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8, color: "var(--paper)", padding: "4px 8px 4px 12px", display: "flex", alignItems: "flex-start", gap: 20 }}>
+    <div data-region="comes" role="dialog" aria-label="What comes at Daisy this turn" style={{ ...at(props.room), boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "var(--game-band)", borderBottom: "var(--stroke-hair) solid var(--line)", borderLeft: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: 8, color: "var(--paper)", padding: "4px 8px 4px 12px", display: "flex", alignItems: "flex-start", gap: 20 }}>
       {rows.length === 0 ? <span style={{ alignSelf: "center", fontSize: 14 }}>Nothing comes at Daisy this turn.</span> : cols.map((col, i) => <ComesTable key={i} rows={col} least={70} row={Math.floor((props.room.h - 8) / 4)} px={13} />)}
       <button type="button" {...tip} data-control="details-close" aria-label="Hide the details" onClick={props.close} style={{ marginLeft: "auto", flex: "none", minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
