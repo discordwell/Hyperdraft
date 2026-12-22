@@ -60,7 +60,7 @@ export const mollyB: CaseDef = {
 // A2-2. The Steward in the Footing (hint key): starts the chain to A2-8.
 
 const TRENCH_LADDER = wayId("trench_ladder");
-const cutMirrored: Place = { plate: "bg/district/cut", mirror: true, ways: [{ id: TRENCH_LADDER, at: { x: 0.92, lift: 0.3 } }] };
+const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3 } }] };
 export const A2_8 = leadId("a2_8_glass_plates");
 
 /**
@@ -70,20 +70,20 @@ export const A2_8 = leadId("a2_8_glass_plates");
  */
 export const steward: CaseDef = {
   id: STEWARD, name: "The Steward's Report", act: 2, tier: "normal", street: false,
-  place: cutMirrored,
+  place: theFooting,
   opening: null,
   people: [],
   enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), cast(FLATFOOT, "the company cop")],
   // Nobody watches the clock here: what you do brings them, one as each step fills.
   waves: [day9Torpedo, wave([cast(SANDHOG, "the gang boss")], null, undefined, { via: TRENCH_LADDER }), wave([slot(TORPEDO)], null, undefined, { via: TRENCH_LADDER })],
   scene: { name: "The Cut", pattern: null },
-  // Together, then in order: the office and the men are two jobs in one yard; the survey is inside the office.
+  // Together, then in order: the office and the men are two jobs in one yard; the survey is read at the telescope on the trench's edge.
   beats: [
     together(
-      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.06, pose: "key", subject: { thing: "the office door", at: 0.14 }, onFill: [call] }),
+      step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.12, pose: "key", subject: { thing: "the office door", at: { x: 0.21, lift: 0.42 } }, onFill: [call] }),
       step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call] }),
     ),
-    together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.12, pose: "book", faces: "left", subject: { thing: "the drafting table", at: 0.06 } })),
+    together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.36, pose: "book", subject: { thing: "the surveyor's telescope", at: { x: 0.49, lift: 0.42 } } })),
   ],
   optional: null, rival: null, onClose: [setFlag(SURVEY_READ)], followUps: [A2_8],
 };

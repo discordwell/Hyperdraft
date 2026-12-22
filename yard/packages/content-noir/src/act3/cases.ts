@@ -29,7 +29,7 @@ const tenantOut = wave([later(TENANTS_OUT, GUEST_FROM_BELOW)], 2);
 // A3-1. The Man in the Rain (hint lips): kill the man or say his name, and the ending remembers.
 
 const MAN_IN_THE_RAIN_NAME = "the man in the rain";
-const jungleInTheRain: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [] };
+const jungleInTheRain: Place = { plate: "bg/case/the_man_in_the_rain", mirror: false, ways: [] };
 
 /**
  * Act3-staged.md section 3.3. Old Tuesday at his fire at the end of the block, out of the fight. Saying Joe's name sends
@@ -70,7 +70,7 @@ const lamplight = action("lamplight", "Caught in the Light", [apply("exposed", 2
 /** A room that helps the enemy: the new lamp Exposes you every enemy turn until it is put out (rule 139). */
 export const lamplightersRound: CaseDef = {
   id: LAMPLIGHTERS_ROUND, name: "The New Lamp", act: 3, tier: "normal", street: false,
-  place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] },
+  place: { plate: "bg/case/the_lamplighters_round", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.92, lift: 0.5 } }] },
   opening: null,
   people: [],
   enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman")],
@@ -123,7 +123,7 @@ export const stopPress: CaseDef = {
 const STUDY_MIRROR = wayId("mirror");
 /** Ashworth's gate at the top of Crown Hill: the act's painting under a case key (act3-staged.md section 9 ask 7). */
 const ashworthsGate: Place = { plate: "bg/case/ashworths_gate", mirror: false, ways: [] };
-const studyLit: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
+const studyLit: Place = { plate: "bg/case/ashworths_mirrors", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
 
 /** Breaking the thing the enemies come out of, as the last beat: until the mirror is broken its Tenants come back each time the room is cleared. */
 export const ashworthsMirrors: CaseDef = {

@@ -18,7 +18,7 @@ export const longDrift: Fight = {
   kase: {
     id: DRIFT, name: "The Long Drift", act: 2, tier: "normal", street: false,
     mech: says(`Nobody until turn ${HERE}. Then five men at once.`, "They're coming", { rule: { id: "far_off" } }),
-    place: { plate: "bg/case/section_four", mirror: true, ways: [] },
+    place: { plate: "bg/case/the_long_drift", mirror: false, ways: [] },
     opening: { who: { by: "person", person: OLD_SANDHOG }, says: "Hear the boots? That's five. You've got till they're here." },
     people: [{ who: OLD_SANDHOG, at: 0.08 }],
     enemies: [],

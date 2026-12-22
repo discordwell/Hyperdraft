@@ -26,7 +26,7 @@ export const RYE_ON_THE_TROLLEY = caseId("rye_on_the_trolley_act2");
 
 const NUMBERS_MAN = enemyId("the_numbers_man");
 const CARRIER = enemyId("man_with_a_bag");
-const lanternRowMirrored: Place = { plate: "bg/district/lantern_row", mirror: true, ways: [] };
+const lanternRowMirrored: Place = { plate: "bg/case/the_policy_writer_act2", mirror: false, ways: [] };
 
 /** What falls out of him, for how much damage, how much there is of it, and the turn he leaves on. */
 const NICKELS = { pays: 4, every: 10, most: 40, on: 4 } as const;
@@ -55,7 +55,7 @@ export const policyWriter: CaseDef = {
 
 const tunnelUp = action("up_the_tunnel", "Up the Shaft", [summon(BOOTLEGGER, 1, 3)]);
 const stacked = action("crates_stacked", "Crates Stacked", []);
-const TUNNEL: Place = { plate: "bg/district/cut", mirror: false, ways: [] };
+const TUNNEL: Place = { plate: "bg/case/the_tunnel_mouth_act2", mirror: false, ways: [] };
 
 /** A swarm stopped at its source: Bootleggers come up the tunnel until the gate drops (rule 139) or the night's load is up. */
 export const tunnelMouth: CaseDef = {
@@ -110,7 +110,7 @@ const BROTHER = "the brother";
 /** A room that stands you drinks: a sandhog's wake, the wake pouring a Bourbon every other turn. */
 export const wakeAtTheAnchor: CaseDef = {
   id: WAKE_AT_THE_ANCHOR, name: "The Wake at the Anchor", act: 2, tier: "normal", street: true,
-  place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
+  place: { plate: "bg/case/the_wake_at_the_anchor_act2", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: SANDHOG, cast: BROTHER }, says: "He drank your gin, Feeney. Now he's dead." },
   people: [],
   enemies: [cast(SANDHOG, BROTHER), cast(BOOTLEGGER, "Feeney"), later(SPECIAL_POLICE, FLATFOOT)],
@@ -156,7 +156,7 @@ const withTheMoney = [{ cond: "compare", of: { count: "mech", id: "case", of: "b
 export const bagMan: CaseDef = {
   id: BAG_MAN, name: "The Bag Man", act: 2, tier: "normal", street: false,
   mech: says("Three men, three bags, and one has the money. Put the wrong man down, and the right one walks off.", "One of them has the money", { rule: { id: "bags", who: CARRIER, out: walksOff.id, tells: WHICH, takes: TAKE } }),
-  place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
+  place: { plate: "bg/case/the_bag_man_act2", mirror: false, ways: [] },
   opening: null,
   people: [],
   enemies: [slot(CARRIER), slot(CARRIER), slot(CARRIER), later(SPECIAL_POLICE, FLATFOOT)],
@@ -173,7 +173,7 @@ export const bagMan: CaseDef = {
   ],
 };
 
-const picketLine: Place = { plate: "bg/district/cut", mirror: true, ways: [] };
+const picketLine: Place = { plate: "bg/case/coffee_on_the_picket_line_act2", mirror: false, ways: [] };
 const SPECIAL_POLICEMAN = "the special policeman";
 
 /** Cups in the pot; what one drunk heals, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
@@ -203,9 +203,10 @@ export const picketCoffee: CaseDef = {
     together(step("ask_the_old_man", "Ask the old man", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: OLD_SANDHOG }, onFill: [call] })),
     {
       // The urn on the wagon at the left, Augie facing it: behind the special policeman, where the art run staged it
-      // (games/four-dollars/art/acts.ts), the fighters and the told last wave stood on it.
+      // (games/four-dollars/art/acts.ts), the fighters and the told last wave stood on it. The room is seen from its other
+      // side, so the wagon stands before the works' gate.
       steps: [step("off_the_scabs_wagon", "Off the scabs' wagon", [symbols(4, "boot", "lens")], { at: 0.26, pose: "lens", faces: "left", subject: { person: COFFEE_WAGON } })],
-      place: { ...picketLine, mirror: false },
+      place: { ...picketLine, mirror: true },
       people: [{ who: COFFEE_WAGON, at: 0.1 }],
     },
   ],
