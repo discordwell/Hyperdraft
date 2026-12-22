@@ -51,8 +51,8 @@ describe("the King takes the card that hurt most, and its block", () => {
     expect([c.len, c.built.filter((b) => b.at >= 0).map((b) => b.at)]).toEqual([5, [0, 1, 2]]);
     expect([held(turn.next, f, 0), held(turn.next, f, 2)]).toEqual([[[], 0], [[uid(f, 4)], 1]]);
     expect(hand(turn.next)).not.toContain(uid(f, 4));
-    // Two more than the six blocks the course had.
-    expect(hand(turn.next)).toHaveLength(8);
+    // Two more than the four blocks the course had, not the three it has.
+    expect(hand(asShown(fight(["pick"], { len: 4 })).next)).toHaveLength(6);
   });
 
   it("a small striker laid as bait is what he takes, and of two alike the one further right; what stands to its right moves one block left", () => {
@@ -116,7 +116,7 @@ describe("the King takes the card that hurt most, and its block", () => {
     // One block came back and one went.
     expect([held(turn.next, f, 2), courseIn(turn.next, game).len, keys(turn.next)]).toEqual([[[other], 1], 5, [MINER, MINER, MINER, "stowe"]]);
     const next = asShown({ ...f, s: turn.next, payload: "" });
-    expect(keys(next.next), "the new one has empty arms, so nobody comes").toHaveLength(4);
+    expect([held(next.next, f, 2), keys(next.next).length], "the new one carries the second Pick, so another comes").toEqual([[[], 0], 5]);
     const four = fight([], { foes: [...RANK, ...RANK, KING], before: (es, c) => (tough(es), laden(es, c)) });
     expect(keys(asShown(four).next)).toHaveLength(5);
     const horn = fight([], { before: (es, c) => (tough(es), laden(es, c), void es.run.flags.push(KIT.song)) });
