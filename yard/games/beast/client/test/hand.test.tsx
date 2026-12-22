@@ -196,7 +196,7 @@ describe("the peek over the hand", () => {
     // keep their places.
     const tops = (m: string): number[] => {
       const zone = m.slice(m.indexOf(`data-zone="${ZONE.hand}"`));
-      return [...zone.matchAll(/<div style="position:absolute;left:[\d.-]+(?:px)?;top:([\d.-]+)(?:px)?;width:[\d.]+px;height:[\d.]+px;z-index:(\d+)"/g)].slice(0, 9).map((x) => Number(x[1]));
+      return [...zone.matchAll(/<div style="position:absolute;left:[\d.-]+(?:px)?;top:([\d.-]+)(?:px)?;width:[\d.]+px;height:[\d.]+px;z-index:(\d+)[;"]/g)].slice(0, 9).map((x) => Number(x[1]));
     };
     const [was, now] = [tops(before), tops(markup)];
     expect(now.length).toBe(9);

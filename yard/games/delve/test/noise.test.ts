@@ -463,6 +463,56 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
   });
 });
 
+// Regression (2026-12-22; the players' reading: a Mender's fight with seven or eight Stone Hounds in line): every mark
+// woke one more however many stood, so a player behind a wall who felled none of them had nine by turn 11 (Hard, dev
+// seed 1004266).
+describe("noise.one-a-work: while three things the noise woke are here or on their way, a mark wakes nothing", () => {
+  const most = NOISE_TUNING.mostAtOnce;
+  const has = (s: GameState): number => arrivedOf(read(s)).length + noiseOf(s).told.length + (noiseOf(s).owed === null ? 0 : 1);
+  const mended = (s: GameState): GameState => edit(s, (es) => void (es.run.hp = es.run.maxHp));
+  /** The fight's first Works, each a dig of three with nobody struck, the player kept on her feet. */
+  const dug = (works: number): { readonly s: GameState; readonly had: readonly number[]; readonly said: string } => {
+    let s = fight("first");
+    let said = "";
+    const had: number[] = [];
+    for (let i = 0; i < works; i++) {
+      const r = work(s, "dug:3");
+      s = mended(r.state);
+      had.push(has(s));
+      said = flat(r.events).flatMap((e) => (e.e === "mech" && e.ev === "marked" && "told" in e ? [e.told] : [])).join(" ");
+    }
+    return { s, had, said };
+  };
+
+  it("eight Works that each pass a mark bring in three; the fourth mark and each after it says that nothing more wakes", () => {
+    const { s, had, said } = dug(8);
+    expect(had).toEqual([1, 2, 3, 3, 3, 3, 3, 3]);
+    expect([noiseOf(s).marks, arrivedOf(read(s)).length]).toEqual([8, most]);
+    expect(said).toBe("The dark heard you, but three things it woke are here or on their way, and nothing more wakes.");
+  });
+
+  it("once one of the three falls the next mark wakes again, at the level every mark so far has reached", () => {
+    const { s } = dug(8);
+    const [first] = arrivedOf(read(s));
+    const felled = edit(s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.uid !== first)));
+    expect(has(felled)).toBe(most - 1);
+    expect(noiseOf(work(felled, "dug:3").state).told.map((x) => x.level)).toEqual([9]);
+  });
+
+  it("says before the Work that nothing would wake, and the leaf charges nothing for noise that wakes nothing", () => {
+    const at = (s: GameState) => {
+      const es = read(s);
+      const view = noise.observe!(es, es.enc.mech!["noise"]!) as unknown as NoiseView;
+      return { full: view.full, line: noise.narrate!(view as never, wordsOf(fixture))[0], worth: noise.value!(es, es.enc.mech!["noise"]!, 1) };
+    };
+    const three = work(dug(8).s, "dug:2").state;
+    const two = edit(three, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.uid !== arrivedOf(read(three))[0])));
+    expect(at(three)).toEqual({ full: true, line: "Noise: 2 of 3. At 3 the dark hears you, and nothing wakes while so many it woke are here or on their way.", worth: 0 });
+    expect(at(two).full).toBe(false);
+    expect(at(two).worth).toBeLessThan(0);
+  });
+});
+
 // Regression (the A3 r1 fixer, 2026-12-12; fights.every-fight-ends, LN30): every mark woke an arrival while any foe
 // stood, so a deck whose spikes rang at every Work and whose Cracks felled each arrival a Work or two after it came never
 // emptied the room. The King fell and his folk came on for ever (the measuring player's dev seed 1000045 on Hard).

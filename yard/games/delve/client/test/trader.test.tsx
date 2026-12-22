@@ -11,6 +11,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { cardsForSale } from "../../../../packages/core/src/index.ts";
@@ -22,9 +23,10 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { BAR, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesWidth, stockLine, wareSize } from "../views.tsx";
+import { BAR, HALF_SLIP, OPEN_REMOVAL, SHUT_REMOVAL, removalLine, shelvesWidth, stockLine, wareSize } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { CONTROL } from "../shape.tsx";
+import { WARE_CAP } from "../phone/pages.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
 import { doorstep } from "../skin/world.ts";
 import { faint, wordsOn } from "./legible.ts";
@@ -56,6 +58,13 @@ function storeOf(s: DelveState): Store<Shape> {
 
 const pageOf = (store: Store<Shape>, w = 1440, h = 900): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf(w, h) })));
+
+/** Her page on a phone held across. */
+const onPhone = (store: Store<Shape>): string => {
+  const b = boxFor({ w: 844, h: 390 }, "phone");
+  if (!b.ok) throw new Error("no box on a phone");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+};
 
 const withGold = (s: DelveState, gold: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, gold } } });
 
@@ -99,6 +108,20 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     expect(shop).toContain(html(stockLine("open", half.price, 999, "card", prices[half.card.rarity])));
     // Only the half price is struck out.
     expect(count(shop, "data-full-price")).toBe(1);
+  });
+
+  // Regression (a player at the hosted copy, 2026-12-22): the slip's foot lay on the card's name. It lies on the card's
+  // frame alone (a card's words start no nearer its edge than 5 px), and the rest in the room kept over the shelf.
+  it("stands the half price's slip over the card's top edge, off its name", () => {
+    expect(HALF_SLIP.on).toBeLessThan(5);
+    expect(HALF_SLIP.h - HALF_SLIP.on).toBeLessThanOrEqual(WARE_CAP);
+    const store = storeOf(withGold(base, 999));
+    for (const page of [pageOf(store), onPhone(store)]) {
+      const slip = /<span data-half-price=""[^>]*style="([^"]*)"/.exec(page)?.[1] ?? "";
+      expect(slip).toContain(`bottom:calc(100% - ${HALF_SLIP.on}px)`);
+      expect(slip).toContain(`height:${HALF_SLIP.h}px`);
+      expect(slip).not.toMatch(/(^|;)top:/);
+    }
   });
 
   it("draws her own shelf apart, under its caption, each card at its price and none of them a fight's", () => {
@@ -172,7 +195,7 @@ describe("the Trader's shelves (LN538, LN541)", () => {
       // Her bust (square, a ware's height) and five cards; her own two, three keepsakes and her removal, three groups.
       const first = size.h + 36 + 5 * size.w + 4 * 14;
       const second = 6 * size.w + 3 * 14 + 2 * 36;
-      const tall = 36 + 44 + 3 * 12 + 2 * (size.h + 30) + 24;
+      const tall = 36 + 44 + 3 * 12 + 8 + 2 * (size.h + 30) + 24;
       expect([w, h, first <= room, second <= room, tall <= box.size.h - BAR - 32]).toEqual([w, h, true, true, true]);
       // Never larger than a card, and no smaller than a hand card at its least (table.tsx HAND_LEAST is 80).
       expect(size.w).toBeLessThanOrEqual(152);
@@ -377,6 +400,21 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
         expect(faint(runs), `${gold} gold, ${w}x${h}`).toEqual([]);
       }
     }
+  });
+
+  // Regression (a player at the hosted copy, 2026-12-22): a keepsake out of reach was dimmed twice, by the page and by
+  // the shell's disabled button, to a quarter of its ink, and its name could not be read.
+  it("reads the name of every ware the gold does not reach, on the desk and on a phone", () => {
+    const base = withGold(frame(FRAME.trader), 40);
+    const fence = fenceOf(base);
+    expect(Math.min(...fence.relics.map((r) => r.price))).toBeGreaterThan(40);
+    const phone = wordsOn(onPhone(storeOf(base)), css);
+    for (const [on, runs] of [["desk", read(storeOf(base))], ["phone", phone]] as const)
+      for (const name of [...fence.relics.map((r) => r.name), ...(on === "desk" ? ["Take a card out"] : [])]) {
+        const said = runs.filter((r) => r.text === name);
+        expect(said, `${on}: ${name}`).toHaveLength(1);
+        expect(said[0]!.ratio, `${on}: ${name}, ${said[0]!.ink} on ${said[0]!.under}`).toBeGreaterThanOrEqual(4.5);
+      }
   });
 
   it("reads her page after a buy and after her removal, the card she took out in the offer's place", () => {

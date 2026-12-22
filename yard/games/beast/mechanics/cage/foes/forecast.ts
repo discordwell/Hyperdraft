@@ -1,0 +1,50 @@
+// What the things' own rules will do, heard on a copy of the fight before it happens (2026-12-22): the cage as the door
+// at the turn's end will judge it, and every sign from his press of End turn to the end of their moves.
+
+import type { EncSim, GameEvent, MechEvent } from "../../../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn } from "../../../../../packages/core/src/index.ts";
+import type { CageState, FoeSign } from "../../types.ts";
+import { CAGE, OUT_KINDS } from "../../types.ts";
+import { pointOf } from "../point.ts";
+import { foesWalk, foesWalkIn } from "./index.ts";
+import { SIGN } from "./words.ts";
+
+const cageIn = (es: EncSim): CageState => es.enc.mech![CAGE] as unknown as CageState;
+
+/**
+ * The fight as the door at the turn's end will judge it: a copy with what walks in and what is taken out done, or the
+ * fight itself where nothing on the board does either.
+ */
+export function atTheDoor(es: EncSim): EncSim {
+  if (!foesWalkIn(cageIn(es))) return es;
+  const copy = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  foesWalk(pointOf(copy, cageIn(copy)));
+  return copy;
+}
+
+/** The sign an event of the log carries, or null. */
+export function signIn(e: GameEvent | MechEvent): FoeSign | null {
+  if ("e" in e && e.e !== "mech") return null;
+  const m = e as MechEvent;
+  return m.by === CAGE && m.ev === SIGN ? ((m.about?.own ?? null) as unknown as FoeSign | null) : null;
+}
+
+/** The thing an event says got out of the cage by a thing's own rule, or null. */
+export function outIn(e: GameEvent | MechEvent): number | null {
+  const sign = signIn(e);
+  return sign !== null && (OUT_KINDS as readonly string[]).includes(sign.kind) && "thing" in sign.on ? sign.on.thing : null;
+}
+
+/** Every sign of the turn's end and of the things' moves after it, in order, as ending the turn on `payload` now would play them. */
+export function signsAhead(es: EncSim, payload = "press"): readonly FoeSign[] {
+  if (cageIn(es).foes === undefined) return [];
+  const out: FoeSign[] = [];
+  forecastTurn(es, {
+    payload,
+    listen: (e) => {
+      const sign = signIn(e);
+      if (sign !== null) out.push(sign);
+    },
+  });
+  return out;
+}

@@ -420,8 +420,8 @@ const act2: Scene[] = [
   {
     // 2026-12-21, LN702: the site director's name is O-5, the room's title and every line here.
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "O-5", fight: true,
-    // 2026-12-19, A4 r1 (act two): the guard holding the door is the second thing in her fight.
-    opening: host("O-5's at the lift to the yard, with her coat on, her key in her hand and a guard holding the door."),
+    // 2026-12-19, A4 r1 (act two): the guard is the second thing in her fight. 2026-12-22: she is alone until her first move calls him.
+    opening: host("O-5's at the lift to the yard, with her coat on, her key in her hand and a guard on the way."),
     lines: [say("boss-2", "Stand aside. My people are going home."), host("Congratulations, O-5. You've won a hundred days in a cell!")],
     close: host("She's in a cell with her coat still on."),
   },
@@ -456,12 +456,12 @@ const act2: Scene[] = [
   // The close holds whether or not the step gave the thing its hundredth day.
   // 2026-12-19, A4 r1 (act two): from row 3 (was 4), so the plan's Unknown rooms on rows 2 and 3 have two pieces to deal
   // and no road meets The Filing Room twice.
-  find("a2-white-room", 2, 3, "The White Room", host("This room's all white, with the lights on full and a tally on the wall up to ninety-nine. Something in here is waiting for one more day."), host("I've shut its door for it."),
+  find("a2-white-room", 2, 3, "The White Room", host("This room's all white, with the lights on full and a tally on the wall up to ninety-nine. Something in here is waiting for one more day, and one of Lab Four's small things has come to wait with it."), host("I've shut the door for both of them."),
     { lines: [host("One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
   // 2026-12-19, A4 r1 (act two): the way in names the typewriters its fight deals (an Unknown room deals a fight).
-  find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, and the typewriters on her row are typing by themselves.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
+  find("a2-desk", 2, 4, "Her Desk", host("There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now, the typewriters on her row are typing by themselves, and a clerk's filing every page.", { dates: [{ since: "keeper.came", years: 6 }] }), host("I've put everything back where it was."),
     { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
-  find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years."), host("It's at the back of its cell with every hand it's got over its ears."),
+  find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years. Two of Lab Four's small things are hiding behind it."), host("It's at the back of its cell with every hand it's got over its ears."),
     { lines: [host("Hello, everybody!", { when: "as loud as he can" })], optional: { name: "Sit in the quiet for a minute", pays: [{ kind: "heal" }] } }),
   // LN198, the lead-up, for the runs that pass its door: the division that visits the room by the gatehouse every
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
@@ -471,7 +471,7 @@ const act2: Scene[] = [
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
-  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There are men in masks walking away."), host("They're in the cage next to it."),
+  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There are men in masks about, and two of Lab Four's small things are running from them."), host("They're in the cage next to it."),
     { lines: [host("That one was mine.")] }),
   // 2026-12-21, LN703 and LN729, the owner: "The elites really should be famous/popular SCPs! Why am I fighting some
   // rando when I could be fighting SCP-173 or 682! Obviously these should scale in power"; "one elite before the midpoint
@@ -635,7 +635,7 @@ const act3: Scene[] = [
   { ...fight("a3-extra-dog", 3, 5, "The Extra Dog", host("The extra dog's sitting in the middle of the yard, waiting for me."), host("It's walked into a kennel of its own and lain down.")), slot: "follow-up", follows: "a3-kennels" },
   fight("a3-storm-drains", 3, 4, "The Storm Drains", host("Out by the motor pool, there are hands coming up out of a storm drain as wide as a car."), host("The hands have let go of the grate."),
     { optional: { name: "Feel down the drain", pays: [{ kind: "gold" }] } }),
-  fight("a3-gatehouse", 3, 4, "The Gatehouse", host("The last guards are holding the gatehouse, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),
+  fight("a3-gatehouse", 3, 4, "The Gatehouse", host("The last guards are holding the gatehouse with a dog, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),
     { optional: { name: "Drink their tea while it's hot", pays: [{ kind: "heal" }] } }),
   // A4 r3, the act-three author (2026-12-21, LN703, LN716, LN738): Act 3's Hard rooms are famous SCPs, each with its
   // known trait as its rule: one before the middle (LN729, LN730) and two after it, on day 7 as Acts 1 and 2 have theirs
