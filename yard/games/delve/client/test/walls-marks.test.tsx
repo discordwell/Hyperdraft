@@ -35,12 +35,13 @@ function render(state: DelveState): string {
 }
 
 type Stands = readonly [KindKey, number, number?, number?];
-/** The Woken Bear's fight, lit, with these cards in the hand and these things standing: kind, block, health, number. */
-function bear(hand: readonly KindKey[], stands: readonly Stands[] = [], told = 0): { readonly s: DelveState; readonly hand: readonly number[] } {
+/** The Woken Bear's fight, lit, with these cards in the hand and these things standing (kind, block, health, number), `told` arrivals on their way, and the bear at `hp`. */
+function bear(hand: readonly KindKey[], stands: readonly Stands[] = [], told = 0, hp?: number): { readonly s: DelveState; readonly hand: readonly number[] } {
   const deck = [...hand, ...stands.map(([k]) => k)].map((k) => ({ card: kindId(k), upgraded: false, tier: 1 }));
   const inner = structuredClone(encounterState(game, { caseId: fightId(4), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 3));
   if (inner.screen.screen !== "encounter") throw new Error("no fight");
   const enc = inner.screen.enc;
+  if (hp !== undefined) Object.assign(enc.enemies[0]!, { hp, maxHp: hp });
   const uids = Object.keys(inner.run.deck).map(Number).sort((a, b) => a - b);
   const mine = uids.slice(0, hand.length);
   const piles = enc.piles as unknown as Record<string, unknown>;
@@ -64,10 +65,10 @@ function act(s: DelveState, ...keys: readonly string[]): DelveState {
 }
 const foe = (s: DelveState): EncounterView["enemies"][number] => (engine.observe(s).inner.screen as EncounterView).enemies[0]!;
 const guard = (s: DelveState): number => (engine.observe(s).inner.screen as EncounterView).block;
-/** What the element that holds `attr` says. */
-const inside = (page: string, attr: string): string | null => {
+/** The number on the element that holds `attr`: its first plain span, past its glyph. */
+const numberOn = (page: string, attr: string): string | null => {
   const at = page.indexOf(attr);
-  return at < 0 ? null : page.slice(at, at + 1500);
+  return at < 0 ? null : (/<span>([^<]*)<\/span>/.exec(page.slice(at))?.[1] ?? null);
 };
 
 describe("the walls' and stones' marks before Work", () => {
@@ -77,7 +78,7 @@ describe("the walls' and stones' marks before Work", () => {
     const kept = engine.observe(laid).turn!.after.hero.kept;
     expect(kept).toBeGreaterThan(0);
     const page = render(laid);
-    expect(inside(page, `data-after-kept="${HERO}"`)).toContain(`<span>${kept}</span>`);
+    expect(numberOn(page, `data-after-kept="${HERO}"`)).toBe(String(kept));
     expect(page).toContain(`You start your next turn with ${kept} of it.`);
     expect(guard(act(laid, KEY.work))).toBe(kept);
     expect(render(bear(["brace"]).s)).not.toContain("data-after-kept");
@@ -89,7 +90,7 @@ describe("the walls' and stones' marks before Work", () => {
     expect(back.length).toBeGreaterThan(0);
     const all = back.reduce((a, b) => a + b, 0);
     const page = render(s);
-    expect(inside(page, `data-after-back="`)).toContain(`<span>-${all}</span>`);
+    expect(numberOn(page, `data-after-back="`)).toBe(`-${all}`);
     expect(page).toContain("It strikes your walls and is hit back");
     expect(foe(s).hp - foe(act(s, KEY.work)).hp).toBe(all);
   });
@@ -109,12 +110,13 @@ describe("the walls' and stones' marks before Work", () => {
   });
 
   it("Drive Home's count after a Set the Foot is every thing standing and the card itself, and its hits are as many", () => {
-    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 1]]);
+    const { s, hand } = bear(["foot", "drive"], [["wall", 0, 10], ["cairn", 1]], 0, 200);
     const laid = act(s, KEY.lay(hand[0]!, 2), KEY.lay(hand[1]!, 3));
     const turn = engine.observe(laid).turn!;
     // The wall, the Cairn and Set the Foot: three, so 1 + 6 hits.
     expect(turn.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 3, times: 7 });
     expect(turn.dealt[hand[1]!]).toHaveLength(7);
+    expect(foe(act(laid, KEY.work)).hp).toBe(foe(s).hp - turn.dealt[hand[1]!]!.reduce((a, d) => a + d.amount, 0));
     // Laid to its left, Drive Home counts the Cairn alone.
     const before = engine.observe(act(s, KEY.lay(hand[1]!, 2), KEY.lay(hand[0]!, 3))).turn!;
     expect(before.scales[hand[1]!]).toEqual({ op: "hitStanding", count: 1, times: 2 });
@@ -143,9 +145,11 @@ describe("the walls' and stones' marks before Work", () => {
     const alone = bear(["brace"], [["wall", 1, 1]]).s;
     expect(render(alone)).toContain("Then the foes&#x27; hits bring it down.");
     expect(render(alone)).not.toContain("It comes back to your hand");
-    // A wall laid this turn says it over its card, though it stands with what its face shows.
-    const { s: bare, hand } = bear(["turf"], [["rebuild", 0]]);
+    // A wall laid this turn says it over its card, though it stands with what its face shows; a Turf Wall lies flat and stays.
+    const { s: bare, hand } = bear(["throughstone", "turf"], [["rebuild", 0]]);
     const fresh = act(bare, KEY.lay(hand[0]!, 1));
-    expect(render(fresh)).toContain("Turf Wall falls to the foes&#x27; hits, and comes back to your hand next turn, a tier higher.");
+    expect(render(fresh)).toContain("The foes&#x27; hits break it: Through-Stone comes back to your hand next turn, a tier higher.");
+    expect(engine.observe(act(fresh, KEY.work)).inner.screen).toMatchObject({ hand: expect.arrayContaining([expect.objectContaining({ uid: hand[0] })]) });
+    expect(render(act(bare, KEY.lay(hand[1]!, 1)))).not.toContain("comes back to your hand");
   });
 });

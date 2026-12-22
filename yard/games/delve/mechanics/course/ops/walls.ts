@@ -116,8 +116,9 @@ export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack"
     part: "P-mason",
     fields: { n: is.whole },
     fire: () => undefined,
-    words: (op, s) => `a wall or Cairn that falls or is thrown down comes back to your hand next turn, ${s.n(op.n) === 1 ? "a tier" : `${s.n(op.n)} tiers`} higher for the rest of the fight`,
-    // A wall that falls is a card more in the next hand: about a card's work, for a wall that a turn's hits bring down.
+    // "Breaks" is the walls' own word for it: a Turf Wall at 0 health lies flat, and stays (2026-12-22).
+    words: (op, s) => `a wall or Cairn that breaks or is thrown down comes back to your hand next turn, ${s.n(op.n) === 1 ? "a tier" : `${s.n(op.n)} tiers`} higher for the rest of the fight`,
+    // A wall that breaks is a card more in the next hand: about a card's work, for a wall that a turn's hits bring down.
     worth: (_op, _n, _thing, r) => FOE_HP_AT_LEAF * r.b.m * Math.min(1, r.c.built.filter((w) => stands(w, r.data) && w.health <= r.b.threat).length),
     scales: () => [],
   },

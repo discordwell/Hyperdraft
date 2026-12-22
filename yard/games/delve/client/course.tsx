@@ -332,7 +332,7 @@ export type BuiltSaid = { readonly health: Counted | null; readonly after: Count
 type Counted = TipWords & { readonly n: number | null };
 
 /** A wall the foes' shown hits bring down with a Rebuild standing: its chip's words (2026-12-22). */
-const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `${name} falls to the foes' hits, and comes back to your hand next turn, ${tiers(w.back)} higher.`, n: null } : null);
+const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? { title: "Comes back", line: `The foes' hits break it: ${name} comes back to your hand next turn, ${tiers(w.back)} higher.`, n: null } : null);
 const BackChip = (props: { readonly said: Counted }) => <Chip glyph="card" lead={<span aria-hidden="true">→</span>} dashed u={0.7} tip={props.said} />;
 
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
