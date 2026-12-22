@@ -9,7 +9,7 @@
 // glossary, which are the sections every manual shares (below). It holds nothing met only after Act 1.
 
 import type { Rarity } from "@yard/core";
-import { andList, hasEnergyPool, healthWord, pluralOf, relicWord, wordsOf } from "@yard/core";
+import { andList, hasEnergyPool, healthWord, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
@@ -63,7 +63,7 @@ function sceneRow(c: CaseFacts): string[] | null {
 
 function enemyRow(model: Model, e: EnemyFacts): string[] {
   const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
-  const hp = hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`;
+  const hp = mechFoeBody(model.game, e.def.id) ?? (hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`);
   // What its game's module data says of it (own.ts `enemyParts`: the third game's push and class; looker-rules F4).
   const own = (model.own.enemyParts?.(e.def.id) ?? []).flatMap((p) => p.lines);
   return [e.def.name, roleSaid(model.game, e.def.role), hp, [...e.behaviour.sentences.map(plainSentence), ...own].join(" ")];

@@ -38,6 +38,7 @@ import type { EndingPanel, MapSceneShown } from "../events.ts";
 import { isLastAct, openPrize, panelsOf } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
+import { hubOffers } from "../mechanic.ts";
 import type { ModulePay } from "../mechanic.ts";
 import { modulesOf } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
@@ -525,10 +526,49 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
   return d?.does === "either" && run.day === here.row + 1 ? d.of : null;
 }
 
-/** The board's moves on a map: a stop of the next row along a path; none while the stop stood on waits on a choice. */
+/** A prize stop that pays nothing: no gold, no relic, no card (content `StopDoes` prize). It is an event stop (`eventAt`). */
+export const paysNothing = (p: Extract<StopDoes, { does: "prize" }>): boolean =>
+  (p.gold ?? 0) <= 0 && (p.relics ?? 0) <= 0 && p.card === undefined && p.cards === undefined;
+
+/**
+ * The event stop the player stands on with its day not yet ended, or null (ask T3-ways in its smallest form; LN2066 (4)).
+ * An event stop is a prize stop that pays nothing (`paysNothing`): it does nothing of the chassis's own, and its ways are
+ * the modules' forced acts between fights (`HubOffer.forced`), which a module lists while it reads the stop here. On
+ * entering it, the board waits on the stop's own day while any forced act is listed, offering only those (days.ts
+ * `boardActions`); once none is listed, the day ends as a prize that pays nothing ends it (`settleEvent`). With no forced
+ * act listed on entering, it ends at once, as before. A way that starts a fight, and a stop that says its event's tips
+ * or fresh cases, are not built (T3-ways, T3-page).
+ */
+export function eventAt(game: Game, run: RunState): { readonly stop: MapStop; readonly prize: Extract<StopDoes, { does: "prize" }> } | null {
+  const map = run.map;
+  const rules = mapRulesOf(game);
+  if (map === undefined || rules === null) return null;
+  const here = stopAt(map);
+  if (here === null || here.kind === LAST_STOP || run.day !== here.row + 1) return null;
+  const d = rules.kinds[here.kind]?.does;
+  return d?.does === "prize" && paysNothing(d) ? { stop: here, prize: d } : null;
+}
+
+/** Whether a module lists a forced act now, on the board: an event stop's ways (`eventAt`). */
+const waysListed = (game: Game, run: RunState): boolean => hubOffers(game, run).some((h) => h.offer.forced === true);
+
+/**
+ * At an event stop (`eventAt`) on the board, its day ends once no way is listed, as a prize that pays nothing ends it
+ * (`openPrize`). Whether the player stood on one: a step that took a way, or a setting, goes no further then.
+ */
+export function settleEvent(sim: Sim): boolean {
+  const { game, state } = sim;
+  if (state.screen.screen !== "board") return false;
+  const event = eventAt(game, state.run);
+  if (event === null) return false;
+  if (!waysListed(game, state.run)) openPrize(sim, event.prize, event.stop.id);
+  return true;
+}
+
+/** The board's moves on a map: a stop of the next row along a path; none while the stop stood on waits on a choice or its event's ways. */
 export function travelActions(game: Game, state: GameState): Action[] {
   const map = state.run.map;
-  if (!onMap(game) || map === undefined || choosingAt(game, state.run) !== null) return [];
+  if (!onMap(game) || map === undefined || choosingAt(game, state.run) !== null || eventAt(game, state.run) !== null) return [];
   return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
 }
 
@@ -675,6 +715,8 @@ export function travel(sim: Sim, stop: StopId): void {
     case "fence":
       return openFence(sim);
     case "prize":
+      // An event stop (eventAt): the board waits on its ways while the modules list any; with none, it ends as before.
+      if (paysNothing(d.does) && waysListed(game, run)) return;
       return openPrize(sim, d.does, s.id);
     case "event":
       // Nothing of the chassis's: the day ends, and the board lists the modules' acts given here (delve's events).
@@ -867,7 +909,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
     paths: map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const)),
     kinds,
     at: map.at,
-    next: choosingAt(game, run) !== null ? [] : nextStops(map).map((s) => s.id),
+    next: choosingAt(game, run) !== null || eventAt(game, run) !== null ? [] : nextStops(map).map((s) => s.id),
     rows: rules.rows,
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),

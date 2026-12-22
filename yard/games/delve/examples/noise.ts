@@ -115,6 +115,25 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
+    // noise.held-back (2026-12-22; Brace the Door). As noise-bill, and the wolf's roll has it in at turn 3's start: a Door
+    // laid in turn 2 puts that off a turn, and the second one, in turn 3, does not put it off again.
+    id: "noise-held-back",
+    title: "A Brace the Door makes what the noise called come a turn later, and a second one does not hold it back again",
+    teaches: [],
+    setup: fight(4, [card("Mattock", "mattock"), ...cards("Brace", "brace", 5), card("Door", "door"), ...cards("Brace", "brace", 5, 6), card("DoorTwo", "door"), ...cards("Brace", "brace", 11, 11)], {
+      enemies: { Bear: 1, Wolf: 2 },
+      rolls: [{ key: "noise/{enc}/2", index: 0 }],
+    }),
+    script: [
+      work(`${braces(1, 2)},{Mattock}@2`),
+      expect(noiseSaid("marked:1", "told:1"), heard("told.0.soonest", 1), heard("told.0.latest", 2)),
+      work("{Door}@0"),
+      expect({ check: "enemies", are: ["Bear"] }, heard("told.0.soonest", 1), heard("told.0.latest", 2)),
+      work("{DoorTwo}@0"),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", [])),
+    ],
+  },
+  {
     // noise.mark. Two Works of a stone Pick on the face, 2 ore each.
     id: "noise-mark",
     title: "At 3 noise the dark hears you: a mark, and the fight's noise level is one higher",

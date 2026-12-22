@@ -593,8 +593,8 @@ export class Store<G extends GameShape> {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
     if (this.introOpen) return false;
     const s = this.session;
-    const key = s?.undoKey() ?? null;
-    if (s === null || key === null || !s.undo()) return false;
+    const name = s?.undoName() ?? null;
+    if (s === null || name === null || !s.undo()) return false;
     const before = this.undoLocals[s.undoDepth()];
     this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
     if (before !== undefined) this.local = this.withDevice(before);
@@ -602,8 +602,8 @@ export class Store<G extends GameShape> {
     this.shownObs = s.obs();
     this.status = null;
     // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
-    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing). The action is legal again.
-    this.announce = [`Taken back: ${s.nameOf(key)}.`];
+    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing).
+    this.announce = [`Taken back: ${name}.`];
     this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
     this.saveKept();
     this.emit();
