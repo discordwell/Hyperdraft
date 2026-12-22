@@ -222,7 +222,7 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 8 }}>
       <BerthHead fitting={first.fitting} title={f.name} line={f.text} style={{ height: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 16 }}>
-          <Words text={`Pick a card for flatcar ${first.flatcar}`} />
+          <Words text={`Pick a card for carriage ${first.flatcar}`} />
         </span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
@@ -257,7 +257,7 @@ export function PhoneReward(props: Props) {
   const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o, won!.fight));
   const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
   const ways = [skip, leave].filter((k): k is ActionKey => k !== null);
-  const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on flatcar ${m.berthed.flatcar}` : "";
+  const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on carriage ${m.berthed.flatcar}` : "";
   const L = phoneRewardLayout(props.box.size, { cards: choice.choice === "card" ? choice.options.length : 0, relics: choice.choice === "card" ? 0 : choice.options.length, paid, ways: ways.length, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}`, set });
   const f = L.frame;
   const way = (i: number) => L.parts.find((p) => p.name === `way ${i + 1}`)!.r;

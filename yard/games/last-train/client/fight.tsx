@@ -221,19 +221,26 @@ export function playsHighball(card: string, tier: number): boolean {
  * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
  * with two.
  */
-export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
+export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
   // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
   const couples = p.dead === true ? "it couples on when you end the turn as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and activates by itself every turn.";
+  // Regression (the kit, 2026-12-22): with Swing Coupling and no carriage empty, the tooltip sent the card to "an empty
+  // carriage", and said it couples when you end the turn; a card laid over a loaded carriage couples at once.
+  const over = p.over ?? 0;
+  const onlyOver = over > 0 && over === p.lays;
+  const place = onlyOver ? "a loaded carriage" : "an empty carriage";
+  const laid = onlyOver ? `it couples on at once, the old card comes back to your hand, and it ${p.dead === true ? "activates nothing" : "activates when you end the turn and every turn after"}.` : over > 0 ? `${couples} On a loaded carriage it couples on at once, and the old card comes back to your hand.` : couples;
   // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
   const cars = p.coupled === 0 ? "nothing: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
-  const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
+  const highball = p.highball ? ` Its highball runs ${cars}. Cards ${over > 0 ? "laid on an empty carriage" : "laid this turn"} couple on after it, when you end the turn.` : "";
   // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
-  if (p.touch === true) return touchHandLine(p, couples, highball);
+  if (p.touch === true) return touchHandLine({ ...p, place, any: over > 0 && !onlyOver }, laid, highball);
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
-  if (p.aimed) return `Now press ${at ?? "an empty carriage"}${at !== null && p.lays > 0 ? " or an empty carriage" : ""}, or press it again to put it back.`;
+  const there = over > 0 && !onlyOver ? "a carriage" : place;
+  if (p.aimed) return `Now press ${at ?? there}${at !== null && p.lays > 0 ? ` or ${there}` : ""}, or press it again to put it back.`;
   const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto an empty carriage, or press it and then the carriage: ${couples}` : ` Or put it on an empty carriage the same way: ${couples}`;
+  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto ${place}, or press it and then the carriage: ${laid}` : ` Or put it on ${place} the same way: ${laid}`;
   return `${play}${lay}${highball}`;
 }
 
@@ -470,8 +477,8 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
  */
 const OVER_LIVE: CSSProperties = { zIndex: "calc(var(--z-live) + 1)" };
 
-function LayHere(props: { readonly name: string; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect; readonly over?: boolean; readonly onRest: (on: boolean) => void }) {
-  const tip = useTip({ title: `Carriage ${props.flatcar}`, line: `Lay ${props.name} here. It couples on when you end the turn.` });
+function LayHere(props: { readonly name: string; /** The card on the carriage already, which this one is laid over (Swing Coupling), or null. */ readonly on: string | null; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect; readonly over?: boolean; readonly onRest: (on: boolean) => void }) {
+  const tip = useTip({ title: `Carriage ${props.flatcar}`, line: props.on === null ? `Lay ${props.name} here. It couples on when you end the turn.` : `Lay ${props.name} here. It couples on at once, and ${props.on} comes back to your hand.` });
   // The press takes the card out of the hand onto its flatcar (page.says-true named this control with no claim).
   const says = saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [props.actionKey] });
   return (
@@ -876,7 +883,7 @@ export function Fight(props: Props) {
       })}
       {aimLays.map((x) => {
         const spot = l.cars[x.flatcar - 1];
-        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} onRest={(on) => setPointedLay((n) => (on ? x.flatcar : n === x.flatcar ? null : n))} />;
+        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} on={cars.find((f) => f.flatcar === x.flatcar)?.coupled?.name ?? null} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} onRest={(on) => setPointedLay((n) => (on ? x.flatcar : n === x.flatcar ? null : n))} />;
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some carriages make it, and some spend it to hit harder." />}
       {/* A picked card's foes, each a press that plays it there (on a phone its plate too: HELD_AT_RULE). */}
@@ -903,7 +910,7 @@ export function Fight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const lays = choice === null ? laysOf(m.legal, h.uid) : [];
-            return { card: h, can: plays.length + lays.length > 0, chosen, says: choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen), line: handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" }) };
+            return { card: h, can: plays.length + lays.length > 0, chosen, says: choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen), line: handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" }) };
           })}
           aim={aim}
           read={read}
@@ -951,7 +958,7 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : (
-                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );

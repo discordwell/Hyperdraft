@@ -435,8 +435,8 @@ export function layOf(legal: readonly Legal<Shape>[], card: number, flatcar: num
 }
 
 /** The flatcars a hand card can be laid on now. */
-export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number }[] {
-  return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar }] : []));
+export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {
+  return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.swing === true ? { over: true as const } : {}) }] : []));
 }
 
 /** The plays of a hand card: each key with its target (null: none). */

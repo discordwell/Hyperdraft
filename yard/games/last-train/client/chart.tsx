@@ -579,7 +579,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
         <span>
-          <Words text={`Pick a card for flatcar ${first.flatcar}`} />
+          <Words text={`Pick a card for carriage ${first.flatcar}`} />
         </span>
       </BerthHead>
       <div data-zone="berth" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
@@ -614,7 +614,7 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
       <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
-          <Words text={`${props.set.name} rides on flatcar ${props.set.flatcar}`} />
+          <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
         </span>
       </BerthHead>
     </div>
