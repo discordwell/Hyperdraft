@@ -105,9 +105,15 @@ export const RUN_CSS = `
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
+/* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.lead-job { flex: none; font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 /* How ready a hard case is, over its facts. */
 .lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+/* More than one way to be paid: a line each, the way it comes about on the left and what it pays on the right. */
+.lead-pays[data-ways="true"] { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 2px; }
+.lead-pays[data-ways="true"] .pay-way:first-child { margin-right: auto; }
 .pay-way { font-size: 13px; margin-right: 4px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }

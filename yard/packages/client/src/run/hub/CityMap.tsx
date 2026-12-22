@@ -71,7 +71,8 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
   const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   return (
-    <span className="pin-tag" data-pin-tag={l.lead}>
+    <span className="pin-tag" data-pin-tag={l.lead} data-kind={l.job === undefined ? undefined : "true"}>
+      {l.job !== undefined && <span className="pin-job">{l.job.name}</span>}
       {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
       <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
         {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (

@@ -10,6 +10,7 @@ import { rngKeys } from "../rng-keys.ts";
 import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
+import { caseHere } from "../run/jobs.ts";
 import { fixTold, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
@@ -124,7 +125,7 @@ export function stillToCome(es: EncSim, actor: ActorRef, pattern: PatternDef, fr
   // The rest of the opener from the action shown now (chosen at taken - 1), then the cycle or pick, which repeats.
   const ahead = (cursor: PatternCursor): boolean => then.includes(from) || pattern.opener.slice(Math.max(0, cursor.taken - 1)).includes(from);
   if (actor.actor === "scene") return ahead(es.enc.scene.cursor);
-  const coming = caseDef(es.game.content, es.enc.caseId).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
+  const coming = caseHere(es).waves.some((w, i) => es.enc.waves[i]?.came === 0 && w.enemies.some((slot) => slot.enemy === actor.enemy));
   const onBoard = es.enc.enemies.filter((e) => e.enemy === actor.enemy);
   return coming || onBoard.length === 0 || onBoard.some((e) => ahead(e.cursor));
 }

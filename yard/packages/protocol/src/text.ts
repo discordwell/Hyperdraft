@@ -370,6 +370,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
+  if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);
   if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
@@ -582,6 +583,8 @@ function board(v: BoardView, w: Words): string[] {
     const hints = l.hints.length === 0 ? "" : `Hints: ${l.hints.join(", ")}. `;
     // Rule 190: the piece its case would put in the kit if it closed today.
     const find = l.find === undefined ? "" : ` Find: ${l.find.name} (${l.find.kind}).`;
+    // The kind of lead it is, and what that changes.
+    if (l.job !== undefined) lines.push(`    ${l.job.name}.${l.job.says === "" ? "" : ` ${l.job.says}`}`);
     lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
     // A hard case gets ready while it is left: who waits there today, and the one it is about tomorrow.
     if (l.ready !== undefined) lines.push(`    In there today: ${l.ready.people}, ${l.ready.who.name} with ${l.ready.who.health} ${heroHealthWord(w)}${l.ready.who.tomorrow === l.ready.who.health ? "" : ` (${l.ready.who.tomorrow} tomorrow)`}. Their first blows: ${l.ready.blow}.`);

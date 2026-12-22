@@ -201,7 +201,7 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
 - **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
 - **Cost** 6 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, the owner's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
 The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
@@ -269,7 +269,7 @@ Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_a
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
 - **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
 - **Cost** 8 to 16, for the size of the prize · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, the owner's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
 The ring at Kessler's Gym · plate `case/the_gray_homburg`
@@ -283,7 +283,7 @@ The ring at Kessler's Gym · plate `case/the_gray_homburg`
 - **Rewards:** knowing what your hand is worth, to the point.
 - **Best:** leave him one good turn's work. He is Exposed in round 3, so that turn hits half as hard again. **Wrong:** your best hand in round 2.
 - **Cost** 4 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 5/6/3, careful 8/6/1, who came out with 24 to 30 gold; nobody lost, in three to four turns.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 5/6/3, the owner's decks and health 4/3/3, careful 8/6/1, who came out with 24 to 30 gold; nobody lost, in three to four turns.
 
 #### 16. Two Undertakers
 The back door of the morgue · plate `case/a_clean_pair_of_hands`
@@ -311,7 +311,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 - **Rewards:** many small cards. Noise is your shield, and pitching makes none.
 - **Best:** put one of them down early, so three cards are enough, and keep the free drink for the turn that needs it. **Wrong:** one big hit a turn.
 - **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, the owner's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 
 #### 18. Day Twenty
 The flagpole on Lindauer's roof · plate `case/the_roofs`
@@ -410,7 +410,7 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`
 - **Rewards:** a deck that lives on one symbol. (The Wire Chief is waiting for that deck in Act 2.)
 - **Best:** count your symbols on turn 1 and back the longest horse your deck can bring home. Knock Hanratty down and the favorite stops, so fists buy time. **Wrong:** a length each for three horses.
 - **Cost** 6 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 17/5/0, careful 6/2/1; nobody lost, seven to nine in ten closed it by a horse, the rest with their fists. It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 17/5/0, the owner's decks and health 3/2/1, careful 6/2/1; nobody lost, seven to nine in ten closed it by a horse, the rest with their fists. It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
 
 ### Act 1's new people
 
@@ -1332,9 +1332,11 @@ With the 13 new ones: swinging every turn (Ma Mulcahy), leaving the big card for
 
 ## 7. Leads
 
-Every lead is one of ten kinds, and the kind is a stamp and one line on it. It prints what it pays, what it risks and what it changes before you take it. **The board never shows two of a kind.** Each case lists the kinds it can come as, and is dealt as one of them, so the same case can be a Quiet Job in one run and an Old File in the next.
+Every lead to an ordinary case is one of ten kinds, and the kind is a stamp on its picture and one line under what was said. It prints what it pays, what it risks and what it changes before you take it, and the kind's name stands under its pin on the map. **The board shows no two of a kind while a lead has another to come as.** Each case lists the kinds it can come as, and is dealt one of them as it reaches the board, so the same case can be a Quiet Job in one run and an Old File in the next.
 
 A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its own gold and cards in place of those. Anything else a case gives (an exhibit, a favor, an upgrade) comes whatever the kind. A case marked *its own pay* is printed with that pay, and counts as a kind of its own.
+
+**Built** 2026-12-22 (content-noir/src/jobs.ts, and act1/jobs.ts to act3/jobs.ts for what each case comes as; core run/jobs.ts deals them). The act's own story leads (the opening, the midpoint, a lead with two ways to go) carry no stamp. On Hard an Old File is gone a day sooner, as every lead is.
 
 | Gold | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
@@ -1360,17 +1362,17 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 #### Rush Job
 *She has a train at midnight.*
-- **Pays:** the gold and two picks if you close by the end of T3 (T4 where the case asks 9 or more). Else 10 gold. **Risks:** the hits you would have blocked. **Changes:** nothing.
+- **Pays:** the gold and two picks if you close by the end of T3 (T4 in Acts 2 and 3, whose cases ask more). Else 10 gold. **Risks:** the hits you would have blocked. **Changes:** nothing.
 - **Best:** for a deck that starts fast. **Wrong:** 20 health spent to save a second pick.
 
 #### Neighbor's Trouble
 *Somebody who has no money, and says so first.*
-- **Pays:** 5 to 8 gold, no card, and one thing in kind, printed on the lead: a bed (a Rest, no day used), mending (upgrade a card), Sunday dinner (4 max health), or the person owes you one, where the case says so. **Risks:** one more person on the other side. **Changes:** who stands behind you at the end.
+- **Pays:** 5 to 8 gold, no card, and one thing in kind, printed on the lead: a bed (a Rest, no day used), mending (upgrade a card) or Sunday dinner (4 max health). **Risks:** one more person on the other side. **Changes:** who stands behind you at the end.
 - **Best:** when the gold you have can wait. **Wrong:** walking past all of them, and finding out in Courtroom One.
 
 #### Evidence
 *Doc, Dot, Old Tuesday, or a dead man's pocket.*
-- **Pays:** 5 to 10 gold and an exhibit or a piece for the kit. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
+- **Pays:** 5 to 10 gold and an exhibit, named on the lead: Doc's carbon copies, Old Tuesday's chalk map or a dead man's receipt, each once a run. No card. **Risks:** you are no stronger tomorrow than tonight. **Changes:** the last boss.
 - **Best:** two or three a run, one of them early. **Wrong:** never taking one, because it pays nothing today.
 
 #### Crook's Errand
@@ -1398,20 +1400,20 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 - **Two at once.** Two leads joined by a line. Follow one, and the other goes cold tonight, with what that costs printed on it. Mrs. Toth's movers come at eight. So do the men with flowers.
 - **A chain.** Three links, each open one day. The first two pay gold and nothing else. The third pays a relic too. The Water Tower's chain becomes a decision.
 
-**What the old cases come as**
+**What each case comes as.** A case not here has its own pay, or comes unstamped.
 
 | Kind | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| Walk-in | Closing Time, Ninth Street, Sorkin, Ragman's Cart, Dips, Two Drunks | Glass Plates, Last Call | The New Lamp |
-| Cash Up Front | The Packard, A Truck, Closing Time | Crates, The Bag Man | Stop the Presses |
-| Quiet Job | The Ashworth Study, Two Drunks, The Paddy Wagon | Steward's Report, Rosa, Hill Account | The Last Car |
-| Rush Job | The Wine Cellar, The Packard, A Truck | Crates | Stop the Presses |
-| Neighbor's Trouble | Smoke Over Tar Street, The Wine Cellar, Rats, Ninth Street | Coffee on the Picket Line, Glass Plates | The New Lamp, The Dead Cart |
-| Evidence | The Ashworth Study, Chalk, No Name, Coffee in the Jungle | Steward's Report, Hill Account | |
-| Crook's Errand | Sorkin | Rosa, The Bag Man | The Last Car |
-| Old File | Chalk, No Name, Ragman's Cart | Coffee on the Picket Line | The Man in the Rain, The Dead Cart |
-| A Lesson | Rats, Coffee in the Jungle, Dips | Last Call | The Man in the Rain |
-| Its own pay | The Shell Game | The Numbers Man | |
+| Walk-in | Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, The Ragman's Cart, Dips on the Trolley, Two Drunks Swinging, Visiting Hours | Glass Plates, Last Call at the Gilded Bell, The Powder Shed, The Breakwater Light, Knock Three Times, Going Up | The New Lamp, Two Drunks Swinging, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |
+| Cash Up Front | Closing Time at the Anchor, The Packard on Pier Nine, A Truck Off Pier Nine | Crates Off the Molly B., The Bag Man, Rye on the Trolley, The Powder Shed, The Breakwater Light | Stop the Presses, A Truck Off Pier Nine, After Hours at Lindauer's, The Funhouse |
+| Quiet Job | Two Drunks Swinging, The Ashworth Study, The Paddy Wagon, The Ice House, Visiting Hours | The Steward's Report, Rosa Hears Things, The Hill Account, The Raid Wagon, Going Up | The Last Car Up the Hill, Two Drunks Swinging, The Paddy Wagon |
+| Rush Job | The Packard on Pier Nine, A Truck Off Pier Nine, Down in the Wine Cellar, Cuffed to the Witness | Crates Off the Molly B., The Raid Wagon, Rye Under the Bread, The Powder Shed | Stop the Presses, A Truck Off Pier Nine, The League's Free Clinic |
+| Neighbor's Trouble | Ninth Street Shakedown, Down in the Wine Cellar, Smoke Over Tar Street, Rats in the Coal Cellar, Visiting Hours | Coffee on the Picket Line, Glass Plates, Rye Under the Bread, The Wake at the Anchor, One of Each | The New Lamp, The Dead Cart, Rats in the Coal Cellar |
+| Evidence | The Ashworth Study, Chalk on the Water Tower, No Name on the Tag, Coffee in the Jungle, The Ice House, Cuffed to the Witness | The Steward's Report, The Hill Account | Coffee in the Jungle, The League's Free Clinic |
+| Crook's Errand | Sorkin Writes Everything Down, The Packard on Pier Nine | The Bag Man, Rosa Hears Things, The Breakwater Light, Knock Three Times | The Last Car Up the Hill, The Paddy Wagon |
+| Old File | The Ragman's Cart, Chalk on the Water Tower, No Name on the Tag, The Ice House, Nobody Touches Him | Coffee on the Picket Line, The Pit Mouth | The Dead Cart, The Man in the Rain, After Hours at Lindauer's, Dead Letter Office, Around the Block, The Funhouse |
+| A Lesson | Dips on the Trolley, Rats in the Coal Cellar, Coffee in the Jungle, Nobody Touches Him | Last Call at the Gilded Bell, The Wake at the Anchor, The Pit Mouth, Rye on the Trolley, Knock Three Times, One of Each | The Man in the Rain, Rats in the Coal Cellar, Coffee in the Jungle, Dead Letter Office |
+| A Grudge | every hard case | every hard case | every hard case |
 
 **On the board:** 43 cases in Act 1, 36 in Act 2, 33 in Act 3.
 

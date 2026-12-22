@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -390,6 +390,8 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     if (boss?.fallback === c.id && kinds === null) out.push(`Act ${act.act}'s boss on day 12${dealt}${boss.variants.length === 0 ? "" : ", when no other boss variant applies"}.`);
     if (lateCasesOf(act).includes(c.id)) out.push(`Act ${act.act}'s late case, on day 11 (rule 107)${lateCasesOf(act).length === 1 ? "" : `, one of ${lateCasesOf(act).length}: the one you have not met first`}.`);
   }
+  const kinds = comesAs(game, c.id);
+  if (kinds.length > 0) out.push(`Its lead can come as ${orList(kinds.map((k) => k.name))}, which says what it pays, risks and changes (the manual, “Kinds of lead”).`);
   if (c.street) out.push("Walking the beat, when no lead is open and no off-duty action is left (rule 111), plays a random street case.");
   if (c.once === true) out.push("It tells one event: once played, it is not offered or walked again while a street case of its act that has not been played is left (rule 122).");
   return out;
@@ -584,6 +586,8 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
         for (const a of e.acts) acts.add(a);
       }
     }
+    // An exhibit a kind of lead turns up, in whatever case comes as that kind.
+    for (const k of Object.values(content.jobs?.kinds ?? {})) if (k.inKind?.some((g) => g.grant === "exhibit" && g.flag === f.id) === true) setBy.push(`closing a case whose lead came as ${k.name}`);
     for (const lead of Object.values(content.leads)) {
       if (lead.cold.cold === "consequence" && lead.cold.flag === f.id) {
         setBy.push(`the lead “${lead.title}” going cold`);

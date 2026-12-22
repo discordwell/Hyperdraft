@@ -29,7 +29,9 @@ import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
-import { topTier, workable } from "./off-duty.ts";
+import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
+import { setFlag } from "./flags.ts";
+import { jobDef, waysOf } from "./jobs.ts";
 import { raiseMostHealth } from "./most-health.ts";
 import { stopPay } from "./map.ts";
 
@@ -179,14 +181,18 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
  * says what was paid. `stop`: what the map's stop pays in the tier's place.
  */
 export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1, way: PayWay | null = null, stop?: Gold): number {
+  if (way?.upFront === true) return 0;
   const { min, max } = way === null ? tierGold(game, run, tier, times, stop) : goldBounds(way.gold);
   return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
 }
 
-/** The way this case is paying as the room stands now (content `CaseDef.pays`), or null for a case its tier pays. */
+/** The ways this case can pay (content `CaseDef.pays`, or its kind of lead's own), or undefined for a case its tier pays. */
+export const waysHere = (es: EncSim): readonly PayWay[] | undefined => waysOf(es.game, es.run, caseDef(es.game.content, es.enc.caseId), es.enc.job);
+
+/** The one it is paying as the room stands now, or null for a case its tier pays. */
 export function wayPaid(es: EncSim): PayWay | null {
   const ctx = { source: { src: "case" as const }, target: null, subject: null, paired: false };
-  return caseDef(es.game.content, es.enc.caseId).pays?.find((w) => w.when.every((c) => evalCondition(es, c, ctx))) ?? null;
+  return waysHere(es)?.find((w) => w.when.every((c) => evalCondition(es, c, ctx))) ?? null;
 }
 
 /** Whether a run may be offered a relic now: it does not hold it, the game offers it at all, a relic that names its acts is in one of them (RelicDef.acts), and the defining module has a use for it. */
@@ -404,9 +410,11 @@ export function closeCase(es: EncSim): void {
   // on offer at every elite (notes/one-tuning-design.md 3.5). Soured, it pays no card of its own, and the take is alone.
   let joined = false;
   const cards = mechOffer(es);
-  const upgraded = enc.bonusRewards.reduce((n, g) => n + (g.grant === "upgraded" ? g.n : 0), 0);
+  // What the way it closed gives beside its gold and its card comes with what the fight itself promised.
+  const grants = [...enc.bonusRewards, ...(way?.gives ?? [])];
+  const upgraded = grants.reduce((n, g) => n + (g.grant === "upgraded" ? g.n : 0), 0);
   const counted = { ...(cards === undefined ? {} : { cards }), ...(upgraded === 0 ? {} : { upgraded }) };
-  enc.bonusRewards.forEach((grant, i) => {
+  grants.forEach((grant, i) => {
     const key = rngKeys.bonus(enc.key, i + 1);
     // Rule 100's take (teeth): an elite case's own rares (or a power first), named on screen as the elite's take.
     const take = def.tier === "elite" && grant.grant === "card" && (grant.tier === "rare" || grant.tier === "power");
@@ -422,10 +430,13 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
     if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : {}) });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
+    if (grant.grant === "exhibit") setFlag(es, grant.flag);
+    if (grant.grant === "rest") healRun(es, restHealOf(game, run));
   });
   if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic);
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
-  const more = (of: "relics" | "picks"): number => enc.bonusRewards.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
+  const more = (of: "relics" | "picks"): number => grants.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
+  if (enc.job !== undefined && jobDef(game, enc.job.id).closer === true && enc.closer !== undefined) practise(es, enc.closer);
   const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [];

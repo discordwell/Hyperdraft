@@ -5,7 +5,7 @@
 // `step` clones the state once and mutates the clone (tech-core rec 6), so the
 // fields below are mutable; a returned state is never mutated again.
 
-import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FavorId, FlagId, JobId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
 import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, DeckWork, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
@@ -85,7 +85,12 @@ export type OpenLead = {
    * Absent on every other lead, so a save from before the tip reads the same.
    */
   readonly tip?: true;
+  /** The kind of lead it came as (run/jobs.ts); absent where its case lists none, and in a save from before the kinds. */
+  readonly job?: DealtJob;
 };
+
+/** A kind of lead as it was dealt: the day it came, and which of the kind's things in kind it promises. */
+export type DealtJob = { readonly id: JobId; readonly since: number; readonly inKind?: number };
 
 export type EncounterResult = {
   readonly case: CaseId;
@@ -145,6 +150,8 @@ export type RunState = {
    * has none, reads the same and the save's schema stays.
    */
   tip?: LeadId;
+  /** Whose man stands in this act's boss fight for an errand you ran (content `JobDef.sends`). */
+  sent?: { readonly act: ActNo; readonly enemy: EnemyId };
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** Rule 109. */
@@ -587,6 +594,10 @@ export type EncounterState = {
   readonly tier: CaseTier;
   /** Rules 118, 148: the harder version of a soured lead, which pays no card. */
   readonly soured: boolean;
+  /** The kind of lead that brought you here; it says what the case pays. */
+  readonly job?: DealtJob;
+  /** The last card you played or pitched: the one that closed the case, once it has. */
+  closer?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";
@@ -613,7 +624,7 @@ export type EncounterState = {
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
-  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid }[];
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];

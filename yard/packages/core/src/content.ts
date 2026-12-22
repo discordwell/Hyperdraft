@@ -3,8 +3,8 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { Json, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
-import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { Condition, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
@@ -633,7 +633,38 @@ export type WaveDef = {
  * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
  * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
  */
-export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true };
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean; /** Who owes you one for it. */ readonly owes?: FavorId; /** One common relic beside it, given as the case closes. */ readonly relic?: true;
+  /** What else comes with it. */
+  readonly gives?: readonly RewardGrant[];
+  /** Its gold was in your hand as you took the lead (a kind of lead's own way, `JobDef`), and the case pays none as it closes. */
+  readonly upFront?: true };
+
+/**
+ * A kind of lead: the stamp on it and its one line, and what it pays, risks and changes in place of the case's own pay
+ * (docs/yard/four-dollars/fights.md 7). Lists by act start with the first act's.
+ */
+export type JobDef = {
+  readonly id: JobId;
+  readonly name: string;
+  readonly says: string;
+  /** The ways it pays, by act, in place of the case's own. Absent: the case pays as it always does. */
+  readonly pays?: readonly (readonly PayWay[])[];
+  /** One of these beside its pay, rolled as the lead comes and printed on it. */
+  readonly inKind?: readonly RewardGrant[];
+  /** So many more of them (`Jobs.man`) in the last arrival. */
+  readonly more?: number;
+  /** For each day it has waited, so much more gold; for every `people` days, one more of them. */
+  readonly waits?: { readonly gold: number; readonly people: number };
+  /** Open so many days, whatever its lead says. */
+  readonly days?: number;
+  /** Once an act: this man, by act, stands in the act's boss fight from the start. */
+  readonly sends?: readonly EnemyId[];
+  /** The card that closes the case is made better for good. */
+  readonly closer?: true;
+};
+
+/** The kinds of lead a game deals: which kinds each case can come as, and the man one more of them is, by act. `hard`: the kind an elite's lead always is. */
+export type Jobs = { readonly kinds: Readonly<Record<JobId, JobDef>>; readonly of: Readonly<Record<CaseId, readonly JobId[]>>; readonly man: readonly EnemyId[]; readonly hard?: JobId };
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
@@ -1412,6 +1443,8 @@ export type Content = {
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
   /** The people who can owe you one; absent in a game with none. */
   readonly favors?: Readonly<Record<FavorId, FavorDef>>;
+  /** The kinds of lead; absent in a game whose leads are all alike. */
+  readonly jobs?: Jobs;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */
