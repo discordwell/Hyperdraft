@@ -14,4 +14,9 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   // One of Each: the ward heeler, and one dead man with a stack of hats.
   honest_abe_zucker: { like: "precinct_dick", cut: [0x7a2c4e, 0xf0b37a, 1.2, "derby", 0.02] },
   repeater: { like: "goon", cut: [0x5d6b52, 0xa9b48c, 0.92, "felt", 0.2] },
+  // The Other Detective: Miss Toole, of the Toole Agency, in a better coat than his.
+  miss_vera_toole: { like: "nightbird", cut: [0x2f6b62, 0xf0d9a0, 0.96, "felt", -0.05] },
+  // Nobody Move: a thin man in a good suit, and the clerk he stands behind.
+  lonnie_pike: { like: "torpedo", cut: [0x7d8a3e, 0xe9d58c, 0.9, "derby", 0.02] },
+  agnes_bloor: { like: "nightbird", cut: [0x9aa7c7, 0xf4efe2, 0.8, "", 0.1] },
 };

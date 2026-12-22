@@ -44,7 +44,8 @@ export function floorWilds(es: EncSim, spent: number): number {
   const floor = es.game.content.tuning.floor;
   if (floor === null) return 0;
   const mods = staticsOf(es, "floorRule");
-  let minSpent = Math.min(floor.minSpent, spendLimit(es));
+  // The spends an answer used were not taken off the limit by anything on the board, so they do not lower it here.
+  let minSpent = Math.min(floor.minSpent, spendLimit(es) + (es.enc.turnState.answered ?? 0));
   let wilds = floor.wilds;
   for (const m of mods) {
     if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);

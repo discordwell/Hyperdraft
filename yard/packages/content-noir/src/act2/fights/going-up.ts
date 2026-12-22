@@ -3,7 +3,7 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, always, apply, attack, cycle, player, step, symbols, together, wave } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, player, says, step, symbols, together, wave } from "../../dsl.ts";
 import { BOUNCER, PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -18,7 +18,7 @@ const HOLDS = 3;
 
 const people: readonly EnemyDef[] = [
   { id: CLERK, name: "Tax Clerk", acts: [2], role: "no trouble", hp: 14, triggers: [], pattern: always("treads_on_your_foot", "Treads on Your Foot", [attack(3)], "fist") },
-  { id: FITCH, name: "Alderman Fitch", acts: [2], role: "nuisance", hp: 30, triggers: [], pattern: always("cigar_smoke", "Cigar Smoke", [apply("shaken", 1, player)]) },
+  { id: FITCH, name: "Alderman Fitch", acts: [2], role: "nuisance", hp: 30, named: true, triggers: [], pattern: always("cigar_smoke", "Cigar Smoke", [apply("shaken", 1, player)]) },
 ];
 
 const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({ enemy, cast: null, ownStep: own });
@@ -26,8 +26,9 @@ const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({
 export const goingUp: Fight = {
   kase: {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
+    mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on"),
     place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: CLEO }, says: "Car holds three, mister. One gets off, one gets on." },
+    opening: { who: { by: "person", person: CLEO }, says: "Step in or step off." },
     people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],
     enemies: [slot(CLERK), slot(FITCH), slot(PRECINCT_DICK)],
     waves: [wave([slot(BOUNCER, ELEVENTH)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null)],

@@ -132,6 +132,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.
   intent: () => one("paper.flick"),
   spent: "silent",
+  // Gold has its own event and its coins.
+  answered: (e) => (e.card === null ? none : one("case.place")),
   hunch: () => one("case.hunch"),
   floor: () => one("case.floor"),
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).

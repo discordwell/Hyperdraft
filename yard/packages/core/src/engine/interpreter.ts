@@ -30,7 +30,7 @@ import { spendLimit } from "./turn.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps } from "../query.ts";
-import { faceOf } from "./lookup.ts";
+import { faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -241,7 +241,7 @@ export function selectEnemies(es: EncSim, sel: Sel, ctx: EffectCtx): EnemyUid[] 
     case "chosen":
       return onBoard(es, ctx.target);
     case "allEnemies":
-      return row.map((e) => e.uid);
+      return (actorOf(ctx)?.unit === "player" ? touchable(es) : row).map((e) => e.uid);
     case "player":
       return [];
     case "self":

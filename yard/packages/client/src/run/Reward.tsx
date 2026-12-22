@@ -63,7 +63,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       )}
       {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
       <span className="stamp-big" data-way={r.way}>
-        {r.way === "passed" ? "CASE CLOSED" : "CASE CLOSED"}
+        {r.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED"}
       </span>
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
