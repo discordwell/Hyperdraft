@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { acts } from './acts.js'
 import { bodies, future, sides } from './future.js'
 import { pulse } from './pulse.js'
-import { taken } from './worst.js'
+import { taken, worst } from './worst.js'
 import { make } from '../sample/rules.mjs'
 
 const pick = (n) => { let a = n; return (list) => { a = (Math.imul(a, 1103515245) + 12345) >>> 0; return list[(a >>> 8) % list.length] } }
@@ -81,9 +81,9 @@ test('no mark on the board shares its class with something that is laid out else
     assert.deepEqual([...marks].filter((c) => alone.has(c)), [], `${toy}: named twice`)
   }
 })
-test('the last hit costs no more lights than she had', () => { // 22 December: 'it cost 4 lights' when she had 3
+test('the last page says a hit as the board said it, and what she had left', () => { // 22 December: 'it cost 4 lights' when she had 3; and 'it cost 3 lights' when the board had said 6
   const before = [{ id: 'me', kind: 'her', hull: 3 }, { id: 'f1', kind: 'freighter' }], hit = { t: 'hit', by: 'f1', to: 'me', dmg: 2 }
-  assert.deepEqual(taken([hit, hit], before, 9).map((w) => w.dmg), [3])
+  assert.equal(worst(taken([hit, hit], before, 9), { freighter: { name: 'Freighter' } }, (n) => `${n} left over`), 'The worst was in turn 9: a Freighter hit her for 4, and she had 3 left over left.')
 })
 test('who only turns where it lies is drawn with no way to go', () => { // 22 December: a ship held fast by a Hook had an arrow
   const at = [4, 4], seen = { turn: 1, me: { at: [0, 0], cells: [[0, 0]], hull: 5 }, foes: [{ id: 'f1', kind: 'x', at, cells: [at] }] }
